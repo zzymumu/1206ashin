@@ -404,7 +404,7 @@ export default {
         if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
           voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
         } else {
-          const voiceParts = voiceReplyMode ? [reply] : splitReplyForVoice(reply);
+          const voiceParts = [reply];
           try {
             voiceMessages = await Promise.all(
               voiceParts.map(part => synthesizeGuluGuluVoice(part, env))
