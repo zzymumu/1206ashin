@@ -5748,6 +5748,14 @@ function mergeLineApiContent(first,next){
         openLineCallSettings();
         return;
       }
+      const sharedPhotoUpload=e.target.closest("[data-line-shared-photo-upload]");
+      if(sharedPhotoUpload){
+        e.preventDefault();
+        e.stopPropagation();
+        const picker=$("#lineSharedAlbumInput");
+        if(picker){picker.click()}else{showToast("共同相簿尚未準備好，請重新開啟")}
+        return;
+      }
       const voomAction=e.target.closest("[data-voom-action]");
       if(voomAction){
         const action=voomAction.dataset.voomAction;
@@ -5936,8 +5944,8 @@ function mergeLineApiContent(first,next){
       const url=URL.createObjectURL(record.blob);lineSharedAlbumUrls.push(url);
       return '<button class="line-shared-album-tile" data-line-shared-photo-id="'+lineEscape(record.id)+'" aria-label="檢視共同相簿照片"><img src="'+url+'" alt="'+lineEscape(record.name||"照片")+'" loading="lazy">'+(record.sharedWithMonster?'<span class="line-shared-album-badge">已分享至聊天</span>':"")+'</button>';
     }).join("");
-    const empty='<div class="line-shared-album-empty"><strong>共同相簿還是空的</strong><p>把喜歡的照片放進來，替照片寫一句小故事，也可以傳到 LINE 聊天。</p><button type="button" data-line-action="add-shared-photo">新增第一張照片</button></div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同相簿</span><button data-line-action="add-shared-photo" aria-label="新增照片" style="font-size:24px;line-height:1">＋</button></div><div class="line-shared-album-page"><div class="line-shared-album-intro"><strong>收藏喜歡的照片</strong><p>照片只保存在這台手機。選擇照片後，可以替它加上說明，再傳送到 LINE 聊天。</p></div>'+(tiles?'<div class="line-shared-album-grid">'+tiles+'</div>':empty)+'<input id="lineSharedAlbumInput" type="file" accept="image/*" multiple hidden></div>';
+    const empty='<div class="line-shared-album-empty"><strong>共同相簿還是空的</strong><p>把喜歡的照片放進來，替照片寫一句小故事，也可以傳到 LINE 聊天。</p><button type="button" data-line-shared-photo-upload>上傳第一張照片</button></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同相簿</span><button data-line-shared-photo-upload aria-label="上傳照片" style="font-size:22px;line-height:1">＋</button></div><div class="line-shared-album-page"><div class="line-shared-album-intro"><strong>收藏喜歡的照片</strong><p>照片只保存在這台手機。選擇照片後，可以替它加上說明，再傳送到 LINE 聊天。</p><button type="button" data-line-shared-photo-upload style="margin-top:12px;height:38px;padding:0 16px;border:0;border-radius:20px;background:#e6f5ec;color:#26734b;font-size:12px;font-weight:650">＋　上傳照片</button></div>'+(tiles?'<div class="line-shared-album-grid">'+tiles+'</div>':empty)+'<input id="lineSharedAlbumInput" type="file" accept="image/*" multiple hidden></div>';
   }
   function lineSharedPlaylistPage(){
     const songs=linePlaylistSongs.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
