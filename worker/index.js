@@ -132,7 +132,13 @@ function addNaturalEmoji(reply, messages) {
     .replace(/[ \t]{2,}/g, " ")
     .replace(/[ \t]+([，。！？!?；;、,])/g, "$1")
     .replace(/\n[ \t]+/g, "\n")
-    .trim();
+    .trim()
+    // In casual LINE chat, turn internal full stops into a light comma and remove full stops at each bubble/line ending.
+    .split(/\n/)
+    .map(line => line
+      .replace(/[。．.](?=\s*\S)/gu, "，")
+      .replace(/[。．.]+[ \t]*$/gu, ""))
+    .join("\n");
   if (!plainReply) return "嗯，怎麼啦？";
 
   // Serious or vulnerable conversations should not receive decorative emoji.
