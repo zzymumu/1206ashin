@@ -77,7 +77,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-section-label{padding:18px 18px 9px;color:#8b9299;font-size:12px;font-weight:650}
 .line-contact-row{width:100%;display:flex;align-items:center;gap:13px;padding:14px 18px;background:#fff;text-align:left;border-bottom:1px solid #f1f2f3}
 .line-contact-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#d9e6e3;color:#547b70;font-size:21px;font-weight:700}
-.line-contact-avatar img{width:100%;height:100%;object-fit:cover}
+.line-contact-avatar img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.line-contact-avatar{position:relative}.line-avatar-fallback{position:absolute;inset:0;place-items:center;background:#d9e6e3;color:#547b70}
 .line-contact-copy{flex:1;min-width:0}
 .line-contact-name{font-size:15px;font-weight:700;color:#202329}
 .line-contact-preview{font-size:12px;color:#969ca3;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -200,12 +200,12 @@ $('lock').addEventListener('click',e=>{if(e.target.id==='lock'||e.target.classLi
 $('homeBar').addEventListener('click',closeApp);
 document.addEventListener('keydown',e=>{if($('passcode').classList.contains('active')){if(/^\d$/.test(e.key))pressKey(e.key);if(e.key==='Backspace'){entered=entered.slice(0,-1);renderDots()}}if(e.key==='Escape'){closeApp();closePanel()}});
 const LINE_CHAT_KEY="1206ashin_line_chat_v1";
-const CHEN_AVATAR_SRC="/1206ashin/assets/avatars/chen-xinhong.jpg";
+const CHEN_AVATAR_SRC="/1206ashin/asset/chen-xinhong.jpg";
 let lineView="home";
 let lineMessages=[];
 try{const saved=localStorage.getItem(LINE_CHAT_KEY);const parsed=saved?JSON.parse(saved):[];lineMessages=Array.isArray(parsed)?parsed.filter(item=>item&&typeof item.text==="string"&&["user","assistant"].includes(item.role)).slice(-300):[]}catch(_){lineMessages=[]}
 function saveLineMessages(){try{localStorage.setItem(LINE_CHAT_KEY,JSON.stringify(lineMessages.slice(-300)));return true}catch(_){toast("聊天記錄儲存空間不足");return false}}
-function chenAvatar(size){return '<div class="line-contact-avatar" style="'+(size==="small"?'width:36px;height:36px;flex-basis:36px;font-size:15px':'')+'"><span>信</span></div>'}
+function chenAvatar(size){return '<div class="line-contact-avatar" style="'+(size==="small"?'width:36px;height:36px;flex-basis:36px;font-size:15px':'')+'"><img src="'+CHEN_AVATAR_SRC+'" alt="陳信宏" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="line-avatar-fallback" style="display:none">信</span></div>'}
 function escapeLine(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function lineHomeHtml(){
  const last=lineMessages[lineMessages.length-1];
@@ -235,7 +235,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("submit",event=>{if(event.target?.id==="lineComposer"){sendLineMessage(event)}});
 const WALLPAPER_KEYS={lock:"1206ashin_wallpaper_lock_v1",home:"1206ashin_wallpaper_home_v1"};
 function applyWallpaper(target,data){const el=document.querySelector(target==="lock"?".lock-wallpaper":".home-wallpaper");if(!el)return;el.classList.add("has-custom-wallpaper");el.style.backgroundImage='url("'+data+'")';el.style.backgroundSize="cover";el.style.backgroundPosition="center"}
-function loadWallpapers(){for(const target of ["lock","home"]){try{const data=localStorage.getItem(WALLPAPER_KEYS[target]);if(data)applyWallpaper(target,data)}catch(_){}}}
+function loadWallpapers(){for(const target of ["lock","home"]){try{const data=localStorage.getItem(WALLPAPER_KEYS[target]);if(data){applyWallpaper(target,data);continue}if(target==="lock")applyWallpaper("lock","/1206ashin/asset/lock-default.jpg")}catch(_){}}}
 function compressWallpaper(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith("image/")){reject(new Error("請選擇圖片檔案"));return}if(file.size>20*1024*1024){reject(new Error("圖片請小於 20 MB"));return}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{try{const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.82))}catch(error){URL.revokeObjectURL(url);reject(error)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("圖片讀取失敗"))};img.src=url})}
 async function handleWallpaperInput(file,target){if(!file)return;try{toast("正在儲存壁紙⋯");const data=await compressWallpaper(file);const targets=target==="both"?["lock","home"]:[target];for(const item of targets){localStorage.setItem(WALLPAPER_KEYS[item],data);applyWallpaper(item,data)}toast("壁紙已儲存")}catch(error){toast(error.message||"壁紙儲存失敗")}}
 document.addEventListener("change",event=>{const input=event.target;if(input?.id==="wallpaperLockInput"){handleWallpaperInput(input.files?.[0],"lock");input.value=""}else if(input?.id==="wallpaperHomeInput"){handleWallpaperInput(input.files?.[0],"home");input.value=""}else if(input?.id==="wallpaperBothInput"){handleWallpaperInput(input.files?.[0],"both");input.value=""}});
