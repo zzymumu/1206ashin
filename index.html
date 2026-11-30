@@ -938,6 +938,48 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   .passcode-screen .keypad{gap:8px 20px}
   .passcode-screen .key{width:64px;height:64px}
 }
+
+/* Wallpaper + lock transition correction */
+.wallpaper.has-custom-wallpaper:before,
+.wallpaper.has-custom-wallpaper:after{
+  display:none!important;
+  content:none!important;
+}
+.lock-screen.lock-exit,
+.lock-screen.lock-return{
+  animation:none!important;
+}
+.lock-screen.lock-exit .lock-content{
+  animation:lockContentExit .34s cubic-bezier(.22,.61,.36,1) both;
+}
+.lock-screen.lock-return .lock-content{
+  animation:lockContentReturn .34s cubic-bezier(.2,.75,.25,1) both;
+}
+.lock-screen.lock-exit .unlock-hint,
+.lock-screen.lock-exit .lock-bottom{
+  animation:lockControlsExit .22s ease both;
+}
+.lock-screen.lock-return .unlock-hint,
+.lock-screen.lock-return .lock-bottom{
+  animation:lockControlsReturn .28s ease-out both;
+}
+@keyframes lockContentExit{
+  from{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  to{opacity:0;transform:translate3d(0,-38px,0) scale(.985)}
+}
+@keyframes lockContentReturn{
+  from{opacity:0;transform:translate3d(0,-28px,0) scale(.99)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes lockControlsExit{
+  from{opacity:1;transform:translate3d(0,0,0)}
+  to{opacity:0;transform:translate3d(0,9px,0)}
+}
+@keyframes lockControlsReturn{
+  from{opacity:0;transform:translate3d(0,7px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+
 </style>
 </head>
 <body>
@@ -1008,8 +1050,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <script>
 (function(){
   const $=s=>document.querySelector(s);
-  const lockScreen=$("#lockScreen"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
+  const lockScreen=$("#lockScreen"),lockContent=lockScreen.querySelector(".lock-content"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
   const toastEl=$("#toast");
+  let lockExitHandler=null,lockReturnHandler=null;
   let entered="",activeApp=null,activeLineTab="home",toastTimer=null,phoneTab="favorites",phoneDialDigits="",phoneCallMode=null,phoneCurrentCallId="call_01",phoneCallFiles=[],phoneCallLineIndex=0,phoneCallStartedAt=0,phoneCallTimer=null,phoneRingtoneAudio=null,phoneCallAudio=null,phoneCallMuted=false,phoneCallRecorded=false,phoneCallDirection="outgoing",phoneCallKeypadOpen=false,phoneCallAwaitingReply=false,phoneCallReplySent=false;
   let wallpaperDBPromise=null;
   const wallpaperObjectUrls={lock:null,home:null};
@@ -1256,16 +1299,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   function showPasscode(){
     if(passcodeScreen.classList.contains("visible"))return;
+    if(lockExitHandler)lockContent.removeEventListener("animationend",lockExitHandler);
+    if(lockReturnHandler)lockContent.removeEventListener("animationend",lockReturnHandler);
+    lockExitHandler=null;lockReturnHandler=null;
     lockScreen.style.display="block";
     lockScreen.classList.remove("lock-return");
     lockScreen.classList.add("lock-exit");
-    const onLockExit=e=>{
-      if(e.target!==lockScreen||e.animationName!=="lockExit")return;
+    lockExitHandler=e=>{
+      if(e.target!==lockContent||e.animationName!=="lockContentExit")return;
       lockScreen.style.display="none";
       lockScreen.classList.remove("lock-exit");
-      lockScreen.removeEventListener("animationend",onLockExit);
+      lockContent.removeEventListener("animationend",lockExitHandler);
+      lockExitHandler=null;
     };
-    lockScreen.addEventListener("animationend",onLockExit);
+    lockContent.addEventListener("animationend",lockExitHandler);
     passcodeScreen.classList.remove("closing","unlocking","shake");
     passcodeScreen.classList.add("visible");
     entered="";updateDots();$("#passcodeError").classList.remove("show");
@@ -1280,15 +1327,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       passcodeScreen.removeEventListener("animationend",onPasscodeClose);
     };
     passcodeScreen.addEventListener("animationend",onPasscodeClose);
+    if(lockExitHandler)lockContent.removeEventListener("animationend",lockExitHandler);
+    if(lockReturnHandler)lockContent.removeEventListener("animationend",lockReturnHandler);
+    lockExitHandler=null;lockReturnHandler=null;
     lockScreen.style.display="block";
     lockScreen.classList.remove("lock-exit");
     lockScreen.classList.add("lock-return");
-    const onLockReturn=e=>{
-      if(e.target!==lockScreen||e.animationName!=="lockReturn")return;
+    lockReturnHandler=e=>{
+      if(e.target!==lockContent||e.animationName!=="lockContentReturn")return;
       lockScreen.classList.remove("lock-return");
-      lockScreen.removeEventListener("animationend",onLockReturn);
+      lockContent.removeEventListener("animationend",lockReturnHandler);
+      lockReturnHandler=null;
     };
-    lockScreen.addEventListener("animationend",onLockReturn);
+    lockContent.addEventListener("animationend",lockReturnHandler);
     entered="";updateDots();
   }
   function updateDots(){document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("filled",i<entered.length))}
@@ -4345,6 +4396,7 @@ function linePageHtml(){
     const url=URL.createObjectURL(blob);
     if(wallpaperObjectUrls[target])URL.revokeObjectURL(wallpaperObjectUrls[target]);
     wallpaperObjectUrls[target]=url;
+    element.classList.add("has-custom-wallpaper");
     element.style.backgroundImage='url("'+url+'")';
     element.style.backgroundSize="cover";
     element.style.backgroundPosition="center center";
@@ -4388,7 +4440,10 @@ function linePageHtml(){
       for(const item of targets)await deleteWallpaperRecord(item);
       targets.forEach(item=>{
         const element=wallpaperElement(item);
-        if(element)element.style.removeProperty("background-image");
+        if(element){
+          element.style.removeProperty("background-image");
+          element.classList.remove("has-custom-wallpaper");
+        }
         if(wallpaperObjectUrls[item]){URL.revokeObjectURL(wallpaperObjectUrls[item]);wallpaperObjectUrls[item]=null}
       });
       if(!activeApp&&!phoneCallMode)refreshWallpaperStatus();
@@ -5754,12 +5809,31 @@ function mergeLineApiContent(first,next){
   async function migrate1206Wallpapers(){
     for(const target of ["lock","home"]){
       try{
-        const data=localStorage.getItem("1206ashin_wallpaper_"+target+"_v1");
+        // Prefer a wallpaper already saved by the new app; never overwrite it with an old copy.
+        const existing=await readWallpaperRecord(target);
+        if(existing){
+          const existingBlob=existing.blob||(existing.data?new Blob([existing.data],{type:existing.type||"image/jpeg"}):null);
+          if(existingBlob){applyWallpaperBlob(target,existingBlob);continue;}
+        }
+        const legacyKeys=[
+          "1206ashin_wallpaper_"+target+"_v1",
+          "1206ashin_wallpaper_"+target
+        ];
+        let legacyKey="",data="";
+        for(const key of legacyKeys){
+          const value=localStorage.getItem(key);
+          if(value){legacyKey=key;data=value;break;}
+        }
         if(!data)continue;
-        const blob=await (await fetch(data)).blob();
+        const response=await fetch(data);
+        if(!response.ok)throw new Error("舊壁紙讀取失敗");
+        const blob=await response.blob();
+        if(!blob.type.startsWith("image/"))throw new Error("舊壁紙格式無效");
         const record={data:await readBlobAsArrayBuffer(blob),type:blob.type||"image/jpeg",name:"1206-"+target,updatedAt:Date.now()};
         await saveWallpaperRecord(target,record);
         applyWallpaperBlob(target,blob);
+        // Remove the legacy copy only after the new persistent copy has been saved.
+        try{localStorage.removeItem(legacyKey)}catch(_){}
       }catch(error){console.warn("1206 wallpaper migration skipped:",target,error)}
     }
   }
