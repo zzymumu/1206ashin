@@ -354,8 +354,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-profile-setting span:last-child{margin-left:auto;color:#a5aab0}
 .line-chat-header{height:54px;flex:0 0 54px;display:flex;align-items:center;padding:0 13px;gap:11px;background:#fff;border-bottom:1px solid #f0f0f0}
 .line-chat-header button{background:transparent;color:#222;padding:5px;display:grid;place-items:center}
-.line-chat-header .line-chat-call-button{width:34px;height:34px;flex:0 0 34px;border-radius:50%;color:#06a94f;background:#eaf8ef;padding:6px}
-.line-chat-header .line-chat-call-button svg{width:21px;height:21px;stroke-width:2.1}
+.line-chat-header .line-chat-call-button{width:30px;height:34px;flex:0 0 30px;border-radius:0;color:#555b62;background:transparent;padding:5px}
+.line-chat-header .line-chat-call-button svg{width:22px;height:22px;stroke-width:1.85}
+.line-chat-header .line-chat-call-button:active{color:#202329;background:#f2f3f5;border-radius:50%}
 .line-chat-header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line-chat-header .line-chat-title{font-size:16px;font-weight:700;flex:1}
 .line-chat-header .line-chat-title-button{flex:1;min-width:0;padding:6px 0;background:transparent;color:#202329;text-align:left;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3475,12 +3476,13 @@ function linePageHtml(){
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("阿信這次沒有說話，妳可以直接打字叫他");
       const replyText=data.reply.trim();
       const voiceMessages=Array.isArray(data.voiceMessages)
-        ?data.voiceMessages.slice(0,1).filter(item=>item&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64))
+        ?data.voiceMessages.slice(0,4).filter(item=>item&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64))
         :[];
       if(voiceMessages.length){
-        const item=voiceMessages[0];
-        const mime=item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg";
-        lineCallAudioData={audioBase64:item.audioBase64,audioMime:mime};
+        lineCallAudioData=voiceMessages.map(item=>({
+          audioBase64:item.audioBase64,
+          audioMime:item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg"
+        }));
       }else{
         lineCallAudioData=null;
         lineCallStatus="這次語音沒有生成，妳可以先看文字";
@@ -3804,7 +3806,7 @@ function linePageHtml(){
     clearInterval(lineCallTimer);
     lineCallTimer=null;
     if(lineCallAudio){lineCallAudio.pause();lineCallAudio.currentTime=0;lineCallAudio=null;}
-    if(lineCallAudioSource){try{lineCallAudioSource.onended=null;lineCallAudioSource.stop(0);lineCallAudioSource.disconnect()}catch(_){}lineCallAudioSource=null;}
+    if(lineCallAudioSource){try{lineCallAudioSource.stop(0);lineCallAudioSource.disconnect()}catch(_){}lineCallAudioSource=null;}
     lineCallAudioData=null;
     lineCallAudioPlaying=false;
     lineCallDraft="";
@@ -3842,74 +3844,99 @@ function linePageHtml(){
       return lineCallAudioUnlockPromise;
     }
   }
-  function playLineCallVoiceWithHtmlAudio(playbackId){
-    if(!lineCallAudioData||!lineCallActive||playbackId!==lineCallPlaybackId)return;
-    const mime=lineCallAudioData.audioMime==="audio/wav"?"audio/wav":"audio/mpeg";
-    const audio=new Audio("data:"+mime+";base64,"+lineCallAudioData.audioBase64);
-    audio.preload="auto";
-    audio.playsInline=true;
-    lineCallAudio=audio;
-    audio.onplay=()=>{lineCallAudioPlaying=true;lineCallStatus="阿信正在說話…";updateLineCallPlaybackUI();};
-    audio.onended=()=>{lineCallAudioPlaying=false;lineCallStatus="換妳說話吧";updateLineCallPlaybackUI();};
-    audio.onerror=()=>{lineCallAudioPlaying=false;lineCallStatus="語音播放失敗，可以再試一次";updateLineCallPlaybackUI();};
-    audio.play().then(()=>{lineCallAudioPlaying=true;updateLineCallPlaybackUI();}).catch(()=>{
-      lineCallAudioPlaying=false;
-      lineCallStatus="瀏覽器限制了自動播放，點一下重播即可解鎖";
-      updateLineCallPlaybackUI();
-    });
-  }
-  function playLineCallVoice(){
-    if(!lineCallAudioData||!lineCallActive)return;
+  async function playLineCallVoice(){
+    const segments=Array.isArray(lineCallAudioData)?lineCallAudioData:(lineCallAudioData?[lineCallAudioData]:[]);
+    if(!segments.length||!lineCallActive)return;
     const playbackId=++lineCallPlaybackId;
     if(lineCallAudio){lineCallAudio.pause();lineCallAudio.currentTime=0;lineCallAudio=null;}
     if(lineCallAudioSource){
-      try{lineCallAudioSource.onended=null;lineCallAudioSource.stop(0);lineCallAudioSource.disconnect()}catch(_){}
+      try{lineCallAudioSource.stop(0);lineCallAudioSource.disconnect()}catch(_){}
       lineCallAudioSource=null;
     }
-    const context=lineCallAudioContext;
-    if(!context){playLineCallVoiceWithHtmlAudio(playbackId);return;}
-    const playWithWebAudio=async()=>{
-      try{
-        if(context.state==="suspended")await context.resume();
-        if(context.state!=="running")throw new Error("AudioContext is not running");
-        const binary=atob(lineCallAudioData.audioBase64);
-        const bytes=new Uint8Array(binary.length);
-        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-        const decoded=await context.decodeAudioData(bytes.buffer.slice(0));
-        if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
-        const source=context.createBufferSource();
-        source.buffer=decoded;
-        source.connect(context.destination);
-        source.onended=()=>{
-          if(lineCallAudioSource!==source)return;
-          lineCallAudioSource=null;
-          lineCallAudioPlaying=false;
-          lineCallStatus="換妳說話吧";
-          updateLineCallPlaybackUI();
-        };
-        lineCallAudioSource=source;
-        lineCallAudioPlaying=true;
-        lineCallStatus="阿信正在說話…";
-        updateLineCallPlaybackUI();
-        source.start(0);
-      }catch(_){
-        if(lineCallActive&&playbackId===lineCallPlaybackId)playLineCallVoiceWithHtmlAudio(playbackId);
+    lineCallAudioPlaying=true;
+    lineCallStatus="阿信正在說話…";
+    updateLineCallPlaybackUI();
+
+    try{
+      const context=lineCallAudioContext;
+      let decodedBuffers=null;
+      if(context){
+        try{
+          if(context.state==="suspended")await context.resume();
+          if(context.state==="running"){
+            decodedBuffers=[];
+            for(const item of segments){
+              const binary=atob(item.audioBase64);
+              const bytes=new Uint8Array(binary.length);
+              for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+              decodedBuffers.push(await context.decodeAudioData(bytes.buffer.slice(0)));
+              if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+            }
+          }
+        }catch(_){decodedBuffers=null;}
       }
-    };
-    playWithWebAudio();
+
+      if(decodedBuffers&&decodedBuffers.length){
+        for(let index=0;index<decodedBuffers.length;index++){
+          if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+          await new Promise(resolve=>{
+            const source=context.createBufferSource();
+            source.buffer=decodedBuffers[index];
+            source.connect(context.destination);
+            lineCallAudioSource=source;
+            source.onended=()=>{
+              if(lineCallAudioSource===source)lineCallAudioSource=null;
+              resolve();
+            };
+            source.start(0);
+          });
+          if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+          if(index<decodedBuffers.length-1)await new Promise(resolve=>setTimeout(resolve,240));
+        }
+      }else{
+        for(let index=0;index<segments.length;index++){
+          if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+          const item=segments[index];
+          const mime=item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg";
+          const audio=new Audio("data:"+mime+";base64,"+item.audioBase64);
+          audio.preload="auto";
+          audio.playsInline=true;
+          lineCallAudio=audio;
+          await new Promise((resolve,reject)=>{
+            let settled=false;
+            const finish=()=>{if(settled)return;settled=true;resolve();};
+            const fail=()=>{if(settled)return;settled=true;reject(new Error("語音播放失敗"));};
+            audio.onplay=()=>{lineCallAudioPlaying=true;lineCallStatus="阿信正在說話…";updateLineCallPlaybackUI();};
+            audio.onended=finish;
+            audio.onerror=fail;
+            audio.onpause=()=>{if(!audio.ended)finish();};
+            audio.play().catch(fail);
+          });
+          if(lineCallAudio===audio)lineCallAudio=null;
+          if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+          if(index<segments.length-1)await new Promise(resolve=>setTimeout(resolve,240));
+        }
+      }
+      if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+      lineCallAudio=null;
+      lineCallAudioSource=null;
+      lineCallAudioPlaying=false;
+      lineCallStatus="換妳說話吧";
+      updateLineCallPlaybackUI();
+    }catch(error){
+      if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
+      lineCallAudio=null;
+      lineCallAudioSource=null;
+      lineCallAudioPlaying=false;
+      lineCallStatus="語音播放失敗，可以再點一次";
+      updateLineCallPlaybackUI();
+    }
   }
   function replayLineCallVoice(){
     if(!lineCallAudioData)return;
-    if(lineCallAudioSource||!lineCallAudio){
-      playLineCallVoice();
-      return;
-    }
-    lineCallAudio.currentTime=0;
-    lineCallAudio.play().then(()=>{lineCallAudioPlaying=true;updateLineCallPlaybackUI();}).catch(()=>{
-      lineCallStatus="語音播放失敗，請再點一次";
-      updateLineCallPlaybackUI();
-    });
+    playLineCallVoice();
   }
+
   async function sendLineCallMessage(){
     if(!lineCallActive||lineCallSending)return;
     unlockLineCallAudioFromGesture();
@@ -3941,12 +3968,13 @@ function linePageHtml(){
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("阿信還沒有回覆，請再試一次");
       const replyText=data.reply.trim();
       const voiceMessages=Array.isArray(data.voiceMessages)
-        ?data.voiceMessages.slice(0,1).filter(item=>item&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64))
+        ?data.voiceMessages.slice(0,4).filter(item=>item&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64))
         :[];
       if(voiceMessages.length){
-        const item=voiceMessages[0];
-        const mime=item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg";
-        lineCallAudioData={audioBase64:item.audioBase64,audioMime:mime};
+        lineCallAudioData=voiceMessages.map(item=>({
+          audioBase64:item.audioBase64,
+          audioMime:item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg"
+        }));
       }else{
         lineCallAudioData=null;
         lineCallStatus="這次語音沒有生成";
