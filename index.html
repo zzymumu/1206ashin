@@ -3297,6 +3297,18 @@ function linePageHtml(){
       utcOffset:"UTC"+offsetSign+pad(Math.floor(offsetAbs/60))+":"+pad(offsetAbs%60)
     };
   }
+  function shouldRequestOccasionalLineVoice(payload){
+    if(lineActiveCharacterId!=="chen"||!payload||payload.type!=="text"||payload.requestSongRecommendation===true)return false;
+    const messages=Array.isArray(lineState&&lineState.messages)?lineState.messages:[];
+    let textTurnsSinceLastVoice=0;
+    for(let i=messages.length-1;i>=0;i--){
+      const message=messages[i];
+      if(message&&message.role==="assistant"&&message.type==="voice")break;
+      if(message&&message.role==="user"&&(message.type==="text"||!message.type))textTurnsSinceLastVoice++;
+    }
+    if(textTurnsSinceLastVoice<12)return false;
+    return Math.random()<0.15;
+  }
   async function sendLinePayload(payload){
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(lineSending)return;
@@ -3310,7 +3322,7 @@ function linePageHtml(){
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:payload.type==="text"&&lineActiveCharacterId==="chen"})});
+      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
