@@ -96,6 +96,53 @@ function normalizeChenReplyText(value) {
     .replace(/躺平/g, "躺在床上");
 }
 
+function extractPlainMessageText(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(part => part && part.type === "text")
+    .map(part => String(part.text || ""))
+    .join(" ");
+}
+
+function addNaturalEmoji(reply, messages) {
+  const emojiPattern = /\p{Extended_Pictographic}/u;
+  if (emojiPattern.test(reply)) return reply;
+
+  const recentUserText = messages
+    .filter(message => message.role === "user")
+    .slice(-3)
+    .map(message => extractPlainMessageText(message.content))
+    .join(" ");
+  const context = recentUserText + " " + reply;
+
+  // Keep emotionally serious or vulnerable conversations free of automatic decoration.
+  if (/(過世|死亡|自殺|自傷|急診|受傷|生病|很痛|失去|分手|吵架|焦慮|恐慌|崩潰|哭了|難過|心情不好|不舒服|危險|求救)/u.test(context)) {
+    return reply;
+  }
+
+  let choices;
+  if (/(想妳|想你|愛妳|愛你|喜歡妳|喜歡你|抱抱|親親|晚安|早安|好想|撒嬌)/u.test(context)) {
+    choices = ["🥺", "❤️", "💗", "🫶", "🤭"];
+  } else if (/(笑|好笑|盒盒|哈哈|開玩笑|逗|耍賴|裝可憐|笨|壞|調皮|諧音|梗)/u.test(context)) {
+    choices = ["🤭", "😏", "😂", "🙃", "🐱"];
+  } else if (/(睡|醒|半夜|凌晨|睏|夢|床|喝水)/u.test(context)) {
+    choices = ["🌙", "💤", "☁️", "🥱"];
+  } else if (/(音樂|吉他|唱歌|練團|演出|歌曲)/u.test(context)) {
+    choices = ["🎸", "🎶", "✨"];
+  } else if (/(吃|餓|早餐|午餐|晚餐|宵夜|蛋糕|甜點|飲料|咖啡)/u.test(context)) {
+    choices = ["🍜", "🍰", "☕", "🍓"];
+  } else if (/(下雨|太陽|天氣|雲|風)/u.test(context)) {
+    choices = ["☁️", "🌧️", "🌤️", "🌈"];
+  } else {
+    choices = ["✨", "🤭", "🙂", "🫶", "🌷"];
+  }
+
+  const seed = Array.from(context).reduce((sum, char) => (sum * 31 + char.codePointAt(0)) >>> 0, 7);
+  const emoji = choices[seed % choices.length];
+  return reply.trimEnd() + " " + emoji;
+}
+
 function normalizeMessageContent(raw, imageState) {
   if (typeof raw === "string") return cleanText(raw, 12000);
   if (!Array.isArray(raw)) return "";
@@ -408,7 +455,7 @@ export default {
           : "";
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = normalizeChenReplyText(modelReply);
+      const reply = addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages);
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
@@ -436,7 +483,8 @@ export default {
         if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
           voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
         } else {
-          const voiceParts = voiceReplyMode ? splitReplyForCallVoice(reply) : splitReplyForVoice(reply);
+          const voiceText = reply.replace(/\\p{Extended_Pictographic}/gu, "").replace(/\\uFE0F/g, "").trim();
+          const voiceParts = voiceReplyMode ? splitReplyForCallVoice(voiceText) : splitReplyForVoice(voiceText);
           try {
             voiceMessages = await Promise.all(
               voiceParts.map(part => synthesizeGuluGuluVoice(part, env))
