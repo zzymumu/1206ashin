@@ -983,9 +983,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 /* Visible iPhone-style passcode and unlock transition */
 .passcode-screen{
-  background:rgba(13,18,28,.34)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(1.12)!important;
-  backdrop-filter:blur(18px) saturate(1.12)!important;
+  /* No dark grey veil: keep the user's actual lock wallpaper visible. */
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
 .passcode-screen.unlocking{
   animation:passcodeUnlock .42s cubic-bezier(.2,.72,.22,1) both!important;
@@ -4418,7 +4419,7 @@ function linePageHtml(){
     }catch(error){console.warn("IndexedDB wallpaper delete skipped:",error)}
     try{localStorage.removeItem("1206ashin-wallpaper-"+target)}catch(error){console.warn("Local wallpaper delete skipped:",error)}
   }
-  function wallpaperElement(target){return document.querySelector(target==="lock"?".wallpaper":".home-wallpaper")}
+  function wallpaperElement(target){return document.querySelector(target==="lock"?".lock-wallpaper":".home-wallpaper")}
   function applyWallpaperBlob(target,blob){
     const element=wallpaperElement(target);
     if(!element)return;
@@ -4437,10 +4438,18 @@ function linePageHtml(){
       try{
         const record=await readWallpaperRecord(target);
         if(record){
-          const blob=record.blob|| (record.data?new Blob([record.data],{type:record.type||"image/jpeg"}):null);
-          if(blob)applyWallpaperBlob(target,blob);
+          const blob=record.blob||(record.data?new Blob([record.data],{type:record.type||"image/jpeg"}):null);
+          if(blob&&blob.size>0){applyWallpaperBlob(target,blob);continue;}
         }
-      }catch(error){console.warn("Wallpaper restore skipped:",error)}
+        // Last-resort display path: keep the original v1 localStorage photo visible
+        // even if Safari blocks IndexedDB or its migration write.
+        for(const key of ["1206ashin_wallpaper_"+target+"_v1","1206ashin_wallpaper_"+target]){
+          const raw=localStorage.getItem(key);
+          if(!raw)continue;
+          const blob=legacyWallpaperValueToBlob(raw);
+          if(blob&&blob.size>0){applyWallpaperBlob(target,blob);break;}
+        }
+      }catch(error){console.warn("Wallpaper restore skipped:",target,error)}
     }
   }
   async function handleWallpaperFile(file,target){
@@ -5836,27 +5845,46 @@ function mergeLineApiContent(first,next){
     return legacy1206ChatMigrationPromise;
   }
   function wallpaperDataUrlToBlob(dataUrl){
-    const match=/^data:([^,]*?),(.*)$/s.exec(String(dataUrl||""));
+    const match=/^data:([^,]*?),(.*)$/s.exec(String(dataUrl||"").trim());
     if(!match)return null;
     const metadata=match[1],payload=match[2];
     const mime=(metadata.split(";")[0]||"image/jpeg").trim();
     if(!mime.startsWith("image/"))return null;
     if(/;base64/i.test(metadata)){
-      const binary=atob(payload.replace(/\\s/g,""));
+      const cleanPayload=payload.replace(/\s/g,"");
+      const binary=atob(cleanPayload);
       const bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
       return new Blob([bytes],{type:mime});
     }
     return new Blob([decodeURIComponent(payload)],{type:mime});
   }
+  function legacyWallpaperValueToBlob(raw){
+    if(!raw)return null;
+    const value=String(raw).trim();
+    const direct=wallpaperDataUrlToBlob(value);
+    if(direct)return direct;
+    try{
+      const parsed=JSON.parse(value);
+      if(parsed&&typeof parsed.data==="string"){
+        const dataUrl=wallpaperDataUrlToBlob(parsed.data);
+        if(dataUrl)return dataUrl;
+        const binary=atob(parsed.data.replace(/\s/g,""));
+        const bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+        return new Blob([bytes],{type:parsed.type||"image/jpeg"});
+      }
+    }catch(_){}
+    return null;
+  }
   async function migrate1206Wallpapers(){
     for(const target of ["lock","home"]){
       try{
-        // Keep an already-migrated photo; never replace it with an older copy.
+        // A valid current record always wins over an older legacy copy.
         const existing=await readWallpaperRecord(target);
         if(existing){
           const existingBlob=existing.blob||(existing.data?new Blob([existing.data],{type:existing.type||"image/jpeg"}):null);
-          if(existingBlob){applyWallpaperBlob(target,existingBlob);continue;}
+          if(existingBlob&&existingBlob.size>0){applyWallpaperBlob(target,existingBlob);continue;}
         }
         const legacyKeys=[
           "1206ashin_wallpaper_"+target+"_v1",
@@ -5868,19 +5896,19 @@ function mergeLineApiContent(first,next){
           if(value){legacyKey=key;data=value;break;}
         }
         if(!data)continue;
-        // Older versions stored the whole JPEG as a data URL in localStorage.
-        // Decode it directly instead of relying on Safari fetch(data:...) support.
-        let blob=wallpaperDataUrlToBlob(data);
+        let blob=legacyWallpaperValueToBlob(data);
         if(!blob){
           const response=await fetch(new URL(data,document.baseURI).href);
           if(!response.ok)throw new Error("舊壁紙讀取失敗");
           blob=await response.blob();
         }
-        if(!blob.type.startsWith("image/"))throw new Error("舊壁紙格式無效");
+        if(!blob.type.startsWith("image/")||blob.size===0)throw new Error("舊壁紙格式無效");
+        // Show the user's original wallpaper immediately. Persistence is secondary:
+        // even if Safari blocks IndexedDB, the image remains visible for this session.
+        applyWallpaperBlob(target,blob);
         const record={data:await readBlobAsArrayBuffer(blob),type:blob.type||"image/jpeg",name:"1206-"+target,updatedAt:Date.now()};
         await saveWallpaperRecord(target,record);
-        applyWallpaperBlob(target,blob);
-        // Delete the old value only after the IndexedDB copy succeeds.
+        // Keep the old source until a durable replacement has been written.
         try{localStorage.removeItem(legacyKey)}catch(_){}
       }catch(error){console.warn("1206 wallpaper migration skipped:",target,error)}
     }
