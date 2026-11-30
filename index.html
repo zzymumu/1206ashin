@@ -14,6 +14,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(max-width:520px){#stage{padding:0;background:#111}.phone{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;aspect-ratio:auto;box-shadow:none}}
 .wallpaper{position:absolute;inset:0;z-index:0;background:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%);background-size:cover;background-position:center;overflow:hidden}
 .lock-wallpaper,.home-wallpaper{background-image:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%)}
+.wallpaper.has-custom-wallpaper:before,.wallpaper.has-custom-wallpaper:after{display:none}
+.wallpaper.has-custom-wallpaper .glow{background:linear-gradient(180deg,#08101a22,transparent 30%,#08111e24)}
 .wallpaper:before{content:"";position:absolute;width:125%;height:70%;left:-12%;bottom:-14%;border-radius:50% 50% 0 0;background:linear-gradient(150deg,#d5d5d0,#738a9a 45%,#263e5d 78%);filter:blur(1px);transform:rotate(-8deg)}
 .wallpaper:after{content:"";position:absolute;width:95%;height:55%;right:-32%;top:8%;border-radius:50%;background:linear-gradient(135deg,#dce3e7aa,#6f91a4aa 50%,transparent 72%);filter:blur(24px)}
 .glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,#fff8,transparent 42%),linear-gradient(180deg,#08101a22,transparent 35%,#08111e55)}
@@ -232,7 +234,7 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("submit",event=>{if(event.target?.id==="lineComposer"){sendLineMessage(event)}});
 const WALLPAPER_KEYS={lock:"1206ashin_wallpaper_lock_v1",home:"1206ashin_wallpaper_home_v1"};
-function applyWallpaper(target,data){const el=document.querySelector(target==="lock"?".lock-wallpaper":".home-wallpaper");if(!el)return;el.style.backgroundImage='url("'+data+'")';el.style.backgroundSize="cover";el.style.backgroundPosition="center"}
+function applyWallpaper(target,data){const el=document.querySelector(target==="lock"?".lock-wallpaper":".home-wallpaper");if(!el)return;el.classList.add("has-custom-wallpaper");el.style.backgroundImage='url("'+data+'")';el.style.backgroundSize="cover";el.style.backgroundPosition="center"}
 function loadWallpapers(){for(const target of ["lock","home"]){try{const data=localStorage.getItem(WALLPAPER_KEYS[target]);if(data)applyWallpaper(target,data)}catch(_){}}}
 function compressWallpaper(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith("image/")){reject(new Error("請選擇圖片檔案"));return}if(file.size>20*1024*1024){reject(new Error("圖片請小於 20 MB"));return}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{try{const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.82))}catch(error){URL.revokeObjectURL(url);reject(error)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("圖片讀取失敗"))};img.src=url})}
 async function handleWallpaperInput(file,target){if(!file)return;try{toast("正在儲存壁紙⋯");const data=await compressWallpaper(file);const targets=target==="both"?["lock","home"]:[target];for(const item of targets){localStorage.setItem(WALLPAPER_KEYS[item],data);applyWallpaper(item,data)}toast("壁紙已儲存")}catch(error){toast(error.message||"壁紙儲存失敗")}}
