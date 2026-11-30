@@ -3364,7 +3364,7 @@ function linePageHtml(){
     return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
   }
   function lineCallLayerHtml(){
-    const avatar=lineCharacterAvatarHtml("monster","line-call-avatar");
+    const avatar=lineCharacterAvatarHtml("chen","line-call-avatar");
     const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，阿信會用語音回答妳</div>';
     const replay=lineCallAudioData?'<button type="button" class="line-call-replay" data-line-call-action="replay">'+(lineCallAudioPlaying?"正在播放…":"重播剛剛的語音")+'</button>':"";
     return '<div class="line-call-layer '+(lineCallAudioPlaying?"playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+lineCallElapsedText()+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+caption+'</div><div class="line-call-bottom">'+replay+'<form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" placeholder="打字跟阿信說話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form><button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="掛斷電話">✕</button></div></div>';
@@ -3401,7 +3401,7 @@ function linePageHtml(){
     lineCallTimer=setInterval(updateLineCallTimer,1000);
   }
   function startLineVoiceCall(withGreeting){
-    if(lineActiveCharacterId!=="monster"){showToast("目前只有阿信開放 LINE 語音通話");return;}
+    if(lineActiveCharacterId!=="chen"){showToast("目前只有阿信開放 LINE 語音通話");return;}
     if(lineSending||lineCallSending){showToast("等這則訊息送完再開始通話喔");return;}
     if(!withGreeting)unlockLineCallAudioFromGesture();
     lineCallTurnId++;
@@ -3443,7 +3443,7 @@ function linePageHtml(){
     renderLineCallLayer();
     try{
       const data=await requestLineCallApi(LINE_API_URL,{
-        characterId:"monster",
+        characterId:"chen",
         messages:messages,
         currentTime:getLineDeviceDateTime(),
         memories:lineMonsterVoiceMemoriesForPrompt(),
@@ -3481,9 +3481,9 @@ function linePageHtml(){
   }
 
     function lineIncomingCallHtml(){
-    const character=getLineCharacter("monster");
-    const avatar=lineCharacterAvatarSrc("monster")?lineCharacterAvatarHtml("monster","line-incoming-call-avatar"):'<div class="line-incoming-call-avatar line-character-avatar-placeholder">怪</div>';
-    return '<div class="line-incoming-call" role="dialog" aria-modal="true" aria-label="LINE 來電"><div class="line-incoming-call-content">'+avatar+'<div class="line-incoming-call-name">'+lineEscape(lineDisplayNameFor("monster"))+'</div><div class="line-incoming-call-label">LINE 語音來電</div><div class="line-incoming-call-hint">阿信正在打給妳…</div></div><div class="line-incoming-call-actions"><button type="button" class="line-incoming-call-action decline" data-line-incoming-action="decline"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>拒接</button><button type="button" class="line-incoming-call-action accept" data-line-incoming-action="accept"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>接聽</button></div></div>';
+    const character=getLineCharacter("chen");
+    const avatar=lineCharacterAvatarSrc("chen")?lineCharacterAvatarHtml("chen","line-incoming-call-avatar"):'<div class="line-incoming-call-avatar line-character-avatar-placeholder">怪</div>';
+    return '<div class="line-incoming-call" role="dialog" aria-modal="true" aria-label="LINE 來電"><div class="line-incoming-call-content">'+avatar+'<div class="line-incoming-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="line-incoming-call-label">LINE 語音來電</div><div class="line-incoming-call-hint">阿信正在打給妳…</div></div><div class="line-incoming-call-actions"><button type="button" class="line-incoming-call-action decline" data-line-incoming-action="decline"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>拒接</button><button type="button" class="line-incoming-call-action accept" data-line-incoming-action="accept"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>接聽</button></div></div>';
   }
   function lineDisplayNameFor(characterId){
     const character=getLineCharacter(characterId);
@@ -3527,9 +3527,9 @@ function linePageHtml(){
     homeScreen.classList.remove("visible");
     if(activeApp!=="line")renderApp("line");
     await hydrateLineHistories();
-    lineActiveCharacterId="monster";
-    lineState=lineStore.chats.monster;
-    lineStore.activeCharacterId="monster";
+    lineActiveCharacterId="chen";
+    lineState=lineStore.chats.chen;
+    lineStore.activeCharacterId="chen";
     linePreviousTab="home";
     lineView="chat";
     renderLine();
@@ -3557,7 +3557,7 @@ function linePageHtml(){
     if(!settings.enabled||lineIncomingCallActive||lineCallActive||phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing")return;
     if(lineNoteSending){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,10*60*1000);return;}
     if(!lineHistoryLoaded){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,30000);return;}
-    const messages=lineStore.chats.monster?.messages||[];
+    const messages=lineStore.chats.chen?.messages||[];
     const userTurns=messages.filter(message=>message.role==="user").length;
     const assistantTurns=messages.filter(message=>message.role==="assistant").length;
     if(userTurns<3||assistantTurns<3){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,30*60*1000);return;}
@@ -3909,7 +3909,7 @@ function linePageHtml(){
     renderLineCallLayer();
     try{
       const data=await requestLineCallApi(LINE_API_URL,{
-        characterId:"monster",
+        characterId:"chen",
         messages:messages,
         currentTime:getLineDeviceDateTime(),
         memories:lineMonsterVoiceMemoriesForPrompt(),
