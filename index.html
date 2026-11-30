@@ -5980,11 +5980,21 @@ function mergeLineApiContent(first,next){
     }).join("");
     const imageClass=(post.images||[]).length===1?"single":(post.images||[]).length===2?"double":"multiple";
     const comments=(post.comments||[]).map(lineVoomCommentHtml).join("");
-    const likeCount=post.likedByYou?1:0;
-    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+'<form class="line-voom-comment-form" data-voom-comment-form data-post-id="'+lineEscape(post.id)+'">'+linePlayerAvatar("line-voom-comment-avatar")+'<input type="text" data-voom-comment-input maxlength="240" autocomplete="off" placeholder="留言⋯"><button type="submit">送出</button></form></article>';
+    const likeCount=(post.likedByYou?1:0)+(post.likedByMonster?1:0);
+    const monsterLike=post.likedByMonster?'<span style="color:#7b8790;font-size:10px">阿信也喜歡 ♡</span>':"";
+    const status=post.monsterInteractionState==="failed"
+      ?'<div class="line-voom-ai-status">阿信暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
+      :post.monsterInteractionState==="pending"
+        ?'<div class="line-voom-ai-status">阿信正在看妳的動態⋯</div>'
+        :"";
+    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span>'+monsterLike+'<span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+'<form class="line-voom-comment-form" data-voom-comment-form data-post-id="'+lineEscape(post.id)+'">'+linePlayerAvatar("line-voom-comment-avatar")+'<input type="text" data-voom-comment-input maxlength="240" autocomplete="off" placeholder="留言⋯"><button type="submit">送出</button></form></article>';
   }
   function lineVoomCommentHtml(comment){
-    return '<div class="line-voom-comment">'+linePlayerAvatar("line-voom-comment-avatar")+'<div class="line-voom-comment-copy"><div><strong>我</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
+    const avatar=comment.author==="monster"
+      ?lineCharacterAvatarHtml("monster","line-voom-comment-avatar")
+      :linePlayerAvatar("line-voom-comment-avatar");
+    const name=comment.author==="monster"?"阿信":"我";
+    return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+name+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineMessageRow(message,index){
     if(message.type==="call"){
