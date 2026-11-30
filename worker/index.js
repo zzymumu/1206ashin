@@ -112,6 +112,27 @@ function extractPlainMessageText(content) {
     .join(" ");
 }
 
+function trimOverExplainedComplimentReply(reply, messages) {
+  const latestUserText = [...messages]
+    .reverse()
+    .find(message => message.role === "user");
+  const latestUser = extractPlainMessageText(latestUserText?.content || "");
+  if (!/(帥|好看|可愛|漂亮)/u.test(latestUser)) return reply;
+
+  const sentences = String(reply || "")
+    .split(/(?<=[。！？!?])\\s*/u)
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (sentences.length < 2) return reply;
+
+  // A simple compliment usually needs a small, shy response, not a second romantic explanation.
+  const first = sentences[0];
+  if (Array.from(first).length >= 4 && Array.from(first).length <= 32) {
+    return first;
+  }
+  return reply;
+}
+
 function addNaturalEmoji(reply, messages) {
   const recentUserText = messages
     .filter(message => message.role === "user")
@@ -472,7 +493,7 @@ export default {
           : "";
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages);
+      const reply = addNaturalEmoji(trimOverExplainedComplimentReply(normalizeChenReplyText(modelReply), normalized.messages), normalized.messages);
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
