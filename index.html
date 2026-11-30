@@ -1109,6 +1109,32 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   .app-page{gap:15px 10px}
   .page-dots{bottom:calc(17px + var(--safe-bottom) + 80px + 8px)}
 }
+
+/* 1206 home icons: enforce iOS-style rounded clipping on Safari as well. */
+.app-icon,
+.dock .app-icon{
+  width:60px;
+  height:60px;
+  border-radius:22.5%!important;
+  overflow:hidden!important;
+  clip-path:inset(0 round 22.5%)!important;
+  -webkit-mask-image:-webkit-radial-gradient(white,black);
+  isolation:isolate;
+  box-shadow:0 2px 8px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.24)!important;
+}
+.app-icon-image{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  border-radius:22.5%!important;
+  clip-path:inset(0 round 22.5%)!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+}
+@media(max-height:740px){
+  .app-icon,.dock .app-icon{width:53px;height:53px}
+}
 </style>
 </head>
 <body>
@@ -5887,14 +5913,14 @@ function mergeLineApiContent(first,next){
     }else{
       bubbleContent=lineEscape(message.content||"");
     }
-    const metaLabel=mine?(message.deliveryStatus==="failed"?"未送達　":"已儲存　"):"";
+    const metaLabel=mine&&message.deliveryStatus==="failed"?"未送達　":"";
     const stack='<div class="line-message-stack"><div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div><div class="line-message-meta-row"><span class="line-message-meta">'+metaLabel+meta+'</span></div></div></div>';
     return '<div class="line-message-row '+(mine?"mine":"theirs")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
   function lineChatPage(){
     const messages=lineState.messages.map((message,index)=>lineMessageRow(message,index)).join("");
     const pending=linePendingMessage?lineMessageRow(linePendingMessage,-1):"";
-    const typing=lineSending?'<div class="line-message-row mine line-typing"><div class="line-message-bubble">正在儲存⋯</div></div>':"";
+    const typing=lineSending?'<div class="line-message-row theirs line-typing">'+lineCharacterAvatarHtml("chen","line-message-avatar")+'<div class="line-message-stack"><div class="line-message-content-row"><div class="line-message-bubble">阿信正在輸入⋯</div></div></div></div>':"";
     const empty=messages?"":'<div class="line-chat-empty">傳訊息給'+lineEscape(lineDisplayName())+'，開始今天的聊天吧。</div>';
     const customStickerTiles=lineCustomStickerRecords.map(record=>{
       const url=URL.createObjectURL(record.blob);lineCustomStickerUrls.push(url);
@@ -5937,29 +5963,6 @@ function mergeLineApiContent(first,next){
   }
   function openLineTimeline(){
     lineTimelinePreviousView=lineView;lineTimelineFormOpen=false;lineTimelineEditingId=null;lineView="timeline";renderLine();
-  }
-  async function sendLinePayload(payload){
-    if(!lineHistoryLoaded)await hydrateLineHistories();
-    if(lineSending)return;
-    const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",time:Date.now()};
-    linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
-    try{
-      lineState.messages.push(pending);
-      const saved=await saveLineState();
-      if(saved!==false&&payload.type==="image"&&payload.sharedAlbum===true&&payload.photoId){
-        try{await saveSharedPhotoInteraction(payload.photoId,payload.content,"")}catch(error){console.warn("Photo sharing record skipped:",error)}
-      }
-      if(saved!==false&&payload.sharedSongId){
-        try{saveSharedSongInteraction(payload.sharedSongId,"")}catch(error){console.warn("Song sharing record skipped:",error)}
-      }
-      lineReplyTarget=null;lineReactionPickerIndex=-1;linePendingMessage=null;lineSending=false;lineForceScrollBottom=true;
-      if(activeApp==="line")renderLine();
-      showToast(saved===false?"訊息暫存失敗，請檢查儲存空間":"訊息已儲存在這台手機");
-    }catch(error){
-      linePendingMessage=null;lineSending=false;
-      if(activeApp==="line")renderLine();
-      showToast(error.message||"訊息儲存失敗，請再試一次");
-    }
   }
   async function shareLinePlaylistSong(id){
     if(lineSending){showToast("等這則訊息儲存完成再分享歌曲喔");return}
