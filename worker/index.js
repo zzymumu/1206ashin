@@ -247,7 +247,7 @@ async function synthesizeGuluGuluVoice(text, env) {
     body: JSON.stringify({
       text: text,
       reference_id: voiceId,
-      speed: 0.9,
+      speed: 0.85,
       format: "mp3"
     }),
     signal: AbortSignal.timeout(45000)
