@@ -236,6 +236,7 @@ export default {
             { role: "system", content: buildSystemPrompt(body) },
             ...normalized.messages
           ],
+          thinking: { type: "disabled" },
           temperature: 0.82,
           top_p: 0.92,
           max_tokens: 700,
@@ -246,7 +247,15 @@ export default {
       if (!upstream.ok) {
         const detail = (await upstream.text()).slice(0, 1200);
         console.error("DeepSeek request failed:", upstream.status, detail);
-        return jsonResponse(request, { error: "阿信剛剛訊號有點不穩，等一下再傳給他好不好？" }, 502);
+        const statusMessages = {
+          401: "DeepSeek API Key 無效或已撤銷，請檢查 Worker 的 DEEPSEEK_API_KEY。",
+          402: "DeepSeek API 帳戶餘額不足，請先確認 API 餘額。",
+          422: "DeepSeek 不接受這次請求參數，請檢查 Worker 請求格式。",
+          429: "DeepSeek 目前請求太頻繁，請稍等一下再傳。",
+          503: "DeepSeek 目前服務繁忙，請稍後再試。"
+        };
+        const message = statusMessages[upstream.status] || "阿信剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）";
+        return jsonResponse(request, { error: message, upstreamStatus: upstream.status }, 502);
       }
 
       const result = await upstream.json();
@@ -258,9 +267,22 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      const finishReason = result && result.choices && result.choices[0]
+        ? result.choices[0].finish_reason
+        : "unknown";
 
       if (!reply) {
-        return jsonResponse(request, { error: "阿信這次沒有成功回覆，妳再傳一次給他好不好？" }, 502);
+        console.error("DeepSeek returned an empty visible reply:", {
+          finishReason: finishReason,
+          model: model,
+          hasReasoningContent: Boolean(result && result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.reasoning_content)
+        });
+        return jsonResponse(request, {
+          error: finishReason === "length"
+            ? "阿信這次的回覆長度超出限制，請把訊息簡短一點再傳一次喔。"
+            : "阿信這次沒有收到可顯示的文字回覆，請再傳一次給他好不好？",
+          finishReason: finishReason
+        }, 502);
       }
 
       return jsonResponse(request, { reply: reply });
