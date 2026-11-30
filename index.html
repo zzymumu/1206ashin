@@ -3300,6 +3300,9 @@ function linePageHtml(){
   }
   function shouldRequestOccasionalLineVoice(payload){
     if(lineActiveCharacterId!=="chen"||!payload||payload.type!=="text"||payload.requestSongRecommendation===true)return false;
+    const text=String(payload.content||"");
+    if(/(?:不要|不用|先別|先不要|不想).{0,5}(?:發|傳|錄)?.{0,4}(?:語音|聲音)|(?:語音|聲音).{0,4}(?:不用|不要|先不用)/u.test(text))return false;
+    if(/(?:發|傳|錄|說|講).{0,5}(?:語音|聲音)|(?:語音|聲音).{0,5}(?:給我|傳給我|好不好|可以嗎)|想聽.{0,5}(?:你|妳).{0,3}(?:聲音|說話)|用語音/u.test(text))return true;
     const messages=Array.isArray(lineState&&lineState.messages)?lineState.messages:[];
     let textTurnsSinceLastVoice=0;
     for(let i=messages.length-1;i>=0;i--){
@@ -3307,8 +3310,8 @@ function linePageHtml(){
       if(message&&message.role==="assistant"&&message.type==="voice")break;
       if(message&&message.role==="user"&&(message.type==="text"||!message.type))textTurnsSinceLastVoice++;
     }
-    if(textTurnsSinceLastVoice<12)return false;
-    return Math.random()<0.15;
+    if(textTurnsSinceLastVoice<4)return false;
+    return Math.random()<0.35;
   }
   async function sendLinePayload(payload){
     if(!lineHistoryLoaded)await hydrateLineHistories();
