@@ -983,10 +983,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 /* Visible iPhone-style passcode and unlock transition */
 .passcode-screen{
-  /* No dark grey veil: keep the user's actual lock wallpaper visible. */
-  background:transparent!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+  /* Only the passcode/unlock layer gets the iOS frosted-glass treatment. */
+  background:rgba(18,24,36,.36)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.18)!important;
+  backdrop-filter:blur(28px) saturate(1.18)!important;
 }
 .passcode-screen.unlocking{
   animation:passcodeUnlock .42s cubic-bezier(.2,.72,.22,1) both!important;
@@ -1034,6 +1034,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   display:none!important;
   filter:none!important;
   background:none!important;
+}
+
+
+/* Keep every home-screen app icon crisp; glass blur belongs to the unlock layer. */
+.app-icon-wrap,
+.app-icon,
+.app-icon-image{
+  filter:none!important;
+  -webkit-filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  opacity:1!important;
 }
 
 </style>
@@ -1147,9 +1159,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
   function iconWrap(app,dock){
-    const src=app.id==="line"?lineIconUrl:iosIconBase+"ios26_lg_"+(iosIconFiles[app.id]||app.id)+".png";
-    const fallback=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
-    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" onerror="this.onerror=null;this.src=\''+fallback+'\'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+    // Use the crisp iOS 18 icon artwork. The iOS 26 Liquid Glass set (ios26_lg_)
+    // intentionally frosts and softens the artwork, which made every icon look blurry.
+    const src=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   $("#appGrid").innerHTML=apps.filter(a=>!dockIds.includes(a.id)).map(a=>iconWrap(a,false)).join("");
   $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
