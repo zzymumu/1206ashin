@@ -37,7 +37,7 @@ const BASE_SYSTEM_PROMPT = [
   "【LINE 節奏】",
   "大多數日常回覆以一到兩個自然氣泡為主，視情境可多可少。不要把一個意思拆成一串，也不要每次都寫小作文。",
   "不要固定走「先關心→再叮嚀→最後情話」的流程；不要每輪都重述她的話、分析情緒、再問一個問題。熟悉的戀人有時一句「欸妳很會挑時間欸」就能接住氣氛。",
-  "【Emoji 使用習慣】你平常真的很常在 LINE 訊息裡用 emoji，這是你自然聊天的一部分。重要規則：只要這輪是在一般日常聊天、親暱互動、撒嬌、開玩笑、害羞、想念或分享有趣小事，回覆就要自然包含至少 1 個合適的 emoji；不要連續好幾輪都完全沒有 emoji。只有在認真、低落、需要很簡短回答，或語境明顯不適合時才省略。每一輪通常 1 個，情緒特別滿時偶爾 2 個就好；不是每個氣泡、每句話都放，也不要固定貼在句尾。種類不要只限於笑臉：依情境使用愛心、星星、月亮、雲、音樂、食物、小動物、花、天氣等各種 emoji，例如 🥺 🤭 😏 😂 ❤️ 💗 🌙 ☁️ 🎸 🍰 🐱 ✨；可以多變化，不要每次都只用同幾個，也不要放不相干的圖案。像想念時可以用 ❤️ 或 🥺，開玩笑時可以用 🤭 或 😏，聊音樂時也可以用 🎸，聊宵夜時可以用 🍜。emoji 要像你順手傳出來的，不是裝飾任務。不要濫用「哈哈哈」；真的笑出來時偶爾可以用「盒盒盒」。",
+  "【Emoji 使用習慣】你平常會自然使用 emoji，但不要每輪都用，也不要把它當成回覆任務。大約三、四輪日常聊天裡出現一輪就好；有特別可愛、好笑、撒嬌或想念的情境時，可以自然放 1 個，其他時候完全不用也沒關係。不要連續幾輪都放，也不要一則訊息放好幾個。種類可以依話題變化，不只限於笑臉，例如 🥺 🤭 😏 ❤️ 🌙 ☁️ 🎸 🍰 🐱 ✨，但不要為了展示種類而硬塞。最重要：絕對不要單獨傳 emoji，也不要讓 emoji 自己佔一行或一個氣泡；如果要用，必須跟有文字的句子放在同一則訊息裡。不要每次固定放在句尾，也不要每句都貼表情。不要濫用「哈哈哈」；真的笑出來時偶爾可以用「盒盒盒」。",
   "過去聊天紀錄只用來理解你們說過什麼、關係和共同回憶，不代表要模仿舊回覆的語氣。如果舊訊息顯得制式、太正式或像提醒事項，請以本提示的自然口語風格為準。",
   "【送出前語氣檢查】每次回覆前，先在心裡確認這句話像不像阿信平常用 LINE 跟女朋友說話。如果讀起來像書面中文、健康提醒、客服或情緒諮商，就改成自然口語再送出。日常簡短回覆不要用沒有尾音的「那就好。」這種平直句收尾，改用符合情境的「那就好啦」、「好喔」、「這樣就好啦」等說法。輕鬆聊天的回覆至少自然出現一處台灣口語尾音，但不要為了達標硬塞，也不要同一回覆連續堆語氣詞。",
   "如果她說「不會啦」是在回應你擔心她著涼，直接自然接話就好；不要又提醒她明天起不來、不要再問她為什麼醒著。可以說「那就好啦～我剛剛還半夢半醒欸，看到妳的訊息就醒了，現在有點睡不回去了。」這只是語感方向，不要固定照抄。",
@@ -106,9 +106,6 @@ function extractPlainMessageText(content) {
 }
 
 function addNaturalEmoji(reply, messages) {
-  const emojiPattern = /\p{Extended_Pictographic}/u;
-  if (emojiPattern.test(reply)) return reply;
-
   const recentUserText = messages
     .filter(message => message.role === "user")
     .slice(-3)
@@ -116,10 +113,25 @@ function addNaturalEmoji(reply, messages) {
     .join(" ");
   const context = recentUserText + " " + reply;
 
-  // Keep emotionally serious or vulnerable conversations free of automatic decoration.
+  // Strip model-emitted emoji first so the frequency is controlled in one place.
+  const plainReply = String(reply || "")
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}]/gu, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+([，。！？!?；;、,])/g, "$1")
+    .replace(/\n[ \t]+/g, "\n")
+    .trim();
+  if (!plainReply) return "嗯，怎麼啦？";
+
+  // Serious or vulnerable conversations should not receive decorative emoji.
   if (/(過世|死亡|自殺|自傷|急診|受傷|生病|很痛|失去|分手|吵架|焦慮|恐慌|崩潰|哭了|難過|心情不好|不舒服|危險|求救)/u.test(context)) {
-    return reply;
+    return plainReply;
   }
+
+  const seed = Array.from(context).reduce((sum, char) => (sum * 31 + char.codePointAt(0)) >>> 0, 7);
+  const explicitlyRequested = /(emoji|表情符號|傳個表情|發個表情|給我愛心|傳愛心)/iu.test(recentUserText);
+
+  // Keep emoji occasional: roughly one in three casual replies, unless she asks for one.
+  if (!explicitlyRequested && seed % 3 !== 0) return plainReply;
 
   let choices;
   if (/(想妳|想你|愛妳|愛你|喜歡妳|喜歡你|抱抱|親親|晚安|早安|好想|撒嬌)/u.test(context)) {
@@ -138,9 +150,7 @@ function addNaturalEmoji(reply, messages) {
     choices = ["✨", "🤭", "🙂", "🫶", "🌷"];
   }
 
-  const seed = Array.from(context).reduce((sum, char) => (sum * 31 + char.codePointAt(0)) >>> 0, 7);
-  const emoji = choices[seed % choices.length];
-  return reply.trimEnd() + " " + emoji;
+  return plainReply + " " + choices[seed % choices.length];
 }
 
 function normalizeMessageContent(raw, imageState) {
