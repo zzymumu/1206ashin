@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<title>1206 · 阿信的 iPhone</title>
+<style>
+:root{--safe-top:env(safe-area-inset-top);--safe-bottom:env(safe-area-inset-bottom);--ink:#fff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;background:#10131d;color:#fff;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#stage{height:100%;width:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#39445d 0,#1c2435 38%,#090c14 100%);padding:16px}
+.phone{position:relative;width:min(430px,100vw);height:min( min(932px, calc(100dvh - 24px)), 920px);aspect-ratio:430/900;border:8px solid #15171d;border-radius:54px;overflow:hidden;box-shadow:0 30px 100px #000a,inset 0 0 0 1px #ffffff30;background:#111;isolation:isolate}
+@media(max-width:520px){#stage{padding:0;background:#111}.phone{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;aspect-ratio:auto;box-shadow:none}}
+.wallpaper{position:absolute;inset:0;z-index:0;background:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%);background-size:cover;background-position:center;overflow:hidden}
+.lock-wallpaper,.home-wallpaper{background-image:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%)}
+.wallpaper:before{content:"";position:absolute;width:125%;height:70%;left:-12%;bottom:-14%;border-radius:50% 50% 0 0;background:linear-gradient(150deg,#d5d5d0,#738a9a 45%,#263e5d 78%);filter:blur(1px);transform:rotate(-8deg)}
+.wallpaper:after{content:"";position:absolute;width:95%;height:55%;right:-32%;top:8%;border-radius:50%;background:linear-gradient(135deg,#dce3e7aa,#6f91a4aa 50%,transparent 72%);filter:blur(24px)}
+.glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,#fff8,transparent 42%),linear-gradient(180deg,#08101a22,transparent 35%,#08111e55)}
+.screen{position:absolute;inset:0;display:none;z-index:2}.screen.active{display:block}
+.status{position:absolute;top:calc(13px + var(--safe-top));left:28px;right:28px;height:20px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650;letter-spacing:.1px;text-shadow:0 1px 5px #0004;z-index:8}
+.status-right{display:flex;align-items:center;gap:6px}.signal{font-size:12px;letter-spacing:-2px}.battery{width:23px;height:11px;border:1.4px solid #fff;border-radius:3px;position:relative}.battery:before{content:"";position:absolute;inset:2px;background:#fff;border-radius:1px;width:75%}.battery:after{content:"";position:absolute;right:-3.5px;top:2.5px;width:2px;height:5px;background:#fff;border-radius:0 2px 2px 0}
+.lock-content{position:absolute;inset:0;text-align:center;padding-top:calc(105px + var(--safe-top));z-index:2}
+.lock-date{font-size:19px;font-weight:550;letter-spacing:.2px;text-shadow:0 1px 10px #0003}
+.lock-time{font-size:clamp(76px,22vw,104px);line-height:1.03;font-weight:250;letter-spacing:-5px;margin-top:5px;text-shadow:0 2px 18px #0002}
+.weather-pill{display:inline-flex;gap:7px;align-items:center;margin-top:18px;padding:8px 13px;border-radius:30px;background:#ffffff20;backdrop-filter:blur(20px);font-size:13px}
+.lock-bottom{position:absolute;bottom:calc(26px + var(--safe-bottom));left:0;right:0;z-index:4;display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.round-action{width:48px;height:48px;border-radius:50%;background:#252a32a8;backdrop-filter:blur(18px);display:grid;place-items:center;font-size:20px}
+.swipe-hint{position:absolute;bottom:calc(30px + var(--safe-bottom));left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.5px;color:#ffffffd9;z-index:4;white-space:nowrap;animation:breathe 2s infinite}
+.home-indicator{position:absolute;bottom:calc(8px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:135px;height:5px;border-radius:10px;background:#fff;z-index:15;opacity:.95}
+@keyframes breathe{50%{opacity:.45;transform:translate(-50%,4px)}}
+#passcode{background:#20232cdd;backdrop-filter:blur(35px);text-align:center;z-index:10}
+.pass-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:calc(95px + var(--safe-top))}
+.pass-title{font-size:22px;font-weight:600;margin-bottom:10px}.pass-sub{font-size:14px;color:#ffffffb8}
+.dots{display:flex;gap:18px;margin:31px 0 24px}.dot{width:11px;height:11px;border:1.4px solid #fff;border-radius:50%}.dot.filled{background:#fff}
+.error{height:20px;font-size:13px;color:#ffb4b4}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:13px 23px;margin-top:12px}
+.key{height:72px;border-radius:50%;background:#ffffff20;backdrop-filter:blur(12px);display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:31px;font-weight:350;transition:background .12s,transform .12s}
+.key:active{background:#ffffff55;transform:scale(.94)}.key small{font-size:9px;letter-spacing:2px;margin-top:1px;font-weight:650}
+.key.blank{visibility:hidden}.key.utility{background:transparent;font-size:14px}
+.pass-cancel{position:absolute;bottom:calc(34px + var(--safe-bottom));left:28px;font-size:15px;background:none}.pass-emergency{position:absolute;bottom:calc(34px + var(--safe-bottom));right:28px;font-size:15px;background:none}
+#home{background:transparent}
+.home-status{z-index:7}
+.widgets{position:absolute;top:calc(72px + var(--safe-top));left:20px;right:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.widget{height:142px;border-radius:23px;padding:14px;background:#ffffff27;border:1px solid #ffffff25;backdrop-filter:blur(24px);box-shadow:0 8px 25px #15243a22}
+.widget-label{font-size:12px;color:#ffffffd0;font-weight:600}.weather-main{font-size:34px;font-weight:300;margin-top:9px}.weather-desc{font-size:12px;margin-top:1px}.weather-low{font-size:11px;color:#ffffffc7;margin-top:7px}
+.calendar-date{font-size:11px;color:#ffffffc9}.calendar-day{font-size:33px;line-height:1.1;margin-top:1px;font-weight:300}.event{font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.event b{color:#b9e4ff;margin-right:5px}
+.app-grid{position:absolute;top:calc(245px + var(--safe-top));left:22px;right:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px}
+.app{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.app-icon{width:59px;height:59px;border-radius:15px;display:grid;place-items:center;font-size:29px;box-shadow:0 5px 13px #0002;position:relative;overflow:hidden}.app-name{font-size:11px;text-shadow:0 1px 4px #0008;white-space:nowrap}
+.icon-line{background:#06c755;color:#fff;font-size:15px;font-weight:800;letter-spacing:-.5px;border-radius:17px}
+.icon-settings{background:linear-gradient(145deg,#dce1e8,#8e9aa8)}.icon-messages{background:linear-gradient(145deg,#70e47e,#19a744)}.icon-photos{background:#f8f8f8}.icon-camera{background:linear-gradient(145deg,#4c5867,#111923)}.icon-phone{background:linear-gradient(145deg,#5ce17c,#17a64b)}.icon-music{background:linear-gradient(145deg,#f56b92,#b83272)}.icon-weather{background:linear-gradient(145deg,#55c6f5,#3171d5)}.icon-notes{background:linear-gradient(145deg,#fff,#e6e4d8);color:#333}.icon-clock{background:linear-gradient(145deg,#f9f9f9,#c9ced7);color:#222}.icon-mail{background:linear-gradient(145deg,#7bc7ff,#2675d7)}
+.dock{position:absolute;bottom:calc(24px + var(--safe-bottom));left:14px;right:14px;height:91px;border-radius:28px;background:#ffffff35;border:1px solid #ffffff35;backdrop-filter:blur(28px);display:flex;align-items:center;justify-content:space-evenly;padding:8px}
+.dock .app-icon{width:58px;height:58px}.dock .app-name{display:none}
+.app-window{position:absolute;inset:0;z-index:12;background:#f5f5f7;color:#17171a;display:none;overflow:hidden}.app-window.open{display:block;animation:appIn .22s ease-out}
+@keyframes appIn{from{transform:scale(.92);opacity:.4}to{transform:scale(1);opacity:1}}
+.window-status{color:#111;text-shadow:none}.window-head{position:absolute;top:calc(57px + var(--safe-top));left:22px;right:22px;display:flex;justify-content:space-between;align-items:center}.window-head h2{font-size:29px;margin:0;font-weight:750;letter-spacing:-.7px}.window-content{position:absolute;top:calc(112px + var(--safe-top));bottom:35px;left:18px;right:18px;overflow:auto}
+.settings-group{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:18px}.setting-row{padding:15px 14px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;font-size:15px}.setting-row:last-child{border:0}.muted{color:#888}
+.back-home{position:absolute;bottom:calc(8px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:135px;height:5px;border-radius:8px;background:#222;z-index:20}
+.panel{position:absolute;inset:0;z-index:14;background:#111a;color:white;backdrop-filter:blur(35px);display:none;padding:calc(65px + var(--safe-top)) 22px 50px}.panel.open{display:block}.panel h2{font-size:30px}.toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.toggle{background:#ffffff25;border-radius:18px;padding:18px;min-height:75px;text-align:left}.toggle strong{display:block;margin-top:8px}
+.toast{position:absolute;top:calc(52px + var(--safe-top));left:16px;right:16px;z-index:30;background:#f5f5f5;color:#111;border-radius:17px;padding:13px 16px;box-shadow:0 8px 30px #0003;display:none}.toast.show{display:block;animation:toastIn .25s}@keyframes toastIn{from{transform:translateY(-15px);opacity:0}to{transform:none;opacity:1}}
+#lock{touch-action:pan-y}#home{touch-action:pan-y}
+@media(max-height:740px){.lock-content{padding-top:calc(70px + var(--safe-top))}.lock-time{font-size:78px}.widgets{top:calc(62px + var(--safe-top))}.widget{height:126px}.app-grid{top:calc(218px + var(--safe-top));gap:15px 10px}.app-icon{width:53px;height:53px}.dock{height:80px;bottom:calc(17px + var(--safe-bottom))}.dock .app-icon{width:53px;height:53px}.keypad{gap:8px 20px}.key{height:64px;width:64px}}
+/* 1206 LINE text-only foundation */
+.app-window.line-open{background:#f7f8fa}
+.app-window.line-open .window-head{display:none}
+.app-window.line-open .window-content{top:calc(47px + var(--safe-top));left:0;right:0;bottom:25px;padding:0;background:#f7f8fa}
+.line-app{height:100%;display:flex;flex-direction:column;min-height:0;background:#f7f8fa;color:#202329}
+.line-top{height:56px;flex:0 0 56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#fff;border-bottom:1px solid #eceef0}
+.line-top strong{font-size:23px;font-weight:800;letter-spacing:-.7px}
+.line-top button{background:transparent;color:#222;font-size:24px}
+.line-tabs{height:47px;display:flex;align-items:center;gap:26px;padding:0 20px;background:#fff;border-bottom:1px solid #eceef0}
+.line-tabs button{height:100%;background:transparent;color:#9298a0;font-size:14px;font-weight:600;position:relative}
+.line-tabs button.active{color:#06b65b}
+.line-tabs button.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px;background:#06c755}
+.line-section-label{padding:18px 18px 9px;color:#8b9299;font-size:12px;font-weight:650}
+.line-contact-row{width:100%;display:flex;align-items:center;gap:13px;padding:14px 18px;background:#fff;text-align:left;border-bottom:1px solid #f1f2f3}
+.line-contact-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#d9e6e3;color:#547b70;font-size:21px;font-weight:700}
+.line-contact-avatar img{width:100%;height:100%;object-fit:cover}
+.line-contact-copy{flex:1;min-width:0}
+.line-contact-name{font-size:15px;font-weight:700;color:#202329}
+.line-contact-preview{font-size:12px;color:#969ca3;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line-arrow{color:#c4c8ce;font-size:22px}
+.line-empty-note{margin:18px;color:#9aa0a7;font-size:12px;line-height:1.6}
+.line-chat-view{height:100%;display:flex;flex-direction:column;min-height:0}
+.line-chat-head{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#fff;border-bottom:1px solid #eceef0}
+.line-chat-head button{background:transparent;color:#24282e;font-size:22px;padding:5px}
+.line-chat-head .line-contact-avatar{width:36px;height:36px;flex-basis:36px;font-size:15px}
+.line-chat-head-copy{min-width:0;flex:1}
+.line-chat-head-copy strong{display:block;font-size:15px}
+.line-chat-head-copy small{display:block;color:#9aa0a7;font-size:10px;margin-top:2px}
+.line-chat-body{flex:1;min-height:0;overflow:auto;padding:18px 13px 12px;display:flex;flex-direction:column;gap:13px}
+.line-chat-date{text-align:center;color:#a2a8af;font-size:11px;margin:3px 0 8px}
+.line-chat-empty{margin:auto;text-align:center;color:#a2a8af;font-size:12px;line-height:1.7;padding:22px}
+.line-message{max-width:82%;display:flex;flex-direction:column;gap:4px}
+.line-message.mine{align-self:flex-end;align-items:flex-end}
+.line-message.theirs{align-self:flex-start;align-items:flex-start}
+.line-bubble{padding:10px 13px;border-radius:17px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.line-message.mine .line-bubble{background:#a4e87a;color:#1d2b19;border-top-right-radius:5px}
+.line-message.theirs .line-bubble{background:#fff;color:#24282e;border-top-left-radius:5px}
+.line-message-time{font-size:9px;color:#a4aab0;padding:0 4px}
+.line-composer{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 10px calc(10px + var(--safe-bottom));background:#fff;border-top:1px solid #eceef0}
+.line-composer input{flex:1;min-width:0;height:39px;border:0;outline:0;border-radius:20px;background:#f1f2f4;padding:0 14px;font-size:14px;color:#202329}
+.line-composer button{height:38px;padding:0 14px;border-radius:20px;background:#06c755;color:#fff;font-size:13px;font-weight:700}
+.line-profile-view{height:100%;overflow:auto;background:#f7f8fa}
+.line-profile-hero{padding:30px 18px;background:#fff;text-align:center}
+.line-profile-hero .line-contact-avatar{width:88px;height:88px;margin:0 auto 12px;font-size:32px}
+.line-profile-hero strong{display:block;font-size:18px}
+.line-profile-hero small{display:block;margin-top:6px;color:#989fa6;font-size:12px}
+.line-profile-actions{margin-top:14px;background:#fff;padding:0 18px}
+.line-profile-actions button{width:100%;height:52px;background:transparent;text-align:left;border-bottom:1px solid #f0f1f2;color:#333;font-size:14px}
+.line-profile-actions button:last-child{border-bottom:0}
+.wallpaper-settings button{background:transparent;color:#2676c9;font-size:14px}</style>
+</head>
+<body>
+<div id="stage"><main class="phone" id="phone">
+ 
+ <section class="screen active" id="lock"><div class="wallpaper lock-wallpaper"><div class="glow"></div></div>
+  <div class="status"><span id="lockStatusTime">9:41</span><span class="status-right"><span class="signal">●●●</span><span>⌁</span><span class="battery"></span></span></div>
+  <div class="lock-content"><div class="lock-date" id="lockDate">星期一，11月2日</div><div class="lock-time" id="lockTime">9:41</div><div class="weather-pill">☀️ <span>洛杉矶　晴朗 22°</span></div></div>
+  <div class="lock-bottom"><button class="round-action" aria-label="手电筒" onclick="toast('手电筒已打开')">⌁</button><button class="round-action" aria-label="相机" onclick="toast('相机已打开')">📷</button></div>
+  <div class="swipe-hint">向上轻扫以解锁</div><div class="home-indicator"></div>
+ </section>
+ <section class="screen" id="passcode">
+  <div class="status"><span id="passStatusTime">9:41</span><span class="status-right"><span class="signal">●●●</span><span>⌁</span><span class="battery"></span></span></div>
+  <div class="pass-wrap"><div class="pass-title">输入密码</div><div class="pass-sub">需要输入密码才能解锁 iPhone</div><div class="dots" id="dots"></div><div class="error" id="error"></div>
+   <div class="keypad" id="keypad"></div>
+  </div>
+  <button class="pass-cancel" onclick="showScreen('lock')">取消</button><button class="pass-emergency" onclick="toast('紧急呼叫不可用')">紧急呼叫</button><div class="home-indicator"></div>
+ </section>
+ <section class="screen" id="home"><div class="wallpaper home-wallpaper"><div class="glow"></div></div>
+  <div class="status home-status"><span id="homeStatusTime">9:41</span><span class="status-right"><span>●●●</span><span>⌁</span><span class="battery"></span></span></div>
+  <div class="widgets">
+   <div class="widget"><div class="widget-label">天气 · 洛杉矶</div><div class="weather-main">22°</div><div class="weather-desc">☀️ 晴朗</div><div class="weather-low">最高 25°　最低 16°</div></div>
+   <div class="widget"><div class="widget-label">日历</div><div class="calendar-date" id="calendarMonth">11月</div><div class="calendar-day" id="calendarDay">2</div><div class="event"><b>10:00</b> 今日待办事项</div><div class="event"><b>14:30</b> 与朋友见面</div></div>
+  </div>
+  <div class="app-grid">
+   <button class="app" onclick="openApp('设置')"><span class="app-icon icon-settings">⚙️</span><span class="app-name">设置</span></button>
+   <button class="app" onclick="openApp('信息')"><span class="app-icon icon-messages">●</span><span class="app-name">信息</span></button>
+   <button class="app" onclick="openApp('照片')"><span class="app-icon icon-photos">🌈</span><span class="app-name">照片</span></button>
+   <button class="app" onclick="openApp('相机')"><span class="app-icon icon-camera">📷</span><span class="app-name">相机</span></button>
+   <button class="app" onclick="openApp('天气')"><span class="app-icon icon-weather">🌤️</span><span class="app-name">天气</span></button>
+   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music">♫</span><span class="app-name">音乐</span></button>
+   <button class="app" onclick="openApp('备忘录')"><span class="app-icon icon-notes">▤</span><span class="app-name">备忘录</span></button>
+   <button class="app" onclick="openApp('时钟')"><span class="app-icon icon-clock">◷</span><span class="app-name">时钟</span></button>
+   <button class="app" onclick="openApp('邮件')"><span class="app-icon icon-mail">✉</span><span class="app-name">邮件</span></button>
+   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone">☎</span><span class="app-name">电话</span></button>
+   <button class="app" onclick="openApp('浏览器')"><span class="app-icon" style="background:linear-gradient(145deg,#8de5f4,#2875cb)">🧭</span><span class="app-name">Safari</span></button>
+   <button class="app" onclick="openApp('钱包')"><span class="app-icon" style="background:linear-gradient(145deg,#424852,#12151a)">▣</span><span class="app-name">钱包</span></button>
+   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line">LINE</span><span class="app-name">LINE</span></button>
+  </div>
+  <div class="dock">
+   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone">☎</span></button>
+   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line">LINE</span></button>
+   <button class="app" onclick="openApp('浏览器')"><span class="app-icon" style="background:linear-gradient(145deg,#8de5f4,#2875cb)">🧭</span></button>
+   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music">♫</span></button>
+  </div>
+  <div class="home-indicator" id="homeBar"></div>
+ </section>
+ <div class="app-window" id="appWindow"><div class="status window-status"><span id="appStatusTime">9:41</span><span class="status-right"><span>●●●</span><span>⌁</span><span class="battery" style="border-color:#111"></span></span></div><div class="window-head"><h2 id="appTitle">设置</h2><button onclick="closeApp()" style="color:#2879d0;font-size:15px">完成</button></div><div class="window-content" id="appContent"></div><div class="back-home" onclick="closeApp()"></div></div>
+ <div class="panel" id="controlPanel"><h2>控制中心</h2><div class="toggle-grid"><button class="toggle" onclick="this.style.background='#4a83c9'">✈️<strong>飞行模式</strong></button><button class="toggle" onclick="this.style.background='#4a83c9'">📶<strong>无线局域网</strong></button><button class="toggle" onclick="this.style.background='#4a83c9'">🔵<strong>蓝牙</strong></button><button class="toggle" onclick="this.style.background='#4a83c9'">🌙<strong>专注模式</strong></button></div><p style="opacity:.7;margin-top:25px">亮度　━━━━━━━━━━━━</p><p style="opacity:.7">音量　━━━━━━━━</p><button onclick="closePanel()" style="margin-top:25px;background:#ffffff25;padding:12px 18px;border-radius:20px">关闭</button></div>
+ <div class="toast" id="toast"></div>
+</main></div>
+<script>
+const PASSCODE='1206';let entered='',startY=0,startX=0,panelOpen=false;
+const $=id=>document.getElementById(id);
+function updateClock(){const d=new Date(),time=d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),date=d.toLocaleDateString('zh-CN',{weekday:'long',month:'long',day:'numeric'});['lockTime','lockStatusTime','passStatusTime','homeStatusTime','appStatusTime'].forEach(id=>$(id).textContent=time);$('lockDate').textContent=date;$('calendarMonth').textContent=(d.getMonth()+1)+'月';$('calendarDay').textContent=d.getDate()}
+updateClock();setInterval(updateClock,10000);
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');if(id==='passcode'){entered='';renderDots();$('error').textContent=''}}
+function beginUnlock(){if(!$('lock').classList.contains('active'))return;showScreen('passcode')}
+function renderDots(){$('dots').innerHTML='';for(let i=0;i<4;i++){let d=document.createElement('span');d.className='dot'+(i<entered.length?' filled':'');$('dots').appendChild(d)}}
+function pressKey(n){if(entered.length>=4)return;entered+=n;renderDots();if(entered.length===4){setTimeout(()=>{if(entered===PASSCODE){showScreen('home')}else{$('error').textContent='密码错误，请重试';setTimeout(()=>{entered='';renderDots();$('error').textContent=''},850)}},160)}}
+function buildKeypad(){let keys=[['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['',''],['0','+'],['⌫','']];keys.forEach(([n,l])=>{let b=document.createElement('button');b.className='key'+(!n?' blank':n==='⌫'?' utility':'');b.innerHTML=n==='⌫'?'⌫':n+(l?'<small>'+l+'</small>':'');if(n==='⌫')b.onclick=()=>{entered=entered.slice(0,-1);renderDots()};else if(n)b.onclick=()=>pressKey(n);$('keypad').appendChild(b)})}buildKeypad();
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+const appCopy={
+'设置':`<div class="settings-group"><div class="setting-row">飞行模式 <span class="muted">关闭</span></div><div class="setting-row">无线局域网 <span class="muted">已连接</span></div><div class="setting-row">蓝牙 <span class="muted">打开</span></div></div><div class="settings-group"><div class="setting-row">通知 <span>›</span></div><div class="setting-row">声音与触感 <span>›</span></div><div class="setting-row">显示与亮度 <span>›</span></div><div class="setting-row">墙纸 <span>›</span></div><div class="setting-row">面容 ID 与密码 <span>›</span></div></div>
+<div class="settings-group wallpaper-settings"><div class="setting-row"><strong>自定义壁纸</strong><span class="muted">只保存在这台手机</span></div><div class="setting-row"><button type="button" data-wallpaper-pick="lock">更换锁屏壁纸</button><span>›</span></div><div class="setting-row"><button type="button" data-wallpaper-pick="home">更换桌面壁纸</button><span>›</span></div><div class="setting-row"><button type="button" data-wallpaper-pick="both">锁屏与桌面使用同一张</button><span>›</span></div></div>
+<input id="wallpaperLockInput" type="file" accept="image/*" hidden><input id="wallpaperHomeInput" type="file" accept="image/*" hidden><input id="wallpaperBothInput" type="file" accept="image/*" hidden><div class="settings-group"><div class="setting-row">通用 <span>›</span></div><div class="setting-row">隐私与安全性 <span>›</span></div></div>`,
+'信息':`<div class="settings-group"><div class="setting-row">💬 妈妈 <span class="muted">好呀，晚点见</span></div><div class="setting-row">💬 Alex <span class="muted">照片收到了！</span></div><div class="setting-row">💬 快递通知 <span class="muted">您的包裹已发货</span></div></div><p class="muted">信息模拟界面</p>`,
+'照片':`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${['🌅','🏖️','🌸','🌆','🐈','🌿','☁️','🍰','🌙'].map(x=>`<div style="aspect-ratio:1;background:#dce4ec;display:grid;place-items:center;font-size:35px">${x}</div>`).join('')}</div>`,
+'相机':`<div style="height:75%;background:#1b2028;border-radius:20px;display:grid;place-items:center;color:white;font-size:15px">相机预览</div><p style="text-align:center">◯　　📷　　◯</p>`,
+'天气':`<div style="text-align:center;padding:20px;background:linear-gradient(#58a9e9,#9bc9e9);color:white;border-radius:22px"><div>洛杉矶</div><div style="font-size:70px;font-weight:200">22°</div><div>晴朗</div><p>最高 25°　最低 16°</p></div>`,
+'音乐':`<div style="text-align:center;padding:25px 8px"><div style="width:220px;height:220px;margin:auto;border-radius:18px;background:linear-gradient(145deg,#f5a1b7,#7b3a74);display:grid;place-items:center;font-size:75px;color:white;box-shadow:0 12px 25px #0002">♫</div><h2 style="margin:25px 0 4px">此刻的旋律</h2><div class="muted">未知艺术家</div><input type="range" min="0" max="100" value="35" style="width:100%;margin-top:30px"><div style="display:flex;justify-content:space-around;font-size:30px;margin-top:25px"><button>⏮</button><button onclick="this.textContent=this.textContent==='▶'?'Ⅱ':'▶'">Ⅱ</button><button>⏭</button></div></div>`,
+'备忘录':`<div class="settings-group"><div class="setting-row">今天也要好好生活 <span class="muted">今天</span></div><div class="setting-row">记得买花 <span class="muted">昨天</span></div></div><textarea placeholder="写点什么…" style="width:100%;height:150px;border:0;border-radius:12px;padding:14px;font:16px inherit"></textarea>`,
+'时钟':`<div style="text-align:center;padding:40px 0;font-size:60px;font-weight:200" id="clockApp">00:00:00</div><div class="settings-group"><div class="setting-row">世界时钟 <span>›</span></div><div class="setting-row">闹钟 <span>›</span></div><div class="setting-row">秒表 <span>›</span></div><div class="setting-row">计时器 <span>›</span></div></div>`,
+'邮件':`<div class="settings-group"><div class="setting-row">Apple <span class="muted">欢迎使用 iPhone</span></div><div class="setting-row">工作通知 <span class="muted">本周安排已更新</span></div></div>`,
+'电话':`<div style="text-align:center;padding:25px"><div style="font-size:60px;color:#25b85a">☎</div><h2>个人收藏</h2><p class="muted">还没有个人收藏</p><div class="settings-group" style="text-align:left"><div class="setting-row">联系人 <span>›</span></div><div class="setting-row">最近通话 <span>›</span></div></div></div>`,
+'浏览器':`<div style="padding:12px;background:#e7e8ec;border-radius:15px;color:#555;text-align:center">🔒　搜索或输入网站名称</div><div style="text-align:center;padding:50px 0;font-size:18px">常用网站</div>`,
+'钱包':`<div style="background:linear-gradient(135deg,#313a4a,#151a23);height:170px;border-radius:18px;color:white;padding:22px"><div>银行卡</div><div style="margin-top:70px;font-size:19px">•••• •••• •••• 1288</div></div><p class="muted">你的卡片和凭证会显示在这里。</p>`
+};
+function openApp(name){$('appTitle').textContent=name;$('appWindow').classList.toggle('line-open',name==='LINE');$('appContent').innerHTML=name==='LINE'?lineHomeHtml():appCopy[name]||'<p>应用内容</p>';$('appWindow').classList.add('open');if(name==='时钟')setInterval(()=>{let e=$('clockApp');if(e)e.textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false})},1000)}
+function closeApp(){$('appWindow').classList.remove('open');$('appWindow').classList.remove('line-open')}
+function closePanel(){$('controlPanel').classList.remove('open');panelOpen=false}
+let touchTarget=$('phone');
+touchTarget.addEventListener('touchstart',e=>{startY=e.touches[0].clientY;startX=e.touches[0].clientX},{passive:true});
+touchTarget.addEventListener('touchend',e=>{let dy=e.changedTouches[0].clientY-startY,dx=e.changedTouches[0].clientX-startX;if($('lock').classList.contains('active')&&dy<-45)beginUnlock();else if($('home').classList.contains('active')&&startY<80&&dy>70){$('controlPanel').classList.add('open');panelOpen=true}else if($('controlPanel').classList.contains('open')&&dy<-50)closePanel();else if($('appWindow').classList.contains('open')&&dy>90&&startY<100)closeApp()},{passive:true});
+touchTarget.addEventListener('mousedown',e=>{startY=e.clientY});touchTarget.addEventListener('mouseup',e=>{if($('lock').classList.contains('active')&&startY-e.clientY>45)beginUnlock();else if($('home').classList.contains('active')&&startY<90&&e.clientY-startY>70){$('controlPanel').classList.add('open');panelOpen=true}});
+$('lock').addEventListener('click',e=>{if(e.target.id==='lock'||e.target.classList.contains('lock-content')||e.target.classList.contains('lock-time')||e.target.classList.contains('lock-date'))beginUnlock()});
+$('homeBar').addEventListener('click',closeApp);
+document.addEventListener('keydown',e=>{if($('passcode').classList.contains('active')){if(/^\d$/.test(e.key))pressKey(e.key);if(e.key==='Backspace'){entered=entered.slice(0,-1);renderDots()}}if(e.key==='Escape'){closeApp();closePanel()}});
+const LINE_CHAT_KEY="1206ashin_line_chat_v1";
+const CHEN_AVATAR_SRC="/1206ashin/assets/avatars/chen-xinhong.jpg";
+let lineView="home";
+let lineMessages=[];
+try{const saved=localStorage.getItem(LINE_CHAT_KEY);const parsed=saved?JSON.parse(saved):[];lineMessages=Array.isArray(parsed)?parsed.filter(item=>item&&typeof item.text==="string"&&["user","assistant"].includes(item.role)).slice(-300):[]}catch(_){lineMessages=[]}
+function saveLineMessages(){try{localStorage.setItem(LINE_CHAT_KEY,JSON.stringify(lineMessages.slice(-300)));return true}catch(_){toast("聊天記錄儲存空間不足");return false}}
+function chenAvatar(size){return '<div class="line-contact-avatar" style="'+(size==="small"?'width:36px;height:36px;flex-basis:36px;font-size:15px':'')+'"><span>信</span></div>'}
+function escapeLine(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function lineHomeHtml(){
+ const last=lineMessages[lineMessages.length-1];
+ const preview=last?(last.role==="user"?"我：":"陳信宏：")+last.text.slice(0,36):"傳送訊息，開始聊天吧";
+ return '<div class="line-app"><div class="line-top"><strong>LINE</strong><button type="button" data-line-action="profile" aria-label="個人資料">＋</button></div><div class="line-tabs"><button type="button" class="active">聊天</button><button type="button" data-line-action="contacts">好友</button></div><div class="line-section-label">好友</div><button class="line-contact-row" type="button" data-line-action="chat">'+chenAvatar()+'<span class="line-contact-copy"><span class="line-contact-name">陳信宏</span><span class="line-contact-preview">'+escapeLine(preview)+'</span></span><span class="line-arrow">›</span></button><div class="line-empty-note">目前只有一位好友。之後可以再慢慢加入其他功能。</div></div>';
+}
+function lineChatHtml(){
+ const messages=lineMessages.map(item=>'<div class="line-message '+(item.role==="user"?"mine":"theirs")+'"><div class="line-bubble">'+escapeLine(item.text)+'</div><span class="line-message-time">'+lineTime(item.time)+'</span></div>').join("");
+ return '<div class="line-app"><div class="line-chat-view"><div class="line-chat-head"><button type="button" data-line-action="back" aria-label="返回">‹</button>'+chenAvatar("small")+'<div class="line-chat-head-copy"><strong>陳信宏</strong><small>LINE 好友</small></div><button type="button" data-line-action="friend-profile" aria-label="好友資料">⋯</button></div><div class="line-chat-body" id="lineChatBody"><div class="line-chat-date">今天</div>'+(messages||'<div class="line-chat-empty">欸，這裡是妳和阿信的聊天視窗。<br>傳一則訊息開始吧 ♡</div>')+'</div><form class="line-composer" id="lineComposer"><input id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="輸入訊息"><button type="submit">送出</button></form></div></div>';
+}
+function lineTime(value){try{return new Intl.DateTimeFormat("zh-TW",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value||Date.now()))}catch(_){return ""}}
+function lineProfileHtml(){return '<div class="line-app"><div class="line-chat-view"><div class="line-chat-head"><button type="button" data-line-action="back" aria-label="返回">‹</button><strong>好友資料</strong></div><div class="line-profile-view"><div class="line-profile-hero">'+chenAvatar()+'<strong>陳信宏</strong><small>LINE 好友</small></div><div class="line-profile-actions"><button type="button" data-line-action="chat">傳送訊息　›</button></div></div></div></div>'}
+function renderLine(){const content=$("appContent");if(!content)return;content.innerHTML=lineView==="chat"?lineChatHtml():lineView==="profile"?lineProfileHtml():lineHomeHtml();if(lineView==="chat"){const body=$("lineChatBody");if(body)body.scrollTop=body.scrollHeight}}
+function sendLineMessage(event){event.preventDefault();const input=$("lineMessageInput");const text=String(input?.value||"").trim();if(!text)return;lineMessages.push({role:"user",text,time:Date.now()});saveLineMessages();renderLine();toast("訊息已儲存")}
+document.addEventListener("click",event=>{
+ const action=event.target.closest("[data-line-action]");
+ if(action&&$("appWindow")?.classList.contains("line-open")){
+  const name=action.dataset.lineAction;
+  if(name==="chat"){lineView="chat";renderLine();$("lineMessageInput")?.focus();return}
+  if(name==="back"){lineView="home";renderLine();return}
+  if(name==="profile"||name==="friend-profile"){lineView="profile";renderLine();return}
+  if(name==="contacts"){lineView="home";renderLine();return}
+ }
+ const wallpaper=event.target.closest("[data-wallpaper-pick]");
+ if(wallpaper){const target=wallpaper.dataset.wallpaperPick;$((target==="lock"?"wallpaperLockInput":target==="home"?"wallpaperHomeInput":"wallpaperBothInput"))?.click();return}
+});
+document.addEventListener("submit",event=>{if(event.target?.id==="lineComposer"){sendLineMessage(event)}});
+const WALLPAPER_KEYS={lock:"1206ashin_wallpaper_lock_v1",home:"1206ashin_wallpaper_home_v1"};
+function applyWallpaper(target,data){const el=document.querySelector(target==="lock"?".lock-wallpaper":".home-wallpaper");if(!el)return;el.style.backgroundImage='url("'+data+'")';el.style.backgroundSize="cover";el.style.backgroundPosition="center"}
+function loadWallpapers(){for(const target of ["lock","home"]){try{const data=localStorage.getItem(WALLPAPER_KEYS[target]);if(data)applyWallpaper(target,data)}catch(_){}}}
+function compressWallpaper(file){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith("image/")){reject(new Error("請選擇圖片檔案"));return}if(file.size>20*1024*1024){reject(new Error("圖片請小於 20 MB"));return}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{try{const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.82))}catch(error){URL.revokeObjectURL(url);reject(error)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("圖片讀取失敗"))};img.src=url})}
+async function handleWallpaperInput(file,target){if(!file)return;try{toast("正在儲存壁紙⋯");const data=await compressWallpaper(file);const targets=target==="both"?["lock","home"]:[target];for(const item of targets){localStorage.setItem(WALLPAPER_KEYS[item],data);applyWallpaper(item,data)}toast("壁紙已儲存")}catch(error){toast(error.message||"壁紙儲存失敗")}}
+document.addEventListener("change",event=>{const input=event.target;if(input?.id==="wallpaperLockInput"){handleWallpaperInput(input.files?.[0],"lock");input.value=""}else if(input?.id==="wallpaperHomeInput"){handleWallpaperInput(input.files?.[0],"home");input.value=""}else if(input?.id==="wallpaperBothInput"){handleWallpaperInput(input.files?.[0],"both");input.value=""}});
+loadWallpapers();
+</script>
+</body></html>
