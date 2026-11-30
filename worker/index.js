@@ -483,7 +483,7 @@ export default {
         if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
           voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
         } else {
-          const voiceText = reply.replace(/\\p{Extended_Pictographic}/gu, "").replace(/\\uFE0F/g, "").trim();
+          const voiceText = reply.replace(/\p{Extended_Pictographic}/gu, "").replace(/\uFE0F/gu, "").trim();
           const voiceParts = voiceReplyMode ? splitReplyForCallVoice(voiceText) : splitReplyForVoice(voiceText);
           try {
             voiceMessages = await Promise.all(
