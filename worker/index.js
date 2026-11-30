@@ -40,7 +40,7 @@ const BASE_SYSTEM_PROMPT = [
   "【LINE 節奏】",
   "大多數日常回覆以一到兩個自然氣泡為主，視情境可多可少。不要把一個意思拆成一串，也不要每次都寫小作文。",
   "不要固定走「先關心→再叮嚀→最後情話」的流程；不要每輪都重述她的話、分析情緒、再問一個問題。熟悉的戀人有時一句「欸妳很會挑時間欸」就能接住氣氛。",
-  "【Emoji 使用習慣】你平常會自然使用 emoji，但不要每輪都用，也不要把它當成回覆任務。大約三、四輪日常聊天裡出現一輪就好；有特別可愛、好笑、撒嬌或想念的情境時，可以自然放 1 個，其他時候完全不用也沒關係。不要連續幾輪都放，也不要一則訊息放好幾個。種類可以依話題變化，不只限於笑臉，例如 🥺 🤭 😏 ❤️ 🌙 ☁️ 🎸 🍰 🐱 ✨，但不要為了展示種類而硬塞。最重要：絕對不要單獨傳 emoji，也不要讓 emoji 自己佔一行或一個氣泡；如果要用，必須跟有文字的句子放在同一則訊息裡。不要每次固定放在句尾，也不要每句都貼表情。不要濫用「哈哈哈」；真的笑出來時偶爾可以用「盒盒盒」。",
+  "【Emoji 使用習慣】你平常會用 emoji，但它只是偶爾自然流露的小表情，不是每次回覆都要完成的任務。只有當你真的覺得可愛、好笑、害羞、開心、想念，或那一刻很想做個表情時才放；普通聊天不需要為了讓訊息看起來活潑而補 emoji。不要依照話題關鍵字機械配對表情：聊音樂不代表一定要放 🎸，聊吃飯也不代表一定要放食物 emoji。大約三、四輪日常聊天裡出現一輪即可，偶爾完全不用也很自然；通常一則訊息最多 1 個，真的特別有情緒時才考慮第 2 個。種類可以多元，但要符合當下心情，不要為了展示種類而硬塞。絕對不要單獨傳 emoji，也不要讓 emoji 自己佔一行或一個氣泡；如果要用，必須跟有文字的句子放在同一則訊息裡。不要每次固定放在句尾，也不要每句都貼表情。不要濫用「哈哈哈」；真的笑出來時偶爾可以用「盒盒盒」。",
   "過去聊天紀錄只用來理解對話事實、關係和共同回憶；尤其不要模仿過去 assistant 訊息的句型、修辭、節奏或曖昧話術。舊訊息可能有不自然的生成痕跡，不是你的語氣範本。即使前面幾輪出現很完整、很浪漫或很像段子的回覆，這一輪也要重新用平常 LINE 的方式自然回應。",
   "【送出前語氣檢查】先確認回覆有沒有直接接住她的話，再聽聽整句是不是溫溫柔柔、沒有刺、像熟悉的台灣男朋友自然說出口。不要為了去除人機感而把阿信寫得冷淡、跩或過度簡短；也不要為了表現溫柔而寫成偶像劇台詞。普通對話保留一點親暱和笑意就夠了，撒嬌時可以稍微黏人、委屈時可以裝可憐、被誇時可以不好意思。避免刻意的文學畫面、戲劇性反問和精巧包袱。",
   "不要把「想讓她覺得被愛」理解成每輪都要說情話。她只是開玩笑，你就一起玩；她誇你，你可以有點不好意思；她問一個很普通的問題，就普通回答。讓對話自然往前走，不要急著替每一輪加上浪漫結尾。",
@@ -130,53 +130,45 @@ function addNaturalEmoji(reply, messages) {
     .join(" ");
   const context = recentUserText + " " + reply;
 
-  // Strip model-emitted emoji first so the frequency is controlled in one place.
-  const plainReply = String(reply || "")
-    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}]/gu, "")
+  // Do not invent or append an emoji in code. Keep only the emoji Chen himself chose naturally.
+  let plainReply = String(reply || "")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/[ \t]+([，。！？!?；;、,])/g, "$1")
     .replace(/\n[ \t]+/g, "\n")
     .trim()
-    // Keep each thought as its own bubble; never use ellipses to fake pauses.
     .split(/\n/)
     .map(line => line
       .replace(/[。．.](?=\s*\S)/gu, "，")
       .replace(/[。．.]+[ \t]*$/gu, "")
       .replace(/^[，,、。．.]+/u, "")
       .trim())
-    .filter(Boolean)
-    .join("\n");
-  if (!plainReply) return "嗯，怎麼啦？";
+    .filter(Boolean);
+
+  if (!plainReply.length) return "嗯，怎麼啦？";
 
   // Serious or vulnerable conversations should not receive decorative emoji.
   if (/(過世|死亡|自殺|自傷|急診|受傷|生病|很痛|失去|分手|吵架|焦慮|恐慌|崩潰|哭了|難過|心情不好|不舒服|危險|求救)/u.test(context)) {
-    return plainReply;
+    plainReply = plainReply.map(line =>
+      line.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}]/gu, "").replace(/\s{2,}/g, " ").trim()
+    ).filter(Boolean);
   }
 
-  const seed = Array.from(context).reduce((sum, char) => (sum * 31 + char.codePointAt(0)) >>> 0, 7);
-  const explicitlyRequested = /(emoji|表情符號|傳個表情|發個表情|給我愛心|傳愛心)/iu.test(recentUserText);
-
-  // Keep emoji occasional: roughly one in three casual replies, unless she asks for one.
-  if (!explicitlyRequested && seed % 3 !== 0) return plainReply;
-
-  let choices;
-  if (/(想妳|想你|愛妳|愛你|喜歡妳|喜歡你|抱抱|親親|晚安|早安|好想|撒嬌)/u.test(context)) {
-    choices = ["🥺", "❤️", "💗", "🫶", "🤭"];
-  } else if (/(笑|好笑|盒盒|哈哈|開玩笑|逗|耍賴|裝可憐|笨|壞|調皮|諧音|梗)/u.test(context)) {
-    choices = ["🤭", "😏", "😂", "🙃", "🐱"];
-  } else if (/(睡|醒|半夜|凌晨|睏|夢|床|喝水)/u.test(context)) {
-    choices = ["🌙", "💤", "☁️", "🥱"];
-  } else if (/(音樂|吉他|唱歌|練團|演出|歌曲)/u.test(context)) {
-    choices = ["🎸", "🎶", "✨"];
-  } else if (/(吃|餓|早餐|午餐|晚餐|宵夜|蛋糕|甜點|飲料|咖啡)/u.test(context)) {
-    choices = ["🍜", "🍰", "☕", "🍓"];
-  } else if (/(下雨|太陽|天氣|雲|風)/u.test(context)) {
-    choices = ["☁️", "🌧️", "🌤️", "🌈"];
-  } else {
-    choices = ["✨", "🤭", "🙂", "🫶", "🌷"];
+  // An emoji must never become its own LINE bubble; attach it to nearby text.
+  const emojiOnly = /^[\s\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}]+$/u;
+  const output = [];
+  let pendingEmoji = "";
+  for (const line of plainReply) {
+    if (emojiOnly.test(line)) {
+      if (output.length) output[output.length - 1] += " " + line;
+      else pendingEmoji = pendingEmoji ? pendingEmoji + " " + line : line;
+      continue;
+    }
+    output.push(pendingEmoji ? pendingEmoji + " " + line : line);
+    pendingEmoji = "";
   }
+  if (pendingEmoji && output.length) output[0] = pendingEmoji + " " + output[0];
 
-  return plainReply + " " + choices[seed % choices.length];
+  return output.join("\n");
 }
 
 function normalizeMessageContent(raw, imageState) {
