@@ -3508,7 +3508,7 @@ function linePageHtml(){
 
     function lineIncomingCallHtml(){
     const character=getLineCharacter("chen");
-    const avatar=lineCharacterAvatarSrc("chen")?lineCharacterAvatarHtml("chen","line-incoming-call-avatar"):'<div class="line-incoming-call-avatar line-character-avatar-placeholder">怪</div>';
+    const avatar=lineCharacterAvatarSrc("chen")?lineCharacterAvatarHtml("chen","line-incoming-call-avatar"):'<div class="line-incoming-call-avatar line-character-avatar-placeholder">信</div>';
     return '<div class="line-incoming-call" role="dialog" aria-modal="true" aria-label="LINE 來電"><div class="line-incoming-call-content">'+avatar+'<div class="line-incoming-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="line-incoming-call-label">LINE 語音來電</div><div class="line-incoming-call-hint">阿信正在打給妳…</div></div><div class="line-incoming-call-actions"><button type="button" class="line-incoming-call-action decline" data-line-incoming-action="decline"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>拒接</button><button type="button" class="line-incoming-call-action accept" data-line-incoming-action="accept"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>接聽</button></div></div>';
   }
   function lineDisplayNameFor(characterId){
@@ -3576,7 +3576,7 @@ function linePageHtml(){
     if(end.getTime()<=now.getTime())end.setDate(end.getDate()+1);
     return Math.max(60000,end.getTime()-now.getTime()+1000);
   }
-  function scheduleLineIncomingCall(){
+  function scheduleLineIncomingCallCore(){
     clearTimeout(lineIncomingCallTimer);
     lineIncomingCallTimer=null;
     const settings=normalizeLineCallSettings(lineStore.callSettings);
@@ -5893,7 +5893,8 @@ function mergeLineApiContent(first,next){
       ["open-timeline","♡","共同紀念日",lineTimelineEvents.length+" 件收藏"],
       ["open-memories","✦","共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
       ["open-shared-album","▧","共同相簿","收藏照片，只保存在這台手機"],
-      ["open-shared-playlist","♫","共同歌單",linePlaylistSongs.length+" 首歌曲"]
+      ["open-shared-playlist","♫","共同歌單",linePlaylistSongs.length+" 首歌曲"],
+      ["open-call-settings","☎","主動來電設定","允許阿信主動打來 · 勿擾時間與來電頻率"]
     ].map(item=>'<button class="line-memory-open" type="button" data-line-action="'+item[0]+'"><span class="line-memory-open-icon">'+item[1]+'</span><span class="line-memory-open-copy"><strong>'+item[2]+'</strong><small>'+item[3]+'</small></span><span class="line-memory-open-arrow">›</span></button>').join("");
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div><div class="line-profile-caption">LINE 好友</div></div>'+features+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">備註只會顯示在這台手機的 LINE 裡。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
@@ -6083,7 +6084,7 @@ function lineChatPage(){
       appWindow.insertAdjacentHTML("beforeend",viewer);
     }catch(error){showToast(error.message||"照片開啟失敗")}
   }
-  async function scheduleLineIncomingCall(){}
+  function scheduleLineIncomingCall(){scheduleLineIncomingCallCore()}
   async function scheduleLineDailyNote(){}
   async function triggerMonsterVoomReaction(){}
   async function triggerMonsterVoomCommentReply(){}
