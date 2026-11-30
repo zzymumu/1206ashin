@@ -1109,26 +1109,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   .app-page{gap:15px 10px}
   .page-dots{bottom:calc(17px + var(--safe-bottom) + 80px + 8px)}
 }
-
-/* iOS icon PNGs already contain their antialiased squircle mask. Do not clip them a second time. */
-.app-icon.app-icon-raster{
-  border-radius:0;
-  overflow:visible;
-  box-shadow:none;
-  background:transparent;
-}
-.app-icon-raster .app-icon-image{
-  border-radius:0;
-  object-fit:contain;
-  image-rendering:auto;
-}
-.app-icon.app-icon-vector{
-  border-radius:0;
-  overflow:visible;
-  box-shadow:none;
-  background:transparent;
-}
-.app-icon-vector svg{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -1238,13 +1218,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const dockIds=["phone","line","safari","music"];
   const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
-  const lineIconSvg='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lineIconBg1206" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12d66b"/><stop offset="1" stop-color="#00b94c"/></linearGradient></defs><rect width="60" height="60" rx="14" fill="url(#lineIconBg1206)"/><path d="M30 9.5c-11.6 0-21 7.7-21 17.2 0 8.5 7.1 15.7 16.9 17l-.7 5.2c-.1.9.9 1.5 1.7 1l8.4-5.6c8.8-2.3 14.7-9.1 14.7-17.6C50 17.2 41.6 9.5 30 9.5Z" fill="#fff"/><text x="30" y="31.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="700" letter-spacing=".1" fill="#00b94c">LINE</text></svg>';
+  const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
   function iconWrap(app,dock){
-    const isLine=app.id==="line";
-    const src=iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
-    const artwork=isLine?lineIconSvg:'<img class="app-icon-image" src="'+src+'" alt="" draggable="false" decoding="async">';
-    const iconClass=isLine?"app-icon app-icon-vector":"app-icon app-icon-raster";
-    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="'+iconClass+'">'+artwork+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+    // Use the crisp iOS 18 icon artwork. The iOS 26 Liquid Glass set (ios26_lg_)
+    // intentionally frosts and softens the artwork, which made every icon look blurry.
+    const src=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
   const homeApps=apps.filter(a=>!dockIds.includes(a.id));
@@ -1404,10 +1383,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const parts=phoneDatePartsFormat.formatToParts(now);
     const part=name=>parts.find(item=>item.type===name)?.value||"";
     const date=part("weekday")+"，"+part("month")+"月"+part("day")+"日";
-    $("#lockTime").textContent=time;$("#statusTime").textContent=time;$("#lockDate").textContent=date;
-    const appClock=$("#clockAppTime");
-    if(appClock&&appClock.textContent!==time)appClock.textContent=time;
-    renderHomeWidgets();
+    $("#lockTime").textContent=time;$("#statusTime").textContent=time;$("#lockDate").textContent=date;renderHomeWidgets();
   }
   updateClock();setInterval(updateClock,10000);
   let statusAppearanceRequest=0;
@@ -5549,10 +5525,7 @@ function mergeLineApiContent(first,next){
     }
     if(id==="clock"){
       const body='<div style="padding:25px 20px"><div style="font-size:48px;font-weight:250;text-align:center;margin:25px 0 50px" id="clockAppTime">00:00</div><div class="settings-group"><div class="settings-row">世界時鐘 <span class="chev">＋</span></div><div class="settings-row">鬧鐘 <span class="chev">＋</span></div><div class="settings-row">碼錶 <span class="chev">＋</span></div><div class="settings-row">計時器 <span class="chev">＋</span></div></div></div>';
-      appWindow.innerHTML=appShell("時鐘",body);
-      const clockTime=$("#clockAppTime");
-      if(clockTime)clockTime.textContent=phoneTimeFormat.format(new Date());
-      return;
+      appWindow.innerHTML=appShell("時鐘",body);return;
     }
     if(id==="notes"){
       const reminder=getBirthdayReminderData(new Date());
@@ -5791,7 +5764,8 @@ function mergeLineApiContent(first,next){
   let startY=null;
   appWindow.addEventListener("touchstart",e=>{startY=e.touches[0].clientY},{passive:true});
   appWindow.addEventListener("touchend",e=>{if(startY!==null&&startY-e.changedTouches[0].clientY>75&&e.changedTouches[0].clientY>window.innerHeight-90)goHome();startY=null},{passive:true});
-
+  const clockObserver=new MutationObserver(()=>{const el=$("#clockAppTime");if(el){const now=new Date();el.textContent=phoneTimeFormat.format(now)}});
+  clockObserver.observe(appWindow,{childList:true,subtree:true});
   refreshWallpaperStatus();
   migrate1206Wallpapers().then(()=>restoreSavedWallpapers()).then(()=>refreshWallpaperStatus());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){scheduleLineIncomingCall();scheduleLineDailyNote()}});
