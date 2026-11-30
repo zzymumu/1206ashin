@@ -1031,6 +1031,10 @@ body{margin:0;display:grid;place-items:center;background:radial-gradient(ellipse
   .key{width:64px;height:64px}
 }
 
+.lock-screen{position:absolute;inset:0;z-index:2;display:block}
+.lock-screen.lock-exit{animation:lockExit .28s cubic-bezier(.4,0,.2,1) both}
+.lock-screen.lock-return{animation:lockReturn .32s cubic-bezier(.2,.75,.25,1) both}
+#appWindow.visible~#homeIndicator{display:none}
 </style>
 </head>
 <body>
@@ -1049,10 +1053,12 @@ body{margin:0;display:grid;place-items:center;background:radial-gradient(ellipse
       </div>
       <div class="dynamic-island"></div>
 
-      <section class="lock-content" id="lockScreen">
-        <div class="lock-date" id="lockDate">11月28日 星期六</div>
-        <div class="lock-time" id="lockTime">9:41</div>
-        <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji">☀️</span><span id="lockWeatherLabel">正在读取手机位置…</span></div>
+      <section class="lock-screen" id="lockScreen">
+        <div class="lock-content">
+          <div class="lock-date" id="lockDate">11月28日 星期六</div>
+          <div class="lock-time" id="lockTime">9:41</div>
+          <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji">☀️</span><span id="lockWeatherLabel">正在读取手机位置…</span></div>
+        </div>
         <div class="unlock-hint">向上轻扫以解锁</div>
         <div class="lock-bottom">
           <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 5-2 2v9l-2 2-2-2v-9L8 8l1-5Z"/><path d="M9 8h6"/></svg></button>
@@ -5996,9 +6002,6 @@ function refreshLocalWeather(){
   renderHomeWidgets();
   updateClock();
   refreshLocalWeather();
-  document.getElementById("homeScreen").addEventListener("click",event=>{
-    if(event.target.closest("#weatherRefresh")){event.stopImmediatePropagation();event.preventDefault();refreshLocalWeather()}
-  },true);
 
   })();
 </script>
