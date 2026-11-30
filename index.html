@@ -45,15 +45,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .home-status{z-index:7}
 .widgets{position:absolute;top:calc(72px + var(--safe-top));left:20px;right:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .widget{height:142px;border-radius:23px;padding:14px;background:#ffffff27;border:1px solid #ffffff25;backdrop-filter:blur(24px);box-shadow:0 8px 25px #15243a22}
-.widget-label{font-size:12px;color:#ffffffd0;font-weight:600}.weather-main{font-size:34px;font-weight:300;margin-top:9px}.weather-desc{font-size:12px;margin-top:1px}.weather-low{font-size:11px;color:#ffffffc7;margin-top:7px}
+.widget-label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#ffffffdf;font-weight:600}.widget-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.weather-refresh{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;color:#fff;font-size:16px;line-height:1}.weather-refresh:active{background:#ffffff45}.weather-main{font-size:34px;font-weight:300;margin-top:5px;line-height:1.08}.weather-desc{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.weather-low{font-size:10px;color:#ffffffc7;margin-top:4px;white-space:nowrap}.weather-credit{font-size:7px;color:#ffffff8c;margin-top:4px;white-space:nowrap}.weather-credit a{color:inherit;text-decoration:none}
 .calendar-date{font-size:11px;color:#ffffffc9}.calendar-day{font-size:33px;line-height:1.1;margin-top:1px;font-weight:300}.event{font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.event b{color:#b9e4ff;margin-right:5px}
 .app-grid{position:absolute;top:calc(245px + var(--safe-top));left:22px;right:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px}
-.app{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.app-icon{width:59px;height:59px;border-radius:22.5%;display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 2px 5px #0002,inset 0 0 0 .6px #ffffff38;flex:0 0 auto}.ios-app-glyph{width:100%;height:100%;display:block}
+.app{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.app-icon{width:60px;height:60px;border-radius:22.5%;display:block;position:relative;overflow:hidden;box-shadow:0 1px 3px #0002;flex:0 0 auto;background:#f4f4f6}.app-icon-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}.line-app-icon-image{object-fit:cover}
 .app-name{font-size:11px;text-shadow:0 1px 4px #0008;white-space:nowrap}
 .icon-line{background:linear-gradient(145deg,#12d66b,#00b94c)}
 .icon-settings{background:linear-gradient(145deg,#e8ebef,#aeb5be)}.icon-messages{background:linear-gradient(145deg,#68e77d,#19b84c)}.icon-photos{background:#fff}.icon-camera{background:linear-gradient(145deg,#5d6b7b,#17212d)}.icon-phone{background:linear-gradient(145deg,#5de77d,#14a84a)}.icon-music{background:linear-gradient(145deg,#ff789a,#d92e72)}.icon-weather{background:linear-gradient(145deg,#55c8f7,#2778d5)}.icon-notes{background:linear-gradient(145deg,#fffef7,#e8e4d8)}.icon-clock{background:linear-gradient(145deg,#fff,#e8ebef)}.icon-mail{background:linear-gradient(145deg,#65c4ff,#2674d8)}.icon-safari{background:radial-gradient(circle at 35% 28%,#c7f5ff,#47a9ed 58%,#1672ca)}.icon-wallet{background:linear-gradient(145deg,#4b515c,#11151d)}
 .dock{position:absolute;bottom:calc(24px + var(--safe-bottom));left:14px;right:14px;height:91px;border-radius:28px;background:#ffffff35;border:1px solid #ffffff35;backdrop-filter:blur(28px);display:flex;align-items:center;justify-content:space-evenly;padding:8px}
-.dock .app-icon{width:58px;height:58px}.dock .app-name{display:none}
+.dock .app-icon{width:60px;height:60px}.dock .app-name{display:none}
 .app-window{position:absolute;inset:0;z-index:12;background:#f5f5f7;color:#17171a;display:none;overflow:hidden}.app-window.open{display:block;animation:appIn .22s ease-out}
 @keyframes appIn{from{transform:scale(.92);opacity:.4}to{transform:scale(1);opacity:1}}
 .window-status{color:#111;text-shadow:none}.window-head{position:absolute;top:calc(57px + var(--safe-top));left:22px;right:22px;display:flex;justify-content:space-between;align-items:center}.window-head h2{font-size:29px;margin:0;font-weight:750;letter-spacing:-.7px}.window-content{position:absolute;top:calc(112px + var(--safe-top));bottom:35px;left:18px;right:18px;overflow:auto}
@@ -133,29 +133,35 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
  <section class="screen" id="home"><div class="wallpaper home-wallpaper"><div class="glow"></div></div>
   <div class="status home-status"><span id="homeStatusTime">9:41</span><span class="status-right"><span>●●●</span><span>⌁</span><span class="battery"></span></span></div>
   <div class="widgets">
-   <div class="widget"><div class="widget-label">天气 · 洛杉矶</div><div class="weather-main">22°</div><div class="weather-desc">☀️ 晴朗</div><div class="weather-low">最高 25°　最低 16°</div></div>
+   <div class="widget weather-widget">
+    <div class="widget-label"><span id="weatherPlace">正在获取手机位置…</span><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="刷新定位和天气">↻</button></div>
+    <div class="weather-main" id="weatherTemp">--°</div>
+    <div class="weather-desc" id="weatherDesc">正在请求定位权限</div>
+    <div class="weather-low" id="weatherLow">允许访问位置以显示当地天气</div>
+    <div class="weather-credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">天气数据 Open-Meteo</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+   </div>
    <div class="widget"><div class="widget-label">日历</div><div class="calendar-date" id="calendarMonth">11月</div><div class="calendar-day" id="calendarDay">2</div><div class="event"><b>10:00</b> 今日待办事项</div><div class="event"><b>14:30</b> 与朋友见面</div></div>
   </div>
   <div class="app-grid">
-   <button class="app" onclick="openApp('设置')"><span class="app-icon icon-settings"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path fill="#727b86" d="M27 4h10l2.4 8.1 5.1 2.1 7.2-3.5 7.1 7.1-3.5 7.2 2.1 5.1 8.1 2.4v10l-8.1 2.4-2.1 5.1 3.5 7.2-7.1 7.1-7.2-3.5-5.1 2.1L37 71H27l-2.4-8.1-5.1-2.1-7.2 3.5-7.1-7.1 3.5-7.2-2.1-5.1L-1 41V31l8.1-2.4 2.1-5.1-3.5-7.2 7.1-7.1 7.2 3.5 5.1-2.1z" transform="translate(2 -4)"/><circle cx="32" cy="32" r="12" fill="#f0f2f4"/><circle cx="32" cy="32" r="7" fill="#aeb6bf"/></svg></span><span class="app-name">设置</span></button>
-   <button class="app" onclick="openApp('信息')"><span class="app-icon icon-messages"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff" d="M32 10C18.7 10 8 19.1 8 30.3c0 6.2 3.2 11.7 8.4 15.4L14 55l12.1-5.1c1.9.5 3.9.7 5.9.7 13.3 0 24-9.1 24-20.3S45.3 10 32 10Z"/><circle cx="23" cy="31" r="3" fill="#31b65a"/><circle cx="32" cy="31" r="3" fill="#31b65a"/><circle cx="41" cy="31" r="3" fill="#31b65a"/></svg></span><span class="app-name">信息</span></button>
-   <button class="app" onclick="openApp('照片')"><span class="app-icon icon-photos"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 32)"><ellipse cy="-15" rx="8" ry="14" fill="#ff453a"/><ellipse cy="-15" rx="8" ry="14" fill="#ff9f0a" transform="rotate(60)"/><ellipse cy="-15" rx="8" ry="14" fill="#ffd60a" transform="rotate(120)"/><ellipse cy="-15" rx="8" ry="14" fill="#30d158" transform="rotate(180)"/><ellipse cy="-15" rx="8" ry="14" fill="#64d2ff" transform="rotate(240)"/><ellipse cy="-15" rx="8" ry="14" fill="#bf5af2" transform="rotate(300)"/><circle r="5.3" fill="#fff"/></g></svg></span><span class="app-name">照片</span></button>
-   <button class="app" onclick="openApp('相机')"><span class="app-icon icon-camera"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 20h10l4-6h16l4 6h10a5 5 0 0 1 5 5v23a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V25a5 5 0 0 1 5-5Z" fill="#e8edf2"/><circle cx="32" cy="36" r="14" fill="#8996a4"/><circle cx="32" cy="36" r="10.5" fill="#273442"/><circle cx="32" cy="36" r="7" fill="#52738d"/><circle cx="28.5" cy="32.5" r="3" fill="#c4e6f5" opacity=".8"/><circle cx="49" cy="25" r="2" fill="#f5b5a7"/></svg></span><span class="app-name">相机</span></button>
-   <button class="app" onclick="openApp('天气')"><span class="app-icon icon-weather"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="43" cy="20" r="11" fill="#ffd45b"/><g stroke="#ffe99a" stroke-width="2.5" stroke-linecap="round"><path d="M43 4v4M43 32v4M27 20h4M55 20h4M32 9l3 3M51 28l3 3M54 9l-3 3"/></g><path d="M17 48h31a10 10 0 0 0 0-20 14 14 0 0 0-26-3 11.5 11.5 0 0 0-5 23Z" fill="#fff"/></svg></span><span class="app-name">天气</span></button>
-   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 13v28.5a9.5 9.5 0 1 1-5-8.4V20l19-4v20.5a9.5 9.5 0 1 1-5-8.4V10z" fill="#fff"/></svg></span><span class="app-name">音乐</span></button>
-   <button class="app" onclick="openApp('备忘录')"><span class="app-icon icon-notes"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><rect x="9" y="7" width="46" height="51" rx="5" fill="#fffdf3"/><path d="M9 12a5 5 0 0 1 5-5h36a5 5 0 0 1 5 5v8H9z" fill="#ffd84d"/><path d="M17 29h30M17 37h30M17 45h25" stroke="#c6c8c9" stroke-width="2.5" stroke-linecap="round"/><path d="M9 20h46" stroke="#e7e0c9"/></svg></span><span class="app-name">备忘录</span></button>
-   <button class="app" onclick="openApp('时钟')"><span class="app-icon icon-clock"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff"/><circle cx="32" cy="32" r="24" fill="none" stroke="#d8dce2" stroke-width="1.4"/><g stroke="#333943" stroke-width="2" stroke-linecap="round"><path d="M32 10v4M32 50v4M10 32h4M50 32h4M16.5 16.5l2.8 2.8M44.7 44.7l2.8 2.8M47.5 16.5l-2.8 2.8M19.3 44.7l-2.8 2.8"/></g><path d="M32 18v14l10 7" fill="none" stroke="#20242a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="2.5" fill="#e04c4c"/></svg></span><span class="app-name">时钟</span></button>
-   <button class="app" onclick="openApp('邮件')"><span class="app-icon icon-mail"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="16" width="48" height="33" rx="5" fill="#fff"/><path d="M10 20l22 17 22-17" fill="none" stroke="#9ac8f6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 46l16-14M54 46 38 32" fill="none" stroke="#d6e9fb" stroke-width="2.5"/></svg></span><span class="app-name">邮件</span></button>
-   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M19 10c-2-2-5-1-6 1l-4 7c-2 4 2 13 11 22s18 13 22 11l7-4c2-1 3-4 1-6l-8-8c-2-2-4-2-6 0l-4 4c-5-2-10-7-12-12l4-4c2-2 2-4 0-6z" fill="#fff" transform="translate(2 1) scale(.95)"/></svg></span><span class="app-name">电话</span></button>
-   <button class="app" onclick="openApp('浏览器')"><span class="app-icon icon-safari"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#f8fdff" opacity=".96"/><circle cx="32" cy="32" r="21" fill="none" stroke="#c9e5f8" stroke-width="2"/><path d="M39 17 34 34 20 47l5-17z" fill="#ff453a"/><path d="M25 47 30 30 44 17l-5 17z" fill="#1688e8"/><circle cx="32" cy="32" r="2.5" fill="#fff" stroke="#7b9bb8"/></svg></span><span class="app-name">Safari</span></button>
-   <button class="app" onclick="openApp('钱包')"><span class="app-icon icon-wallet"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="13" width="39" height="31" rx="5" fill="#e9e9ec" opacity=".9" transform="rotate(-9 10 13)"/><rect x="14" y="17" width="39" height="31" rx="5" fill="#aeb5c0" transform="rotate(5 14 17)"/><rect x="9" y="24" width="46" height="29" rx="5" fill="#f8f8fa"/><path d="M9 30h46" stroke="#b9bec6" stroke-width="2"/><rect x="37" y="34" width="18" height="12" rx="3" fill="#d7dce3"/><circle cx="42" cy="40" r="1.6" fill="#777f89"/></svg></span><span class="app-name">钱包</span></button>
-   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 9C18.2 9 7 18.2 7 29.5c0 7.1 4.2 13.3 10.8 17.1L15 55l11.2-5.2c1.9.4 3.8.6 5.8.6 13.8 0 25-9.2 25-20.9S45.8 9 32 9Z" fill="#fff"/><text x="32" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#06c755">LINE</text></svg></span><span class="app-name">LINE</span></button>
+   <button class="app" onclick="openApp('设置')"><span class="app-icon icon-settings"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_settings.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_settings.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">设置</span></button>
+   <button class="app" onclick="openApp('信息')"><span class="app-icon icon-messages"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_messages.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_messages.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">信息</span></button>
+   <button class="app" onclick="openApp('照片')"><span class="app-icon icon-photos"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_photos.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_photos.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">照片</span></button>
+   <button class="app" onclick="openApp('相机')"><span class="app-icon icon-camera"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_camera.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_camera.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">相机</span></button>
+   <button class="app" onclick="openApp('天气')"><span class="app-icon icon-weather"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_weather.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_weather.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">天气</span></button>
+   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_music.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_music.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">音乐</span></button>
+   <button class="app" onclick="openApp('备忘录')"><span class="app-icon icon-notes"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_notes.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_notes.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">备忘录</span></button>
+   <button class="app" onclick="openApp('时钟')"><span class="app-icon icon-clock"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_clock.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_clock.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">时钟</span></button>
+   <button class="app" onclick="openApp('邮件')"><span class="app-icon icon-mail"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_mail.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_mail.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">邮件</span></button>
+   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_phone.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_phone.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">电话</span></button>
+   <button class="app" onclick="openApp('浏览器')"><span class="app-icon icon-safari"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_safari.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_safari.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">Safari</span></button>
+   <button class="app" onclick="openApp('钱包')"><span class="app-icon icon-wallet"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_wallet.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_wallet.png'" alt="" draggable="false" decoding="async"></span><span class="app-name">钱包</span></button>
+   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line"><img class="app-icon-image line-app-icon-image" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png" alt="" draggable="false" decoding="async"></span><span class="app-name">LINE</span></button>
   </div>
   <div class="dock">
-   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M19 10c-2-2-5-1-6 1l-4 7c-2 4 2 13 11 22s18 13 22 11l7-4c2-1 3-4 1-6l-8-8c-2-2-4-2-6 0l-4 4c-5-2-10-7-12-12l4-4c2-2 2-4 0-6z" fill="#fff" transform="translate(2 1) scale(.95)"/></svg></span></button>
-   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 9C18.2 9 7 18.2 7 29.5c0 7.1 4.2 13.3 10.8 17.1L15 55l11.2-5.2c1.9.4 3.8.6 5.8.6 13.8 0 25-9.2 25-20.9S45.8 9 32 9Z" fill="#fff"/><text x="32" y="34" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#06c755">LINE</text></svg></span></button>
-   <button class="app" onclick="openApp('浏览器')"><span class="app-icon icon-safari"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25" fill="#f8fdff" opacity=".96"/><circle cx="32" cy="32" r="21" fill="none" stroke="#c9e5f8" stroke-width="2"/><path d="M39 17 34 34 20 47l5-17z" fill="#ff453a"/><path d="M25 47 30 30 44 17l-5 17z" fill="#1688e8"/><circle cx="32" cy="32" r="2.5" fill="#fff" stroke="#7b9bb8"/></svg></span></button>
-   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music"><svg class="ios-app-glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 13v28.5a9.5 9.5 0 1 1-5-8.4V20l19-4v20.5a9.5 9.5 0 1 1-5-8.4V10z" fill="#fff"/></svg></span></button>
+   <button class="app" onclick="openApp('电话')"><span class="app-icon icon-phone"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_phone.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_phone.png'" alt="" draggable="false" decoding="async"></span></button>
+   <button class="app" onclick="openApp('LINE')"><span class="app-icon icon-line"><img class="app-icon-image line-app-icon-image" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png" alt="" draggable="false" decoding="async"></span></button>
+   <button class="app" onclick="openApp('浏览器')"><span class="app-icon icon-safari"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_safari.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_safari.png'" alt="" draggable="false" decoding="async"></span></button>
+   <button class="app" onclick="openApp('音乐')"><span class="app-icon icon-music"><img class="app-icon-image" src="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios26_lg_music.png" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/ios18_music.png'" alt="" draggable="false" decoding="async"></span></button>
   </div>
   <div class="home-indicator" id="homeBar"></div>
  </section>
@@ -168,6 +174,97 @@ const PASSCODE='1206';let entered='',startY=0,startX=0,panelOpen=false;
 const $=id=>document.getElementById(id);
 function updateClock(){const d=new Date(),time=d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),date=d.toLocaleDateString('zh-CN',{weekday:'long',month:'long',day:'numeric'});['lockTime','lockStatusTime','passStatusTime','homeStatusTime','appStatusTime'].forEach(id=>$(id).textContent=time);$('lockDate').textContent=date;$('calendarMonth').textContent=(d.getMonth()+1)+'月';$('calendarDay').textContent=d.getDate()}
 updateClock();setInterval(updateClock,10000);
+let localWeatherBusy=false;
+function weatherDescription(code,isDay){
+ const map={
+ 0:[isDay?"☀️":"🌙","晴朗"],1:[isDay?"🌤️":"☁️","大致晴朗"],2:["⛅","局部多云"],3:["☁️","阴天"],
+ 45:["🌫️","有雾"],48:["🌫️","雾凇"],51:["🌦️","毛毛雨"],53:["🌦️","小雨"],55:["🌧️","较强毛毛雨"],
+ 56:["🌧️","冻毛毛雨"],57:["🌧️","较强冻毛毛雨"],61:["🌧️","小雨"],63:["🌧️","中雨"],65:["🌧️","大雨"],
+ 66:["🌧️","冻雨"],67:["🌧️","强冻雨"],71:["🌨️","小雪"],73:["🌨️","中雪"],75:["❄️","大雪"],77:["🌨️","雪粒"],
+ 80:["🌦️","阵雨"],81:["🌧️","中阵雨"],82:["⛈️","强阵雨"],85:["🌨️","阵雪"],86:["❄️","强阵雪"],
+ 95:["⛈️","雷暴"],96:["⛈️","雷暴伴冰雹"],99:["⛈️","强雷暴伴冰雹"]
+ };
+ return map[Number(code)]||["🌡️","天气状况已更新"];
+}
+async function reverseCityName(latitude,longitude){
+ const url=new URL("https://nominatim.openstreetmap.org/reverse");
+ url.searchParams.set("format","jsonv2");
+ url.searchParams.set("lat",String(latitude));
+ url.searchParams.set("lon",String(longitude));
+ url.searchParams.set("zoom","10");
+ url.searchParams.set("addressdetails","1");
+ url.searchParams.set("accept-language","zh-CN");
+ const response=await fetch(url.toString(),{headers:{"Accept-Language":"zh-CN,zh;q=0.9"}});
+ if(!response.ok)throw new Error("reverse geocode unavailable");
+ const result=await response.json();
+ const address=result.address||{};
+ return address.city||address.town||address.village||address.municipality||address.county||address.state_district||address.state||address.country||"当前位置";
+}
+async function fetchWeatherAt(latitude,longitude){
+ const url=new URL("https://api.open-meteo.com/v1/forecast");
+ url.searchParams.set("latitude",String(latitude));
+ url.searchParams.set("longitude",String(longitude));
+ url.searchParams.set("current","temperature_2m,weather_code,is_day");
+ url.searchParams.set("daily","temperature_2m_max,temperature_2m_min");
+ url.searchParams.set("forecast_days","1");
+ url.searchParams.set("timezone","auto");
+ const response=await fetch(url.toString());
+ if(!response.ok)throw new Error("weather unavailable");
+ const data=await response.json();
+ const current=data.current||{};
+ const daily=data.daily||{};
+ const temp=Number(current.temperature_2m);
+ if(!Number.isFinite(temp))throw new Error("weather data missing");
+ $("weatherTemp").textContent=Math.round(temp)+"°";
+ const [emoji,description]=weatherDescription(current.weather_code,current.is_day);
+ $("weatherDesc").textContent=emoji+" "+description;
+ const high=Number(daily.temperature_2m_max?.[0]);
+ const low=Number(daily.temperature_2m_min?.[0]);
+ $("weatherLow").textContent=Number.isFinite(high)&&Number.isFinite(low)?("最高 "+Math.round(high)+"° · 最低 "+Math.round(low)+"°"):"";
+}
+function refreshLocalWeather(){
+ if(localWeatherBusy)return;
+ if(!navigator.geolocation){
+  $("weatherPlace").textContent="无法获取手机位置";
+  $("weatherDesc").textContent="当前浏览器不支持定位";
+  $("weatherLow").textContent="请使用支持定位的 Safari 或 Chrome";
+  return;
+ }
+ localWeatherBusy=true;
+ $("weatherPlace").textContent="正在定位…";
+ $("weatherTemp").textContent="--°";
+ $("weatherDesc").textContent="正在读取手机当前位置";
+ $("weatherLow").textContent="仅用于显示当地城市和天气";
+ navigator.geolocation.getCurrentPosition(async position=>{
+  const latitude=position.coords.latitude;
+  const longitude=position.coords.longitude;
+  const [cityResult,weatherResult]=await Promise.allSettled([
+   reverseCityName(latitude,longitude),
+   fetchWeatherAt(latitude,longitude)
+  ]);
+  $("weatherPlace").textContent=cityResult.status==="fulfilled"?cityResult.value:"当前位置";
+  if(weatherResult.status==="rejected"){
+   $("weatherDesc").textContent="天气暂时无法加载";
+   $("weatherLow").textContent="请检查网络后点右上角重试";
+  }
+  localWeatherBusy=false;
+ },error=>{
+  localWeatherBusy=false;
+  $("weatherPlace").textContent="当前位置";
+  $("weatherTemp").textContent="--°";
+  if(error.code===1){
+   $("weatherDesc").textContent="定位权限未开启";
+   $("weatherLow").textContent="请在浏览器网站设置中允许位置访问";
+  }else if(error.code===3){
+   $("weatherDesc").textContent="获取位置超时";
+   $("weatherLow").textContent="点右上角重新尝试";
+  }else{
+   $("weatherDesc").textContent="暂时无法读取手机位置";
+   $("weatherLow").textContent="请确认定位服务已开启后重试";
+  }
+ },{enableHighAccuracy:true,timeout:18000,maximumAge:120000});
+}
+$("weatherRefresh").addEventListener("click",refreshLocalWeather);
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');if(id==='passcode'){entered='';renderDots();$('error').textContent=''}}
 function beginUnlock(){if(!$('lock').classList.contains('active'))return;showScreen('passcode')}
 function renderDots(){$('dots').innerHTML='';for(let i=0;i<4;i++){let d=document.createElement('span');d.className='dot'+(i<entered.length?' filled':'');$('dots').appendChild(d)}}
@@ -241,5 +338,6 @@ function compressWallpaper(file){return new Promise((resolve,reject)=>{if(!file|
 async function handleWallpaperInput(file,target){if(!file)return;try{toast("正在儲存壁紙⋯");const data=await compressWallpaper(file);const targets=target==="both"?["lock","home"]:[target];for(const item of targets){localStorage.setItem(WALLPAPER_KEYS[item],data);applyWallpaper(item,data)}toast("壁紙已儲存")}catch(error){toast(error.message||"壁紙儲存失敗")}}
 document.addEventListener("change",event=>{const input=event.target;if(input?.id==="wallpaperLockInput"){handleWallpaperInput(input.files?.[0],"lock");input.value=""}else if(input?.id==="wallpaperHomeInput"){handleWallpaperInput(input.files?.[0],"home");input.value=""}else if(input?.id==="wallpaperBothInput"){handleWallpaperInput(input.files?.[0],"both");input.value=""}});
 loadWallpapers();
+refreshLocalWeather();
 </script>
 </body></html>
