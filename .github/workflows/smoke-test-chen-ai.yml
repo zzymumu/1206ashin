@@ -1,0 +1,38 @@
+name: Smoke Test 1206 Ashin LINE AI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/index.js"
+      - ".github/workflows/smoke-test-chen-ai.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chat-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send a real test message to Chen
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --max-time 90 \
+            --write-out $'\nHTTP_STATUS:%{http_code}' \
+            -H 'Origin: https://zzymumu.github.io' \
+            -H 'Content-Type: application/json' \
+            --data '{"characterId":"chen","messages":[{"role":"user","content":"阿信，今天有点想你。"}],"currentTime":{"date":"2026-11-30","weekday":"Monday","time":"16:20","timeZone":"Asia/Singapore","utcOffset":"UTC+08:00"},"memories":[]} ' \
+            'https://1206ashin-line-ai.332128272.workers.dev/chat')"
+          body="$(printf '%s\n' "$response" | sed '$d')"
+          status="$(printf '%s\n' "$response" | tail -n 1 | sed 's/^HTTP_STATUS://')"
+          echo "HTTP status: $status"
+          echo "Worker response:"
+          printf '%s\n' "$body" | jq .
+          if [ "$status" != "200" ]; then
+            echo "::error::Worker returned HTTP $status"
+            exit 1
+          fi
+          printf '%s\n' "$body" | jq -e '.reply | strings | select(length > 0)' >/dev/null
+          echo "Smoke test passed: Chen returned a non-empty text reply."
