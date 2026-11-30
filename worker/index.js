@@ -200,8 +200,11 @@ function buildSystemPrompt(body) {
   const extra = body.requestSongRecommendation === true
     ? "\n【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
     : "";
+  const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
+    ? "\n【語音表達方式】請把回覆寫得像正在跟女朋友說話，不是朗讀文章。使用自然的短句和口語標點，依照語意加入逗號、句號、問號或驚嘆號，讓語氣有輕重、轉折和換氣；開心時可以帶點笑意，安慰時放柔，打趣時俏皮一點。不要把整段塞成一個很長的句子，也不要每句都刻意加語氣詞。"
+    : "";
   const callMode = body.voiceReplyMode === true
-    ? "\n【LINE 語音通話模式】你正在和女朋友即時通話。請像真的在電話裡說話一樣自然回應，通常用 1–2 句簡短口語，約 15–45 個中文字；先回應她剛說的重點，再自然表達你的感受。不要寫旁白、動作、括號、標題或多段長訊息，不要把她的話重新念一遍，也不要每次都用問題結尾。整段回覆要能一口氣自然說出口。"
+    ? "\n【LINE 語音通話模式】你正在和女朋友即時通話。請像真的在電話裡自然聊天，通常用 2–3 個簡短口語分句，約 15–45 個中文字；先回應她剛說的重點，再自然表達你的感受。不要寫旁白、動作、括號、標題，不要把她的話重新念一遍，也不要每次都用問題結尾。句與句之間要有自然停頓，保留台灣男生溫柔、帶點俏皮的說話感。"
     : "";
 
   return BASE_SYSTEM_PROMPT
@@ -210,14 +213,61 @@ function buildSystemPrompt(body) {
     + memoryText + extra + callMode;
 }
 
-function splitReplyForVoice(reply) {
+function splitReplyIntoVoiceParts(reply, maxParts) {
   const lines = String(reply || "")
     .replace(/\r\n?/g, "\n")
     .split(/\n+/)
     .map(part => part.trim())
     .filter(Boolean);
-  if (lines.length <= 3) return lines;
-  return [lines[0], lines[1], lines.slice(2).join(" ")];
+  const fragments = [];
+
+  for (const line of lines) {
+    const sentences = line.match(/[^。！？!?；;]+[。！？!?；;]?/gu) || [line];
+    for (const rawSentence of sentences) {
+      const sentence = rawSentence.trim();
+      if (!sentence) continue;
+      if (sentence.length > 18) {
+        const clauses = sentence.match(/[^，,、]+[，,、]?/gu) || [sentence];
+        if (clauses.length > 1) fragments.push(...clauses.map(part => part.trim()).filter(Boolean));
+        else fragments.push(sentence);
+      } else {
+        fragments.push(sentence);
+      }
+    }
+  }
+
+  const merged = [];
+  for (const fragment of fragments) {
+    if (merged.length && fragment.length < 7) merged[merged.length - 1] += fragment;
+    else merged.push(fragment);
+  }
+  if (merged.length > 1 && merged[0].length < 7) {
+    merged[1] = merged[0] + merged[1];
+    merged.shift();
+  }
+
+  while (merged.length > maxParts) {
+    let mergeAt = 0;
+    let shortestPair = Infinity;
+    for (let index = 0; index < merged.length - 1; index++) {
+      const combinedLength = merged[index].length + merged[index + 1].length;
+      if (combinedLength < shortestPair) {
+        shortestPair = combinedLength;
+        mergeAt = index;
+      }
+    }
+    merged[mergeAt] += merged[mergeAt + 1];
+    merged.splice(mergeAt + 1, 1);
+  }
+  return merged;
+}
+
+function splitReplyForVoice(reply) {
+  return splitReplyIntoVoiceParts(reply, 3);
+}
+
+function splitReplyForCallVoice(reply) {
+  return splitReplyIntoVoiceParts(reply, 4);
 }
 
 function arrayBufferToBase64(buffer) {
@@ -404,7 +454,7 @@ export default {
         if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
           voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
         } else {
-          const voiceParts = [reply];
+          const voiceParts = voiceReplyMode ? splitReplyForCallVoice(reply) : splitReplyForVoice(reply);
           try {
             voiceMessages = await Promise.all(
               voiceParts.map(part => synthesizeGuluGuluVoice(part, env))
