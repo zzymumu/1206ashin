@@ -1019,6 +1019,23 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   to{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
 
+
+/* Actual 1206 wallpaper restoration: remove the abstract grey placeholder. */
+.lock-wallpaper,
+.home-wallpaper{
+  background-image:url("./asset/lock-default.jpg");
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+}
+.wallpaper::before,
+.wallpaper::after{
+  content:none!important;
+  display:none!important;
+  filter:none!important;
+  background:none!important;
+}
+
 </style>
 </head>
 <body>
@@ -4433,23 +4450,37 @@ function linePageHtml(){
     element.style.backgroundRepeat="no-repeat";
     if(!activeApp&&!phoneCallMode&&((target==="home"&&homeScreen.classList.contains("visible"))||(target==="lock"&&!homeScreen.classList.contains("visible"))))updateStatusForWallpaper(target);
   }
+  function applyDefaultWallpaper(target){
+    const element=wallpaperElement(target);
+    if(!element)return;
+    element.classList.remove("has-custom-wallpaper");
+    element.style.backgroundImage='url("./asset/lock-default.jpg")';
+    element.style.backgroundSize="cover";
+    element.style.backgroundPosition="center center";
+    element.style.backgroundRepeat="no-repeat";
+  }
   async function restoreSavedWallpapers(){
     for(const target of ["lock","home"]){
+      let restored=false;
       try{
         const record=await readWallpaperRecord(target);
         if(record){
           const blob=record.blob||(record.data?new Blob([record.data],{type:record.type||"image/jpeg"}):null);
-          if(blob&&blob.size>0){applyWallpaperBlob(target,blob);continue;}
+          if(blob&&blob.size>0){applyWallpaperBlob(target,blob);restored=true;}
         }
-        // Last-resort display path: keep the original v1 localStorage photo visible
-        // even if Safari blocks IndexedDB or its migration write.
-        for(const key of ["1206ashin_wallpaper_"+target+"_v1","1206ashin_wallpaper_"+target]){
-          const raw=localStorage.getItem(key);
-          if(!raw)continue;
-          const blob=legacyWallpaperValueToBlob(raw);
-          if(blob&&blob.size>0){applyWallpaperBlob(target,blob);break;}
+        // Recover the original v1 browser-local photo if IndexedDB has no copy.
+        if(!restored){
+          for(const key of ["1206ashin_wallpaper_"+target+"_v1","1206ashin_wallpaper_"+target]){
+            const raw=localStorage.getItem(key);
+            if(!raw)continue;
+            const blob=legacyWallpaperValueToBlob(raw);
+            if(blob&&blob.size>0){applyWallpaperBlob(target,blob);restored=true;break;}
+          }
         }
       }catch(error){console.warn("Wallpaper restore skipped:",target,error)}
+      // Never leave the grey abstract placeholder on screen when no custom
+      // browser-local photo is available. Use the exact original bundled image.
+      if(!restored)applyDefaultWallpaper(target);
     }
   }
   async function handleWallpaperFile(file,target){
