@@ -1048,6 +1048,67 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   opacity:1!important;
 }
 
+
+/* iPhone-style home-screen paging: keep icon size fixed and move overflow to page 2+. */
+.app-grid{
+  top:calc(245px + var(--safe-top));
+  bottom:calc(24px + var(--safe-bottom) + 91px + 34px);
+  display:block;
+  overflow:hidden;
+  touch-action:pan-y;
+}
+.app-pages{
+  display:flex;
+  width:100%;
+  height:100%;
+  transition:transform .32s cubic-bezier(.22,.61,.36,1);
+  will-change:transform;
+}
+.app-page{
+  flex:0 0 100%;
+  width:100%;
+  height:100%;
+  min-width:0;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-rows:min-content;
+  align-content:start;
+  gap:22px 12px;
+}
+.page-dots{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:calc(24px + var(--safe-bottom) + 91px + 8px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  z-index:5;
+}
+.page-dots[hidden]{display:none!important}
+.page-dot{
+  appearance:none;
+  -webkit-appearance:none;
+  width:6px;
+  height:6px;
+  min-width:6px;
+  min-height:6px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#ffffff80;
+  box-shadow:0 1px 4px #0003;
+}
+.page-dot.active{width:7px;height:7px;min-width:7px;min-height:7px;background:#fff}
+@media(max-height:740px){
+  .app-grid{
+    top:calc(218px + var(--safe-top));
+    bottom:calc(17px + var(--safe-bottom) + 80px + 34px);
+  }
+  .app-page{gap:15px 10px}
+  .page-dots{bottom:calc(17px + var(--safe-bottom) + 80px + 8px)}
+}
 </style>
 </head>
 <body>
@@ -1104,8 +1165,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <section class="home-screen" id="homeScreen">
         <div class="wallpaper home-wallpaper"></div>
         <div class="home-widgets" id="homeWidgets" aria-label="桌面小工具"></div>
-        <div class="app-grid" id="appGrid"></div>
-        <div class="page-dots"><span></span><span></span></div>
+        <div class="app-grid" id="appGrid"><div class="app-pages" id="appPages"></div></div>
+        <div class="page-dots" id="pageDots" aria-label="主畫面頁面" hidden></div>
         <div class="dock" id="dock"></div>
       </section>
 
@@ -1164,8 +1225,59 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const src=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
-  $("#appGrid").innerHTML=apps.filter(a=>!dockIds.includes(a.id)).map(a=>iconWrap(a,false)).join("");
+  const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
+  const homeApps=apps.filter(a=>!dockIds.includes(a.id));
+  let homePageIndex=0,homePageCount=1,homeGridPointer=null,suppressHomeGridClickUntil=0;
+  function homePageCapacity(){
+    const phone=document.querySelector(".phone");
+    const screenHeight=phoneScreen.getBoundingClientRect().height||phone?.getBoundingClientRect().height||window.innerHeight;
+    const shortScreen=screenHeight<=740;
+    const safeTop=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top"))||0;
+    const safeBottom=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom"))||0;
+    const top=(shortScreen?218:245)+safeTop;
+    const bottom=(shortScreen?17:24)+safeBottom+(shortScreen?80:91)+34;
+    const iconHeight=shortScreen?53:60;
+    const itemHeight=iconHeight+6+14;
+    const rowGap=shortScreen?15:22;
+    const available=Math.max(itemHeight,screenHeight-top-bottom);
+    const rows=Math.max(1,Math.floor((available+rowGap)/(itemHeight+rowGap)));
+    return Math.max(4,rows*4);
+  }
+  function updateHomePagePosition(){
+    appPages.style.transform="translate3d(-"+(homePageIndex*100)+"%,0,0)";
+    pageDots.querySelectorAll(".page-dot").forEach((dot,index)=>{
+      dot.classList.toggle("active",index===homePageIndex);
+      if(index===homePageIndex)dot.setAttribute("aria-current","page");
+      else dot.removeAttribute("aria-current");
+    });
+  }
+  function goToHomePage(index){
+    const next=Math.max(0,Math.min(homePageCount-1,index));
+    if(next===homePageIndex)return;
+    homePageIndex=next;
+    updateHomePagePosition();
+    hapticFeedback(5);
+  }
+  function renderHomePages(){
+    const capacity=homePageCapacity();
+    const groups=[];
+    for(let i=0;i<homeApps.length;i+=capacity)groups.push(homeApps.slice(i,i+capacity));
+    if(!groups.length)groups.push([]);
+    homePageCount=groups.length;
+    homePageIndex=Math.min(homePageIndex,homePageCount-1);
+    appPages.innerHTML=groups.map((group,index)=>
+      '<div class="app-page" role="group" aria-label="第'+(index+1)+'頁">'+group.map(app=>iconWrap(app,false)).join("")+'</div>'
+    ).join("");
+    pageDots.innerHTML=homePageCount>1?groups.map((_,index)=>
+      '<button type="button" class="page-dot'+(index===homePageIndex?' active':'')+'" data-home-page="'+index+'" aria-label="第'+(index+1)+'頁"'+(index===homePageIndex?' aria-current="page"':'')+'></button>'
+    ).join(""):"";
+    pageDots.hidden=homePageCount<=1;
+    updateHomePagePosition();
+  }
   $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
+  renderHomePages();
+  window.addEventListener("resize",renderHomePages);
+  window.addEventListener("orientationchange",()=>setTimeout(renderHomePages,120));
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
   const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"long"});
@@ -5436,7 +5548,28 @@ function mergeLineApiContent(first,next){
   function goHome(){if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}appWindow.classList.remove("visible");activeApp=null;$("#status").classList.add("show-time");homeScreen.classList.add("visible");updateStatusForWallpaper("home")}
   function lockPhone(){appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
-  $("#appGrid").addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app)});
+  appGrid.addEventListener("click",e=>{
+    if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
+    const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app);
+  });
+  appGrid.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
+    homeGridPointer={x:e.clientX,y:e.clientY,id:e.pointerId};
+  });
+  document.addEventListener("pointerup",e=>{
+    if(!homeGridPointer||e.pointerId!==homeGridPointer.id)return;
+    const dx=e.clientX-homeGridPointer.x,dy=e.clientY-homeGridPointer.y;
+    homeGridPointer=null;
+    if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.2){
+      suppressHomeGridClickUntil=Date.now()+450;
+      goToHomePage(homePageIndex+(dx<0?1:-1));
+    }
+  });
+  document.addEventListener("pointercancel",()=>{homeGridPointer=null});
+  pageDots.addEventListener("click",e=>{
+    const dot=e.target.closest("[data-home-page]");
+    if(dot)goToHomePage(Number(dot.dataset.homePage));
+  });
   homeScreen.addEventListener("click",e=>{const widget=e.target.closest("[data-home-widget]");if(widget)launchApp(widget.dataset.homeWidget)});
   $("#dock").addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app)});
   appWindow.addEventListener("click",e=>{
