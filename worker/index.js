@@ -120,7 +120,7 @@ function trimOverExplainedComplimentReply(reply, messages) {
   if (!/(帥|好看|可愛|漂亮)/u.test(latestUser)) return reply;
 
   const sentences = String(reply || "")
-    .split(/(?<=[。！？!?])\\s*/u)
+    .split(/(?<=[。！？!?])\s*/u)
     .map(part => part.trim())
     .filter(Boolean);
   if (sentences.length < 2) return reply;
