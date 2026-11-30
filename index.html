@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .widget-label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#ffffffdf;font-weight:600}.widget-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.weather-refresh{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;color:#fff;font-size:16px;line-height:1}.weather-refresh:active{background:#ffffff45}.weather-main{font-size:34px;font-weight:300;margin-top:5px;line-height:1.08}.weather-desc{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.weather-low{font-size:10px;color:#ffffffc7;margin-top:4px;white-space:nowrap}.weather-credit{font-size:7px;color:#ffffff8c;margin-top:4px;white-space:nowrap}.weather-credit a{color:inherit;text-decoration:none}
 .calendar-date{font-size:11px;color:#ffffffc9}.calendar-day{font-size:33px;line-height:1.1;margin-top:1px;font-weight:300}.event{font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.event b{color:#b9e4ff;margin-right:5px}
 .app-grid{position:absolute;top:calc(245px + var(--safe-top));left:22px;right:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px}
-.app{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.app-icon{width:60px;height:60px;border-radius:22.5%;display:block;position:relative;overflow:hidden;box-shadow:0 1px 3px #0002;flex:0 0 auto;background:#f4f4f6}.app-icon-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}.line-app-icon-image{object-fit:cover}
+.app{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.app-icon{width:60px;height:60px;border-radius:22.5%;display:block;position:relative;overflow:hidden;box-shadow:0 1px 3px #0002;flex:0 0 auto;background:#f4f4f6}.app-icon-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}.app-icon>svg{display:block;width:100%;height:100%}.line-app-icon-image{object-fit:cover}
 .app-name{font-size:11px;text-shadow:0 1px 4px #0008;white-space:nowrap}
 .icon-line{background:linear-gradient(145deg,#12d66b,#00b94c)}
 .icon-settings{background:linear-gradient(145deg,#e8ebef,#aeb5be)}.icon-messages{background:linear-gradient(145deg,#68e77d,#19b84c)}.icon-photos{background:#fff}.icon-camera{background:linear-gradient(145deg,#5d6b7b,#17212d)}.icon-phone{background:linear-gradient(145deg,#5de77d,#14a84a)}.icon-music{background:linear-gradient(145deg,#ff789a,#d92e72)}.icon-weather{background:linear-gradient(145deg,#55c8f7,#2778d5)}.icon-notes{background:linear-gradient(145deg,#fffef7,#e8e4d8)}.icon-clock{background:linear-gradient(145deg,#fff,#e8ebef)}.icon-mail{background:linear-gradient(145deg,#65c4ff,#2674d8)}.icon-safari{background:radial-gradient(circle at 35% 28%,#c7f5ff,#47a9ed 58%,#1672ca)}.icon-wallet{background:linear-gradient(145deg,#4b515c,#11151d)}
@@ -1256,10 +1256,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
   function iconWrap(app,dock){
-    // Use the crisp iOS 18 icon artwork. The iOS 26 Liquid Glass set (ios26_lg_)
-    // intentionally frosts and softens the artwork, which made every icon look blurry.
-    const src=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
-    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+    // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
+    // Other apps keep their existing iOS 18 artwork and layout unchanged.
+    const iconMarkup=app.id==="line"
+      ? iconSvg.line
+      : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
   const homeApps=apps.filter(a=>!dockIds.includes(a.id));
