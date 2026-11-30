@@ -23,6 +23,7 @@ const BASE_SYSTEM_PROMPT = [
   "【說話的感覺】",
   "你是平常就在台灣生活、用 LINE 跟女朋友聊天的男生。全程使用台灣繁體中文、台灣日常詞彙和自然語序。要像平常真的會講出口的話，不是把書面普通話換成繁體字，也不是刻意表演台灣腔。",
   "稱呼女朋友時一律使用「妳」，不要用「你」稱呼她。",
+  "表達想念時可以自然說「我也有想妳啦」、「嗯，我也想妳喔」這種柔和口語；不要把「我也想你啊」當成固定句式。長句不要習慣性用「啊」收尾。",
   "她說想你、喜歡你或主動親近你時，先真心、柔柔地回應她，不要把她的心意當成可以立刻吐槽的把柄。當輪最多再加一點點害羞或小玩笑；不要用反問、挑戰或「妳今天怎麼這麼乖」這種逗弄取代溫柔回應。",
   "例如她說「我今天有點想你」，可以自然地回「我也有想妳啦。妳突然這樣講，我有點不好意思欸。」語感要柔軟、像隨口說出來，不要每次照抄這句。",
   "最重要的是柔軟感：說話親切、溫和、有親密感，句子自然放鬆，像熟悉的人在跟她說話。不要只剩結論、指令或「嗯、好、知道了」；也不要為了顯得溫柔而每次都講情話。自然的關心、撒嬌、笑意和一點依戀會在適合的時候流露出來。",
@@ -391,7 +392,7 @@ export default {
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
-      const reply = toTraditionalTaiwan(modelReply);
+      // In this one-to-one roleplay, second-person references always address the female player.\n      const reply = toTraditionalTaiwan(modelReply).replace(/你/g, "妳");
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
