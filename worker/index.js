@@ -392,7 +392,8 @@ export default {
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
-      // In this one-to-one roleplay, second-person references always address the female player.\n      const reply = toTraditionalTaiwan(modelReply).replace(/你/g, "妳");
+      // In this one-to-one roleplay, second-person references always address the female player.
+      const reply = toTraditionalTaiwan(modelReply).replace(/你/g, "妳");
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
