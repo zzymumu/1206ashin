@@ -394,7 +394,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-voice-info{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:#7d858c}
 .line-voice-audio{display:none}
 .line-voice-transcript{margin-top:8px;padding-top:7px;border-top:1px solid #edf0f1;color:#58616a;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.line-message-meta{font-size:9px;color:#52616a;white-space:nowrap;padding-bottom:2px}
+.line-message-meta{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:#7d8790;white-space:nowrap;padding-bottom:2px}.line-message-read-state{font-size:10px;font-weight:600;color:#71808a}.line-message-time-label{font-size:9px;color:#9aa2a9}
 .line-typing .line-message-bubble{color:#87929a;min-width:58px}
 .line-chat-composer{min-height:56px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eceef0}
 .line-chat-composer button{background:transparent;color:#7c858d;display:grid;place-items:center;flex:0 0 27px;height:34px}
@@ -3019,9 +3019,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }else{
       bubbleContent=lineEscape(message.content);
     }
-    const metaLabel=mine?(message.deliveryStatus==="failed"?"未送達　":"已讀　"):"";
+    const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
+    const metaLabel=mine?'<span class="line-message-read-state">'+deliveryLabel+'</span>':"";
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">阿信的小紙條</span>':"";
-    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div><div class="line-message-meta-row"><span class="line-message-meta">'+metaLabel+meta+'</span></div></div></div>';
+    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div><div class="line-message-meta-row"><span class="line-message-meta">'+metaLabel+'<span class="line-message-time-label">'+meta+'</span></span></div></div></div>';
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
@@ -3272,7 +3273,7 @@ function linePageHtml(){
   async function sendLinePayload(payload){
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(lineSending)return;
-    const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",time:Date.now()};
+    const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",deliveryStatus:"sending",time:Date.now()};
     const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
@@ -3289,6 +3290,7 @@ function linePageHtml(){
       const safeReplyText=isLineVoiceScaffoldMessage({role:"assistant",content:data.reply})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":data.reply;
       const replyParts=splitAssistantReply(safeReplyText);
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
+      pending.deliveryStatus="read";
       const now=Date.now();
       const voiceMessages=Array.isArray(data.voiceMessages)?data.voiceMessages.slice(0,3).filter(item=>item&&typeof item.text==="string"&&!isLineVoiceScaffoldMessage({role:"assistant",content:item.text})&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64)):[];
       if(voiceMessages.length){
@@ -3323,8 +3325,8 @@ function linePageHtml(){
       await saveLineState();lineReplyTarget=null;lineReactionPickerIndex=-1;linePendingMessage=null;lineSending=false;lineForceScrollBottom=true;if(activeApp==="line")renderLine();
     }catch(error){
       linePendingMessage=null;
-      pending.deliveryStatus="failed";
-      await saveLineState();
+      if(pending.deliveryStatus!=="read")pending.deliveryStatus="failed";
+      try{await saveLineState()}catch(saveError){console.warn("LINE delivery status save skipped:",saveError)}
       lineSending=false;
       if(activeApp==="line")renderLine();
       showToast(error.message||"連線暫時不穩定，請稍後再試");
