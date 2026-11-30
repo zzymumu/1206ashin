@@ -5915,10 +5915,15 @@ function mergeLineApiContent(first,next){
     return '<div class="line-voom-comment">'+linePlayerAvatar("line-voom-comment-avatar")+'<div class="line-voom-comment-copy"><div><strong>我</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineMessageRow(message,index){
-    if(message.type==="voice"||message.type==="call")return "";
+    if(message.type==="call"){
+      const duration=formatLineCallDuration(message.callDurationSeconds);
+      return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">語音通話</span><span class="line-call-log-duration">'+duration+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
+    }
     const mine=message.role==="user";
     const meta=lineMessageTime(message.time);
-    const avatar=mine?(lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>'):lineCharacterAvatarHtml("chen","line-message-avatar");
+    const avatar=mine
+      ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
+      : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
     if(message.type==="image"&&message.imageData){
       bubbleClass=" line-image-bubble";
@@ -5932,14 +5937,20 @@ function mergeLineApiContent(first,next){
     }else if(message.type==="music"){
       bubbleClass=" line-music-bubble";
       bubbleContent=lineMusicMessageCardHtml(message);
+    }else if(message.type==="voice"&&typeof message.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(message.audioBase64)){
+      bubbleClass=" line-voice-bubble";
+      const audioMime=["audio/wav","audio/mpeg","audio/mp4","audio/webm","audio/ogg"].includes(message.audioMime)?message.audioMime:"audio/mpeg";
+      bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音">▶</button><div class="line-voice-track"><div class="line-voice-progress"></div><div class="line-voice-info"><span>語音訊息</span><span data-line-voice-duration>--:--</span></div></div></div><div class="line-voice-transcript">'+lineEscape(message.content||"")+'</div>';
     }else{
-      bubbleContent=lineEscape(message.content||"");
+      bubbleContent=lineEscape(message.content);
     }
-    const metaLabel=mine&&message.deliveryStatus==="failed"?"未送達　":"";
-    const stack='<div class="line-message-stack"><div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div><div class="line-message-meta-row"><span class="line-message-meta">'+metaLabel+meta+'</span></div></div></div>';
-    return '<div class="line-message-row '+(mine?"mine":"theirs")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
+    const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
+    const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':"";
+    const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">阿信的小紙條</span>':"";
+    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>'+metaLabel+'</div></div>';
+    return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
-  function lineChatPage(){
+function lineChatPage(){
     const messages=lineState.messages.map((message,index)=>lineMessageRow(message,index)).join("");
     const pending=linePendingMessage?lineMessageRow(linePendingMessage,-1):"";
     const typing=lineSending?'<div class="line-message-row theirs line-typing">'+lineCharacterAvatarHtml("chen","line-message-avatar")+'<div class="line-message-stack"><div class="line-message-content-row"><div class="line-message-bubble">阿信正在輸入⋯</div></div></div></div>':"";
