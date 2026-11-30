@@ -1,3 +1,4 @@
+// Dedicated 1206 endpoint; this Worker does not share 1128 secrets or prompt state.
 const TEXT_MODEL = "deepseek-v4-pro";
 const VISION_MODEL = "deepseek-flash";
 const MAX_BODY_BYTES = 7_000_000;
