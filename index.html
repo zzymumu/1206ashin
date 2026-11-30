@@ -394,7 +394,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-voice-info{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:#7d858c}
 .line-voice-audio{display:none}
 .line-voice-transcript{margin-top:8px;padding-top:7px;border-top:1px solid #edf0f1;color:#58616a;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.line-message-meta{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:#7d8790;white-space:nowrap;padding-bottom:2px}.line-message-read-state{font-size:10px;font-weight:600;color:#71808a}.line-message-time-label{font-size:9px;color:#9aa2a9}
+.line-message-meta{display:inline-flex;align-items:center;gap:4px;font-size:9px;color:#7d8790;white-space:nowrap;padding-bottom:2px}.line-message-status-stack{display:flex!important;flex:0 0 auto;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:2px;min-width:34px;padding:0 0 3px;visibility:visible!important;opacity:1!important}.line-message-read-state{display:block!important;font-size:10px;font-weight:700;line-height:1.2;color:#65737c;white-space:nowrap;visibility:visible!important;opacity:1!important}.line-message-time-label{display:block;font-size:9px;line-height:1.2;color:#9aa2a9;white-space:nowrap}
 .line-typing .line-message-bubble{color:#87929a;min-width:58px}
 .line-chat-composer{min-height:56px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eceef0}
 .line-chat-composer button{background:transparent;color:#7c858d;display:grid;place-items:center;flex:0 0 27px;height:34px}
@@ -1668,6 +1668,24 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   let lineMonsterAvatarUrl="",lineMonsterAvatarObjectUrl=null,lineMonsterAvatarLoaded=false,lineMonsterAvatarLoading=null;
   function splitAssistantReply(value){
     return String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(Boolean);
+  }
+  function splitAssistantReplyForBubbles(value){
+    const lines=String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(Boolean);
+    const output=[];
+    for(const line of lines){
+      const sentences=line.split(/(?<=[。！？!?；;])/u).map(part=>part.trim()).filter(Boolean);
+      for(const sentence of sentences){
+        if(sentence.length<=30){output.push(sentence);continue;}
+        const clauses=sentence.split(/(?<=[，,、])/u).map(part=>part.trim()).filter(Boolean);
+        let current="";
+        for(const clause of clauses){
+          if(current&&current.length+clause.length>24){output.push(current);current=clause;}
+          else current+=clause;
+        }
+        if(current)output.push(current);
+      }
+    }
+    return output;
   }
   const LINE_REACTION_OPTIONS=["❤️","😂","🥺","👍","😮","😡"];
   const LINE_VOICE_SCAFFOLD_PATTERN=/(?:她傳來一則語音訊息|語音逐字稿|請依照逐字稿自然回應|不要假裝聽到逐字稿以外的內容|你先前傳給她的語音內容|妳先前傳給她的語音內容|她先前傳給你的語音內容|你先前有一則語音訊息因系統錯誤|你先前有一則語音回覆出現系統錯誤文字)/;
@@ -3020,9 +3038,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       bubbleContent=lineEscape(message.content);
     }
     const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
-    const metaLabel=mine?'<span class="line-message-read-state">'+deliveryLabel+'</span>':"";
+    const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':"";
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">阿信的小紙條</span>':"";
-    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div><div class="line-message-meta-row"><span class="line-message-meta">'+metaLabel+'<span class="line-message-time-label">'+meta+'</span></span></div></div></div>';
+    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>'+metaLabel+'</div></div>';
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
@@ -3288,9 +3306,11 @@ function linePageHtml(){
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
       const safeReplyText=isLineVoiceScaffoldMessage({role:"assistant",content:data.reply})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":data.reply;
-      const replyParts=splitAssistantReply(safeReplyText);
+      const replyParts=splitAssistantReplyForBubbles(safeReplyText);
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
+      await saveLineState();
+      if(activeApp==="line")renderLine();
       const now=Date.now();
       const voiceMessages=Array.isArray(data.voiceMessages)?data.voiceMessages.slice(0,3).filter(item=>item&&typeof item.text==="string"&&!isLineVoiceScaffoldMessage({role:"assistant",content:item.text})&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64)):[];
       if(voiceMessages.length){
