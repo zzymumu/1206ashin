@@ -175,6 +175,7 @@ const $=id=>document.getElementById(id);
 function updateClock(){const d=new Date(),time=d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),date=d.toLocaleDateString('zh-CN',{weekday:'long',month:'long',day:'numeric'});['lockTime','lockStatusTime','passStatusTime','homeStatusTime','appStatusTime'].forEach(id=>$(id).textContent=time);$('lockDate').textContent=date;$('calendarMonth').textContent=(d.getMonth()+1)+'月';$('calendarDay').textContent=d.getDate()}
 updateClock();setInterval(updateClock,10000);
 let localWeatherBusy=false;
+let lastReverseLookupAt=0;
 function weatherDescription(code,isDay){
  const map={
  0:[isDay?"☀️":"🌙","晴朗"],1:[isDay?"🌤️":"☁️","大致晴朗"],2:["⛅","局部多云"],3:["☁️","阴天"],
@@ -187,6 +188,9 @@ function weatherDescription(code,isDay){
  return map[Number(code)]||["🌡️","天气状况已更新"];
 }
 async function reverseCityName(latitude,longitude){
+ const wait=Math.max(0,1100-(Date.now()-lastReverseLookupAt));
+ if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+ lastReverseLookupAt=Date.now();
  const url=new URL("https://nominatim.openstreetmap.org/reverse");
  url.searchParams.set("format","jsonv2");
  url.searchParams.set("lat",String(latitude));
@@ -236,8 +240,9 @@ function refreshLocalWeather(){
  $("weatherDesc").textContent="正在读取手机当前位置";
  $("weatherLow").textContent="仅用于显示当地城市和天气";
  navigator.geolocation.getCurrentPosition(async position=>{
-  const latitude=position.coords.latitude;
-  const longitude=position.coords.longitude;
+  // Keep only city-level precision when sending coordinates to third-party lookup services.
+  const latitude=Number(position.coords.latitude.toFixed(2));
+  const longitude=Number(position.coords.longitude.toFixed(2));
   const [cityResult,weatherResult]=await Promise.allSettled([
    reverseCityName(latitude,longitude),
    fetchWeatherAt(latitude,longitude)
