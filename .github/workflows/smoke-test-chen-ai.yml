@@ -23,7 +23,7 @@ jobs:
             --write-out $'\nHTTP_STATUS:%{http_code}' \
             -H 'Origin: https://zzymumu.github.io' \
             -H 'Content-Type: application/json' \
-            --data '{"characterId":"chen","messages":[{"role":"user","content":"阿信，今天有点想你。"}],"currentTime":{"date":"2026-11-30","weekday":"Monday","time":"16:20","timeZone":"Asia/Singapore","utcOffset":"UTC+08:00"},"memories":[],"voiceReplyMode":true} ' \
+            --data '{"characterId":"chen","messages":[{"role":"user","content":"阿信，今天有点想你。"}],"currentTime":{"date":"2026-11-30","weekday":"Monday","time":"16:20","timeZone":"Asia/Singapore","utcOffset":"UTC+08:00"},"memories":[],"voiceRequested":true} ' \
             'https://1206ashin-line-ai.332128272.workers.dev/chat')"
           body="$(printf '%s\n' "$response" | sed '$d')"
           status="$(printf '%s\n' "$response" | tail -n 1 | sed 's/^HTTP_STATUS://')"
