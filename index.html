@@ -1504,7 +1504,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>'
   };
 
-  const LINE_API_URL="";
+  const LINE_API_URL="https://1206ashin-line-ai.332128272.workers.dev/chat";
   const LINE_AVATAR_URL="/1206ashin/asset/chen-xinhong.jpg";
   const LINE_STORAGE_KEY="1206ashin_line_meta_v2";
   const LINE_LEGACY_STORAGE_KEY="1206ashin_line_state_v1";
@@ -2038,7 +2038,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   function lineCharacterAvatarSrc(characterId){
     const character=getLineCharacter(characterId);
-    return characterId==="monster"?(lineMonsterAvatarUrl||character.avatar):character.avatar;
+    return characterId==="chen"?(lineMonsterAvatarUrl||character.avatar):character.avatar;
   }
   async function hydrateLineMonsterAvatar(){
     if(lineMonsterAvatarLoaded)return;
@@ -2119,11 +2119,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   function lineHomePage(){
     return lineTop("好友",'<button data-toast="搜尋好友">'+lineIcons.search+'</button><button data-toast="新增好友">'+lineIcons.add+'</button><button data-toast="QR Code">'+lineIcons.qr+'</button>')+
-      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-home-section"><div class="line-section-title">我的個人資料</div><button class="line-profile" data-line-action="open-profile">'+linePlayerAvatar()+'<span class="line-profile-copy"><span class="line-profile-name">我的個人資料</span><span class="line-profile-sub">'+(lineStore.avatar?"編輯個人資料":"點擊設定你的 LINE 頭像")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button><div class="line-section-title" style="margin-top:22px">好友</div>'+lineFriendRow("monster","有空來聊聊天")+lineFriendRow("masa","你們是很好的朋友，隨時可以找他吐槽")+'<div class="line-section-title" style="margin-top:22px">服務</div><div class="line-row"><span class="line-row-icon">▦</span>貼圖小舖<span class="chev">›</span></div><div class="line-row"><span class="line-row-icon">♫</span>LINE MUSIC<span class="chev">›</span></div></div></div>'+lineTabsHtml();
+      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-home-section"><div class="line-section-title">我的個人資料</div><button class="line-profile" data-line-action="open-profile">'+linePlayerAvatar()+'<span class="line-profile-copy"><span class="line-profile-name">我的個人資料</span><span class="line-profile-sub">'+(lineStore.avatar?"編輯個人資料":"點擊設定你的 LINE 頭像")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button><div class="line-section-title" style="margin-top:22px">好友</div>'+lineFriendRow("chen","有空來聊聊天")+'<div class="line-section-title" style="margin-top:22px">服務</div><div class="line-row"><span class="line-row-icon">▦</span>貼圖小舖<span class="chev">›</span></div><div class="line-row"><span class="line-row-icon">♫</span>LINE MUSIC<span class="chev">›</span></div></div></div>'+lineTabsHtml();
   }
   function lineChatListPage(){
     return lineTop("聊天",'<button data-toast="搜尋聊天">'+lineIcons.search+'</button><button data-toast="新增聊天">'+lineIcons.add+'</button>')+
-      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-list">'+lineFriendRow("monster","還沒有訊息，傳個訊息開始聊天吧")+lineFriendRow("masa","還沒有訊息，隨時可以找他聊聊")+'</div></div>'+lineTabsHtml();
+      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-list">'+lineFriendRow("chen","還沒有訊息，傳個訊息開始聊天吧")+'</div></div>'+lineTabsHtml();
   }
 
   function openLineVoomDB(){
@@ -2437,11 +2437,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const chat=lineStore.chats.monster;
     if(chat.messages.some(item=>item.voomPostId===postId&&item.voomFollowUp===true))return false;
     chat.messages.push({role:"assistant",content:message,time:Date.now(),voomFollowUp:true,voomPostId:postId});
-    if(lineActiveCharacterId==="monster")lineState=chat;
+    if(lineActiveCharacterId==="chen")lineState=chat;
     try{await writeLineHistory("monster",chat.messages)}
     catch(error){lineHistoryFallback=true;saveLineMetadata()}
     saveLineMetadata();
-    if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId==="monster")renderLine();
+    if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId==="chen")renderLine();
     else if(activeApp==="line")showToast("阿信傳來一則 LINE 訊息");
     return true;
   }
@@ -2688,14 +2688,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     scheduleLineDailyNote();
   }
   function openLineMemories(){
-    if(lineActiveCharacterId!=="monster"){showToast("共同記憶目前只適用於阿信");return}
+    if(lineActiveCharacterId!=="chen"){showToast("共同記憶目前只適用於阿信");return}
     lineMemoryPreviousView=lineView;
     lineMemoryEditingId=null;
     lineView="memories";
     renderLine();
   }
   function openLineTimeline(){
-    if(lineActiveCharacterId!=="monster"){showToast("共同紀念日目前只適用於阿信");return}
+    if(lineActiveCharacterId!=="chen"){showToast("共同紀念日目前只適用於阿信");return}
     lineTimelinePreviousView=lineView;lineTimelineFormOpen=false;lineTimelineEditingId=null;lineView="timeline";renderLine();
   }
   function openLineTimelineForm(id){
@@ -2801,12 +2801,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const avatar=avatarSrc
       ? '<div class="line-profile-large"><img src="'+lineEscape(avatarSrc)+'" alt="'+lineEscape(character.name)+'"></div>'
       : '<div class="line-profile-large line-character-avatar-placeholder" style="background:'+character.color+'">'+lineEscape(character.initial)+'</div>';
-    const avatarSettings=character.id==="monster"
+    const avatarSettings=character.id==="chen"
       ? '<div class="line-monster-avatar-actions"><button type="button" data-line-action="pick-monster-avatar">更換阿信頭像</button>'+(lineMonsterAvatarUrl?'<button type="button" class="line-monster-avatar-reset" data-line-action="reset-monster-avatar">恢復預設</button>':"")+'</div><div class="line-profile-caption">只會更新這台手機上的 LINE 頭像，不會改變阿信的人設或聊天記憶</div><input id="lineMonsterAvatarInput" type="file" accept="image/*" hidden>'
       : "";
     const caption=character.id==="masa"?"你們是很好的朋友":"LINE 名稱："+character.name;
-    const currentStatus=character.id==="monster"?lineMonsterCurrentStatus():null;
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="monster"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="monster"?'<button class="line-memory-open line-life-status-open" type="button" data-line-action="open-life-status"><span class="line-memory-open-icon">◷</span><span class="line-memory-open-copy"><strong>阿信的生活狀態</strong><small>現在：'+lineEscape(currentStatus.title)+' · '+lineEscape(currentStatus.short)+'</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">♡</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">♡</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-album"><span class="line-memory-open-icon">▧</span><span class="line-memory-open-copy"><strong>共同相簿</strong><small>一起收藏照片 · 只有妳分享後阿信才看得到</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">♫</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-note-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4M8 12h8M8 16h8"/></svg></span><span class="line-memory-open-copy"><strong>每日小紙條</strong><small>偶爾分享生活 · 文字或語音</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">這個備註只會顯示在你這台手機的 LINE 裡，不會改變對方的角色身份或聊天記憶。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
+    const currentStatus=character.id==="chen"?lineMonsterCurrentStatus():null;
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="chen"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="chen"?'<button class="line-memory-open line-life-status-open" type="button" data-line-action="open-life-status"><span class="line-memory-open-icon">◷</span><span class="line-memory-open-copy"><strong>阿信的生活狀態</strong><small>現在：'+lineEscape(currentStatus.title)+' · '+lineEscape(currentStatus.short)+'</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">♡</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">♡</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-album"><span class="line-memory-open-icon">▧</span><span class="line-memory-open-copy"><strong>共同相簿</strong><small>一起收藏照片 · 只有妳分享後阿信才看得到</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">♫</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-note-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4M8 12h8M8 16h8"/></svg></span><span class="line-memory-open-copy"><strong>每日小紙條</strong><small>偶爾分享生活 · 文字或語音</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">這個備註只會顯示在你這台手機的 LINE 裡，不會改變對方的角色身份或聊天記憶。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
   function lineMessageTime(value){
     return new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"}).format(new Date(value||Date.now()));
@@ -2896,7 +2896,7 @@ function lineChatPage(){
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="'+lineEscape(record.name||"自訂貼圖")+'"><small>'+lineEscape(record.name||"自訂貼圖")+'</small></button><button type="button" class="line-custom-sticker-remove" data-line-custom-sticker-delete="'+lineEscape(record.id)+'" aria-label="刪除貼圖">×</button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel"><div class="line-sticker-panel-head"><span class="line-sticker-panel-title">選擇一張貼圖</span><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+LINE_STICKERS.map(sticker=>'<button type="button" class="line-sticker-choice" data-line-sticker="'+sticker.id+'"><span>'+sticker.emoji+'</span><small>'+sticker.label+'</small></button>').join("")+'</div>'+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+(lineActiveCharacterId==="monster"?'<span class="line-chat-title-name">'+lineEscape(lineDisplayName())+'</span><small class="line-chat-title-status">'+lineEscape(lineMonsterCurrentStatus().title)+'</small>':lineEscape(lineDisplayName()))+'</button><button data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div><div class="line-chat-messages" id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(lineVoiceRecording?"錄音中，點紅色按鈕結束":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+(lineActiveCharacterId==="chen"?'<span class="line-chat-title-name">'+lineEscape(lineDisplayName())+'</span><small class="line-chat-title-status">'+lineEscape(lineMonsterCurrentStatus().title)+'</small>':lineEscape(lineDisplayName()))+'</button><button data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div><div class="line-chat-messages" id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(lineVoiceRecording?"錄音中，點紅色按鈕結束":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView==="profile")return lineProfilePage();
@@ -3069,7 +3069,7 @@ function linePageHtml(){
     lineFriendProfilePreviousView=lineView;lineView="friend-profile";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
   }
   function openLineLifeStatus(){
-    if(lineActiveCharacterId!=="monster"){showToast("生活狀態目前只適用於阿信");return}
+    if(lineActiveCharacterId!=="chen"){showToast("生活狀態目前只適用於阿信");return}
     lineLifeStatusPreviousView=lineView;lineView="life-status";renderLine();
   }
   async function saveLineRemark(){
@@ -3139,12 +3139,12 @@ function linePageHtml(){
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
       lineState.messages.push(pending);
-      const memoryCaptured=lineActiveCharacterId==="monster"&&payload.type==="text"?captureExplicitMemoryFromText(payload.content):false;
+      const memoryCaptured=lineActiveCharacterId==="chen"&&payload.type==="text"?captureExplicitMemoryFromText(payload.content):false;
       await saveLineState();
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),memories:lineActiveCharacterId==="monster"?lineMonsterMemoriesForPrompt():[],proactiveVoiceEligible:lineActiveCharacterId==="monster"&&lineCanSendProactiveVoice(),requestSongRecommendation:lineActiveCharacterId==="monster"&&payload.requestSongRecommendation===true})});
+      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
@@ -3578,7 +3578,7 @@ function linePageHtml(){
         monsterChat.messages.push({role:"assistant",dailyNote:true,anniversaryReminder:isAnniversaryReminder,topicFollowUp:topicFollowUp,content:replyText,time:now});
       }
       lineStore.chats.monster=monsterChat;
-      if(lineActiveCharacterId==="monster")lineState=monsterChat;
+      if(lineActiveCharacterId==="chen")lineState=monsterChat;
       saveLineMetadata();
       try{
         await writeLineHistory("monster",monsterChat.messages);
@@ -4950,7 +4950,7 @@ function linePageHtml(){
     catch(error){showToast(error.message||"刪除照片失敗")}
   }
   async function openLineSharedAlbum(){
-    if(lineActiveCharacterId!=="monster"){showToast("共同相簿目前只開放給阿信");return}
+    if(lineActiveCharacterId!=="chen"){showToast("共同相簿目前只開放給阿信");return}
     try{
       closeLineSharedPhotoViewer();
       lineSharedAlbumPreviousView=lineView;
@@ -5043,7 +5043,7 @@ function linePageHtml(){
     saveLineMetadata();saveLinePlaylistSongs();return true;
   }
   function openLineSharedPlaylist(){
-    if(lineActiveCharacterId!=="monster"){showToast("共同歌單目前只開放給阿信");return}
+    if(lineActiveCharacterId!=="chen"){showToast("共同歌單目前只開放給阿信");return}
     linePlaylistPreviousView=lineView;linePlaylistFormOpen=false;linePlaylistEditingId=null;lineView="shared-playlist";renderLine();
   }
   function openLinePlaylistForm(id){
@@ -5236,7 +5236,7 @@ function linePageHtml(){
     if(lineSending){showToast("等目前訊息送完再分享歌曲喔");return}
     const provider=lineSongProvider(song);
     const content="她分享了一張音樂卡片給你。歌曲：《"+song.title+"》；歌手："+(song.artist||"未提供")+"；平台："+lineMusicProviderLabel(provider)+"；連結："+lineExtractMusicUrl(song.link)+"；她附上的話："+(song.note||"沒有另外附註")+"。請自然回應她分享的歌曲，不要把這段描述原樣複述給她。";
-    openLineChat("monster");linePlaylistReturnOnBack=true;
+    openLineChat("chen");linePlaylistReturnOnBack=true;
     await sendLinePayload({type:"music",content,title:song.title,artist:song.artist,provider,link:lineExtractMusicUrl(song.link),linkMode:song.linkMode||"track",artworkUrl:song.artworkUrl||"",albumName:song.albumName||"",note:song.note||"",sharedSongId:id});
   }
   async function shareLinePlaylistSongExternally(id){
@@ -5256,14 +5256,14 @@ function linePageHtml(){
   }
   async function requestMonsterSongRecommendation(){
     if(lineSending){showToast("等這則訊息送完再請阿信推薦喔");return}
-    openLineChat("monster");linePlaylistReturnOnBack=true;
+    openLineChat("chen");linePlaylistReturnOnBack=true;
     const content="欸，最近有沒有哪首歌想推薦給我？";
     await sendLinePayload({type:"text",content,requestSongRecommendation:true});
   }
   async function askMonsterAboutPlaylistSong(id){
     const song=linePlaylistSongs.find(item=>item.id===id);if(!song)return;
     if(lineSending){showToast("等這則訊息送完再聊這首歌喔");return}
-    openLineChat("monster");linePlaylistReturnOnBack=true;
+    openLineChat("chen");linePlaylistReturnOnBack=true;
     await sendLinePayload({type:"text",content:"欸，你之前推薦給我的《"+song.title+"》我有去聽耶。你當時怎麼會想到這首歌？"});
   }
 
