@@ -6031,6 +6031,12 @@ function lineChatPage(){
     if(lineView==="friend-profile")return lineFriendProfilePage();
     if(lineView==="memories")return lineMemoriesPage();
     if(lineView==="timeline")return lineTimelinePage();
+    // Keep every dedicated sub-page in the final 1206 router. This migration
+    // layer overrides the earlier router, so omitting these cases sends the
+    // user back to the LINE home tab after renderLine().
+    if(lineView==="life-status")return lineLifeStatusPage();
+    if(lineView==="call-settings")return lineCallSettingsPage();
+    if(lineView==="note-settings")return lineNoteSettingsPage();
     if(lineView==="shared-album")return lineSharedAlbumPage();
     if(lineView==="shared-playlist")return lineSharedPlaylistPage();
     if(lineView==="chat")return lineChatPage();
