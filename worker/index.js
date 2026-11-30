@@ -72,7 +72,7 @@ const BASE_SYSTEM_PROMPT = [
 "- 對真實歌曲、專輯、演出和公開經歷，不確定就坦白，不要編造歌名、年份或事件。",
 "- 不要假裝知道她沒有告訴你的私人資料，也不要憑空聲稱發生過共同回憶。",
 "- 你可以在遊戲情境中自然聊日常，但不要把虛構的當日行程說成現實本人已被證實的真實行蹤。",
-"- 本版本只產生文字回覆，不生成語音、音訊或電話內容。"
+"- 你只負責自然產生 LINE 文字內容；語音由獨立的 TTS 音色服務朗讀，不要在文字裡描述自己正在播放音訊。"
 ].join("\n");
 
 function corsHeaders(request) {
@@ -196,6 +196,74 @@ function buildSystemPrompt(body) {
     + memoryText + extra;
 }
 
+function splitReplyForVoice(reply) {
+  const lines = String(reply || "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n+/)
+    .map(part => part.trim())
+    .filter(Boolean);
+  if (lines.length <= 3) return lines;
+  return [lines[0], lines[1], lines.slice(2).join(" ")];
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function synthesizeGuluGuluVoice(text, env) {
+  const apiKey = String(env.GULUGULU_API_KEY || "").trim();
+  const voiceId = String(env.GULUGULU_VOICE_ID || "").trim();
+  if (!apiKey || !voiceId) {
+    throw new Error("GuluGulu API Key 或 Voice ID 尚未設定");
+  }
+
+  const response = await fetch("https://fuwafuwa.cc/v1/tts", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "Accept": "audio/mpeg"
+    },
+    body: JSON.stringify({
+      text: text,
+      reference_id: voiceId,
+      speed: 0.9,
+      format: "mp3"
+    }),
+    signal: AbortSignal.timeout(45000)
+  });
+
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    console.error("GuluGulu TTS request failed:", response.status, detail);
+    throw new Error("GuluGulu 語音生成失敗（HTTP " + response.status + "）");
+  }
+
+  const contentType = String(response.headers.get("Content-Type") || "").toLowerCase();
+  if (contentType.includes("application/json") || contentType.includes("text/")) {
+    const detail = (await response.text()).slice(0, 300);
+    console.error("GuluGulu returned a non-audio response:", contentType, detail);
+    throw new Error("GuluGulu 回傳的不是音訊檔");
+  }
+
+  const audioBuffer = await response.arrayBuffer();
+  if (!audioBuffer.byteLength) throw new Error("GuluGulu 回傳了空白音訊");
+  if (audioBuffer.byteLength > 1500000) throw new Error("語音檔太大，請縮短訊息再試一次");
+
+  const audioMime = contentType.includes("wav") ? "audio/wav" : "audio/mpeg";
+  return {
+    text: text,
+    audioBase64: arrayBufferToBase64(audioBuffer),
+    audioMime: audioMime
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -209,7 +277,9 @@ export default {
         service: "1206ashin-line-ai",
         textModel: env.DEEPSEEK_MODEL || TEXT_MODEL,
         visionModel: env.DEEPSEEK_VISION_MODEL || VISION_MODEL,
-        ready: Boolean(env.DEEPSEEK_API_KEY)
+        ready: Boolean(env.DEEPSEEK_API_KEY),
+        voiceReady: Boolean(env.GULUGULU_API_KEY && env.GULUGULU_VOICE_ID),
+        voiceIdConfigured: Boolean(env.GULUGULU_VOICE_ID)
       });
     }
 
@@ -311,7 +381,33 @@ export default {
         }, 502);
       }
 
-      return jsonResponse(request, { reply: reply });
+      const voiceRequested = body.voiceRequested === true;
+      let voiceMessages = [];
+      let voiceError = "";
+
+      if (voiceRequested) {
+        if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
+          voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
+        } else {
+          const voiceParts = splitReplyForVoice(reply);
+          try {
+            voiceMessages = await Promise.all(
+              voiceParts.map(part => synthesizeGuluGuluVoice(part, env))
+            );
+          } catch (ttsError) {
+            console.error("1206 Ashin voice generation failed:", ttsError && ttsError.message ? ttsError.message : ttsError);
+            voiceMessages = [];
+            voiceError = "阿信的語音暫時沒有生成成功，先把文字回覆給妳。";
+          }
+        }
+      }
+
+      return jsonResponse(request, {
+        reply: reply,
+        voiceRequested: voiceRequested,
+        voiceMessages: voiceMessages,
+        voiceError: voiceError
+      });
     } catch (error) {
       console.error("1206 Ashin AI error:", error && error.message ? error.message : error);
       return jsonResponse(request, { error: "阿信暫時沒有收到訊息，等一下再試試看喔" }, 502);
