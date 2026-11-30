@@ -10,7 +10,7 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;background:#10131d;color:#fff;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 #stage{height:100%;width:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#39445d 0,#1c2435 38%,#090c14 100%);padding:16px}
-.phone{position:relative;width:min(430px,100vw);height:min( min(932px, calc(100dvh - 24px)), 920px);aspect-ratio:430/900;border:8px solid #15171d;border-radius:54px;overflow:hidden;box-shadow:0 30px 100px #000a,inset 0 0 0 1px #ffffff30;background:#111;isolation:isolate}
+.phone{position:relative;width:min(390px,calc(100vw - 32px),calc((100dvh - 32px)*390/844));height:auto;max-height:calc(100dvh - 32px);aspect-ratio:390/844;border:7px solid #15171d;border-radius:48px;overflow:hidden;box-shadow:0 26px 84px #000a,inset 0 0 0 1px #ffffff30;background:#111;isolation:isolate}
 @media(max-width:520px){#stage{padding:0;background:#111}.phone{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;aspect-ratio:auto;box-shadow:none}}
 .wallpaper{position:absolute;inset:0;z-index:0;background:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%);background-size:cover;background-position:center;overflow:hidden}
 .lock-wallpaper,.home-wallpaper{background-image:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%)}
