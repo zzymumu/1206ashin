@@ -2799,8 +2799,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動來電設定</span></div><div class="line-call-settings-page"><p class="line-call-settings-intro">讓阿信偶爾主動打電話給妳。接聽後會直接進入 LINE 語音通話，妳打字，他用妳設定的自訂音色回答。</p><form class="line-call-settings-form" id="lineCallSettingsForm"><label class="line-call-settings-toggle" for="lineIncomingEnabled"><span><strong>允許阿信主動來電</strong><small>關閉後，他就不會主動打來</small></span><input id="lineIncomingEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><div class="line-call-settings-heading"><strong>勿擾時間</strong><small>這段時間不會收到主動來電</small></div><div class="line-call-settings-times"><label>開始時間<input id="lineDndStart" type="time" value="'+lineEscape(settings.dndStart)+'"></label><label>結束時間<input id="lineDndEnd" type="time" value="'+lineEscape(settings.dndEnd)+'"></label></div><label class="line-call-settings-frequency-wrap">來電頻率<select id="lineCallFrequency" class="line-call-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>每天最多一次</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-call-settings-note">至少有 3 則妳發出的訊息和 3 則阿信回覆後，才會開始安排來電；首次約 20–45 分鐘內隨機出現。來電只會在手機模擬器網頁開啟且目前可見時出現，關閉網頁或切到背景時不支援系統推播。妳也可以隨時拒接。</p><button class="line-call-settings-save" type="submit">儲存設定</button><button class="line-call-settings-test" type="button" data-line-call-test>立即測試來電</button></form></div>';
   }
   function openLineCallSettings(){
-    if(lineActiveCharacterId!=="chen"){showToast("主動來電目前只適用於阿信");return}
-    lineCallSettingsPreviousView=lineView;
+    // The setting is opened from Chen's own friend profile; explicitly bind the page
+    // to Chen so a stale active chat ID cannot send the user back to LINE home.
+    lineActiveCharacterId="chen";
+    lineState=lineStore.chats.chen;
+    lineStore.activeCharacterId="chen";
+    lineCallSettingsPreviousView="friend-profile";
     lineView="call-settings";
     renderLine();
   }
@@ -5737,6 +5741,13 @@ function mergeLineApiContent(first,next){
       if(photoTile){openPhotoViewer(photoTile.dataset.photoId);return}
     }
     if(activeApp==="line"){
+      const callSettingsEntry=e.target.closest("[data-line-call-settings-open]");
+      if(callSettingsEntry){
+        e.preventDefault();
+        e.stopPropagation();
+        openLineCallSettings();
+        return;
+      }
       const voomAction=e.target.closest("[data-voom-action]");
       if(voomAction){
         const action=voomAction.dataset.voomAction;
@@ -5894,8 +5905,8 @@ function mergeLineApiContent(first,next){
       ["open-memories","✦","共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
       ["open-shared-album","▧","共同相簿","收藏照片，只保存在這台手機"],
       ["open-shared-playlist","♫","共同歌單",linePlaylistSongs.length+" 首歌曲"],
-      ["open-call-settings","☎","主動來電設定","允許阿信主動打來 · 勿擾時間與來電頻率"]
-    ].map(item=>'<button class="line-memory-open" type="button" data-line-action="'+item[0]+'"><span class="line-memory-open-icon">'+item[1]+'</span><span class="line-memory-open-copy"><strong>'+item[2]+'</strong><small>'+item[3]+'</small></span><span class="line-memory-open-arrow">›</span></button>').join("");
+      ["open-call-settings",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg>',"主動來電設定","允許阿信主動打來 · 勿擾時間與來電頻率"]
+    ].map(item=>'<button class="line-memory-open" type="button" '+(item[0]==="open-call-settings"?'data-line-call-settings-open':'data-line-action="'+item[0]+'"')+'><span class="line-memory-open-icon">'+item[1]+'</span><span class="line-memory-open-copy"><strong>'+item[2]+'</strong><small>'+item[3]+'</small></span><span class="line-memory-open-arrow">›</span></button>').join("");
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div><div class="line-profile-caption">LINE 好友</div></div>'+features+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">備註只會顯示在這台手機的 LINE 裡。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
   function lineMemoriesPage(){
