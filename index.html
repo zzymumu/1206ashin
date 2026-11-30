@@ -425,7 +425,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @keyframes lineCallWave{from{transform:scaleY(.5);opacity:.55}to{transform:scaleY(2.8);opacity:1}}
 .line-call-caption{width:100%;max-width:290px;min-height:42px;margin-top:20px;text-align:center;color:#ffffffd8;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
 .line-call-caption:empty{display:none}
-.line-call-bottom{width:100%;margin-top:auto;padding-top:25px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.line-call-bottom{position:sticky;bottom:0;z-index:4;width:100%;flex:0 0 auto;margin-top:auto;padding:16px 0 max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(180deg,#0b111a00 0%,#0b111aeF 22%,#0b111afc 100%)}
+.line-call-input-label{align-self:flex-start;margin:0 0 -3px 8px;color:#ffffffd9;font-size:12px;font-weight:650;letter-spacing:.2px}
+.line-call-composer{min-height:56px;width:100%;display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #ffffff55;border-radius:18px;background:#263747f2;box-shadow:0 8px 24px #0005}
+.line-call-input{height:42px;min-width:0;flex:1;padding:0 12px;border:0;outline:0;background:transparent;color:#fff;font-size:15px}
+.line-call-input::placeholder{color:#ffffffc2}
+.line-call-send{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#06c755;color:#fff;font-size:22px;font-weight:750;box-shadow:0 2px 8px #06c75555}
 .line-call-replay{min-height:34px;padding:0 14px;border:1px solid #ffffff35;border-radius:18px;background:#ffffff12;color:#fff;font-size:12px}
 .line-call-composer{width:100%;display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #ffffff20;border-radius:26px;background:#ffffff12;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .line-call-input{height:40px;min-width:0;flex:1;padding:0 11px;border:0;outline:0;background:transparent;color:#fff;font-size:14px}
@@ -439,7 +444,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-call-avatar{width:84px;height:84px}
 .line-call-name{font-size:23px;margin-top:12px}
 .line-call-wave{margin-top:16px}
-.line-call-bottom{padding-top:12px;gap:9px}
+.line-call-bottom{padding-top:10px;gap:8px}
+.line-call-composer{min-height:54px}
+.line-call-input{height:40px}
 .line-call-hangup{width:52px;height:52px}
 }
 .line-memory-page{flex:1;min-height:0;overflow:auto;background:#f6f7f8;padding:16px 15px 28px}
@@ -3367,7 +3374,7 @@ function linePageHtml(){
     const avatar=lineCharacterAvatarHtml("chen","line-call-avatar");
     const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，阿信會用語音回答妳</div>';
     const replay=lineCallAudioData?'<button type="button" class="line-call-replay" data-line-call-action="replay">'+(lineCallAudioPlaying?"正在播放…":"重播剛剛的語音")+'</button>':"";
-    return '<div class="line-call-layer '+(lineCallAudioPlaying?"playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+lineCallElapsedText()+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+caption+'</div><div class="line-call-bottom">'+replay+'<form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" placeholder="打字跟阿信說話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form><button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="掛斷電話">✕</button></div></div>';
+    return '<div class="line-call-layer '+(lineCallAudioPlaying?"playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+lineCallElapsedText()+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+caption+'</div><div class="line-call-bottom">'+replay+'<label class="line-call-input-label" for="lineCallInput">在這裡輸入訊息，阿信會用語音回覆</label><form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" aria-label="輸入訊息給阿信" placeholder="輸入想跟阿信說的話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出訊息" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form><button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="掛斷電話">✕</button></div></div>';
   }
   function renderLineCallLayer(){
     const oldInput=$("#lineCallInput");
