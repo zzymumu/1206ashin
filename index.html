@@ -929,21 +929,115 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 .line-monster-avatar-actions button.line-monster-avatar-reset{background:#f1f2f3;color:#858c93}
 .line-profile-hero>.line-profile-caption{max-width:290px;text-align:center;line-height:1.55}
 
-/* 1206: crisp iPhone home icons and the player's own wallpaper */
-.wallpaper{background-image:linear-gradient(180deg,#00000008 0%,#00000000 34%,#02061155 100%),url("/1206ashin/asset/lock-default.jpg");background-size:cover;background-position:center center;background-repeat:no-repeat}
-.home-wallpaper{background-image:linear-gradient(180deg,#00000008 0%,#00000000 42%,#07101b18 100%),url("/1206ashin/asset/lock-default.jpg");background-size:cover;background-position:center center;background-repeat:no-repeat}
-.app-icon{filter:none!important;opacity:1!important}
-.app-icon svg{filter:none!important;opacity:1!important;display:block}
-.round-control{width:49px;height:49px;background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.12);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
-.round-control svg{width:21px;height:21px;stroke-width:1.8}
+
+/* 1206 original iPhone shell restored. Only the phone frame, lock screen, home screen and app icons are styled here. */
+html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+body{margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#39445d 0,#1c2435 38%,#090c14 100%);color:#fff}
+.stage{height:100%;width:100%;min-height:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#39445d 0,#1c2435 38%,#090c14 100%);padding:16px}
+.device{position:relative;width:min(390px,calc(100vw - 32px),calc((100dvh - 32px)*390/844));height:auto;max-height:calc(100dvh - 32px);aspect-ratio:390/844;padding:0;border:7px solid #15171d;border-radius:48px;overflow:hidden;box-shadow:0 26px 84px #000a,inset 0 0 0 1px #ffffff30;background:#111;isolation:isolate}
+.device:before,.side-button{display:none!important}
+#screen.screen{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;border-radius:40px;overflow:hidden;background:#111;isolation:isolate}
+.wallpaper{position:absolute;inset:0;z-index:0;background-image:linear-gradient(160deg,#b9c9d8 0%,#788ca7 30%,#4b647f 54%,#253c5c 100%);background-size:cover;background-position:center;overflow:hidden}
+.wallpaper:before{content:"";position:absolute;width:125%;height:70%;left:-12%;bottom:-14%;border-radius:50% 50% 0 0;background:linear-gradient(150deg,#d5d5d0,#738a9a 45%,#263e5d 78%);filter:blur(1px);transform:rotate(-8deg)}
+.wallpaper:after{content:"";position:absolute;width:95%;height:55%;right:-32%;top:8%;border-radius:50%;background:linear-gradient(135deg,#dce3e7aa,#6f91a4aa 50%,transparent 72%);filter:blur(24px)}
+.wallpaper .glow{position:absolute;inset:0;background:linear-gradient(180deg,#08101a22,transparent 30%,#08111e24)}
+.wallpaper,.home-wallpaper{background-image:url("/1206ashin/asset/lock-default.jpg");background-size:cover;background-position:center center;background-repeat:no-repeat}
+.home-wallpaper{position:absolute;inset:0;z-index:0;background-image:url("/1206ashin/asset/lock-default.jpg")}
+.grain,.dynamic-island{display:none!important}
+.status{position:absolute;top:calc(13px + var(--safe-top));left:28px;right:28px;height:20px;padding:0;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650;letter-spacing:.1px;line-height:normal;text-shadow:0 1px 5px #0004;z-index:8;color:#fff;pointer-events:none}
+.status-left{font-size:14px;font-weight:650;letter-spacing:.1px;line-height:20px}
+.status-right{display:flex;align-items:center;gap:6px;line-height:normal}
+.status svg{display:block}
+.lock-content{position:absolute;inset:0;text-align:center;padding-top:calc(105px + var(--safe-top));z-index:2;color:#fff}
+.lock-date{position:static;top:auto;left:auto;right:auto;font-size:19px;font-weight:550;letter-spacing:.2px;line-height:normal;text-shadow:0 1px 10px #0003}
+.lock-time{position:static;top:auto;left:auto;right:auto;font-size:clamp(76px,22vw,104px);line-height:1.03;font-weight:250;letter-spacing:-5px;margin-top:5px;text-shadow:0 2px 18px #0002;font-variant-numeric:tabular-nums}
+.lock-note{display:none!important}
+.weather-pill{display:inline-flex;gap:7px;align-items:center;margin-top:18px;padding:8px 13px;border-radius:30px;background:#ffffff20;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:13px;color:#fff}
+.unlock-hint{position:absolute;bottom:calc(30px + var(--safe-bottom));left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.5px;color:#ffffffd9;z-index:4;white-space:nowrap;animation:breathe 2s infinite}
+.lock-bottom{position:absolute;bottom:calc(26px + var(--safe-bottom));left:0;right:0;z-index:4;display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.round-control{width:48px;height:48px;border-radius:50%;background:#252a32a8;border:0;color:#fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:grid;place-items:center;box-shadow:none}
+.round-control svg{width:21px;height:21px;stroke-width:1.7}
+.home-indicator{position:absolute;bottom:calc(8px + var(--safe-bottom));left:50%;transform:translateX(-50%);width:135px;height:5px;border-radius:10px;background:#fff;z-index:30;opacity:.95;cursor:pointer}
+.passcode-screen{position:absolute;inset:0;z-index:20;color:white;text-align:center;display:none;transform:none;opacity:0;backface-visibility:hidden;background:#20232cdd;backdrop-filter:blur(35px);-webkit-backdrop-filter:blur(35px)}
+.passcode-screen.visible{display:block;animation:passcodeEnter .3s cubic-bezier(.2,.75,.25,1) both}
+.passcode-title{position:absolute;top:calc(95px + var(--safe-top));left:0;right:0;font-size:22px;font-weight:600}
+.passcode-subtitle{position:absolute;top:calc(132px + var(--safe-top));left:0;right:0;font-size:14px;color:#ffffffb8}
+.dots{position:absolute;top:calc(171px + var(--safe-top));left:0;right:0;display:flex;justify-content:center;gap:18px}
+.dot{width:11px;height:11px;border:1.4px solid #fff;border-radius:50%}
+.dot.filled{background:#fff;transform:none}
+.passcode-error{position:absolute;top:calc(201px + var(--safe-top));left:0;right:0;color:#ffb4b4;font-size:13px;opacity:0;transition:opacity .15s}
+.passcode-error.show{opacity:1}
+.keypad{position:absolute;top:calc(236px + var(--safe-top));left:0;right:0;display:grid;grid-template-columns:repeat(3,72px);justify-content:center;gap:13px 23px;margin:0;animation:none}
+.key{width:72px;height:72px;border-radius:50%;justify-self:center;background:#ffffff20;border:0;color:#fff;font-size:31px;font-weight:350;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1;box-shadow:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .12s,transform .12s}
+.key:active,.key.pressed{background:#ffffff55;transform:scale(.94)}
+.key small{font-size:9px;letter-spacing:2px;margin-top:1px;font-weight:650;min-height:0}
+.key.blank{visibility:hidden}
+.key.utility{background:transparent;border:0;font-size:14px}
+.passcode-cancel{position:absolute;bottom:calc(34px + var(--safe-bottom));left:28px;color:#fff;font-size:15px;background:none}
+.passcode-delete{position:absolute;bottom:calc(34px + var(--safe-bottom));right:28px;color:#fff;font-size:15px;background:none}
+.home-screen{position:absolute;inset:0;display:none;z-index:3;color:white;background:transparent}
+.home-screen.visible{display:block;animation:homeReveal .38s cubic-bezier(.2,.7,.25,1) both}
+.home-widgets{position:absolute;top:calc(72px + var(--safe-top));left:20px;right:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;z-index:2;pointer-events:auto}
+.widget{height:142px;min-width:0;border-radius:23px;padding:14px;background:#ffffff27;border:1px solid #ffffff25;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 8px 25px #15243a22;color:#fff;overflow:hidden}
+.widget-label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:#ffffffdf;font-weight:600}
+.widget-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.weather-refresh{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;color:#fff;font-size:16px;line-height:1}
+.weather-refresh:active{background:#ffffff45}
+.weather-main{font-size:34px;font-weight:300;margin-top:5px;line-height:1.08}
+.weather-desc{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weather-low{font-size:10px;color:#ffffffc7;margin-top:4px;white-space:nowrap}
+.weather-credit{font-size:7px;color:#ffffff8c;margin-top:4px;white-space:nowrap}
+.weather-credit a{color:inherit;text-decoration:none}
+.calendar-date{font-size:11px;color:#ffffffc9}
+.calendar-day{font-size:33px;line-height:1.1;margin-top:1px;font-weight:300}
+.event{font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event b{color:#b9e4ff;margin-right:5px}
+.app-grid{position:absolute;top:calc(245px + var(--safe-top));left:22px;right:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px;align-items:start}
+.app-icon-wrap{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;text-shadow:0 1px 4px #0008;cursor:pointer;outline:none}
+.app-icon{width:60px;height:60px;border-radius:22.5%;display:block;position:relative;overflow:hidden;box-shadow:0 1px 3px #0002;flex:0 0 auto;background:#f4f4f6}
+.app-icon img,.app-icon-image{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;-webkit-user-drag:none}
+.app-label{font-size:11px;font-weight:500;line-height:14px;text-shadow:0 1px 4px #0008;white-space:nowrap}
+.dock{position:absolute;bottom:calc(24px + var(--safe-bottom));left:14px;right:14px;height:91px;border-radius:28px;background:#ffffff35;border:1px solid #ffffff35;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);display:flex;align-items:center;justify-content:space-evenly;padding:8px;box-shadow:none}
+.dock:before,.dock::before{display:none!important}
+.dock .app-icon-wrap{width:60px;height:60px;gap:0}
+.dock .app-icon{width:60px;height:60px}
+.dock .app-label{display:none}
+.page-dots{display:none!important}
+.app-window{position:absolute;inset:0;z-index:12;background:#f5f5f7;color:#17171a;display:none;overflow:hidden}
+.app-window.visible{display:flex;flex-direction:column;animation:appopen .22s ease-out}
+.app-status-spacer{height:48px;flex:0 0 48px;background:inherit}
+.app-nav{height:53px;min-height:53px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#f5f5f7;border-bottom:0;flex:0 0 53px}
+.app-nav h2{font-size:25px;font-weight:750;margin:0;letter-spacing:-.7px;color:#17171a}
+.app-content{flex:1;min-height:0;overflow:auto;background:#f5f5f7}
+.app-homebar{height:28px;flex:0 0 28px;background:inherit;display:flex;align-items:center;justify-content:center;z-index:22}
+.toast{position:absolute;top:calc(52px + var(--safe-top));left:16px;right:16px;z-index:50;background:#f5f5f5;color:#111;border-radius:17px;padding:13px 16px;box-shadow:0 8px 30px #0003;display:none;opacity:1;transform:none;transition:none;white-space:normal;font-size:14px}
+.toast.show{display:block;animation:toastIn .25s}
+@media(max-width:520px){
+  body{background:#111}
+  .stage{padding:0;background:#111}
+  .device{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;aspect-ratio:auto;box-shadow:none}
+  #screen.screen{border-radius:0}
+}
+@media(max-height:740px){
+  .lock-content{padding-top:calc(70px + var(--safe-top))}
+  .lock-time{font-size:78px}
+  .home-widgets{top:calc(62px + var(--safe-top))}
+  .widget{height:126px}
+  .app-grid{top:calc(218px + var(--safe-top));gap:15px 10px}
+  .app-icon{width:53px;height:53px}
+  .dock{height:80px;bottom:calc(17px + var(--safe-bottom))}
+  .dock .app-icon{width:53px;height:53px}
+  .keypad{gap:8px 20px}
+  .key{width:64px;height:64px}
+}
 
 </style>
 </head>
 <body>
-<div class="stage">
-  <div class="device" aria-label="1128 birthday phone">
+<div id="stage" class="stage">
+  <div class="device" aria-label="1206 iPhone">
     <span class="side-button one"></span><span class="side-button two"></span><span class="side-button three"></span>
-    <main class="screen" id="screen">
+    <main class="screen active" id="screen">
       <div class="wallpaper"></div><div class="grain"></div>
       <div class="status" id="status">
         <div class="status-left"><span id="statusTime">9:41</span></div>
@@ -958,8 +1052,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
       <section class="lock-content" id="lockScreen">
         <div class="lock-date" id="lockDate">11月28日 星期六</div>
         <div class="lock-time" id="lockTime">9:41</div>
-        <div class="lock-note">今天也要開心喔</div>
-        <div class="unlock-hint">向上滑動以解鎖</div>
+        <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji">☀️</span><span id="lockWeatherLabel">正在读取手机位置…</span></div>
+        <div class="unlock-hint">向上轻扫以解锁</div>
         <div class="lock-bottom">
           <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 5-2 2v9l-2 2-2-2v-9L8 8l1-5Z"/><path d="M9 8h6"/></svg></button>
           <button class="round-control" aria-label="相機" id="lockCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -1028,21 +1122,29 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
     line:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lineBgNew" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12d66b"/><stop offset=".52" stop-color="#06c755"/><stop offset="1" stop-color="#00b34d"/></linearGradient><linearGradient id="lineBubbleNew" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f7fff9"/></linearGradient></defs><rect width="60" height="60" rx="16" fill="url(#lineBgNew)"/><path d="M30 8.3C17.8 8.3 8 15.9 8 25.4c0 5.7 3.5 10.8 9.2 13.9l-3.7 8c-.6 1.3.3 2.1 1.5 1.3l9.1-6.1c1.9.4 3.9.6 5.9.6 12.2 0 22-7.6 22-17.7C52 15.9 42.2 8.3 30 8.3Z" fill="url(#lineBubbleNew)"/><text x="30" y="29.8" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.8" font-weight="700" letter-spacing=".45" fill="#06c755">LINE</text></svg>`
   };
   const apps=[
-    {id:"calendar",name:"行事曆",icon:"calendar"},
+    {id:"settings",name:"设置",icon:"settings"},
+    {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
-    {id:"camera",name:"相機",icon:"camera"},
-    {id:"clock",name:"時鐘",icon:"clock"},
-    {id:"maps",name:"地圖",icon:"maps"},
-    {id:"notes",name:"備忘錄",icon:"notes"},
-    {id:"appstore",name:"App Store",icon:"appstore"},
-    {id:"settings",name:"設定",icon:"settings"},
-    {id:"messages",name:"訊息",icon:"messages"},
+    {id:"camera",name:"相机",icon:"camera"},
+    {id:"weather",name:"天气",icon:"weather"},
+    {id:"music",name:"音乐",icon:"music"},
+    {id:"notes",name:"备忘录",icon:"notes"},
+    {id:"clock",name:"时钟",icon:"clock"},
+    {id:"mail",name:"邮件",icon:"mail"},
+    {id:"phone",name:"电话",icon:"phone"},
     {id:"safari",name:"Safari",icon:"safari"},
-    {id:"music",name:"音樂",icon:"music"},
+    {id:"wallet",name:"钱包",icon:"wallet"},
     {id:"line",name:"LINE",icon:"line"}
   ];
-  const dockIds=["safari","line","music","messages"];
-  function iconWrap(app,dock){return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="開啟'+app.name+'"><span class="app-icon">'+iconSvg[app.icon]+'</span><span class="app-label">'+app.name+'</span></button>'}
+  const dockIds=["phone","line","safari","music"];
+  const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
+  const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
+  const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
+  function iconWrap(app,dock){
+    const src=app.id==="line"?lineIconUrl:iosIconBase+"ios26_lg_"+(iosIconFiles[app.id]||app.id)+".png";
+    const fallback=app.id==="line"?lineIconUrl:iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png";
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon"><img class="app-icon-image" src="'+src+'" onerror="this.onerror=null;this.src=\''+fallback+'\'" alt="" draggable="false" decoding="async"></span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+  }
   $("#appGrid").innerHTML=apps.filter(a=>!dockIds.includes(a.id)).map(a=>iconWrap(a,false)).join("");
   $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
@@ -5239,6 +5341,17 @@ function mergeLineApiContent(first,next){
       $("#wallpaperRow").addEventListener("click",renderWallpaperSettings);
       return;
     }
+    if(id==="weather"){
+      const body='<div style="padding:22px 20px;text-align:center"><div id="weatherAppPlace" style="font-size:14px;color:#858b93">正在读取手机位置…</div><div id="weatherAppTemp" style="font-size:72px;font-weight:250;margin:18px 0 4px">--°</div><div id="weatherAppDesc" style="font-size:16px">正在加载天气</div><div id="weatherAppLow" style="font-size:13px;color:#8b9099;margin-top:12px"></div><button type="button" class="nav-action" style="margin-top:22px" onclick="refreshLocalWeather()">刷新天气</button></div>';
+      appWindow.innerHTML=appShell("天气",body);
+      syncWeatherApp();return;
+    }
+    if(id==="mail"){
+      appWindow.innerHTML=appShell("邮件",'<div class="line-empty"><div class="line-empty-icon">✉</div><strong>收件箱为空</strong><p>邮件功能暂未开放</p></div>');return;
+    }
+    if(id==="wallet"){
+      appWindow.innerHTML=appShell("钱包",'<div class="line-empty"><div class="line-empty-icon">▣</div><strong>钱包</strong><p>目前还没有加入卡片</p></div>');return;
+    }
     if(id==="calendar"){renderCalendarApp();return;}
     if(id==="photos"){renderPhotos();return;}
     if(id==="camera"){
@@ -5742,6 +5855,150 @@ function mergeLineApiContent(first,next){
       }catch(error){console.warn("1206 wallpaper migration skipped:",target,error)}
     }
   }
+
+  
+  /* Restore the 1206 home-screen layout while keeping the migrated apps and data features. */
+  function updateHomeCalendar(){
+    const now=new Date();
+    const month=document.getElementById("calendarMonth"),day=document.getElementById("calendarDay");
+    if(month)month.textContent=(now.getMonth()+1)+"月";
+    if(day)day.textContent=String(now.getDate());
+  }
+  function renderHomeWidgets(){
+    const host=document.getElementById("homeWidgets");if(!host)return;
+    host.innerHTML=
+      '<div class="widget weather-widget"><div class="widget-label"><span id="weatherPlace">正在读取手机位置…</span><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="刷新定位和天气">↻</button></div><div class="weather-main" id="weatherTemp">--°</div><div class="weather-desc" id="weatherDesc">正在请求定位权限</div><div class="weather-low" id="weatherLow">允许访问位置以显示当地天气</div><div class="weather-credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">天气数据 Open-Meteo</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>'+
+      '<div class="widget calendar-widget" data-home-widget="calendar"><div class="widget-label">日历</div><div class="calendar-date" id="calendarMonth"></div><div class="calendar-day" id="calendarDay"></div><div class="event"><b>10:00</b> 今日待办事项</div><div class="event"><b>14:30</b> 与朋友见面</div></div>';
+    updateHomeCalendar();
+    document.getElementById("weatherRefresh").addEventListener("click",event=>{event.stopPropagation();refreshLocalWeather()});
+    syncLockWeather();
+  }
+  function updateClock(){
+    const now=new Date(),time=phoneTimeFormat.format(now);
+    const parts=phoneDatePartsFormat.formatToParts(now);
+    const part=name=>parts.find(item=>item.type===name)?.value||"";
+    const date=part("weekday")+"，"+part("month")+"月"+part("day")+"日";
+    const lockTime=document.getElementById("lockTime"),statusTime=document.getElementById("statusTime"),lockDate=document.getElementById("lockDate");
+    if(lockTime)lockTime.textContent=time;if(statusTime)statusTime.textContent=time;if(lockDate)lockDate.textContent=date;
+    updateHomeCalendar();
+  }
+  function syncLockWeather(){
+    const place=document.getElementById("weatherPlace")?.textContent||"当前位置";
+    const desc=document.getElementById("weatherDesc")?.textContent||"";
+    const temp=document.getElementById("weatherTemp")?.textContent||"";
+    const label=document.getElementById("lockWeatherLabel"),emoji=document.getElementById("lockWeatherEmoji");
+    if(label)label.textContent=(place==="正在读取手机位置…"?"正在读取手机位置…":place)+(temp&&temp!=="--°"?" · "+temp:"");
+    if(emoji)emoji.textContent=(desc.match(/^[^\s]+\s/)||["☀️ "])[0].trim();
+  }
+  function syncWeatherApp(){
+    const pairs=[["weatherAppPlace","weatherPlace"],["weatherAppTemp","weatherTemp"],["weatherAppDesc","weatherDesc"],["weatherAppLow","weatherLow"]];
+    pairs.forEach(([target,source])=>{const a=document.getElementById(target),b=document.getElementById(source);if(a&&b)a.textContent=b.textContent});
+  }
+let localWeatherBusy=false;
+let lastReverseLookupAt=0;
+function weatherDescription(code,isDay){
+ const map={
+ 0:[isDay?"☀️":"🌙","晴朗"],1:[isDay?"🌤️":"☁️","大致晴朗"],2:["⛅","局部多云"],3:["☁️","阴天"],
+ 45:["🌫️","有雾"],48:["🌫️","雾凇"],51:["🌦️","毛毛雨"],53:["🌦️","小雨"],55:["🌧️","较强毛毛雨"],
+ 56:["🌧️","冻毛毛雨"],57:["🌧️","较强冻毛毛雨"],61:["🌧️","小雨"],63:["🌧️","中雨"],65:["🌧️","大雨"],
+ 66:["🌧️","冻雨"],67:["🌧️","强冻雨"],71:["🌨️","小雪"],73:["🌨️","中雪"],75:["❄️","大雪"],77:["🌨️","雪粒"],
+ 80:["🌦️","阵雨"],81:["🌧️","中阵雨"],82:["⛈️","强阵雨"],85:["🌨️","阵雪"],86:["❄️","强阵雪"],
+ 95:["⛈️","雷暴"],96:["⛈️","雷暴伴冰雹"],99:["⛈️","强雷暴伴冰雹"]
+ };
+ return map[Number(code)]||["🌡️","天气状况已更新"];
+}
+async function reverseCityName(latitude,longitude){
+ const wait=Math.max(0,1100-(Date.now()-lastReverseLookupAt));
+ if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+ lastReverseLookupAt=Date.now();
+ const url=new URL("https://nominatim.openstreetmap.org/reverse");
+ url.searchParams.set("format","jsonv2");
+ url.searchParams.set("lat",String(latitude));
+ url.searchParams.set("lon",String(longitude));
+ url.searchParams.set("zoom","10");
+ url.searchParams.set("addressdetails","1");
+ url.searchParams.set("accept-language","zh-CN");
+ const response=await fetch(url.toString(),{headers:{"Accept-Language":"zh-CN,zh;q=0.9"}});
+ if(!response.ok)throw new Error("reverse geocode unavailable");
+ const result=await response.json();
+ const address=result.address||{};
+ return address.city||address.town||address.village||address.municipality||address.county||address.state_district||address.state||address.country||"当前位置";
+}
+async function fetchWeatherAt(latitude,longitude){
+ const url=new URL("https://api.open-meteo.com/v1/forecast");
+ url.searchParams.set("latitude",String(latitude));
+ url.searchParams.set("longitude",String(longitude));
+ url.searchParams.set("current","temperature_2m,weather_code,is_day");
+ url.searchParams.set("daily","temperature_2m_max,temperature_2m_min");
+ url.searchParams.set("forecast_days","1");
+ url.searchParams.set("timezone","auto");
+ const response=await fetch(url.toString());
+ if(!response.ok)throw new Error("weather unavailable");
+ const data=await response.json();
+ const current=data.current||{};
+ const daily=data.daily||{};
+ const temp=Number(current.temperature_2m);
+ if(!Number.isFinite(temp))throw new Error("weather data missing");
+ document.getElementById("weatherTemp").textContent=Math.round(temp)+"°";
+ const [emoji,description]=weatherDescription(current.weather_code,current.is_day);
+ document.getElementById("weatherDesc").textContent=emoji+" "+description;
+ const high=Number(daily.temperature_2m_max?.[0]);
+ const low=Number(daily.temperature_2m_min?.[0]);
+ document.getElementById("weatherLow").textContent=Number.isFinite(high)&&Number.isFinite(low)?("最高 "+Math.round(high)+"° · 最低 "+Math.round(low)+"°"):"";
+}
+function refreshLocalWeather(){
+ if(localWeatherBusy)return;
+ if(!navigator.geolocation){
+  document.getElementById("weatherPlace").textContent="无法获取手机位置";
+  document.getElementById("weatherDesc").textContent="当前浏览器不支持定位";
+  document.getElementById("weatherLow").textContent="请使用支持定位的 Safari 或 Chrome";
+  return;
+ }
+ localWeatherBusy=true;
+ document.getElementById("weatherPlace").textContent="正在定位…";
+ document.getElementById("weatherTemp").textContent="--°";
+ document.getElementById("weatherDesc").textContent="正在读取手机当前位置";
+ document.getElementById("weatherLow").textContent="仅用于显示当地城市和天气";
+ navigator.geolocation.getCurrentPosition(async position=>{
+  // Keep only city-level precision when sending coordinates to third-party lookup services.
+  const latitude=Number(position.coords.latitude.toFixed(2));
+  const longitude=Number(position.coords.longitude.toFixed(2));
+  const [cityResult,weatherResult]=await Promise.allSettled([
+   reverseCityName(latitude,longitude),
+   fetchWeatherAt(latitude,longitude)
+  ]);
+  document.getElementById("weatherPlace").textContent=cityResult.status==="fulfilled"?cityResult.value:"当前位置";
+  if(weatherResult.status==="rejected"){
+   document.getElementById("weatherDesc").textContent="天气暂时无法加载";
+   document.getElementById("weatherLow").textContent="请检查网络后点右上角重试";
+  }
+  localWeatherBusy=false;
+  syncLockWeather();syncWeatherApp();
+ },error=>{
+  localWeatherBusy=false;
+  document.getElementById("weatherPlace").textContent="当前位置";
+  document.getElementById("weatherTemp").textContent="--°";
+  if(error.code===1){
+   document.getElementById("weatherDesc").textContent="定位权限未开启";
+   document.getElementById("weatherLow").textContent="请在浏览器网站设置中允许位置访问";
+  }else if(error.code===3){
+   document.getElementById("weatherDesc").textContent="获取位置超时";
+   document.getElementById("weatherLow").textContent="点右上角重新尝试";
+  }else{
+   document.getElementById("weatherDesc").textContent="暂时无法读取手机位置";
+   document.getElementById("weatherLow").textContent="请确认定位服务已开启后重试";
+  }
+  syncLockWeather();syncWeatherApp();
+ },{enableHighAccuracy:true,timeout:18000,maximumAge:120000});
+}
+
+
+  renderHomeWidgets();
+  updateClock();
+  refreshLocalWeather();
+  document.getElementById("homeScreen").addEventListener("click",event=>{
+    if(event.target.closest("#weatherRefresh")){event.stopImmediatePropagation();event.preventDefault();refreshLocalWeather()}
+  },true);
 
   })();
 </script>
