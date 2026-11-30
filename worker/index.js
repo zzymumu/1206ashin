@@ -452,10 +452,9 @@ export default {
             { role: "system", content: buildSystemPrompt(body) },
             ...normalized.messages
           ],
-          thinking: { type: "disabled" },
-          temperature: 0.95,
-          top_p: 0.95,
-          max_tokens: 2048,
+          thinking: { type: "enabled" },
+          reasoning_effort: "high",
+          max_tokens: 4096,
           stream: false
         })
       });
