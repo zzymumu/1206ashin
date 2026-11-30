@@ -3314,8 +3314,9 @@ function linePageHtml(){
       if(message&&message.role==="assistant"&&message.type==="voice")break;
       if(message&&message.role==="user"&&(message.type==="text"||!message.type))textTurnsSinceLastVoice++;
     }
-    if(textTurnsSinceLastVoice<4)return false;
-    return Math.random()<0.35;
+    // Keep unsolicited voice notes genuinely occasional; explicit voice requests above still take priority.
+    if(textTurnsSinceLastVoice<8)return false;
+    return Math.random()<0.08;
   }
   async function sendLinePayload(payload){
     if(!lineHistoryLoaded)await hydrateLineHistories();
