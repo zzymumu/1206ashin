@@ -88,6 +88,14 @@ function cleanText(value, max = 4000) {
     .slice(0, max);
 }
 
+function normalizeChenReplyText(value) {
+  return toTraditionalTaiwan(String(value || ""))
+    .replace(/你/g, "妳")
+    .replace(/那就好。/g, "那就好啦。")
+    .replace(/怎麼了(?=[，。！？!?])/g, "怎麼啦")
+    .replace(/躺平/g, "躺在床上");
+}
+
 function normalizeMessageContent(raw, imageState) {
   if (typeof raw === "string") return cleanText(raw, 12000);
   if (!Array.isArray(raw)) return "";
@@ -400,7 +408,7 @@ export default {
           : "";
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = toTraditionalTaiwan(modelReply).replace(/你/g, "妳");
+      const reply = normalizeChenReplyText(modelReply);
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
