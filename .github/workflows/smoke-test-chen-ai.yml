@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "worker/index.js"
+      - "worker/ashin-core-profile.js"
+      - "wrangler.toml"
       - ".github/workflows/smoke-test-chen-ai.yml"
   workflow_dispatch:
 
