@@ -2226,7 +2226,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
         scheduleLineIncomingCall();
         scheduleLineDailyNote();
         try{if(navigator.storage&&typeof navigator.storage.persist==="function")await navigator.storage.persist()}catch(_){}
-        try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}
+        if(lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
       }catch(error){
         lineHistoryFallback=true;
         lineHistoryLoaded=true;
@@ -2372,7 +2372,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援 VOOM 動態儲存"));
     if(lineVoomDbPromise)return lineVoomDbPromise;
     lineVoomDbPromise=new Promise((resolve,reject)=>{
-      const request=indexedDB.open(LINE_VOOM_DB_NAME,1);
+      const request=indexedDB.open(LINE_VOOM_DB_NAME+"::"+lineActiveStoryId,1);
       request.onupgradeneeded=()=>{
         const db=request.result;
         if(!db.objectStoreNames.contains("posts"))db.createObjectStore("posts",{keyPath:"id"});
@@ -6113,6 +6113,7 @@ function mergeLineApiContent(first,next){
       characterVersionNotes:String(data.characterVersionNotes||"").trim(),storyRules:String(data.storyRules||"").trim()
     };
     const index=lineStoryProfiles.findIndex(item=>item.id===lineStoryEditingId);
+    if(index<0&&lineStoryProfiles.length>=20){showToast("最多可以建立 20 個故事存檔");return}
     const record={id:lineStoryEditingId,name,createdAt:index>=0?lineStoryProfiles[index].createdAt:Date.now(),updatedAt:Date.now(),storySettings:settings};
     if(index>=0)lineStoryProfiles[index]=record;else lineStoryProfiles.push(record);
     lineStoryDraft=null;lineStoryEditorIsNew=false;lineStoryEditingId=null;
@@ -6150,6 +6151,7 @@ function mergeLineApiContent(first,next){
     lineState=lineStore.chats.chen||{remark:"",messages:[]};
     linePlaylistSongs=loadLinePlaylistSongs();
     lineTimelineEvents=loadLineTimelineEvents();
+    lineVoomDbPromise=null;lineVoomLoaded=false;lineVoomLoading=null;lineVoomPosts=[];
     lineHistoryFallback=false;
     const stored=await readLineHistory(lineStoryHistoryId("chen"));
     lineState.messages=stored&&Array.isArray(stored.messages)?normalizeLineMessages(stored.messages):normalizeLineMessages(lineState.messages);
