@@ -7,3 +7,4 @@ keep_vars = true
 # Wrangler provisions the namespace on first deploy and binds it to env.STORY_KV.
 [[kv_namespaces]]
 binding = "STORY_KV"
+id = "e8332c29c41e47088605f822a62e040e"
