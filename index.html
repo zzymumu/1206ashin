@@ -6208,7 +6208,7 @@ function mergeLineApiContent(first,next){
     const data=new FormData(form);
     const config={characterNotes:String(data.get("characterNotes")||""),globalStoryRules:String(data.get("globalStoryRules")||""),storyTemplates:parseLineCreatorTemplateText(data.get("storyTemplates"))};
     try{
-      const response=await fetch(LINE_API_URL.replace(/\\/chat$/,"/admin/config"),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+lineAdminToken},body:JSON.stringify(config)});
+      const response=await fetch(LINE_API_URL.replace("/chat","/admin/config"),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+lineAdminToken},body:JSON.stringify(config)});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"設定儲存失敗");
       lineAdminConfig=result.config||config;linePublicCreatorConfig=lineAdminConfig;lineAdminMessage="已發布，所有玩家的新對話都會套用最新設定";
