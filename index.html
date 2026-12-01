@@ -1176,6 +1176,22 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-story-hint{font-size:11px;line-height:1.6;color:#9299a1;margin:8px 2px 13px}
 .line-story-pill{font-size:10px;border-radius:20px;padding:4px 8px;background:#edf8f1;color:#328454;white-space:nowrap}
 .line-admin-status{font-size:12px;color:#77818b;line-height:1.6;margin:8px 2px 12px}
+.line-story-doc-section{margin-top:18px;padding-top:14px;border-top:1px solid #edf0f2}
+.line-story-doc-section>p,.line-story-doc-footnote{font-size:11px;line-height:1.6;color:#858d97;margin:6px 0 10px}
+.line-story-doc-upload{display:flex;align-items:center;justify-content:center;min-height:42px;border:1px dashed #9bb8a6;border-radius:10px;background:#f7fbf8;color:#397a51;font-size:12px;font-weight:650;cursor:pointer}
+.line-story-doc-empty{padding:12px;border-radius:10px;background:#f7f8fa;color:#9299a1;font-size:11px;line-height:1.6}
+.line-story-doc-list{display:grid;gap:8px;margin-top:10px}
+.line-story-doc-card{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #edf0f2;border-radius:10px;background:#fff}
+.line-story-doc-copy{min-width:0;flex:1}.line-story-doc-copy strong{display:block;font-size:12px;overflow-wrap:anywhere}.line-story-doc-copy small{display:block;font-size:10px;color:#9299a1;margin-top:3px}
+.line-story-doc-toggle{display:flex;align-items:center;gap:4px;font-size:10px;color:#65717b;white-space:nowrap}
+.line-story-doc-toggle input{accent-color:#58a875}
+.line-story-doc-delete{border:0;background:#fff1f1;color:#c45e5e;border-radius:7px;padding:6px 8px;font-size:10px}
+.line-story-label{display:block;font-size:11px;font-weight:650;color:#626b75;margin:11px 0 6px}
+.line-story-input,.line-story-select{width:100%;min-height:39px;border:1px solid #e3e7eb;border-radius:9px;background:#fff;padding:9px 10px;color:#222;font-size:13px;outline:none}
+.line-story-input:focus,.line-story-select:focus{border-color:#74c995;box-shadow:0 0 0 2px #e5f7ec}
+.line-story-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.line-story-actions button{flex:1;min-width:110px}
+.line-story-note{font-size:11px;line-height:1.65;color:#858d97;margin:10px 2px}
 
 /* Temporary public maintenance lock — remove this block to reopen 1206. */
 #maintenanceGate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:28px max(24px,env(safe-area-inset-right)) 28px max(24px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 20%,#34485b 0,#1b2938 48%,#0b111a 100%);color:#fff;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC",sans-serif;}
@@ -6168,6 +6184,186 @@ function mergeLineApiContent(first,next){
   function lineStoryArea(label,id,value,placeholder,max){
     return '<label class="line-story-field"><span>'+label+'</span><textarea id="'+id+'" name="'+id+'" maxlength="'+(max||900)+'" placeholder="'+lineEscape(placeholder||"")+'">'+lineEscape(value||"")+'</textarea></label>';
   }
+
+  // Player-owned AI configuration; the key names are unique because both simulators share github.io origin.
+  const PLAYER_API_STORAGE_KEY="1206ashin_player_api_v1";
+  const LINE_STORY_DOC_DB_NAME="1206ashin-story-documents";
+  let lineStoryDocsDbPromise=null,lineStoryDocuments=[],lineStoryDocumentsStoryId="";
+  function normalizePlayerApiSettings(raw){
+    const value=raw&&typeof raw==="object"?raw:{};
+    const provider=["deepseek","openai","custom"].includes(value.provider)?value.provider:"deepseek";
+    const clean=(key,max)=>typeof value[key]==="string"?value[key].trim().slice(0,max):"";
+    return {provider,apiKey:clean("apiKey",512),baseUrl:provider==="deepseek"?"https://api.deepseek.com":provider==="openai"?"https://api.openai.com/v1":clean("baseUrl",500),model:clean("model",120)||(provider==="deepseek"?"deepseek-v4-pro":provider==="openai"?"gpt-4.1-mini":""),visionModel:clean("visionModel",120)||(provider==="deepseek"?"deepseek-flash":""),ttsApiKey:clean("ttsApiKey",512),ttsVoiceId:clean("ttsVoiceId",180)};
+  }
+  function loadPlayerApiSettings(){try{return normalizePlayerApiSettings(JSON.parse(localStorage.getItem(PLAYER_API_STORAGE_KEY)||"{}"))}catch(_){return normalizePlayerApiSettings({})}}
+  function hasPlayerApiSettings(){const config=loadPlayerApiSettings();return !!(config.apiKey&&config.model)}
+  function savePlayerApiSettingsRecord(config){try{localStorage.setItem(PLAYER_API_STORAGE_KEY,JSON.stringify(normalizePlayerApiSettings(config)));return true}catch(_){showToast("API 設定無法儲存，請檢查這台裝置的瀏覽器儲存空間");return false}}
+  function playerApiFormConfig(){return normalizePlayerApiSettings({provider:$("#playerApiProvider")?.value||"deepseek",apiKey:$("#playerApiKey")?.value||"",baseUrl:$("#playerApiBaseUrl")?.value||"",model:$("#playerApiModel")?.value||"",visionModel:$("#playerApiVisionModel")?.value||"",ttsApiKey:$("#playerTtsApiKey")?.value||"",ttsVoiceId:$("#playerTtsVoiceId")?.value||""})}
+  function renderAISettings(){
+    const config=loadPlayerApiSettings(),configured=!!(config.apiKey&&config.model);
+    const body='<div class="line-story-page"><div class="line-story-intro"><strong>使用自己的 AI API</strong><p>每位玩家都可以使用自己的模型帳戶。聊天費用由你選擇的服務商計算，不會使用網站管理者的模型 Key。</p><div class="line-story-hint">目前狀態：'+(configured?"已設定自己的 API":"尚未設定 API")+'</div></div><form class="line-story-form" id="playerApiForm"><h3>01 · 模型服務</h3><label class="line-story-label" for="playerApiProvider">API 服務商</label><select class="line-story-select" id="playerApiProvider"><option value="deepseek" '+(config.provider==="deepseek"?"selected":"")+'>DeepSeek</option><option value="openai" '+(config.provider==="openai"?"selected":"")+'>OpenAI</option><option value="custom" '+(config.provider==="custom"?"selected":"")+'>自訂 OpenAI 相容接口</option></select><label class="line-story-label" for="playerApiBaseUrl">API Base URL（自訂服務商使用）</label><input class="line-story-input" id="playerApiBaseUrl" value="'+lineEscape(config.baseUrl)+'" placeholder="https://api.example.com/v1" '+(config.provider!=="custom"?"readonly":"")+'><label class="line-story-label" for="playerApiModel">模型名稱</label><input class="line-story-input" id="playerApiModel" maxlength="120" value="'+lineEscape(config.model)+'" placeholder="填入服務商提供的模型 ID" required><label class="line-story-label" for="playerApiVisionModel">圖片理解模型（選填）</label><input class="line-story-input" id="playerApiVisionModel" maxlength="120" value="'+lineEscape(config.visionModel)+'" placeholder="留空則沿用聊天模型"><label class="line-story-label" for="playerApiKey">API Key</label><div style="display:flex;gap:8px;align-items:center"><input class="line-story-input" style="flex:1;min-width:0" id="playerApiKey" type="password" autocomplete="off" value="'+lineEscape(config.apiKey)+'" placeholder="貼上自己的 API Key" required><button type="button" class="line-story-secondary" data-ai-api-action="toggle-key">顯示</button></div><h3 style="margin-top:20px">02 · 語音服務（選填）</h3><label class="line-story-label" for="playerTtsApiKey">GuluGulu／FuwaFuwa 語音 API Key</label><input class="line-story-input" id="playerTtsApiKey" type="password" autocomplete="off" value="'+lineEscape(config.ttsApiKey)+'" placeholder="不使用語音可留空"><label class="line-story-label" for="playerTtsVoiceId">語音音色 ID</label><input class="line-story-input" id="playerTtsVoiceId" value="'+lineEscape(config.ttsVoiceId)+'" placeholder="填入自己帳戶中的 voice ID"><div class="line-story-actions"><button class="line-story-primary" type="submit">儲存 API 設定</button><button class="line-story-secondary" type="button" data-ai-api-action="test">測試連線</button></div><button type="button" class="line-story-secondary" style="width:100%" data-ai-api-action="clear">清除本機 API 設定</button><p class="line-story-note">API Key 只保存在這台裝置的瀏覽器，發送時會經過 1206 專用 Worker 暫時轉送至你選擇的服務商，不會寫入 GitHub 或保存為 Worker 設定。請使用可撤銷、可限額的專用 Key。自訂接口必須使用 HTTPS 和 OpenAI 相容的 Chat Completions 格式。語音 Key 與音色 ID 獨立設定，不填寫也能使用文字聊天。</p></form></div>';
+    appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" data-ai-api-action="back">設定</button>');
+    $("#playerApiProvider")?.addEventListener("change",()=>{
+      const provider=$("#playerApiProvider").value,base=$("#playerApiBaseUrl"),model=$("#playerApiModel"),vision=$("#playerApiVisionModel");
+      if(provider==="deepseek"){base.value="https://api.deepseek.com";base.readOnly=true;if(!model.value||model.value==="gpt-4.1-mini")model.value="deepseek-v4-pro";if(!vision.value)vision.value="deepseek-flash"}
+      else if(provider==="openai"){base.value="https://api.openai.com/v1";base.readOnly=true;if(!model.value||model.value==="deepseek-v4-pro")model.value="gpt-4.1-mini"}
+      else{base.value="";base.readOnly=false}
+    });
+  }
+  function isSafePlayerApiBaseUrl(value){
+    try{
+      const url=new URL(String(value||"").trim()),host=url.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+      if(url.protocol!=="https:"||url.username||url.password||url.hash)return false;
+      if(!host||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".lan"))return false;
+      if(/^(127\.|10\.|192\.168\.|169\.254\.)/.test(host))return false;
+      const match=host.match(/^172\.(\d+)\./);if(match&&Number(match[1])>=16&&Number(match[1])<=31)return false;
+      if(host==="::1"||host.startsWith("fc")||host.startsWith("fd")||host.startsWith("fe80:"))return false;
+      return true;
+    }catch(_){return false}
+  }
+  async function testPlayerApiConnection(){
+    const config=playerApiFormConfig();
+    if(!config.apiKey||!config.model){showToast("請先填入 API Key 和模型名稱");return}
+    if(config.provider==="custom"&&!isSafePlayerApiBaseUrl(config.baseUrl)){showToast("自訂 API 地址必須是有效的公開 HTTPS URL");return}
+    const button=appWindow.querySelector('[data-ai-api-action="test"]');
+    if(button){button.disabled=true;button.textContent="測試中…"}
+    try{
+      const response=await fetch(LINE_API_URL.replace(/\/chat$/,"/test-api"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apiConfig:config})});
+      let data={};try{data=await response.json()}catch(_){}
+      if(!response.ok)throw new Error(data.error||"API 連線失敗，請檢查設定");
+      showToast("連線成功！模型："+(data.model||config.model));
+    }catch(error){showToast(error.message||"API 連線失敗，請稍後再試")}
+    finally{if(button){button.disabled=false;button.textContent="測試連線"}}
+  }
+  function savePlayerApiSettings(){
+    const config=playerApiFormConfig();
+    if(!config.apiKey||!config.model){showToast("請填入 API Key 和模型名稱");return}
+    if(config.provider==="custom"&&!isSafePlayerApiBaseUrl(config.baseUrl)){showToast("自訂 API 地址必須是有效的公開 HTTPS URL");return}
+    if(!savePlayerApiSettingsRecord(config))return;
+    renderAISettings();scheduleLineIncomingCall();scheduleLineDailyNote();showToast("自己的 API 設定已儲存 ♡");
+  }
+  function clearPlayerApiSettings(){
+    if(!window.confirm("要清除這台裝置儲存的 API Key 和模型設定嗎？聊天記錄與故事存檔不會受到影響。"))return;
+    try{localStorage.removeItem(PLAYER_API_STORAGE_KEY)}catch(_){}
+    renderAISettings();scheduleLineIncomingCall();scheduleLineDailyNote();showToast("本機 API 設定已清除");
+  }
+
+  function openLineStoryDocumentsDB(){
+    if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援本機文件儲存"));
+    if(lineStoryDocsDbPromise)return lineStoryDocsDbPromise;
+    lineStoryDocsDbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(LINE_STORY_DOC_DB_NAME,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"})};
+      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onerror=()=>reject(request.error||new Error("無法開啟文件儲存空間"));
+      request.onblocked=()=>reject(new Error("文件儲存空間忙碌中，請重新整理後再試"));
+    }).catch(error=>{lineStoryDocsDbPromise=null;throw error});
+    return lineStoryDocsDbPromise;
+  }
+  async function readLineStoryDocuments(storyId){
+    const db=await openLineStoryDocumentsDB();
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction("documents","readonly"),request=tx.objectStore("documents").getAll();
+      request.onsuccess=()=>resolve((request.result||[]).filter(item=>item&&item.storyId===storyId));
+      request.onerror=()=>reject(request.error||new Error("讀取設定文件失敗"));
+    });
+  }
+  async function loadLineStoryDocuments(storyId){
+    const docs=await readLineStoryDocuments(storyId);
+    lineStoryDocumentsStoryId=storyId;lineStoryDocuments=docs.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));return lineStoryDocuments;
+  }
+  async function putLineStoryDocument(item){
+    const db=await openLineStoryDocumentsDB();
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction("documents","readwrite");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("保存設定文件失敗"));tx.objectStore("documents").put(item);
+    });
+  }
+  async function removeLineStoryDocumentRecord(id){
+    const db=await openLineStoryDocumentsDB();
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction("documents","readwrite");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("刪除設定文件失敗"));tx.objectStore("documents").delete(id);
+    });
+  }
+  async function deleteLineStoryDocumentsForStory(storyId){
+    if(!storyId)return;
+    try{const docs=await readLineStoryDocuments(storyId);for(const doc of docs)await removeLineStoryDocumentRecord(doc.id)}catch(error){console.warn("Story document cleanup skipped:",error)}
+    if(lineStoryDocumentsStoryId===storyId){lineStoryDocuments=[];lineStoryDocumentsStoryId=""}
+  }
+  function lineStoryDocumentsHtml(storyId){
+    const docs=lineStoryDocumentsStoryId===storyId?lineStoryDocuments:[];
+    if(!docs.length)return '<div class="line-story-doc-empty">還沒有上傳文件。可以加入人物人設、世界觀、劇情大綱或模擬器規則。</div>';
+    return '<div class="line-story-doc-list">'+docs.map(item=>'<article class="line-story-doc-card"><div class="line-story-doc-copy"><strong>'+lineEscape(item.name||"設定文件")+'</strong><small>'+Number(item.charCount||String(item.text||"").length).toLocaleString("zh-TW")+' 字 · '+(item.enabled===false?"未納入 AI":"已納入 AI")+'</small></div><label class="line-story-doc-toggle"><input type="checkbox" data-line-doc-toggle="'+lineEscape(item.id)+'" '+(item.enabled===false?"":"checked")+'>納入</label><button type="button" class="line-story-doc-delete" data-line-doc-delete="'+lineEscape(item.id)+'">刪除</button></article>').join("")+'</div>';
+  }
+  function lineStoryDocumentsSectionHtml(storyId){
+    return '<section class="line-story-doc-section"><h3>上傳自己的模擬器文件</h3><p>把自己寫好的人設卡、世界觀、人物關係、劇情大綱或對話規則上傳進來，阿信會把它們當成本故事的參考資料。</p><label class="line-story-doc-upload" for="lineStoryDocumentInput">＋　選擇文件（可多選）</label><input id="lineStoryDocumentInput" type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,.docx" multiple hidden>'+lineStoryDocumentsHtml(storyId)+'<p class="line-story-doc-footnote">支援 TXT、MD、JSON、CSV、PDF、DOCX；每份最多 12 MB、每個故事最多 8 份。文件在本機解析並保存在這台裝置，不會上傳到網站檔案庫。聊天時只會把已勾選的文字內容送入 AI 上下文。</p></section>';
+  }
+  async function loadExternalBrowserLibrary(src,globalName){
+    if(window[globalName])return window[globalName];
+    const promiseKey="__1206Library_"+globalName;if(window[promiseKey])return window[promiseKey];
+    window[promiseKey]=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");script.src=src;script.async=true;
+      script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("文件解析工具載入失敗"));
+      script.onerror=()=>reject(new Error("文件解析工具載入失敗，請檢查網路連線"));document.head.appendChild(script);
+    });
+    return window[promiseKey];
+  }
+  async function extractLineStoryDocumentText(file){
+    const extension=String(file.name||"").split(".").pop().toLowerCase();
+    if(["txt","md","markdown","json","csv"].includes(extension))return await file.text();
+    if(extension==="docx"){
+      const mammoth=await loadExternalBrowserLibrary("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js","mammoth");
+      const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return result.value||"";
+    }
+    if(extension==="pdf"){
+      const pdfjsLib=await loadExternalBrowserLibrary("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pages=[];
+      for(let pageNo=1;pageNo<=Math.min(pdf.numPages,80);pageNo++){const page=await pdf.getPage(pageNo),content=await page.getTextContent();pages.push(content.items.map(item=>item.str||"").join(" "))}
+      return pages.join("\n\n");
+    }
+    throw new Error("目前支援 TXT、MD、JSON、CSV、PDF 和 DOCX 檔案");
+  }
+  async function handleLineStoryDocumentFiles(fileList){
+    const files=Array.from(fileList||[]),storyId=lineStoryEditingId;if(!files.length)return;
+    if(!storyId){showToast("請先建立或選擇一個故事");return}
+    try{await loadLineStoryDocuments(storyId)}catch(error){showToast(error.message||"文件儲存空間無法開啟");return}
+    if(lineStoryDocuments.length+files.length>8){showToast("每個故事最多可以保存 8 份文件，請先刪除不需要的文件");return}
+    for(const file of files){
+      try{
+        if(file.size>12*1024*1024)throw new Error("單份文件請小於 12 MB："+file.name);
+        showToast("正在讀取 "+file.name+"…");
+        let text=String(await extractLineStoryDocumentText(file)||"").replace(/\u0000/g,"").trim();
+        if(!text)throw new Error("沒有讀取到可用文字："+file.name);
+        if(text.length>25000)text=text.slice(0,25000)+"\n\n（文件內容較長，已截取前 25,000 字）";
+        const item={id:"story-doc-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),storyId,name:file.name||"設定文件",type:file.type||String(file.name||"").split(".").pop(),text,charCount:text.length,enabled:true,createdAt:Date.now()};
+        await putLineStoryDocument(item);lineStoryDocuments.unshift(item);
+      }catch(error){showToast(error.message||"文件讀取失敗")}
+    }
+    if(lineView==="story-editor"&&lineStoryEditingId===storyId)renderLine();
+    showToast("文件已讀取並保存在這台裝置 ♡");
+  }
+  async function toggleLineStoryDocument(id,enabled){
+    const item=lineStoryDocuments.find(doc=>doc.id===id);if(!item)return;
+    item.enabled=!!enabled;
+    try{await putLineStoryDocument(item);renderLine()}catch(error){showToast(error.message||"文件設定儲存失敗")}
+  }
+  async function deleteLineStoryDocument(id){
+    const item=lineStoryDocuments.find(doc=>doc.id===id);if(!item)return;
+    try{await removeLineStoryDocumentRecord(id);lineStoryDocuments=lineStoryDocuments.filter(doc=>doc.id!==id);renderLine();showToast("設定文件已刪除")}catch(error){showToast(error.message||"文件刪除失敗")}
+  }
+  async function getLineStoryDocuments(storyId){return await readLineStoryDocuments(storyId||"default")}
+  async function lineApiRequestContext(storyId){
+    const apiConfig=loadPlayerApiSettings();
+    if(!apiConfig.apiKey||!apiConfig.model)throw new Error("請先到 iPhone「設定 → AI 模型設定」填入自己的 API Key 和模型名稱");
+    const docs=await getLineStoryDocuments(storyId||lineActiveStoryId),uploadedDocuments=[];let total=0;
+    for(const item of docs.filter(doc=>doc&&doc.enabled!==false)){
+      if(total>=36000)break;
+      const text=String(item.text||"").slice(0,Math.min(20000,36000-total));if(!text.trim())continue;
+      uploadedDocuments.push({name:String(item.name||"玩家設定文件").slice(0,100),text});total+=text.length;
+    }
+    return {apiConfig,uploadedDocuments};
+  }
+
   function lineStoryEditorPage(){
     const draft=lineStoryDraft||{};
     const settings=draft.storySettings&&typeof draft.storySettings==="object"?draft.storySettings:{};
