@@ -368,7 +368,7 @@ async function verifyAdminSession(request, secret) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   const parts = token.split(".");
-  if (parts.length !== 3 || !/^\\d{10}$/.test(parts[0])) return false;
+  if (parts.length !== 3 || !/^[0-9]{10}$/.test(parts[0])) return false;
   const expiresAt = Number(parts[0]);
   if (!Number.isFinite(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return false;
   return constantTimeTextEqual(parts[2], await signAdminPayload(parts[0] + "." + parts[1], secret));
