@@ -123,6 +123,15 @@ function extractPlainMessageText(content) {
     .join(" ");
 }
 
+function isExplicitVoiceRequest(value) {
+  const text = toTraditionalTaiwan(String(value || "")).replace(/\\s+/g, "");
+  if (!text) return false;
+  if (/(?:不要|不用|先別|先不要|不想|不需要).{0,8}(?:發|傳|錄|語音|聲音)|(?:語音|聲音).{0,5}(?:不用|不要|先不用|不需要)/u.test(text)) {
+    return false;
+  }
+  return /(?:發|傳|錄|說|講).{0,8}(?:語音|聲音)|(?:語音|聲音).{0,8}(?:給我|傳給我|好不好|可以嗎|一下|一段|訊息|回覆)|(?:想聽|要聽|拜託|求求|求你|求妳).{0,8}(?:語音|聲音)|想聽.{0,5}(?:你|妳).{0,3}(?:聲音|說話)|用語音/u.test(text);
+}
+
 
 function addNaturalEmoji(reply, messages) {
   const recentUserText = messages
@@ -691,7 +700,9 @@ export default {
       }
 
       const voiceReplyMode = body.voiceReplyMode === true;
-      const voiceRequested = body.voiceRequested === true || voiceReplyMode;
+      const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
+      // Server-side intent detection is a safety net if a client misses a voice request.
+      const voiceRequested = body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText);
       let voiceMessages = [];
       let voiceError = "";
 
