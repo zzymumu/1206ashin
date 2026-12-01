@@ -1205,6 +1205,55 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   background:transparent!important;
 }
 
+
+/* iOS 26-inspired Liquid Glass lock-screen treatment.
+   Intentionally styles only lock-screen text and controls; wallpaper images,
+   wallpaper positioning, saved photos, and wallpaper storage remain untouched. */
+#lockScreen .lock-date{
+  color:rgba(255,255,255,.97);
+  font-size:17px;
+  font-weight:600;
+  letter-spacing:.05px;
+  text-shadow:0 1px 12px rgba(0,0,0,.25);
+}
+#lockScreen .lock-time{
+  font-size:clamp(82px,22vw,106px);
+  line-height:1;
+  font-weight:260;
+  letter-spacing:-5.5px;
+  margin-top:6px;
+  color:rgba(255,255,255,.9);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.99) 0%,rgba(255,255,255,.83) 35%,rgba(255,255,255,.57) 66%,rgba(255,255,255,.91) 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  -webkit-text-stroke:.45px rgba(255,255,255,.48);
+  text-shadow:none;
+  filter:drop-shadow(0 5px 15px rgba(0,0,0,.2));
+}
+#lockScreen .weather-pill{
+  margin-top:16px;
+  padding:8px 15px;
+  border:1px solid rgba(255,255,255,.32);
+  background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.1));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 24px rgba(0,0,0,.13);
+  -webkit-backdrop-filter:blur(28px) saturate(1.7);
+  backdrop-filter:blur(28px) saturate(1.7);
+}
+#lockScreen .round-control{
+  background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.12));
+  border:1px solid rgba(255,255,255,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 7px 20px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(28px) saturate(1.7);
+  backdrop-filter:blur(28px) saturate(1.7);
+  transition:transform .16s ease,background .16s ease;
+}
+#lockScreen .round-control:active{transform:scale(.94);background:rgba(255,255,255,.32)}
+#lockScreen .swipe-hint{ text-shadow:0 1px 8px rgba(0,0,0,.35) }
+@media(max-height:740px){
+  #lockScreen .lock-time{font-size:clamp(72px,21vw,88px)}
+}
+
 </style>
 </head>
 <body>
