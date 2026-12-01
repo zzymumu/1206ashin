@@ -1863,7 +1863,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
   let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
   let lineMemoryPreviousView="friend-profile",lineMemoryEditingId=null,lineCallSettingsPreviousView="friend-profile",lineLifeStatusPreviousView="friend-profile";
-  const LINE_CALL_MAX_ROUNDS=5;
+  const LINE_CALL_MAX_ROUNDS=Infinity;
   const LINE_VOOM_DB_NAME="1206ashin-line-voom";
   let lineVoomDbPromise=null,lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
   let lineVoomComposerOpen=false,lineVoomDraft="",lineVoomPendingImages=[],lineVoomPosting=false;
@@ -3679,7 +3679,7 @@ function linePageHtml(){
     const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，阿信會用語音回答妳</div>';
     const replay=lineCallAudioData?'<button type="button" class="line-call-replay" data-line-call-action="replay">'+(lineCallAudioPlaying?"正在播放…":"重播剛剛的語音")+'</button>':"";
     const timerLabel=isWaiting?(lineCallPhase==="dialing"?"正在撥號…":"等待接聽…"):lineCallElapsedText();
-    const roundCounter=isConnected?'<div class="line-call-round-counter">本次互動 '+lineCallRoundCount+' / '+LINE_CALL_MAX_ROUNDS+' 輪</div>':"";
+    const roundCounter="";
     const composer=isConnected&&!atRoundLimit
       ?'<label class="line-call-input-label" for="lineCallInput">在這裡輸入訊息，阿信會用語音回覆</label><form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" aria-label="輸入訊息給阿信" placeholder="輸入想跟阿信說的話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出訊息" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form>'
       :'<div class="line-call-waiting-note">'+(atRoundLimit?"本次通話已互動 5 輪，先聊到這裡吧":lineEscape(lineCallStatus))+'</div>';
