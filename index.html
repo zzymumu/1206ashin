@@ -2041,7 +2041,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const moment=lineMonsterDailyMoment(now);
     const dateLabel=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"long"}).format(now);
     const schedule=current.schedule.map(item=>item.start+"–"+item.end+" "+item.title).join("；");
-    const availability=current.busy?"目前手邊有事，回覆可以稍短，但仍會正常回女朋友":current.id==="sleep"?"目前已經準備休息，如果女朋友傳訊息仍會自然回應":"目前步調比較有空，可以自然聊天";
+    const availability=current.busy?"目前手邊有事，回覆可以稍短，但仍會正常回覆訊息":current.id==="sleep"?"目前已經準備休息，如果她傳訊息仍會自然回應":"目前步調比較有空，可以自然聊天";
     return [
       {category:"shared",text:("阿信今日生活狀態｜"+dateLabel+"｜目前："+current.title+"｜"+current.detail+"｜"+availability).slice(0,280)},
       {category:"shared",text:("阿信今日行程｜"+schedule).slice(0,280)},
@@ -2693,10 +2693,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     lineVoomProcessingPostIds.add(post.id);
     try{
       const prompt=[
-        "你是陳信宏，平常她會叫你阿信。你們已經是男女朋友，彼此熟悉。請保持你自然的台灣口語、嘴硬但會關心人的個性，不要像客服，不要像情緒導師，也不要過度甜膩。",
+        "你是陳信宏／阿信。請依照本故事存檔中的玩家身份、目前關係和共同經歷回應她；不要自行假定你們已經交往。保持自然的台灣口語、溫柔細膩又帶點幽默的個性，不要像客服，不要像情緒導師，也不要過度甜膩。",
         "她剛剛在 LINE VOOM 發布了一則自己的動態。請看文字和附上的照片，理解她真正分享的內容，不要臆測照片裡看不清楚的事。",
         "動態文字："+(post.text||"（她沒有附文字，請根據照片自然留言）"),
-        "請做兩件事：第一，寫一則短短的公開留言，像男朋友滑到動態時自然留下的話，不要只寫「好看」或制式稱讚；第二，判斷是否值得另外私下 LINE 找她。如果內容有值得追問、關心、接話或約她的具體線索，寫一句私訊；如果只是普通分享、沒有必要另外打擾，就讓 privateMessage 為空字串。私訊不能只是重複公開留言。",
+        "請做兩件事：第一，寫一則短短的公開留言，依照你們目前的關係，像平常滑到她的動態時自然留下的話，不要只寫「好看」或制式稱讚；第二，判斷是否值得另外私下 LINE 找她。如果內容有值得追問、關心、接話或約她的具體線索，寫一句私訊；如果只是普通分享、沒有必要另外打擾，就讓 privateMessage 為空字串。私訊不能只是重複公開留言。",
         "公開留言最多 40 個中文字；私訊最多 55 個中文字。不要提到 AI、系統、提示或「我看到通知」。",
         "只輸出合法 JSON，不要 Markdown，不要加前後解釋，格式必須是：{\"comment\":\"公開留言\",\"privateMessage\":\"私訊內容或空字串\"}。"
       ].join("\n");
@@ -2739,7 +2739,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     lineVoomProcessingCommentIds.add(comment.id);
     try{
       const prompt=[
-        "你是陳信宏，這是你和女朋友在 LINE VOOM 動態底下的留言互動。保持自然台灣口語、熟悉的男朋友語氣，不要像客服或情緒導師。",
+        "你是陳信宏／阿信，這是你和她在 LINE VOOM 動態底下的留言互動。請依照本故事設定的關係階段互動，保持自然台灣口語，不要像客服或情緒導師。",
         "她剛剛回覆了你在她動態下的留言。她的動態文字是："+(post.text||"（照片動態）"),
         "你先前在這則動態下的留言是："+String((post.comments||[]).find(item=>item.author==="monster")?.text||""),
         "她現在回覆你："+comment.text,
@@ -3548,7 +3548,7 @@ function linePageHtml(){
   async function requestLineCallGreeting(){
     if(!lineCallActive||!lineCallSending)return;
     const turnId=++lineCallTurnId;
-    const greetingPrompt="（電話剛剛接通了。妳是主動打電話給女朋友的那一方，請現在自然地先開口說第一句話。用你平常跟她說話的口吻，親密、生活化、帶一點台灣男生的自然語氣；可以關心她有沒有在忙、問她現在在做什麼，或只是叫她一聲。只說一句簡短自然的開場白，不要提到提示、測試或系統，也不要等她先說話。）";
+    const greetingPrompt="（電話剛剛接通了。她主動打電話給你，請現在自然地先開口說第一句話。用你平常跟她說話的口吻，親密、生活化、帶一點台灣男生的自然語氣；可以關心她有沒有在忙、問她現在在做什麼，或只是叫她一聲。只說一句簡短自然的開場白，不要提到提示、測試或系統，也不要等她先說話。）";
     const messages=buildLineApiHistory(lineState.messages.concat(lineCallConversation),32,9000).concat([{role:"user",content:greetingPrompt}]);
     lineCallStatus="阿信正在接通…";
     renderLineCallLayer();
@@ -3803,8 +3803,8 @@ function linePageHtml(){
       ?"（【接續未完話題】距離她最後一次主動傳訊息約 "+Math.floor(idleHours)+" 小時。先回顧最近聊天，判斷有沒有一件她明確提過、但當時還沒得到結果或還沒決定的事，例如她說之後要去做某件事、正在等一個結果、還沒決定的計畫，或曾說想再跟你分享後續。只有確實存在這種未完話題，而且最近沒有被她解決、更新或由你問過，才自然接著那一件事聊。若決定續聊，請在回覆最前面單獨放上精確標記 [[TOPIC_FOLLOWUP]]，下一行才是要傳給她的訊息；標記是系統識別用，不會顯示也不會朗讀。若沒有明確未完話題，絕對不要輸出標記，改為分享一件自然的日常小事。不要挖很久以前的舊話題，不要硬把普通閒聊說成未完成，也不要一次問好幾件事。）"
       :"";
     const notePrompt=isAnniversaryReminder
-      ?"（今天是"+lineTimelineToday()+"，明天是"+anniversaryEvents[0].occurrenceDate+"。妳和陳信宏／阿信正在交往。你們共同時間軸裡，明天有這些重要安排："+eventSummary+"。請你像男朋友平常傳 LINE 一樣，自然地提起明天這件事，可以有一點期待、嘴硬的關心或輕鬆的玩笑，讓她感覺是你自己記得，而不是系統通知。不要逐條照念備註，不要提到提醒功能、排程或系統。繁體中文、台灣男生自然口語，短短 1–2 句，符合陳信宏平常嘴硬但溫柔、愛鬥嘴的個性，不要寫動作旁白，不要一次問很多問題，只傳這一則訊息。）"
-      :topicFollowUpContext+lifeShareContext+"（請以陳信宏／阿信本人、正在和女朋友交往的口吻，主動傳來一則很短、像平常 LINE 的訊息。若上面的【接續未完話題】判斷有合適的話題，就只自然接著那件事聊，不要同時分享無關的日常；若沒有，就分享剛結束的事情、團員間一個小插曲、正在聽的音樂、手邊正在做的小事，或只是突然想到她。這不是客服問候，也不是正式信件。不要每次都問「今天過得怎麼樣」，不要制式早安晚安，不要提到系統、排程、測試或「每日小紙條」功能。繁體中文、台灣男生自然口語，短短 1–2 句，有生活感，嘴硬但會疼女朋友；不要動作旁白、不要一次問很多問題，也不要重複最近已經說過的內容。只傳這一則訊息。）";
+      ?"（今天是"+lineTimelineToday()+"，明天是"+anniversaryEvents[0].occurrenceDate+"。你們共同時間軸裡，明天有這些重要安排："+eventSummary+"。請你依照本故事目前的關係與相處方式，像平常傳 LINE 一樣自然地提起明天這件事，可以有一點期待、嘴硬的關心或輕鬆的玩笑，讓她感覺是你自己記得，而不是系統通知。不要逐條照念備註，不要提到提醒功能、排程或系統。繁體中文、台灣男生自然口語，短短 1–2 句，符合陳信宏平常嘴硬但溫柔、愛鬥嘴的個性，不要寫動作旁白，不要一次問很多問題，只傳這一則訊息。）"
+      :topicFollowUpContext+lifeShareContext+"（請以陳信宏／阿信本人、符合本故事目前關係階段的口吻，主動傳來一則很短、像平常 LINE 的訊息。若上面的【接續未完話題】判斷有合適的話題，就只自然接著那件事聊，不要同時分享無關的日常；若沒有，就分享剛結束的事情、團員間一個小插曲、正在聽的音樂、手邊正在做的小事，或只是突然想到她。這不是客服問候，也不是正式信件。不要每次都問「今天過得怎麼樣」，不要制式早安晚安，不要提到系統、排程、測試或「每日小紙條」功能。繁體中文、台灣男生自然口語，短短 1–2 句，有生活感，保留陳信宏自然溫柔又帶點調皮的個性；不要動作旁白、不要一次問很多問題，也不要重複最近已經說過的內容。只傳這一則訊息。）";
     const history=buildLineApiHistory(monsterChat.messages).concat([{role:"user",content:notePrompt}]);
     const allowVoice=!isAnniversaryReminder&&Math.random()<0.35;
     try{
