@@ -32,4 +32,4 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy worker/index.js --name 1206ashin-line-ai --compatibility-date 2026-11-30
+          command: deploy
