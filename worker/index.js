@@ -612,7 +612,7 @@ export default {
       return jsonResponse(request, { error: "訊息格式暫時讀取不到，請再傳一次喔" }, 400);
     }
 
-    if (body.characterId && body.characterId !== "chen") {
+    if (body.characterId && body.characterId !== "chen" && body.characterId !== "monster") {
       return jsonResponse(request, { error: "這個聊天室目前只連接陳信宏" }, 400);
     }
 
