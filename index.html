@@ -1702,7 +1702,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     return lineStoryProfiles.some(item=>item.id===id)?id:"default";
   })();
   let lineStoryEditingId=null,lineStoryEditorIsNew=false,lineStoryDraft=null,lineAdminMessage="",linePublicCreatorConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
-  let lineAdminToken=sessionStorage.getItem("1206ashin_creator_session_v1")||"";
+  let lineAdminToken="";try{lineAdminToken=sessionStorage.getItem("1206ashin_creator_session_v1")||""}catch(_){}
   let lineAdminConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
   function lineStoryStorageKey(base){return base+"::story::"+lineActiveStoryId}
   function lineStoryHistoryId(characterId){return lineActiveStoryId==="default"?characterId:characterId+"::story::"+lineActiveStoryId}
@@ -3327,6 +3327,9 @@ function linePageHtml(){
     showToast(lineState.remark?"備註名稱已更新":"已恢復原本名稱");
   }
   function backLinePage(){
+    if(lineView==="story-manager"){lineView="friend-profile";renderLine();return}
+    if(lineView==="story-editor"){lineStoryDraft=null;lineStoryEditingId=null;lineStoryEditorIsNew=false;lineView="story-manager";renderLine();return}
+    if(lineView==="creator-admin"){lineView="friend-profile";renderLine();return}
     if(lineView==="chat"&&linePlaylistReturnOnBack){linePlaylistReturnOnBack=false;lineView="shared-playlist";renderLine();return}
     if(lineView==="memories"){lineMemoryEditingId=null;lineView=lineMemoryPreviousView||"friend-profile";renderLine();return}
     if(lineView==="timeline"){lineTimelineFormOpen=false;lineTimelineEditingId=null;lineView=lineTimelinePreviousView||"friend-profile";renderLine();return}
@@ -5848,6 +5851,19 @@ function mergeLineApiContent(first,next){
       if(timelineAction){const action=timelineAction.dataset.lineTimelineAction;if(action==="edit"){editLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="delete"){deleteLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="cancel"){lineTimelineEditingId=null;lineTimelineFormOpen=false;renderLine();return;}}
       const memoryAction=e.target.closest("[data-line-memory-action]");
       if(memoryAction){const action=memoryAction.dataset.lineMemoryAction;if(action==="edit"){editLineMemory(memoryAction.dataset.memoryId);return;}if(action==="delete"){deleteLineMemory(memoryAction.dataset.memoryId);return;}if(action==="cancel"){lineMemoryEditingId=null;renderLine();return;}}
+      const storyAction=e.target.closest("[data-line-story-action]");
+      if(storyAction){
+        const action=storyAction.dataset.lineStoryAction;
+        if(action==="new"){openLineStoryEditor(null,true);return}
+        if(action==="edit"){openLineStoryEditor(storyAction.dataset.storyId,false);return}
+        if(action==="switch"){switchLineStory(storyAction.dataset.storyId).catch(error=>showToast(error.message||"切換故事失敗"));return}
+        if(action==="delete"){deleteLineStory(storyAction.dataset.storyId);return}
+        if(action==="cancel-edit"){lineStoryDraft=null;lineStoryEditingId=null;lineStoryEditorIsNew=false;lineView="story-manager";renderLine();return}
+        if(action==="use-template"){openLineStoryEditor(null,true);setTimeout(()=>applyLineStoryTemplate(storyAction.dataset.templateId),0);return}
+        if(action==="apply-template"){applyLineStoryTemplate(storyAction.dataset.templateId);return}
+      }
+      const adminAction=e.target.closest("[data-line-admin-action]");
+      if(adminAction&&adminAction.dataset.lineAdminAction==="logout"){logoutLineCreator();return}
       const testIncomingCall=e.target.closest("[data-line-call-test]");
       if(testIncomingCall){if(lineCallActive||phoneCallMode){showToast("目前有通話進行中，暫時不能測試");return;}showLineIncomingCall(true);return;}
       const testDailyNote=e.target.closest("[data-line-note-test]");
@@ -5875,6 +5891,8 @@ function mergeLineApiContent(first,next){
         if(name==="open-chat"){openLineChat(action.dataset.characterId||"monster");return}
         if(name==="open-profile"){openLineProfile();return}
         if(name==="open-friend-profile"){openLineFriendProfile();return}
+        if(name==="open-story-manager"){openLineStoryManager();return}
+        if(name==="open-creator-admin"){openLineCreatorAdmin();return}
         if(name==="open-memories"){openLineMemories();return}
         if(name==="open-timeline"){openLineTimeline();return}
         if(name==="open-life-status"){openLineLifeStatus();return}
@@ -5937,6 +5955,9 @@ function mergeLineApiContent(first,next){
     if(e.target&&e.target.id==="lineVoomComposerForm"){e.preventDefault();publishLineVoomPost();return}
     if(e.target&&e.target.matches("[data-voom-comment-form]")){e.preventDefault();addLineVoomComment(e.target.dataset.postId,e.target);return}
     if(e.target&&e.target.id==="linePlaylistForm"){e.preventDefault();saveLinePlaylistSong();return}
+    if(e.target&&e.target.id==="lineStoryEditorForm"){e.preventDefault();saveLineStoryEditor(e.target);return}
+    if(e.target&&e.target.id==="lineAdminLoginForm"){e.preventDefault();loginLineCreator(e.target);return}
+    if(e.target&&e.target.id==="lineAdminConfigForm"){e.preventDefault();saveLineCreatorConfig(e.target);return}
     if(e.target&&e.target.id==="lineCallComposer"){e.preventDefault();sendLineCallMessage();return}
     if(e.target&&e.target.id==="lineMemoryForm"){e.preventDefault();saveLineMemory();return}
     if(e.target&&e.target.id==="lineTimelineForm"){e.preventDefault();saveLineTimelineEvent();return}
@@ -5986,6 +6007,8 @@ function mergeLineApiContent(first,next){
     const avatarSrc=lineCharacterAvatarSrc("chen");
     const avatar=avatarSrc?'<div class="line-profile-large"><img src="'+lineEscape(avatarSrc)+'" alt="陳信宏"></div>':'<div class="line-profile-large line-character-avatar-placeholder">信</div>';
     const features=[
+      ["open-story-manager","✦","故事與關係設定",lineStoryProfiles.length+" 個獨立故事存檔 · 目前："+(lineCurrentStory().name||"原本的故事")],
+      ["open-creator-admin","⚙","創作者管理","管理所有玩家共用的人設與官方劇情"],
       ["open-timeline","♡","共同紀念日",lineTimelineEvents.length+" 件收藏"],
       ["open-memories","✦","共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
       ["open-shared-album","▧","共同相簿","收藏照片，只保存在這台手機"],
@@ -6043,7 +6066,7 @@ function mergeLineApiContent(first,next){
   async function openLineStoryManager(){
     lineView="story-manager";renderLine();
     try{
-      const response=await fetch(LINE_API_URL.replace(/\\/chat$/,"/public/config"));
+      const response=await fetch(LINE_API_URL.replace("/chat","/public/config"));
       if(response.ok){linePublicCreatorConfig=await response.json();if(activeApp==="line"&&lineView==="story-manager")renderLine()}
     }catch(error){console.warn("Public story templates unavailable:",error)}
   }
@@ -6136,7 +6159,7 @@ function mergeLineApiContent(first,next){
     if(!story||storyId==="default")return;
     if(!window.confirm("確定刪除「"+story.name+"」？這個故事的聊天、記憶和時間軸會一併從這台裝置刪除。"))return;
     if(storyId===lineActiveStoryId)await switchLineStory("default");
-    await deleteLineHistoryRecord(lineStoryHistoryId("chen"));
+    await deleteLineHistoryRecord("chen::story::"+storyId);
     lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
     try{
       const suffix="::story::"+storyId;
@@ -6148,7 +6171,7 @@ function mergeLineApiContent(first,next){
     lineView="creator-admin";lineAdminMessage="";renderLine();
     if(!lineAdminToken)return;
     try{
-      const response=await fetch(LINE_API_URL.replace(/\\/chat$/,"/admin/config"),{headers:{Authorization:"Bearer "+lineAdminToken}});
+      const response=await fetch(LINE_API_URL.replace("/chat","/admin/config"),{headers:{Authorization:"Bearer "+lineAdminToken}});
       const data=await response.json().catch(()=>({}));
       if(response.status===401){
         lineAdminToken="";sessionStorage.removeItem("1206ashin_creator_session_v1");lineAdminMessage=data.error||"登入已過期，請重新登入";
@@ -6158,11 +6181,11 @@ function mergeLineApiContent(first,next){
     if(activeApp==="line"&&lineView==="creator-admin")renderLine();
   }
   async function loginLineCreator(form){
-    const password=String(new FormData(form).get("password")||"");
+    const password=String(new FormData(form).get("lineAdminPassword")||"");
     if(!password){showToast("請輸入創作者密碼");return}
     lineAdminMessage="正在驗證…";renderLine();
     try{
-      const response=await fetch(LINE_API_URL.replace(/\\/chat$/,"/admin/login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
+      const response=await fetch(LINE_API_URL.replace("/chat","/admin/login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||"登入失敗");
       lineAdminToken=data.token||"";
@@ -6317,6 +6340,9 @@ function lineChatPage(){
   function linePageHtml(){
     if(lineView==="profile")return lineProfilePage();
     if(lineView==="friend-profile")return lineFriendProfilePage();
+    if(lineView==="story-manager")return lineStoryManagerPage();
+    if(lineView==="story-editor")return lineStoryEditorPage();
+    if(lineView==="creator-admin")return lineCreatorAdminPage();
     if(lineView==="memories")return lineMemoriesPage();
     if(lineView==="timeline")return lineTimelinePage();
     // Keep every dedicated sub-page in the final 1206 router. This migration
