@@ -1,0 +1,9 @@
+name = "1206ashin-line-ai"
+main = "worker/index.js"
+compatibility_date = "2026-11-30"
+workers_dev = true
+keep_vars = true
+
+# Wrangler provisions the namespace on first deploy and binds it to env.STORY_KV.
+[[kv_namespaces]]
+binding = "STORY_KV"
