@@ -2372,7 +2372,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援 VOOM 動態儲存"));
     if(lineVoomDbPromise)return lineVoomDbPromise;
     lineVoomDbPromise=new Promise((resolve,reject)=>{
-      const request=indexedDB.open(LINE_VOOM_DB_NAME+"::"+lineActiveStoryId,1);
+      const request=indexedDB.open(LINE_VOOM_DB_NAME+(lineActiveStoryId==="default"?"":"::"+lineActiveStoryId),1);
       request.onupgradeneeded=()=>{
         const db=request.result;
         if(!db.objectStoreNames.contains("posts"))db.createObjectStore("posts",{keyPath:"id"});
