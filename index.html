@@ -1397,7 +1397,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     {id:"phone",name:"电话",icon:"phone"},
     {id:"safari",name:"Safari",icon:"safari"},
     {id:"wallet",name:"钱包",icon:"wallet"},
-    {id:"line",name:"LINE",icon:"line"}
+    {id:"line",name:"LINE",icon:"line"},
+    {id:"instagram",name:"Instagram",icon:"instagram"},
+    {id:"threads",name:"Threads",icon:"threads"}
   ];
   const dockIds=["phone","line","safari","music"];
   const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
@@ -1409,6 +1411,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const iconMarkup=app.id==="line"
       ? iconSvg.line
       : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
+    if(app.id==="instagram")artwork='<span style="font-size:35px;line-height:1">📸</span>';
+    if(app.id==="threads")artwork='<span style="font-size:35px;line-height:1;color:#111">＠</span>';
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
@@ -5973,10 +5977,27 @@ function mergeLineApiContent(first,next){
     }catch(error){showToast(error.message||"圖片讀取失敗")}
   }
 
+
+  const SOCIAL_STORAGE_KEY="1206_social_sim_v1";
+  let socialPlatform="instagram";
+  function socialLoad(){try{const v=JSON.parse(localStorage.getItem(SOCIAL_STORAGE_KEY)||"{}");return {posts:Array.isArray(v.posts)?v.posts:[]}}catch(_){return {posts:[]}}}
+  let socialData=socialLoad();
+  function socialSave(){try{localStorage.setItem(SOCIAL_STORAGE_KEY,JSON.stringify(socialData));return true}catch(_){showToast("社交動態儲存空間不足");return false}}
+  function socialSeed(){if(socialData.posts.length)return;socialData.posts=[{id:"seed-a",platform:"instagram",author:"阿信",name:"陳信宏",text:"今天在工作室待了一下，突然很想喝豆漿。",image:"",time:Date.now()-3600000,likes:18,liked:false,comments:[]},{id:"seed-b",platform:"threads",author:"阿信",name:"陳信宏",text:"有時候只是想把今天的小事記下來。",image:"",time:Date.now()-7200000,likes:32,liked:false,comments:[]}];socialSave()}
+  function socialEscape(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+  function socialRender(){
+    socialSeed();const isIG=activeApp==="instagram";const platform=isIG?"instagram":"threads";
+    const posts=socialData.posts.filter(p=>p.platform===platform).sort((a,b)=>b.time-a.time);
+    const cards=posts.map(p=>'<article style="background:#fff;border-bottom:1px solid #eee;padding:16px 14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);display:grid;place-items:center;color:white;font-weight:700">'+socialEscape((p.name||"你").slice(0,1))+'</div><div style="flex:1"><b>'+socialEscape(p.author||"you")+'</b><div style="font-size:11px;color:#999">'+new Date(p.time).toLocaleString()+'</div></div><span style="color:#999">•••</span></div>'+(p.image?'<img src="'+p.image+'" style="width:100%;max-height:360px;object-fit:cover;border-radius:8px;margin-bottom:10px">':"")+'<div style="white-space:pre-wrap;line-height:1.5;margin:8px 0">'+socialEscape(p.text)+'</div><div style="display:flex;gap:22px;padding:8px 0"><button data-social-action="like" data-id="'+p.id+'" style="border:0;background:none;font-size:20px">'+(p.liked?"❤️":"♡")+' <small>'+p.likes+'</small></button><span>♡ '+p.comments.length+'</span></div>'+(p.comments||[]).map(c=>'<div style="font-size:13px;margin:5px 0"><b>'+socialEscape(c.author)+':</b> '+socialEscape(c.text)+'</div>').join("")+'<form data-social-comment="'+p.id+'" style="display:flex;gap:8px;margin-top:8px"><input name="comment" placeholder="留言⋯" style="flex:1;min-width:0;border:0;border-top:1px solid #eee;padding:10px 2px;outline:none"><button style="border:0;background:none;color:#3897f0">送出</button></form></article>').join("");
+    appWindow.innerHTML='<div class="app-status-spacer"></div><div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid #eee"><b style="font-size:23px;font-family:Arial">'+(isIG?"Instagram":"Threads")+'</b><span style="font-size:21px">♡　＋</span></div><div style="display:flex;background:#fff;border-bottom:1px solid #eee"><button data-social-tab="instagram" style="flex:1;padding:12px;border:0;background:'+(isIG?"#f5f5f5":"#fff")+'">Instagram</button><button data-social-tab="threads" style="flex:1;padding:12px;border:0;background:'+(isIG?"#fff":"#f5f5f5")+'">Threads</button></div><div style="flex:1;min-height:0;overflow:auto;background:#fff"><div style="padding:14px;border-bottom:8px solid #f5f5f5"><form id="socialPostForm"><textarea name="post" required maxlength="1200" placeholder="'+(isIG?"分享照片或今天的生活⋯":"發一則串文⋯")+'" style="width:100%;min-height:70px;border:1px solid #eee;border-radius:12px;padding:12px;resize:vertical;font:inherit"></textarea><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-size:11px;color:#999">你的動態會對本遊戲所有角色可見</span><button style="background:#111;color:white;border:0;border-radius:18px;padding:8px 18px">發布</button></div></form></div>'+cards+'</div><div class="app-homebar"></div>';
+  }
+  appWindow.addEventListener("click",e=>{if(activeApp!=="instagram"&&activeApp!=="threads")return;const tab=e.target.closest("[data-social-tab]");if(tab){renderApp(tab.dataset.socialTab);return}const b=e.target.closest("[data-social-action=\"like\"]");if(!b)return;const p=socialData.posts.find(x=>x.id===b.dataset.id);if(p){p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));socialSave();socialRender()}});
+  appWindow.addEventListener("submit",e=>{if(activeApp!=="instagram"&&activeApp!=="threads")return;if(e.target.id==="socialPostForm"){e.preventDefault();const text=e.target.elements.post.value.trim();if(!text)return;socialData.posts.push({id:"p-"+Date.now(),platform:activeApp,author:"you",name:"你",text,image:"",time:Date.now(),likes:0,liked:false,comments:[]});socialSave();socialRender();showToast("動態已發布");return}const form=e.target.closest("[data-social-comment]");if(form){e.preventDefault();const text=form.elements.comment.value.trim();if(!text)return;const p=socialData.posts.find(x=>x.id===form.dataset.socialComment);if(p){p.comments.push({author:"you",text,time:Date.now()});socialSave();socialRender()}}});
   function renderApp(id){
     activeApp=id;
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
+    if(id==="instagram"||id==="threads"){socialPlatform=id;socialRender();return;}
     if(id==="line"){
       activeLineTab="home";lineView="tabs";
       appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root" style="align-items:center;justify-content:center;color:#8b9099;font-size:13px">正在載入完整聊天記錄⋯</div><div class="app-homebar"></div>';
