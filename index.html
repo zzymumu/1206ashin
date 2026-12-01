@@ -1243,7 +1243,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const $=s=>document.querySelector(s);
   const lockScreen=$("#lockScreen"),lockContent=lockScreen.querySelector(".lock-content"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
   const toastEl=$("#toast");
-  let entered="",activeApp=null,activeLineTab="home",toastTimer=null,phoneTab="favorites",phoneDialDigits="",phoneCallMode=null,phoneCurrentCallId="call_01",phoneCallFiles=[],phoneCallLineIndex=0,phoneCallStartedAt=0,phoneCallTimer=null,phoneRingtoneAudio=null,phoneCallAudio=null,phoneCallMuted=false,phoneCallRecorded=false,phoneCallDirection="outgoing",phoneCallKeypadOpen=false,phoneCallAwaitingReply=false,phoneCallReplySent=false;
+  let entered="",activeApp=null,activeLineTab="home",toastTimer=null,phoneTab="favorites",phoneDialDigits="",phoneCallMode=null,phoneCurrentCallId="call_01",phoneCallFiles=[],phoneCallLineIndex=0,phoneCallStartedAt=0,phoneCallTimer=null,phoneCallAttemptTimer=null,phoneCallAttemptToken=0,phoneRingtoneAudio=null,phoneCallAudio=null,phoneCallMuted=false,phoneCallRecorded=false,phoneCallDirection="outgoing",phoneCallKeypadOpen=false,phoneCallAwaitingReply=false,phoneCallReplySent=false;
   let wallpaperDBPromise=null;
   const wallpaperObjectUrls={lock:null,home:null};
   const passcode="1206";
@@ -4877,6 +4877,8 @@ function linePageHtml(){
     {file:14,reply:"嗯呐嗯呐，快去吧。"},
     {file:15,reply:"掰掰~"}
   ];
+  const PHONE_CALL_MAX_ROUNDS=5;
+  const PHONE_CALL_ACTIVE_TURNS=PHONE_CALL_TURNS.slice(0,PHONE_CALL_MAX_ROUNDS);
   const PHONE_RECENTS_KEY="1206ashin_phone_recents_v1";
   let phoneRecents=[];
   try{phoneRecents=JSON.parse(localStorage.getItem(PHONE_RECENTS_KEY)||"[]");if(!Array.isArray(phoneRecents))phoneRecents=[];}catch{phoneRecents=[];}
@@ -4886,8 +4888,8 @@ function linePageHtml(){
     const found=[];
     const extensions=["mp3","m4a","aac","wav"];
     const indices=callId==="call_01"
-      ?PHONE_CALL_TURNS.map(turn=>turn.file)
-      :Array.from({length:40},(_,i)=>i+1);
+      ?PHONE_CALL_ACTIVE_TURNS.map(turn=>turn.file)
+      :Array.from({length:PHONE_CALL_MAX_ROUNDS},(_,i)=>i+1);
     for(const i of indices){
       let foundUrl="";
       for(const extension of extensions){
@@ -4919,9 +4921,9 @@ function linePageHtml(){
     const mode=phoneCallMode||"outgoing";
     const avatar=phoneAvatarHtml().replace("phone-avatar","phone-call-avatar");
     if(mode==="incoming")return '<div class="phone-call-layer incoming"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">行動電話</div><div class="phone-call-status">來電中…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="decline-call"><span class="phone-call-action-circle red">✕</span><span>拒絕</span></button><button class="phone-call-action" data-phone-action="answer-call"><span class="phone-call-action-circle green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></span><span>接聽</span></button></div></div>';
-    if(mode==="outgoing")return '<div class="phone-call-layer outgoing"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">行動電話</div><div class="phone-call-status">正在呼叫…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="hangup"><span class="phone-call-action-circle red">✕</span><span>取消</span></button></div></div>';
+    if(mode==="outgoing")return '<div class="phone-call-layer outgoing"><div class="phone-call-top">1206 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">行動電話</div><div class="phone-call-status" id="phoneCallStatus">正在呼叫…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="hangup"><span class="phone-call-action-circle red">✕</span><span>取消</span></button></div></div>';
     if(mode==="ended")return '<div class="phone-call-layer ended"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">通話已結束</div><div class="phone-call-status" id="phoneCallEndNote">謝謝來電</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="back-to-phone"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg></span><span>返回電話</span></button></div></div>';
-    const turn=PHONE_CALL_TURNS[phoneCallLineIndex];
+    const turn=PHONE_CALL_ACTIVE_TURNS[phoneCallLineIndex];
     const replyControl=phoneCallAwaitingReply&&turn
       ?'<button class="phone-call-reply" data-phone-action="reply-next"><span class="phone-call-reply-hint">點擊送出妳的回覆</span><span class="phone-call-reply-text">'+turn.reply+'</span></button>'
       :phoneCallReplySent&&turn
@@ -4954,7 +4956,7 @@ function linePageHtml(){
     if(phoneCallLineIndex>=phoneCallFiles.length){if(note)note.textContent="語音播放完畢";if(status)status.textContent="通話中";appWindow.querySelector(".phone-call-layer")?.classList.remove("playing");return;}
     phoneCallAwaitingReply=false;
     phoneCallReplySent=false;
-    const turn=phoneCurrentCallId==="call_01"?PHONE_CALL_TURNS[phoneCallLineIndex]:null;
+    const turn=phoneCurrentCallId==="call_01"?PHONE_CALL_ACTIVE_TURNS[phoneCallLineIndex]:null;
     if(note)note.textContent=turn?"正在播放第 "+String(turn.file).padStart(2,"0")+" 段語音":"正在播放第 "+(phoneCallLineIndex+1)+" 段語音，共 "+phoneCallFiles.length+" 段";
     if(status)status.textContent="陳信宏正在說話…";
     phoneCallAudio.src=phoneCallFiles[phoneCallLineIndex];
@@ -4982,13 +4984,13 @@ function linePageHtml(){
   }
   function replyToPhoneCall(){
     if(!phoneCallAwaitingReply)return;
-    const turn=PHONE_CALL_TURNS[phoneCallLineIndex];
+    const turn=PHONE_CALL_ACTIVE_TURNS[phoneCallLineIndex];
     if(!turn)return;
     phoneCallAwaitingReply=false;
     phoneCallReplySent=true;
     renderPhoneCallLayer();
-    if(phoneCallLineIndex===PHONE_CALL_TURNS.length-1){
-      setTimeout(()=>{if(phoneCallMode==="active")finishPhoneCall(phoneCallDirection);},900);
+    if(phoneCallLineIndex>=PHONE_CALL_ACTIVE_TURNS.length-1){
+      setTimeout(()=>{if(phoneCallMode==="active")finishPhoneCall(phoneCallDirection,"通話已結束");},900);
       return;
     }
     setTimeout(()=>{
@@ -5000,25 +5002,60 @@ function linePageHtml(){
     },650);
   }
   function startPhoneCallTimer(){clearInterval(phoneCallTimer);phoneCallStartedAt=Date.now();phoneCallTimer=setInterval(updatePhoneCallTimer,1000);}
-  function answerPhoneCall(){stopPhoneRingtone();phoneCallMode="active";phoneCallDirection="incoming";phoneCallRecorded=false;phoneCallMuted=false;phoneCallKeypadOpen=false;renderPhoneCallLayer();startPhoneCallTimer();startPhoneCallPlayback();}
+  function clearPhoneCallAttempt(){
+    if(phoneCallAttemptTimer)clearTimeout(phoneCallAttemptTimer);
+    phoneCallAttemptTimer=null;
+    phoneCallAttemptToken++;
+  }
+  function answerPhoneCall(){clearPhoneCallAttempt();stopPhoneRingtone();phoneCallMode="active";phoneCallDirection="incoming";phoneCallRecorded=false;phoneCallMuted=false;phoneCallKeypadOpen=false;renderPhoneCallLayer();startPhoneCallTimer();startPhoneCallPlayback();}
   function startOutgoingPhoneCall(){
-    phoneCurrentCallId="call_01";phoneCallMode="outgoing";phoneCallDirection="outgoing";phoneCallRecorded=false;phoneCallMuted=false;phoneCallKeypadOpen=false;phoneCallAwaitingReply=false;phoneCallReplySent=false;
-    renderPhoneCallLayer();preparePhoneCallFiles(phoneCurrentCallId);
-    setTimeout(()=>{if(phoneCallMode!=="outgoing")return;phoneCallMode="active";renderPhoneCallLayer();startPhoneCallTimer();startPhoneCallPlayback();},1300);
+    clearPhoneCallAttempt();
+    const attemptToken=phoneCallAttemptToken;
+    phoneCurrentCallId="call_01";phoneCallMode="outgoing";phoneCallDirection="outgoing";phoneCallRecorded=false;phoneCallMuted=false;phoneCallKeypadOpen=false;phoneCallAwaitingReply=false;phoneCallReplySent=false;phoneCallStartedAt=0;phoneCallLineIndex=0;
+    renderPhoneCallLayer();
+    playPhoneRingtone();
+    preparePhoneCallFiles(phoneCurrentCallId);
+    // Ring first, then resolve the call. Exactly half of outgoing attempts fail to connect.
+    const dialWait=7000+Math.floor(Math.random()*4000);
+    phoneCallAttemptTimer=setTimeout(()=>{
+      if(phoneCallMode!=="outgoing"||attemptToken!==phoneCallAttemptToken)return;
+      phoneCallAttemptTimer=null;
+      if(Math.random()>=0.5){
+        const callerWasRejected=Math.random()<0.5;
+        finishPhoneCall("missed",callerWasRejected?"對方已掛斷":"無人接聽");
+        return;
+      }
+      const status=$("#phoneCallStatus");
+      if(status)status.textContent="對方正在接聽…";
+      // Even after the other side starts answering, hold the connection screen for ten seconds.
+      phoneCallAttemptTimer=setTimeout(()=>{
+        if(phoneCallMode!=="outgoing"||attemptToken!==phoneCallAttemptToken)return;
+        phoneCallAttemptTimer=null;
+        stopPhoneRingtone();
+        phoneCallMode="active";
+        phoneCallMuted=false;
+        phoneCallKeypadOpen=false;
+        renderPhoneCallLayer();
+        startPhoneCallTimer();
+        startPhoneCallPlayback();
+      },10000);
+    },dialWait);
   }
   function savePhoneRecent(direction){
     if(phoneCallRecorded)return;phoneCallRecorded=true;
     phoneRecents.unshift({direction:direction,time:Date.now(),callId:phoneCurrentCallId});phoneRecents=phoneRecents.slice(0,30);
     try{localStorage.setItem(PHONE_RECENTS_KEY,JSON.stringify(phoneRecents));}catch{}
   }
-  function finishPhoneCall(direction){
+  function finishPhoneCall(direction,endNote){
+    clearPhoneCallAttempt();
     stopPhoneRingtone();if(phoneCallAudio){phoneCallAudio.pause();phoneCallAudio.currentTime=0;}
     clearInterval(phoneCallTimer);phoneCallTimer=null;
     savePhoneRecent(direction||phoneCallDirection);
     phoneCallMode="ended";phoneCallStartedAt=0;phoneCallKeypadOpen=false;phoneCallAwaitingReply=false;phoneCallReplySent=false;renderPhoneCallLayer();
-    const note=$("#phoneCallEndNote");if(note)note.textContent=direction==="missed"?"未接來電": "通話已結束";
+    const note=$("#phoneCallEndNote");if(note)note.textContent=endNote||(direction==="missed"?"未接來電":"通話已結束");
   }
   function showIncomingCall(callId){
+    clearPhoneCallAttempt();
     phoneCurrentCallId=callId||"call_01";phoneCallMode="incoming";phoneCallDirection="incoming";phoneCallRecorded=false;phoneCallStartedAt=0;phoneCallKeypadOpen=false;
     lockScreen.style.display="none";passcodeScreen.classList.remove("visible");homeScreen.classList.remove("visible");
     if(activeApp!=="phone")renderApp("phone");else renderPhone();
@@ -5042,7 +5079,7 @@ function linePageHtml(){
       appWindow.querySelector(".phone-call-layer")?.classList.remove("playing");
     }
   }
-  function returnToPhone(){phoneCallMode=null;stopPhoneRingtone();clearInterval(phoneCallTimer);phoneCallTimer=null;clearStatusWallpaperAppearance();$("#status").classList.add("dark");renderPhone();}
+  function returnToPhone(){clearPhoneCallAttempt();phoneCallMode=null;stopPhoneRingtone();clearInterval(phoneCallTimer);phoneCallTimer=null;clearStatusWallpaperAppearance();$("#status").classList.add("dark");renderPhone();}
   // 電話由玩家主動撥出，不提供主動來電觸發。
 
   let photoGridObjectUrls=[],photoViewerObjectUrl=null,activePhotoViewId=null;
