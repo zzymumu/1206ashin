@@ -28,44 +28,39 @@ jobs:
           admin_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-admin-config.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/admin/config')"
           echo "Unauthenticated creator config HTTP status: $admin_status"
           test "$admin_status" = "401"
-      - name: Check whether AI is intentionally disabled for maintenance
-        id: maintenance
+      - name: Verify health and player-owned API enforcement without spending tokens
         shell: bash
         run: |
           set -euo pipefail
-          status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-maintenance.json --write-out '%{http_code}' \
-            -H 'Origin: https://zzymumu.github.io' \
-            -H 'Content-Type: application/json' \
-            --data '{}' \
+          health_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-health.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/health')"
+          echo "Health HTTP status: $health_status"
+          test "$health_status" = "200"
+          jq -e '.playerApiRequired == true' /tmp/1206-health.json >/dev/null
+          maintenance="$(jq -r '.maintenance' /tmp/1206-health.json)"
+          echo "Maintenance mode: $maintenance"
+
+          chat_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-chat-gate.json --write-out '%{http_code}' \
+            -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' \
             'https://1206ashin-line-ai.332128272.workers.dev/chat')"
-          echo "AI endpoint HTTP status: $status"
-          if [ "$status" = "503" ] && jq -e '.maintenance == true' /tmp/1206-maintenance.json >/dev/null; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "Maintenance confirmed: player AI requests are blocked."
+          echo "Chat without player credentials HTTP status: $chat_status"
+          if [ "$maintenance" = "true" ]; then
+            test "$chat_status" = "503"
+            jq -e '.maintenance == true' /tmp/1206-chat-gate.json >/dev/null
           else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Maintenance is not enabled; continue with the normal AI smoke test."
+            test "$chat_status" = "400"
+            jq -e '.error | strings | test("API Key")' /tmp/1206-chat-gate.json >/dev/null
           fi
-      - name: Send a real test message to Chen
-        if: steps.maintenance.outputs.enabled != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          response="$(curl --silent --show-error --max-time 90 \
-            --write-out $'\nHTTP_STATUS:%{http_code}' \
-            -H 'Origin: https://zzymumu.github.io' \
-            -H 'Content-Type: application/json' \
-            --data '{"characterId":"monster","storySettings":{"storyName":"Smoke Test","premise":"你們今天第一次見面，彼此還不認識。","playerIdentity":{"name":"測試玩家","occupation":"測試員"},"relationship":{"status":"初次認識","howMet":"今天第一次見面"}},"messages":[{"role":"user","content":"你在幹嘛啦"},{"role":"assistant","content":"我剛夢到妳，結果被妳訊息震醒。怎麼半夜不睡，跑來偷襲我？"},{"role":"user","content":"這叫查崗！"},{"role":"assistant","content":"查崗查到一個睡到頭髮很亂的人，這樣有合格嗎？"},{"role":"user","content":"你現在頭髮很亂嗎"},{"role":"assistant","content":"應該很亂，我還沒照鏡子。但妳可以想像一下，半張臉埋在枕頭裡的那種亂。"},{"role":"user","content":"你可以发一段语音给我听吗？想听听你的声音啦～"}],"currentTime":{"date":"2026-12-01","weekday":"Tuesday","time":"04:22","timeZone":"Asia/Singapore","utcOffset":"UTC+08:00"},"memories":[]} ' \
-            'https://1206ashin-line-ai.332128272.workers.dev/chat')"
-          body="$(printf '%s\n' "$response" | sed '$d')"
-          status="$(printf '%s\n' "$response" | tail -n 1 | sed 's/^HTTP_STATUS://')"
-          echo "HTTP status: $status"
-          echo "Worker response:"
-          printf '%s\n' "$body" | jq '{reply, voiceRequested, voiceCount: ((.voiceMessages // []) | length), voices: [(.voiceMessages // [])[] | {text, audioMime, audioBase64Length: ((.audioBase64 // "") | length)}], voiceError}'
-          if [ "$status" != "200" ]; then
-            echo "::error::Worker returned HTTP $status"
-            exit 1
+
+          test_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-test-gate.json --write-out '%{http_code}' \
+            -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' \
+            'https://1206ashin-line-ai.332128272.workers.dev/test-api')"
+          echo "API test without player credentials HTTP status: $test_status"
+          if [ "$maintenance" = "true" ]; then
+            test "$test_status" = "503"
+            jq -e '.maintenance == true' /tmp/1206-test-gate.json >/dev/null
+            echo "Maintenance confirmed: both player AI routes remain blocked."
+          else
+            test "$test_status" = "400"
+            jq -e '.error | strings | test("API Key")' /tmp/1206-test-gate.json >/dev/null
+            echo "BYOK confirmed: neither chat nor API test can use a maintainer-owned key."
           fi
-          printf '%s\n' "$body" | jq -e '.reply | strings | select(length > 0)' >/dev/null
-          printf '%s\n' "$body" | jq -e '.voiceMessages | arrays | select(length >= 1 and length <= 4) | all(.[]; (.audioBase64 | strings | test("^[A-Za-z0-9+/=]+$")) and (.audioMime | strings | startswith("audio/")))' >/dev/null
-          echo "Smoke test passed: Chen returned text and playable voice audio."
