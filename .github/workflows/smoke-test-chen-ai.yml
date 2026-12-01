@@ -28,7 +28,26 @@ jobs:
           admin_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-admin-config.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/admin/config')"
           echo "Unauthenticated creator config HTTP status: $admin_status"
           test "$admin_status" = "401"
+      - name: Check whether AI is intentionally disabled for maintenance
+        id: maintenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-maintenance.json --write-out '%{http_code}' \
+            -H 'Origin: https://zzymumu.github.io' \
+            -H 'Content-Type: application/json' \
+            --data '{}' \
+            'https://1206ashin-line-ai.332128272.workers.dev/chat')"
+          echo "AI endpoint HTTP status: $status"
+          if [ "$status" = "503" ] && jq -e '.maintenance == true' /tmp/1206-maintenance.json >/dev/null; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Maintenance confirmed: player AI requests are blocked."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Maintenance is not enabled; continue with the normal AI smoke test."
+          fi
       - name: Send a real test message to Chen
+        if: steps.maintenance.outputs.enabled != 'true'
         shell: bash
         run: |
           set -euo pipefail
