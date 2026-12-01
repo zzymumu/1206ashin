@@ -3770,6 +3770,7 @@ function linePageHtml(){
   function scheduleLineIncomingCallCore(){
     clearTimeout(lineIncomingCallTimer);
     lineIncomingCallTimer=null;
+    if(!hasPlayerApiSettings())return;
     const settings=normalizeLineCallSettings(lineStore.callSettings);
     if(!settings.enabled||lineIncomingCallActive||lineCallActive||phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing")return;
     if(lineNoteSending){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,10*60*1000);return;}
