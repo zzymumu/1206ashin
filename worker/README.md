@@ -1,24 +1,46 @@
 # 1206 阿信 LINE AI Worker
 
-這是 `1206ashin` 專用的獨立 Cloudflare Worker，與 `1128hbd-line-ai` 分開部署、分開設定。
+這是 `1206ashin` 專用的獨立 Cloudflare Worker，與 `1128hbd-line-ai` 完全分開部署、分開設定。阿信核心人設、故事存檔、聊天記憶和創作者管理資料仍保留在 1206 專案。
 
-## AI 人設與模型
+## 玩家自己的 AI API（BYOK）
 
-- 對話角色：陳信宏／阿信，已經和玩家是戀人。
-- 語言：繁體中文、軟軟的台灣國語；平時很少爆粗口。
-- 文字模型：`deepseek-v4-pro`
-- 圖片／自訂貼圖辨識：`deepseek-flash`
-- 本階段不生成語音、不接電話、不使用語音克隆。
-- 聊天歷史、共同記憶和手機當地時間由 1206 前端傳入；API Key 只保存在 Cloudflare Worker Secret。
+- 玩家在 iPhone **設定 → AI 模型設定** 自行選擇 DeepSeek、OpenAI 或自訂 OpenAI 相容 Chat Completions 服務。
+- 玩家自行填入 API Key、模型名稱，以及可選的圖片理解模型。
+- 預設模型欄位：DeepSeek 使用 `deepseek-v4-pro`，圖片模型預設 `deepseek-flash`；OpenAI 預設填入 `gpt-4.1-mini`，玩家可自行修改。
+- 聊天請求由瀏覽器帶上玩家自己的 API 設定，Worker 僅在當次請求中轉送，不把 Key 寫入 Cloudflare Secrets、KV、GitHub 或應用程式資料庫，也不應記錄 request body。
+- Worker 不再讀取或回退使用管理者的 `DEEPSEEK_API_KEY`。
+- 玩家設定保存在自己的瀏覽器本機；不會跨裝置同步。請使用可撤銷、可設定額度的專用 API Key。
+- 圖片訊息使用玩家填寫的圖片模型；若留空則沿用聊天模型。所選模型必須支援視覺輸入。
+
+## 玩家自己的語音服務（選填）
+
+- 玩家可在同一頁填入自己的 GuluGulu／FuwaFuwa TTS API Key 和音色 ID。
+- Worker 不再使用管理者的 `GULUGULU_API_KEY` 或 `GULUGULU_VOICE_ID`。
+- 沒有填語音設定時，文字聊天仍可使用；語音請求會回傳文字，不會使用管理者的語音額度。
+
+## 玩家上傳的模擬器文件
+
+- 在 LINE → 我的故事 → 建立／編輯故事設定中，可上傳 TXT、MD、JSON、CSV、PDF、DOCX。
+- 每個故事最多 8 份，每份最多 12 MB；文字擷取後每份最多保留 25,000 字。
+- PDF 由 PDF.js 解析，DOCX 由 Mammoth 解析；原始檔案不會上傳到 Worker。
+- 擷取文字保存在玩家瀏覽器的 IndexedDB，並以故事 ID 分開保存；切換故事不會混用文件。
+- 只有勾選「納入」的文件文字會隨聊天請求送入 AI 上下文。Worker 對每次請求最多接收 8 份、合計 36,000 字。
+- 文件作為目前故事的補充參考；與玩家目前明確設定或最新指示衝突時，以目前明確設定和最新指示為準。
+
+## 目前維護狀態（請勿解除）
+
+- 1206 網頁仍保留前端 `#maintenanceGate` 公開維護畫面。
+- Worker 的 `PLAYER_AI_MAINTENANCE` 目前設為 `true`，會對 `/chat` 和 `/test-api` 回傳 503；管理員設定與健康檢查路由仍保留。
+- 本次功能程式碼部署不代表重新開放。未經使用者明確要求，不要移除前端維護畫面，也不要把 Worker 維護旗標改成 `false`。
+- 重新開放時，需由專案管理者明確決定何時移除前端維護畫面，以及何時將 Worker 旗標切換為 `false`。
 
 ## Endpoint
 
 - Health: `https://1206ashin-line-ai.332128272.workers.dev/health`
 - Chat: `https://1206ashin-line-ai.332128272.workers.dev/chat`
+- API connection test: `https://1206ashin-line-ai.332128272.workers.dev/test-api`（目前維護期間同樣封鎖）
 
-## 一次性設定
-
-### 1. GitHub Actions 部署憑證
+## GitHub Actions 部署憑證
 
 在 GitHub 的 `zzymumu/1206ashin` 倉庫：
 
@@ -29,26 +51,14 @@
 - `CLOUDFLARE_API_TOKEN`：有 Workers Scripts Edit 權限的 Cloudflare API Token
 - `CLOUDFLARE_ACCOUNT_ID`：Cloudflare Account ID
 
-如果 1128 倉庫已經有這兩個值，可以在 Cloudflare/GitHub 的原始設定處取用，再分別新增到 1206 倉庫；GitHub 不會自動把一個倉庫的 Secrets 分享給另一個倉庫。
+這兩項只用於 GitHub Actions 部署 Worker，與玩家 AI API Key 無關。若 1128 倉庫已經有這兩個值，仍需在 1206 倉庫獨立新增。
 
-### 2. DeepSeek API Key
+## 創作者管理
 
-Worker 首次部署後，進入 Cloudflare：
-
-**Workers & Pages → 1206ashin-line-ai → Settings → Variables and Secrets → Add**
-
-新增 Secret：
-
-- Name: `DEEPSEEK_API_KEY`
-- Value: 你的 DeepSeek API Key
-
-可以使用你原本的 DeepSeek Key，但必須在這個新 Worker 裡獨立新增；不要把 Key 寫進前端或提交到 GitHub。
-
-可選的普通環境變數：
-
-- `DEEPSEEK_MODEL`：預設 `deepseek-v4-pro`
-- `DEEPSEEK_VISION_MODEL`：預設 `deepseek-flash`
+既有創作者登入與 `STORY_KV` 公共模板功能保留。管理員密碼、簽章密鑰及 KV 綁定仍由 Cloudflare 獨立管理；不要把玩家的 API Key 或私人故事文件放入公共 KV。
 
 ## 自動部署
 
-新增或修改 `worker/index.js` 後，GitHub Actions 會自動部署 Worker。若還沒有設定 Cloudflare GitHub Secrets，部署工作流程會安全跳過；GitHub Pages 仍可獨立部署。
+- 修改 `index.html` 會觸發 GitHub Pages 部署，但前端維護畫面仍會保留。
+- 修改 `worker/index.js` 會觸發 1206 專用 Worker 部署；本次版本保留 `PLAYER_AI_MAINTENANCE = true`，部署後仍不會開放聊天或 API 測試。
+- 1206 與 1128 的 Worker、API 設定和資料庫互不共用。
