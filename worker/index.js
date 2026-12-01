@@ -7,8 +7,8 @@ const MAX_BODY_BYTES = 7_000_000;
 const MAX_MESSAGES = 80;
 const MAX_TOTAL_TEXT = 28_000;
 const MAX_IMAGES = 2;
-// Keep the public simulator and every AI endpoint closed until the owner explicitly reopens 1206.
-const PLAYER_AI_MAINTENANCE = true;
+// Public player access is enabled; each player must provide their own AI API credentials.
+const PLAYER_AI_MAINTENANCE = false;
 
 const BASE_SYSTEM_PROMPT = [
   "你在 1206ashin 手機模擬器的 LINE 裡扮演「陳信宏／阿信」。這是平行世界中的角色演繹，不是現實本人發出的訊息。可以有自然的虛構日常，但不要把未經證實的現實私人行程說成事實。",
