@@ -581,12 +581,10 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-async function synthesizeGuluGuluVoice(text, env) {
-  const apiKey = String(env.GULUGULU_API_KEY || "").trim();
-  const voiceId = String(env.GULUGULU_VOICE_ID || "").trim();
-  if (!apiKey || !voiceId) {
-    throw new Error("GuluGulu API Key 或 Voice ID 尚未設定");
-  }
+async function synthesizeGuluGuluVoice(text, apiConfig) {
+  const apiKey = String(apiConfig && apiConfig.ttsApiKey || "").trim();
+  const voiceId = String(apiConfig && apiConfig.ttsVoiceId || "").trim();
+  if (!apiKey || !voiceId) throw new Error("請先填入自己的語音 API Key 和音色 ID");
 
   const response = await fetch("https://fuwafuwa.cc/v1/tts", {
     method: "POST",
@@ -636,13 +634,12 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
-    // TEMPORARY MAINTENANCE: block all player AI chat, including text, image and voice modes.
-    // Keep the Worker, secrets, KV namespace and admin/config routes intact for later reopening.
-    if (url.pathname === "/chat") {
+    // TEMPORARY MAINTENANCE: keep both chat and API-key testing closed until the owner reopens 1206.
+    if ((url.pathname === "/chat" || url.pathname === "/test-api") && PLAYER_AI_MAINTENANCE) {
       return jsonResponse(request, {
         ok: false,
         maintenance: true,
-        error: "1206 目前暫停開放，AI 聊天與語音功能暫時無法使用，請稍後再回來"
+        error: "1206 目前暫停開放，AI 聊天與 API 測試暫時無法使用，請稍後再回來"
       }, 503);
     }
 
@@ -650,11 +647,10 @@ export default {
       return jsonResponse(request, {
         ok: true,
         service: "1206ashin-line-ai",
-        textModel: env.DEEPSEEK_MODEL || TEXT_MODEL,
-        visionModel: env.DEEPSEEK_VISION_MODEL || VISION_MODEL,
-        ready: Boolean(env.DEEPSEEK_API_KEY),
-        voiceReady: Boolean(env.GULUGULU_API_KEY && env.GULUGULU_VOICE_ID),
-        voiceIdConfigured: Boolean(env.GULUGULU_VOICE_ID)
+        playerApiRequired: true,
+        maintenance: PLAYER_AI_MAINTENANCE,
+        defaultTextModel: TEXT_MODEL,
+        defaultVisionModel: VISION_MODEL
       });
     }
 
@@ -694,12 +690,29 @@ export default {
       return jsonResponse(request, { ok: true, config: config });
     }
 
-    if (url.pathname !== "/chat" || request.method !== "POST") {
-      return jsonResponse(request, { error: "Not found" }, 404);
+    if (url.pathname === "/test-api" && request.method === "POST") {
+      let testBody;
+      try { testBody = await readJsonBody(request, 16000); }
+      catch { return jsonResponse(request, { error: "測試資料格式不正確" }, 400); }
+      let apiConfig;
+      try { apiConfig = normalizePlayerApiConfig(testBody.apiConfig); }
+      catch (error) { return jsonResponse(request, { error: error.message || "API 設定不正確" }, 400); }
+      try {
+        const upstream = await callPlayerApi(apiConfig, [{ role: "user", content: "Reply with OK only." }], { maxTokens: 24 });
+        if (!upstream.ok) return jsonResponse(request, { error: "API 連線失敗（HTTP " + upstream.status + "），請檢查 Key、模型名稱與服務商設定", upstreamStatus: upstream.status }, 502);
+        const result = await upstream.json();
+        const content = result && result.choices && result.choices[0] && result.choices[0].message ? result.choices[0].message.content : "";
+        if (!(typeof content === "string" ? content.trim() : Array.isArray(content) ? content.some(part => part && part.type === "text" && String(part.text || "").trim()) : false)) {
+          return jsonResponse(request, { error: "服務商已連線，但沒有回傳可讀取的文字" }, 502);
+        }
+        return jsonResponse(request, { ok: true, provider: apiConfig.provider, model: apiConfig.model });
+      } catch (error) {
+        return jsonResponse(request, { error: error && error.message ? error.message : "API 連線失敗，請稍後再試" }, 502);
+      }
     }
 
-    if (!env.DEEPSEEK_API_KEY) {
-      return jsonResponse(request, { error: "阿信現在還沒連上訊號，AI 服務需要先完成設定喔" }, 503);
+    if (url.pathname !== "/chat" || request.method !== "POST") {
+      return jsonResponse(request, { error: "Not found" }, 404);
     }
 
     const declaredLength = Number(request.headers.get("Content-Length") || 0);
@@ -718,6 +731,10 @@ export default {
       return jsonResponse(request, { error: "訊息格式暫時讀取不到，請再傳一次喔" }, 400);
     }
 
+    let apiConfig;
+    try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
+    catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
+
     if (body.characterId && body.characterId !== "chen" && body.characterId !== "monster") {
       return jsonResponse(request, { error: "這個聊天室目前只連接陳信宏" }, 400);
     }
@@ -728,38 +745,23 @@ export default {
     }
 
     const model = normalized.hasImage
-      ? (env.DEEPSEEK_VISION_MODEL || VISION_MODEL)
-      : (env.DEEPSEEK_MODEL || TEXT_MODEL);
+      ? (apiConfig.visionModel || apiConfig.model)
+      : apiConfig.model;
 
     try {
-      const upstream = await fetch("https://api.deepseek.com/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.DEEPSEEK_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: "system", content: buildSystemPrompt(body, await readPublicConfig(env)) },
-            ...normalized.messages
-          ],
-          thinking: { type: "enabled" },
-          reasoning_effort: "high",
-          max_tokens: 4096,
-          stream: false
-        })
-      });
+      const upstream = await callPlayerApi(apiConfig, [
+        { role: "system", content: buildSystemPrompt(body, await readPublicConfig(env)) },
+        ...normalized.messages
+      ], { model: model, enableThinking: apiConfig.provider === "deepseek" && !normalized.hasImage, maxTokens: 4096 });
 
       if (!upstream.ok) {
-        const detail = (await upstream.text()).slice(0, 1200);
-        console.error("DeepSeek request failed:", upstream.status, detail);
+        console.error("Player-selected AI provider request failed:", upstream.status);
         const statusMessages = {
-          401: "DeepSeek API Key 無效或已撤銷，請檢查 Worker 的 DEEPSEEK_API_KEY。",
-          402: "DeepSeek API 帳戶餘額不足，請先確認 API 餘額。",
-          422: "DeepSeek 不接受這次請求參數，請檢查 Worker 請求格式。",
-          429: "DeepSeek 目前請求太頻繁，請稍等一下再傳。",
-          503: "DeepSeek 目前服務繁忙，請稍後再試。"
+          401: "API Key 無效或已撤銷，請檢查自己的服務商設定。",
+          402: "API 帳戶餘額不足，請先確認自己的服務商帳戶。",
+          422: "服務商不接受這次請求，請檢查模型名稱或模型支援的功能。",
+          429: "服務商目前請求太頻繁，請稍等一下再傳。",
+          503: "服務商目前繁忙，請稍後再試。"
         };
         const message = statusMessages[upstream.status] || "阿信剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）";
         return jsonResponse(request, { error: message, upstreamStatus: upstream.status }, 502);
@@ -803,17 +805,17 @@ export default {
       let voiceError = "";
 
       if (voiceRequested) {
-        if (!env.GULUGULU_API_KEY || !env.GULUGULU_VOICE_ID) {
-          voiceError = "阿信的專屬音色還沒完成設定，先把文字回覆給妳。";
+        if (!apiConfig.ttsApiKey || !apiConfig.ttsVoiceId) {
+          voiceError = "還沒有設定自己的語音 API 和音色，先把文字回覆給妳。";
         } else {
           const voiceText = reply.replace(/\p{Extended_Pictographic}/gu, "").replace(/\uFE0F/gu, "").trim();
           const voiceParts = voiceReplyMode ? splitReplyForCallVoice(voiceText) : splitReplyForVoice(voiceText);
           try {
             voiceMessages = await Promise.all(
-              voiceParts.map(part => synthesizeGuluGuluVoice(part, env))
+              voiceParts.map(part => synthesizeGuluGuluVoice(part, apiConfig))
             );
           } catch (ttsError) {
-            console.error("1206 Ashin voice generation failed:", ttsError && ttsError.message ? ttsError.message : ttsError);
+            console.error("1206 player-owned voice generation failed:", ttsError && ttsError.message ? ttsError.message : ttsError);
             voiceMessages = [];
             voiceError = "阿信的語音暫時沒有生成成功，先把文字回覆給妳。";
           }
