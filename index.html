@@ -1408,11 +1408,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   function iconWrap(app,dock){
     // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=app.id==="line"
-      ? iconSvg.line
-      : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
-    if(app.id==="instagram")artwork='<span style="font-size:35px;line-height:1">📸</span>';
-    if(app.id==="threads")artwork='<span style="font-size:35px;line-height:1;color:#111">＠</span>';
+    const iconMarkup=app.id==="line"?iconSvg.line:app.id==="instagram"?'<span style="font-size:35px;line-height:1">📸</span>':app.id==="threads"?'<span style="font-size:35px;line-height:1;color:#111">＠</span>':'<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
