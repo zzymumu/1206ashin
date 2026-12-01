@@ -437,12 +437,14 @@ function playerApiChatCompletionsUrl(config) {
 }
 
 async function callPlayerApi(config, messages, options = {}) {
+  const tokenLimit = Number.isFinite(options.maxTokens) ? options.maxTokens : 4096;
   const requestBody = {
     model: options.model || config.model,
     messages,
-    max_tokens: Number.isFinite(options.maxTokens) ? options.maxTokens : 4096,
     stream: false
   };
+  if (config.provider === "openai") requestBody.max_completion_tokens = tokenLimit;
+  else requestBody.max_tokens = tokenLimit;
   if (config.provider === "deepseek" && options.enableThinking === true) {
     requestBody.thinking = { type: "enabled" };
     requestBody.reasoning_effort = "high";
