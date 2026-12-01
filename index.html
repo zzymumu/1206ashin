@@ -2682,10 +2682,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       if(dataUrl.length<=1800000)imageParts.push({type:"image_url",image_url:{url:dataUrl,detail:"low"}});
     }
     appendLineVoomPrompt(history,prompt,imageParts);
+    const requestContext=await lineApiRequestContext(lineActiveStoryId);
     const response=await fetch(LINE_API_URL,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
+        ...requestContext,
         characterId:"monster",
         messages:history,
         currentTime:getLineDeviceDateTime(),
@@ -3446,6 +3448,8 @@ function linePageHtml(){
   async function sendLinePayload(payload){
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(lineSending)return;
+    let requestContext;
+    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){showToast(error.message||"請先設定自己的 API");return}
     const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",deliveryStatus:"sending",time:Date.now()};
     const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
@@ -3456,7 +3460,7 @@ function linePageHtml(){
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),
+      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...requestContext,characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings:lineCurrentStorySettings(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
@@ -3635,7 +3639,8 @@ function linePageHtml(){
     const controller=new AbortController();
     const timeoutId=setTimeout(()=>controller.abort(),timeoutMs||25000);
     try{
-      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:controller.signal});
+      const requestPayload=url===LINE_API_URL?{...payload,...await lineApiRequestContext(lineActiveStoryId)}:payload;
+      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload),signal:controller.signal});
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||fallbackMessage||"連線暫時不穩定，請再試一次");
       return data;
@@ -3906,11 +3911,14 @@ function linePageHtml(){
       :topicFollowUpContext+lifeShareContext+"（請以陳信宏／阿信本人、符合本故事目前關係階段的口吻，主動傳來一則很短、像平常 LINE 的訊息。若上面的【接續未完話題】判斷有合適的話題，就只自然接著那件事聊，不要同時分享無關的日常；若沒有，就分享剛結束的事情、團員間一個小插曲、正在聽的音樂、手邊正在做的小事，或只是突然想到她。這不是客服問候，也不是正式信件。不要每次都問「今天過得怎麼樣」，不要制式早安晚安，不要提到系統、排程、測試或「每日小紙條」功能。繁體中文、台灣男生自然口語，短短 1–2 句，有生活感，保留陳信宏自然溫柔又帶點調皮的個性；不要動作旁白、不要一次問很多問題，也不要重複最近已經說過的內容。只傳這一則訊息。）";
     const history=buildLineApiHistory(monsterChat.messages).concat([{role:"user",content:notePrompt}]);
     const allowVoice=!isAnniversaryReminder&&Math.random()<0.35;
+    let requestContext;
+    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;if(isTest)showToast(error.message||"請先設定自己的 API");scheduleLineDailyNote();return}
     try{
       const response=await fetch(LINE_API_URL,{
         method:"POST",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
+          ...requestContext,
           characterId:"monster",
           messages:history,
           currentTime:getLineDeviceDateTime(),
@@ -5828,11 +5836,12 @@ function mergeLineApiContent(first,next){
       return;
     }
     if(id==="settings"){
-      const rows=[["#9299a4","飛航模式"],["#4aa5ef","Wi-Fi"],["#35b6d0","藍牙"],["#3d75dd","行動服務"],["#8b929c","通知"],["#e8b34c","顯示與亮度"],["#8b929c","一般"],["#e85c58","鎖定螢幕"],["#8b78d6","牆紙"]];
-      const body='<div style="padding:10px 0 4px"><div style="margin:12px 16px 18px;padding:17px;background:#fff;border-radius:13px;display:flex;align-items:center;gap:13px"><div style="width:48px;height:48px;border-radius:50%;background:#d7dbe0;display:grid;place-items:center;font-size:24px;color:#fff">☺</div><div><strong style="font-size:17px">iPhone</strong><div style="font-size:12px;color:#8b9099;margin-top:4px">Apple 帳號、iCloud 等</div></div><span style="margin-left:auto;color:#bbb;font-size:23px">›</span></div><div class="settings-group">'+rows.map((r,i)=>'<div class="settings-row" '+(i===7?'id="lockRow"':i===8?'id="wallpaperRow" style="cursor:pointer"':'')+'><span class="settings-icon" style="background:'+r[0]+'">'+["✈","◉","ᛒ","▥","◉","☼","⚙","🔒","▧"][i]+'</span>'+r[1]+'<span class="chev">›</span></div>').join("")+'</div><p class="settings-note">1206 阿信手機 · 解鎖密碼已設定</p></div>';
+      const rows=[["#9299a4","飛航模式"],["#4aa5ef","Wi-Fi"],["#35b6d0","藍牙"],["#3d75dd","行動服務"],["#8b929c","通知"],["#e8b34c","顯示與亮度"],["#8b929c","一般"],["#e85c58","鎖定螢幕"],["#8b78d6","牆紙"],["#627da8","AI 模型設定"]];
+      const body='<div style="padding:10px 0 4px"><div style="margin:12px 16px 18px;padding:17px;background:#fff;border-radius:13px;display:flex;align-items:center;gap:13px"><div style="width:48px;height:48px;border-radius:50%;background:#d7dbe0;display:grid;place-items:center;font-size:24px;color:#fff">☺</div><div><strong style="font-size:17px">iPhone</strong><div style="font-size:12px;color:#8b9099;margin-top:4px">Apple 帳號、iCloud 等</div></div><span style="margin-left:auto;color:#bbb;font-size:23px">›</span></div><div class="settings-group">'+rows.map((r,i)=>'<div class="settings-row" '+(i===7?'id="lockRow"':i===8?'id="wallpaperRow" style="cursor:pointer"':i===9?'id="aiApiRow" style="cursor:pointer"':'')+'><span class="settings-icon" style="background:'+r[0]+'">'+["✈","◉","ᛒ","▥","◉","☼","⚙","🔒","▧","✧"][i]+'</span>'+r[1]+'<span class="chev">›</span></div>').join("")+'</div><p class="settings-note">1206 阿信手機 · 解鎖密碼已設定</p></div>';
       appWindow.innerHTML=appShell("設定",body);
       $("#lockRow").addEventListener("click",lockPhone);
       $("#wallpaperRow").addEventListener("click",renderWallpaperSettings);
+      $("#aiApiRow").addEventListener("click",renderAISettings);
       return;
     }
     if(id==="weather"){
@@ -5935,6 +5944,18 @@ function mergeLineApiContent(first,next){
       }
     }
     if(activeApp==="settings"){
+      const apiAction=e.target.closest("[data-ai-api-action]");
+      if(apiAction){
+        const action=apiAction.dataset.aiApiAction;
+        if(action==="back"){renderApp("settings");return}
+        if(action==="test"){testPlayerApiConnection();return}
+        if(action==="clear"){clearPlayerApiSettings();return}
+        if(action==="toggle-key"){
+          const input=$("#playerApiKey");
+          if(input){input.type=input.type==="password"?"text":"password";apiAction.textContent=input.type==="password"?"顯示":"隱藏"}
+          return;
+        }
+      }
       const wallpaperAction=e.target.closest("[data-wallpaper-action]");
       if(wallpaperAction){
         const action=wallpaperAction.dataset.wallpaperAction;
@@ -6004,6 +6025,8 @@ function mergeLineApiContent(first,next){
       if(timelineAction){const action=timelineAction.dataset.lineTimelineAction;if(action==="edit"){editLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="delete"){deleteLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="cancel"){lineTimelineEditingId=null;lineTimelineFormOpen=false;renderLine();return;}}
       const memoryAction=e.target.closest("[data-line-memory-action]");
       if(memoryAction){const action=memoryAction.dataset.lineMemoryAction;if(action==="edit"){editLineMemory(memoryAction.dataset.memoryId);return;}if(action==="delete"){deleteLineMemory(memoryAction.dataset.memoryId);return;}if(action==="cancel"){lineMemoryEditingId=null;renderLine();return;}}
+      const storyDocDelete=e.target.closest("[data-line-doc-delete]");
+      if(storyDocDelete){deleteLineStoryDocument(storyDocDelete.dataset.lineDocDelete);return}
       const storyAction=e.target.closest("[data-line-story-action]");
       if(storyAction){
         const action=storyAction.dataset.lineStoryAction;
@@ -6090,6 +6113,8 @@ function mergeLineApiContent(first,next){
     if(action.dataset.lineIncomingAction==="decline")finishLineIncomingCall("declined");
   });
   appWindow.addEventListener("change",e=>{
+    if(e.target&&e.target.id==="lineStoryDocumentInput"){handleLineStoryDocumentFiles(e.target.files);e.target.value="";return}
+    if(e.target&&e.target.matches("[data-line-doc-toggle]")){toggleLineStoryDocument(e.target.dataset.lineDocToggle,e.target.checked);return}
     if(e.target&&e.target.id==="photosInput"){handlePhotoFiles(e.target.files);e.target.value="";return}
     if(e.target&&e.target.id==="lineSharedAlbumInput"){handlePhotoFiles(e.target.files,"shared");e.target.value="";return}
     if(e.target&&e.target.id==="linePhotoInput"){handleLinePhotoFile(e.target.files&&e.target.files[0]);e.target.value="";return}
@@ -6102,6 +6127,7 @@ function mergeLineApiContent(first,next){
     if(e.target&&e.target.id==="lineVoomText")lineVoomDraft=e.target.value;
   });
   appWindow.addEventListener("submit",e=>{
+    if(e.target&&e.target.id==="playerApiForm"){e.preventDefault();savePlayerApiSettings();return}
     if(e.target&&e.target.id==="lineVoomComposerForm"){e.preventDefault();publishLineVoomPost();return}
     if(e.target&&e.target.matches("[data-voom-comment-form]")){e.preventDefault();addLineVoomComment(e.target.dataset.postId,e.target);return}
     if(e.target&&e.target.id==="linePlaylistForm"){e.preventDefault();saveLinePlaylistSong();return}
@@ -6370,7 +6396,7 @@ function mergeLineApiContent(first,next){
     const player=settings.playerIdentity||{},relationship=settings.relationship||{},scene=settings.currentScene||{};
     const relationshipOptions=["初次認識","朋友","青梅竹馬","曖昧中","交往中","穩定交往","已分手","分手後重新聯絡","破鏡重圓／重新認識","已婚","其他"];
     const options=relationshipOptions.map(value=>'<option value="'+lineEscape(value)+'" '+(relationship.status===value?"selected":"")+'>'+lineEscape(value)+'</option>').join("");
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">'+(lineStoryEditorIsNew?"建立新故事":"編輯故事設定")+'</span></div><div class="line-story-page"><div class="line-story-intro"><strong>由你決定這條世界線</strong><p>你可以自由設定自己的身份、和阿信的關係，以及故事從哪裡開始。無論是初次認識、熱戀、分手或破鏡重圓，AI 都會依照你的設定和後續互動自然發展；阿信原本的性格與經歷會保持一致。</p></div><form class="line-story-form" id="lineStoryEditorForm"><h3>故事基本資料</h3>'+lineStoryField("故事名稱","storyName",draft.name||settings.storyName,"例如：分開三年後再次遇見")+lineStoryField("世界觀／時間背景","worldline",settings.worldline,"例如：當代平行世界、2008 年台北") +lineStoryArea("故事前提","premise",settings.premise,"你們目前的人生、相遇原因與故事開端",900)+lineStoryArea("已發生的重要時間線","timeline",settings.timeline,"依序記下重要事件，避免劇情前後矛盾",900)+'<h3 style="margin-top:20px">我的身份</h3>'+lineStoryField("姓名","playerName",player.name,"你希望阿信怎麼稱呼你")+lineStoryField("年齡","playerAge",player.age,"年齡")+lineStoryField("職業／身份","playerOccupation",player.occupation,"例如：大學生、攝影師")+lineStoryArea("成長背景","playerBackground",player.background,"家庭、成長經歷、你希望他知道的背景",500)+lineStoryArea("性格","playerPersonality",player.personality,"你的個性與相處方式",350)+lineStoryArea("興趣與喜好","playerInterests",player.interests,"平常喜歡做的事、音樂與生活喜好",350)+lineStoryArea("說話習慣","playerSpeakingStyle",player.speakingStyle,"你平常說話的語氣與習慣",350)+lineStoryArea("其他重要設定","playerImportantFacts",player.importantFacts,"其他希望阿信記得的身份資訊",500)+'<h3 style="margin-top:20px">你們的關係</h3><label class="line-story-field"><span>目前關係</span><select id="relationshipStatus" name="relationshipStatus">'+options+'</select></label>'+lineStoryField("關係持續時間","relationshipDuration",relationship.duration,"例如：交往兩年、分開三年")+lineStoryArea("相識經過","relationshipHowMet",relationship.howMet,"你們怎麼認識的？",350)+lineStoryArea("過去共同經歷","relationshipSharedPast",relationship.sharedPast,"重要回憶、只有你們懂的事",600)+lineStoryArea("分手原因（如適用）","relationshipBreakupReason",relationship.breakupReason,"發生過什麼？",450)+lineStoryField("當初是誰提出分手","relationshipWhoInitiated",relationship.whoInitiated,"你／阿信／共同決定／不適用")+lineStoryField("分開多久","relationshipSeparationLength",relationship.separationLength,"例如：三年／半年／不適用")+lineStoryArea("目前聯絡狀態","relationshipContactStatus",relationship.contactStatus,"例如：剛重新聯絡、偶爾見面",300)+lineStoryArea("目前感情狀態","relationshipCurrentFeelings",relationship.currentFeelings,"雙方目前可能的心情與顧慮",400)+lineStoryArea("尚未解決的心結","relationshipUnresolvedIssues",relationship.unresolvedIssues,"哪些事還沒有說開？",450)+lineStoryArea("雙方界線與禁忌","relationshipBoundaries",relationship.boundaries,"不希望劇情出現的事、角色界線",350)+'<h3 style="margin-top:20px">目前劇情進度</h3>'+lineStoryField("目前章節","sceneChapter",scene.chapter,"例如：重新聯絡的第一週")+lineStoryField("目前場景","sceneLocation",scene.location,"例如：台北車站附近的咖啡廳")+lineStoryArea("當前事件","sceneEvent",scene.event,"現在正在發生什麼事？",500)+lineStoryArea("雙方近期情緒","sceneEmotionalState",scene.emotionalState,"阿信和你的近期情緒",350)+lineStoryArea("當前衝突","sceneConflict",scene.conflict,"正在卡住或尚未解決的問題",400)+lineStoryArea("最近發生的事","sceneRecentEvents",scene.recentEvents,"最近幾輪對話或劇情的重點",600)+'<h3 style="margin-top:20px">本故事補充規則</h3>'+lineStoryArea("阿信在本故事中的近期狀態（非核心人設）","characterVersionNotes",settings.characterVersionNotes,"例如：他最近因為工作很忙，回訊息比較慢；但仍然在意你",700)+lineStoryArea("本故事劇情規則","storyRules",settings.storyRules,"例如：感情需要慢慢修復；不要跳過重要和解過程",900)+'<div class="line-story-form-actions"><button class="line-story-primary" type="submit">儲存故事設定</button><button class="line-story-secondary" type="button" data-line-story-action="cancel-edit">取消</button></div><div class="line-story-hint">這些設定只影響目前這個故事，不會改動其他故事或其他玩家的設定。</div></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">'+(lineStoryEditorIsNew?"建立新故事":"編輯故事設定")+'</span></div><div class="line-story-page"><div class="line-story-intro"><strong>由你決定這條世界線</strong><p>你可以自由設定自己的身份、和阿信的關係，以及故事從哪裡開始。無論是初次認識、熱戀、分手或破鏡重圓，AI 都會依照你的設定和後續互動自然發展；阿信原本的性格與經歷會保持一致。</p></div><form class="line-story-form" id="lineStoryEditorForm"><h3>故事基本資料</h3>'+lineStoryField("故事名稱","storyName",draft.name||settings.storyName,"例如：分開三年後再次遇見")+lineStoryField("世界觀／時間背景","worldline",settings.worldline,"例如：當代平行世界、2008 年台北") +lineStoryArea("故事前提","premise",settings.premise,"你們目前的人生、相遇原因與故事開端",900)+lineStoryArea("已發生的重要時間線","timeline",settings.timeline,"依序記下重要事件，避免劇情前後矛盾",900)+'<h3 style="margin-top:20px">我的身份</h3>'+lineStoryField("姓名","playerName",player.name,"你希望阿信怎麼稱呼你")+lineStoryField("年齡","playerAge",player.age,"年齡")+lineStoryField("職業／身份","playerOccupation",player.occupation,"例如：大學生、攝影師")+lineStoryArea("成長背景","playerBackground",player.background,"家庭、成長經歷、你希望他知道的背景",500)+lineStoryArea("性格","playerPersonality",player.personality,"你的個性與相處方式",350)+lineStoryArea("興趣與喜好","playerInterests",player.interests,"平常喜歡做的事、音樂與生活喜好",350)+lineStoryArea("說話習慣","playerSpeakingStyle",player.speakingStyle,"你平常說話的語氣與習慣",350)+lineStoryArea("其他重要設定","playerImportantFacts",player.importantFacts,"其他希望阿信記得的身份資訊",500)+'<h3 style="margin-top:20px">你們的關係</h3><label class="line-story-field"><span>目前關係</span><select id="relationshipStatus" name="relationshipStatus">'+options+'</select></label>'+lineStoryField("關係持續時間","relationshipDuration",relationship.duration,"例如：交往兩年、分開三年")+lineStoryArea("相識經過","relationshipHowMet",relationship.howMet,"你們怎麼認識的？",350)+lineStoryArea("過去共同經歷","relationshipSharedPast",relationship.sharedPast,"重要回憶、只有你們懂的事",600)+lineStoryArea("分手原因（如適用）","relationshipBreakupReason",relationship.breakupReason,"發生過什麼？",450)+lineStoryField("當初是誰提出分手","relationshipWhoInitiated",relationship.whoInitiated,"你／阿信／共同決定／不適用")+lineStoryField("分開多久","relationshipSeparationLength",relationship.separationLength,"例如：三年／半年／不適用")+lineStoryArea("目前聯絡狀態","relationshipContactStatus",relationship.contactStatus,"例如：剛重新聯絡、偶爾見面",300)+lineStoryArea("目前感情狀態","relationshipCurrentFeelings",relationship.currentFeelings,"雙方目前可能的心情與顧慮",400)+lineStoryArea("尚未解決的心結","relationshipUnresolvedIssues",relationship.unresolvedIssues,"哪些事還沒有說開？",450)+lineStoryArea("雙方界線與禁忌","relationshipBoundaries",relationship.boundaries,"不希望劇情出現的事、角色界線",350)+'<h3 style="margin-top:20px">目前劇情進度</h3>'+lineStoryField("目前章節","sceneChapter",scene.chapter,"例如：重新聯絡的第一週")+lineStoryField("目前場景","sceneLocation",scene.location,"例如：台北車站附近的咖啡廳")+lineStoryArea("當前事件","sceneEvent",scene.event,"現在正在發生什麼事？",500)+lineStoryArea("雙方近期情緒","sceneEmotionalState",scene.emotionalState,"阿信和你的近期情緒",350)+lineStoryArea("當前衝突","sceneConflict",scene.conflict,"正在卡住或尚未解決的問題",400)+lineStoryArea("最近發生的事","sceneRecentEvents",scene.recentEvents,"最近幾輪對話或劇情的重點",600)+'<h3 style="margin-top:20px">本故事補充規則</h3>'+lineStoryArea("阿信在本故事中的近期狀態（非核心人設）","characterVersionNotes",settings.characterVersionNotes,"例如：他最近因為工作很忙，回訊息比較慢；但仍然在意你",700)+lineStoryArea("本故事劇情規則","storyRules",settings.storyRules,"例如：感情需要慢慢修復；不要跳過重要和解過程",900)+lineStoryDocumentsSectionHtml(lineStoryEditingId)+'<div class="line-story-form-actions"><button class="line-story-primary" type="submit">儲存故事設定</button><button class="line-story-secondary" type="button" data-line-story-action="cancel-edit">取消</button></div><div class="line-story-hint">這些設定只影響目前這個故事，不會改動其他故事或其他玩家的設定。</div></form></div>';
   }
   function lineCreatorTemplateText(templates){
     return (Array.isArray(templates)?templates:[]).map(item=>[item.name,item.relationshipStatus,item.worldline,item.premise,item.storyRules].join("｜")).join("\n");
@@ -6403,7 +6429,10 @@ function mergeLineApiContent(first,next){
     }else{
       lineStoryDraft=existing?JSON.parse(JSON.stringify(existing)):{id:id,name:"故事",storySettings:{}};
     }
-    lineView="story-editor";renderLine();
+    lineView="story-editor";lineStoryDocuments=[];lineStoryDocumentsStoryId="";
+    const documentStoryId=lineStoryEditingId;
+    renderLine();
+    loadLineStoryDocuments(documentStoryId).then(()=>{if(lineView==="story-editor"&&lineStoryEditingId===documentStoryId)renderLine()}).catch(error=>showToast(error.message||"文件讀取失敗"));
   }
   function applyLineStoryTemplate(templateId){
     const template=(linePublicCreatorConfig.storyTemplates||[]).find(item=>item.id===templateId);
@@ -6484,6 +6513,7 @@ function mergeLineApiContent(first,next){
     if(!window.confirm("確定刪除「"+story.name+"」？這個故事的聊天、記憶和時間軸會一併從這台裝置刪除。"))return;
     if(storyId===lineActiveStoryId)await switchLineStory("default");
     await deleteLineHistoryRecord("chen::story::"+storyId);
+    await deleteLineStoryDocumentsForStory(storyId);
     try{const photos=await getPhotoRecords();for(const photo of photos){if(photo.album==="shared"&&photo.storyId===storyId)await removePhotoRecord(photo.id)}}catch(error){console.warn("Story shared photo cleanup skipped:",error)}
     try{indexedDB.deleteDatabase(LINE_VOOM_DB_NAME+"::"+storyId)}catch(_){}
     lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
