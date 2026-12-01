@@ -34,6 +34,15 @@
 - 本次功能程式碼部署不代表重新開放。未經使用者明確要求，不要移除前端維護畫面，也不要把 Worker 維護旗標改成 `false`。
 - 重新開放時，需由專案管理者明確決定何時移除前端維護畫面，以及何時將 Worker 旗標切換為 `false`。
 
+## 專案管理者私人測試入口
+
+- 私人測試網址：`https://zzymumu.github.io/1206ashin/?owner-test=1`
+- 這不是公開入口：頁面會要求原本的創作者管理密碼，並透過 `/admin/login` 取得 12 小時有效的簽章 Session。
+- Worker 的 `/owner-test/session`、`/owner-test/chat`、`/owner-test/test-api` 每次都會驗證簽章 Session；沒有有效登入時一律回傳 401。
+- 私人測試登入只把 Session 暫存在目前瀏覽器分頁的 `sessionStorage`，不會把密碼或 Token 放進網址。
+- 一般玩家使用的正式網址仍顯示維護頁；公開 `/chat` 和 `/test-api` 仍由 `PLAYER_AI_MAINTENANCE = true` 回傳 503。
+- 請勿把私人測試密碼或已登入的測試分頁交給玩家。測試完成可點右上角「私人測試模式 · 登出」，或直接關閉分頁。
+
 ## Endpoint
 
 - Health: `https://1206ashin-line-ai.332128272.workers.dev/health`
