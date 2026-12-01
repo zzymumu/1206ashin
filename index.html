@@ -419,6 +419,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-call-name{margin-top:17px;font-size:26px;font-weight:650;letter-spacing:.2px}
 .line-call-timer{margin-top:9px;color:#ffffffa8;font-size:14px;font-variant-numeric:tabular-nums}
 .line-call-status{margin-top:9px;color:#b9d8c7;font-size:13px;min-height:19px}
+.line-call-round-counter{margin-top:8px;color:#ffffff9c;font-size:11px;letter-spacing:.3px}
+.line-call-waiting-note{width:100%;padding:13px 10px;text-align:center;color:#ffffffd6;font-size:13px;line-height:1.6}
+.line-call-layer.dialing .line-call-wave i,.line-call-layer.answering .line-call-wave i{animation:lineCallDial 1.1s ease-in-out infinite alternate}
+.line-call-layer.dialing .line-call-wave i:nth-child(2n),.line-call-layer.answering .line-call-wave i:nth-child(2n){animation-delay:.18s}
+@keyframes lineCallDial{from{transform:scaleY(.55);opacity:.35}to{transform:scaleY(1.7);opacity:.9}}
 .line-call-wave{height:46px;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:27px}
 .line-call-wave i{display:block;width:3px;height:8px;border-radius:5px;background:#70d99c;opacity:.7;transform:scaleY(.65)}
 .line-call-layer.playing .line-call-wave i{animation:lineCallWave .72s ease-in-out infinite alternate}
@@ -1729,11 +1734,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const LINE_MEMORY_CATEGORIES=[{id:"profile",label:"基本資料"},{id:"relationship",label:"重要約定"},{id:"preference",label:"喜好與習慣"},{id:"shared",label:"共同經歷"}];
   const LINE_TIMELINE_TYPES=[{id:"anniversary",label:"紀念日",icon:"♡"},{id:"first",label:"第一次",icon:"✦"},{id:"trip",label:"一起出遊",icon:"⌁"},{id:"daily",label:"日常小事",icon:"☁"},{id:"photo",label:"共同相簿",icon:"▧"},{id:"song",label:"共同歌單",icon:"♫"}];
   let lineView="tabs",linePreviousTab="home",lineFriendProfilePreviousView="chat",lineSending=false,linePendingMessage=null;
-  let lineCallActive=false,lineCallSending=false,lineCallStartedAt=0,lineCallTimer=null,lineCallDraft="",lineCallStatus="通話中",lineCallLastReply="",lineCallAudioData=null,lineCallAudio=null,lineCallAudioPlaying=false,lineCallAudioContext=null,lineCallAudioSource=null,lineCallAudioUnlockPromise=Promise.resolve(false),lineCallPlaybackId=0,lineCallTurnId=0,lineCallConversation=[];
+  let lineCallActive=false,lineCallSending=false,lineCallStartedAt=0,lineCallTimer=null,lineCallAttemptTimer=null,lineCallAttemptId=0,lineCallPhase="idle",lineCallRoundCount=0,lineCallOutcome="",lineCallDraft="",lineCallStatus="通話中",lineCallLastReply="",lineCallAudioData=null,lineCallAudio=null,lineCallAudioPlaying=false,lineCallAudioContext=null,lineCallAudioSource=null,lineCallAudioUnlockPromise=Promise.resolve(false),lineCallPlaybackId=0,lineCallTurnId=0,lineCallConversation=[];
   let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null,lineIncomingCallTestMode=false;
   let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
   let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
   let lineMemoryPreviousView="friend-profile",lineMemoryEditingId=null,lineCallSettingsPreviousView="friend-profile",lineLifeStatusPreviousView="friend-profile";
+  const LINE_CALL_MAX_ROUNDS=5;
   const LINE_VOOM_DB_NAME="1206ashin-line-voom";
   let lineVoomDbPromise=null,lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
   let lineVoomComposerOpen=false,lineVoomDraft="",lineVoomPendingImages=[],lineVoomPosting=false;
@@ -2348,7 +2354,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(message.type==="music")return "分享了一首歌 ♫";
     if(message.type==="sticker")return "貼圖";
     if(message.type==="voice")return "語音訊息";
-    if(message.type==="call")return "語音通話 · "+formatLineCallDuration(message.callDurationSeconds);
+    if(message.type==="call")return (message.callOutcome||"語音通話")+" · "+formatLineCallDuration(message.callDurationSeconds);
     return String(message.content||"訊息").replace(/\s+/g," ").slice(0,42);
   }
   function lineFriendRow(characterId,fallbackSubtitle){
@@ -3101,7 +3107,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   function lineMessageRow(message,index){
     if(message.type==="call"){
       const duration=formatLineCallDuration(message.callDurationSeconds);
-      return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">語音通話</span><span class="line-call-log-duration">'+duration+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
+      return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">'+lineEscape(message.callOutcome||"語音通話")+'</span><span class="line-call-log-duration">'+duration+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
     }
     const mine=message.role==="user";
     const meta=lineMessageTime(message.time);
@@ -3476,14 +3482,24 @@ function linePageHtml(){
   }
 
   function lineCallElapsedText(){
-    const seconds=Math.max(0,Math.floor((Date.now()-lineCallStartedAt)/1000));
+    const seconds=lineCallStartedAt?Math.max(0,Math.floor((Date.now()-lineCallStartedAt)/1000)):0;
     return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
   }
   function lineCallLayerHtml(){
     const avatar=lineCharacterAvatarHtml("chen","line-call-avatar");
+    const isConnected=lineCallPhase==="connected";
+    const isWaiting=lineCallPhase==="dialing"||lineCallPhase==="answering";
+    const isFailed=lineCallPhase==="failed";
+    const atRoundLimit=lineCallRoundCount>=LINE_CALL_MAX_ROUNDS;
     const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，阿信會用語音回答妳</div>';
     const replay=lineCallAudioData?'<button type="button" class="line-call-replay" data-line-call-action="replay">'+(lineCallAudioPlaying?"正在播放…":"重播剛剛的語音")+'</button>':"";
-    return '<div class="line-call-layer '+(lineCallAudioPlaying?"playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+lineCallElapsedText()+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+caption+'</div><div class="line-call-bottom">'+replay+'<label class="line-call-input-label" for="lineCallInput">在這裡輸入訊息，阿信會用語音回覆</label><form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" aria-label="輸入訊息給阿信" placeholder="輸入想跟阿信說的話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出訊息" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form><button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="掛斷電話">✕</button></div></div>';
+    const timerLabel=isWaiting?(lineCallPhase==="dialing"?"正在撥號…":"等待接聽…"):lineCallElapsedText();
+    const roundCounter=isConnected?'<div class="line-call-round-counter">本次互動 '+lineCallRoundCount+' / '+LINE_CALL_MAX_ROUNDS+' 輪</div>':"";
+    const composer=isConnected&&!atRoundLimit
+      ?'<label class="line-call-input-label" for="lineCallInput">在這裡輸入訊息，阿信會用語音回覆</label><form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" aria-label="輸入訊息給阿信" placeholder="輸入想跟阿信說的話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出訊息" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form>'
+      :'<div class="line-call-waiting-note">'+(atRoundLimit?"本次通話已互動 5 輪，先聊到這裡吧":lineEscape(lineCallStatus))+'</div>';
+    const hangupLabel=isFailed?"返回聊天":isWaiting?"取消撥號":"掛斷電話";
+    return '<div class="line-call-layer '+lineCallPhase+(lineCallAudioPlaying?" playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+timerLabel+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+roundCounter+caption+'</div><div class="line-call-bottom">'+replay+composer+'<button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="'+hangupLabel+'">'+(isFailed?"返回":isWaiting?"取消":"✕")+'</button></div></div>';
   }
   function renderLineCallLayer(){
     const oldInput=$("#lineCallInput");
@@ -3516,24 +3532,68 @@ function linePageHtml(){
     lineCallStartedAt=Date.now();
     lineCallTimer=setInterval(updateLineCallTimer,1000);
   }
-  function startLineVoiceCall(withGreeting){
+  function startLineVoiceCall(withGreeting,acceptedIncoming){
     if(lineActiveCharacterId!=="chen"){showToast("目前只有阿信開放 LINE 語音通話");return;}
+    if(lineCallActive)return;
     if(lineSending||lineCallSending){showToast("等這則訊息送完再開始通話喔");return;}
-    if(!withGreeting)unlockLineCallAudioFromGesture();
+    unlockLineCallAudioFromGesture();
+    clearTimeout(lineCallAttemptTimer);
+    lineCallAttemptTimer=null;
+    lineCallAttemptId++;
+    const attemptId=lineCallAttemptId;
     lineCallTurnId++;
     lineCallActive=true;
-    lineCallSending=!!withGreeting;
+    lineCallSending=!!(acceptedIncoming&&withGreeting);
     lineCallDraft="";
     lineCallConversation=[];
     lineCallLastReply="";
     lineCallAudioData=null;
     lineCallAudioPlaying=false;
-    lineCallStatus=withGreeting?"阿信正在接通…":"已接通";
     lineCallAudio=null;
-    startLineCallTimer();
+    lineCallRoundCount=0;
+    lineCallOutcome="";
+    clearInterval(lineCallTimer);
+    lineCallTimer=null;
+    lineCallStartedAt=0;
+    lineCallPhase=acceptedIncoming?"connected":"dialing";
+    lineCallStatus=acceptedIncoming?"已接通":"正在呼叫阿信…";
     renderLineCallLayer();
     hapticFeedback(10);
-    if(withGreeting)requestLineCallGreeting();
+    if(acceptedIncoming){
+      startLineCallTimer();
+      if(withGreeting)requestLineCallGreeting();
+      return;
+    }
+    const dialWait=7000+Math.floor(Math.random()*4000);
+    lineCallAttemptTimer=setTimeout(()=>{
+      if(!lineCallActive||lineCallPhase!=="dialing"||attemptId!==lineCallAttemptId)return;
+      lineCallAttemptTimer=null;
+      if(Math.random()>=0.5){
+        lineCallPhase="failed";
+        lineCallOutcome=Math.random()<0.5?"無人接聽":"阿信已掛斷";
+        lineCallStatus=lineCallOutcome;
+        lineCallSending=false;
+        renderLineCallLayer();
+        return;
+      }
+      lineCallPhase="answering";
+      lineCallStatus="阿信正在接聽…";
+      renderLineCallLayer();
+      lineCallAttemptTimer=setTimeout(()=>{
+        if(!lineCallActive||lineCallPhase!=="answering"||attemptId!==lineCallAttemptId)return;
+        lineCallAttemptTimer=null;
+        lineCallPhase="connected";
+        lineCallStatus="通話中";
+        lineCallStartedAt=Date.now();
+        startLineCallTimer();
+        renderLineCallLayer();
+        if(withGreeting){
+          lineCallSending=true;
+          renderLineCallLayer();
+          requestLineCallGreeting();
+        }
+      },10000);
+    },dialWait);
   }
 
 
@@ -3551,7 +3611,7 @@ function linePageHtml(){
     }finally{clearTimeout(timeoutId)}
   }
   async function requestLineCallGreeting(){
-    if(!lineCallActive||!lineCallSending)return;
+    if(!lineCallActive||lineCallPhase!=="connected"||!lineCallSending)return;
     const turnId=++lineCallTurnId;
     const greetingPrompt="（電話剛剛接通了。她主動打電話給你，請現在自然地先開口說第一句話。用你平常跟她說話的口吻，親密、生活化、帶一點台灣男生的自然語氣；可以關心她有沒有在忙、問她現在在做什麼，或只是叫她一聲。只說一句簡短自然的開場白，不要提到提示、測試或系統，也不要等她先說話。）";
     const messages=buildLineApiHistory(lineState.messages.concat(lineCallConversation),32,9000).concat([{role:"user",content:greetingPrompt}]);
@@ -3651,7 +3711,7 @@ function linePageHtml(){
     linePreviousTab="home";
     lineView="chat";
     renderLine();
-    startLineVoiceCall(true);
+    startLineVoiceCall(true,true);
   }
   function lineIsInDoNotDisturb(now){
     const settings=normalizeLineCallSettings(lineStore.callSettings);
@@ -3895,6 +3955,11 @@ function linePageHtml(){
   }
   function endLineVoiceCall(){
     if(!lineCallActive)return;
+    const endedPhase=lineCallPhase;
+    const callOutcome=lineCallOutcome||(endedPhase==="dialing"||endedPhase==="answering"?"已取消":"");
+    clearTimeout(lineCallAttemptTimer);
+    lineCallAttemptTimer=null;
+    lineCallAttemptId++;
     lineCallTurnId++;
     lineCallSending=false;
     lineCallActive=false;
@@ -3909,9 +3974,12 @@ function linePageHtml(){
     appWindow.querySelector(".line-call-layer")?.remove();
     const durationSeconds=lineCallStartedAt?Math.max(0,Math.floor((Date.now()-lineCallStartedAt)/1000)):0;
     lineCallStartedAt=0;
-    lineState.messages.push({role:"assistant",type:"call",content:"語音通話",callDurationSeconds:durationSeconds,time:Date.now()});
+    lineState.messages.push({role:"assistant",type:"call",content:"語音通話",callOutcome:callOutcome,callDurationSeconds:durationSeconds,time:Date.now()});
     lineCallConversation=[];
     lineCallLastReply="";
+    lineCallPhase="idle";
+    lineCallRoundCount=0;
+    lineCallOutcome="";
     if(activeApp==="line")renderLine();
     saveLineState().catch(error=>console.warn("LINE call log save failed:",error));
   }
@@ -4017,7 +4085,7 @@ function linePageHtml(){
       lineCallAudio=null;
       lineCallAudioSource=null;
       lineCallAudioPlaying=false;
-      lineCallStatus="換妳說話吧";
+      lineCallStatus=lineCallRoundCount>=LINE_CALL_MAX_ROUNDS?"本次通話已互動 5 輪，先聊到這裡吧":"換妳說話吧";
       updateLineCallPlaybackUI();
     }catch(error){
       if(!lineCallActive||playbackId!==lineCallPlaybackId)return;
@@ -4034,7 +4102,8 @@ function linePageHtml(){
   }
 
   async function sendLineCallMessage(){
-    if(!lineCallActive||lineCallSending)return;
+    if(!lineCallActive||lineCallPhase!=="connected"||lineCallSending)return;
+    if(lineCallRoundCount>=LINE_CALL_MAX_ROUNDS){lineCallStatus="本次通話已互動 5 輪，先聊到這裡吧";renderLineCallLayer();return;}
     unlockLineCallAudioFromGesture();
     const input=$("#lineCallInput");
     const content=String(input?.value||lineCallDraft||"").trim();
@@ -4078,7 +4147,9 @@ function linePageHtml(){
       }
       lineCallConversation.push({role:"assistant",content:replyText});
       lineCallLastReply=replyText;
+      lineCallRoundCount=Math.min(LINE_CALL_MAX_ROUNDS,lineCallRoundCount+1);
       lineCallSending=false;
+      lineCallStatus=lineCallRoundCount>=LINE_CALL_MAX_ROUNDS?"本次通話已互動 5 輪，先聊到這裡吧":"換妳說話吧";
       renderLineCallLayer();
       if(voiceMessages.length&&lineCallActive)playLineCallVoice();
       else showToast(data.voiceError||"語音暫時無法生成，這次先顯示文字");
