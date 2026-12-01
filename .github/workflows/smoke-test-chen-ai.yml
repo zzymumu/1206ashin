@@ -15,6 +15,17 @@ jobs:
   chat-smoke-test:
     runs-on: ubuntu-latest
     steps:
+      - name: Verify public story settings and protected creator routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          public_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-public-config.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/public/config')"
+          echo "Public config HTTP status: $public_status"
+          test "$public_status" = "200"
+          jq -e '.storyTemplates | arrays' /tmp/1206-public-config.json >/dev/null
+          admin_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-admin-config.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/admin/config')"
+          echo "Unauthenticated creator config HTTP status: $admin_status"
+          test "$admin_status" = "401"
       - name: Send a real test message to Chen
         shell: bash
         run: |
