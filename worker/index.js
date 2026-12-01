@@ -478,7 +478,8 @@ function normalizePlayerApiConfig(raw) {
     model,
     visionModel: String(raw.visionModel || "").trim().slice(0, 120),
     ttsApiKey: String(raw.ttsApiKey || "").trim().slice(0, 512),
-    ttsVoiceId: String(raw.ttsVoiceId || "").trim().slice(0, 180),
+    ttsVoiceId: String(raw.ttsVoiceId || "").trim().slice(0, 256),
+    ttsGroupId: String(raw.ttsGroupId || "").trim().slice(0, 128),
     ttsProvider: raw.ttsProvider === "minimax" ? "minimax" : "gulugulu",
     ttsBaseUrl: raw.ttsProvider === "minimax" && /^https:\/\/(api\.minimax\.io|api-uw\.minimax\.io|api\.minimaxi\.com)$/.test(String(raw.ttsBaseUrl || "").trim()) ? String(raw.ttsBaseUrl).trim() : "https://api.minimax.io",
     ttsModel: String(raw.ttsModel || "speech-2.8-turbo").trim().slice(0, 80) || "speech-2.8-turbo",
@@ -666,9 +667,12 @@ async function synthesizeMiniMaxVoice(text, apiConfig) {
   const apiKey = String(apiConfig && apiConfig.ttsApiKey || "").trim();
   const voiceId = String(apiConfig && apiConfig.ttsVoiceId || "").trim();
   if (!apiKey || !voiceId) throw new Error("請填入 MiniMax API Key 和音色 ID");
+  if (!/^[A-Za-z][A-Za-z0-9_-]{6,254}[A-Za-z0-9]$/.test(voiceId)) throw new Error("MiniMax Voice ID 格式不正確。請填入克隆完成後返回的 voice_id，不是音色暱稱；ID 須為 8–256 位英數字或 - _，且以英文字母開頭");
   const baseUrl = String(apiConfig.ttsBaseUrl || "https://api.minimax.io").replace(/\/+$/, "");
   const model = String(apiConfig.ttsModel || "speech-2.8-turbo");
-  const response = await fetch(baseUrl + "/v1/t2a_v2", {
+  const groupId = String(apiConfig.ttsGroupId || "").trim();
+  const endpoint = baseUrl + "/v1/t2a_v2" + (groupId ? "?GroupId=" + encodeURIComponent(groupId) : "");
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -689,7 +693,9 @@ async function synthesizeMiniMaxVoice(text, apiConfig) {
   const hex = result && result.data && result.data.audio;
   if (status !== 0 || typeof hex !== "string" || !/^(?:[0-9a-f]{2})+$/i.test(hex)) {
     const detail = result && result.base_resp && result.base_resp.status_msg;
-    throw new Error("MiniMax 未能生成音訊" + (detail ? "：" + String(detail).slice(0, 180) : "，請確認音色 ID 是否有效"));
+    const code = result && result.base_resp && result.base_resp.status_code;
+    const traceId = result && result.trace_id;
+    throw new Error("MiniMax 未能生成音訊" + (code !== undefined ? "（錯誤碼 " + code + "）" : "") + (detail ? "：" + String(detail).slice(0, 180) : "，請確認 Voice ID、模型與帳戶權限") + (traceId ? " [trace_id: " + String(traceId).slice(0, 80) + "]" : ""));
   }
   if (hex.length > 3000000) throw new Error("MiniMax 語音檔太大，請縮短訊息");
   const bytes = new Uint8Array(hex.length / 2);
