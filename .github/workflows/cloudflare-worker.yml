@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "worker/index.js"
+      - "worker/ashin-core-profile.js"
       - ".github/workflows/cloudflare-worker.yml"
   workflow_dispatch:
 
