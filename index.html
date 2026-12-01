@@ -1146,6 +1146,31 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(max-height:740px){
   .app-icon,.dock .app-icon{width:53px;height:53px}
 }
+
+.line-story-page{height:100%;overflow:auto;background:#f6f7f9;padding:14px 15px 28px;color:#252a31}
+.line-story-intro{padding:15px 16px;background:#fff;border:1px solid #edf0f2;border-radius:15px;margin-bottom:13px}
+.line-story-intro strong{font-size:15px}.line-story-intro p{font-size:12px;line-height:1.65;color:#818892;margin:7px 0 0}
+.line-story-card{background:#fff;border:1px solid #edf0f2;border-radius:14px;padding:14px;margin-bottom:10px}
+.line-story-card.active{border-color:#8fd8ac;box-shadow:0 0 0 1px #d9f2e2}
+.line-story-card-head{display:flex;align-items:center;gap:8px}.line-story-card-head strong{font-size:14px;flex:1;min-width:0}
+.line-story-card-meta{font-size:11px;color:#9299a1;margin-top:6px;line-height:1.5}
+.line-story-card-actions{display:flex;gap:8px;margin-top:12px}
+.line-story-card-actions button,.line-story-primary,.line-story-secondary,.line-story-danger{min-height:36px;padding:0 13px;border-radius:9px;font-size:12px;font-weight:650}
+.line-story-primary{background:#06c755;color:#fff}.line-story-secondary{background:#edf0f3;color:#4c5661}.line-story-danger{background:#fff0f0;color:#c34d4d}
+.line-story-section-title{font-size:13px;font-weight:750;margin:19px 2px 9px}
+.line-story-template{background:#fff;border:1px solid #edf0f2;border-radius:12px;padding:12px;margin-bottom:8px}
+.line-story-template strong{font-size:13px}.line-story-template p{font-size:11px;color:#858d97;line-height:1.55;margin:5px 0 9px}
+.line-story-form{background:#fff;border:1px solid #edf0f2;border-radius:14px;padding:14px;margin-bottom:12px}
+.line-story-form h3{font-size:14px;margin:0 0 12px}
+.line-story-field{display:block;margin:11px 0}
+.line-story-field span{display:block;font-size:11px;font-weight:650;color:#626b75;margin-bottom:6px}
+.line-story-field input,.line-story-field select,.line-story-field textarea{width:100%;min-height:39px;border:1px solid #e3e7eb;border-radius:9px;background:#fff;padding:9px 10px;color:#222;font-size:13px;outline:none}
+.line-story-field textarea{min-height:74px;resize:vertical;line-height:1.55}
+.line-story-field input:focus,.line-story-field select:focus,.line-story-field textarea:focus{border-color:#74c995;box-shadow:0 0 0 2px #e5f7ec}
+.line-story-form-actions{display:flex;gap:8px;margin-top:15px}.line-story-form-actions button{flex:1}
+.line-story-hint{font-size:11px;line-height:1.6;color:#9299a1;margin:8px 2px 13px}
+.line-story-pill{font-size:10px;border-radius:20px;padding:4px 8px;background:#edf8f1;color:#328454;white-space:nowrap}
+.line-admin-status{font-size:12px;color:#77818b;line-height:1.6;margin:8px 2px 12px}
 </style>
 </head>
 <body>
@@ -1676,7 +1701,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     let id="default";try{id=localStorage.getItem(LINE_ACTIVE_STORY_KEY)||"default"}catch(_){}
     return lineStoryProfiles.some(item=>item.id===id)?id:"default";
   })();
-  let lineStoryEditingId=null,lineStoryEditorIsNew=false,linePublicCreatorConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
+  let lineStoryEditingId=null,lineStoryEditorIsNew=false,lineStoryDraft=null,lineAdminMessage="",linePublicCreatorConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
   let lineAdminToken=sessionStorage.getItem("1206ashin_creator_session_v1")||"";
   let lineAdminConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
   function lineStoryStorageKey(base){return base+"::story::"+lineActiveStoryId}
@@ -2193,7 +2218,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
           }else if(legacyMessages.length){
             const normalized=normalizeLineMessages(legacyMessages);
             lineStore.chats[character.id].messages=normalized;
-            await writeLineHistory(character.id,normalized);
+            await writeLineHistory(lineStoryHistoryId(character.id),normalized);
           }
         }
         lineHistoryLoaded=true;
