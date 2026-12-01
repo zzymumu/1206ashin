@@ -28,6 +28,24 @@ jobs:
           admin_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-admin-config.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/admin/config')"
           echo "Unauthenticated creator config HTTP status: $admin_status"
           test "$admin_status" = "401"
+
+      - name: Verify private owner-test routes reject unauthenticated visitors
+        shell: bash
+        run: |
+          set -euo pipefail
+          session_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-owner-session.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' 'https://1206ashin-line-ai.332128272.workers.dev/owner-test/session')"
+          chat_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-owner-chat.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' 'https://1206ashin-line-ai.332128272.workers.dev/owner-test/chat')"
+          test_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-owner-test-api.json --write-out '%{http_code}' -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' 'https://1206ashin-line-ai.332128272.workers.dev/owner-test/test-api')"
+          echo "Owner session without token HTTP status: $session_status"
+          echo "Owner chat without token HTTP status: $chat_status"
+          echo "Owner API test without token HTTP status: $test_status"
+          test "$session_status" = "401"
+          test "$chat_status" = "401"
+          test "$test_status" = "401"
+          jq -e '.ok == false' /tmp/1206-owner-session.json >/dev/null
+          jq -e '.ok == false' /tmp/1206-owner-chat.json >/dev/null
+          jq -e '.ok == false' /tmp/1206-owner-test-api.json >/dev/null
+
       - name: Verify health and player-owned API enforcement without spending tokens
         shell: bash
         run: |
