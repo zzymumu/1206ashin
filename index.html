@@ -2648,6 +2648,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
         characterId:"monster",
         messages:history,
         currentTime:getLineDeviceDateTime(),
+          storySettings:lineCurrentStorySettings(),
         memories:lineMonsterMemoriesForPrompt(),
         proactiveVoiceEligible:false,
         requestSongRecommendation:false
@@ -3410,7 +3411,8 @@ function linePageHtml(){
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
+      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),
+          storySettings:lineCurrentStorySettings(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
@@ -3555,6 +3557,7 @@ function linePageHtml(){
         characterId:"chen",
         messages:messages,
         currentTime:getLineDeviceDateTime(),
+          storySettings:lineCurrentStorySettings(),
         memories:lineMonsterVoiceMemoriesForPrompt(),
         proactiveVoiceEligible:false,
         voiceReplyMode:true
@@ -3812,6 +3815,7 @@ function linePageHtml(){
           characterId:"monster",
           messages:history,
           currentTime:getLineDeviceDateTime(),
+          storySettings:lineCurrentStorySettings(),
           memories:lineMonsterMemoriesForPrompt(),
           proactiveVoiceEligible:allowVoice
         })
@@ -4047,6 +4051,7 @@ function linePageHtml(){
         characterId:"chen",
         messages:messages,
         currentTime:getLineDeviceDateTime(),
+          storySettings:lineCurrentStorySettings(),
         memories:lineMonsterVoiceMemoriesForPrompt(),
         proactiveVoiceEligible:false,
         voiceReplyMode:true
