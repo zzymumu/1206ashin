@@ -37,8 +37,8 @@
 ## 專案管理者私人測試入口
 
 - 私人測試網址：`https://zzymumu.github.io/1206ashin/?owner-test=1`
-- 這不是公開入口：頁面會要求原本的創作者管理密碼，並透過 `/admin/login` 取得 12 小時有效的簽章 Session。
-- Worker 的 `/owner-test/session`、`/owner-test/chat`、`/owner-test/test-api` 每次都會驗證簽章 Session；沒有有效登入時一律回傳 401。
+- 這不是公開入口：頁面會要求原本的創作者管理密碼，並透過 `/admin/login` 取得 12 小時有效的簽章 Session。簽章直接使用同一個 `ADMIN_PASSWORD`，不再需要另外設定 `ADMIN_SESSION_SECRET`。
+- Worker 的 `/owner-test/session`、`/owner-test/chat`、`/owner-test/test-api` 每次都會使用 `ADMIN_PASSWORD` 驗證簽章 Session；沒有有效登入時一律回傳 401。
 - 私人測試登入只把 Session 暫存在目前瀏覽器分頁的 `sessionStorage`，不會把密碼或 Token 放進網址。
 - 一般玩家使用的正式網址仍顯示維護頁；公開 `/chat` 和 `/test-api` 仍由 `PLAYER_AI_MAINTENANCE = true` 回傳 503。
 - 請勿把私人測試密碼或已登入的測試分頁交給玩家。測試完成可點右上角「私人測試模式 · 登出」，或直接關閉分頁。
@@ -64,7 +64,7 @@
 
 ## 創作者管理
 
-既有創作者登入與 `STORY_KV` 公共模板功能保留。管理員密碼、簽章密鑰及 KV 綁定仍由 Cloudflare 獨立管理；不要把玩家的 API Key 或私人故事文件放入公共 KV。
+既有創作者登入與 `STORY_KV` 公共模板功能保留。只需在 Cloudflare Worker Secret 設定 `ADMIN_PASSWORD`；它同時用於密碼驗證與 Session 簽章，不再需要 `ADMIN_SESSION_SECRET`。`STORY_KV` 綁定仍獨立管理；不要把玩家的 API Key 或私人故事文件放入公共 KV。
 
 ## 自動部署
 
