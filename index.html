@@ -1278,8 +1278,94 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 <script>
 (function(){
-  // Keep the public page closed during the current maintenance window.
-  if(document.getElementById("maintenanceGate"))return;
+  const OWNER_TEST_MODE = new URLSearchParams(window.location.search).get("owner-test") === "1";
+  const OWNER_TEST_SESSION_KEY = "1206ashin_owner_test_session_v1";
+  const OWNER_TEST_WORKER_BASE = "https://1206ashin-line-ai.332128272.workers.dev";
+  let ownerTestToken = "";
+  let ownerTestUnlocked = false;
+  const maintenanceGate = document.getElementById("maintenanceGate");
+  if (maintenanceGate && !OWNER_TEST_MODE) return;
+
+  if (OWNER_TEST_MODE) {
+    try { ownerTestToken = sessionStorage.getItem(OWNER_TEST_SESSION_KEY) || ""; } catch (_) {}
+    if (maintenanceGate) maintenanceGate.style.display = "none";
+    const ownerStyle = document.createElement("style");
+    ownerStyle.textContent = "#ownerTestGate{position:fixed;inset:0;z-index:999999;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#34445d 0,#111827 48%,#080b12 100%);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif;color:#fff}#ownerTestGate[hidden],#ownerTestBadge[hidden]{display:none!important}#ownerTestGate .owner-test-card{width:min(100%,360px);padding:30px 25px;border:1px solid #ffffff22;border-radius:28px;background:#ffffff12;box-shadow:0 24px 70px #0008;backdrop-filter:blur(24px);text-align:center}#ownerTestGate .owner-test-mark{width:54px;height:54px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;background:#ffffff18;color:#d8e8f8;font-size:25px}#ownerTestGate h1{margin:0;font-size:22px;font-weight:650;letter-spacing:.3px}#ownerTestGate p{margin:12px 0 20px;color:#ffffffb8;font-size:13px;line-height:1.8}#ownerTestGate input{display:block;width:100%;height:48px;padding:0 14px;border:1px solid #ffffff30;border-radius:14px;background:#0b1220aa;color:#fff;font:inherit;font-size:15px;outline:none}#ownerTestGate input:focus{border-color:#c4d8f5}#ownerTestGate button{width:100%;height:48px;margin-top:12px;border:0;border-radius:14px;background:#e8eef8;color:#1b2638;font:inherit;font-weight:650;cursor:pointer}#ownerTestGate button:disabled{opacity:.6;cursor:wait}#ownerTestGate .owner-test-status{min-height:22px;margin:12px 0 0;color:#ffffffb0;font-size:12px;line-height:1.6}#ownerTestBadge{position:fixed;z-index:999998;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;padding:9px 13px;border:1px solid #ffffff35;border-radius:999px;background:#111827dd;color:#fff;font:12px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 5px 20px #0005;cursor:pointer}";
+    document.head.appendChild(ownerStyle);
+    const ownerGate = document.createElement("div");
+    ownerGate.id = "ownerTestGate";
+    ownerGate.innerHTML = '<div class="owner-test-card"><div class="owner-test-mark">♡</div><h1>1206 私人測試入口</h1><p>僅供專案管理者使用。請輸入原本的創作者管理密碼。<br>一般玩家仍維持暫停開放。</p><form id="ownerTestLoginForm"><input id="ownerTestPassword" type="password" autocomplete="current-password" placeholder="創作者管理密碼" required><button id="ownerTestLoginButton" type="submit">進入私人測試</button></form><div class="owner-test-status" id="ownerTestStatus" role="status" aria-live="polite">請先完成管理者驗證</div></div>';
+    document.body.appendChild(ownerGate);
+    const ownerBadge = document.createElement("button");
+    ownerBadge.id = "ownerTestBadge";
+    ownerBadge.type = "button";
+    ownerBadge.textContent = "私人測試模式 · 登出";
+    ownerBadge.hidden = true;
+    document.body.appendChild(ownerBadge);
+    const ownerStatus = ownerGate.querySelector("#ownerTestStatus");
+    const ownerPassword = ownerGate.querySelector("#ownerTestPassword");
+    const ownerLoginButton = ownerGate.querySelector("#ownerTestLoginButton");
+    const setOwnerStatus = (message, busy = false) => {
+      ownerStatus.textContent = message;
+      ownerLoginButton.disabled = busy;
+      ownerPassword.disabled = busy;
+    };
+    const lockOwnerTest = (message = "請先完成管理者驗證") => {
+      ownerTestUnlocked = false;
+      ownerTestToken = "";
+      try { sessionStorage.removeItem(OWNER_TEST_SESSION_KEY); } catch (_) {}
+      ownerBadge.hidden = true;
+      ownerGate.hidden = false;
+      ownerPassword.value = "";
+      setOwnerStatus(message, false);
+    };
+    const unlockOwnerTest = () => {
+      ownerTestUnlocked = true;
+      ownerGate.hidden = true;
+      ownerBadge.hidden = false;
+      try { if (typeof scheduleLineIncomingCall === "function") scheduleLineIncomingCall(); } catch (_) {}
+    };
+    const verifyOwnerTestToken = async () => {
+      if (!ownerTestToken) return false;
+      try {
+        const response = await fetch(OWNER_TEST_WORKER_BASE + "/owner-test/session", { headers: { Authorization: "Bearer " + ownerTestToken } });
+        if (!response.ok) return false;
+        const data = await response.json().catch(() => ({}));
+        return data.ok === true && data.ownerTest === true;
+      } catch (_) { return false; }
+    };
+    ownerGate.querySelector("#ownerTestLoginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const password = String(ownerPassword.value || "");
+      if (!password) { setOwnerStatus("請輸入創作者管理密碼"); return; }
+      setOwnerStatus("正在驗證管理者身分…", true);
+      try {
+        const response = await fetch(OWNER_TEST_WORKER_BASE + "/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.token) throw new Error(data.error || "登入失敗，請確認密碼");
+        ownerTestToken = data.token;
+        try { sessionStorage.setItem(OWNER_TEST_SESSION_KEY, ownerTestToken); } catch (_) {}
+        if (!await verifyOwnerTestToken()) throw new Error("私人測試權限驗證失敗，請重新登入");
+        ownerPassword.value = "";
+        unlockOwnerTest();
+      } catch (error) {
+        lockOwnerTest(error.message || "登入失敗，請稍後再試");
+      }
+    });
+    ownerBadge.addEventListener("click", () => lockOwnerTest("已登出私人測試模式"));
+    if (ownerTestToken) {
+      setOwnerStatus("正在確認登入狀態…", true);
+      verifyOwnerTestToken().then(valid => {
+        if (valid) unlockOwnerTest();
+        else lockOwnerTest("登入已過期，請重新輸入創作者管理密碼");
+      });
+    }
+  }
+
   const $=s=>document.querySelector(s);
   const lockScreen=$("#lockScreen"),lockContent=lockScreen.querySelector(".lock-content"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
   const toastEl=$("#toast");
@@ -1721,6 +1807,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   };
 
   const LINE_API_URL="https://1206ashin-line-ai.332128272.workers.dev/chat";
+  function lineAiEndpoint(kind="chat"){
+    const endpoint=kind==="test-api"?"test-api":"chat";
+    return LINE_API_URL.replace("/chat",OWNER_TEST_MODE?"/owner-test/"+endpoint:"/"+endpoint);
+  }
+  function lineAiHeaders(extra={}){
+    return OWNER_TEST_MODE?{...extra,Authorization:"Bearer "+ownerTestToken}:extra;
+  }
   const LINE_AVATAR_URL="/1206ashin/asset/chen-xinhong.jpg";
   const LINE_STORAGE_KEY="1206ashin_line_meta_v2";
   const LINE_LEGACY_STORAGE_KEY="1206ashin_line_state_v1";
@@ -2683,9 +2776,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }
     appendLineVoomPrompt(history,prompt,imageParts);
     const requestContext=await lineApiRequestContext(lineActiveStoryId);
-    const response=await fetch(LINE_API_URL,{
+    const response=await fetch(lineAiEndpoint("chat"),{
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+      headers:lineAiHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({
         ...requestContext,
         characterId:"monster",
@@ -3460,7 +3553,7 @@ function linePageHtml(){
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...requestContext,characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),
+      const response=await fetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:"chen",messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings:lineCurrentStorySettings(),memories:lineMonsterMemoriesForPrompt(),requestSongRecommendation:payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
@@ -3770,7 +3863,7 @@ function linePageHtml(){
   function scheduleLineIncomingCallCore(){
     clearTimeout(lineIncomingCallTimer);
     lineIncomingCallTimer=null;
-    if(!hasPlayerApiSettings())return;
+    if(!hasPlayerApiSettings()||(OWNER_TEST_MODE&&!ownerTestUnlocked))return;
     const settings=normalizeLineCallSettings(lineStore.callSettings);
     if(!settings.enabled||lineIncomingCallActive||lineCallActive||phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing")return;
     if(lineNoteSending){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,10*60*1000);return;}
@@ -3915,9 +4008,9 @@ function linePageHtml(){
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;if(isTest)showToast(error.message||"請先設定自己的 API");scheduleLineDailyNote();return}
     try{
-      const response=await fetch(LINE_API_URL,{
+      const response=await fetch(lineAiEndpoint("chat"),{
         method:"POST",
-        headers:{"Content-Type":"application/json"},
+        headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({
           ...requestContext,
           characterId:"monster",
@@ -6255,7 +6348,7 @@ function mergeLineApiContent(first,next){
     const button=appWindow.querySelector('[data-ai-api-action="test"]');
     if(button){button.disabled=true;button.textContent="測試中…"}
     try{
-      const response=await fetch(LINE_API_URL.replace(/\/chat$/,"/test-api"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apiConfig:config})});
+      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:config})});
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||"API 連線失敗，請檢查設定");
       showToast("連線成功！模型："+(data.model||config.model));
