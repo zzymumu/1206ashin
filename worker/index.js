@@ -555,6 +555,16 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    // TEMPORARY MAINTENANCE: block all player AI chat, including text, image and voice modes.
+    // Keep the Worker, secrets, KV namespace and admin/config routes intact for later reopening.
+    if (url.pathname === "/chat") {
+      return jsonResponse(request, {
+        ok: false,
+        maintenance: true,
+        error: "1206 目前暫停開放，AI 聊天與語音功能暫時無法使用，請稍後再回來"
+      }, 503);
+    }
+
     if (request.method === "GET" && url.pathname === "/health") {
       return jsonResponse(request, {
         ok: true,
