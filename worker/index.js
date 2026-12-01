@@ -636,7 +636,21 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
-    // TEMPORARY MAINTENANCE: keep both chat and API-key testing closed until the owner reopens 1206.
+    const isOwnerTestSession = url.pathname === "/owner-test/session";
+    const isOwnerTestChat = url.pathname === "/owner-test/chat";
+    const isOwnerTestApi = url.pathname === "/owner-test/test-api";
+    const isOwnerTestRoute = isOwnerTestSession || isOwnerTestChat || isOwnerTestApi;
+    if (isOwnerTestRoute) {
+      if (!env.ADMIN_SESSION_SECRET || !await verifyAdminSession(request, env.ADMIN_SESSION_SECRET)) {
+        return jsonResponse(request, { ok: false, error: "私人測試登入已失效，請重新登入" }, 401);
+      }
+      if (isOwnerTestSession && request.method === "GET") {
+        return jsonResponse(request, { ok: true, ownerTest: true });
+      }
+    }
+
+    // TEMPORARY MAINTENANCE: public chat and public API testing stay closed.
+    // The separate owner-test routes above require a valid signed creator session.
     if ((url.pathname === "/chat" || url.pathname === "/test-api") && PLAYER_AI_MAINTENANCE) {
       return jsonResponse(request, {
         ok: false,
@@ -692,7 +706,7 @@ export default {
       return jsonResponse(request, { ok: true, config: config });
     }
 
-    if (url.pathname === "/test-api" && request.method === "POST") {
+    if ((url.pathname === "/test-api" || isOwnerTestApi) && request.method === "POST") {
       let testBody;
       try { testBody = await readJsonBody(request, 16000); }
       catch { return jsonResponse(request, { error: "測試資料格式不正確" }, 400); }
@@ -713,7 +727,7 @@ export default {
       }
     }
 
-    if (url.pathname !== "/chat" || request.method !== "POST") {
+    if ((url.pathname !== "/chat" && !isOwnerTestChat) || request.method !== "POST") {
       return jsonResponse(request, { error: "Not found" }, 404);
     }
 
