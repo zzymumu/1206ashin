@@ -1200,6 +1200,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #maintenanceGate h1{margin:0;font-size:23px;font-weight:650;letter-spacing:.5px}
 #maintenanceGate p{margin:13px 0 0;color:#ffffffb8;font-size:14px;line-height:1.9}
 #maintenanceGate .maintenance-foot{margin-top:24px;color:#ffffff70;font-size:11px;letter-spacing:1.5px}
+
+/* Hide visual scrollbars throughout the phone UI while preserving native touch/trackpad scrolling. */
+*{
+  scrollbar-width:none!important;
+  -ms-overflow-style:none!important;
+}
+*::-webkit-scrollbar{
+  display:none!important;
+  width:0!important;
+  height:0!important;
+  background:transparent!important;
+}
+
 </style>
 </head>
 <body>
