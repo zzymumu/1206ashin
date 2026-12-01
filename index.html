@@ -1176,9 +1176,26 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-story-hint{font-size:11px;line-height:1.6;color:#9299a1;margin:8px 2px 13px}
 .line-story-pill{font-size:10px;border-radius:20px;padding:4px 8px;background:#edf8f1;color:#328454;white-space:nowrap}
 .line-admin-status{font-size:12px;color:#77818b;line-height:1.6;margin:8px 2px 12px}
+
+/* Temporary public maintenance lock — remove this block to reopen 1206. */
+#maintenanceGate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:28px max(24px,env(safe-area-inset-right)) 28px max(24px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 20%,#34485b 0,#1b2938 48%,#0b111a 100%);color:#fff;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC",sans-serif;}
+#maintenanceGate .maintenance-card{width:min(100%,360px);padding:34px 24px;border:1px solid #ffffff20;border-radius:28px;background:#ffffff0d;box-shadow:0 24px 80px #0005;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#maintenanceGate .maintenance-mark{width:58px;height:58px;margin:0 auto 22px;border-radius:20px;display:grid;place-items:center;background:#ffffff16;color:#c9e8d6;font-size:27px}
+#maintenanceGate h1{margin:0;font-size:23px;font-weight:650;letter-spacing:.5px}
+#maintenanceGate p{margin:13px 0 0;color:#ffffffb8;font-size:14px;line-height:1.9}
+#maintenanceGate .maintenance-foot{margin-top:24px;color:#ffffff70;font-size:11px;letter-spacing:1.5px}
 </style>
 </head>
 <body>
+<div id="maintenanceGate" role="status" aria-live="polite">
+  <div class="maintenance-card">
+    <div class="maintenance-mark" aria-hidden="true">♡</div>
+    <h1>1206 暫停開放</h1>
+    <p>我們正在進行一些調整與檢查，<br>暫時先休息一下下。<br>完成後會再重新開放，謝謝你的等待。</p>
+    <div class="maintenance-foot">TEMPORARILY UNAVAILABLE</div>
+  </div>
+</div>
+
 <div id="stage">
   <div class="phone" id="phone" aria-label="1206 iPhone">
     <main class="screen active" id="screen">
@@ -1245,6 +1262,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 <script>
 (function(){
+  // Keep the public page closed during the current maintenance window.
+  if(document.getElementById("maintenanceGate"))return;
   const $=s=>document.querySelector(s);
   const lockScreen=$("#lockScreen"),lockContent=lockScreen.querySelector(".lock-content"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
   const toastEl=$("#toast");
