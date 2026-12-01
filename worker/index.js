@@ -124,7 +124,12 @@ function extractPlainMessageText(content) {
 }
 
 function isExplicitVoiceRequest(value) {
-  const text = toTraditionalTaiwan(String(value || "")).replace(/\\s+/g, "");
+  const text = String(value || "")
+    .replace(/[发]/g, "發").replace(/[传]/g, "傳").replace(/[录]/g, "錄")
+    .replace(/[说]/g, "說").replace(/[讲]/g, "講").replace(/[听]/g, "聽")
+    .replace(/[给]/g, "給").replace(/[别]/g, "別")
+    .replace(/语音/g, "語音").replace(/声音/g, "聲音")
+    .replace(/\s+/g, "");
   if (!text) return false;
   if (/(?:不要|不用|先別|先不要|不想|不需要).{0,8}(?:發|傳|錄|語音|聲音)|(?:語音|聲音).{0,5}(?:不用|不要|先不用|不需要)/u.test(text)) {
     return false;
