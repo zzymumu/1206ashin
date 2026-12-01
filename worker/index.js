@@ -256,6 +256,26 @@ function normalizeMemories(raw) {
 function normalizeStorySettings(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
   const sections = [];
+  const progressionLabels = {
+    natural: "自然接續",
+    proactive: "AI 主動推進",
+    slow_burn: "慢熱鋪陳",
+    player_led: "玩家主導",
+    custom: "自訂推進方式"
+  };
+  const toneLabels = {
+    natural: "自然生活化",
+    slow_burn: "慢熱曖昧",
+    sweet: "甜蜜親近",
+    dramatic: "戲劇張力",
+    comedy: "輕鬆幽默",
+    realistic: "寫實克制",
+    custom: "自訂風格"
+  };
+  const progressionMode = Object.prototype.hasOwnProperty.call(progressionLabels, raw.plotProgression) ? raw.plotProgression : "natural";
+  const toneMode = Object.prototype.hasOwnProperty.call(toneLabels, raw.storyTone) ? raw.storyTone : "natural";
+  const interactionMode = raw.interactionMode === "story" ? "story" : "line";
+  const hasStoryConfig = Object.keys(raw).length > 0;
   const add = (label, value, max = 400) => {
     const text = cleanText(value, max);
     if (text) sections.push(label + "：" + text);
@@ -305,11 +325,38 @@ function normalizeStorySettings(raw) {
   ];
   for (const [label, value, max] of sceneFields) add(label, value, max);
 
+  if (hasStoryConfig) {
+    add("AI 劇情推進形式", progressionLabels[progressionMode], 100);
+    add("自訂劇情推進補充", raw.plotProgressionCustom, 450);
+    add("故事風格", toneLabels[toneMode], 100);
+    add("自訂故事風格補充", raw.storyToneCustom, 240);
+    add("互動方式", interactionMode === "story" ? "沉浸式劇情（旁白、動作、場景與對話）" : "LINE 日常聊天（只傳訊息）", 100);
+  }
+
   add("本故事角色演繹補充", raw.characterVersionNotes, 700);
   add("玩家指定的劇情規則", raw.storyRules, 700);
   if (!sections.length) return "";
 
   const hasRelationship = Boolean(cleanText(relationship.status, 100));
+  const progressionRules = {
+    natural: "以玩家最新回覆、目前場景和最近事件為中心自然接續，適度向前，不刻意塞入重大轉折。",
+    proactive: "可以主動安排符合世界觀與人物背景的新事件、邀約、偶遇、工作或生活插曲、配角互動及合理衝突，讓故事持續前進；每輪最多推進一個主要節點，留出玩家回應空間。",
+    slow_burn: "重視日常細節、情緒變化、停頓與潛台詞；關係和衝突都要逐步累積，不可突然告白、復合、和解或跳過重要過程。",
+    player_led: "以玩家主導為原則，阿信可以回應、提供線索或創造情境，但遇到重要選擇要停下來等玩家決定，不可替玩家完成選擇。",
+    custom: "依照玩家填寫的自訂推進補充執行；若補充欄位空白，採自然接續方式。"
+  }[progressionMode];
+  const toneRules = {
+    natural: "以自然生活化的互動為主，情節貼近日常，避免刻意煽情或硬塞戲劇轉折。",
+    slow_burn: "以慢熱曖昧的筆觸呈現，重視細節、試探、心照不宣與情緒拉扯，不急著確認關係。",
+    sweet: "整體親近、溫暖、甜蜜，但要依目前關係拿捏分寸，避免每句都像情話或過度黏膩。",
+    dramatic: "可以有較鮮明的情緒張力、矛盾和事件轉折，但必須符合人物動機、前因後果與既有時間線。",
+    comedy: "加入輕鬆幽默、自然吐槽和生活趣事，但不把角色寫成鬧劇，也不犧牲情緒真實度。",
+    realistic: "以寫實、克制的方式描寫人物情緒和關係變化，保留猶豫、誤解與現實後果，不刻意理想化。",
+    custom: "依照玩家填寫的自訂故事風格補充呈現；若補充欄位空白，採自然生活化風格。"
+  }[toneMode];
+  const interactionRules = interactionMode === "story"
+    ? "使用沉浸式劇情方式回覆，結合場景、環境細節、可觀察的動作神情與自然對話，讓互動具有乙女遊戲／互動小說的臨場感。每輪只推進適量內容並留給玩家接續；只能描寫阿信、其他角色與環境，不得替玩家決定台詞、想法、情緒或行動。"
+    : "使用 LINE 日常聊天方式回覆，只輸出阿信會傳送的訊息文字；不要加入小說旁白、第三人稱敘述、動作舞台指示、括號補充、標題或角色名稱，維持自然訊息往來。";
   return [
     "【本存檔由玩家編輯的故事設定】",
     "以下是本故事線的世界事實與演繹偏好。優先遵守本存檔的玩家身份、關係、時間線、共同經歷與當前場景；不得把其他故事線的回憶帶入本存檔。",
@@ -318,6 +365,9 @@ function normalizeStorySettings(raw) {
       ? "本存檔關係已由玩家明確指定，必須依此關係階段互動，不得自行提前升級或降級。"
       : "本存檔未明確指定關係，不得自行假定已交往、曖昧或有共同親密回憶；以玩家在本存檔明確說過的內容為準。",
     "本存檔設定可以改變玩家身份、雙方關係、世界觀、共同經歷與劇情事件，但不能覆寫陳信宏的核心性格、已核實的公開履歷與角色行為底線。若本存檔內容與核心人物檔案衝突，以核心人物檔案為準。",
+    "【AI 劇情推進方式】" + progressionRules,
+    "【故事風格】" + toneRules,
+    "【互動呈現方式】" + interactionRules,
     sections.join("\n")
   ].join("\n");
 }
@@ -497,7 +547,7 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     ? "\n【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
     : "";
   const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
-    ? "\n【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
+    ? "\n【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
     : "";
   const callMode = body.voiceReplyMode === true
     ? "\n【LINE 語音通話模式】你正在和她即時通話。講話要有台灣男生平常講電話的自然語序和柔軟節奏，親密程度依本故事關係設定，不是朗讀文章。整體感覺溫溫的、輕輕的、親近，有笑意但不刻意裝可愛；句尾自然放柔，不要冷硬地斷句，也不要每句都拖長。大多數句子可以自然不加語氣詞；只有情緒或接話真的需要時才偶爾用一個，不要每句硬加或連續重複語尾。先溫柔接住她的話，再自然說自己的感受；可以害羞、撒嬌、裝無辜和小小調皮，但不要第一反應就挑逗，也不要每次都塞情話。通常 2–3 個口語分句，長短依情境調整。不要旁白、動作、括號或標題，不要每次都用問題結尾。她如果正在撒嬌或表達想念，先回應那份親密，再看氣氛開玩笑。"
