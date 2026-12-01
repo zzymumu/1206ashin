@@ -641,7 +641,7 @@ export default {
     const isOwnerTestApi = url.pathname === "/owner-test/test-api";
     const isOwnerTestRoute = isOwnerTestSession || isOwnerTestChat || isOwnerTestApi;
     if (isOwnerTestRoute) {
-      if (!env.ADMIN_SESSION_SECRET || !await verifyAdminSession(request, env.ADMIN_SESSION_SECRET)) {
+      if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
         return jsonResponse(request, { ok: false, error: "私人測試登入已失效，請重新登入" }, 401);
       }
       if (isOwnerTestSession && request.method === "GET") {
@@ -676,8 +676,8 @@ export default {
     }
 
     if (url.pathname === "/admin/login" && request.method === "POST") {
-      if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
-        return jsonResponse(request, { error: "創作者登入尚未完成伺服器安全設定" }, 503);
+      if (!env.ADMIN_PASSWORD) {
+        return jsonResponse(request, { error: "創作者登入尚未設定管理密碼" }, 503);
       }
       let loginBody;
       try { loginBody = await readJsonBody(request, 5000); }
@@ -685,12 +685,12 @@ export default {
       if (!constantTimeTextEqual(cleanText(loginBody.password, 300), env.ADMIN_PASSWORD)) {
         return jsonResponse(request, { error: "密碼不正確" }, 401);
       }
-      const session = await createAdminSession(env.ADMIN_SESSION_SECRET);
+      const session = await createAdminSession(env.ADMIN_PASSWORD);
       return jsonResponse(request, { token: session.token, expiresAt: session.expiresAt });
     }
 
     if (url.pathname === "/admin/config" && (request.method === "GET" || request.method === "PUT")) {
-      if (!env.ADMIN_SESSION_SECRET || !await verifyAdminSession(request, env.ADMIN_SESSION_SECRET)) {
+      if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
         return jsonResponse(request, { error: "創作者登入已失效，請重新登入" }, 401);
       }
       if (!env.STORY_KV || typeof env.STORY_KV.get !== "function" || typeof env.STORY_KV.put !== "function") {
