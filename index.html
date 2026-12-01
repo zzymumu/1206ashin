@@ -2333,6 +2333,62 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       return false;
     }
   }
+  async function initialize1206StoryProgress(){
+    if(lineSending||lineCallActive||lineCallSending||phoneCallMode){showToast("訊息傳送或通話中，請結束後再初始化");return}
+    const story=lineCurrentStory();
+    const storyName=String(story&&story.name||"目前故事");
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空 LINE 聊天記錄與「共同經歷」記憶，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、你和阿信的關係、阿信人設補充、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
+    try{
+      if(!lineHistoryLoaded)await hydrateLineHistories();
+      if(lineSending||lineCallActive||lineCallSending||phoneCallMode){showToast("目前仍有訊息或通話進行中，請稍後再試");return}
+      const currentStory=lineCurrentStory();
+      if(!currentStory)throw new Error("找不到目前使用的故事存檔");
+      if(!lineHistoryFallback)await writeLineHistory(lineStoryHistoryId("chen"),[]);
+      const previousStorySettings=currentStory.storySettings;
+      const settings=currentStory.storySettings&&typeof currentStory.storySettings==="object"?currentStory.storySettings:{};
+      currentStory.storySettings={
+        ...settings,
+        worldline:"",
+        premise:"",
+        timeline:"",
+        currentScene:{chapter:"",location:"",event:"",emotionalState:"",conflict:"",recentEvents:""},
+        plotProgression:"natural",
+        plotProgressionCustom:"",
+        storyTone:"natural",
+        storyToneCustom:"",
+        interactionMode:"line",
+        storyRules:""
+      };
+      currentStory.updatedAt=Date.now();
+      if(!saveLineStoryProfiles()){
+        currentStory.storySettings=previousStorySettings;
+        throw new Error("故事設定無法儲存，請檢查手機儲存空間");
+      }
+      clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);
+      clearTimeout(lineCallTimer);clearTimeout(lineCallAttemptTimer);clearTimeout(lineIncomingCallRingTimer);
+      lineIncomingCallTimer=null;lineNoteTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
+      lineCallConversation=[];lineCallLastReply="";lineCallPhase="idle";lineCallRoundCount=0;lineCallOutcome="";
+      const chat=lineStore.chats.chen||{remark:"",messages:[]};
+      chat.messages=[];
+      lineStore.chats.chen=chat;
+      lineState=chat;
+      lineStore.memories=normalizeLineMemories(lineStore.memories).filter(item=>item.category!=="shared");
+      lineScrollPositions={};
+      lineReplyTarget=null;lineReactionPickerIndex=-1;lineForceScrollBottom=true;
+      if(!saveLineMetadata())throw new Error("LINE 設定無法儲存，請檢查手機儲存空間");
+      if(lineActiveStoryId==="default"){
+        try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}
+        try{localStorage.removeItem("1206ashin_line_chat_v1")}catch(_){}
+      }
+      scheduleLineIncomingCall();scheduleLineDailyNote();
+      if(activeApp==="line")renderLine();
+      showToast("目前故事已初始化！你的身份與關係都保留了 ♡");
+    }catch(error){
+      console.error("1206 story initialization failed:",error);
+      showToast(error.message||"初始化未完成，請稍後再試");
+    }
+  }
+
   async function hydrateLineHistories(){
     if(lineHistoryLoaded)return;
     if(lineHistoryLoading)return lineHistoryLoading;
@@ -5928,12 +5984,13 @@ function mergeLineApiContent(first,next){
       return;
     }
     if(id==="settings"){
-      const rows=[["#9299a4","飛航模式"],["#4aa5ef","Wi-Fi"],["#35b6d0","藍牙"],["#3d75dd","行動服務"],["#8b929c","通知"],["#e8b34c","顯示與亮度"],["#8b929c","一般"],["#e85c58","鎖定螢幕"],["#8b78d6","牆紙"],["#627da8","AI 模型設定"]];
-      const body='<div style="padding:10px 0 4px"><div style="margin:12px 16px 18px;padding:17px;background:#fff;border-radius:13px;display:flex;align-items:center;gap:13px"><div style="width:48px;height:48px;border-radius:50%;background:#d7dbe0;display:grid;place-items:center;font-size:24px;color:#fff">☺</div><div><strong style="font-size:17px">iPhone</strong><div style="font-size:12px;color:#8b9099;margin-top:4px">Apple 帳號、iCloud 等</div></div><span style="margin-left:auto;color:#bbb;font-size:23px">›</span></div><div class="settings-group">'+rows.map((r,i)=>'<div class="settings-row" '+(i===7?'id="lockRow"':i===8?'id="wallpaperRow" style="cursor:pointer"':i===9?'id="aiApiRow" style="cursor:pointer"':'')+'><span class="settings-icon" style="background:'+r[0]+'">'+["✈","◉","ᛒ","▥","◉","☼","⚙","🔒","▧","✧"][i]+'</span>'+r[1]+'<span class="chev">›</span></div>').join("")+'</div><p class="settings-note">1206 阿信手機 · 解鎖密碼已設定</p></div>';
+      const rows=[["#9299a4","飛航模式"],["#4aa5ef","Wi-Fi"],["#35b6d0","藍牙"],["#3d75dd","行動服務"],["#8b929c","通知"],["#e8b34c","顯示與亮度"],["#8b929c","一般"],["#e85c58","鎖定螢幕"],["#8b78d6","牆紙"],["#627da8","AI 模型設定"],["#d47a68","劇情初始化"]];
+      const body='<div style="padding:10px 0 4px"><div style="margin:12px 16px 18px;padding:17px;background:#fff;border-radius:13px;display:flex;align-items:center;gap:13px"><div style="width:48px;height:48px;border-radius:50%;background:#d7dbe0;display:grid;place-items:center;font-size:24px;color:#fff">☺</div><div><strong style="font-size:17px">iPhone</strong><div style="font-size:12px;color:#8b9099;margin-top:4px">Apple 帳號、iCloud 等</div></div><span style="margin-left:auto;color:#bbb;font-size:23px">›</span></div><div class="settings-group">'+rows.map((r,i)=>'<div class="settings-row" '+(i===7?'id="lockRow"':i===8?'id="wallpaperRow" style="cursor:pointer"':i===9?'id="aiApiRow" style="cursor:pointer"':i===10?'id="storyResetRow" style="cursor:pointer"':'')+'><span class="settings-icon" style="background:'+r[0]+'">'+["✈","◉","ᛒ","▥","◉","☼","⚙","🔒","▧","✧","↻"][i]+'</span>'+r[1]+'<span class="chev">›</span></div>').join("")+'</div><p class="settings-note">1206 阿信手機 · 解鎖密碼已設定</p></div>';
       appWindow.innerHTML=appShell("設定",body);
       $("#lockRow").addEventListener("click",lockPhone);
       $("#wallpaperRow").addEventListener("click",renderWallpaperSettings);
       $("#aiApiRow").addEventListener("click",renderAISettings);
+      $("#storyResetRow").addEventListener("click",initialize1206StoryProgress);
       return;
     }
     if(id==="weather"){
