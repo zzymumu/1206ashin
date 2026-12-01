@@ -27,12 +27,13 @@
 - 只有勾選「納入」的文件文字會隨聊天請求送入 AI 上下文。Worker 對每次請求最多接收 8 份、合計 36,000 字。
 - 文件作為目前故事的補充參考；與玩家目前明確設定或最新指示衝突時，以目前明確設定和最新指示為準。
 
-## 目前維護狀態（請勿解除）
+## 公開玩家開放狀態
 
-- 1206 網頁仍保留前端 `#maintenanceGate` 公開維護畫面。
-- Worker 的 `PLAYER_AI_MAINTENANCE` 目前設為 `true`，會對 `/chat` 和 `/test-api` 回傳 503；管理員設定與健康檢查路由仍保留。
-- 本次功能程式碼部署不代表重新開放。未經使用者明確要求，不要移除前端維護畫面，也不要把 Worker 維護旗標改成 `false`。
-- 重新開放時，需由專案管理者明確決定何時移除前端維護畫面，以及何時將 Worker 旗標切換為 `false`。
+- 1206 公開手機入口已重新開放。
+- Worker 的 `PLAYER_AI_MAINTENANCE` 設為 `false`，公開 `/chat` 和 `/test-api` 可供玩家使用。
+- 每位玩家必須在 iPhone **設定 → AI 模型設定** 填入自己的 AI API Key 和模型；沒有設定時，聊天不會使用專案管理者的 API Key。
+- 語音為選用功能；玩家需自行填入 GuluGulu／FuwaFuwa TTS API Key 和音色 ID。未設定語音時仍可使用文字聊天。
+- 玩家 API 設定保存在各自瀏覽器本機，不會跨裝置同步。請勿要求玩家提供或共用自己的 API Key。
 
 ## 專案管理者私人測試入口
 
@@ -40,7 +41,7 @@
 - 這不是公開入口：頁面會要求原本的創作者管理密碼，並透過 `/admin/login` 取得 12 小時有效的簽章 Session。簽章直接使用同一個 `ADMIN_PASSWORD`，不再需要另外設定 `ADMIN_SESSION_SECRET`。
 - Worker 的 `/owner-test/session`、`/owner-test/chat`、`/owner-test/test-api` 每次都會使用 `ADMIN_PASSWORD` 驗證簽章 Session；沒有有效登入時一律回傳 401。
 - 私人測試登入只把 Session 暫存在目前瀏覽器分頁的 `sessionStorage`，不會把密碼或 Token 放進網址。
-- 一般玩家使用的正式網址仍顯示維護頁；公開 `/chat` 和 `/test-api` 仍由 `PLAYER_AI_MAINTENANCE = true` 回傳 503。
+- 私人測試入口仍可用於管理者排查；一般玩家請使用正式網址，不要分享管理者測試密碼或登入中的測試分頁。
 - 請勿把私人測試密碼或已登入的測試分頁交給玩家。測試完成可點右上角「私人測試模式 · 登出」，或直接關閉分頁。
 
 ## Endpoint
