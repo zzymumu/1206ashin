@@ -3384,9 +3384,14 @@ function linePageHtml(){
   }
   function shouldRequestOccasionalLineVoice(payload){
     if(lineActiveCharacterId!=="chen"||!payload||payload.type!=="text"||payload.requestSongRecommendation===true)return false;
-    const text=String(payload.content||"");
-    if(/(?:不要|不用|先別|先不要|不想).{0,5}(?:發|傳|錄)?.{0,4}(?:語音|聲音)|(?:語音|聲音).{0,4}(?:不用|不要|先不用)/u.test(text))return false;
-    if(/(?:發|傳|錄|說|講).{0,5}(?:語音|聲音)|(?:語音|聲音).{0,5}(?:給我|傳給我|好不好|可以嗎)|想聽.{0,5}(?:你|妳).{0,3}(?:聲音|說話)|用語音/u.test(text))return true;
+    // Normalize the small set of voice-intent keywords so both Simplified and Traditional Chinese work.
+    const text=String(payload.content||"")
+      .replace(/发/g,"發").replace(/传/g,"傳").replace(/录/g,"錄")
+      .replace(/说/g,"說").replace(/讲/g,"講").replace(/听/g,"聽")
+      .replace(/给/g,"給").replace(/别/g,"別")
+      .replace(/语音/g,"語音").replace(/声音/g,"聲音");
+    if(/(?:不要|不用|先別|先不要|不想|不需要).{0,8}(?:發|傳|錄|語音|聲音)|(?:語音|聲音).{0,5}(?:不用|不要|先不用|不需要)/u.test(text))return false;
+    if(/(?:發|傳|錄|說|講).{0,8}(?:語音|聲音)|(?:語音|聲音).{0,8}(?:給我|傳給我|好不好|可以嗎|一下|一段|訊息|回覆)|(?:想聽|要聽|拜託|求求|求你|求妳).{0,8}(?:語音|聲音)|想聽.{0,5}(?:你|妳).{0,3}(?:聲音|說話)|用語音/u.test(text))return true;
     const messages=Array.isArray(lineState&&lineState.messages)?lineState.messages:[];
     let textTurnsSinceLastVoice=0;
     for(let i=messages.length-1;i>=0;i--){
@@ -3394,7 +3399,7 @@ function linePageHtml(){
       if(message&&message.role==="assistant"&&message.type==="voice")break;
       if(message&&message.role==="user"&&(message.type==="text"||!message.type))textTurnsSinceLastVoice++;
     }
-    // Keep unsolicited voice notes genuinely occasional; explicit voice requests above still take priority.
+    // Keep unsolicited voice notes genuinely occasional; explicit voice requests above always take priority.
     if(textTurnsSinceLastVoice<8)return false;
     return Math.random()<0.08;
   }
