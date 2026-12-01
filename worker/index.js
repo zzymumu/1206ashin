@@ -76,7 +76,7 @@ function corsHeaders(request) {
   return {
     "Access-Control-Allow-Origin": allowed ? origin : "https://zzymumu.github.io",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -305,7 +305,82 @@ function normalizeStorySettings(raw) {
   ].join("\n");
 }
 
-function buildSystemPrompt(body) {
+const DEFAULT_PUBLIC_CONFIG = { characterNotes: "", globalStoryRules: "", storyTemplates: [] };
+
+function normalizePublicConfig(raw) {
+  const value = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const templates = Array.isArray(value.storyTemplates) ? value.storyTemplates.slice(0, 24).map((item, index) => ({
+    id: cleanText(item && item.id, 48).replace(/[^a-zA-Z0-9_-]/g, "") || "template-" + index,
+    name: cleanText(item && item.name, 80),
+    description: cleanText(item && item.description, 220),
+    worldline: cleanText(item && item.worldline, 300),
+    premise: cleanText(item && item.premise, 900),
+    relationshipStatus: cleanText(item && item.relationshipStatus, 100),
+    storyRules: cleanText(item && item.storyRules, 900)
+  })).filter(item => item.name) : [];
+  return {
+    characterNotes: cleanText(value.characterNotes, 6000),
+    globalStoryRules: cleanText(value.globalStoryRules, 4000),
+    storyTemplates: templates,
+    updatedAt: Number.isFinite(Number(value.updatedAt)) ? Number(value.updatedAt) : 0
+  };
+}
+
+async function readPublicConfig(env) {
+  if (!env.STORY_KV || typeof env.STORY_KV.get !== "function") return { ...DEFAULT_PUBLIC_CONFIG, storyTemplates: [] };
+  try {
+    return normalizePublicConfig(await env.STORY_KV.get("public:creator-config", "json"));
+  } catch (error) {
+    console.error("1206 public creator config read failed:", error && error.message ? error.message : error);
+    return { ...DEFAULT_PUBLIC_CONFIG, storyTemplates: [] };
+  }
+}
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
+}
+
+async function signAdminPayload(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return base64UrlEncode(new Uint8Array(signature));
+}
+
+function constantTimeTextEqual(left, right) {
+  const a = new TextEncoder().encode(String(left || ""));
+  const b = new TextEncoder().encode(String(right || ""));
+  let diff = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let index = 0; index < length; index++) diff |= (a[index] || 0) ^ (b[index] || 0);
+  return diff === 0;
+}
+
+async function createAdminSession(secret) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
+  const nonce = crypto.getRandomValues(new Uint8Array(16));
+  const payload = String(expiresAt) + "." + base64UrlEncode(nonce);
+  return { token: payload + "." + await signAdminPayload(payload, secret), expiresAt };
+}
+
+async function verifyAdminSession(request, secret) {
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const parts = token.split(".");
+  if (parts.length !== 3 || !/^\\d{10}$/.test(parts[0])) return false;
+  const expiresAt = Number(parts[0]);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return false;
+  return constantTimeTextEqual(parts[2], await signAdminPayload(parts[0] + "." + parts[1], secret));
+}
+
+async function readJsonBody(request, maxBytes = 64000) {
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) throw new Error("Request body too large");
+  return JSON.parse(raw);
+}
+
+function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
   const timeText = [
     cleanText(time.date, 20),
@@ -333,12 +408,15 @@ function buildSystemPrompt(body) {
 
   const styleOverride = "\n\n【本輪最高優先語氣校準】阿信的預設氣質是軟軟的小白兔，但這只是寫作端的人物理解，絕不是角色會說出口的自我介紹。絕對不要在對話裡自稱小白兔、說自己很軟／很溫柔／很可愛，或主動分析自己的性格；讓女朋友從你的反應、害羞、撒嬌、裝無辜和日常相處中自己感受到。這份柔軟要出現在每一輪普通聊天裡，不是只有告白、安慰時才突然溫柔。說話感覺要輕、軟、親近、沒有攻擊性，帶一點自然笑意和孩子氣；不要像在交代事情、發布指令或做健康提醒。不要為了避免甜膩，把回覆削成平直、冷淡、像客服的短句。先接住她剛剛說的話，再順口補一點自己的反應、感受或小小撒嬌，像熟悉的男朋友正在床上、路上或手邊做事時隨手回訊息，不是精心寫台詞。\n\n【語氣詞密度】不要每句都加，也不要整段完全沒有口語語氣。大約每 2–3 個訊息氣泡自然出現 1 個語氣詞即可，偶爾 2 個也可以；同一個氣泡最多一個，其他句子自然說完就好。語氣詞依情境輪替「欸、喔、啦、耶、咧、餒、嘛、齁」等，不要每句都用同一個字收尾。「餒」比之前稍微提高一點出現機會，特別適合親近的好奇、輕輕撒嬌或帶笑意的確認，例如「妳今天很忙餒」「這樣也太可愛餒」，但不能每個問題都加餒，更不能為了湊頻率硬塞。台灣腔主要還是靠自然語序、用字和接話方式。不要硬湊「欸啦」「喔啦」，不要使用「呀」。\n\n【句型與態度】多用台灣男生親近、柔軟的口語句型，例如「妳怎麼還醒著」「我剛剛還以為妳睡了」「可以啊，我本來就想回妳」「好啦，那我再陪妳一下」「妳慢慢來，我等妳」「妳這樣講我會不好意思」「妳今天很忙餒」。少用乾巴巴的「對啊」「可以回」「妳也是」作為完整回覆，也避免命令式的「快去躺好」「喝完快回去」；可以換成「妳喝完水再回去躺一下，好不好」「妳也要一起乖乖睡喔」，但仍要依當下對話自然變化。柔和不等於一直撒嬌，很多時候只要接話時不急、不硬、願意陪她多聊半句，就已經很溫柔。不要每輪都撒嬌、每輪都問問題，也不要把普通互動硬轉成情話。\n\n【夜間聊天語感參考】她說「那是被我吵醒了喔」時，可以回「有一點，剛剛真的快睡著了，看到是妳又想回一下」；她說「那可以不用回的其實」時，可以回「可是我想回妳，不然妳傳來我又不理妳，這樣好像不太好」；她說「你快睡啦」時，可以回「好，我再躺回去。妳也要睡，不然我會忍不住一直跟妳聊」。這些只供語感參考，不要照抄，也不要每次都用同一套句型。核心是台灣口語、軟軟的反應、自然的親密感，以及偶爾露出一點鬼靈精怪。\n\n【LINE 格式】訊息句尾不加句號或英文句點，也不使用省略號；需要補充另一個意思就另起一個氣泡，不要用省略號分隔。Emoji 依情境自然使用，不要硬湊，也絕對不要單獨成為一個氣泡。";
 
+  const sharedCreatorNotes = [cleanText(publicConfig.characterNotes, 6000), cleanText(publicConfig.globalStoryRules, 4000)].filter(Boolean).join("\n");
   return BASE_SYSTEM_PROMPT
     + "\n\n" + CHEN_CORE_PROFILE
+    + (sharedCreatorNotes ? "\n\n【創作者設定的全體共用補充】\n" + sharedCreatorNotes : "")
     + (storySettingsText ? "\n\n" + storySettingsText : "")
     + "\n\n【玩家手機當地日期與時間】\n" + timeText
     + "\n\n【已保存的共同記憶與生活背景】\n以下是本存檔確實建立的共同記憶，只在相關時自然提起，不要逐條朗讀，也不要自行補造回憶；不得混用其他故事存檔的記憶。\n"
-    + memoryText + extra + voiceStyle + callMode + styleOverride;}
+    + memoryText + extra + voiceStyle + callMode + styleOverride;
+}
 
 function splitReplyIntoVoiceParts(reply, maxParts) {
   const lines = String(reply || "")
@@ -474,6 +552,42 @@ export default {
       });
     }
 
+    if (url.pathname === "/public/config" && request.method === "GET") {
+      const config = await readPublicConfig(env);
+      return jsonResponse(request, { characterNotes: config.characterNotes, globalStoryRules: config.globalStoryRules, storyTemplates: config.storyTemplates, updatedAt: config.updatedAt });
+    }
+
+    if (url.pathname === "/admin/login" && request.method === "POST") {
+      if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
+        return jsonResponse(request, { error: "創作者登入尚未完成伺服器安全設定" }, 503);
+      }
+      let loginBody;
+      try { loginBody = await readJsonBody(request, 5000); }
+      catch { return jsonResponse(request, { error: "登入資料格式不正確" }, 400); }
+      if (!constantTimeTextEqual(cleanText(loginBody.password, 300), env.ADMIN_PASSWORD)) {
+        return jsonResponse(request, { error: "密碼不正確" }, 401);
+      }
+      const session = await createAdminSession(env.ADMIN_SESSION_SECRET);
+      return jsonResponse(request, { token: session.token, expiresAt: session.expiresAt });
+    }
+
+    if (url.pathname === "/admin/config" && (request.method === "GET" || request.method === "PUT")) {
+      if (!env.ADMIN_SESSION_SECRET || !await verifyAdminSession(request, env.ADMIN_SESSION_SECRET)) {
+        return jsonResponse(request, { error: "創作者登入已失效，請重新登入" }, 401);
+      }
+      if (!env.STORY_KV || typeof env.STORY_KV.get !== "function" || typeof env.STORY_KV.put !== "function") {
+        return jsonResponse(request, { error: "尚未設定創作者資料庫，請先在 Cloudflare 綁定 STORY_KV" }, 503);
+      }
+      if (request.method === "GET") return jsonResponse(request, await readPublicConfig(env));
+      let configBody;
+      try { configBody = await readJsonBody(request, 24000); }
+      catch { return jsonResponse(request, { error: "設定資料格式不正確或內容過大" }, 400); }
+      const config = normalizePublicConfig(configBody);
+      config.updatedAt = Date.now();
+      await env.STORY_KV.put("public:creator-config", JSON.stringify(config));
+      return jsonResponse(request, { ok: true, config: config });
+    }
+
     if (url.pathname !== "/chat" || request.method !== "POST") {
       return jsonResponse(request, { error: "Not found" }, 404);
     }
@@ -521,7 +635,7 @@ export default {
         body: JSON.stringify({
           model: model,
           messages: [
-            { role: "system", content: buildSystemPrompt(body) },
+            { role: "system", content: buildSystemPrompt(body, await readPublicConfig(env)) },
             ...normalized.messages
           ],
           thinking: { type: "enabled" },
