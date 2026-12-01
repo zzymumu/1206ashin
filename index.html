@@ -1661,7 +1661,43 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   const LINE_LEGACY_STORAGE_KEY="1206ashin_line_state_v1";
   const LINE_PLAYLIST_STORAGE_KEY="1206ashin_shared_playlist_v1";
   const LINE_TIMELINE_STORAGE_KEY="1206ashin_shared_timeline_v1";
+  const LINE_STORY_INDEX_KEY="1206ashin_story_profiles_v1";
+  const LINE_ACTIVE_STORY_KEY="1206ashin_active_story_v1";
   const LINE_HISTORY_DB_NAME="1206ashin-line-history";
+  function loadLineStoryProfiles(){
+    let saved={};
+    try{saved=JSON.parse(localStorage.getItem(LINE_STORY_INDEX_KEY)||"{}")}catch(_){}
+    const profiles=Array.isArray(saved.profiles)?saved.profiles.filter(item=>item&&typeof item.id==="string"&&/^[a-zA-Z0-9_-]{1,48}$/.test(item.id)).slice(0,20):[];
+    if(!profiles.some(item=>item.id==="default"))profiles.unshift({id:"default",name:"原本的故事",createdAt:Date.now(),updatedAt:Date.now(),storySettings:{}});
+    return profiles;
+  }
+  let lineStoryProfiles=loadLineStoryProfiles();
+  let lineActiveStoryId=(()=>{
+    let id="default";try{id=localStorage.getItem(LINE_ACTIVE_STORY_KEY)||"default"}catch(_){}
+    return lineStoryProfiles.some(item=>item.id===id)?id:"default";
+  })();
+  let lineStoryEditingId=null,lineStoryEditorIsNew=false,linePublicCreatorConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
+  let lineAdminToken=sessionStorage.getItem("1206ashin_creator_session_v1")||"";
+  let lineAdminConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
+  function lineStoryStorageKey(base){return base+"::story::"+lineActiveStoryId}
+  function lineStoryHistoryId(characterId){return lineActiveStoryId==="default"?characterId:characterId+"::story::"+lineActiveStoryId}
+  function lineCurrentStory(){return lineStoryProfiles.find(item=>item.id===lineActiveStoryId)||lineStoryProfiles[0]}
+  function lineCurrentStorySettings(){const story=lineCurrentStory();return story&&story.storySettings&&typeof story.storySettings==="object"?story.storySettings:{}}
+  function saveLineStoryProfiles(){
+    try{
+      localStorage.setItem(LINE_STORY_INDEX_KEY,JSON.stringify({profiles:lineStoryProfiles,updatedAt:Date.now()}));
+      localStorage.setItem(LINE_ACTIVE_STORY_KEY,lineActiveStoryId);
+      return true;
+    }catch(error){showToast("故事設定儲存空間不足");return false}
+  }
+  function readLineScopedStorage(base){
+    try{
+      const scoped=localStorage.getItem(lineStoryStorageKey(base));
+      if(scoped)return JSON.parse(scoped);
+      if(lineActiveStoryId==="default")return JSON.parse(localStorage.getItem(base)||"{}");
+    }catch(_){}
+    return {};
+  }
   const LINE_CHARACTERS=[
     {id:"chen",name:"陳信宏",nickname:"阿信",avatar:LINE_AVATAR_URL,initial:"信",color:"#c7d6e8"}
   ];
@@ -1809,14 +1845,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     try{const url=new URL(raw);return url.protocol==="https:"||url.protocol==="http:"?url.href:""}catch(_){return ""}
   }
   function loadLinePlaylistSongs(){
-    const saved=safeReadLineStorage(LINE_PLAYLIST_STORAGE_KEY);
+    const saved=readLineScopedStorage(LINE_PLAYLIST_STORAGE_KEY);
     return normalizeLinePlaylistSongs(saved.songs);
   }
   let linePlaylistSongs=loadLinePlaylistSongs();
   let linePlaylistPreviousView="friend-profile",linePlaylistFormOpen=false,linePlaylistEditingId=null,linePlaylistReturnOnBack=false;
   function saveLinePlaylistSongs(){
     const normalized=normalizeLinePlaylistSongs(linePlaylistSongs);
-    try{localStorage.setItem(LINE_PLAYLIST_STORAGE_KEY,JSON.stringify({songs:normalized,updatedAt:Date.now()}));return true}
+    try{localStorage.setItem(lineStoryStorageKey(LINE_PLAYLIST_STORAGE_KEY),JSON.stringify({songs:normalized,updatedAt:Date.now()}));return true}
     catch(error){showToast("共同歌單儲存空間不足，請先刪除部分歌曲");return false}
   }
   function normalizeLineMemories(raw){
@@ -1863,7 +1899,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       }).filter(item=>item.title);
   }
   function loadLineTimelineEvents(){
-    const saved=safeReadLineStorage(LINE_TIMELINE_STORAGE_KEY);
+    const saved=readLineScopedStorage(LINE_TIMELINE_STORAGE_KEY);
     return normalizeLineTimelineEvents(saved.events);
   }
   let lineTimelineEvents=loadLineTimelineEvents();
@@ -1871,7 +1907,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   let calendarViewDate=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarSelectedDate=lineTimelineToday(),calendarFormOpen=false,calendarEditingId=null;
   function saveLineTimelineEvents(){
     lineTimelineEvents=normalizeLineTimelineEvents(lineTimelineEvents);
-    try{localStorage.setItem(LINE_TIMELINE_STORAGE_KEY,JSON.stringify({events:lineTimelineEvents,updatedAt:Date.now()}));return true}
+    try{localStorage.setItem(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY),JSON.stringify({events:lineTimelineEvents,updatedAt:Date.now()}));return true}
     catch(error){showToast("共同紀念日儲存空間不足，請先整理舊紀錄");return false}
   }
   function lineTimelineDateLabel(value){
@@ -2047,8 +2083,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   function loadLineStore(){
 
-    const saved=safeReadLineStorage(LINE_STORAGE_KEY);
-    const legacy=safeReadLineStorage(LINE_LEGACY_STORAGE_KEY);
+    const saved=readLineScopedStorage(LINE_STORAGE_KEY);
+    const legacy=lineActiveStoryId==="default"?safeReadLineStorage(LINE_LEGACY_STORAGE_KEY):{};
     const savedChats=saved.chats&&typeof saved.chats==="object"?saved.chats:{};
     const legacyChats=legacy.chats&&typeof legacy.chats==="object"?legacy.chats:{monster:legacy};
     const chats={};
@@ -2122,7 +2158,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       if(lineHistoryFallback)chats[character.id].messages=state.messages||[];
     });
     try{
-      localStorage.setItem(LINE_STORAGE_KEY,JSON.stringify({avatar:lineStore.avatar||"",activeCharacterId:lineActiveCharacterId,chats:chats,memories:normalizeLineMemories(lineStore.memories),callSettings:normalizeLineCallSettings(lineStore.callSettings),noteSettings:normalizeLineNoteSettings(lineStore.noteSettings)}));
+      localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",activeCharacterId:lineActiveCharacterId,chats:chats,memories:normalizeLineMemories(lineStore.memories),callSettings:normalizeLineCallSettings(lineStore.callSettings),noteSettings:normalizeLineNoteSettings(lineStore.noteSettings)}));
       return true;
     }catch(error){showToast("LINE 設定儲存空間不足");return false}
   }
@@ -2130,8 +2166,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     lineStore.chats[lineActiveCharacterId]=lineState;
     saveLineMetadata();
     try{
-      await writeLineHistory(lineActiveCharacterId,lineState.messages);
-      if(!lineHistoryFallback){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
+      await writeLineHistory(lineStoryHistoryId(lineActiveCharacterId),lineState.messages);
+      if(!lineHistoryFallback&&lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
       scheduleLineIncomingCall();
       scheduleLineDailyNote();
       return true;
@@ -2148,12 +2184,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     lineHistoryLoading=(async()=>{
       try{
         for(const character of LINE_CHARACTERS){
-          const stored=await readLineHistory(character.id);
+          const stored=await readLineHistory(lineStoryHistoryId(character.id));
           const legacyMessages=lineStore.chats[character.id].messages;
           if(stored&&Array.isArray(stored.messages)){
             const normalized=normalizeLineMessages(stored.messages);
             lineStore.chats[character.id].messages=normalized;
-            if(JSON.stringify(normalized)!==JSON.stringify(stored.messages))await writeLineHistory(character.id,normalized);
+            if(JSON.stringify(normalized)!==JSON.stringify(stored.messages))await writeLineHistory(lineStoryHistoryId(character.id),normalized);
           }else if(legacyMessages.length){
             const normalized=normalizeLineMessages(legacyMessages);
             lineStore.chats[character.id].messages=normalized;
