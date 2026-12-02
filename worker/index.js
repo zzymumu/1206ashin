@@ -462,7 +462,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const storySettingsText = normalizeStorySettings(settings);
   const memories = normalizeMemories(body.memories);
   const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
-  const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\\n" + item.text).join("\\n\\n");
+  const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\n" + item.text).join("\n\n");
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
   const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   const globalRules = cleanText(publicConfig.globalStoryRules,4000);
@@ -475,15 +475,15 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
     "【玩家身份與本故事線設定】",
     storySettingsText || "目前沒有額外故事設定；不要自行假定玩家的身份或關係。",
     "【關係界線】故事設定中的 relationship 欄位描述的是玩家與陳信宏的關係，不代表玩家與你（" + names[characterId] + "）的關係。你和玩家目前是透過五月天群組認識的朋友；除非玩家在這段私人聊天中明確提出新的關係設定，否則不可自行升級成戀愛、曖昧或共同親密回憶。尊重玩家界線，不刻意製造修羅場。",
-    "【群組共同背景與記憶】\\n" + (memories.length ? memories.join("\\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
-    documentsText ? "【玩家上傳的故事參考文件】\\n" + documentsText : "",
-    globalRules ? "【全體共用演繹規則】\\n" + globalRules : "",
+    "【群組共同背景與記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
+    documentsText ? "【玩家上傳的故事參考文件】\n" + documentsText : "",
+    globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
     "【手機當地日期與時間】" + timeText,
     "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
     "【互動呈現方式】" + interactionRules,
     "全部使用台灣繁體中文、台灣日常語序和用字，稱呼玩家使用「妳」，避免中國大陸慣用詞。Emoji 依情境少量使用，不要每句都加。",
     "只可使用本段明確提供的故事設定、群組共同背景和這個一對一聊天室內的對話；不可假裝讀過玩家與陳信宏或其他團員的私人聊天紀錄。"
-  ].filter(Boolean).join("\\n\\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 function parseGroupChatMessages(value) {
