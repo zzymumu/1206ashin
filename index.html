@@ -2904,7 +2904,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       if(!item||!["received","returned"].includes(item.type))return null;
       const amount=Number(item.amount);
       if(!Number.isSafeInteger(amount)||amount<=0)return null;
-      return {id:String(item.id||""),type:item.type,amount,fromName:String(item.fromName||"阿信").slice(0,24),note:String(item.note||"").slice(0,80),time:Number(item.time)||Date.now()};
+      return {id:String(item.id||""),type:item.type,amount,fromName:String(item.fromName||"阿信").slice(0,24),fromCharacterId:String(item.fromCharacterId||"chen"),note:String(item.note||"").slice(0,80),time:Number(item.time)||Date.now()};
     }).filter(Boolean):[];
     const balance=Number(value.balance);
     return {balance:Number.isSafeInteger(balance)&&balance>=0?balance:0,transactions};
@@ -2929,15 +2929,15 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999)return null;
     const id="line-transfer-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
     const note=String(raw.note||"").trim().slice(0,80);
-    const transfer={id,amount,note,status:"pending",fromCharacterId:"chen",fromName:"阿信",createdAt:Date.now(),processedAt:0};
-    return {role:"assistant",type:"transfer",content:"阿信轉給妳 NT$"+lineFormatTWD(amount)+(note?"（"+note+"）":""),transfer,time:Number(time)||Date.now()};
+    const transfer={id,amount,note,status:"pending",fromCharacterId:"chen",fromName:lineDisplayNameFor("chen"),createdAt:Date.now(),processedAt:0};
+    return {role:"assistant",type:"transfer",content:lineDisplayNameFor("chen")+"轉給妳 NT$"+lineFormatTWD(amount)+(note?"（"+note+"）":""),transfer,time:Number(time)||Date.now()};
   }
   function lineTransferCardHtml(message){
     const transfer=message&&message.transfer&&typeof message.transfer==="object"?message.transfer:{};
     const id=String(transfer.id||"");
     const amount=Number(transfer.amount)||0;
     const note=String(transfer.note||"").slice(0,80);
-    const fromName=String(transfer.fromName||"阿信").slice(0,24);
+    const fromName=lineDisplayNameFor(transfer.fromCharacterId||"chen");
     const status=["accepted","returned"].includes(transfer.status)?transfer.status:"pending";
     const statusText=status==="accepted"?"已接收":status==="returned"?"已退回":"待接收";
     const inner='<span class="line-transfer-card-top"><span class="line-transfer-card-icon">↗</span><span>LINE 轉帳</span><span class="line-transfer-card-status">'+statusText+'</span></span><strong class="line-transfer-card-amount">NT$ '+lineFormatTWD(amount)+'</strong><span class="line-transfer-card-from">來自 '+lineEscape(fromName)+'</span>'+(note?'<span class="line-transfer-card-note">'+lineEscape(note)+'</span>':"")+(status==="pending"?'<span class="line-transfer-card-hint">點擊卡片查看轉帳選項　›</span>':'<span class="line-transfer-card-hint">'+(status==="accepted"?"款項已存入 LINE 錢包":"款項已退回給對方")+'</span>');
@@ -2948,7 +2948,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const message=lineState.messages.find(item=>item&&item.type==="transfer"&&item.transfer&&item.transfer.id===id);
     if(!message||message.transfer.status!=="pending")return;
     const transfer=message.transfer;
-    appWindow.insertAdjacentHTML("beforeend",'<div class="line-transfer-action-overlay" id="lineTransferActionMenu"><div class="line-transfer-action-sheet" role="dialog" aria-modal="true" aria-label="轉帳選項"><div class="line-transfer-action-heading">收到一筆轉帳</div><strong class="line-transfer-action-amount">NT$ '+lineFormatTWD(transfer.amount)+'</strong><div class="line-transfer-action-note">'+lineEscape(transfer.note||("來自"+(transfer.fromName||"阿信")+"的轉帳"))+'</div><button type="button" class="line-transfer-action-return" data-line-transfer-action="return" data-transfer-id="'+lineEscape(id)+'">退回</button><button type="button" class="line-transfer-action-accept" data-line-transfer-action="accept" data-transfer-id="'+lineEscape(id)+'">接收</button><button type="button" class="line-transfer-action-cancel" data-line-transfer-action="cancel">取消</button></div></div>');
+    appWindow.insertAdjacentHTML("beforeend",'<div class="line-transfer-action-overlay" id="lineTransferActionMenu"><div class="line-transfer-action-sheet" role="dialog" aria-modal="true" aria-label="轉帳選項"><div class="line-transfer-action-heading">收到一筆轉帳</div><strong class="line-transfer-action-amount">NT$ '+lineFormatTWD(transfer.amount)+'</strong><div class="line-transfer-action-note">'+lineEscape(transfer.note||("來自"+lineDisplayNameFor(transfer.fromCharacterId||"chen")+"的轉帳"))+'</div><button type="button" class="line-transfer-action-return" data-line-transfer-action="return" data-transfer-id="'+lineEscape(id)+'">退回</button><button type="button" class="line-transfer-action-accept" data-line-transfer-action="accept" data-transfer-id="'+lineEscape(id)+'">接收</button><button type="button" class="line-transfer-action-cancel" data-line-transfer-action="cancel">取消</button></div></div>');
   }
   function closeLineTransferActionMenu(){$("#lineTransferActionMenu")?.remove()}
   async function processLineTransfer(id,action){
@@ -2966,14 +2966,14 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     try{
       transfer.status=action==="accept"?"accepted":"returned";
       transfer.processedAt=Date.now();
-      message.content=action==="accept"?"妳已收下阿信轉給妳的 NT$"+lineFormatTWD(amount):"妳已把阿信轉給妳的 NT$"+lineFormatTWD(amount)+"退回給他";
+      message.content=action==="accept"?"妳已收下"+lineDisplayNameFor(transfer.fromCharacterId||"chen")+"轉給妳的 NT$"+lineFormatTWD(amount):"妳已把"+lineDisplayNameFor(transfer.fromCharacterId||"chen")+"轉給妳的 NT$"+lineFormatTWD(amount)+"退回給他";
       if(action==="accept")lineWallet.balance+=amount;
-      lineWallet.transactions.unshift({id:"wallet-"+id,type:action==="accept"?"received":"returned",amount,fromName:String(transfer.fromName||"阿信"),note:String(transfer.note||""),time:Date.now()});
+      lineWallet.transactions.unshift({id:"wallet-"+id,type:action==="accept"?"received":"returned",amount,fromName:lineDisplayNameFor(transfer.fromCharacterId||"chen"),fromCharacterId:String(transfer.fromCharacterId||"chen"),note:String(transfer.note||""),time:Date.now()});
       lineWallet.transactions=lineWallet.transactions.slice(0,100);
       if(!saveLineWallet())throw new Error("LINE 錢包沒有成功儲存，這筆轉帳尚未處理");
       if(!await saveLineState())throw new Error("聊天記錄沒有成功儲存，這筆轉帳尚未處理");
       if(activeApp==="line")renderLine();
-      showToast(action==="accept"?"已接收 NT$"+lineFormatTWD(amount)+"，款項已存入 LINE 錢包":"已將 NT$"+lineFormatTWD(amount)+"退回給阿信");
+      showToast(action==="accept"?"已接收 NT$"+lineFormatTWD(amount)+"，款項已存入 LINE 錢包":"已將 NT$"+lineFormatTWD(amount)+"退回給"+lineDisplayNameFor(transfer.fromCharacterId||"chen"));
     }catch(error){
       lineWallet=oldWallet;
       Object.assign(transfer,oldTransfer);
@@ -3312,13 +3312,19 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   function lineCharacterAvatarHtml(characterId,className){
     const character=getLineCharacter(characterId);
     const avatar=lineCharacterAvatarSrc(characterId);
-    if(avatar)return '<img class="'+className+'" src="'+lineEscape(avatar)+'" alt="'+lineEscape(character.name)+'">';
+    if(avatar)return '<img class="'+className+'" src="'+lineEscape(avatar)+'" alt="'+lineEscape(lineDisplayNameFor(characterId))+'">';
     return '<span class="'+className+' line-character-avatar-placeholder" style="background:'+character.color+'">'+lineEscape(character.initial)+'</span>';
   }
   function lineGroupMember(characterId){return LINE_GROUP_MEMBERS.find(item=>item.id===characterId)||LINE_GROUP_MEMBERS[1]}
+  function lineGroupMemberDisplayName(memberId){
+    const member=lineGroupMember(memberId);
+    const characterId=lineMaydayCharacterId(memberId);
+    const state=lineStore.chats[characterId]||{remark:""};
+    return String(state.remark||"").trim()||member.nickname;
+  }
   function lineGroupMemberAvatarHtml(characterId,className){
     const member=lineGroupMember(characterId);
-    return '<img class="'+className+'" src="'+lineEscape(member.avatar)+'" alt="'+lineEscape(member.nickname)+'">';
+    return '<img class="'+className+'" src="'+lineEscape(member.avatar)+'" alt="'+lineEscape(lineGroupMemberDisplayName(characterId))+'">';
   }
   function lineGroupPlayerAvatarHtml(className){
     const avatar=String(lineStore.avatar||"");
@@ -3436,7 +3442,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   function lineGroupMessagePreview(message){
     if(!message)return "群組還沒有訊息";
-    const prefix=message.role==="user"?"你":lineGroupMember(message.speakerId).nickname;
+    const prefix=message.role==="user"?"你":lineGroupMemberDisplayName(message.speakerId);
     if(message.type==="image")return prefix+"：分享了一張照片";
     if(message.type==="sticker")return prefix+"：傳送了一張貼圖";
     return prefix+"："+String(message.content||"訊息").replace(/\s+/g," ").slice(0,34);
@@ -3452,8 +3458,8 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const avatar=mine
       ? (lineStore.avatar?'<img class="line-group-message-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="我的頭像">':'<span class="line-group-message-avatar">我</span>')
       : lineGroupMemberAvatarHtml(member.id,"line-group-message-avatar");
-    const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(member.nickname)+'的資料">'+avatar+'</button>';
-    const name=mine?"你":member.nickname;
+    const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(lineGroupMemberDisplayName(member.id))+'的資料">'+avatar+'</button>';
+    const name=mine?"你":lineGroupMemberDisplayName(member.id);
     let bubbleClass="",bubbleContent="";
     if(message.type==="image"&&typeof message.imageData==="string"&&/^data:image\//i.test(message.imageData)){
       bubbleClass=" line-image-bubble";
@@ -3485,8 +3491,8 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
-    const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<button type="button" class="line-group-member-row line-group-member-row-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(member.name)+'（'+lineEscape(member.nickname)+'）</strong><small>'+lineEscape(member.role)+' · '+(lineMaydayIsContact(member.id)?"已加入好友":"點擊查看資料")+'</small></span></button>').join("")+'</div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與阿信的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和阿信的私人聊天紀錄</div></div>';
+    const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<button type="button" class="line-group-member-row line-group-member-row-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(lineGroupMemberDisplayName(member.id))+'</strong><small>'+lineEscape(member.role)+' · '+(lineMaydayIsContact(member.id)?"已加入好友":"點擊查看資料")+'</small></span></button>').join("")+'</div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與'+lineDisplayNameFor("chen")+'的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和阿信的私人聊天紀錄</div></div>';
   }
   async function openLineGroupChat(){
     if(!lineHistoryLoaded){await hydrateLineHistories()}
@@ -3562,7 +3568,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
-    const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>mentionText.includes("@"+member.nickname));
+    const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
     const apiMessages=messages.slice();
     if(mentionInstruction){
@@ -3995,7 +4001,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return lineSocialConversations.find(item=>item.id===lineSocialActiveConversationId)||null;
   }
   function lineMentionMembers(type){
-    if(type==="mayday")return [{id:"user",name:"我",token:"我"},...LINE_GROUP_MEMBERS.map(member=>({id:member.id,name:member.nickname,token:member.nickname}))];
+    if(type==="mayday")return [{id:"user",name:"我",token:"我"},...LINE_GROUP_MEMBERS.map(member=>({id:member.id,name:lineGroupMemberDisplayName(member.id),token:lineGroupMemberDisplayName(member.id)}))];
     const conversation=lineSocialCurrentConversation();
     if(!conversation||conversation.type!=="group")return [];
     return (conversation.members||[]).map(member=>{
@@ -4528,7 +4534,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const avatar=comment.author==="monster"
       ?lineCharacterAvatarHtml("monster","line-voom-comment-avatar")
       :linePlayerAvatar("line-voom-comment-avatar");
-    const name=comment.author==="monster"?"阿信":"我";
+    const name=comment.author==="monster"?lineDisplayNameFor("chen"):"我";
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+name+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineVoomPostHtml(post){
@@ -4541,15 +4547,15 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const comments=(post.comments||[]).map(lineVoomCommentHtml).join("");
     const likeCount=(post.likedByYou?1:0)+(post.likedByMonster?1:0);
     const status=post.monsterInteractionState==="pending"
-      ?'<div class="line-voom-ai-status">阿信正在看這則動態⋯</div>'
+      ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'正在看這則動態⋯</div>'
       :post.monsterInteractionState==="failed"
-        ?'<div class="line-voom-ai-status">阿信暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
+        ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
         :"";
     return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+'<form class="line-voom-comment-form" data-voom-comment-form data-post-id="'+lineEscape(post.id)+'">'+linePlayerAvatar("line-voom-comment-avatar")+'<input type="text" data-voom-comment-input maxlength="240" autocomplete="off" placeholder="留言⋯"><button type="submit">送出</button></form></article>';
   }
   function lineVoomPage(){
     const feed=lineVoomPosts.slice().sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
-    const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div>♡</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。<br>阿信看到後，可能會來留言，也可能直接私訊妳。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
+    const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div>♡</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。<br>'+lineEscape(lineDisplayNameFor("chen"))+'看到後，可能會來留言，也可能直接私訊妳。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
     const loading=!lineVoomLoaded?'<div class="line-voom-empty"><strong>正在載入 VOOM⋯</strong></div>':"";
     return lineTop("VOOM",'<button type="button" data-voom-action="open-composer" aria-label="發布動態">'+lineIcons.add+'</button>')+'<div class="line-voom-page">'+lineVoomComposerHtml()+loading+empty+feed+'</div>'+lineTabsHtml();
   }
@@ -4773,12 +4779,13 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     function lineWalletPage(){
     const transactions=lineWallet.transactions.map(item=>{
       const received=item.type==="received";
-      const title=received?"收到來自"+item.fromName+"的轉帳":"已退回給"+item.fromName+"的轉帳";
+      const fromName=lineDisplayNameFor(item.fromCharacterId||"chen");
+      const title=received?"收到來自"+fromName+"的轉帳":"已退回給"+fromName+"的轉帳";
       const note=item.note?'<small>'+lineEscape(item.note)+'</small>':"";
       const date=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(item.time));
       return '<article class="line-wallet-transaction"><span class="line-wallet-transaction-icon '+(received?"received":"returned")+'">'+(received?"↓":"↗")+'</span><span class="line-wallet-transaction-copy"><strong>'+lineEscape(title)+'</strong>'+note+'<small>'+date+(received?" · 已存入餘額":" · 未計入餘額")+'</small></span><strong class="line-wallet-transaction-amount '+(received?"received":"returned")+'">'+(received?"+":"−")+'NT$ '+lineFormatTWD(item.amount)+'</strong></article>';
     }).join("");
-    return lineTop("錢包","")+'<div class="app-content"><div class="line-wallet-page"><section class="line-wallet-balance"><span class="line-wallet-balance-label">LINE 錢包餘額</span><strong>NT$ '+lineFormatTWD(lineWallet.balance)+'</strong><small>新台幣 TWD</small></section><div class="line-wallet-history-heading"><strong>轉帳紀錄</strong><span>'+lineWallet.transactions.length+' 筆</span></div>'+(transactions||'<div class="line-wallet-empty">目前還沒有轉帳紀錄<br>收到阿信的轉帳後，接收的款項就會出現在這裡 ♡</div>')+'<div class="line-wallet-footnote">這是模擬 LINE 錢包，只記錄遊戲內的角色轉帳，不涉及真實付款</div></div></div>'+lineTabsHtml();
+    return lineTop("錢包","")+'<div class="app-content"><div class="line-wallet-page"><section class="line-wallet-balance"><span class="line-wallet-balance-label">LINE 錢包餘額</span><strong>NT$ '+lineFormatTWD(lineWallet.balance)+'</strong><small>新台幣 TWD</small></section><div class="line-wallet-history-heading"><strong>轉帳紀錄</strong><span>'+lineWallet.transactions.length+' 筆</span></div>'+(transactions||'<div class="line-wallet-empty">目前還沒有轉帳紀錄<br>收到'+lineEscape(lineDisplayNameFor("chen"))+'的轉帳後，接收的款項就會出現在這裡 ♡</div>')+'<div class="line-wallet-footnote">這是模擬 LINE 錢包，只記錄遊戲內的角色轉帳，不涉及真實付款</div></div></div>'+lineTabsHtml();
   }
   function lineOtherTabPage(){
     if(activeLineTab==="voom")return lineVoomPage();
@@ -5374,7 +5381,7 @@ function linePageHtml(){
     if(!lineMaydayIsContact(member.id)){
       lineMaydayContacts.push(member.id);
       if(!saveLineMaydayContacts()){lineMaydayContacts=lineMaydayContacts.filter(id=>id!==member.id);return}
-      showToast("已加入"+member.nickname+"的 LINE 好友");
+      showToast("已加入"+lineGroupMemberDisplayName(member.id)+"的 LINE 好友");
     }
     openLineChat(characterId);
   }
@@ -5587,7 +5594,7 @@ function linePageHtml(){
     const isWaiting=lineCallPhase==="dialing"||lineCallPhase==="answering";
     const isFailed=lineCallPhase==="failed";
     const atRoundLimit=lineCallRoundCount>=LINE_CALL_MAX_ROUNDS;
-    const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，阿信會用語音回答妳</div>';
+    const caption=lineCallLastReply?'<div class="line-call-caption">'+lineEscape(lineCallLastReply)+'</div>':'<div class="line-call-caption" id="lineCallCaption">妳可以直接打字，對方會用語音回答妳</div>';
     const replay=lineCallAudioData?'<button type="button" class="line-call-replay" data-line-call-action="replay">'+(lineCallAudioPlaying?"正在播放…":"重播剛剛的語音")+'</button>':"";
     const timerLabel=isWaiting?(lineCallPhase==="dialing"?"正在撥號…":"等待接聽…"):lineCallElapsedText();
     const roundCounter="";
@@ -5613,7 +5620,7 @@ function linePageHtml(){
     if(!layer)return;
     layer.classList.toggle("playing",lineCallAudioPlaying);
     const status=$("#lineCallStatus");
-    if(status)status.textContent=lineCallAudioPlaying?"阿信正在說話…":lineCallStatus;
+    if(status)status.textContent=lineCallAudioPlaying?lineDisplayNameFor("chen")+"正在說話…":lineCallStatus;
     const replay=layer.querySelector(".line-call-replay");
     if(replay)replay.textContent=lineCallAudioPlaying?"正在播放…":"重播剛剛的語音";
     const timer=$("#lineCallTimer");
@@ -5758,7 +5765,7 @@ function linePageHtml(){
     function lineIncomingCallHtml(){
     const character=getLineCharacter("chen");
     const avatar=lineCharacterAvatarSrc("chen")?lineCharacterAvatarHtml("chen","line-incoming-call-avatar"):'<div class="line-incoming-call-avatar line-character-avatar-placeholder">信</div>';
-    return '<div class="line-incoming-call" role="dialog" aria-modal="true" aria-label="LINE 來電"><div class="line-incoming-call-content">'+avatar+'<div class="line-incoming-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="line-incoming-call-label">LINE 語音來電</div><div class="line-incoming-call-hint">阿信正在打給妳…</div></div><div class="line-incoming-call-actions"><button type="button" class="line-incoming-call-action decline" data-line-incoming-action="decline"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>拒接</button><button type="button" class="line-incoming-call-action accept" data-line-incoming-action="accept"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>接聽</button></div></div>';
+    return '<div class="line-incoming-call" role="dialog" aria-modal="true" aria-label="LINE 來電"><div class="line-incoming-call-content">'+avatar+'<div class="line-incoming-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="line-incoming-call-label">LINE 語音來電</div><div class="line-incoming-call-hint">正在打給妳…</div></div><div class="line-incoming-call-actions"><button type="button" class="line-incoming-call-action decline" data-line-incoming-action="decline"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>拒接</button><button type="button" class="line-incoming-call-action accept" data-line-incoming-action="accept"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span>接聽</button></div></div>';
   }
   function lineDisplayNameFor(characterId){
     const character=getLineCharacter(characterId);
@@ -6119,7 +6126,7 @@ function linePageHtml(){
       lineCallAudioSource=null;
     }
     lineCallAudioPlaying=true;
-    lineCallStatus="阿信正在說話…";
+    lineCallStatus=lineDisplayNameFor("chen")+"正在說話…";
     updateLineCallPlaybackUI();
 
     try{
@@ -6171,7 +6178,7 @@ function linePageHtml(){
             let settled=false;
             const finish=()=>{if(settled)return;settled=true;resolve();};
             const fail=()=>{if(settled)return;settled=true;reject(new Error("語音播放失敗"));};
-            audio.onplay=()=>{lineCallAudioPlaying=true;lineCallStatus="阿信正在說話…";updateLineCallPlaybackUI();};
+            audio.onplay=()=>{lineCallAudioPlaying=true;lineCallStatus=lineDisplayNameFor("chen")+"正在說話…";updateLineCallPlaybackUI();};
             audio.onended=finish;
             audio.onerror=fail;
             audio.onpause=()=>{if(!audio.ended)finish();};
@@ -7079,13 +7086,13 @@ function linePageHtml(){
     return found;
   }
   function phoneAvatarHtml(){return '<div class="phone-avatar"><span>溫</span><img src="'+LINE_AVATAR_URL+'" alt="" onerror="this.remove()"></div>';}
-  function phoneContactHtml(){return '<div class="phone-contact-card">'+phoneAvatarHtml()+'<div class="phone-contact-copy"><div class="phone-contact-name">陳信宏</div><div class="phone-contact-sub">手機 · 生日特輯聯絡人</div></div><button class="phone-call-small" data-phone-action="outgoing" aria-label="撥打電話"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></button></div>';}
+  function phoneContactHtml(){return '<div class="phone-contact-card">'+phoneAvatarHtml()+'<div class="phone-contact-copy"><div class="phone-contact-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-contact-sub">手機 · 生日特輯聯絡人</div></div><button class="phone-call-small" data-phone-action="outgoing" aria-label="撥打電話"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></button></div>';}
   function phoneTabsHtml(){return '<div class="phone-tabs">'+[["favorites","★","常用"],["recents","◷","通話記錄"],["contacts","◉","聯絡人"],["keypad","▦","鍵盤"]].map(([id,icon,label])=>'<button class="phone-tab '+(phoneTab===id?"active":"")+'" data-phone-tab="'+id+'"><span class="phone-tab-icon">'+icon+'</span><span>'+label+'</span></button>').join("")+'</div>';}
   function phoneMainHtml(){
     if(phoneTab==="favorites")return '<div class="phone-page-title">常用聯絡人</div>'+phoneContactHtml();
     if(phoneTab==="contacts")return '<div class="phone-page-title">聯絡人</div><div class="phone-section-label">生日特輯</div>'+phoneContactHtml();
-    if(phoneTab==="recents")return '<div class="phone-page-title">通話記錄</div>'+(phoneRecents.length?phoneRecents.slice(0,12).map(item=>'<div class="phone-recent-row">'+phoneAvatarHtml()+'<div class="phone-recent-copy"><div class="phone-recent-name">陳信宏</div><div class="phone-recent-sub">'+(item.direction==="outgoing"?"撥出電話":item.direction==="missed"?"未接來電":"來電")+' · '+new Date(item.time).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+'</div></div><span class="phone-recent-direction">'+(item.direction==="outgoing"?"↗":item.direction==="missed"?"↙":"↙")+'</span></div>').join(""): '<div class="phone-empty"><div class="phone-empty-icon">◷</div>尚無通話記錄</div>');
-    return '<div class="phone-page-title">鍵盤</div><div class="phone-keypad-number">'+(phoneDialDigits||"輸入電話號碼")+'</div><div class="phone-keypad-grid">'+[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]].map(([n,sub])=>'<button class="phone-key" data-phone-digit="'+n+'">'+n+(sub?'<small>'+sub+'</small>':"<small>&nbsp;</small>")+'</button>').join("")+'</div><button class="phone-key-call" data-phone-action="outgoing" aria-label="撥打陳信宏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2-2-2Z"/></svg></button><button class="phone-secondary-clear" data-phone-action="delete-dial" style="display:block;margin:12px auto;background:transparent;color:#087cff;font-size:13px">刪除號碼</button>';
+    if(phoneTab==="recents")return '<div class="phone-page-title">通話記錄</div>'+(phoneRecents.length?phoneRecents.slice(0,12).map(item=>'<div class="phone-recent-row">'+phoneAvatarHtml()+'<div class="phone-recent-copy"><div class="phone-recent-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-recent-sub">'+(item.direction==="outgoing"?"撥出電話":item.direction==="missed"?"未接來電":"來電")+' · '+new Date(item.time).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+'</div></div><span class="phone-recent-direction">'+(item.direction==="outgoing"?"↗":item.direction==="missed"?"↙":"↙")+'</span></div>').join(""): '<div class="phone-empty"><div class="phone-empty-icon">◷</div>尚無通話記錄</div>');
+    return '<div class="phone-page-title">鍵盤</div><div class="phone-keypad-number">'+(phoneDialDigits||"輸入電話號碼")+'</div><div class="phone-keypad-grid">'+[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]].map(([n,sub])=>'<button class="phone-key" data-phone-digit="'+n+'">'+n+(sub?'<small>'+sub+'</small>':"<small>&nbsp;</small>")+'</button>').join("")+'</div><button class="phone-key-call" data-phone-action="outgoing" aria-label="撥打'+lineEscape(lineDisplayNameFor("chen"))+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2-2-2Z"/></svg></button><button class="phone-secondary-clear" data-phone-action="delete-dial" style="display:block;margin:12px auto;background:transparent;color:#087cff;font-size:13px">刪除號碼</button>';
   }
   function renderPhone(){
     appWindow.innerHTML=appShell("電話",'<div class="phone-root"><div class="phone-main">'+phoneMainHtml()+'</div>'+phoneTabsHtml()+'</div>');
@@ -7094,9 +7101,9 @@ function linePageHtml(){
   function phoneCallLayerHtml(){
     const mode=phoneCallMode||"outgoing";
     const avatar=phoneAvatarHtml().replace("phone-avatar","phone-call-avatar");
-    if(mode==="incoming")return '<div class="phone-call-layer incoming"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">行動電話</div><div class="phone-call-status">來電中…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="decline-call"><span class="phone-call-action-circle red">✕</span><span>拒絕</span></button><button class="phone-call-action" data-phone-action="answer-call"><span class="phone-call-action-circle green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></span><span>接聽</span></button></div></div>';
-    if(mode==="outgoing")return '<div class="phone-call-layer outgoing"><div class="phone-call-top">1206 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">行動電話</div><div class="phone-call-status" id="phoneCallStatus">正在呼叫…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="hangup"><span class="phone-call-action-circle red">✕</span><span>取消</span></button></div></div>';
-    if(mode==="ended")return '<div class="phone-call-layer ended"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">通話已結束</div><div class="phone-call-status" id="phoneCallEndNote">謝謝來電</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="back-to-phone"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg></span><span>返回電話</span></button></div></div>';
+    if(mode==="incoming")return '<div class="phone-call-layer incoming"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-call-type">行動電話</div><div class="phone-call-status">來電中…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="decline-call"><span class="phone-call-action-circle red">✕</span><span>拒絕</span></button><button class="phone-call-action" data-phone-action="answer-call"><span class="phone-call-action-circle green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></span><span>接聽</span></button></div></div>';
+    if(mode==="outgoing")return '<div class="phone-call-layer outgoing"><div class="phone-call-top">1206 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-call-type">行動電話</div><div class="phone-call-status" id="phoneCallStatus">正在呼叫…</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="hangup"><span class="phone-call-action-circle red">✕</span><span>取消</span></button></div></div>';
+    if(mode==="ended")return '<div class="phone-call-layer ended"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-call-type">通話已結束</div><div class="phone-call-status" id="phoneCallEndNote">謝謝來電</div></div><div class="phone-call-actions"><button class="phone-call-action" data-phone-action="back-to-phone"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9.5 20v-6h5v6"/></svg></span><span>返回電話</span></button></div></div>';
     const turn=PHONE_CALL_ACTIVE_TURNS[phoneCallLineIndex];
     const replyControl=phoneCallAwaitingReply&&turn
       ?'<button class="phone-call-reply" data-phone-action="reply-next"><span class="phone-call-reply-hint">點擊送出妳的回覆</span><span class="phone-call-reply-text">'+turn.reply+'</span></button>'
@@ -7104,7 +7111,7 @@ function linePageHtml(){
         ?'<div class="phone-call-sent-reply"><span class="phone-call-reply-hint">你</span><span class="phone-call-reply-text">'+turn.reply+'</span></div>'
         :"";
     const activeStatus=phoneCallAwaitingReply?"換妳回覆":phoneCallReplySent?"已送出回覆":"通話中";
-    return '<div class="phone-call-layer active '+(phoneCallAudio&&!phoneCallAudio.paused?"playing":"")+'"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">陳信宏</div><div class="phone-call-type">通話中</div><div class="phone-call-timer" id="phoneCallTimer">00:00</div><div class="phone-call-status" id="phoneCallStatus">'+activeStatus+'</div><div class="phone-call-wave" aria-hidden="true">'+Array.from({length:17},()=>"<i></i>").join("")+'</div></div>'+replyControl+(phoneCallKeypadOpen?'<div class="phone-call-keypad">'+["1","2","3","4","5","6","7","8","9","*","0","#"].map(n=>'<button>'+n+'</button>').join("")+'</div>':"")+'<div class="phone-call-actions"><button class="phone-call-action" data-phone-action="toggle-mute"><span class="phone-call-action-circle">'+(phoneCallMuted?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 5.4 1.8M15 9v2a3 3 0 0 1-.4 1.5M6 10v1a6 6 0 0 0 10.2 4.2M18 11a6 6 0 0 1-9.9 4.6M12 17v4M8 21h8M4 4l16 16"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21h8"/></svg>')+'</span><span>'+(phoneCallMuted?"取消靜音":"靜音")+'</span></button><button class="phone-call-action" data-phone-action="toggle-keypad"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></span><span>鍵盤</span></button><button class="phone-call-action" data-phone-action="toggle-speaker"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span>擴音</span></button></div><button class="phone-call-action phone-call-hangup" data-phone-action="hangup"><span class="phone-call-action-circle red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></span><span>掛斷</span></button><button class="phone-call-secondary" data-phone-action="toggle-playback">播放／暫停語音</button>'+'</div>';
+    return '<div class="phone-call-layer active '+(phoneCallAudio&&!phoneCallAudio.paused?"playing":"")+'"><div class="phone-call-top">1128 · 電話</div><div class="phone-call-person">'+avatar+'<div class="phone-call-name">'+lineEscape(lineDisplayNameFor("chen"))+'</div><div class="phone-call-type">通話中</div><div class="phone-call-timer" id="phoneCallTimer">00:00</div><div class="phone-call-status" id="phoneCallStatus">'+activeStatus+'</div><div class="phone-call-wave" aria-hidden="true">'+Array.from({length:17},()=>"<i></i>").join("")+'</div></div>'+replyControl+(phoneCallKeypadOpen?'<div class="phone-call-keypad">'+["1","2","3","4","5","6","7","8","9","*","0","#"].map(n=>'<button>'+n+'</button>').join("")+'</div>':"")+'<div class="phone-call-actions"><button class="phone-call-action" data-phone-action="toggle-mute"><span class="phone-call-action-circle">'+(phoneCallMuted?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 5.4 1.8M15 9v2a3 3 0 0 1-.4 1.5M6 10v1a6 6 0 0 0 10.2 4.2M18 11a6 6 0 0 1-9.9 4.6M12 17v4M8 21h8M4 4l16 16"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21h8"/></svg>')+'</span><span>'+(phoneCallMuted?"取消靜音":"靜音")+'</span></button><button class="phone-call-action" data-phone-action="toggle-keypad"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></span><span>鍵盤</span></button><button class="phone-call-action" data-phone-action="toggle-speaker"><span class="phone-call-action-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span>擴音</span></button></div><button class="phone-call-action phone-call-hangup" data-phone-action="hangup"><span class="phone-call-action-circle red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5h2.2l1.2 4.1-1.8 1.8a14.1 14.1 0 0 0 5.8 5.8l1.8-1.8 4.1 1.2v2.2c0 1.1-.9 2-2 2C10.1 18.8 5.2 13.9 5.2 7.5c0-1.1.9-2 2-2Z"/></svg></span><span>掛斷</span></button><button class="phone-call-secondary" data-phone-action="toggle-playback">播放／暫停語音</button>'+'</div>';
   }
   function renderPhoneCallLayer(){
     appWindow.querySelector(".phone-call-layer")?.remove();
@@ -7132,7 +7139,7 @@ function linePageHtml(){
     phoneCallReplySent=false;
     const turn=phoneCurrentCallId==="call_01"?PHONE_CALL_ACTIVE_TURNS[phoneCallLineIndex]:null;
     if(note)note.textContent=turn?"正在播放第 "+String(turn.file).padStart(2,"0")+" 段語音":"正在播放第 "+(phoneCallLineIndex+1)+" 段語音，共 "+phoneCallFiles.length+" 段";
-    if(status)status.textContent="陳信宏正在說話…";
+    if(status)status.textContent=lineDisplayNameFor("chen")+"正在說話…";
     phoneCallAudio.src=phoneCallFiles[phoneCallLineIndex];
     phoneCallAudio.play().then(()=>appWindow.querySelector(".phone-call-layer")?.classList.add("playing")).catch(()=>{if(note)note.textContent="點一下下方播放按鈕，開始聽語音";});
   }
@@ -7243,7 +7250,7 @@ function linePageHtml(){
         phoneCallAudio.currentTime=0;
         phoneCallAwaitingReply=false;
         const status=$("#phoneCallStatus"),note=$("#phoneCallAudioNote");
-        if(status)status.textContent="陳信宏正在說話…";
+        if(status)status.textContent=lineDisplayNameFor("chen")+"正在說話…";
         if(note)note.textContent="重新播放第 "+(phoneCallLineIndex+1)+" 段語音";
         renderPhoneCallLayer();
       }
@@ -8418,7 +8425,7 @@ function mergeLineApiContent(first,next){
       ["open-shared-playlist","♫","共同歌單",linePlaylistSongs.length+" 首歌曲"],
       ["open-call-settings",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg>',"主動來電設定","允許阿信主動打來 · 勿擾時間與來電頻率"]
     ].map(item=>'<button class="line-memory-open" type="button" '+(item[0]==="open-call-settings"?'data-line-call-settings-open':'data-line-action="'+item[0]+'"')+'><span class="line-memory-open-icon">'+item[1]+'</span><span class="line-memory-open-copy"><strong>'+item[2]+'</strong><small>'+item[3]+'</small></span><span class="line-memory-open-arrow">›</span></button>').join(""):"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div><div class="line-profile-caption">'+(character.id==="chen"?"LINE 好友":lineEscape(character.nickname+" · 五月天"))+'</div></div>'+memberAction+features+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">備註只會顯示在這台手機的 LINE 裡。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div><div class="line-profile-caption">'+(character.id==="chen"?"LINE 好友":memberId?"五月天群組成員":"LINE 好友 · 五月天")+'</div></div>'+memberAction+features+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">備註只會顯示在這台手機的 LINE 裡。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
   function lineStoryStatus(story){
     const status=story&&story.storySettings&&story.storySettings.relationship&&story.storySettings.relationship.status;
@@ -8875,7 +8882,7 @@ function mergeLineApiContent(first,next){
     const likeCount=(post.likedByYou?1:0)+(post.likedByMonster?1:0);
     const monsterLike=post.likedByMonster?'<span style="color:#7b8790;font-size:10px">阿信也喜歡 ♡</span>':"";
     const status=post.monsterInteractionState==="failed"
-      ?'<div class="line-voom-ai-status">阿信暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
+      ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
       :post.monsterInteractionState==="pending"
         ?'<div class="line-voom-ai-status">阿信正在看妳的動態⋯</div>'
         :"";
@@ -8885,7 +8892,7 @@ function mergeLineApiContent(first,next){
     const avatar=comment.author==="monster"
       ?lineCharacterAvatarHtml("monster","line-voom-comment-avatar")
       :linePlayerAvatar("line-voom-comment-avatar");
-    const name=comment.author==="monster"?"阿信":"我";
+    const name=comment.author==="monster"?lineDisplayNameFor("chen"):"我";
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+name+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineMessageRow(message,index){
