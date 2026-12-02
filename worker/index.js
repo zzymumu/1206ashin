@@ -1605,8 +1605,26 @@ export default {
       catch (error) { return jsonResponse(request, { error: error.message || "API 設定不正確" }, 400); }
       try {
         const upstream = await callPlayerApi(apiConfig, [{ role: "user", content: "Reply with OK only." }], { maxTokens: 24 });
-        if (!upstream.ok) return jsonResponse(request, { error: "API 連線失敗（HTTP " + upstream.status + "），請檢查 Key、模型名稱與服務商設定", upstreamStatus: upstream.status }, 502);
-        const result = await upstream.json();
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          const rawError = result && result.error;
+          const providerError = rawError && typeof rawError === "object" ? rawError : {};
+          const detail = typeof providerError.message === "string"
+            ? providerError.message
+            : typeof rawError === "string" ? rawError : "HTTP " + upstream.status;
+          const upstreamCode = String(providerError.code || providerError.type || result.code || "").slice(0, 80);
+          const requestId = String(upstream.headers.get("x-request-id") || "").slice(0, 120);
+          const hint = upstream.status === 404
+            ? "；若使用 OpenAI，常見原因是模型 ID 不存在，或這把 API Key 所屬的 Project 沒有該模型權限；請用同一把 Key 確認 GET /v1/models 回傳的模型清單"
+            : "";
+          const label = "API 連線失敗（上游 HTTP " + upstream.status + (upstreamCode ? " / " + upstreamCode : "") + "）：";
+          return jsonResponse(request, {
+            error: label + detail.slice(0, 180) + hint + (requestId ? "（Request ID: " + requestId + "）" : ""),
+            upstreamStatus: upstream.status,
+            upstreamCode,
+            requestId
+          }, 502);
+        }
         const content = result && result.choices && result.choices[0] && result.choices[0].message ? result.choices[0].message.content : "";
         if (!(typeof content === "string" ? content.trim() : Array.isArray(content) ? content.some(part => part && part.type === "text" && String(part.text || "").trim()) : false)) {
           return jsonResponse(request, { error: "服務商已連線，但沒有回傳可讀取的文字" }, 502);
