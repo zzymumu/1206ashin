@@ -1434,16 +1434,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-header-title{min-width:0;flex:1;text-align:left;background:transparent;color:#202329;padding:0}
 .line-group-header-title strong{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .line-group-header-title small{display:block;margin-top:2px;color:#969da5;font-size:10px}
-.line-group-message-list{flex:1;min-height:0;overflow:auto;padding:17px 12px 14px;display:flex;flex-direction:column;gap:14px;background:#f7f8fa}
-.line-group-message-row{width:100%;display:flex;align-items:flex-end;gap:8px}
+.line-group-message-list{flex:1;min-height:0;overflow:auto;padding:28px 12px 18px;display:flex;flex-direction:column;gap:14px;background:#f7f8fa}
+.line-group-message-row{width:100%;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:8px}
 .line-group-message-row.mine{justify-content:flex-end}
 .line-group-message-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#e4e8ed;display:grid;place-items:center;color:#6b7480;font-size:12px;font-weight:700}
-.line-group-message-copy{max-width:min(76%,290px);min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.line-group-message-copy{flex:0 1 auto;width:fit-content;max-width:min(76%,290px);min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .line-group-message-row.mine .line-group-message-copy{align-items:flex-end}
-.line-group-message-name{font-size:10px;color:#8d959d;padding:0 4px}
-.line-group-message-bubble{max-width:100%;padding:10px 13px;border-radius:16px 16px 16px 5px;background:#fff;color:#252a30;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px #00000008}
+.line-group-message-name{font-size:11px;line-height:1.25;color:#465762;font-weight:650;padding:0 4px}
+.line-group-message-bubble{box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;padding:10px 13px;border-radius:16px 16px 16px 5px;background:#fff;color:#252a30;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px #00000008}
 .line-group-message-row.mine .line-group-message-bubble{border-radius:16px 16px 5px 16px;background:#a4e87a;color:#1d2b19}
-.line-group-message-time{font-size:9px;color:#a5abb2;padding:0 4px}
+.line-group-message-time{font-size:10px;line-height:1.25;color:#465762;font-weight:550;padding:0 4px}
 .line-group-empty{margin:auto;text-align:center;color:#9aa1a9;font-size:12px;line-height:1.8;padding:24px}
 .line-group-typing{
   display:block;
@@ -1519,7 +1519,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-avatar-controls{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:13px}
 .line-group-avatar-controls button{min-height:36px;padding:0 16px;border:0;border-radius:18px;background:#eef1f3;color:#424b53;font-size:12px;font-weight:700;cursor:pointer}
 .line-group-avatar-controls button.secondary{min-height:24px;background:transparent;color:#929aa2;font-size:10px;font-weight:500}
-.line-group-message-list.line-chat-messages{padding:15px 12px 18px;background:#9eb7c8;background-image:linear-gradient(135deg,#ffffff22 25%,transparent 25%),linear-gradient(225deg,#ffffff18 25%,transparent 25%);background-size:34px 34px}
+.line-group-message-list.line-chat-messages{padding:28px 12px 18px;background:#9eb7c8;background-image:linear-gradient(135deg,#ffffff22 25%,transparent 25%),linear-gradient(225deg,#ffffff18 25%,transparent 25%);background-size:34px 34px}
 .line-group-chat{background:#9eb7c8}
 .line-group-chat-messages{scroll-behavior:auto}
 .line-group-composer{gap:9px}
