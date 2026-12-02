@@ -1666,6 +1666,28 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-social-empty-chat{margin:auto;text-align:center;color:#9aa2a9;font-size:12px;padding:30px}
 
 
+  .line-call-hangup.text-action{
+    width:auto;
+    min-width:78px;
+    height:44px;
+    padding:0 18px;
+    border-radius:24px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    font-size:14px;
+    font-weight:600;
+    line-height:1;
+    letter-spacing:0;
+    white-space:nowrap;
+    writing-mode:horizontal-tb;
+    word-break:keep-all;
+    overflow-wrap:normal;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  .line-call-hangup.text-action:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -5184,7 +5206,7 @@ function linePageHtml(){
       ?'<label class="line-call-input-label" for="lineCallInput">在這裡輸入訊息，阿信會用語音回覆</label><form class="line-call-composer" id="lineCallComposer"><input class="line-call-input" id="lineCallInput" type="text" maxlength="1200" autocomplete="off" aria-label="輸入訊息給阿信" placeholder="輸入想跟阿信說的話…" '+(lineCallSending?"disabled":"")+'><button class="line-call-send" type="submit" aria-label="送出訊息" '+(lineCallSending?"disabled":"")+'>'+(lineCallSending?"…":"↑")+'</button></form>'
       :'<div class="line-call-waiting-note">'+(atRoundLimit?"本次通話已互動 5 輪，先聊到這裡吧":lineEscape(lineCallStatus))+'</div>';
     const hangupLabel=isFailed?"返回聊天":isWaiting?"取消撥號":"掛斷電話";
-    return '<div class="line-call-layer '+lineCallPhase+(lineCallAudioPlaying?" playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+timerLabel+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+roundCounter+caption+'</div><div class="line-call-bottom">'+replay+composer+'<button type="button" class="line-call-hangup" data-line-call-action="hangup" aria-label="'+hangupLabel+'">'+(isFailed?"返回":isWaiting?"取消":"✕")+'</button></div></div>';
+    return '<div class="line-call-layer '+lineCallPhase+(lineCallAudioPlaying?" playing":"")+'"><div class="line-call-top"><span>LINE 語音通話</span><button type="button" data-line-call-action="hangup" aria-label="結束通話">×</button></div><div class="line-call-person">'+avatar+'<div class="line-call-name">'+lineEscape(lineDisplayName())+'</div><div class="line-call-timer" id="lineCallTimer">'+timerLabel+'</div><div class="line-call-status" id="lineCallStatus">'+lineEscape(lineCallStatus)+'</div><div class="line-call-wave" aria-hidden="true">'+Array.from({length:25},()=>"<i></i>").join("")+'</div>'+roundCounter+caption+'</div><div class="line-call-bottom">'+replay+composer+'<button type="button" class="line-call-hangup'+(isWaiting||isFailed?" text-action":"")+'" data-line-call-action="hangup" aria-label="'+hangupLabel+'">'+(isFailed?"返回":isWaiting?"取消":"✕")+'</button></div></div>';
   }
   function renderLineCallLayer(){
     const oldInput=$("#lineCallInput");
