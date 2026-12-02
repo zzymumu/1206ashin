@@ -1708,7 +1708,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   .line-call-hangup.text-action:active{transform:scale(.96)}
 
-/* Long-press actions for messages sent by the player. */
+/* Long-press actions for messages on both sides of LINE chats. */
 .line-message-row[data-line-message-scope],
 .line-group-message-row[data-line-message-scope]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .line-message-action-overlay{position:absolute;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,22,29,.34);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
@@ -3475,7 +3475,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }
     const bubble='<div class="line-group-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>';
     const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
-    const deleteAttributes=mine&&Number.isInteger(index)&&lineMessageCanBeDeleted(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
+    const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeDeleted(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
@@ -5172,7 +5172,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':"";
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">'+lineEscape(lineDisplayNameFor("chen"))+'的小紙條</span>':"";
     const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>'+metaLabel+'</div></div>';
-    const deleteAttributes=mine&&index>=0&&lineMessageCanBeDeleted(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
+    const deleteAttributes=index>=0&&lineMessageCanBeDeleted(message)&&message.type!=="transfer"?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
