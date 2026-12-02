@@ -807,11 +807,620 @@ async function synthesizePlayerVoice(text, apiConfig) {
     ? synthesizeMiniMaxVoice(text, apiConfig)
     : synthesizeGuluGuluVoice(text, apiConfig);
 }
+const SOCIAL_SESSION_DAYS = 90;
+const SOCIAL_FRIEND_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function socialRandomHex(byteCount) {
+  const bytes = new Uint8Array(byteCount);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function socialRandomCode(length) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => SOCIAL_FRIEND_CODE_ALPHABET[value % SOCIAL_FRIEND_CODE_ALPHABET.length]).join("");
+}
+
+async function socialHash(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value)));
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function socialCleanText(value, maxLength) {
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength)
+    : "";
+}
+
+function socialNormalizeAvatar(value) {
+  if (typeof value !== "string") return "";
+  const avatar = value.trim();
+  if (!avatar) return "";
+  if (avatar.length <= 100000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar)) return avatar;
+  return avatar.length <= 16 ? socialCleanText(avatar, 16) : "";
+}
+
+function socialNormalizeFriendCode(value) {
+  const code = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return code.startsWith("1206") && code.length === 12 ? "1206-" + code.slice(4) : "";
+}
+
+async function socialReadBody(request) {
+  try {
+    const value = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch (_) {
+    return null;
+  }
+}
+
+async function socialRateAllowed(db, request, action, limit, windowMs) {
+  const now = Date.now();
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const rateKey = action + ":" + await socialHash(ip);
+  const cutoff = now - windowMs;
+  await db.prepare(
+    "INSERT INTO social_rate_limits (rate_key, window_start, count) VALUES (?, ?, 1) " +
+    "ON CONFLICT(rate_key) DO UPDATE SET " +
+    "count = CASE WHEN window_start <= ? THEN 1 ELSE count + 1 END, " +
+    "window_start = CASE WHEN window_start <= ? THEN ? ELSE window_start END"
+  ).bind(rateKey, now, cutoff, cutoff, now).run();
+  const row = await db.prepare("SELECT count FROM social_rate_limits WHERE rate_key = ?").bind(rateKey).first();
+  return Number(row && row.count || 0) <= limit;
+}
+
+async function socialCreateSession(db, playerId) {
+  const token = socialRandomHex(32);
+  const now = Date.now();
+  await db.prepare(
+    "INSERT INTO player_sessions (token_hash, player_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
+  ).bind(await socialHash(token), playerId, now, now + SOCIAL_SESSION_DAYS * 86400000).run();
+  return token;
+}
+
+async function socialAuthenticate(request, db) {
+  const header = request.headers.get("Authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token || token.length > 160) return null;
+  const tokenHash = await socialHash(token);
+  return db.prepare(
+    "SELECT p.id, p.friend_code, p.display_name, p.avatar, p.created_at " +
+    "FROM player_sessions s JOIN players p ON p.id = s.player_id " +
+    "WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1"
+  ).bind(tokenHash, Date.now()).first();
+}
+
+function socialPublicPlayer(row) {
+  return row ? {
+    id: row.id,
+    friendCode: row.friend_code,
+    displayName: row.display_name,
+    avatar: row.avatar || "",
+    createdAt: Number(row.created_at || 0)
+  } : null;
+}
+
+function socialFriendPair(a, b) {
+  return a < b ? [a, b] : [b, a];
+}
+
+async function handleSocialRequest(request, env, url, origin) {
+  const reply = (data, status = 200) => jsonResponse(request, data, status);
+  const db = env && env.DB;
+  if (!db || typeof db.prepare !== "function") {
+    return reply({ error: "玩家社交資料庫尚未設定，請稍後再試。" }, 503, origin);
+  }
+  const path = url.pathname;
+  const method = request.method;
+  const body = method === "POST" ? await socialReadBody(request) : {};
+  if (body === null) return reply({ error: "資料格式不正確。" }, 400, origin);
+  const now = Date.now();
+
+  try {
+    if (method === "POST" && path === "/social/register") {
+      if (!await socialRateAllowed(db, request, "register", 5, 3600000)) {
+        return reply({ error: "建立帳號的次數太多，請稍後再試。" }, 429, origin);
+      }
+      const displayName = socialCleanText(body.displayName, 24) || "玩家";
+      let playerId = "";
+      let friendCode = "";
+      let recoveryCode = "";
+      let created = false;
+      for (let attempt = 0; attempt < 5 && !created; attempt++) {
+        playerId = "p_" + socialRandomHex(16);
+        friendCode = "1206-" + socialRandomCode(8);
+        recoveryCode = socialRandomHex(16).toUpperCase().match(/.{1,4}/g).join("-");
+        try {
+          await db.batch([
+            db.prepare(
+              "INSERT INTO players (id, friend_code, display_name, avatar, created_at, updated_at) VALUES (?, ?, ?, '', ?, ?)"
+            ).bind(playerId, friendCode, displayName, now, now),
+            db.prepare(
+              "INSERT INTO player_recovery (player_id, recovery_hash, created_at) VALUES (?, ?, ?)"
+            ).bind(playerId, await socialHash(playerId + ":" + recoveryCode.replace(/-/g, "")), now)
+          ]);
+          created = true;
+        } catch (error) {
+          if (attempt === 4) throw error;
+        }
+      }
+      if (!created) return reply({ error: "暫時無法建立帳號，請再試一次。" }, 503, origin);
+      const sessionToken = await socialCreateSession(db, playerId);
+      const profile = await db.prepare("SELECT * FROM players WHERE id = ?").bind(playerId).first();
+      return reply({ ok: true, token: sessionToken, recoveryCode, profile: socialPublicPlayer(profile) }, 201, origin);
+    }
+
+    if (method === "POST" && path === "/social/recover") {
+      if (!await socialRateAllowed(db, request, "recover", 10, 3600000)) {
+        return reply({ error: "恢復嘗試次數太多，請稍後再試。" }, 429, origin);
+      }
+      const friendCode = socialNormalizeFriendCode(body.friendCode);
+      const recoveryCode = String(body.recoveryCode || "").toUpperCase().replace(/[^A-F0-9]/g, "");
+      if (!friendCode || recoveryCode.length !== 32) {
+        return reply({ error: "請確認好友 ID 和 16 組恢復碼格式正確。" }, 400, origin);
+      }
+      const player = await db.prepare("SELECT * FROM players WHERE friend_code = ?").bind(friendCode).first();
+      if (!player) return reply({ error: "好友 ID 或恢復碼不正確。" }, 401, origin);
+      const recovery = await db.prepare("SELECT recovery_hash FROM player_recovery WHERE player_id = ?").bind(player.id).first();
+      const suppliedHash = await socialHash(player.id + ":" + recoveryCode);
+      if (!recovery || recovery.recovery_hash !== suppliedHash) {
+        return reply({ error: "好友 ID 或恢復碼不正確。" }, 401, origin);
+      }
+      const sessionToken = await socialCreateSession(db, player.id);
+      return reply({ ok: true, token: sessionToken, profile: socialPublicPlayer(player) }, 200, origin);
+    }
+
+    if (method === "GET" && path === "/social/invites/preview") {
+      const code = socialCleanText(url.searchParams.get("code"), 80);
+      const invite = await db.prepare(
+        "SELECT i.code, i.expires_at, i.use_count, i.max_uses, c.id AS conversation_id, c.title, " +
+        "p.display_name AS inviter_name, " +
+        "(SELECT COUNT(*) FROM conversation_members cm WHERE cm.conversation_id = c.id AND cm.left_at IS NULL) AS member_count " +
+        "FROM group_invites i JOIN conversations c ON c.id = i.conversation_id " +
+        "JOIN players p ON p.id = i.created_by WHERE i.code = ? AND c.type = 'group' LIMIT 1"
+      ).bind(code).first();
+      if (!invite || Number(invite.expires_at) <= now || Number(invite.use_count) >= Number(invite.max_uses)) {
+        return reply({ error: "這個群組邀請連結已失效。" }, 404, origin);
+      }
+      return reply({ ok: true, group: { id: invite.conversation_id, title: invite.title, inviterName: invite.inviter_name, memberCount: Number(invite.member_count || 0) } }, 200, origin);
+    }
+
+    const player = await socialAuthenticate(request, db);
+    if (!player) return reply({ error: "請先登入 LINE 玩家帳號。" }, 401, origin);
+    const playerId = player.id;
+
+    if (method === "GET" && path === "/social/me") {
+      return reply({ ok: true, profile: socialPublicPlayer(player) }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/logout") {
+      const token = (request.headers.get("Authorization") || "").slice(7).trim();
+      await db.prepare("DELETE FROM player_sessions WHERE token_hash = ?").bind(await socialHash(token)).run();
+      return reply({ ok: true }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/profile") {
+      const displayName = socialCleanText(body.displayName, 24);
+      const avatarInput = body.avatar === undefined ? (player.avatar || "") : body.avatar;
+      const avatar = socialNormalizeAvatar(avatarInput);
+      if (!displayName) return reply({ error: "暱稱不能空白。" }, 400, origin);
+      if (typeof avatarInput !== "string" || (avatarInput.trim() && !avatar)) {
+        return reply({ error: "頭像格式不正確，請重新選擇照片。" }, 400, origin);
+      }
+      await db.prepare("UPDATE players SET display_name = ?, avatar = ?, updated_at = ? WHERE id = ?")
+        .bind(displayName, avatar, now, playerId).run();
+      const updated = await db.prepare("SELECT * FROM players WHERE id = ?").bind(playerId).first();
+      return reply({ ok: true, profile: socialPublicPlayer(updated) }, 200, origin);
+    }
+
+    if (method === "GET" && path === "/social/friends") {
+      const friends = await db.prepare(
+        "SELECT p.id, p.friend_code, p.display_name, p.avatar, f.created_at " +
+        "FROM friendships f JOIN players p ON p.id = CASE WHEN f.player_low = ? THEN f.player_high ELSE f.player_low END " +
+        "WHERE f.player_low = ? OR f.player_high = ? ORDER BY p.display_name COLLATE NOCASE"
+      ).bind(playerId, playerId, playerId).all();
+      const incoming = await db.prepare(
+        "SELECT r.id, r.created_at, p.id AS player_id, p.friend_code, p.display_name, p.avatar " +
+        "FROM friend_requests r JOIN players p ON p.id = r.from_player_id " +
+        "WHERE r.to_player_id = ? AND r.status = 'pending' ORDER BY r.created_at DESC"
+      ).bind(playerId).all();
+      const outgoing = await db.prepare(
+        "SELECT r.id, r.created_at, p.id AS player_id, p.friend_code, p.display_name, p.avatar " +
+        "FROM friend_requests r JOIN players p ON p.id = r.to_player_id " +
+        "WHERE r.from_player_id = ? AND r.status = 'pending' ORDER BY r.created_at DESC"
+      ).bind(playerId).all();
+      return reply({
+        ok: true,
+        friends: (friends.results || []).map(row => ({ id: row.id, friendCode: row.friend_code, displayName: row.display_name, avatar: row.avatar || "", since: Number(row.created_at || 0) })),
+        incoming: (incoming.results || []).map(row => ({ requestId: row.id, id: row.player_id, friendCode: row.friend_code, displayName: row.display_name, avatar: row.avatar || "", createdAt: Number(row.created_at || 0) })),
+        outgoing: (outgoing.results || []).map(row => ({ requestId: row.id, id: row.player_id, friendCode: row.friend_code, displayName: row.display_name, avatar: row.avatar || "", createdAt: Number(row.created_at || 0) }))
+      }, 200, origin);
+    }
+
+    if (method === "GET" && path === "/social/friends/search") {
+      if (!await socialRateAllowed(db, request, "friend-search-" + playerId, 60, 3600000)) {
+        return reply({ error: "搜尋次數太多，請稍後再試。" }, 429, origin);
+      }
+      const friendCode = socialNormalizeFriendCode(url.searchParams.get("friendCode"));
+      if (!friendCode) return reply({ error: "請輸入完整的 1206 LINE ID。" }, 400, origin);
+      const target = await db.prepare(
+        "SELECT id, friend_code, display_name, avatar, created_at FROM players WHERE friend_code = ? LIMIT 1"
+      ).bind(friendCode).first();
+      if (!target) return reply({ ok: true, player: null, status: "not_found" }, 200, origin);
+      if (target.id === playerId) return reply({ error: "這是你自己的 LINE ID 喔。" }, 400, origin);
+
+      const pair = socialFriendPair(playerId, target.id);
+      const friendship = await db.prepare(
+        "SELECT 1 AS yes FROM friendships WHERE player_low = ? AND player_high = ? LIMIT 1"
+      ).bind(pair[0], pair[1]).first();
+      let status = friendship ? "accepted" : "available";
+      let requestId = "";
+      if (!friendship) {
+        const outgoing = await db.prepare(
+          "SELECT id FROM friend_requests WHERE from_player_id = ? AND to_player_id = ? AND status = 'pending' LIMIT 1"
+        ).bind(playerId, target.id).first();
+        const incoming = await db.prepare(
+          "SELECT id FROM friend_requests WHERE from_player_id = ? AND to_player_id = ? AND status = 'pending' LIMIT 1"
+        ).bind(target.id, playerId).first();
+        if (outgoing) status = "pending";
+        else if (incoming) {
+          status = "incoming";
+          requestId = incoming.id;
+        }
+      }
+      return reply({ ok: true, player: socialPublicPlayer(target), status, requestId }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/friends/request") {
+      if (!await socialRateAllowed(db, request, "friend-request-" + playerId, 30, 3600000)) {
+        return reply({ error: "好友邀請送得太頻繁，請稍後再試。" }, 429, origin);
+      }
+      const friendCode = socialNormalizeFriendCode(body.friendCode);
+      if (!friendCode) return reply({ error: "請輸入正確的 1206 LINE ID。" }, 400, origin);
+      const target = await db.prepare("SELECT id FROM players WHERE friend_code = ?").bind(friendCode).first();
+      if (!target) return reply({ error: "找不到這個 LINE ID，請確認後再試。" }, 404, origin);
+      if (target.id === playerId) return reply({ error: "不能新增自己的帳號喔。" }, 400, origin);
+      const pair = socialFriendPair(playerId, target.id);
+      const existingFriend = await db.prepare("SELECT 1 AS yes FROM friendships WHERE player_low = ? AND player_high = ?").bind(pair[0], pair[1]).first();
+      if (existingFriend) return reply({ ok: true, status: "accepted", message: "你們已經是好友了。" }, 200, origin);
+      const reverse = await db.prepare(
+        "SELECT id FROM friend_requests WHERE from_player_id = ? AND to_player_id = ? AND status = 'pending' LIMIT 1"
+      ).bind(target.id, playerId).first();
+      if (reverse) {
+        await db.batch([
+          db.prepare("UPDATE friend_requests SET status = 'accepted', updated_at = ? WHERE id = ?").bind(now, reverse.id),
+          db.prepare("INSERT OR IGNORE INTO friendships (player_low, player_high, created_at) VALUES (?, ?, ?)").bind(pair[0], pair[1], now)
+        ]);
+        return reply({ ok: true, status: "accepted", message: "對方也送來好友邀請，你們已經成為好友了。" }, 200, origin);
+      }
+      const current = await db.prepare(
+        "SELECT id, status FROM friend_requests WHERE from_player_id = ? AND to_player_id = ? LIMIT 1"
+      ).bind(playerId, target.id).first();
+      if (current && current.status === "pending") return reply({ ok: true, status: "pending", requestId: current.id }, 200, origin);
+      if (current) {
+        await db.prepare("UPDATE friend_requests SET status = 'pending', created_at = ?, updated_at = ? WHERE id = ?")
+          .bind(now, now, current.id).run();
+        return reply({ ok: true, status: "pending", requestId: current.id }, 200, origin);
+      }
+      const requestId = "fr_" + socialRandomHex(12);
+      await db.prepare(
+        "INSERT INTO friend_requests (id, from_player_id, to_player_id, status, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?)"
+      ).bind(requestId, playerId, target.id, now, now).run();
+      return reply({ ok: true, status: "pending", requestId }, 201, origin);
+    }
+
+    if (method === "POST" && path === "/social/friends/respond") {
+      const requestId = socialCleanText(body.requestId, 80);
+      const accept = body.accept === true;
+      const friendRequest = await db.prepare(
+        "SELECT id, from_player_id, to_player_id, status FROM friend_requests WHERE id = ? AND to_player_id = ? LIMIT 1"
+      ).bind(requestId, playerId).first();
+      if (!friendRequest || friendRequest.status !== "pending") return reply({ error: "這筆好友邀請已不存在或已處理。" }, 404, origin);
+      if (accept) {
+        const pair = socialFriendPair(playerId, friendRequest.from_player_id);
+        await db.batch([
+          db.prepare("UPDATE friend_requests SET status = 'accepted', updated_at = ? WHERE id = ?").bind(now, requestId),
+          db.prepare("INSERT OR IGNORE INTO friendships (player_low, player_high, created_at) VALUES (?, ?, ?)").bind(pair[0], pair[1], now)
+        ]);
+      } else {
+        await db.prepare("UPDATE friend_requests SET status = 'declined', updated_at = ? WHERE id = ?").bind(now, requestId).run();
+      }
+      return reply({ ok: true, status: accept ? "accepted" : "declined" }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/conversations/direct") {
+      const friendId = socialCleanText(body.friendId, 80);
+      if (!friendId || friendId === playerId) return reply({ error: "好友資料不正確。" }, 400, origin);
+      const pair = socialFriendPair(playerId, friendId);
+      const friendship = await db.prepare("SELECT 1 AS yes FROM friendships WHERE player_low = ? AND player_high = ?").bind(pair[0], pair[1]).first();
+      if (!friendship) return reply({ error: "只有互相接受好友邀請後，才能開始私人聊天。" }, 403, origin);
+      const directKey = pair.join(":");
+      let conversation = await db.prepare("SELECT id FROM conversations WHERE direct_key = ? LIMIT 1").bind(directKey).first();
+      if (!conversation) {
+        const id = "dm_" + socialRandomHex(12);
+        await db.prepare(
+          "INSERT OR IGNORE INTO conversations (id, type, title, owner_id, direct_key, created_at, updated_at) VALUES (?, 'direct', '', ?, ?, ?, ?)"
+        ).bind(id, playerId, directKey, now, now).run();
+        conversation = await db.prepare("SELECT id FROM conversations WHERE direct_key = ? LIMIT 1").bind(directKey).first();
+      }
+      await db.batch([
+        db.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?)").bind(conversation.id, playerId, now, now),
+        db.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?)").bind(conversation.id, friendId, now, now)
+      ]);
+      return reply({ ok: true, conversationId: conversation.id }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/conversations/group") {
+      const title = socialCleanText(body.title, 32) || "新的群組";
+      const memberIds = Array.from(new Set((Array.isArray(body.memberIds) ? body.memberIds : []).filter(id => typeof id === "string" && id !== playerId))).slice(0, 19);
+      if (!memberIds.length) return reply({ error: "至少選擇一位好友才能建立群組。" }, 400, origin);
+      for (const friendId of memberIds) {
+        const pair = socialFriendPair(playerId, friendId);
+        const friendship = await db.prepare("SELECT 1 AS yes FROM friendships WHERE player_low = ? AND player_high = ?").bind(pair[0], pair[1]).first();
+        if (!friendship) return reply({ error: "群組只能邀請已經互相成為好友的玩家。" }, 403, origin);
+      }
+      const conversationId = "gr_" + socialRandomHex(12);
+      const statements = [
+        db.prepare("INSERT INTO conversations (id, type, title, owner_id, created_at, updated_at) VALUES (?, 'group', ?, ?, ?, ?)").bind(conversationId, title, playerId, now, now),
+        db.prepare("INSERT INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'owner', ?, ?)").bind(conversationId, playerId, now, now)
+      ];
+      memberIds.forEach(friendId => statements.push(
+        db.prepare("INSERT INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?)").bind(conversationId, friendId, now, now)
+      ));
+      await db.batch(statements);
+      return reply({ ok: true, conversationId }, 201, origin);
+    }
+
+    if (method === "GET" && path === "/social/conversations") {
+      const rows = await db.prepare(
+        "SELECT c.id, c.type, c.title, c.avatar, c.owner_id, c.created_at, c.updated_at, cm.role, cm.last_read_at, " +
+        "(SELECT m.content FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_message, " +
+        "(SELECT m.sender_id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_sender, " +
+        "(SELECT m.id FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_message_id, " +
+        "(SELECT m.id FROM messages m WHERE m.conversation_id = c.id AND m.sender_id <> ? AND m.created_at > cm.last_read_at AND m.created_at >= cm.joined_at AND m.deleted_at IS NULL ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS latest_unread_message_id, " +
+        "(SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.created_at > cm.last_read_at AND m.sender_id <> ? AND m.created_at >= cm.joined_at) AS unread_count " +
+        "FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE cm.player_id = ? AND cm.left_at IS NULL ORDER BY c.updated_at DESC"
+      ).bind(playerId, playerId, playerId).all();
+      const conversations = [];
+      for (const row of rows.results || []) {
+        const members = await db.prepare(
+          "SELECT p.id, p.display_name, p.avatar, cm.role FROM conversation_members cm " +
+          "JOIN players p ON p.id = cm.player_id WHERE cm.conversation_id = ? AND cm.left_at IS NULL ORDER BY cm.joined_at"
+        ).bind(row.id).all();
+        const other = (members.results || []).find(member => member.id !== playerId);
+        conversations.push({
+          id: row.id, type: row.type, title: row.type === "direct" ? (other ? other.display_name : "LINE 好友") : row.title,
+          avatar: row.type === "direct" ? (other ? other.avatar || "" : "") : row.avatar || "",
+          ownerId: row.owner_id, role: row.role, updatedAt: Number(row.updated_at || 0),
+          lastMessage: row.last_message || "", lastSenderId: row.last_sender || "",
+          lastMessageId: row.last_message_id || "", latestUnreadMessageId: row.latest_unread_message_id || "",
+          unreadCount: Number(row.unread_count || 0),
+          members: (members.results || []).map(member => ({ id: member.id, displayName: member.display_name, avatar: member.avatar || "", role: member.role }))
+        });
+      }
+      return reply({ ok: true, conversations }, 200, origin);
+    }
+
+    if (method === "GET" && path === "/social/messages") {
+      const conversationId = socialCleanText(url.searchParams.get("conversationId"), 80);
+      const member = await db.prepare(
+        "SELECT joined_at FROM conversation_members WHERE conversation_id = ? AND player_id = ? AND left_at IS NULL"
+      ).bind(conversationId, playerId).first();
+      if (!member) return reply({ error: "找不到聊天室，或你已經不在這個群組裡。" }, 404, origin);
+      const afterId = socialCleanText(url.searchParams.get("after"), 80);
+      let rows;
+      if (afterId) {
+        const cursor = await db.prepare("SELECT created_at, id FROM messages WHERE id = ? AND conversation_id = ?").bind(afterId, conversationId).first();
+        if (!cursor) return reply({ error: "訊息同步位置已失效，請重新載入聊天室。" }, 409, origin);
+        rows = await db.prepare(
+          "SELECT m.id, m.sender_id, p.display_name AS sender_name, p.avatar AS sender_avatar, m.content, m.created_at " +
+          "FROM messages m JOIN players p ON p.id = m.sender_id WHERE m.conversation_id = ? AND m.created_at >= ? " +
+          "AND (m.created_at > ? OR m.id > ?) AND m.deleted_at IS NULL ORDER BY m.created_at, m.id LIMIT 80"
+        ).bind(conversationId, Number(member.joined_at || 0), Number(cursor.created_at), afterId).all();
+      } else {
+        rows = await db.prepare(
+          "SELECT m.id, m.sender_id, p.display_name AS sender_name, p.avatar AS sender_avatar, m.content, m.created_at " +
+          "FROM messages m JOIN players p ON p.id = m.sender_id WHERE m.conversation_id = ? AND m.created_at >= ? " +
+          "AND m.deleted_at IS NULL ORDER BY m.created_at DESC, m.id DESC LIMIT 80"
+        ).bind(conversationId, Number(member.joined_at || 0)).all();
+        rows.results = (rows.results || []).reverse();
+      }
+      await db.prepare("UPDATE conversation_members SET last_read_at = ? WHERE conversation_id = ? AND player_id = ?")
+        .bind(now, conversationId, playerId).run();
+      const readRows = await db.prepare(
+        "SELECT player_id, last_read_at FROM conversation_members WHERE conversation_id = ? AND left_at IS NULL"
+      ).bind(conversationId).all();
+      const activeMembers = readRows.results || [];
+      const messages = (rows.results || []).map(row => {
+        const others = activeMembers.filter(memberRow => memberRow.player_id !== row.sender_id);
+        const readBy = others.filter(memberRow => Number(memberRow.last_read_at || 0) >= Number(row.created_at || 0)).length;
+        return {
+          id: row.id, senderId: row.sender_id, senderName: row.sender_name, senderAvatar: row.sender_avatar || "",
+          content: row.content, createdAt: Number(row.created_at || 0), readBy,
+          readTotal: others.length, read: others.length > 0 && readBy === others.length
+        };
+      });
+      return reply({ ok: true, messages }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/messages") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const content = socialCleanText(body.content, 2000);
+      if (!content) return reply({ error: "訊息不能空白。" }, 400, origin);
+      const member = await db.prepare(
+        "SELECT 1 AS yes FROM conversation_members WHERE conversation_id = ? AND player_id = ? AND left_at IS NULL"
+      ).bind(conversationId, playerId).first();
+      if (!member) return reply({ error: "你目前不是這個聊天室的成員。" }, 403, origin);
+      const messageId = "msg_" + socialRandomHex(12);
+      await db.batch([
+        db.prepare("INSERT INTO messages (id, conversation_id, sender_id, content, message_type, created_at) VALUES (?, ?, ?, ?, 'text', ?)").bind(messageId, conversationId, playerId, content, now),
+        db.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").bind(now, conversationId)
+      ]);
+      const sender = await socialPublicPlayer(player);
+      return reply({ ok: true, message: { id: messageId, senderId: playerId, senderName: sender.displayName, senderAvatar: sender.avatar, content, createdAt: now, readBy: 0, readTotal: 0, read: false } }, 201, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/invite") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const group = await db.prepare(
+        "SELECT c.id, c.type, cm.role FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到可邀請的群組。" }, 404, origin);
+      if (!["owner", "admin"].includes(group.role)) return reply({ error: "只有群組管理員可以建立邀請連結。" }, 403, origin);
+      const code = socialRandomHex(16);
+      const expiresAt = now + 30 * 86400000;
+      await db.prepare(
+        "INSERT INTO group_invites (code, conversation_id, created_by, created_at, expires_at, max_uses, use_count) VALUES (?, ?, ?, ?, ?, 50, 0)"
+      ).bind(code, conversationId, playerId, now, expiresAt).run();
+      return reply({ ok: true, code, expiresAt }, 201, origin);
+    }
+
+    if (method === "POST" && path === "/social/invites/join") {
+      const code = socialCleanText(body.code, 80);
+      const invite = await db.prepare(
+        "SELECT i.conversation_id, i.expires_at, i.use_count, i.max_uses, c.type FROM group_invites i " +
+        "JOIN conversations c ON c.id = i.conversation_id WHERE i.code = ? LIMIT 1"
+      ).bind(code).first();
+      if (!invite || invite.type !== "group" || Number(invite.expires_at) <= now || Number(invite.use_count) >= Number(invite.max_uses)) {
+        return reply({ error: "這個群組邀請連結已失效。" }, 404, origin);
+      }
+      const existing = await db.prepare(
+        "SELECT 1 AS yes FROM conversation_members WHERE conversation_id = ? AND player_id = ? AND left_at IS NULL"
+      ).bind(invite.conversation_id, playerId).first();
+      if (existing) return reply({ ok: true, conversationId: invite.conversation_id, alreadyMember: true }, 200, origin);
+      const reservedInvite = await db.prepare(
+        "UPDATE group_invites SET use_count = use_count + 1 WHERE code = ? AND expires_at > ? AND use_count < max_uses RETURNING code"
+      ).bind(code, now).first();
+      if (!reservedInvite) return reply({ error: "這個群組邀請連結已失效。" }, 404, origin);
+      await db.prepare(
+        "INSERT INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?) " +
+        "ON CONFLICT(conversation_id, player_id) DO UPDATE SET role = 'member', joined_at = excluded.joined_at, last_read_at = excluded.last_read_at, left_at = NULL"
+      ).bind(invite.conversation_id, playerId, now, now).run();
+      return reply({ ok: true, conversationId: invite.conversation_id }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/rename") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const title = socialCleanText(body.title, 32);
+      if (!title) return reply({ error: "群組名稱不能空白。" }, 400, origin);
+      const group = await db.prepare(
+        "SELECT c.type, cm.role FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到群組。" }, 404, origin);
+      if (!["owner", "admin"].includes(group.role)) return reply({ error: "只有群組管理員可以修改群組名稱。" }, 403, origin);
+      await db.prepare("UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?").bind(title, now, conversationId).run();
+      return reply({ ok: true, title }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/avatar") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const avatarInput = body.avatar;
+      const avatar = socialNormalizeAvatar(avatarInput);
+      if (typeof avatarInput !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,/.test(avatar)) {
+        return reply({ error: "群組頭像格式不正確，請重新選擇照片。" }, 400, origin);
+      }
+      const group = await db.prepare(
+        "SELECT c.type, c.owner_id FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到群組，或你已經不在群組裡。" }, 404, origin);
+      if (group.owner_id !== playerId) return reply({ error: "只有群組建立者可以更換群組頭像。" }, 403, origin);
+      await db.prepare("UPDATE conversations SET avatar = ?, updated_at = ? WHERE id = ?")
+        .bind(avatar, now, conversationId).run();
+      return reply({ ok: true, avatar }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/add") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const memberIds = Array.from(new Set((Array.isArray(body.memberIds) ? body.memberIds : [])
+        .filter(id => typeof id === "string" && id !== playerId))).slice(0, 50);
+      if (!memberIds.length) return reply({ error: "請先選擇要加入群組的 LINE 好友。" }, 400, origin);
+      const group = await db.prepare(
+        "SELECT c.type, cm.player_id FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到群組，或你已經不在群組裡。" }, 404, origin);
+      for (const friendId of memberIds) {
+        const pair = socialFriendPair(playerId, friendId);
+        const friendship = await db.prepare(
+          "SELECT 1 AS yes FROM friendships WHERE player_low = ? AND player_high = ?"
+        ).bind(pair[0], pair[1]).first();
+        if (!friendship) return reply({ error: "只能邀請已經互相成為 LINE 好友的玩家。" }, 403, origin);
+      }
+      const activeRows = await db.prepare(
+        "SELECT player_id FROM conversation_members WHERE conversation_id = ? AND left_at IS NULL"
+      ).bind(conversationId).all();
+      const activeIds = new Set((activeRows.results || []).map(row => row.player_id));
+      const toAdd = memberIds.filter(id => !activeIds.has(id));
+      if (!toAdd.length) return reply({ ok: true, added: 0, alreadyMember: memberIds.length }, 200, origin);
+      const statements = toAdd.map(friendId => db.prepare(
+        "INSERT INTO conversation_members (conversation_id, player_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?) " +
+        "ON CONFLICT(conversation_id, player_id) DO UPDATE SET role = 'member', joined_at = excluded.joined_at, last_read_at = excluded.last_read_at, left_at = NULL"
+      ).bind(conversationId, friendId, now, now));
+      statements.push(db.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").bind(now, conversationId));
+      await db.batch(statements);
+      return reply({ ok: true, added: toAdd.length, alreadyMember: memberIds.length - toAdd.length }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/remove") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const targetId = socialCleanText(body.memberId, 80);
+      const group = await db.prepare(
+        "SELECT c.type, c.owner_id, cm.role FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到群組。" }, 404, origin);
+      if (!["owner", "admin"].includes(group.role)) return reply({ error: "只有群組管理員可以移除成員。" }, 403, origin);
+      if (targetId === group.owner_id) return reply({ error: "群組建立者請使用退出群組功能，系統會先移交管理權。" }, 403, origin);
+      const target = await db.prepare("SELECT 1 AS yes FROM conversation_members WHERE conversation_id = ? AND player_id = ? AND left_at IS NULL").bind(conversationId, targetId).first();
+      if (!target) return reply({ error: "找不到這位群組成員。" }, 404, origin);
+      await db.prepare("UPDATE conversation_members SET left_at = ? WHERE conversation_id = ? AND player_id = ?").bind(now, conversationId, targetId).run();
+      return reply({ ok: true }, 200, origin);
+    }
+
+    if (method === "POST" && path === "/social/groups/leave") {
+      const conversationId = socialCleanText(body.conversationId, 80);
+      const group = await db.prepare(
+        "SELECT c.type, c.owner_id FROM conversations c JOIN conversation_members cm ON cm.conversation_id = c.id " +
+        "WHERE c.id = ? AND cm.player_id = ? AND cm.left_at IS NULL LIMIT 1"
+      ).bind(conversationId, playerId).first();
+      if (!group || group.type !== "group") return reply({ error: "找不到群組。" }, 404, origin);
+      const nextOwner = group.owner_id === playerId
+        ? await db.prepare("SELECT player_id FROM conversation_members WHERE conversation_id = ? AND player_id <> ? AND left_at IS NULL ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, joined_at LIMIT 1").bind(conversationId, playerId).first()
+        : null;
+      const statements = [
+        db.prepare("UPDATE conversation_members SET left_at = ? WHERE conversation_id = ? AND player_id = ?").bind(now, conversationId, playerId)
+      ];
+      if (group.owner_id === playerId && nextOwner) {
+        statements.push(db.prepare("UPDATE conversations SET owner_id = ?, updated_at = ? WHERE id = ?").bind(nextOwner.player_id, now, conversationId));
+        statements.push(db.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND player_id = ?").bind(conversationId, nextOwner.player_id));
+      } else if (group.owner_id === playerId) {
+        statements.push(db.prepare("UPDATE conversations SET owner_id = NULL, updated_at = ? WHERE id = ?").bind(now, conversationId));
+      }
+      await db.batch(statements);
+      return reply({ ok: true }, 200, origin);
+    }
+
+    return reply({ error: "找不到玩家社交功能。" }, 404, origin);
+  } catch (error) {
+    console.error("Player social request failed", error);
+    return reply({ error: "玩家社交服務暫時無法使用，請稍後再試。" }, 500, origin);
+  }
+}
+
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+    if (url.pathname.startsWith("/social/")) {
+      return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
     }
 
     const isOwnerTestSession = url.pathname === "/owner-test/session";
@@ -844,7 +1453,8 @@ export default {
         playerApiRequired: true,
         maintenance: PLAYER_AI_MAINTENANCE,
         defaultTextModel: TEXT_MODEL,
-        defaultVisionModel: VISION_MODEL
+        defaultVisionModel: VISION_MODEL,
+        socialStorageConfigured: !!env.DB
       });
     }
 
