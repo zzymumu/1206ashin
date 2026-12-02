@@ -2962,7 +2962,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   function lineGroupChatRow(){
     const loaded=lineGroupLoadedStoryId===lineActiveStoryId;
     const last=loaded?lineGroupMessages[lineGroupMessages.length-1]:null;
-    return '<button class="line-friend-row" data-line-action="open-mayday-group">'+lineGroupAvatarHtml("line-friend-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(lineGroupProfile.title)+'</span><span class="line-friend-sub">'+lineEscape(last?lineGroupMessagePreview(last):"你和五月天五個人都在這裡")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button>';
+    return '<button class="line-friend-row" data-line-action="open-mayday-group">'+lineGroupAvatarHtml("line-group-row-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(lineGroupProfile.title)+'</span><span class="line-friend-sub">'+lineEscape(last?lineGroupMessagePreview(last):"你和五月天五個人都在這裡")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button>';
   }
   function lineGroupMessageRow(message){
     const mine=message.role==="user";
