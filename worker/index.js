@@ -501,6 +501,51 @@ function parseLineTransferMarker(value) {
   return { text: cleanText, transfer };
 }
 
+function parseChineseTransferNumber(value) {
+  const digits = { "零":0, "〇":0, "一":1, "二":2, "兩":2, "三":3, "四":4, "五":5, "六":6, "七":7, "八":8, "九":9 };
+  const units = { "十":10, "百":100, "千":1000, "萬":10000 };
+  let total = 0, section = 0, number = 0;
+  for (const char of String(value || "")) {
+    if (Object.prototype.hasOwnProperty.call(digits, char)) { number = digits[char]; continue; }
+    const unit = units[char];
+    if (!unit) return 0;
+    if (unit === 10000) { section += number; total += (section || 1) * unit; section = 0; number = 0; }
+    else { section += (number || (unit === 10 ? 1 : 0)) * unit; number = 0; }
+  }
+  const result = total + section + number;
+  return Number.isSafeInteger(result) && result > 0 && result <= 999999999 ? result : 0;
+}
+
+function parseLineTransferAmountFromText(value) {
+  const text = String(value || "");
+  const numberToken = "(?:[0-9][0-9,]{0,10}|[零〇一二兩三四五六七八九十百千萬]+)";
+  const transferAction = "(?:轉帳|轉給(?:妳|你|她)?|轉過去|轉了|轉好|轉|匯款|匯給(?:妳|你|她)?|匯過去|匯了|匯好|匯|打款|打過去)";
+  const gap = "[^0-9零〇一二兩三四五六七八九十百千萬]{0,12}";
+  const patterns = [
+    new RegExp(transferAction + gap + "(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")(?!筆)\\s*(?:元|塊錢|塊)?", "gi"),
+    new RegExp("(?:轉|匯)(?:了)?一筆" + gap + "(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")\\s*(?:元|塊錢|塊)?", "gi"),
+    new RegExp("(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")(?!筆)\\s*(?:元|塊錢|塊)?" + gap + "(?:已經|已|剛剛|剛才|剛)?\\s*" + transferAction, "gi")
+  ];
+  const segments = text.split(/[\r\n]+|[。！？!?；;]/u);
+  let lastAmount = 0;
+  for (const segment of segments) {
+    if (/(?:你曾|妳曾|曾傳給她|曾轉給她|模擬轉帳|模擬轉賬)/.test(segment)) continue;
+    let segmentAmount = 0;
+    for (const pattern of patterns) {
+      const matches = Array.from(segment.matchAll(pattern));
+      if (!matches.length) continue;
+      const rawAmount = String(matches[matches.length - 1][1]).replace(/,/g, "");
+      const amount = /^\d+$/.test(rawAmount) ? Number(rawAmount) : parseChineseTransferNumber(rawAmount);
+      if (Number.isSafeInteger(amount) && amount > 0 && amount <= 999999999) {
+        segmentAmount = amount;
+        break;
+      }
+    }
+    if (segmentAmount) lastAmount = segmentAmount;
+  }
+  return lastAmount;
+}
+
 function parseGroupChatMessages(value) {
   const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
   const aliases = {"怪獸":"monster","溫尚翊":"monster","温尚翊":"monster","阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin","瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa","石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone","冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"};
@@ -756,6 +801,8 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     "- 金額要符合情境，通常幾十至幾千元；較大金額要有充分理由。每次最多一筆，不要為了使用功能硬塞轉帳。",
     "- 若你真的決定轉帳，先照平常語氣傳送自然訊息，並在整段回覆最後另起一行輸出唯一標記：[[LINE_TRANSFER:金額|備註]]。金額必須是正整數，不要加逗號、幣別或小數；備註最多 20 個中文字，例如 [[LINE_TRANSFER:500|晚餐錢]]。",
     "- 標記由系統轉成轉帳卡片，不會顯示成文字。沒有真的轉帳就絕對不要輸出標記，也不要向她解釋標記或系統。",
+    "- 標記中的金額必須和訊息裡實際轉帳操作的金額完全一致；不要把玩笑、威脅或其他無關數字當成轉帳金額。",
+    "- 聊天歷史中的既有轉帳卡片描述只是系統背景，不是要傳給玩家的訊息；不要照抄或另發「你曾轉給她一筆 NT$... 的模擬轉帳」等內部摘要，轉帳卡片已負責呈現狀態。",
     "- 不要只說「我轉給妳了」卻漏掉標記；也不要在語音通話或群聊中使用這個功能。"
   ].join("\n");
 
@@ -1779,7 +1826,13 @@ export default {
       const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
       // Server-side intent detection is a safety net if a client misses a voice request.
       const voiceRequested = characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
-      const lineTransfer = characterId === "chen" && !voiceRequested ? parsedLineTransfer.transfer : null;
+      let lineTransfer = characterId === "chen" && !voiceRequested ? parsedLineTransfer.transfer : null;
+      if (lineTransfer) {
+        const spokenAmount = parseLineTransferAmountFromText(cleanModelReply);
+        if (spokenAmount && spokenAmount !== lineTransfer.amount) {
+          lineTransfer = { ...lineTransfer, amount: spokenAmount };
+        }
+      }
       let voiceMessages = [];
       let voiceError = "";
 
