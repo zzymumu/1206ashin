@@ -2927,7 +2927,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   let lineMessageActionPending=null;
   function lineMessageCanBeDeleted(message){
-    return !!message&&message.role==="user"&&!["failed","sending","pending"].includes(message.deliveryStatus);
+    return !!message&&message.role==="user"&&!lineSending&&!lineGroupSending&&!["failed","sending","pending"].includes(message.deliveryStatus);
   }
   function openLineMessageActionMenu(scope,index){
     if($("#lineMessageActionMenu"))return;
