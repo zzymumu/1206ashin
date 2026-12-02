@@ -8468,10 +8468,11 @@ function linePageHtml(){
   function openLineChat(characterId){
     if(!lineHistoryLoaded){showToast("正在載入聊天記錄，等一下喔");return}
     if(lineSending){showToast("先等這則訊息儲存完成，再切換聊天室喔");return}
-    lineActiveCharacterId="chen";
-    if(!lineStore.chats.chen)lineStore.chats.chen={remark:"",messages:[]};
-    lineState=lineStore.chats.chen;
-    lineStore.activeCharacterId="chen";
+    const nextId=LINE_CHARACTERS.some(character=>character.id===characterId)?characterId:"chen";
+    if(!lineStore.chats[nextId])lineStore.chats[nextId]={remark:"",messages:[]};
+    lineActiveCharacterId=nextId;
+    lineState=lineStore.chats[nextId];
+    lineStore.activeCharacterId=nextId;
     saveLineMetadata();
     linePreviousTab=activeLineTab;lineView="chat";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
   }
