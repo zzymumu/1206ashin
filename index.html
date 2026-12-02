@@ -1529,7 +1529,25 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-chat{background:#9eb7c8}
 .line-group-chat-messages{scroll-behavior:auto}
 .line-group-composer{gap:9px}
+.line-group-composer,.line-social-composer{position:relative}
+.line-mention-picker{position:absolute;left:8px;right:auto;bottom:calc(100% + 8px);z-index:60;width:min(320px,calc(100% - 16px));max-height:190px;overflow-y:auto;padding:8px;border:1px solid #e8ece9;border-radius:16px;background:rgba(255,255,255,.98);box-shadow:0 10px 28px rgba(25,40,30,.14)}
+.line-mention-picker[hidden]{display:none!important}
+.line-mention-picker-title{padding:7px 10px 6px;color:#89929a;font-size:11px;font-weight:600;letter-spacing:.2px}
+.line-mention-option{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:7px 10px;border:0;border-radius:11px;background:#fff;color:#30363b;text-align:left;font-size:13px;font-weight:500}
+.line-mention-option:active{background:#f4f7f5}
+.line-mention-initial{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;background:#f0f4f1;color:#557661;font-size:11px;font-weight:700}
+.line-mention-option small{margin-left:auto;color:#8b9a90;font-size:10px;font-weight:500}
+.line-mention-trigger{width:32px!important;min-width:32px!important;height:32px!important;flex:0 0 32px!important;border:0!important;border-radius:50%!important;background:#f1f3f5!important;color:#06a94e!important;font-size:17px!important;font-weight:700!important;padding:0!important;display:grid!important;place-items:center!important}
+.line-social-composer .line-mention-trigger{width:34px!important;min-width:34px!important;height:34px!important;flex-basis:34px!important}
+.line-mention-highlight{color:#159447;font-weight:700;background:transparent;border-radius:0;padding:0}
 .line-group-composer .line-chat-input{min-width:0}
+/* Keep mention choices full-width and readable on small iPhone screens. */
+.line-mention-picker{width:min(286px,calc(100vw - 40px));max-height:min(320px,45vh);overflow-y:auto;overscroll-behavior:contain}
+.line-mention-picker .line-mention-option{display:flex!important;flex:0 0 44px!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;box-sizing:border-box!important;width:100%!important;height:44px!important;min-height:44px!important;padding:6px 10px!important;border:0!important;border-radius:11px!important;background:transparent!important;color:#30363b!important;text-align:left!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important}
+.line-mention-picker .line-mention-option:active{background:#f4f7f5!important}
+.line-mention-picker .line-mention-option>span:nth-child(2){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line-mention-picker .line-mention-option small{margin-left:auto;white-space:nowrap;color:#8b9690;font-size:10px;font-weight:500}
+.line-mention-picker .line-mention-initial{display:grid;flex:0 0 28px;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#f0f4f1;color:#557661;font-size:11px;font-weight:700}
 
 /* 1128 player social system, ported to 1206 without touching the AI chats. */
 .line-tab-badge{position:absolute;top:4px;left:calc(50% + 5px);min-width:17px;height:17px;padding:0 4px;border:1.5px solid #fff;border-radius:10px;background:#ff3b30;color:#fff;font-size:9px;font-weight:750;line-height:14px;display:flex;align-items:center;justify-content:center}
@@ -3216,13 +3234,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       : lineGroupMemberAvatarHtml(member.id,"line-group-message-avatar");
     const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(member.nickname)+'的資料">'+avatar+'</button>';
     const name=mine?"你":member.nickname;
-    return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span><div class="line-group-message-bubble">'+lineEscape(message.content)+'</div><span class="line-group-message-time">'+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
+    return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span><div class="line-group-message-bubble">'+lineRenderMentionText(message.content)+'</div><span class="line-group-message-time">'+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
     const messages=lineGroupMessages.map(lineGroupMessageRow).join("");
     const empty=messages?"":'<div class="line-group-empty">群組還沒有訊息<br>先跟大家打個招呼吧 ♡</div>';
     const typing=lineGroupSending?'<div class="line-group-typing">團員正在輸入⋯</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list" id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div><form class="line-chat-composer line-group-composer" id="lineGroupComposer"><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list" id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div><form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button></form></div>';
   }
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
@@ -3266,10 +3284,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupPendingMessage=null;showToast(error.message||"群組訊息暫時無法儲存");return}
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
+    const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>content.includes("@"+member.nickname));
+    const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\\n":"";
+    const apiMessages=messages.slice();
+    if(mentionInstruction){
+      const lastUserIndex=apiMessages.map(item=>item.role).lastIndexOf("user");
+      if(lastUserIndex>=0)apiMessages[lastUserIndex]={...apiMessages[lastUserIndex],content:mentionInstruction+apiMessages[lastUserIndex].content};
+    }
     try{
       const response=await fetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages,currentTime:getLineDeviceDateTime(),storySettings:lineCurrentStorySettings(),memories:normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt())})
+        body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages:apiMessages,currentTime:getLineDeviceDateTime(),storySettings:lineCurrentStorySettings(),memories:normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt())})
       });
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");
@@ -3676,12 +3701,64 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   function lineSocialCurrentConversation(){
     return lineSocialConversations.find(item=>item.id===lineSocialActiveConversationId)||null;
   }
+  function lineMentionMembers(type){
+    if(type==="mayday")return [{id:"user",name:"我",token:"我"},...LINE_GROUP_MEMBERS.map(member=>({id:member.id,name:member.nickname,token:member.nickname}))];
+    const conversation=lineSocialCurrentConversation();
+    if(!conversation||conversation.type!=="group")return [];
+    return (conversation.members||[]).map(member=>{
+      const name=String(member.displayName||"玩家").trim().slice(0,24);
+      return {id:String(member.id||""),name,token:name.replace(/\\s+/g,"_")};
+    }).filter(member=>member.id&&member.name);
+  }
+  function lineMentionInputId(type){return type==="mayday"?"lineGroupMessageInput":"lineSocialMessageInput"}
+  function lineMentionPickerId(type){return type==="mayday"?"lineGroupMentionPicker":"lineSocialMentionPicker"}
+  function lineUpdateMentionPicker(type){
+    const input=$("#"+lineMentionInputId(type)),picker=$("#"+lineMentionPickerId(type));
+    if(!input||!picker)return;
+    const value=String(input.value||""),caret=Number.isInteger(input.selectionStart)?input.selectionStart:value.length;
+    const before=value.slice(0,caret),match=before.match(/(^|\\s)@([^\\s@]*)$/);
+    if(!match){picker.hidden=true;picker.innerHTML="";return}
+    const atStart=caret-match[0].length+match[1].length;
+    const tail=(value.slice(caret).match(/^[^\\s@]*/)||[""])[0];
+    const tokenEnd=caret+tail.length,query=(match[2]+tail).toLocaleLowerCase();
+    const members=lineMentionMembers(type);
+    const filtered=members.filter(member=>!query||member.token.toLocaleLowerCase().includes(query)||member.name.toLocaleLowerCase().includes(query)).slice(0,12);
+    picker.dataset.mentionStart=String(atStart);picker.dataset.mentionEnd=String(tokenEnd);
+    picker.innerHTML='<div class="line-mention-picker-title">艾特群組成員</div>'+(filtered.length?filtered.map(member=>'<button type="button" class="line-mention-option" data-mention-select="'+type+'" data-mention-token="'+encodeURIComponent(member.token)+'"><span class="line-mention-initial">'+lineEscape(member.name.slice(0,1))+'</span><span>'+lineEscape(member.name)+'</span><small>@'+lineEscape(member.token)+'</small></button>').join(""):'<div class="line-mention-picker-title">沒有符合的群組成員</div>');
+    picker.hidden=false;
+  }
+  function lineMentionTrigger(type){
+    const input=$("#"+lineMentionInputId(type));
+    if(!input||input.disabled)return;
+    const value=input.value||"",start=Number.isInteger(input.selectionStart)?input.selectionStart:value.length,end=Number.isInteger(input.selectionEnd)?input.selectionEnd:start;
+    const before=value.slice(0,start),lead=before&&!/\\s$/.test(before)?" ":"";
+    input.value=before+lead+"@"+value.slice(end);
+    const caret=start+lead.length+1;
+    input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
+    lineUpdateMentionPicker(type);
+  }
+  function lineMentionSelect(type,encodedToken){
+    const input=$("#"+lineMentionInputId(type)),picker=$("#"+lineMentionPickerId(type));
+    if(!input||!picker)return;
+    let token="";try{token=decodeURIComponent(encodedToken||"")}catch(_){return}
+    const start=Number(picker.dataset.mentionStart),end=Number(picker.dataset.mentionEnd);
+    if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start)return;
+    const value=input.value||"",before=value.slice(0,start),after=value.slice(end),mention="@"+token;
+    const insertion=mention+(!after||!/^\\s/.test(after)?" ":"");
+    input.value=before+insertion+after;
+    const caret=before.length+insertion.length;
+    picker.hidden=true;picker.innerHTML="";
+    input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
+  }
+  function lineRenderMentionText(value){
+    return String(value??"").split(/(^|\\s)(@[^\\s@]+)/g).map(part=>part.startsWith("@")?'<span class="line-mention-highlight">'+lineEscape(part)+'</span>':lineEscape(part)).join("");
+  }
   function lineSocialMessageRow(message){
     const mine=message.senderId===lineSocialProfile?.id;
     const time=new Intl.DateTimeFormat("zh-TW",{hour:"2-digit",minute:"2-digit"}).format(new Date(message.createdAt));
     const receipt=mine&&message.readTotal?(message.read?"已讀":(message.readBy+"/"+message.readTotal+" 已讀")):"";
     return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(!mine?lineSocialAvatarHtml({avatar:message.senderAvatar,displayName:message.senderName},"line-social-message-avatar"):'')+
-      '<div class="line-social-message-stack">'+(!mine?'<small>'+lineEscape(message.senderName||"玩家")+'</small>':'')+'<div class="line-social-message-bubble">'+lineEscape(message.content)+'</div><div class="line-social-message-meta">'+time+(receipt?' · '+receipt:'')+'</div></div></div>';
+      '<div class="line-social-message-stack">'+(!mine?'<small>'+lineEscape(message.senderName||"玩家")+'</small>':'')+'<div class="line-social-message-bubble">'+lineRenderMentionText(message.content)+'</div><div class="line-social-message-meta">'+time+(receipt?' · '+receipt:'')+'</div></div></div>';
   }
   function lineSocialChatPage(){
     const conversation=lineSocialCurrentConversation();
@@ -3690,7 +3767,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const groupAvatar=group?lineSocialAvatarHtml({avatar:conversation.avatar||"👥",displayName:title},"line-social-avatar line-social-group-chat-avatar"):"";
     const messages=lineSocialMessages.map(lineSocialMessageRow).join("");
     return '<div class="line-chat-header"><button data-social-action="back-chats" aria-label="返回">'+lineIcons.back+'</button>'+groupAvatar+'<button class="line-social-chat-title" data-social-action="'+(group?"open-group-info":"show-chat-members")+'">'+lineEscape(title)+(group?'<small>'+((conversation.members||[]).length)+' 位成員</small>':'')+'</button>'+(group?'<button data-social-action="open-add-group-members" aria-label="新增群組成員">'+lineIcons.add+'</button><button data-social-action="open-group-info">ⓘ</button>':'')+'</div>'+
-      '<div class="line-social-chat-page"><div class="line-social-message-list" id="lineSocialMessages">'+(messages||'<div class="line-social-empty-chat">傳送第一則訊息，開始聊天吧</div>')+'</div><form id="lineSocialComposer" class="line-social-composer"><input id="lineSocialMessageInput" maxlength="2000" placeholder="傳送訊息…" autocomplete="off" '+(lineSocialSending?"disabled":"")+'><button type="submit" '+(lineSocialSending?"disabled":"")+'>'+(lineSocialSending?"…":"送出")+'</button></form></div>';
+      '<div class="line-social-chat-page"><div class="line-social-message-list" id="lineSocialMessages">'+(messages||'<div class="line-social-empty-chat">傳送第一則訊息，開始聊天吧</div>')+'</div><form id="lineSocialComposer" class="line-social-composer">'+(group?'<div class="line-mention-picker" id="lineSocialMentionPicker" hidden></div><button type="button" class="line-mention-trigger" data-mention-trigger="social" aria-label="艾特群組成員">@</button>':"")+'<input id="lineSocialMessageInput" maxlength="2000" placeholder="傳送訊息…" autocomplete="off" '+(lineSocialSending?"disabled":"")+'><button type="submit" '+(lineSocialSending?"disabled":"")+'>'+(lineSocialSending?"…":"送出")+'</button></form></div>';
   }
   function lineSocialCreateGroupPage(){
     const friends=lineSocialFriends.map(person=>'<label class="line-social-select-row">'+lineSocialAvatarHtml(person)+'<span><strong>'+lineEscape(person.displayName)+'</strong><small>LINE 好友</small></span><input type="checkbox" data-social-member-check value="'+lineEscape(person.id)+'" '+(lineSocialSelectedMembers.has(person.id)?"checked":"")+'></label>').join("");
@@ -7666,6 +7743,10 @@ function mergeLineApiContent(first,next){
       if(photoTile){openPhotoViewer(photoTile.dataset.photoId);return}
     }
     if(activeApp==="line"){
+      const mentionTrigger=e.target.closest("[data-mention-trigger]");
+      if(mentionTrigger){lineMentionTrigger(mentionTrigger.dataset.mentionTrigger);return}
+      const mentionOption=e.target.closest("[data-mention-select]");
+      if(mentionOption){lineMentionSelect(mentionOption.dataset.mentionSelect,mentionOption.dataset.mentionToken);return}
       const callSettingsEntry=e.target.closest("[data-line-call-settings-open]");
       if(callSettingsEntry){
         e.preventDefault();
@@ -7843,6 +7924,8 @@ function mergeLineApiContent(first,next){
     if(e.target&&e.target.id==="lineVoomImageInput"){handleLineVoomFiles(e.target.files);e.target.value="";return}
   });
   appWindow.addEventListener("input",e=>{
+    if(e.target&&e.target.id==="lineGroupMessageInput")lineUpdateMentionPicker("mayday");
+    if(e.target&&e.target.id==="lineSocialMessageInput")lineUpdateMentionPicker("social");
     if(e.target&&e.target.id==="lineVoomText")lineVoomDraft=e.target.value;
     if(e.target&&e.target.id==="lineSocialFriendCode"){
       const query=String(e.target.value||"").trim();
@@ -7879,7 +7962,16 @@ function mergeLineApiContent(first,next){
   appWindow.addEventListener("keydown",e=>{
     if(e.target&&e.target.id==="lineCallInput"&&e.key==="Enter"){e.preventDefault();sendLineCallMessage();return}
     if(e.target&&e.target.id==="lineMessageInput"&&e.key==="Enter"){e.preventDefault();sendLineMessage();return}
-    if(e.target&&e.target.id==="lineGroupMessageInput"&&e.key==="Enter"){e.preventDefault();sendLineGroupMessage()}
+    if(e.target&&e.target.id==="lineGroupMessageInput"){
+      const picker=$("#lineGroupMentionPicker"),first=picker&&!picker.hidden?picker.querySelector("[data-mention-select]"):null;
+      if(e.key==="Escape"&&picker){picker.hidden=true;return}
+      if(e.key==="Enter"){e.preventDefault();if(first){lineMentionSelect("mayday",first.dataset.mentionToken);return}sendLineGroupMessage();return}
+    }
+    if(e.target&&e.target.id==="lineSocialMessageInput"){
+      const picker=$("#lineSocialMentionPicker"),first=picker&&!picker.hidden?picker.querySelector("[data-mention-select]"):null;
+      if(e.key==="Escape"&&picker){picker.hidden=true;return}
+      if(e.key==="Enter"&&first){e.preventDefault();lineMentionSelect("social",first.dataset.mentionToken);return}
+    }
   });
   $("#homeIndicator").addEventListener("click",()=>{
     if(passcodeScreen.classList.contains("visible"))return;
