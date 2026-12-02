@@ -704,6 +704,21 @@ function normalizePlayerApiConfig(raw) {
 
 function playerApiChatCompletionsUrl(config) {
   const baseUrl = config.baseUrl.replace(/\/+$/, "");
+  // Google's Gemini OpenAI-compatible REST route is /v1beta/chat/completions.
+  // Some players may have followed the incorrect /v1beta/openai/ guidance;
+  // transparently normalize both that base URL and its full endpoint.
+  try {
+    const parsed = new URL(baseUrl);
+    if (parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com") {
+      const path = parsed.pathname.replace(/\/+$/, "");
+      if (/^\/v1beta(?:\/openai)?$/i.test(path)
+          || /^\/v1beta\/openai\/chat\/completions$/i.test(path)) {
+        parsed.pathname = "/v1beta/chat/completions";
+        return parsed.toString().replace(/\/$/, "");
+      }
+      if (/^\/v1beta\/chat\/completions$/i.test(path)) return parsed.toString().replace(/\/$/, "");
+    }
+  } catch (_) {}
   // Accept either an OpenAI-compatible Base URL or the full chat-completions URL.
   return /\/chat\/completions$/i.test(baseUrl) ? baseUrl : baseUrl + "/chat/completions";
 }
@@ -1683,18 +1698,16 @@ export default {
           const requestId = String(upstream.headers.get("x-request-id") || "").slice(0, 120);
           const isGeminiOpenAICompatible = apiConfig.provider === "custom" && (() => {
             try {
-              const base = new URL(apiConfig.baseUrl);
-              return base.hostname.toLowerCase() === "generativelanguage.googleapis.com"
-                && /^\/v1beta\/openai(?:\/chat\/completions)?\/?$/i.test(base.pathname);
+              return new URL(apiConfig.baseUrl).hostname.toLowerCase() === "generativelanguage.googleapis.com";
             } catch (_) { return false; }
           })();
           const hint = upstream.status === 404
             ? apiConfig.provider === "openai"
               ? "；OpenAI 404 通常是模型 ID 不存在，或 API Key 所屬 Project 沒有該模型權限；請確認模型名稱與 Project 權限"
               : isGeminiOpenAICompatible
-                ? "；Google Gemini：建議 Base URL 使用 https://generativelanguage.googleapis.com/v1beta/openai/；也可直接填完整的 /v1beta/openai/chat/completions 網址；gemini-2.5-flash 已於 2026-12-01 退役，請改用 gemini-3.5-flash-lite，並確認 API Key 有效"
+                ? "；Google Gemini 的 OpenAI 相容接口正確 Base URL 是 https://generativelanguage.googleapis.com/v1beta/（不是 /v1beta/openai/）；系統會自動補上 /chat/completions。請確認模型 ID 與 API Key 權限"
                 : apiConfig.provider === "custom"
-                  ? "；自訂接口 404：請確認 Base URL 不含 /chat/completions（系統會自動補上），並確認模型 ID 與 API Key 權限"
+                  ? "；自訂接口 404：請確認 Base URL 路徑正確；系統會自動補上 /chat/completions，並確認模型 ID 與 API Key 權限"
                   : "；請確認服務商提供的 API 地址與模型 ID"
             : "";
           const label = "API 連線失敗（上游 HTTP " + upstream.status + (upstreamCode ? " / " + upstreamCode : "") + "）：";
