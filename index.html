@@ -7304,7 +7304,7 @@ function linePageHtml(){
       const record=await getPhotoRecord(id);if(!record||record.album!=="shared")throw new Error("找不到這張共同相簿照片");
       const blob=await compressPhotoFile(record.blob,640,0.68);
       closeLineSharedPhotoViewer();lineView="chat";lineForceScrollBottom=true;renderLine();
-      await openLinePhotoPreview(blob,record.name||"共同相簿照片",record.id,true,record.caption||"");
+      await openLinePhotoPreview(blob,record.name||"共同相簿照片",record.id,true,record.caption||"","direct");
     }catch(error){showToast(error.message||"照片準備失敗")}
   }
   async function saveSharedPhotoInteraction(id,caption,replyText){
