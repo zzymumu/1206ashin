@@ -703,7 +703,9 @@ function normalizePlayerApiConfig(raw) {
 }
 
 function playerApiChatCompletionsUrl(config) {
-  return config.baseUrl.replace(/\/+$/, "") + "/chat/completions";
+  const baseUrl = config.baseUrl.replace(/\/+$/, "");
+  // Accept either an OpenAI-compatible Base URL or the full chat-completions URL.
+  return /\/chat\/completions$/i.test(baseUrl) ? baseUrl : baseUrl + "/chat/completions";
 }
 
 async function callPlayerApi(config, messages, options = {}) {
@@ -1683,7 +1685,7 @@ export default {
             try {
               const base = new URL(apiConfig.baseUrl);
               return base.hostname.toLowerCase() === "generativelanguage.googleapis.com"
-                && /^\/v1beta\/openai\/?$/i.test(base.pathname);
+                && /^\/v1beta\/openai(?:\/chat\/completions)?\/?$/i.test(base.pathname);
             } catch (_) { return false; }
           })();
           const hint = upstream.status === 404
