@@ -7127,7 +7127,7 @@ function mergeLineApiContent(first,next){
   }
   async function switchLineStory(storyId){
     if(storyId===lineActiveStoryId){lineView="chat";activeLineTab="chat";renderLine();return}
-    if(lineSending){showToast("等目前訊息送出後再切換故事喔");return}
+    if(lineSending||lineGroupSending){showToast("等目前訊息送出後再切換故事喔");return}
     await saveLineState();
     clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);
     lineIncomingCallTimer=null;lineNoteTimer=null;
