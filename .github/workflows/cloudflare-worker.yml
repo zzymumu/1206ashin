@@ -6,6 +6,7 @@ on:
     paths:
       - "worker/index.js"
       - "worker/ashin-core-profile.js"
+      - "migrations/**"
       - "wrangler.toml"
       - ".github/workflows/cloudflare-worker.yml"
   workflow_dispatch:
@@ -27,6 +28,54 @@ jobs:
         if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
         run: echo "::notice::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to repository Actions secrets to enable Worker deployment."
 
+      - name: Set up Node.js
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Wrangler
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: npm install --global wrangler@4.169.1
+
+      - name: Provision 1206 player social D1 database
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_NAME="1206ashin-player-social"
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database"
+          LIST="$(curl --fail --silent --show-error -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${API}")"
+          DB_ID="$(printf '%s' "${LIST}" | jq -r --arg name "${DB_NAME}" '.result[]? | select(.name == $name) | .uuid' | head -n 1)"
+          if [ -z "${DB_ID}" ] || [ "${DB_ID}" = "null" ]; then
+            PAYLOAD="$(jq -n --arg name "${DB_NAME}" '{name: $name}')"
+            CREATED="$(curl --fail --silent --show-error -X POST "${API}" -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" --data "${PAYLOAD}")"
+            printf '%s' "${CREATED}" | jq -e '.success == true' >/dev/null
+            DB_ID="$(printf '%s' "${CREATED}" | jq -r '.result.uuid')"
+          fi
+          test -n "${DB_ID}"
+          cat > wrangler.toml <<EOF
+          name = "1206ashin-line-ai"
+          main = "worker/index.js"
+          compatibility_date = "2026-11-30"
+          workers_dev = true
+          keep_vars = true
+
+          [[kv_namespaces]]
+          binding = "STORY_KV"
+          id = "e8332c29c41e47088605f822a62e040e"
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "${DB_NAME}"
+          database_id = "${DB_ID}"
+          EOF
+          echo "Provisioned D1 binding for ${DB_NAME}"
+
+      - name: Apply player social database migration
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: wrangler d1 execute 1206ashin-player-social --remote --file=migrations/0001_player_social.sql --yes --config wrangler.toml
+
       - name: Deploy 1206 Ashin AI Worker
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
@@ -34,4 +83,4 @@ jobs:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.169.1"
-          command: deploy
+          command: deploy --config wrangler.toml
