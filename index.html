@@ -1717,6 +1717,48 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-message-action-sheet button{appearance:none;-webkit-appearance:none;width:100%;min-height:50px;border:0;border-radius:12px;background:#fff;font:inherit;font-size:16px;font-weight:650}
 .line-message-action-delete{color:#e5484d}
 .line-message-action-cancel{color:#22272e}
+
+/* LINE simulated transfer cards and wallet. */
+.line-transfer-bubble{padding:0!important;background:transparent!important;box-shadow:none!important;max-width:270px!important}
+.line-transfer-card{display:flex;flex-direction:column;gap:8px;width:100%;min-width:218px;max-width:260px;padding:14px 15px;border:1px solid #d7e9e0;border-radius:15px;background:linear-gradient(145deg,#f1fff7,#e4f6ed);color:#183c2c;text-align:left;font:inherit;box-sizing:border-box}
+button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.line-transfer-card-top{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:750;color:#3a7054}
+.line-transfer-card-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:#16a36a;color:#fff;font-size:17px}
+.line-transfer-card-status{margin-left:auto;color:#668477;font-size:11px;font-weight:650}
+.line-transfer-card-amount{font-size:27px;line-height:1.15;letter-spacing:-.6px;color:#173e2c;font-weight:800}
+.line-transfer-card-from{font-size:12px;color:#527060}
+.line-transfer-card-note{font-size:13px;color:#365b47}
+.line-transfer-card-hint{padding-top:7px;border-top:1px solid #cfe4d7;font-size:11px;color:#54816a}
+.line-transfer-card.accepted{background:#f0f8f3}
+.line-transfer-card.returned{background:#f5f6f5;border-color:#e1e5e2;color:#68736d}
+.line-transfer-action-overlay{position:absolute;inset:0;z-index:1001;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,22,29,.34);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.line-transfer-action-sheet{width:min(100%,420px);padding:17px 12px 10px;background:rgba(250,250,252,.98);border:1px solid rgba(0,0,0,.06);border-radius:19px;box-shadow:0 12px 38px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:9px;text-align:center}
+.line-transfer-action-heading{font-size:13px;color:#737d76;font-weight:650}
+.line-transfer-action-amount{font-size:29px;color:#183d2c;letter-spacing:-.5px}
+.line-transfer-action-note{font-size:13px;color:#69756d;margin:0 0 4px}
+.line-transfer-action-sheet button{appearance:none;-webkit-appearance:none;width:100%;min-height:49px;border:0;border-radius:12px;font:inherit;font-size:16px;font-weight:700}
+.line-transfer-action-return{background:#f1f2f3;color:#424b45}
+.line-transfer-action-accept{background:#16a36a;color:#fff}
+.line-transfer-action-cancel{background:#fff;color:#66716a}
+.line-wallet-page{padding:16px 16px 28px;overflow:auto}
+.line-wallet-balance{display:flex;flex-direction:column;gap:8px;padding:22px 20px;border-radius:20px;background:linear-gradient(140deg,#17a56b,#087d55);color:#fff;box-shadow:0 8px 22px rgba(14,125,82,.15)}
+.line-wallet-balance-label{font-size:13px;opacity:.9}
+.line-wallet-balance strong{font-size:32px;letter-spacing:-.7px}
+.line-wallet-balance small{font-size:11px;opacity:.8}
+.line-wallet-history-heading{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px;color:#252b27}
+.line-wallet-history-heading strong{font-size:16px}
+.line-wallet-history-heading span{font-size:12px;color:#8a938e}
+.line-wallet-transaction{display:flex;align-items:center;gap:11px;padding:14px 2px;border-bottom:1px solid #ecefed}
+.line-wallet-transaction-icon{width:35px;height:35px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;background:#e7f6ed;color:#168653;flex:0 0 auto}
+.line-wallet-transaction-icon.returned{background:#f0f1f1;color:#7b8580}
+.line-wallet-transaction-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.line-wallet-transaction-copy strong{font-size:13px;color:#303833}
+.line-wallet-transaction-copy small{font-size:11px;color:#8a938e}
+.line-wallet-transaction-amount{font-size:13px;white-space:nowrap}
+.line-wallet-transaction-amount.received{color:#15935e}
+.line-wallet-transaction-amount.returned{color:#8b928e}
+.line-wallet-empty{padding:36px 12px;text-align:center;color:#969e99;font-size:13px;line-height:1.8}
+.line-wallet-footnote{padding:18px 3px 0;color:#9aa29d;font-size:11px;line-height:1.7;text-align:center}
 </style>
 </head>
 <body>
@@ -2855,6 +2897,94 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   let lineStore=loadLineStore();
   lineActiveCharacterId=lineStore.activeCharacterId;
   let lineState=lineStore.chats[lineActiveCharacterId];
+  const LINE_WALLET_STORAGE_KEY="1206ashin-line-wallet-v1";
+  function normalizeLineWallet(raw){
+    const value=raw&&typeof raw==="object"?raw:{};
+    const transactions=Array.isArray(value.transactions)?value.transactions.slice(0,100).map(item=>{
+      if(!item||!["received","returned"].includes(item.type))return null;
+      const amount=Number(item.amount);
+      if(!Number.isSafeInteger(amount)||amount<=0)return null;
+      return {id:String(item.id||""),type:item.type,amount,fromName:String(item.fromName||"阿信").slice(0,24),note:String(item.note||"").slice(0,80),time:Number(item.time)||Date.now()};
+    }).filter(Boolean):[];
+    const balance=Number(value.balance);
+    return {balance:Number.isSafeInteger(balance)&&balance>=0?balance:0,transactions};
+  }
+  function loadLineWallet(){
+    try{return normalizeLineWallet(JSON.parse(localStorage.getItem(LINE_WALLET_STORAGE_KEY)||"{}"))}
+    catch(_){return normalizeLineWallet(null)}
+  }
+  let lineWallet=loadLineWallet();
+  const lineTransferProcessingIds=new Set();
+  function saveLineWallet(){
+    try{localStorage.setItem(LINE_WALLET_STORAGE_KEY,JSON.stringify(lineWallet));return true}
+    catch(error){showToast("LINE 錢包儲存失敗，請確認瀏覽器儲存空間");return false}
+  }
+  function lineFormatTWD(value){
+    const amount=Number(value);
+    return Number.isSafeInteger(amount)&&amount>=0?new Intl.NumberFormat("zh-TW",{maximumFractionDigits:0}).format(amount):"0";
+  }
+  function createLineTransferMessage(raw,time){
+    if(lineActiveCharacterId!=="chen"||!raw||typeof raw!=="object")return null;
+    const amount=Number(raw.amount);
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999)return null;
+    const id="line-transfer-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+    const note=String(raw.note||"").trim().slice(0,80);
+    const transfer={id,amount,note,status:"pending",fromCharacterId:"chen",fromName:"阿信",createdAt:Date.now(),processedAt:0};
+    return {role:"assistant",type:"transfer",content:"阿信轉給妳 NT$"+lineFormatTWD(amount)+(note?"（"+note+"）":""),transfer,time:Number(time)||Date.now()};
+  }
+  function lineTransferCardHtml(message){
+    const transfer=message&&message.transfer&&typeof message.transfer==="object"?message.transfer:{};
+    const id=String(transfer.id||"");
+    const amount=Number(transfer.amount)||0;
+    const note=String(transfer.note||"").slice(0,80);
+    const fromName=String(transfer.fromName||"阿信").slice(0,24);
+    const status=["accepted","returned"].includes(transfer.status)?transfer.status:"pending";
+    const statusText=status==="accepted"?"已接收":status==="returned"?"已退回":"待接收";
+    const inner='<span class="line-transfer-card-top"><span class="line-transfer-card-icon">↗</span><span>LINE 轉帳</span><span class="line-transfer-card-status">'+statusText+'</span></span><strong class="line-transfer-card-amount">NT$ '+lineFormatTWD(amount)+'</strong><span class="line-transfer-card-from">來自 '+lineEscape(fromName)+'</span>'+(note?'<span class="line-transfer-card-note">'+lineEscape(note)+'</span>':"")+(status==="pending"?'<span class="line-transfer-card-hint">點擊卡片查看轉帳選項　›</span>':'<span class="line-transfer-card-hint">'+(status==="accepted"?"款項已存入 LINE 錢包":"款項已退回給對方")+'</span>');
+    return status==="pending"?'<button type="button" class="line-transfer-card pending" data-line-transfer-open="'+lineEscape(id)+'">'+inner+'</button>':'<div class="line-transfer-card '+status+'">'+inner+'</div>';
+  }
+  function openLineTransferActionMenu(id){
+    if($("#lineTransferActionMenu"))return;
+    const message=lineState.messages.find(item=>item&&item.type==="transfer"&&item.transfer&&item.transfer.id===id);
+    if(!message||message.transfer.status!=="pending")return;
+    const transfer=message.transfer;
+    appWindow.insertAdjacentHTML("beforeend",'<div class="line-transfer-action-overlay" id="lineTransferActionMenu"><div class="line-transfer-action-sheet" role="dialog" aria-modal="true" aria-label="轉帳選項"><div class="line-transfer-action-heading">收到一筆轉帳</div><strong class="line-transfer-action-amount">NT$ '+lineFormatTWD(transfer.amount)+'</strong><div class="line-transfer-action-note">'+lineEscape(transfer.note||("來自"+(transfer.fromName||"阿信")+"的轉帳"))+'</div><button type="button" class="line-transfer-action-return" data-line-transfer-action="return" data-transfer-id="'+lineEscape(id)+'">退回</button><button type="button" class="line-transfer-action-accept" data-line-transfer-action="accept" data-transfer-id="'+lineEscape(id)+'">接收</button><button type="button" class="line-transfer-action-cancel" data-line-transfer-action="cancel">取消</button></div></div>');
+  }
+  function closeLineTransferActionMenu(){$("#lineTransferActionMenu")?.remove()}
+  async function processLineTransfer(id,action){
+    if(!["accept","return"].includes(action)||lineTransferProcessingIds.has(id))return;
+    const message=lineState.messages.find(item=>item&&item.type==="transfer"&&item.transfer&&item.transfer.id===id);
+    if(!message||!message.transfer||message.transfer.status!=="pending"){closeLineTransferActionMenu();showToast("這筆轉帳已經處理過囉");return}
+    if(lineSending||lineGroupSending){showToast("等目前的訊息送出後，再處理這筆轉帳喔");return}
+    const transfer=message.transfer,amount=Number(transfer.amount);
+    if(!Number.isSafeInteger(amount)||amount<=0){showToast("這筆轉帳資料不正確");return}
+    lineTransferProcessingIds.add(id);
+    closeLineTransferActionMenu();
+    const oldWallet={balance:lineWallet.balance,transactions:lineWallet.transactions.slice()};
+    const oldTransfer={...transfer};
+    const oldContent=message.content;
+    try{
+      transfer.status=action==="accept"?"accepted":"returned";
+      transfer.processedAt=Date.now();
+      message.content=action==="accept"?"妳已收下阿信轉給妳的 NT$"+lineFormatTWD(amount):"妳已把阿信轉給妳的 NT$"+lineFormatTWD(amount)+"退回給他";
+      if(action==="accept")lineWallet.balance+=amount;
+      lineWallet.transactions.unshift({id:"wallet-"+id,type:action==="accept"?"received":"returned",amount,fromName:String(transfer.fromName||"阿信"),note:String(transfer.note||""),time:Date.now()});
+      lineWallet.transactions=lineWallet.transactions.slice(0,100);
+      if(!saveLineWallet())throw new Error("LINE 錢包沒有成功儲存，這筆轉帳尚未處理");
+      if(!await saveLineState())throw new Error("聊天記錄沒有成功儲存，這筆轉帳尚未處理");
+      if(activeApp==="line")renderLine();
+      showToast(action==="accept"?"已接收 NT$"+lineFormatTWD(amount)+"，款項已存入 LINE 錢包":"已將 NT$"+lineFormatTWD(amount)+"退回給阿信");
+    }catch(error){
+      lineWallet=oldWallet;
+      Object.assign(transfer,oldTransfer);
+      message.content=oldContent;
+      saveLineWallet();
+      try{await saveLineState()}catch(_){}
+      if(activeApp==="line")renderLine();
+      showToast(error.message||"轉帳處理失敗，請稍後再試");
+    }finally{lineTransferProcessingIds.delete(id)}
+  }
+
   function getLineCharacter(id){
     return LINE_CHARACTERS.find(character=>character.id===id)||LINE_CHARACTERS[0];
   }
@@ -3483,6 +3613,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(message.type==="sticker")return "貼圖";
     if(message.type==="voice")return "語音訊息";
     if(message.type==="call")return (message.callOutcome||"語音通話")+" · "+formatLineCallDuration(message.callDurationSeconds);
+    if(message.type==="transfer")return "轉帳 NT$ "+lineFormatTWD(message.transfer?.amount||0);
     return String(message.content||"訊息").replace(/\s+/g," ").slice(0,42);
   }
   function lineFriendRow(characterId,fallbackSubtitle){
@@ -4639,10 +4770,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }catch(error){showToast(error.message||"阿信暫時沒有接上這則留言")}
     finally{lineVoomProcessingCommentIds.delete(comment.id)}
   }
+    function lineWalletPage(){
+    const transactions=lineWallet.transactions.map(item=>{
+      const received=item.type==="received";
+      const title=received?"收到來自"+item.fromName+"的轉帳":"已退回給"+item.fromName+"的轉帳";
+      const note=item.note?'<small>'+lineEscape(item.note)+'</small>':"";
+      const date=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(item.time));
+      return '<article class="line-wallet-transaction"><span class="line-wallet-transaction-icon '+(received?"received":"returned")+'">'+(received?"↓":"↗")+'</span><span class="line-wallet-transaction-copy"><strong>'+lineEscape(title)+'</strong>'+note+'<small>'+date+(received?" · 已存入餘額":" · 未計入餘額")+'</small></span><strong class="line-wallet-transaction-amount '+(received?"received":"returned")+'">'+(received?"+":"−")+'NT$ '+lineFormatTWD(item.amount)+'</strong></article>';
+    }).join("");
+    return lineTop("錢包","")+'<div class="app-content"><div class="line-wallet-page"><section class="line-wallet-balance"><span class="line-wallet-balance-label">LINE 錢包餘額</span><strong>NT$ '+lineFormatTWD(lineWallet.balance)+'</strong><small>新台幣 TWD</small></section><div class="line-wallet-history-heading"><strong>轉帳紀錄</strong><span>'+lineWallet.transactions.length+' 筆</span></div>'+(transactions||'<div class="line-wallet-empty">目前還沒有轉帳紀錄<br>收到阿信的轉帳後，接收的款項就會出現在這裡 ♡</div>')+'<div class="line-wallet-footnote">這是模擬 LINE 錢包，只記錄遊戲內的角色轉帳，不涉及真實付款</div></div></div>'+lineTabsHtml();
+  }
   function lineOtherTabPage(){
     if(activeLineTab==="voom")return lineVoomPage();
     if(activeLineTab==="call")return lineTop("通話",'<button data-toast="新增通話">'+lineIcons.add+'</button>')+'<div class="app-content"><div class="line-empty"><div class="line-empty-icon">'+lineIcons.call+'</div><strong>尚無通話記錄</strong><p>LINE 通話記錄會顯示在這裡</p></div></div>'+lineTabsHtml();
-    return lineTop("錢包",'<button data-toast="更多服務">•••</button>')+'<div class="app-content"><div class="line-empty"><div class="line-empty-icon">'+lineIcons.wallet+'</div><strong>LINE 錢包</strong><p>相關服務會顯示在這裡</p></div></div>'+lineTabsHtml();
+    return lineWalletPage();
   }
   function lineProfilePage(){
     const avatar=String(lineStore.avatar||"");
@@ -4998,7 +5139,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    if(message.type==="image"&&message.imageData){
+    if(message.type==="transfer"){
+      bubbleClass=" line-transfer-bubble";
+      bubbleContent=lineTransferCardHtml(message);
+    }else if(message.type==="image"&&message.imageData){
       bubbleClass=" line-image-bubble";
       bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
     }else if(message.type==="sticker"&&message.stickerImageData){
@@ -5391,6 +5535,8 @@ function linePageHtml(){
         replyParts.forEach(part=>lineState.messages.push({role:"assistant",content:part,time:now}));
         if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");
       }
+      const transferMessage=createLineTransferMessage(data.transfer,now+Math.max(replyParts.length,voiceMessages.length)+1);
+      if(transferMessage)lineState.messages.push(transferMessage);
       if(payload.type==="image"&&payload.sharedAlbum===true&&payload.photoId){
         try{const remembered=await saveSharedPhotoInteraction(payload.photoId,payload.content,replyParts.join(" "));if(remembered)showToast("阿信看過照片，也把這段回憶收好了 ♡")}catch(error){console.warn("Shared photo memory skipped:",error)}
       }
@@ -7668,6 +7814,11 @@ function linePageHtml(){
       ];
     }
     if(message.type==="sticker")return (message.content||("她傳了一張貼圖："+(message.stickerLabel||"貼圖")))+suffix;
+    if(message.type==="transfer"){
+      const transfer=message.transfer||{},amount=lineFormatTWD(transfer.amount||0),note=String(transfer.note||"");
+      const status=transfer.status==="accepted"?"她已接收":transfer.status==="returned"?"她已退回":"尚待她處理";
+      return "你曾轉給她一筆 NT$ "+amount+" 的模擬轉帳（"+status+"）"+(note?"，備註："+note:"")+suffix;
+    }
     const messageText=String(message.content||"").trim();
     const leakedVoiceScaffold=/(?:她傳來一則語音訊息|語音逐字稿|請依照逐字稿自然回應|不要假裝聽到逐字稿以外的內容|你先前傳給她的語音內容|妳先前傳給她的語音內容|她先前傳給你的語音內容|你先前有一則語音訊息因系統錯誤)/.test(messageText);
     if(message.role==="assistant"&&leakedVoiceScaffold){
@@ -8130,6 +8281,16 @@ function mergeLineApiContent(first,next){
     if(!action)return;
     if(action.dataset.lineIncomingAction==="accept"){acceptLineIncomingCall();return}
     if(action.dataset.lineIncomingAction==="decline")finishLineIncomingCall("declined");
+  });
+  appWindow.addEventListener("click",e=>{
+    const open=e.target.closest("[data-line-transfer-open]");
+    if(open){openLineTransferActionMenu(open.dataset.lineTransferOpen);return}
+    const action=e.target.closest("[data-line-transfer-action]");
+    if(action){
+      if(action.dataset.lineTransferAction==="accept"||action.dataset.lineTransferAction==="return"){processLineTransfer(action.dataset.transferId||"",action.dataset.lineTransferAction);return}
+      closeLineTransferActionMenu();return;
+    }
+    if(e.target.id==="lineTransferActionMenu")closeLineTransferActionMenu();
   });
   appWindow.addEventListener("change",e=>{
     if(e.target&&e.target.matches("[data-social-member-check]")){if(e.target.checked)lineSocialSelectedMembers.add(e.target.value);else lineSocialSelectedMembers.delete(e.target.value);return}
@@ -8738,7 +8899,10 @@ function mergeLineApiContent(first,next){
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    if(message.type==="image"&&message.imageData){
+    if(message.type==="transfer"){
+      bubbleClass=" line-transfer-bubble";
+      bubbleContent=lineTransferCardHtml(message);
+    }else if(message.type==="image"&&message.imageData){
       bubbleClass=" line-image-bubble";
       bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
     }else if(message.type==="sticker"&&message.stickerImageData){
