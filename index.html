@@ -3448,7 +3448,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return prefix+"："+String(message.content||"訊息").replace(/\s+/g," ").slice(0,34);
   }
   function buildLineGroupSharedContext(){
-    const source=lineGroupMessages.filter(message=>message&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending").slice(-48);
+    const source=lineGroupMessages.filter(message=>message&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending");
     const lines=source.map(message=>{
       const speaker=message.role==="user"?"妳":lineGroupMemberDisplayName(message.speakerId);
       let content=String(message.content||"").trim();
