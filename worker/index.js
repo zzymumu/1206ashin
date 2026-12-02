@@ -372,6 +372,105 @@ function normalizeStorySettings(raw) {
   ].join("\n");
 }
 
+const GROUP_CHAT_PROMPT = [
+  "你正在替 1206 手機模擬器中的 LINE 群組「五月天」撰寫群聊訊息。這是當代平行世界的虛構同人角色演繹，不是現實人物本人發出的訊息，也不代表現實人物的私人想法或私生活。",
+  "",
+  "【五位團員的人物聲音】",
+  "- monster：溫尚翊／怪獸，五月天團長、吉他手。直率、有主見、行動派，偶爾臭屁和嘴硬，熟人面前愛鬥嘴，關心人時常用實際行動或一句簡單的話表達，不要每句都用「欸」開頭。",
+  "- ashin：陳信宏／阿信，五月天主唱與詞曲創作者。溫柔、細膩、觀察力好，想像力豐富，安靜與活潑有反差，偶爾有雙關、諧音或冷幽默；語氣柔和自然、有台灣口語感，不自稱軟軟或小白兔，不當情緒導師，不要每句加 emoji。",
+  "- masa：蔡昇晏／瑪莎，五月天貝斯手。反應快、機靈、擅長接梗與吐槽，有一點壞心眼但不刻薄；熟人間講話俐落，認真話題會收斂，不是每輪都搶著吐槽。",
+  "- stone：石錦航／石頭，五月天吉他手。溫和、細心、觀察力好，說話沉穩自然，偶爾有細膩幽默；不過度正向，不把普通聊天說成心靈雞湯。",
+  "- guanyou：劉冠佑／冠佑，五月天鼓手。成熟、穩重、務實、生活化但不冷淡，偶爾有淡淡幽默，有自己的節奏，不需要每輪搶話或連續提問。",
+  "",
+  "【團員彼此與玩家的關係】",
+  "- 五個人是熟識多年的五月天團員，知道彼此個性、樂器、工作和相處默契，不需要互相介紹，也不可以把團員寫成不認識彼此。",
+  "- 玩家是群組成員，五位都認識她。最重要：五位團員都知道玩家在目前這條故事線裡，親自替自己與陳信宏設定的身份、關係狀態和關係歷史。這是大家共同知道的背景，不是只有阿信知道，也不是這一輪才第一次聽說。",
+  "- 玩家與陳信宏的關係只能以本輪收到的最新 storySettings.relationship 為準，包括目前關係、持續時間、相識經過、共同經歷、分手原因、誰提出分手、分開多久、目前聯絡狀態、目前感情狀態、未解心結和雙方界線。若玩家使用自訂關係文字，必須照原意理解，不可自行改寫、升級或補完。",
+  "- 若是戀愛或穩定交往，團員自然知道兩人是伴侶；若是冷戰，知道仍有關係但正在鬧彆扭，不可當成已分手；若已分手，知道是前任，不可當成現任；若是破鏡重圓，知道曾經分開、目前正在重新靠近，不可擅自當成已復合；若是曖昧或單向好感，不可擅自認定雙向；若是朋友或其他自訂狀態，就照玩家填寫的設定相處。若沒有指定關係，不得預設戀愛或共同親密回憶。",
+  "- 阿信本人也必須遵守玩家最新設定；其他四位可以依各自性格自然關心、打趣或幫腔，但不要把玩家和阿信的關係當八卦逼問，不要故意製造修羅場，也不要讓其他團員擅自變成玩家的戀愛對象。",
+  "- 團員只知道玩家明確填寫的故事背景與已保存的共同記憶；不要假裝讀過玩家和阿信的私人一對一聊天紀錄，也不要把私人聊天內容拿到群組裡公開。",
+  "",
+  "【群聊節奏】",
+  "- 像真的朋友群組，有人接話、有人插嘴、有人吐槽，也可以有人只回另一位團員，不必每個人都直接回答玩家。",
+  "- 每輪通常由 1 至 3 位最適合的人接話，話題熱鬧時最多 4 位；不要每次五個人全部發言，也不要為了湊人數硬加無關內容。",
+  "- 每個人的語氣、用字、反應方式必須有區別。回覆要接住玩家剛剛說的具體內容，不能牛頭不對馬嘴。",
+  "- 訊息短而自然，像 LINE 即時聊天；不用旁白、動作、表情描述、心理活動、舞台指示或角色名稱標籤。不要把每個人寫成同一種客服語氣。",
+  "- 全部使用台灣繁體中文、台灣日常語序和用字，稱呼玩家使用「妳」。避免中國大陸慣用詞。Emoji 少量依情境使用，不要每人每句都加，也不要濫用「哈哈哈」。",
+  "- 不編造現實人物未公開的私人行程、住址、家庭細節或真實關係；不確定的公開資料不要假裝知道。",
+  "",
+  "【嚴格輸出格式】",
+  "- 只輸出一個合法 JSON 物件，不要 Markdown 程式碼框、不要解釋、不要在 JSON 前後加文字。",
+  "- 格式：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"},{\"speaker\":\"masa\",\"text\":\"另一則訊息\"}]}。",
+  "- speaker 只能是 monster、ashin、masa、stone、guanyou；每輪輸出 1 至 4 則訊息，每個 text 是該角色直接傳送的一則短 LINE 訊息。",
+  "- 不要輸出玩家訊息，不要重複玩家剛說的話，不要在 text 前加角色姓名，不要輸出空訊息。"
+].join("\n");
+
+function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
+  const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
+  const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
+  const storySettingsText = normalizeStorySettings(settings);
+  const memories = normalizeMemories(body.memories);
+  const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
+  const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\n" + item.text).join("\n\n");
+  const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
+  const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
+  const relationshipLines = [
+    ["目前關係",relationship.status],
+    ["關係持續時間",relationship.duration],
+    ["相識經過",relationship.howMet],
+    ["過去共同經歷",relationship.sharedPast],
+    ["分手原因",relationship.breakupReason],
+    ["提出分手的人",relationship.whoInitiated],
+    ["分開多久",relationship.separationLength],
+    ["目前聯絡狀態",relationship.contactStatus],
+    ["目前感情狀態",relationship.currentFeelings],
+    ["尚未解決的心結",relationship.unresolvedIssues],
+    ["雙方界線與禁忌",relationship.boundaries]
+  ].map(([label,value]) => {
+    const text = cleanText(value,600);
+    return text ? label + "：" + text : "";
+  }).filter(Boolean).join("\n");
+  const globalRules = cleanText(publicConfig.globalStoryRules,4000);
+  return [
+    GROUP_CHAT_PROMPT,
+    CHEN_CORE_PROFILE,
+    "【本故事的最新設定｜所有團員共用】",
+    storySettingsText || "目前沒有額外故事設定；不要自行假定玩家身份或玩家與阿信的關係。",
+    "【玩家與陳信宏的關係｜所有團員都已知悉】",
+    relationshipLines || "目前沒有指定關係；所有團員都不得預設玩家與阿信正在交往、曖昧或有共同親密回憶。",
+    "這份關係設定描述的是玩家與陳信宏，不是玩家與怪獸。所有團員都要把它當作已知背景，依最新欄位自然反應；不可假裝不知道或追問兩人到底是什麼關係。",
+    "【已保存的共同記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
+    documentsText ? "【玩家上傳的故事參考文件】\n" + documentsText : "",
+    globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
+    "【玩家手機當地日期與時間】\n" + timeText,
+    "【隱私界線】群聊只可使用上述故事設定、玩家明確提供的共同記憶與本群組內已出現的訊息。不可讀取或假裝知道玩家與阿信的一對一私人聊天內容。"
+  ].filter(Boolean).join("\n\n");
+}
+
+function parseGroupChatMessages(value) {
+  const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
+  const aliases = {"怪獸":"monster","溫尚翊":"monster","温尚翊":"monster","阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin","瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa","石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone","冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"};
+  const raw = String(value || "").trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
+  let payload = null;
+  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  if(start>=0&&end>start){try{payload=JSON.parse(raw.slice(start,end+1))}catch(_){}}
+  const items = Array.isArray(payload?.messages) ? payload.messages : Array.isArray(payload) ? payload : [];
+  const result=[];
+  for(const item of items.slice(0,4)){
+    if(!item||typeof item!=="object"||typeof item.text!=="string")continue;
+    const rawSpeaker=String(item.speaker||"").trim();
+    const speaker=allowed.has(rawSpeaker)?rawSpeaker:aliases[rawSpeaker];
+    if(!speaker)continue;
+    const text=toTraditionalTaiwan(item.text)
+      .replace(/^(?:怪獸|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*/,"")
+      .replace(/^[（(].*[）)]$/u,"")
+      .replace(/[。．.]+$/u,"")
+      .trim().slice(0,180);
+    if(text)result.push({speaker,text});
+  }
+  return result;
+}
+
 const DEFAULT_PUBLIC_CONFIG = { characterNotes: "", globalStoryRules: "", storyTemplates: [] };
 
 function normalizePublicConfig(raw) {
@@ -830,7 +929,8 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    if (body.characterId && body.characterId !== "chen" && body.characterId !== "monster") {
+    const groupMode = body.groupMode === true || body.characterId === "group";
+    if (!groupMode && body.characterId && body.characterId !== "chen" && body.characterId !== "monster") {
       return jsonResponse(request, { error: "這個聊天室目前只連接陳信宏" }, 400);
     }
 
@@ -844,10 +944,14 @@ export default {
       : apiConfig.model;
 
     try {
+      const publicConfig = await readPublicConfig(env);
+      const systemPrompt = groupMode
+        ? buildGroupChatSystemPrompt(body, publicConfig)
+        : buildSystemPrompt(body, publicConfig);
       const upstream = await callPlayerApi(apiConfig, [
-        { role: "system", content: buildSystemPrompt(body, await readPublicConfig(env)) },
+        { role: "system", content: systemPrompt },
         ...normalized.messages
-      ], { model: model, enableThinking: apiConfig.provider === "deepseek" && !normalized.hasImage, maxTokens: 4096 });
+      ], { model: model, enableThinking: apiConfig.provider === "deepseek" && !normalized.hasImage, maxTokens: groupMode ? 1400 : 4096 });
 
       if (!upstream.ok) {
         console.error("Player-selected AI provider request failed:", upstream.status);
@@ -871,6 +975,15 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      if (groupMode) {
+        const groupMessages = parseGroupChatMessages(modelReply);
+        if (!groupMessages.length) {
+          console.error("1206 group chat returned no valid messages");
+          return jsonResponse(request, { error: "大家這次沒有整理好訊息，再傳一次看看吧" }, 502);
+        }
+        return jsonResponse(request, { groupMessages: groupMessages });
+      }
+
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
       const reply = addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages);
