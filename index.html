@@ -2563,7 +2563,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         }:null;
         return {...message,reactions,replyTo};
       })
-      .flatMap(message=>message.role==="assistant"&&message.type!=="voice"&&message.type!=="music"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}]);
+      .flatMap(message=>message.role==="assistant"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}]);
   }
   function safeReadLineStorage(key){
     try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(_){return {}}
