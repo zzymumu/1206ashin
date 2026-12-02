@@ -7824,7 +7824,7 @@ function linePageHtml(){
     if(message.type==="transfer"){
       const transfer=message.transfer||{},amount=lineFormatTWD(transfer.amount||0),note=String(transfer.note||"");
       const status=transfer.status==="accepted"?"她已接收":transfer.status==="returned"?"她已退回":"尚待她處理";
-      return "你曾轉給她一筆 NT$ "+amount+" 的模擬轉帳（"+status+"）"+(note?"，備註："+note:"")+suffix;
+      return "【系統背景資料，僅供理解，不是要傳給玩家的訊息】你之前發出的 LINE 轉帳卡片金額：NT$ "+amount+"；目前狀態："+status+(note?"；備註："+note:"")+"。玩家已看得到對應卡片，不要複述這段背景。"+suffix;
     }
     const messageText=String(message.content||"").trim();
     const leakedVoiceScaffold=/(?:她傳來一則語音訊息|語音逐字稿|請依照逐字稿自然回應|不要假裝聽到逐字稿以外的內容|你先前傳給她的語音內容|妳先前傳給她的語音內容|她先前傳給你的語音內容|你先前有一則語音訊息因系統錯誤)/.test(messageText);
