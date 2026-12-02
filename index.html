@@ -3447,6 +3447,18 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(message.type==="sticker")return prefix+"：傳送了一張貼圖";
     return prefix+"："+String(message.content||"訊息").replace(/\s+/g," ").slice(0,34);
   }
+  function buildLineGroupSharedContext(){
+    const source=lineGroupMessages.filter(message=>message&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending").slice(-48);
+    const lines=source.map(message=>{
+      const speaker=message.role==="user"?"妳":lineGroupMemberDisplayName(message.speakerId);
+      let content=String(message.content||"").trim();
+      if(message.type==="image")content="分享了一張照片"+(content?"，補充說："+content:"");
+      else if(message.type==="sticker")content="傳送了一張貼圖"+(message.stickerLabel?"（"+String(message.stickerLabel).slice(0,80)+"）":"")+(content?"，訊息："+content:"");
+      content=content.replace(/\s+/g," ").slice(0,240);
+      return content?speaker+"："+content:"";
+    }).filter(Boolean);
+    return lines.join("\n").slice(-8000);
+  }
   function lineGroupChatRow(){
     const loaded=lineGroupLoadedStoryId===lineActiveStoryId;
     const last=loaded?lineGroupMessages[lineGroupMessages.length-1]:null;
@@ -3492,7 +3504,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
     const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<button type="button" class="line-group-member-row line-group-member-row-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(lineGroupMemberDisplayName(member.id))+'</strong><small>'+lineEscape(member.role)+' · '+(lineMaydayIsContact(member.id)?"已加入好友":"點擊查看資料")+'</small></span></button>').join("")+'</div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與'+lineDisplayNameFor("chen")+'的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和'+lineDisplayNameFor("chen")+'的私人聊天紀錄</div></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組與私人聊天記錄分開保存；五位團員都能記得這個群組裡的共同對話，並在各自私聊中自然接續，但不會讀取彼此的私人聊天紀錄</div></div>';
   }
   async function openLineGroupChat(){
     if(!lineHistoryLoaded){await hydrateLineHistories()}
@@ -5508,7 +5520,7 @@ function linePageHtml(){
   async function sendLinePayload(payload){
     if(lineSending)return;
     lineSending=true;
-    try{if(!lineHistoryLoaded)await hydrateLineHistories()}
+    try{if(!lineHistoryLoaded)await hydrateLineHistories();await hydrateLineGroupHistory()}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"聊天記錄暫時無法載入");return}
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
@@ -5524,7 +5536,7 @@ function linePageHtml(){
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
       const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
-          storySettings:lineCurrentStorySettings(),memories:lineActiveCharacterId==="chen"?lineMonsterMemoriesForPrompt():normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt()),requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
+          storySettings:lineCurrentStorySettings(),memories:lineActiveCharacterId==="chen"?lineMonsterMemoriesForPrompt():normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt()),groupContext:buildLineGroupSharedContext(),requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
