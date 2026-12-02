@@ -1475,6 +1475,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-member-list{margin:0 14px;background:#fff;border-radius:14px;overflow:hidden}
 .line-group-member-title{padding:14px 14px 8px;color:#7f8790;font-size:12px;font-weight:650}
 .line-group-member-row{display:flex;align-items:center;gap:11px;padding:11px 14px;border-top:1px solid #f0f1f2}
+  .line-group-message-avatar-button{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+  .line-group-message-avatar-button .line-group-message-avatar{display:block;width:34px;height:34px;flex:0 0 34px}
+  .line-group-member-row-button{width:100%;font:inherit;color:inherit;text-align:left;background:transparent;border:0;cursor:pointer}
+  .line-group-member-row-button:active{background:#f5f7f8}
+  .line-mayday-contact-action{display:block;width:calc(100% - 32px);min-height:46px;margin:0 16px 16px;border-radius:12px}
+
 .line-group-member-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#e5e9ef;color:#687584;font-size:16px}
 .line-group-member-copy{min-width:0;flex:1}
 .line-group-member-copy strong{display:block;color:#242a30;font-size:13px}
@@ -2340,8 +2346,31 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }catch(_){}
     return {};
   }
+  const LINE_MAYDAY_CONTACTS_KEY="1206ashin_mayday_contacts_v1";
+  function loadLineMaydayContacts(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(LINE_MAYDAY_CONTACTS_KEY)||"[]");
+      const allowed=new Set(LINE_GROUP_MEMBERS.filter(member=>member.id!=="ashin").map(member=>member.id));
+      return Array.isArray(saved)?Array.from(new Set(saved.filter(id=>allowed.has(id)))):[];
+    }catch(_){return []}
+  }
+  let lineMaydayContacts=loadLineMaydayContacts();
+  function saveLineMaydayContacts(){
+    try{localStorage.setItem(LINE_MAYDAY_CONTACTS_KEY,JSON.stringify(lineMaydayContacts));return true}
+    catch(_){showToast("好友資料無法儲存，請確認手機儲存空間");return false}
+  }
+  function lineMaydayCharacterId(memberId){return memberId==="ashin"?"chen":memberId}
+  function lineMaydayMemberIdForCharacter(characterId){
+    const member=LINE_GROUP_MEMBERS.find(item=>lineMaydayCharacterId(item.id)===characterId);
+    return member?member.id:"";
+  }
+  function lineMaydayIsContact(memberId){return memberId==="ashin"||lineMaydayContacts.includes(memberId)}
   const LINE_CHARACTERS=[
-    {id:"chen",name:"陳信宏",nickname:"阿信",avatar:LINE_AVATAR_URL,initial:"信",color:"#c7d6e8"}
+    {id:"chen",name:"陳信宏",nickname:"阿信",avatar:LINE_AVATAR_URL,initial:"信",color:"#c7d6e8"},
+    {id:"monster",name:"溫尚翊",nickname:"怪獸",avatar:LINE_GROUP_MEMBERS[0].avatar,initial:"獸",color:"#d9e1ef"},
+    {id:"masa",name:"蔡昇晏",nickname:"瑪莎",avatar:LINE_GROUP_MEMBERS[2].avatar,initial:"莎",color:"#e8d9cf"},
+    {id:"stone",name:"石錦航",nickname:"石頭",avatar:LINE_GROUP_MEMBERS[3].avatar,initial:"石",color:"#d9e7df"},
+    {id:"guanyou",name:"劉冠佑",nickname:"冠佑",avatar:LINE_GROUP_MEMBERS[4].avatar,initial:"佑",color:"#e8e0cf"}
   ];
   const LINE_MEMORY_CATEGORIES=[{id:"profile",label:"基本資料"},{id:"relationship",label:"重要約定"},{id:"preference",label:"喜好與習慣"},{id:"shared",label:"共同經歷"}];
   const LINE_TIMELINE_TYPES=[{id:"anniversary",label:"紀念日",icon:"♡"},{id:"first",label:"第一次",icon:"✦"},{id:"trip",label:"一起出遊",icon:"⌁"},{id:"daily",label:"日常小事",icon:"☁"},{id:"photo",label:"共同相簿",icon:"▧"},{id:"song",label:"共同歌單",icon:"♫"}];
@@ -2819,8 +2848,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     try{
       await writeLineHistory(lineStoryHistoryId(lineActiveCharacterId),lineState.messages);
       if(!lineHistoryFallback&&lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
-      scheduleLineIncomingCall();
-      scheduleLineDailyNote();
+      if(lineActiveCharacterId==="chen"){
+        scheduleLineIncomingCall();
+        scheduleLineDailyNote();
+      }
       return true;
     }catch(error){
       lineHistoryFallback=true;
@@ -3161,8 +3192,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const avatar=mine
       ? (lineStore.avatar?'<img class="line-group-message-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="我的頭像">':'<span class="line-group-message-avatar">我</span>')
       : lineGroupMemberAvatarHtml(member.id,"line-group-message-avatar");
+    const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(member.nickname)+'的資料">'+avatar+'</button>';
     const name=mine?"你":member.nickname;
-    return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":avatar)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span><div class="line-group-message-bubble">'+lineEscape(message.content)+'</div><span class="line-group-message-time">'+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
+    return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span><div class="line-group-message-bubble">'+lineEscape(message.content)+'</div><span class="line-group-message-time">'+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
     const messages=lineGroupMessages.map(lineGroupMessageRow).join("");
@@ -3172,7 +3204,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   }
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
-    const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<div class="line-group-member-row">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(member.name)+'（'+lineEscape(member.nickname)+'）</strong><small>'+lineEscape(member.role)+'</small></span></div>').join("")+'</div>';
+    const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<button type="button" class="line-group-member-row line-group-member-row-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(member.name)+'（'+lineEscape(member.nickname)+'）</strong><small>'+lineEscape(member.role)+' · '+(lineMaydayIsContact(member.id)?"已加入好友":"點擊查看資料")+'</small></span></button>').join("")+'</div>';
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與阿信的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和阿信的私人聊天紀錄</div></div>';
   }
   async function openLineGroupChat(){
@@ -3251,6 +3283,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const subtitle=last?lineMessagePreview(last):fallbackSubtitle;
     const displayName=String(chat.remark||"").trim()||character.name;
     return '<button class="line-friend-row" data-line-action="open-chat" data-character-id="'+characterId+'">'+lineCharacterAvatarHtml(characterId,"line-friend-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(displayName)+'</span><span class="line-friend-sub">'+lineEscape(subtitle||"傳送訊息，開始聊天吧")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button>';
+  }
+
+  function lineMaydayFriendRows(){
+    return LINE_GROUP_MEMBERS.filter(member=>member.id!=="ashin"&&lineMaydayIsContact(member.id))
+      .map(member=>lineFriendRow(lineMaydayCharacterId(member.id),"傳送訊息，開始聊天吧")).join("");
   }
 
   async function lineSocialCheckStorage(){
@@ -4911,6 +4948,29 @@ function linePageHtml(){
       saveLineMetadata();
     }
     linePreviousTab=activeLineTab;lineView="chat";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
+  }
+  function openLineMaydayMemberProfile(memberId){
+    const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId);
+    if(!member)return;
+    const characterId=lineMaydayCharacterId(member.id);
+    if(lineSending&&characterId!==lineActiveCharacterId){showToast("先等目前訊息送達，再查看其他好友喔");return}
+    lineFriendProfilePreviousView=lineView;
+    lineActiveCharacterId=characterId;
+    lineStore.activeCharacterId=characterId;
+    lineState=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
+    saveLineMetadata();
+    lineView="friend-profile";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
+  }
+  function addLineMaydayFriend(memberId){
+    const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId);
+    if(!member)return;
+    const characterId=lineMaydayCharacterId(member.id);
+    if(!lineMaydayIsContact(member.id)){
+      lineMaydayContacts.push(member.id);
+      if(!saveLineMaydayContacts()){lineMaydayContacts=lineMaydayContacts.filter(id=>id!==member.id);return}
+      showToast("已加入"+member.nickname+"的 LINE 好友");
+    }
+    openLineChat(characterId);
   }
   function openLineProfile(){
     linePreviousTab=activeLineTab;lineView="profile";renderLine();
