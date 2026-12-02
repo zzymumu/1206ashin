@@ -3057,14 +3057,14 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   let lineMessageActionPending=null;
   function lineMessageCanBeDeleted(message){
-    return !!message&&message.role==="user"&&!lineSending&&!lineGroupSending&&!["failed","sending","pending"].includes(message.deliveryStatus);
+    return !!message&&["user","assistant"].includes(message.role)&&!lineSending&&!lineGroupSending&&!["failed","sending","pending"].includes(message.deliveryStatus);
   }
   function openLineMessageActionMenu(scope,index){
     if($("#lineMessageActionMenu"))return;
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
     const message=messages[Number(index)];
     if(!lineMessageCanBeDeleted(message))return;
-    lineMessageActionPending={scope:scope==="group"?"group":"direct",index:Number(index),time:Number(message.time)||0,id:typeof message.id==="string"?message.id:"",type:String(message.type||"text"),content:String(message.content||""),messageRef:message};
+    lineMessageActionPending={scope:scope==="group"?"group":"direct",index:Number(index),role:String(message.role||""),time:Number(message.time)||0,id:typeof message.id==="string"?message.id:"",type:String(message.type||"text"),content:String(message.content||""),messageRef:message};
     appWindow.insertAdjacentHTML("beforeend",'<div class="line-message-action-overlay" id="lineMessageActionMenu"><div class="line-message-action-sheet" role="dialog" aria-modal="true" aria-label="訊息選項"><div class="line-message-action-title">訊息選項</div><button type="button" class="line-message-action-delete" data-line-message-menu-action="delete">刪除訊息</button><button type="button" class="line-message-action-cancel" data-line-message-menu-action="cancel">取消</button></div></div>');
   }
   function closeLineMessageActionMenu(){
@@ -3078,7 +3078,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if((target.scope==="group"&&lineGroupSending)||(target.scope==="direct"&&lineSending)){showToast("目前有訊息正在傳送，等一下再刪除喔");return}
     const getMessages=()=>target.scope==="group"?lineGroupMessages:lineState.messages;
     let messages=getMessages();
-    const matches=message=>!!message&&message.role==="user"&&Number(message.time)===target.time&&String(message.type||"text")===target.type&&String(message.content||"")===target.content;
+    const matches=message=>!!message&&message.role===target.role&&Number(message.time)===target.time&&String(message.type||"text")===target.type&&String(message.content||"")===target.content;
     let index=messages[target.index]===target.messageRef?target.index:-1;
     if(index<0&&target.id)index=messages.findIndex(message=>message&&message.id===target.id&&matches(message));
     if(index<0)index=messages.findIndex(matches);
