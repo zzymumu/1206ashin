@@ -1692,7 +1692,7 @@ export default {
             ? apiConfig.provider === "openai"
               ? "；OpenAI 404 通常是模型 ID 不存在，或 API Key 所屬 Project 沒有該模型權限；請確認模型名稱與 Project 權限"
               : isGeminiOpenAICompatible
-                ? "；Google Gemini：Base URL 應為 https://generativelanguage.googleapis.com/v1beta/openai/（系統會自動補上 /chat/completions）；gemini-2.5-flash 已於 2026-12-01 停止服務，請改用 gemini-3.5-flash-lite，並確認 API Key 有效"
+                ? "；Google Gemini：建議 Base URL 使用 https://generativelanguage.googleapis.com/v1beta/openai/；也可直接填完整的 /v1beta/openai/chat/completions 網址；gemini-2.5-flash 已於 2026-12-01 退役，請改用 gemini-3.5-flash-lite，並確認 API Key 有效"
                 : apiConfig.provider === "custom"
                   ? "；自訂接口 404：請確認 Base URL 不含 /chat/completions（系統會自動補上），並確認模型 ID 與 API Key 權限"
                   : "；請確認服務商提供的 API 地址與模型 ID"
