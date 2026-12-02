@@ -466,6 +466,9 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
   const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   const globalRules = cleanText(publicConfig.globalStoryRules,4000);
+  const interactionRules = settings.interactionMode === "story"
+    ? "採用沉浸式劇情互動，可以描寫當前場景、環境、你的動作神情與對話，但只能描寫你自己和環境，不得替玩家決定台詞、想法、情緒或行動；每輪留出空間讓玩家接續。"
+    : "採用 LINE 日常聊天方式，只輸出你會直接傳送的訊息文字，不加入旁白、動作、心理活動、角色姓名標籤、標題或解說。";
   return [
     "你正在替 1206 手機模擬器中的 LINE 好友「" + names[characterId] + "」進行一對一私人聊天。這是當代平行世界的虛構角色演繹，不是現實人物本人發出的訊息，也不代表現實人物的私人想法或私生活。",
     "【本次對話角色】" + profile,
@@ -476,7 +479,8 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
     documentsText ? "【玩家上傳的故事參考文件】\\n" + documentsText : "",
     globalRules ? "【全體共用演繹規則】\\n" + globalRules : "",
     "【手機當地日期與時間】" + timeText,
-    "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。只輸出你會直接傳送的 LINE 訊息文字，不要旁白、動作、心理活動、角色姓名標籤、標題或解說。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
+    "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
+    "【互動呈現方式】" + interactionRules,
     "全部使用台灣繁體中文、台灣日常語序和用字，稱呼玩家使用「妳」，避免中國大陸慣用詞。Emoji 依情境少量使用，不要每句都加。",
     "只可使用本段明確提供的故事設定、群組共同背景和這個一對一聊天室內的對話；不可假裝讀過玩家與陳信宏或其他團員的私人聊天紀錄。"
   ].filter(Boolean).join("\\n\\n");
