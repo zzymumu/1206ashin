@@ -3285,7 +3285,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>content.includes("@"+member.nickname));
-    const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\\n":"";
+    const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
     const apiMessages=messages.slice();
     if(mentionInstruction){
       const lastUserIndex=apiMessages.map(item=>item.role).lastIndexOf("user");
@@ -3707,7 +3707,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     if(!conversation||conversation.type!=="group")return [];
     return (conversation.members||[]).map(member=>{
       const name=String(member.displayName||"玩家").trim().slice(0,24);
-      return {id:String(member.id||""),name,token:name.replace(/\\s+/g,"_")};
+      return {id:String(member.id||""),name,token:name.replace(/\s+/g,"_")};
     }).filter(member=>member.id&&member.name);
   }
   function lineMentionInputId(type){return type==="mayday"?"lineGroupMessageInput":"lineSocialMessageInput"}
@@ -3716,10 +3716,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const input=$("#"+lineMentionInputId(type)),picker=$("#"+lineMentionPickerId(type));
     if(!input||!picker)return;
     const value=String(input.value||""),caret=Number.isInteger(input.selectionStart)?input.selectionStart:value.length;
-    const before=value.slice(0,caret),match=before.match(/(^|\\s)@([^\\s@]*)$/);
+    const before=value.slice(0,caret),match=before.match(/(^|\s)@([^\s@]*)$/);
     if(!match){picker.hidden=true;picker.innerHTML="";return}
     const atStart=caret-match[0].length+match[1].length;
-    const tail=(value.slice(caret).match(/^[^\\s@]*/)||[""])[0];
+    const tail=(value.slice(caret).match(/^[^\s@]*/)||[""])[0];
     const tokenEnd=caret+tail.length,query=(match[2]+tail).toLocaleLowerCase();
     const members=lineMentionMembers(type);
     const filtered=members.filter(member=>!query||member.token.toLocaleLowerCase().includes(query)||member.name.toLocaleLowerCase().includes(query)).slice(0,12);
@@ -3731,7 +3731,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const input=$("#"+lineMentionInputId(type));
     if(!input||input.disabled)return;
     const value=input.value||"",start=Number.isInteger(input.selectionStart)?input.selectionStart:value.length,end=Number.isInteger(input.selectionEnd)?input.selectionEnd:start;
-    const before=value.slice(0,start),lead=before&&!/\\s$/.test(before)?" ":"";
+    const before=value.slice(0,start),lead=before&&!/\s$/.test(before)?" ":"";
     input.value=before+lead+"@"+value.slice(end);
     const caret=start+lead.length+1;
     input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
@@ -3744,14 +3744,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const start=Number(picker.dataset.mentionStart),end=Number(picker.dataset.mentionEnd);
     if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start)return;
     const value=input.value||"",before=value.slice(0,start),after=value.slice(end),mention="@"+token;
-    const insertion=mention+(!after||!/^\\s/.test(after)?" ":"");
+    const insertion=mention+(!after||!/^\s/.test(after)?" ":"");
     input.value=before+insertion+after;
     const caret=before.length+insertion.length;
     picker.hidden=true;picker.innerHTML="";
     input.focus({preventScroll:true});input.setSelectionRange(caret,caret);
   }
   function lineRenderMentionText(value){
-    return String(value??"").split(/(^|\\s)(@[^\\s@]+)/g).map(part=>part.startsWith("@")?'<span class="line-mention-highlight">'+lineEscape(part)+'</span>':lineEscape(part)).join("");
+    return String(value??"").split(/(^|\s)(@[^\s@]+)/g).map(part=>part.startsWith("@")?'<span class="line-mention-highlight">'+lineEscape(part)+'</span>':lineEscape(part)).join("");
   }
   function lineSocialMessageRow(message){
     const mine=message.senderId===lineSocialProfile?.id;
