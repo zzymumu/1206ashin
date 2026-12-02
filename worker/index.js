@@ -494,7 +494,7 @@ function parseLineTransferMarker(value) {
   while ((match = pattern.exec(raw)) !== null) {
     const amount = Number(match[1]);
     if (!transfer && Number.isSafeInteger(amount) && amount > 0 && amount <= 999999999) {
-      transfer = { amount, note: String(match[2] || "").trim().slice(0, 80) };
+      transfer = { amount, note: toTraditionalTaiwan(String(match[2] || "").trim()).slice(0, 80) };
     }
   }
   const cleanText = raw.replace(/\[\[LINE_TRANSFER:[^\]\r\n]*\]\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
