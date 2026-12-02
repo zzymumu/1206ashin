@@ -1464,97 +1464,50 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-member-copy strong{display:block;color:#242a30;font-size:13px}
 .line-group-member-copy small{display:block;margin-top:3px;color:#969da5;font-size:10px}
 .line-group-owner-note{margin:13px 16px 0;color:#9aa1a8;font-size:10px;line-height:1.6;text-align:center}
-/* 1206 Mayday group avatars: mirror the circular LINE group-avatar treatment in 1128. */
-.line-group-avatar-wrap,.line-group-avatar-fallback{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-  border-radius:50%;
-  background:#e5f7eb;
-  color:#159d4f;
-  font-weight:750;
-}
-.line-group-avatar-image{
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  border-radius:50%;
-}
-.line-group-header-avatar{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:34px;
-  height:34px;
-  flex:0 0 34px;
-  margin-left:2px;
-  border-radius:50%;
-  font-size:14px;
-}
-.line-group-header-avatar.line-group-avatar-fallback,
-.line-group-header-avatar.line-group-avatar-wrap{width:34px;height:34px;flex:0 0 34px}
-.line-friend-avatar.line-group-avatar-fallback,
-.line-friend-avatar.line-group-avatar-wrap{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:49px;
-  height:49px;
-  flex:0 0 49px;
-  border-radius:50%;
-  font-size:19px;
-}
-.line-group-large-avatar{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:76px;
-  height:76px;
-  flex:0 0 76px;
-  border-radius:50%;
-  font-size:30px;
-}
-.line-group-large-avatar.line-group-avatar-fallback,
-.line-group-large-avatar.line-group-avatar-wrap{width:76px;height:76px;flex:0 0 76px}
-.line-group-avatar-panel{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:10px;
-  padding:16px 12px;
-  margin:12px 14px 14px;
-  border:1px solid #e9ecef;
-  border-radius:15px;
-  background:#fff;
-}
-.line-group-avatar-panel strong{font-size:14px;color:#262b31}
-.line-group-avatar-panel .line-group-avatar-change{
-  width:100%;
-  max-width:220px;
-  min-height:43px;
-  border:0;
-  border-radius:9px;
-  background:#eef1f3;
-  color:#424b53;
-  font-size:13px;
-  font-weight:700;
-  cursor:pointer;
-}
-.line-group-avatar-panel .line-group-avatar-reset{
-  width:auto;
-  min-height:20px;
-  padding:2px 8px;
-  border:0;
-  border-radius:7px;
-  background:transparent;
-  color:#929aa2;
-  font-size:10px;
-  font-weight:500;
-  cursor:pointer;
-}
-.line-group-avatar-panel small{font-size:10px;color:#929aa2;text-align:center}
+/* 1206 Mayday group avatar stack and chat wallpaper — copied from 1128 LINE group UI. */
+.line-group-avatar-stack{position:relative;display:inline-block;width:49px;height:49px;flex:0 0 49px;vertical-align:middle;overflow:visible}
+.line-group-stack-avatar{position:absolute;width:23px;height:23px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-sizing:border-box;background:#e7ebef}
+.line-group-stack-avatar:nth-child(1){left:13px;top:0;z-index:6}
+.line-group-stack-avatar:nth-child(2){left:1px;top:8px;z-index:5}
+.line-group-stack-avatar:nth-child(3){right:1px;top:8px;z-index:4}
+.line-group-stack-avatar:nth-child(4){left:2px;bottom:0;z-index:3}
+.line-group-stack-avatar:nth-child(5){left:13px;bottom:0;z-index:2}
+.line-group-stack-avatar:nth-child(6){right:2px;bottom:0;z-index:1}
+.line-group-player-stack-avatar{border:2px solid #fff}
+.line-group-user-placeholder{display:grid;place-items:center;color:#68717b;font-size:10px;font-weight:650}
+.line-group-header-avatar{width:35px;height:35px;flex:0 0 35px;border-radius:0;overflow:visible;background:transparent}
+.line-group-header-avatar .line-group-stack-avatar{width:17px;height:17px}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(1){left:9px;top:0}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(2){left:0;top:6px}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(3){right:0;top:6px}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(4){left:0;bottom:0}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(5){left:9px;bottom:0}
+.line-group-header-avatar .line-group-stack-avatar:nth-child(6){right:0;bottom:0}
+.line-group-info-page{padding:0 16px 28px;overflow-y:auto}
+.line-group-info-hero{display:flex;flex-direction:column;align-items:center;padding:28px 0 22px;border-bottom:1px solid #eceff1}
+.line-group-info-avatar{width:66px;height:66px;flex:0 0 66px}
+.line-group-info-avatar .line-group-stack-avatar{width:33px;height:33px;border-width:2px}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(1){left:17px;top:0}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(2){left:0;top:12px}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(3){right:0;top:12px}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(4){left:0;bottom:0}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(5){left:17px;bottom:0}
+.line-group-info-avatar .line-group-stack-avatar:nth-child(6){right:0;bottom:0}
+.line-group-info-hero h2{font-size:17px;margin:12px 0 3px;color:#202329}
+.line-group-info-hero p{font-size:11px;color:#9299a0;margin:0}
+.line-group-avatar-custom{display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#e8ebef}
+.line-group-avatar-custom img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.line-group-header-avatar.line-group-avatar-custom{width:35px;height:35px;flex:0 0 35px}
+.line-group-row-avatar.line-group-avatar-custom{width:49px;height:49px;flex:0 0 49px}
+.line-group-info-avatar.line-group-avatar-custom{width:66px;height:66px;flex:0 0 66px}
+.line-group-avatar-controls{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:13px}
+.line-group-avatar-controls button{min-height:36px;padding:0 16px;border:0;border-radius:18px;background:#eef1f3;color:#424b53;font-size:12px;font-weight:700;cursor:pointer}
+.line-group-avatar-controls button.secondary{min-height:24px;background:transparent;color:#929aa2;font-size:10px;font-weight:500}
+.line-group-message-list.line-chat-messages{padding:15px 12px 18px;background:#9eb7c8;background-image:linear-gradient(135deg,#ffffff22 25%,transparent 25%),linear-gradient(225deg,#ffffff18 25%,transparent 25%);background-size:34px 34px}
+.line-group-chat{background:#9eb7c8}
+.line-group-chat-messages{scroll-behavior:auto}
+.line-group-composer{gap:9px}
+.line-group-composer .line-chat-input{min-width:0}
 </style>
 </head>
 <body>
@@ -2902,10 +2855,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const member=lineGroupMember(characterId);
     return '<img class="'+className+'" src="'+lineEscape(member.avatar)+'" alt="'+lineEscape(member.nickname)+'">';
   }
+  function lineGroupPlayerAvatarHtml(className){
+    const avatar=String(lineStore.avatar||"");
+    if(/^data:image\/(?:jpeg|png|webp);base64,/.test(avatar))return '<img class="'+className+'" src="'+lineEscape(avatar)+'" alt="我的頭像">';
+    return '<span class="'+className+' line-group-user-placeholder">'+lineEscape(avatar||"我")+'</span>';
+  }
+  function lineGroupAvatarStackHtml(className){
+    return '<span class="line-group-avatar-stack '+(className||'')+'">'+LINE_GROUP_MEMBERS.map(member=>lineGroupMemberAvatarHtml(member.id,"line-group-stack-avatar")).join("")+lineGroupPlayerAvatarHtml("line-group-stack-avatar line-group-player-stack-avatar")+'</span>';
+  }
   function lineGroupAvatarHtml(className){
-    return lineGroupAvatarUrl
-      ? '<span class="'+className+' line-group-avatar-wrap" aria-label="'+lineEscape(lineGroupProfile.title)+'"><img class="line-group-avatar-image" src="'+lineEscape(lineGroupAvatarUrl)+'" alt="'+lineEscape(lineGroupProfile.title)+'"></span>'
-      : '<span class="'+className+' line-group-avatar-fallback" aria-label="五月天群組頭像">👥</span>';
+    if(lineGroupAvatarUrl)return '<span class="'+className+' line-group-avatar-custom" aria-label="'+lineEscape(lineGroupProfile.title)+'"><img src="'+lineEscape(lineGroupAvatarUrl)+'" alt="'+lineEscape(lineGroupProfile.title)+'"></span>';
+    return lineGroupAvatarStackHtml(className);
   }
   async function hydrateLineGroupAvatar(){
     if(lineGroupAvatarLoaded)return;
@@ -3017,12 +2977,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const messages=lineGroupMessages.map(lineGroupMessageRow).join("");
     const empty=messages?"":'<div class="line-group-empty">群組還沒有訊息<br>先跟大家打個招呼吧 ♡</div>';
     const typing=lineGroupSending?'<div class="line-group-typing">五月天群組有人正在輸入⋯</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-group-message-list" id="lineGroupMessageList">'+empty+messages+typing+'</div><form class="line-chat-composer" id="lineGroupComposer"><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list" id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div><form class="line-chat-composer line-group-composer" id="lineGroupComposer"><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button></form></div>';
   }
   function lineGroupInfoPage(){
-    const avatarPanel='<div class="line-group-avatar-panel"><strong>群組頭像</strong>'+lineGroupAvatarHtml("line-group-large-avatar")+'<button type="button" class="line-group-avatar-change" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="line-group-avatar-reset" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'<small>你是這個群組的建立者，只有建立者可以更換群組頭像</small><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden></div>';
+    const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
     const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<div class="line-group-member-row">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(member.name)+'（'+lineEscape(member.nickname)+'）</strong><small>'+lineEscape(member.role)+'</small></span></div>').join("")+'</div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資料</span></div><div class="line-group-info-page">'+avatarPanel+'<form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與阿信的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和阿信的私人聊天紀錄</div></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div><form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組對話記錄與阿信的私人聊天室分開保存。團員只會讀取目前故事設定和已保存的共同背景，不會讀取你和阿信的私人聊天紀錄</div></div>';
   }
   async function openLineGroupChat(){
     if(!lineHistoryLoaded){await hydrateLineHistories()}
