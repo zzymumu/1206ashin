@@ -1,13 +1,10 @@
 name: Smoke Test 1206 Ashin LINE AI
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Deploy 1206 Ashin LINE AI Worker"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "worker/index.js"
-      - "worker/ashin-core-profile.js"
-      - "wrangler.toml"
-      - ".github/workflows/smoke-test-chen-ai.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,8 +12,14 @@ permissions:
 
 jobs:
   chat-smoke-test:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout the exact deployed Worker revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
       - name: Verify public story settings and protected creator routes
         shell: bash
         run: |
@@ -56,29 +59,19 @@ jobs:
           jq -e '.playerApiRequired == true' /tmp/1206-health.json >/dev/null
           maintenance="$(jq -r '.maintenance' /tmp/1206-health.json)"
           echo "Maintenance mode: $maintenance"
+          test "$maintenance" = "false"
 
           chat_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-chat-gate.json --write-out '%{http_code}' \
             -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' \
             'https://1206ashin-line-ai.332128272.workers.dev/chat')"
           echo "Chat without player credentials HTTP status: $chat_status"
-          if [ "$maintenance" = "true" ]; then
-            test "$chat_status" = "503"
-            jq -e '.maintenance == true' /tmp/1206-chat-gate.json >/dev/null
-          else
-            test "$chat_status" = "400"
-            jq -e '.error | strings | test("API Key")' /tmp/1206-chat-gate.json >/dev/null
-          fi
+          test "$chat_status" = "400"
+          jq -e '.error | strings | test("API Key")' /tmp/1206-chat-gate.json >/dev/null
 
           test_status="$(curl --silent --show-error --max-time 20 --output /tmp/1206-test-gate.json --write-out '%{http_code}' \
             -H 'Origin: https://zzymumu.github.io' -H 'Content-Type: application/json' --data '{}' \
             'https://1206ashin-line-ai.332128272.workers.dev/test-api')"
           echo "API test without player credentials HTTP status: $test_status"
-          if [ "$maintenance" = "true" ]; then
-            test "$test_status" = "503"
-            jq -e '.maintenance == true' /tmp/1206-test-gate.json >/dev/null
-            echo "Maintenance confirmed: both player AI routes remain blocked."
-          else
-            test "$test_status" = "400"
-            jq -e '.error | strings | test("API Key")' /tmp/1206-test-gate.json >/dev/null
-            echo "BYOK confirmed: neither chat nor API test can use a maintainer-owned key."
-          fi
+          test "$test_status" = "400"
+          jq -e '.error | strings | test("API Key")' /tmp/1206-test-gate.json >/dev/null
+          echo "Public access confirmed: AI routes are open and require each player's own API credentials."
