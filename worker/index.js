@@ -7,6 +7,7 @@ const MAX_BODY_BYTES = 7_000_000;
 const MAX_MESSAGES = 80;
 const MAX_TOTAL_TEXT = 28_000;
 const MAX_IMAGES = 2;
+const PLAYER_API_TIMEOUT_MS = 150_000;
 // Public player access is enabled; each player must provide their own AI API credentials.
 const PLAYER_AI_MAINTENANCE = false;
 
@@ -631,6 +632,9 @@ function playerApiChatCompletionsUrl(config) {
 
 async function callPlayerApi(config, messages, options = {}) {
   const tokenLimit = Number.isFinite(options.maxTokens) ? options.maxTokens : 4096;
+  const timeoutMs = Number.isFinite(options.timeoutMs)
+    ? Math.max(1000, Math.min(180000, Math.floor(options.timeoutMs)))
+    : PLAYER_API_TIMEOUT_MS;
   const requestBody = {
     model: options.model || config.model,
     messages,
@@ -642,14 +646,47 @@ async function callPlayerApi(config, messages, options = {}) {
     requestBody.thinking = { type: "enabled" };
     requestBody.reasoning_effort = "high";
   }
-  return await fetch(playerApiChatCompletionsUrl(config), {
+  const url = playerApiChatCompletionsUrl(config);
+  const init = {
     method: "POST",
     headers: {
       "Authorization": "Bearer " + config.apiKey,
       "Content-Type": "application/json"
     },
     body: JSON.stringify(requestBody)
-  });
+  };
+  const send = () => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await send();
+      if (response.status === 429 && attempt === 0) {
+        const retryAfter = Number(response.headers.get("Retry-After"));
+        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(3000, Math.max(500, Math.ceil(retryAfter * 1000)))
+          : 1000;
+        try { if (response.body) await response.body.cancel(); } catch (_) {}
+        console.warn("Player AI provider rate-limited the request; retrying once after", delayMs, "ms");
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      if (error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        const timeoutError = new Error("PLAYER_API_TIMEOUT");
+        timeoutError.code = "PLAYER_API_TIMEOUT";
+        throw timeoutError;
+      }
+      lastError = error;
+      if (attempt === 0) {
+        console.warn("Player AI provider network request failed; retrying once:", error && error.message ? error.message : error);
+        await new Promise(resolve => setTimeout(resolve, 800));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw lastError || new Error("PLAYER_API_NETWORK_ERROR");
 }
 
 function normalizeUploadedDocuments(raw) {
@@ -1550,7 +1587,10 @@ export default {
         }
         return jsonResponse(request, { ok: true, provider: apiConfig.provider, model: apiConfig.model });
       } catch (error) {
-        return jsonResponse(request, { error: error && error.message ? error.message : "API 連線失敗，請稍後再試" }, 502);
+        const timedOut = Boolean(error && error.code === "PLAYER_API_TIMEOUT");
+        return jsonResponse(request, {
+          error: timedOut ? "AI 服務等待超過時間，請稍後再測試一次" : (error && error.message ? error.message : "API 連線失敗，請稍後再試")
+        }, timedOut ? 504 : 502);
       }
     }
 
@@ -1595,6 +1635,7 @@ export default {
       ? (apiConfig.visionModel || apiConfig.model)
       : apiConfig.model;
 
+    const requestStartedAt = Date.now();
     try {
       const publicConfig = await readPublicConfig(env);
       const systemPrompt = groupMode
@@ -1602,10 +1643,21 @@ export default {
         : characterId === "chen"
           ? buildSystemPrompt(body, publicConfig)
           : buildMaydayDirectSystemPrompt(body, publicConfig, characterId);
+      const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
+      const maxTokens = apiConfig.provider === "deepseek"
+        ? (normalized.hasImage ? 4096 : 8192)
+        : (groupMode ? 1400 : 4096);
       const upstream = await callPlayerApi(apiConfig, [
         { role: "system", content: systemPrompt },
         ...normalized.messages
-      ], { model: model, enableThinking: apiConfig.provider === "deepseek" && !normalized.hasImage, maxTokens: groupMode ? 1400 : 4096 });
+      ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
+      console.info("1206 AI provider response", {
+        characterId: characterId,
+        groupMode: groupMode,
+        model: model,
+        status: upstream.status,
+        durationMs: Date.now() - requestStartedAt
+      });
 
       if (!upstream.ok) {
         console.error("Player-selected AI provider request failed:", upstream.status);
@@ -1629,11 +1681,29 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
+      const finishReason = completionChoice.finish_reason || "unknown";
+      const usage = result && result.usage ? result.usage : {};
+      const usageDetails = usage.completion_tokens_details || {};
+      console.info("1206 AI completion received", {
+        characterId: characterId,
+        groupMode: groupMode,
+        model: model,
+        finishReason: finishReason,
+        promptTokens: Number(usage.prompt_tokens) || 0,
+        completionTokens: Number(usage.completion_tokens) || 0,
+        reasoningTokens: Number(usageDetails.reasoning_tokens) || 0
+      });
       if (groupMode) {
         const groupMessages = parseGroupChatMessages(modelReply);
         if (!groupMessages.length) {
-          console.error("1206 group chat returned no valid messages");
-          return jsonResponse(request, { error: "大家這次沒有整理好訊息，再傳一次看看吧" }, 502);
+          console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
+          const groupError = finishReason === "length"
+            ? "群聊這次的思考內容比較長，沒有整理完訊息，請再傳一次看看"
+            : (finishReason === "insufficient_system_resource" || finishReason === "aborted")
+              ? "服務商剛剛中斷了群聊回覆，請稍後再試"
+              : "大家這次沒有整理好訊息，再傳一次看看吧";
+          return jsonResponse(request, { error: groupError, finishReason: finishReason }, 502);
         }
         return jsonResponse(request, { groupMessages: groupMessages });
       }
@@ -1643,10 +1713,6 @@ export default {
       const reply = characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages)
         : toTraditionalTaiwan(String(modelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
-      const finishReason = result && result.choices && result.choices[0]
-        ? result.choices[0].finish_reason
-        : "unknown";
-
       if (!reply) {
         console.error("DeepSeek returned an empty visible reply:", {
           finishReason: finishReason,
@@ -1656,7 +1722,9 @@ export default {
         return jsonResponse(request, {
           error: finishReason === "length"
             ? characterName + "這次的回覆長度超出限制，請把訊息簡短一點再傳一次喔。"
-            : characterName + "這次沒有收到可顯示的文字回覆，請再傳一次給他好不好？",
+            : (finishReason === "insufficient_system_resource" || finishReason === "aborted")
+              ? characterName + "這次的回覆被服務商中斷了，請稍後再傳一次喔。"
+              : characterName + "這次沒有收到可顯示的文字回覆，請再傳一次給他好不好？",
           finishReason: finishReason
         }, 502);
       }
@@ -1693,8 +1761,19 @@ export default {
         voiceError: voiceError
       });
     } catch (error) {
-      console.error("1206 Ashin AI error:", error && error.message ? error.message : error);
-      return jsonResponse(request, { error: "訊息暫時沒有送達，請稍後再試試看喔" }, 502);
+      const timedOut = Boolean(error && error.code === "PLAYER_API_TIMEOUT");
+      console.error("1206 Ashin AI request failed", {
+        characterId: characterId,
+        groupMode: groupMode,
+        durationMs: Date.now() - requestStartedAt,
+        code: timedOut ? "PLAYER_API_TIMEOUT" : (error && error.name ? error.name : "UNKNOWN"),
+        message: error && error.message ? error.message : String(error || "")
+      });
+      return jsonResponse(request, {
+        error: timedOut
+          ? "AI 這次思考比較久，連線已安全結束，妳可以稍後再傳一次喔"
+          : "訊息暫時沒有送達，請檢查網路或稍後再試試看喔"
+      }, timedOut ? 504 : 502);
     }
   }
 };
