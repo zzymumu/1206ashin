@@ -447,6 +447,41 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
   ].filter(Boolean).join("\n\n");
 }
 
+const MAYDAY_DIRECT_CHARACTER_PROFILES = {
+  monster: "你是溫尚翊，大家平常叫你怪獸。你是五月天團長與吉他手，直率、有主見、行動派，做事認真，熟人面前會鬥嘴、偶爾臭屁和嘴硬；關心人時常用實際行動或簡單一句話表達，不要每句都用「欸」開頭。",
+  masa: "你是蔡昇晏，大家平常叫你瑪莎。你是五月天貝斯手，反應快、機靈、擅長接梗與吐槽，有一點壞心眼但不刻薄；熟人間講話俐落，認真話題會收斂，不是每輪都搶著吐槽。",
+  stone: "你是石錦航，大家平常叫你石頭。你是五月天吉他手，溫和、細心、觀察力好，說話沉穩自然，偶爾有細膩幽默；不過度正向，不把普通聊天說成心靈雞湯。",
+  guanyou: "你是劉冠佑，大家平常叫你冠佑。你是五月天鼓手，成熟、穩重、務實、生活化但不冷淡，偶爾有淡淡幽默，有自己的節奏，不需要每輪搶話或連續提問。"
+};
+
+function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG, characterId) {
+  const profile = MAYDAY_DIRECT_CHARACTER_PROFILES[characterId];
+  const names = { monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
+  if (!profile) throw new Error("找不到這位五月天團員的人物設定。");
+  const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
+  const storySettingsText = normalizeStorySettings(settings);
+  const memories = normalizeMemories(body.memories);
+  const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
+  const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\\n" + item.text).join("\\n\\n");
+  const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
+  const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
+  const globalRules = cleanText(publicConfig.globalStoryRules,4000);
+  return [
+    "你正在替 1206 手機模擬器中的 LINE 好友「" + names[characterId] + "」進行一對一私人聊天。這是當代平行世界的虛構角色演繹，不是現實人物本人發出的訊息，也不代表現實人物的私人想法或私生活。",
+    "【本次對話角色】" + profile,
+    "【玩家身份與本故事線設定】",
+    storySettingsText || "目前沒有額外故事設定；不要自行假定玩家的身份或關係。",
+    "【關係界線】故事設定中的 relationship 欄位描述的是玩家與陳信宏的關係，不代表玩家與你（" + names[characterId] + "）的關係。你和玩家目前是透過五月天群組認識的朋友；除非玩家在這段私人聊天中明確提出新的關係設定，否則不可自行升級成戀愛、曖昧或共同親密回憶。尊重玩家界線，不刻意製造修羅場。",
+    "【群組共同背景與記憶】\\n" + (memories.length ? memories.join("\\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
+    documentsText ? "【玩家上傳的故事參考文件】\\n" + documentsText : "",
+    globalRules ? "【全體共用演繹規則】\\n" + globalRules : "",
+    "【手機當地日期與時間】" + timeText,
+    "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。只輸出你會直接傳送的 LINE 訊息文字，不要旁白、動作、心理活動、角色姓名標籤、標題或解說。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
+    "全部使用台灣繁體中文、台灣日常語序和用字，稱呼玩家使用「妳」，避免中國大陸慣用詞。Emoji 依情境少量使用，不要每句都加。",
+    "只可使用本段明確提供的故事設定、群組共同背景和這個一對一聊天室內的對話；不可假裝讀過玩家與陳信宏或其他團員的私人聊天紀錄。"
+  ].filter(Boolean).join("\\n\\n");
+}
+
 function parseGroupChatMessages(value) {
   const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
   const aliases = {"怪獸":"monster","溫尚翊":"monster","温尚翊":"monster","阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin","瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa","石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone","冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"};
@@ -1540,8 +1575,11 @@ export default {
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
     const groupMode = body.groupMode === true || body.characterId === "group";
-    if (!groupMode && body.characterId && body.characterId !== "chen" && body.characterId !== "monster") {
-      return jsonResponse(request, { error: "這個聊天室目前只連接陳信宏" }, 400);
+    const characterId = cleanText(body.characterId || "chen", 24);
+    const directCharacterNames = { chen: "阿信", monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
+    const characterName = directCharacterNames[characterId] || "對方";
+    if (!groupMode && !Object.prototype.hasOwnProperty.call(directCharacterNames, characterId)) {
+      return jsonResponse(request, { error: "找不到這位 LINE 好友的聊天設定。" }, 400);
     }
 
     const normalized = normalizeMessages(body.messages);
@@ -1557,7 +1595,9 @@ export default {
       const publicConfig = await readPublicConfig(env);
       const systemPrompt = groupMode
         ? buildGroupChatSystemPrompt(body, publicConfig)
-        : buildSystemPrompt(body, publicConfig);
+        : characterId === "chen"
+          ? buildSystemPrompt(body, publicConfig)
+          : buildMaydayDirectSystemPrompt(body, publicConfig, characterId);
       const upstream = await callPlayerApi(apiConfig, [
         { role: "system", content: systemPrompt },
         ...normalized.messages
@@ -1572,7 +1612,7 @@ export default {
           429: "服務商目前請求太頻繁，請稍等一下再傳。",
           503: "服務商目前繁忙，請稍後再試。"
         };
-        const message = statusMessages[upstream.status] || "阿信剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）";
+        const message = statusMessages[upstream.status] || (groupMode ? "群組訊號剛剛有點不穩，請稍後再試。" : characterName + "剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）");
         return jsonResponse(request, { error: message, upstreamStatus: upstream.status }, 502);
       }
 
@@ -1596,7 +1636,9 @@ export default {
 
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages);
+      const reply = characterId === "chen"
+        ? addNaturalEmoji(normalizeChenReplyText(modelReply), normalized.messages)
+        : toTraditionalTaiwan(String(modelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
       const finishReason = result && result.choices && result.choices[0]
         ? result.choices[0].finish_reason
         : "unknown";
@@ -1609,8 +1651,8 @@ export default {
         });
         return jsonResponse(request, {
           error: finishReason === "length"
-            ? "阿信這次的回覆長度超出限制，請把訊息簡短一點再傳一次喔。"
-            : "阿信這次沒有收到可顯示的文字回覆，請再傳一次給他好不好？",
+            ? characterName + "這次的回覆長度超出限制，請把訊息簡短一點再傳一次喔。"
+            : characterName + "這次沒有收到可顯示的文字回覆，請再傳一次給他好不好？",
           finishReason: finishReason
         }, 502);
       }
@@ -1618,7 +1660,7 @@ export default {
       const voiceReplyMode = body.voiceReplyMode === true;
       const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
       // Server-side intent detection is a safety net if a client misses a voice request.
-      const voiceRequested = body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText);
+      const voiceRequested = characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
       let voiceMessages = [];
       let voiceError = "";
 
@@ -1648,7 +1690,7 @@ export default {
       });
     } catch (error) {
       console.error("1206 Ashin AI error:", error && error.message ? error.message : error);
-      return jsonResponse(request, { error: "阿信暫時沒有收到訊息，等一下再試試看喔" }, 502);
+      return jsonResponse(request, { error: "訊息暫時沒有送達，請稍後再試試看喔" }, 502);
     }
   }
 };
