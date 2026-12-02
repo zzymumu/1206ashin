@@ -408,7 +408,7 @@ const GROUP_CHAT_PROMPT = [
 
 function buildGroupChatContextPrompt(raw) {
   const context = typeof raw === "string"
-    ? raw.replace(/[\u0000-\u001f]/g, " ").trim().slice(-8000)
+    ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-8000)
     : "";
   if (!context) return "";
   return [
