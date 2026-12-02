@@ -497,7 +497,8 @@ function parseLineTransferMarker(value) {
       transfer = { amount, note: String(match[2] || "").trim().slice(0, 80) };
     }
   }
-  return { text: raw.replace(pattern, "").replace(/\n{3,}/g, "\n\n").trim(), transfer };
+  const cleanText = raw.replace(/\[\[LINE_TRANSFER:[^\]\r\n]*\]\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  return { text: cleanText, transfer };
 }
 
 function parseGroupChatMessages(value) {
