@@ -323,7 +323,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 @media(max-width:520px){
 .side-button{display:block}
 }
-.line-root{display:flex;flex-direction:column;flex:1;min-height:0;background:#fff}
+.line-root{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;background:#fff}
 .line-root>.line-top{flex:0 0 54px}
 .line-home-section{padding:0 18px 18px}
 .line-profile,.line-friend-row{width:100%;border:0;background:transparent;text-align:left;color:#24272b;cursor:pointer}
@@ -659,7 +659,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-sticker-choice{min-height:65px;border:1px solid #eceef0;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#626b74}
 .line-sticker-choice span{font-size:27px;line-height:1.15}
 .line-sticker-choice small{font-size:10px}
-.line-photo-picker{position:absolute;inset:48px 0 28px;z-index:8;background:#fff;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 14px 12px}
+.line-photo-picker{position:absolute;inset:0;z-index:80;background:#fff;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
 .line-photo-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex:0 0 auto}
 .line-photo-picker-head strong{font-size:16px}
 .line-photo-picker-head button{background:#f1f2f4;border-radius:18px;padding:7px 12px;color:#555d65;font-size:12px}
@@ -7665,7 +7665,9 @@ function mergeLineApiContent(first,next){
     appWindow.insertAdjacentHTML("beforeend",'<div class="line-photo-preview-overlay" id="linePhotoPreview"><div class="line-photo-preview-card"><h3>傳送照片到'+lineEscape(recipient)+'</h3><img src="'+pendingLinePhotoUrl+'" alt="照片預覽"><div class="line-photo-preview-name">'+lineEscape(pendingLinePhotoName)+(pendingLinePhotoShared?' · 相簿照片':"")+'</div><input id="linePhotoCaption" maxlength="300" value="'+lineEscape(caption)+'" placeholder="想補充什麼？（選填）"><div class="line-photo-preview-actions"><button data-line-action="cancel-send-image">取消</button><button data-line-action="confirm-send-image">傳送照片</button></div></div></div>');
   }
   function closeLinePhotoPreview(){
-    $("#linePhotoPreview")?.remove();pendingLinePhotoData=null;pendingLinePhotoName="";pendingLinePhotoId=null;pendingLinePhotoShared=false;pendingLinePhotoTarget="direct";
+    $("#linePhotoPreview")?.remove();
+    linePhotoPickerOpen=false;
+    pendingLinePhotoData=null;pendingLinePhotoName="";pendingLinePhotoId=null;pendingLinePhotoShared=false;pendingLinePhotoTarget="direct";
     if(pendingLinePhotoUrl){URL.revokeObjectURL(pendingLinePhotoUrl);pendingLinePhotoUrl=null}
   }
   async function confirmLinePhotoSend(){
@@ -7684,10 +7686,19 @@ function mergeLineApiContent(first,next){
   }
   async function handleLinePhotoFile(file){
     if(!file)return;
+    const target=linePhotoPickerTarget;
     try{
       const blob=await compressPhotoFile(file,640,0.68);
-      await openLinePhotoPreview(blob,file.name||"手機照片",null,false,"",linePhotoPickerTarget);
-    }catch(error){showToast(error.message||"圖片讀取失敗")}
+      linePhotoPickerOpen=false;
+      revokePhotoUrls(linePhotoPickerUrls);
+      if(activeApp==="line")renderLine();
+      await openLinePhotoPreview(blob,file.name||"手機照片",null,false,"",target);
+    }catch(error){
+      linePhotoPickerOpen=false;
+      revokePhotoUrls(linePhotoPickerUrls);
+      if(activeApp==="line")renderLine();
+      showToast(error.message||"圖片讀取失敗");
+    }
   }
 
   function renderApp(id){
