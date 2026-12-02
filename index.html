@@ -2893,6 +2893,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }
     lineGroupMessages=normalizeLineGroupMessages(messages);
     lineGroupLoadedStoryId=lineActiveStoryId;
+    lineGroupScrollPosition=Infinity;
   }
   async function saveLineGroupHistory(){
     const historyId=lineStoryHistoryId("mayday-group");
@@ -2967,7 +2968,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const pending={role:"user",content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupSending=true;lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
     try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupPendingMessage=null;showToast(error.message||"群組訊息暫時無法儲存");return}
-    renderLine();
+    if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
     try{
       const response=await fetch(lineAiEndpoint("chat"),{
@@ -2983,11 +2984,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       const now=Date.now();
       replies.forEach((item,index)=>lineGroupMessages.push({role:"assistant",speakerId:item.speaker,content:item.text.trim().slice(0,180),time:now+index,deliveryStatus:"read"}));
       lineGroupPendingMessage=null;lineGroupSending=false;lineGroupScrollPosition=Infinity;
-      await saveLineGroupHistory();renderLine();
+      await saveLineGroupHistory();
+      if(activeApp==="line")renderLine();
     }catch(error){
       pending.deliveryStatus="failed";lineGroupPendingMessage=null;lineGroupSending=false;
       try{await saveLineGroupHistory()}catch(_){}
-      renderLine();showToast(error.message||"群組暫時連線不穩定，請稍後再試");
+      if(activeApp==="line")renderLine();
+      showToast(error.message||"群組暫時連線不穩定，請稍後再試");
     }
   }
   function lineMessagePreview(message){
