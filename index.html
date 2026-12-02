@@ -2311,6 +2311,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   function lineAiHeaders(extra={}){
     return OWNER_TEST_MODE?{...extra,Authorization:"Bearer "+ownerTestToken}:extra;
   }
+  const LINE_AI_REQUEST_TIMEOUT_MS=255000;
+  async function lineAiFetch(url,options={}){
+    const controller=new AbortController();
+    const timeoutId=setTimeout(()=>controller.abort(),LINE_AI_REQUEST_TIMEOUT_MS);
+    try{
+      return await fetch(url,{...options,signal:controller.signal});
+    }catch(error){
+      if(controller.signal.aborted)throw new Error("AI 這次思考時間比較久，連線已安全結束，原訊息已保留，請稍後再傳一次");
+      if(error&&(error.name==="AbortError"||error.name==="TypeError"))throw new Error("網路連線剛剛中斷，原訊息已保留，請確認網路後再傳一次");
+      throw error;
+    }finally{
+      clearTimeout(timeoutId);
+    }
+  }
   const LINE_SOCIAL_API_URL="https://1206ashin-line-ai.332128272.workers.dev/social";
   const LINE_SOCIAL_STORAGE_KEY="1206ashin_player_social_v1";
   function loadLineSocialSession(){
@@ -3275,10 +3289,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     const input=$("#lineGroupMessageInput");
     const content=String(input?.value||"").trim();
     if(!content||lineGroupSending)return;
-    if(lineGroupLoadedStoryId!==lineActiveStoryId)await hydrateLineGroupHistory();
+    lineGroupSending=true;
+    if(lineGroupLoadedStoryId!==lineActiveStoryId){
+      try{await hydrateLineGroupHistory()}
+      catch(error){lineGroupSending=false;showToast(error.message||"群組聊天記錄暫時無法載入");return}
+    }
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
-    catch(error){showToast(error.message||"請先設定自己的 API");return}
+    catch(error){lineGroupSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
     const pending={role:"user",content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupSending=true;lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
     try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupPendingMessage=null;showToast(error.message||"群組訊息暫時無法儲存");return}
@@ -3292,7 +3310,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       if(lastUserIndex>=0)apiMessages[lastUserIndex]={...apiMessages[lastUserIndex],content:mentionInstruction+apiMessages[lastUserIndex].content};
     }
     try{
-      const response=await fetch(lineAiEndpoint("chat"),{
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages:apiMessages,currentTime:getLineDeviceDateTime(),storySettings:lineCurrentStorySettings(),memories:normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt())})
       });
@@ -4361,7 +4379,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     }
     appendLineVoomPrompt(history,prompt,imageParts);
     const requestContext=await lineApiRequestContext(lineActiveStoryId);
-    const response=await fetch(lineAiEndpoint("chat"),{
+    const response=await lineAiFetch(lineAiEndpoint("chat"),{
       method:"POST",
       headers:lineAiHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({
@@ -5192,10 +5210,13 @@ function linePageHtml(){
     return Math.random()<0.08;
   }
   async function sendLinePayload(payload){
-    if(!lineHistoryLoaded)await hydrateLineHistories();
     if(lineSending)return;
+    lineSending=true;
+    try{if(!lineHistoryLoaded)await hydrateLineHistories()}
+    catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"聊天記錄暫時無法載入");return}
     let requestContext;
-    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){showToast(error.message||"請先設定自己的 API");return}
+    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
+    catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
     const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",deliveryStatus:"sending",time:Date.now()};
     const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
@@ -5206,7 +5227,7 @@ function linePageHtml(){
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
-      const response=await fetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings:lineCurrentStorySettings(),memories:lineActiveCharacterId==="chen"?lineMonsterMemoriesForPrompt():normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt()),requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
@@ -5661,7 +5682,7 @@ function linePageHtml(){
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;if(isTest)showToast(error.message||"請先設定自己的 API");scheduleLineDailyNote();return}
     try{
-      const response=await fetch(lineAiEndpoint("chat"),{
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",
         headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({
