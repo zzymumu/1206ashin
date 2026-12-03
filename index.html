@@ -9024,7 +9024,6 @@ function mergeLineApiContent(first,next){
       storyRules:String(data.storyRules||"").trim()
     };
     const index=lineStoryProfiles.findIndex(item=>item.id===lineStoryEditingId);
-    const previousRelationshipStatus=String(index>=0?lineStoryProfiles[index]?.storySettings?.relationship?.status||"": "");
     if(index<0&&lineStoryProfiles.length>=20){showToast("最多可以建立 20 個故事存檔");return}
     const record={id:lineStoryEditingId,name,createdAt:index>=0?lineStoryProfiles[index].createdAt:Date.now(),updatedAt:Date.now(),storySettings:settings};
     if(index>=0)lineStoryProfiles[index]=record;else lineStoryProfiles.push(record);
@@ -9032,8 +9031,7 @@ function mergeLineApiContent(first,next){
     if(!saveLineStoryProfiles())return;
     if(lineActiveStoryId===record.id){
       const isReunion=/破鏡重圓|破镜重圆|分手後重新聯絡|分手后重新联系|重新靠近|重新認識|重新认识|reunion/i.test(String(settings.relationship?.status||""));
-      const wasReunion=/破鏡重圓|破镜重圆|分手後重新聯絡|分手后重新联系|重新靠近|重新認識|重新认识|reunion/i.test(previousRelationshipStatus);
-      if(isReunion&&!wasReunion){
+      if(isReunion){
         const proactive=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=proactive.characters.chen;
         if(entry&&entry.enabled){entry.lastEvaluatedContextAt=0;entry.nextCheckAt=Date.now()+45*60*1000+Math.floor(Math.random()*45*60*1000)}
         lineStore.proactiveSettings=proactive;
