@@ -8261,7 +8261,7 @@ function mergeLineApiContent(first,next){
       const action=e.target.closest("[data-line-action]");
       if(action){
         const name=action.dataset.lineAction;
-        if(name==="open-chat"){openLineChat(action.dataset.characterId||"monster");return}
+        if(name==="open-chat"){openLineChat(action.dataset.characterId||"chen");return}
         if(name==="open-mayday-group"){openLineGroupChat();return}
         if(name==="open-mayday-member-profile"){openLineMaydayMemberProfile(action.dataset.memberId||"");return}
         if(name==="add-mayday-friend"){addLineMaydayFriend(action.dataset.memberId||"");return}
