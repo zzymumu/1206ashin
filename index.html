@@ -2821,7 +2821,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const availability=current.busy?"手邊有事":current.id==="sleep"?"已經休息":"可以聊天";
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">阿信的生活</span></div><div class="line-life-page"><section class="line-life-current"><div class="line-life-date">'+lineEscape(dateLabel)+'</div><div class="line-life-current-label">現在的狀態</div><div class="line-life-current-title"><span>'+lineEscape(current.icon)+'</span><strong>'+lineEscape(current.title)+'</strong><i class="'+(current.busy?"busy":"available")+'">'+availability+'</i></div><p>'+lineEscape(current.detail)+'</p><small>狀態會依照手機當地時間自然更新，不是即時定位</small></section><section class="line-life-moment"><div class="line-life-section-heading">今天的小事</div><strong>'+lineEscape(moment.title)+'</strong><p>'+lineEscape(moment.detail)+'</p></section><section class="line-life-schedule"><div class="line-life-section-heading">今天的行程</div><div class="line-life-timeline">'+schedule+'</div></section><div class="line-life-note">如果剛好在練團或處理事情，他可能會先簡短回妳一聲，等空檔再接著聊；不會因為忙碌就突然不理妳。</div></div>';
   }
-  function lineMonsterMemoriesForPrompt(){
+  function lineChenMemoriesForPrompt(){
     return normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt(),lineMonsterLifeContextForPrompt());
   }
   function lineMonsterVoiceMemoriesForPrompt(){
@@ -3159,6 +3159,52 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }
   }
 
+  function moveLegacyChenMessagesFromMonster(sourceMessages,targetMessages){
+    if(!Array.isArray(sourceMessages)||!Array.isArray(targetMessages))return false;
+    const isLegacyChenMessage=message=>!!message&&(message.voomFollowUp===true||message.dailyNote===true);
+    const moving=sourceMessages.filter(isLegacyChenMessage);
+    if(!moving.length)return false;
+    const messageKey=message=>message.voomFollowUp===true
+      ?"voom:"+String(message.voomPostId||message.time||message.content||"")
+      :"note:"+String(message.time||"")+":"+String(message.content||"");
+    const existing=new Set(targetMessages.filter(isLegacyChenMessage).map(messageKey));
+    const additions=[];
+    for(const message of moving){
+      const key=messageKey(message);
+      if(!existing.has(key)){additions.push(message);existing.add(key)}
+    }
+    const movingSet=new Set(moving);
+    const kept=sourceMessages.filter(message=>!movingSet.has(message));
+    sourceMessages.splice(0,sourceMessages.length,...kept);
+    targetMessages.push(...additions);
+    targetMessages.sort((a,b)=>(Number(a&&a.time)||0)-(Number(b&&b.time)||0));
+    return true;
+  }
+  async function migrateLegacyChenMessagesFromMonster(){
+    try{
+      const monsterChat=lineStore.chats.monster;
+      const chenChat=lineStore.chats.chen;
+      if(monsterChat&&chenChat&&moveLegacyChenMessagesFromMonster(monsterChat.messages,chenChat.messages)){
+        await writeLineHistory(lineStoryHistoryId("chen"),chenChat.messages);
+        await writeLineHistory(lineStoryHistoryId("monster"),monsterChat.messages);
+      }
+      // Earlier 1206 builds wrote non-default-story VOOM/daily-note messages into the default Monster history.
+      if(lineActiveStoryId!=="default"){
+        const storedMonster=await readLineHistory("monster");
+        if(storedMonster&&Array.isArray(storedMonster.messages)){
+          const source=normalizeLineMessages(storedMonster.messages);
+          const storedChen=await readLineHistory("chen");
+          const target=normalizeLineMessages(storedChen&&storedChen.messages);
+          if(moveLegacyChenMessagesFromMonster(source,target)){
+            await writeLineHistory("chen",target);
+            await writeLineHistory("monster",source);
+          }
+        }
+      }
+    }catch(error){
+      console.warn("1206 legacy Chen-message migration skipped:",error);
+    }
+  }
   async function hydrateLineHistories(){
     if(lineHistoryLoaded)return;
     if(lineHistoryLoading)return lineHistoryLoading;
@@ -3177,6 +3223,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
             await writeLineHistory(lineStoryHistoryId(character.id),normalized);
           }
         }
+        await migrateLegacyChenMessagesFromMonster();
         lineHistoryLoaded=true;
         saveLineMetadata();
         scheduleLineIncomingCall();
@@ -4425,7 +4472,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }).filter(Boolean);
     const comments=(Array.isArray(item.comments)?item.comments:[]).filter(comment=>comment&&typeof comment.text==="string").slice(-80).map((comment,index)=>({
       id:typeof comment.id==="string"?comment.id:"comment-"+index+"-"+String(comment.time||Date.now()),
-      author:comment.author==="monster"?"monster":"you",
+      author:comment.author==="chen"||comment.author==="monster"?"chen":"you",
       text:comment.text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g," ").trim().slice(0,240),
       time:Number.isFinite(Number(comment.time))?Number(comment.time):Date.now()
     })).filter(comment=>comment.text);
@@ -4504,7 +4551,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         lineVoomPosts=records.map(normalizeLineVoomPost).filter(Boolean).sort((a,b)=>b.createdAt-a.createdAt);
         lineVoomLoaded=true;
         if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom")renderLine();
-        lineVoomPosts.filter(post=>post.monsterInteractionState==="pending").forEach(post=>triggerMonsterVoomReaction(post,{silent:true}));
+        lineVoomPosts.filter(post=>post.monsterInteractionState==="pending").forEach(post=>triggerChenVoomReaction(post,{silent:true}));
         try{if(navigator.storage&&typeof navigator.storage.persist==="function")await navigator.storage.persist()}catch(_){}
       }catch(error){
         lineVoomLoaded=true;
@@ -4543,10 +4590,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return '<form class="line-voom-composer" id="lineVoomComposerForm"><div class="line-voom-composer-head"><strong>發布動態</strong><button type="button" data-voom-action="close-composer">取消</button></div><div class="line-voom-composer-main">'+linePlayerAvatar("line-voom-compose-avatar")+'<textarea id="lineVoomText" maxlength="800" placeholder="分享今天的心情或生活⋯">'+lineEscape(lineVoomDraft)+'</textarea></div>'+(previews?'<div class="line-voom-pending-grid">'+previews+'</div>':"")+'<div class="line-voom-composer-footer"><button type="button" data-voom-action="pick-images">▧　照片</button><span>'+lineVoomPendingImages.length+' / 6</span><button type="submit" '+(!canPublish||lineVoomPosting?"disabled":"")+'>'+(lineVoomPosting?"發布中⋯":"發布")+'</button></div><input id="lineVoomImageInput" type="file" accept="image/*" multiple hidden></form>';
   }
   function lineVoomCommentHtml(comment){
-    const avatar=comment.author==="monster"
-      ?lineCharacterAvatarHtml("monster","line-voom-comment-avatar")
+    const isChen=comment.author==="chen"||comment.author==="monster";
+    const avatar=isChen
+      ?lineCharacterAvatarHtml("chen","line-voom-comment-avatar")
       :linePlayerAvatar("line-voom-comment-avatar");
-    const name=comment.author==="monster"?lineDisplayNameFor("chen"):"我";
+    const name=isChen?lineDisplayNameFor("chen"):"我";
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+name+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineVoomPostHtml(post){
@@ -4561,7 +4609,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const status=post.monsterInteractionState==="pending"
       ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'正在看這則動態⋯</div>'
       :post.monsterInteractionState==="failed"
-        ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
+        ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-chen" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
         :"";
     return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+'<form class="line-voom-comment-form" data-voom-comment-form data-post-id="'+lineEscape(post.id)+'">'+linePlayerAvatar("line-voom-comment-avatar")+'<input type="text" data-voom-comment-input maxlength="240" autocomplete="off" placeholder="留言⋯"><button type="submit">送出</button></form></article>';
   }
@@ -4623,7 +4671,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       lineVoomPosting=false;
       renderLine();
       showToast("動態已發布");
-      triggerMonsterVoomReaction(post);
+      triggerChenVoomReaction(post);
     }catch(error){
       lineVoomPosting=false;
       renderLine();
@@ -4660,10 +4708,10 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }else history.push({role:"user",content:extra});
     return history;
   }
-  async function requestMonsterVoomAI(prompt,images){
+  async function requestChenVoomAI(prompt,images){
     await hydrateLineHistories();
-    const monsterChat=lineStore.chats.monster||{messages:[]};
-    const history=buildLineApiHistory(monsterChat.messages,36,12000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
+    const chenChat=lineStore.chats.chen||{messages:[]};
+    const history=buildLineApiHistory(chenChat.messages,36,12000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
     const imageParts=[];
     for(const image of (Array.isArray(images)?images:[]).slice(0,2)){
       if(!image||!image.blob)continue;
@@ -4677,11 +4725,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       headers:lineAiHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({
         ...requestContext,
-        characterId:"monster",
+        characterId:"chen",
         messages:history,
         currentTime:getLineDeviceDateTime(),
           storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
-        memories:lineMonsterMemoriesForPrompt(),
+        memories:lineChenMemoriesForPrompt(),
         proactiveVoiceEligible:false,
         requestSongRecommendation:false
       })
@@ -4705,22 +4753,22 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }
     return {comment:cleaned.replace(/^["「]|["」]$/g,"").trim().slice(0,180),privateMessage:""};
   }
-  async function appendMonsterVoomPrivateMessage(text,postId){
+  async function appendChenVoomPrivateMessage(text,postId){
     const message=String(text||"").trim().slice(0,220);
     if(!message)return false;
     await hydrateLineHistories();
-    const chat=lineStore.chats.monster;
+    const chat=lineStore.chats.chen||(lineStore.chats.chen={remark:"",messages:[]});
     if(chat.messages.some(item=>item.voomPostId===postId&&item.voomFollowUp===true))return false;
     chat.messages.push({role:"assistant",content:message,time:Date.now(),voomFollowUp:true,voomPostId:postId});
     if(lineActiveCharacterId==="chen")lineState=chat;
-    try{await writeLineHistory("monster",chat.messages)}
+    try{await writeLineHistory(lineStoryHistoryId("chen"),chat.messages)}
     catch(error){lineHistoryFallback=true;saveLineMetadata()}
     saveLineMetadata();
     if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId==="chen")renderLine();
     else if(activeApp==="line")showToast("阿信傳來一則 LINE 訊息");
     return true;
   }
-  async function triggerMonsterVoomReaction(post,options){
+  async function triggerChenVoomReaction(post,options){
     if(!post||lineVoomProcessingPostIds.has(post.id)||post.monsterInteractionState==="done")return;
     lineVoomProcessingPostIds.add(post.id);
     try{
@@ -4732,18 +4780,18 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         "公開留言最多 40 個中文字；私訊最多 55 個中文字。不要提到 AI、系統、提示或「我看到通知」。",
         "只輸出合法 JSON，不要 Markdown，不要加前後解釋，格式必須是：{\"comment\":\"公開留言\",\"privateMessage\":\"私訊內容或空字串\"}。"
       ].join("\n");
-      const raw=await requestMonsterVoomAI(prompt,post.images);
+      const raw=await requestChenVoomAI(prompt,post.images);
       const reaction=parseLineVoomReaction(raw);
       if(!reaction.comment&&!reaction.privateMessage)throw new Error("阿信這次沒有留下回應");
       const current=lineVoomPosts.find(item=>item.id===post.id);
       if(!current)return;
-      if(reaction.comment)current.comments.push({id:"voom-comment-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),author:"monster",text:reaction.comment,time:Date.now()});
+      if(reaction.comment)current.comments.push({id:"voom-comment-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),author:"chen",text:reaction.comment,time:Date.now()});
       current.likedByMonster=true;
       current.monsterInteractionState="done";
       current.monsterInteractionAt=Date.now();
       current.monsterDmSentAt=reaction.privateMessage?Date.now():0;
       await writeLineVoomPost(current);
-      if(reaction.privateMessage)await appendMonsterVoomPrivateMessage(reaction.privateMessage,current.id);
+      if(reaction.privateMessage)await appendChenVoomPrivateMessage(reaction.privateMessage,current.id);
       if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom")renderLine();
       if(!(options&&options.silent))showToast(reaction.privateMessage?"阿信在 VOOM 留言，還私訊妳了":"阿信在 VOOM 留言了");
     }catch(error){
@@ -4777,7 +4825,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         "她現在回覆你："+comment.text,
         "請直接回覆她這句，像平常留言區打字一樣，簡短自然，最多 45 個中文字。不要重複你的上一句，也不要加引號或角色名稱。只輸出留言文字。"
       ].join("\n");
-      const raw=await requestMonsterVoomAI(prompt,post.images);
+      const raw=await requestChenVoomAI(prompt,post.images);
       const reply=splitAssistantReply(raw).join(" ").replace(/^["「]|["」]$/g,"").trim().slice(0,180);
       if(!reply)return;
       const current=lineVoomPosts.find(item=>item.id===post.id);
@@ -5536,7 +5584,7 @@ function linePageHtml(){
       linePendingMessage=null;
       if(activeApp==="line")renderLine();
       const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
-          storySettings:lineCurrentStorySettings(),memories:lineActiveCharacterId==="chen"?lineMonsterMemoriesForPrompt():normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt()),groupContext:buildLineGroupSharedContext(),requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
+          storySettings:lineCurrentStorySettings(),memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():normalizeLineMemories(lineStore.memories).concat(lineTimelineMemoryForPrompt()),groupContext:buildLineGroupSharedContext(),requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
@@ -5918,7 +5966,7 @@ function linePageHtml(){
       return;
     }
     if(!lineHistoryLoaded){lineNoteTimer=setTimeout(scheduleLineDailyNote,30000);return}
-    const messages=lineStore.chats.monster?.messages||[];
+    const messages=lineStore.chats.chen?.messages||[];
     const userTurns=messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
     const assistantTurns=messages.filter(message=>message.role==="assistant").length;
     if(userTurns<3||assistantTurns<3){lineNoteTimer=setTimeout(scheduleLineDailyNote,30*60*1000);return}
@@ -5962,11 +6010,11 @@ function linePageHtml(){
     if(!lineHistoryLoaded)await hydrateLineHistories();
     const currentNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
     if(!isTest&&(!currentNoteSettings.enabled||(isAnniversaryReminder&&!currentNoteSettings.anniversaryReminderEnabled)))return;
-    const monsterChat=lineStore.chats.monster;
-    if(!monsterChat){showToast("阿信的聊天記錄還沒準備好");return}
+    const chenChat=lineStore.chats.chen;
+    if(!chenChat){showToast("阿信的聊天記錄還沒準備好");return}
     if(!isTest){
-      const userTurns=monsterChat.messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
-      const assistantTurns=monsterChat.messages.filter(message=>message.role==="assistant").length;
+      const userTurns=chenChat.messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
+      const assistantTurns=chenChat.messages.filter(message=>message.role==="assistant").length;
       if(userTurns<3||assistantTurns<3){showToast("再和阿信多聊幾次，小紙條就會開啟喔");return}
     }
     lineNoteSending=true;
@@ -5977,7 +6025,7 @@ function linePageHtml(){
     const currentLifeStatus=lineMonsterCurrentStatus(new Date());
     const currentLifeMoment=lineMonsterDailyMoment(new Date());
     const lifeShareContext="（今天的生活背景：目前是「"+currentLifeStatus.title+"」，情況是「"+currentLifeStatus.detail+"」；今天也有一件小事：「"+currentLifeMoment.title+"」。這些只是可選的聊天素材，請挑一件最自然、最像你本人會想分享的事，不要把資料逐條念給她聽。）";
-    const lastUserMessage=monsterChat.messages.slice().reverse().find(message=>message.role==="user"&&message.deliveryStatus!=="failed");
+    const lastUserMessage=chenChat.messages.slice().reverse().find(message=>message.role==="user"&&message.deliveryStatus!=="failed");
     const lastUserAt=Number(lastUserMessage?.time);
     const idleHours=Number.isFinite(lastUserAt)&&lastUserAt>0?Math.max(0,(Date.now()-lastUserAt)/3600000):0;
     const canFollowUpTopic=!isAnniversaryReminder&&currentNoteSettings.topicFollowUpEnabled&&idleHours>=8;
@@ -5987,7 +6035,7 @@ function linePageHtml(){
     const notePrompt=isAnniversaryReminder
       ?"（今天是"+lineTimelineToday()+"，明天是"+anniversaryEvents[0].occurrenceDate+"。你們共同時間軸裡，明天有這些重要安排："+eventSummary+"。請你依照本故事目前的關係與相處方式，像平常傳 LINE 一樣自然地提起明天這件事，可以有一點期待、嘴硬的關心或輕鬆的玩笑，讓她感覺是你自己記得，而不是系統通知。不要逐條照念備註，不要提到提醒功能、排程或系統。繁體中文、台灣男生自然口語，短短 1–2 句，符合陳信宏平常嘴硬但溫柔、愛鬥嘴的個性，不要寫動作旁白，不要一次問很多問題，只傳這一則訊息。）"
       :topicFollowUpContext+lifeShareContext+"（請以陳信宏／阿信本人、符合本故事目前關係階段的口吻，主動傳來一則很短、像平常 LINE 的訊息。若上面的【接續未完話題】判斷有合適的話題，就只自然接著那件事聊，不要同時分享無關的日常；若沒有，就分享剛結束的事情、團員間一個小插曲、正在聽的音樂、手邊正在做的小事，或只是突然想到她。這不是客服問候，也不是正式信件。不要每次都問「今天過得怎麼樣」，不要制式早安晚安，不要提到系統、排程、測試或「每日小紙條」功能。繁體中文、台灣男生自然口語，短短 1–2 句，有生活感，保留陳信宏自然溫柔又帶點調皮的個性；不要動作旁白、不要一次問很多問題，也不要重複最近已經說過的內容。只傳這一則訊息。）";
-    const history=buildLineApiHistory(monsterChat.messages).concat([{role:"user",content:notePrompt}]);
+    const history=buildLineApiHistory(chenChat.messages).concat([{role:"user",content:notePrompt}]);
     const allowVoice=!isAnniversaryReminder&&Math.random()<0.35;
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;if(isTest)showToast(error.message||"請先設定自己的 API");scheduleLineDailyNote();return}
@@ -5997,11 +6045,11 @@ function linePageHtml(){
         headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({
           ...requestContext,
-          characterId:"monster",
+          characterId:"chen",
           messages:history,
           currentTime:getLineDeviceDateTime(),
           storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
-          memories:lineMonsterMemoriesForPrompt(),
+          memories:lineChenMemoriesForPrompt(),
           proactiveVoiceEligible:allowVoice
         })
       });
@@ -6022,7 +6070,7 @@ function linePageHtml(){
         :[];
       if(voiceMessages.length){
         const item=voiceMessages[0];
-        monsterChat.messages.push({
+        chenChat.messages.push({
           role:"assistant",
           type:"voice",
           dailyNote:true,
@@ -6034,13 +6082,13 @@ function linePageHtml(){
           time:now
         });
       }else{
-        monsterChat.messages.push({role:"assistant",dailyNote:true,anniversaryReminder:isAnniversaryReminder,topicFollowUp:topicFollowUp,content:replyText,time:now});
+        chenChat.messages.push({role:"assistant",dailyNote:true,anniversaryReminder:isAnniversaryReminder,topicFollowUp:topicFollowUp,content:replyText,time:now});
       }
-      lineStore.chats.monster=monsterChat;
-      if(lineActiveCharacterId==="chen")lineState=monsterChat;
+      lineStore.chats.chen=chenChat;
+      if(lineActiveCharacterId==="chen")lineState=chenChat;
       saveLineMetadata();
       try{
-        await writeLineHistory("monster",monsterChat.messages);
+        await writeLineHistory(lineStoryHistoryId("chen"),chenChat.messages);
         if(!lineHistoryFallback){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
       }catch(error){
         lineHistoryFallback=true;
@@ -8169,7 +8217,7 @@ function mergeLineApiContent(first,next){
         if(action==="remove-pending-image"){lineVoomPendingImages.splice(Number(voomAction.dataset.imageIndex),1);renderLine();return}
         if(action==="delete-post"){deleteLineVoomPost(voomAction.dataset.postId);return}
         if(action==="toggle-like"){toggleLineVoomLike(voomAction.dataset.postId);return}
-        if(action==="retry-monster"){const post=lineVoomPosts.find(item=>item.id===voomAction.dataset.postId);if(post){post.monsterInteractionState="pending";writeLineVoomPost(post).then(()=>{renderLine();triggerMonsterVoomReaction(post)}).catch(()=>showToast("暫時無法重新送出"))}return}
+        if(action==="retry-chen"){const post=lineVoomPosts.find(item=>item.id===voomAction.dataset.postId);if(post){post.monsterInteractionState="pending";writeLineVoomPost(post).then(()=>{renderLine();triggerChenVoomReaction(post)}).catch(()=>showToast("暫時無法重新送出"))}return}
       }
       const timelineAction=e.target.closest("[data-line-timeline-action]");
       if(timelineAction){const action=timelineAction.dataset.lineTimelineAction;if(action==="edit"){editLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="delete"){deleteLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="cancel"){lineTimelineEditingId=null;lineTimelineFormOpen=false;renderLine();return;}}
@@ -8894,17 +8942,18 @@ function mergeLineApiContent(first,next){
     const likeCount=(post.likedByYou?1:0)+(post.likedByMonster?1:0);
     const monsterLike=post.likedByMonster?'<span style="color:#7b8790;font-size:10px">阿信也喜歡 ♡</span>':"";
     const status=post.monsterInteractionState==="failed"
-      ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-monster" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
+      ?'<div class="line-voom-ai-status">'+lineEscape(lineDisplayNameFor("chen"))+'暫時沒有連上 VOOM　<button type="button" data-voom-action="retry-chen" data-post-id="'+lineEscape(post.id)+'">再試一次</button></div>'
       :post.monsterInteractionState==="pending"
         ?'<div class="line-voom-ai-status">阿信正在看妳的動態⋯</div>'
         :"";
     return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span>'+monsterLike+'<span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+'<form class="line-voom-comment-form" data-voom-comment-form data-post-id="'+lineEscape(post.id)+'">'+linePlayerAvatar("line-voom-comment-avatar")+'<input type="text" data-voom-comment-input maxlength="240" autocomplete="off" placeholder="留言⋯"><button type="submit">送出</button></form></article>';
   }
   function lineVoomCommentHtml(comment){
-    const avatar=comment.author==="monster"
-      ?lineCharacterAvatarHtml("monster","line-voom-comment-avatar")
+    const isChen=comment.author==="chen"||comment.author==="monster";
+    const avatar=isChen
+      ?lineCharacterAvatarHtml("chen","line-voom-comment-avatar")
       :linePlayerAvatar("line-voom-comment-avatar");
-    const name=comment.author==="monster"?lineDisplayNameFor("chen"):"我";
+    const name=isChen?lineDisplayNameFor("chen"):"我";
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+name+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div><p>'+lineEscape(comment.text)+'</p></div></div>';
   }
   function lineMessageRow(message,index){
