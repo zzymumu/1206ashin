@@ -2496,7 +2496,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   let lineMemoryPreviousView="friend-profile",lineMemoryEditingId=null,lineCallSettingsPreviousView="friend-profile",lineLifeStatusPreviousView="friend-profile";
   const LINE_CALL_MAX_ROUNDS=Infinity;
   const LINE_VOOM_DB_NAME="1206ashin-line-voom";
-  let lineVoomDbPromise=null,lineVoomDbConnection=null,lineVoomDbConnectionName="",lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
+  let lineVoomDbPromise=null,lineVoomDbConnection=null,lineVoomDbConnectionName="",lineVoomDbGeneration=0,lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
   let lineVoomComposerOpen=false,lineVoomDraft="",lineVoomPendingImages=[],lineVoomPosting=false;
   let lineVoomObjectUrls=[],lineVoomProcessingPostIds=new Set(),lineVoomProcessingCommentIds=new Set();
   const LINE_CHEN_AVATAR_RECORD_ID="1206ashin-line-avatar-chen";
@@ -4424,6 +4424,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
 
   function closeLineVoomDBConnection(){
+    lineVoomDbGeneration++;
     const old=lineVoomDbConnection;
     lineVoomDbConnection=null;lineVoomDbConnectionName="";lineVoomDbPromise=null;
     try{old?.close()}catch(_){}
@@ -4432,6 +4433,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援 VOOM 動態儲存"));
     if(forceReopen)closeLineVoomDBConnection();
     if(lineVoomDbPromise)return lineVoomDbPromise;
+    const generation=lineVoomDbGeneration;
     const dbName=LINE_VOOM_DB_NAME+(lineActiveStoryId==="default"?"":"::"+lineActiveStoryId);
     lineVoomDbPromise=new Promise((resolve,reject)=>{
       const request=indexedDB.open(dbName,1);
@@ -4441,6 +4443,12 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       };
       request.onsuccess=()=>{
         const db=request.result;
+        const currentDbName=LINE_VOOM_DB_NAME+(lineActiveStoryId==="default"?"":"::"+lineActiveStoryId);
+        if(generation!==lineVoomDbGeneration||dbName!==currentDbName){
+          try{db.close()}catch(_){}
+          reject(new Error("VOOM 故事已切換，已取消舊資料庫連線"));
+          return;
+        }
         lineVoomDbConnection=db;lineVoomDbConnectionName=dbName;
         const invalidate=()=>{if(lineVoomDbConnection===db){lineVoomDbConnection=null;lineVoomDbConnectionName="";lineVoomDbPromise=null}};
         db.onclose=invalidate;
@@ -4449,7 +4457,10 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       };
       request.onerror=()=>reject(request.error||new Error("無法開啟 VOOM 儲存空間"));
       request.onblocked=()=>reject(new Error("VOOM 儲存空間忙碌中，請重新整理後再試"));
-    }).catch(error=>{lineVoomDbPromise=null;throw error});
+    }).catch(error=>{
+      if(generation===lineVoomDbGeneration)lineVoomDbPromise=null;
+      throw error;
+    });
     return lineVoomDbPromise;
   }
   function normalizeLineVoomPost(item){
