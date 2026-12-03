@@ -312,9 +312,10 @@ function selectPromptMemoryItems(raw, query, maxItems, maxChars) {
     .slice(0, 10).map(row => row.item);
   const manualFallback = shared.filter(item => !/^(?:共同時間軸|團員共享時間軸|阿信在|怪獸今日)/.test(item.text)).slice(-2);
   const timelineFallback = shared.filter(item => /^(?:共同時間軸|團員共享時間軸)/.test(item.text)).slice(-2);
+  const lifeFallback = shared.filter(item => /^阿信在 1206 模擬器中的虛構日常狀態/.test(item.text)).slice(0, 1);
   const chosen = [];
   const seen = new Set();
-  for (const item of fixed.concat(preferences, relevant, manualFallback, timelineFallback)) {
+  for (const item of fixed.concat(preferences, relevant, manualFallback, timelineFallback, lifeFallback)) {
     if (!item || seen.has(item.text)) continue;
     seen.add(item.text);
     chosen.push(item);
