@@ -382,7 +382,6 @@ function normalizeMemories(raw, query, maxItems = 16, maxChars = 4800) {
   return selectPromptMemoryItems(raw, query, maxItems, maxChars).map(item => "【" + item.category + "】" + item.text);
 }
 
-function normalizeStorySettings
 function normalizeStorySettings(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
   const sections = [];
