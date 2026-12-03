@@ -247,7 +247,7 @@ function normalizeMessages(rawMessages) {
 
 const PROMPT_STOP_BIGRAMS = new Set("我們 你們 妳們 他們 這個 那個 可以 是不是 怎麼 為什麼 現在 今天 剛剛 真的 因為 所以 就是 如果 還是 沒有 有點 什麼 哪裡 哪個 哈哈 好像 這樣 那樣 對不 可以 想要 覺得 知道 記得 一下 一些 事情 時候 然後 這次 之前 之後 可能 應該 自己 對方 角色 故事 關係 訊息 聊天 回覆".split(/\s+/));
 
-function buildPromptQuery(messages, settings) {
+function buildPromptQuery(messages, settings, groupContext) {
   const recent = Array.isArray(messages) ? messages.slice(-12).map(item => {
     if (!item || typeof item !== "object") return "";
     const content = typeof item.content === "string"
@@ -266,7 +266,8 @@ function buildPromptQuery(messages, settings) {
     relationship.status, relationship.sharedPast, relationship.breakupReason, relationship.unresolvedIssues,
     scene.chapter, scene.event, scene.conflict, scene.recentEvents
   ].filter(item => typeof item === "string" && item.trim()).join("\n").slice(0, 1800);
-  return [recent, extra].filter(Boolean).join("\n").slice(-5600);
+  const shared = String(groupContext || "").replace(/\s+/g, " ").trim().slice(-1600);
+  return [recent, extra, shared].filter(Boolean).join("\n").slice(-6800);
 }
 
 function promptSearchTerms(value) {
@@ -563,7 +564,7 @@ function buildGroupChatContextPrompt(raw) {
 function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
-  const promptQuery = buildPromptQuery(body.messages, settings);
+  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
   const memories = normalizeGroupSharedMemories(body.memories, promptQuery);
   const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
@@ -602,7 +603,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const names = { monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
   if (!profile) throw new Error("找不到這位五月天團員的人物設定。");
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
-  const promptQuery = buildPromptQuery(body.messages, settings);
+  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
   const memories = normalizeGroupSharedMemories(body.memories, promptQuery);
   const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
@@ -936,7 +937,7 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     cleanText(time.utcOffset, 20)
   ].filter(Boolean).join("｜") || "手機當地時間未提供";
 
-  const promptQuery = buildPromptQuery(body.messages, body.storySettings);
+  const promptQuery = buildPromptQuery(body.messages, body.storySettings, body.groupContext);
   const memories = normalizeMemories(body.memories, promptQuery, 16, 4800);
   const storySettingsText = normalizeStorySettings(body.storySettings);
   const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
