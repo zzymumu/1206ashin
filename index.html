@@ -3233,8 +3233,8 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   function buildLineApiHistory(sourceMessages,maxMessages,maxChars){
     const grouped=[];
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
-    const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(98,Math.floor(Number(maxMessages)))):98;
-    const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(22000,Math.floor(Number(maxChars)))):22000;
+    const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(60,Math.floor(Number(maxMessages)))):40;
+    const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(14000,Math.floor(Number(maxChars)))):10000;
     historyMessages.filter(message=>message.type!=="call"&&message.deliveryStatus!=="failed"&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
       const content=lineApiContent(message);
       const previous=grouped[grouped.length-1];
@@ -3495,7 +3495,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       content=content.replace(/\s+/g," ").slice(0,240);
       return content?speaker+"："+content:"";
     }).filter(Boolean);
-    return lines.join("\n").slice(-8000);
+    return lines.join("\n").slice(-4500);
   }
   function lineGroupChatRow(){
     const loaded=lineGroupLoadedStoryId===lineActiveStoryId;
@@ -3583,7 +3583,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return merged.every(part=>part.type==="text")?merged.map(part=>part.text).join(""):merged;
   }
   function buildLineGroupApiHistory(){
-    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-48);
+    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-32);
     const imageMessages=new Set(source.filter(item=>(item.type==="image"&&item.imageData)||(item.type==="sticker"&&item.stickerImageData)).slice(-2));
     const result=[];
     for(const message of source){
@@ -4783,7 +4783,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     await hydrateLineHistories();
     await hydrateLineGroupHistory();
     const memberChat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
-    const history=buildLineApiHistory(memberChat.messages,36,12000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
+    const history=buildLineApiHistory(memberChat.messages,28,8000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
     const imageParts=[];
     for(const image of (Array.isArray(images)?images:[]).slice(0,2)){
       if(!image||!image.blob)continue;
