@@ -6074,7 +6074,7 @@ function linePageHtml(){
     const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]}),counts=lineProactiveContextCounts(id);
     if(counts.users<2||counts.assistants<2){if(isTest)showToast("再和這位團員多聊幾輪，才有足夠上下文可以測試喔");return}
     const lastActivityAt=lineProactiveLastActivityAt(id);if(!lastActivityAt){if(isTest)showToast("目前還沒有可參考的聊天內容");return}
-    const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];if(!entry||!entry.enabled)return;
+    const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];if(!entry||!entry.enabled){if(isTest)showToast("先開啟這位團員的主動訊息功能喔");return}
     const now=Date.now();if(!isTest&&(lastActivityAt<=entry.lastEvaluatedContextAt||now-lastActivityAt<LINE_PROACTIVE_IDLE_MS||now<entry.lastSentAt+entry.frequencyHours*3600000))return;if(!isTest&&settings.lockUntil>now)return;
     const storySettings={...lineCurrentStorySettings(),interactionMode:"line"},groupContext=buildLineGroupSharedContext();
     let voomContext="";
