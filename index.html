@@ -1920,7 +1920,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   const lockScreen=$("#lockScreen"),lockContent=lockScreen.querySelector(".lock-content"),passcodeScreen=$("#passcodeScreen"),homeScreen=$("#homeScreen"),appWindow=$("#appWindow"),phoneScreen=$(".screen");
   const toastEl=$("#toast");
   let entered="",activeApp=null,activeLineTab="home",toastTimer=null,phoneTab="favorites",phoneDialDigits="",phoneCallMode=null,phoneCurrentCallId="call_01",phoneCallFiles=[],phoneCallLineIndex=0,phoneCallStartedAt=0,phoneCallTimer=null,phoneCallAttemptTimer=null,phoneCallAttemptToken=0,phoneRingtoneAudio=null,phoneCallAudio=null,phoneCallMuted=false,phoneCallRecorded=false,phoneCallDirection="outgoing",phoneCallKeypadOpen=false,phoneCallAwaitingReply=false,phoneCallReplySent=false;
-  let wallpaperDBPromise=null;
+  let wallpaperDBPromise=null,wallpaperDBConnection=null;
   const wallpaperObjectUrls={lock:null,home:null};
   const passcode="1206";
   const iconSvg={
@@ -2492,11 +2492,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   let lineCallActive=false,lineCallSending=false,lineCallStartedAt=0,lineCallTimer=null,lineCallAttemptTimer=null,lineCallAttemptId=0,lineCallPhase="idle",lineCallRoundCount=0,lineCallOutcome="",lineCallDraft="",lineCallStatus="通話中",lineCallLastReply="",lineCallAudioData=null,lineCallAudio=null,lineCallAudioPlaying=false,lineCallAudioContext=null,lineCallAudioSource=null,lineCallAudioUnlockPromise=Promise.resolve(false),lineCallPlaybackId=0,lineCallTurnId=0,lineCallConversation=[];
   let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null,lineIncomingCallTestMode=false;
   let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
-  let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
+  let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryDbConnection=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
   let lineMemoryPreviousView="friend-profile",lineMemoryEditingId=null,lineCallSettingsPreviousView="friend-profile",lineLifeStatusPreviousView="friend-profile";
   const LINE_CALL_MAX_ROUNDS=Infinity;
   const LINE_VOOM_DB_NAME="1206ashin-line-voom";
-  let lineVoomDbPromise=null,lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
+  let lineVoomDbPromise=null,lineVoomDbConnection=null,lineVoomDbConnectionName="",lineVoomLoaded=false,lineVoomLoading=null,lineVoomPosts=[];
   let lineVoomComposerOpen=false,lineVoomDraft="",lineVoomPendingImages=[],lineVoomPosting=false;
   let lineVoomObjectUrls=[],lineVoomProcessingPostIds=new Set(),lineVoomProcessingCommentIds=new Set();
   const LINE_CHEN_AVATAR_RECORD_ID="1206ashin-line-avatar-chen";
@@ -2954,8 +2954,13 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   function getLineCharacter(id){
     return LINE_CHARACTERS.find(character=>character.id===id)||LINE_CHARACTERS[0];
   }
-  function openLineHistoryDB(){
+  function openLineHistoryDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援長期聊天記錄儲存"));
+    if(forceReopen){
+      const old=lineHistoryDbConnection;
+      lineHistoryDbConnection=null;lineHistoryDbPromise=null;
+      try{old?.close()}catch(_){}
+    }
     if(lineHistoryDbPromise)return lineHistoryDbPromise;
     lineHistoryDbPromise=new Promise((resolve,reject)=>{
       const request=indexedDB.open(LINE_HISTORY_DB_NAME,1);
@@ -2963,7 +2968,14 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         const db=request.result;
         if(!db.objectStoreNames.contains("chats"))db.createObjectStore("chats",{keyPath:"id"});
       };
-      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onsuccess=()=>{
+        const db=request.result;
+        lineHistoryDbConnection=db;
+        const invalidate=()=>{if(lineHistoryDbConnection===db){lineHistoryDbConnection=null;lineHistoryDbPromise=null}};
+        db.onclose=invalidate;
+        db.onversionchange=()=>{invalidate();try{db.close()}catch(_){}};
+        resolve(db);
+      };
       request.onerror=()=>reject(request.error||new Error("無法開啟聊天記錄儲存空間"));
       request.onblocked=()=>reject(new Error("聊天記錄儲存空間忙碌中，請重新整理後再試"));
     }).catch(error=>{lineHistoryDbPromise=null;throw error});
@@ -4411,16 +4423,30 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-list">'+lineFriendRow("chen","還沒有訊息，傳個訊息開始聊天吧")+'</div></div>'+lineTabsHtml();
   }
 
-  function openLineVoomDB(){
+  function closeLineVoomDBConnection(){
+    const old=lineVoomDbConnection;
+    lineVoomDbConnection=null;lineVoomDbConnectionName="";lineVoomDbPromise=null;
+    try{old?.close()}catch(_){}
+  }
+  function openLineVoomDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援 VOOM 動態儲存"));
+    if(forceReopen)closeLineVoomDBConnection();
     if(lineVoomDbPromise)return lineVoomDbPromise;
+    const dbName=LINE_VOOM_DB_NAME+(lineActiveStoryId==="default"?"":"::"+lineActiveStoryId);
     lineVoomDbPromise=new Promise((resolve,reject)=>{
-      const request=indexedDB.open(LINE_VOOM_DB_NAME+(lineActiveStoryId==="default"?"":"::"+lineActiveStoryId),1);
+      const request=indexedDB.open(dbName,1);
       request.onupgradeneeded=()=>{
         const db=request.result;
         if(!db.objectStoreNames.contains("posts"))db.createObjectStore("posts",{keyPath:"id"});
       };
-      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onsuccess=()=>{
+        const db=request.result;
+        lineVoomDbConnection=db;lineVoomDbConnectionName=dbName;
+        const invalidate=()=>{if(lineVoomDbConnection===db){lineVoomDbConnection=null;lineVoomDbConnectionName="";lineVoomDbPromise=null}};
+        db.onclose=invalidate;
+        db.onversionchange=()=>{invalidate();try{db.close()}catch(_){}};
+        resolve(db);
+      };
       request.onerror=()=>reject(request.error||new Error("無法開啟 VOOM 儲存空間"));
       request.onblocked=()=>reject(new Error("VOOM 儲存空間忙碌中，請重新整理後再試"));
     }).catch(error=>{lineVoomDbPromise=null;throw error});
@@ -6953,8 +6979,13 @@ function linePageHtml(){
     return '<div class="app-status-spacer"></div><div class="app-nav"><h2>'+title+'</h2><div>'+(actions||'')+'</div></div><div class="app-content">'+body+'</div><div class="app-homebar"></div>';
   }
   const WALLPAPER_DB_NAME="1206ashin-phone-wallpapers";
-  function openWallpaperDB(){
+  function openWallpaperDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援本機照片儲存"));
+    if(forceReopen){
+      const old=wallpaperDBConnection;
+      wallpaperDBConnection=null;wallpaperDBPromise=null;
+      try{old?.close()}catch(_){}
+    }
     if(wallpaperDBPromise)return wallpaperDBPromise;
     wallpaperDBPromise=new Promise((resolve,reject)=>{
       const request=indexedDB.open(WALLPAPER_DB_NAME,2);
@@ -6963,7 +6994,14 @@ function linePageHtml(){
         if(!db.objectStoreNames.contains("wallpapers"))db.createObjectStore("wallpapers");
         if(!db.objectStoreNames.contains("photos"))db.createObjectStore("photos",{keyPath:"id"});
       };
-      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onsuccess=()=>{
+        const db=request.result;
+        wallpaperDBConnection=db;
+        const invalidate=()=>{if(wallpaperDBConnection===db){wallpaperDBConnection=null;wallpaperDBPromise=null}};
+        db.onclose=invalidate;
+        db.onversionchange=()=>{invalidate();try{db.close()}catch(_){}};
+        resolve(db);
+      };
       request.onerror=()=>reject(request.error||new Error("無法開啟照片儲存空間"));
       request.onblocked=()=>reject(new Error("照片儲存空間忙碌中，請重新整理後再試"));
     }).catch(error=>{wallpaperDBPromise=null;throw error});
@@ -8597,7 +8635,7 @@ function mergeLineApiContent(first,next){
   // Player-owned AI configuration; the key names are unique because both simulators share github.io origin.
   const PLAYER_API_STORAGE_KEY="1206ashin_player_api_v1";
   const LINE_STORY_DOC_DB_NAME="1206ashin-story-documents";
-  let lineStoryDocsDbPromise=null,lineStoryDocuments=[],lineStoryDocumentsStoryId="";
+  let lineStoryDocsDbPromise=null,lineStoryDocsDbConnection=null,lineStoryDocuments=[],lineStoryDocumentsStoryId="";
   function normalizePlayerApiSettings(raw){
     const value=raw&&typeof raw==="object"?raw:{};
     const provider=["deepseek","openai","custom"].includes(value.provider)?value.provider:"deepseek";
@@ -8657,13 +8695,25 @@ function mergeLineApiContent(first,next){
     renderAISettings();scheduleLineIncomingCall();scheduleLineDailyNote();showToast("本機 API 設定已清除");
   }
 
-  function openLineStoryDocumentsDB(){
+  function openLineStoryDocumentsDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援本機文件儲存"));
+    if(forceReopen){
+      const old=lineStoryDocsDbConnection;
+      lineStoryDocsDbConnection=null;lineStoryDocsDbPromise=null;
+      try{old?.close()}catch(_){}
+    }
     if(lineStoryDocsDbPromise)return lineStoryDocsDbPromise;
     lineStoryDocsDbPromise=new Promise((resolve,reject)=>{
       const request=indexedDB.open(LINE_STORY_DOC_DB_NAME,1);
       request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"})};
-      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onsuccess=()=>{
+        const db=request.result;
+        lineStoryDocsDbConnection=db;
+        const invalidate=()=>{if(lineStoryDocsDbConnection===db){lineStoryDocsDbConnection=null;lineStoryDocsDbPromise=null}};
+        db.onclose=invalidate;
+        db.onversionchange=()=>{invalidate();try{db.close()}catch(_){}};
+        resolve(db);
+      };
       request.onerror=()=>reject(request.error||new Error("無法開啟文件儲存空間"));
       request.onblocked=()=>reject(new Error("文件儲存空間忙碌中，請重新整理後再試"));
     }).catch(error=>{lineStoryDocsDbPromise=null;throw error});
@@ -8892,7 +8942,7 @@ function mergeLineApiContent(first,next){
     lineState=lineStore.chats.chen||{remark:"",messages:[]};
     linePlaylistSongs=loadLinePlaylistSongs();
     lineTimelineEvents=loadLineTimelineEvents();
-    lineVoomDbPromise=null;lineVoomLoaded=false;lineVoomLoading=null;lineVoomPosts=[];
+    closeLineVoomDBConnection();lineVoomLoaded=false;lineVoomLoading=null;lineVoomPosts=[];
     lineHistoryFallback=false;
     const stored=await readLineHistory(lineStoryHistoryId("chen"));
     lineState.messages=stored&&Array.isArray(stored.messages)?normalizeLineMessages(stored.messages):normalizeLineMessages(lineState.messages);
