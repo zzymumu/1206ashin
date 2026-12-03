@@ -6087,7 +6087,7 @@ function linePageHtml(){
         return [postText,comments?"留言："+comments:""].filter(Boolean).join("；");
       }).filter(Boolean).join("\n").slice(0,1800);
     }catch(_){}
-    const prompt=你現在要以"+lineDisplayNameFor(id)+"的身份，判斷是否值得主動私訊玩家。這不是對剛收到的新訊息作即時回覆。請參考最近私聊、你能看到的五月天群聊、可共享記憶與目前故事設定。只有存在具體、仍然有效、而且你有權知道的上下文時才傳訊息，例如玩家明確提過稍後要做的事、正在等的結果、尚未完成的約定或決定，或群聊中與玩家直接相關且值得私下接續的內容。不要把其他角色的私人聊天當成你知道的事，不要猜測玩家現實生活，不要編造她今天做過什麼，不要泛泛問候、制式早安晚安，也不要重複已得到答案的問題。若沒有明確值得接續的事，請只輸出 [[NO_PROACTIVE_MESSAGE]]。若有，請只輸出一則 1–2 句、短而自然的繁體中文 LINE 訊息，符合你本人的性格和目前關係，不加旁白、不加標題、不提排程或系統。"+(voomContext?"\n【近期 VOOM 動態與你可見的留言】\n"+voomContext:"");
+    const prompt="【主動私訊判斷】你現在要以"+lineDisplayNameFor(id)+"的身份，判斷是否值得主動私訊玩家。這不是對剛收到的新訊息作即時回覆。請參考最近私聊、你能看到的五月天群聊、可共享記憶與目前故事設定。只有存在具體、仍然有效、而且你有權知道的上下文時才傳訊息，例如玩家明確提過稍後要做的事、正在等的結果、尚未完成的約定或決定，或群聊中與玩家直接相關且值得私下接續的內容。不要把其他角色的私人聊天當成你知道的事，不要猜測玩家現實生活，不要編造她今天做過什麼，不要泛泛問候、制式早安晚安，也不要重複已得到答案的問題。若沒有明確值得接續的事，請只輸出 [[NO_PROACTIVE_MESSAGE]]。若有，請只輸出一則 1–2 句、短而自然的繁體中文 LINE 訊息，符合你本人的性格和目前關係，不加旁白、不加標題、不提排程或系統。"+(voomContext?"\n【近期 VOOM 動態與你可見的留言】\n"+voomContext:"");
     const history=buildLineApiHistory(chat.messages,32,9000).concat([{role:"user",content:prompt}]);
     lineProactiveSending=true;lineProactiveSendingCharacterId=id;if(!isTest){settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata()}
     try{
