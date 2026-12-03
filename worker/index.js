@@ -406,6 +406,11 @@ const GROUP_CHAT_PROMPT = [
   "- 不要輸出玩家訊息，不要重複玩家剛說的話，不要在 text 前加角色姓名，不要輸出空訊息。"
 ].join("\n");
 
+function normalizeGroupSharedMemories(raw) {
+  const shared = Array.isArray(raw) ? raw.filter(item => item && typeof item === "object" && item.scope === "group") : [];
+  return normalizeMemories(shared);
+}
+
 function buildGroupChatContextPrompt(raw) {
   const context = typeof raw === "string"
     ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-8000)
@@ -425,7 +430,7 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
   const storySettingsText = normalizeStorySettings(settings);
-  const memories = normalizeMemories(body.memories);
+  const memories = normalizeGroupSharedMemories(body.memories);
   const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
   const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\n" + item.text).join("\n\n");
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
@@ -476,7 +481,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   if (!profile) throw new Error("找不到這位五月天團員的人物設定。");
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const storySettingsText = normalizeStorySettings(settings);
-  const memories = normalizeMemories(body.memories);
+  const memories = normalizeGroupSharedMemories(body.memories);
   const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
   const uploadedDocuments = normalizeUploadedDocuments(body.uploadedDocuments);
   const documentsText = uploadedDocuments.map((item,index) => "【文件 " + (index+1) + "｜" + item.name + "】\n" + item.text).join("\n\n");
