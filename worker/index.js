@@ -355,7 +355,8 @@ function buildRelevantDocumentsPrompt(documents, query, maxChars) {
       used += intro.length + name.length + 16;
     }
     for (let i = 1; i < chunks.length; i++) {
-      const score = promptRelevanceScore(chunks[i], terms);
+      const coreHint = /人設卡|人设卡|人物卡|角色卡|核心設定|核心设定|性格設定|性格设定|語氣規則|语气规则|說話風格|说话风格|角色口吻|角色禁忌/i.test(chunks[i].slice(0, 140));
+      const score = promptRelevanceScore(chunks[i], terms) + (coreHint ? 12 : 0);
       if (score > 0) ranked.push({ name, text: chunks[i], score, documentIndex, chunkIndex: i });
     }
   });
