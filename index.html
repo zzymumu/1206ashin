@@ -4911,27 +4911,12 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         const value=JSON.parse(match[0]);
         return {
           comment:String(value.comment||value.voomComment||"").trim().slice(0,180),
-          privateMessage:String(value.privateMessage||value.dm||"").trim().slice(0,220)
+          privateMessage:String(value.privateMessage||value.dm||"").trim().slice(0,220),
+          replyToCommentId:typeof value.replyToCommentId==="string"?value.replyToCommentId.trim().slice(0,120):""
         };
       }catch(_){}
     }
-    return {comment:cleaned.replace(/^["「]|["」]$/g,"").trim().slice(0,180),privateMessage:""};
-  }
-  async function appendLineVoomPrivateMessage(memberId,text,postId){
-    const message=String(text||"").trim().slice(0,220);
-    if(!message)return false;
-    const characterId=lineMaydayCharacterId(memberId);
-    await hydrateLineHistories();
-    const chat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
-    if(chat.messages.some(item=>item.voomPostId===postId&&item.voomFollowUp===true))return false;
-    chat.messages.push({role:"assistant",content:message,time:Date.now(),voomFollowUp:true,voomPostId,voomCharacterId:characterId});
-    if(lineActiveCharacterId===characterId)lineState=chat;
-    try{await writeLineHistory(lineStoryHistoryId(characterId),chat.messages)}
-    catch(error){lineHistoryFallback=true;saveLineMetadata()}
-    saveLineMetadata();
-    if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===characterId)renderLine();
-    else if(activeApp==="line")showToast(lineGroupMemberDisplayName(memberId)+"傳來一則 LINE 訊息");
-    return true;
+    return {comment:cleaned.replace(/^["「]|["」]$/g,"").trim().slice(0,180),privateMessage:"",replyToCommentId:""};
   }
   async function triggerLineVoomMemberReaction(post,memberId,options){
     if(!post||!LINE_GROUP_MEMBERS.some(member=>member.id===memberId)||!lineVoomAcceptedMemberIds().includes(memberId))return;
@@ -4943,15 +4928,24 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(previous.state!=="pending")return;
     lineVoomProcessingPostIds.add(processingKey);
     try{
-      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId),name=lineGroupMemberDisplayName(memberId);
+      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId)||{nickname:lineGroupMemberDisplayName(memberId)};
+      const name=lineGroupMemberDisplayName(memberId);
+      const existingComments=(current.comments||[]).slice(-12).map(item=>{
+        const parent=(current.comments||[]).find(row=>row.id===item.parentId);
+        const author=item.author==="you"?"妳":lineGroupMemberDisplayName(item.author);
+        const parentName=parent?(parent.author==="you"?"妳":lineGroupMemberDisplayName(parent.author)):"";
+        return "- commentId="+item.id+"｜"+author+(parentName?"（回覆 @"+parentName+"）":"")+"："+item.text;
+      }).join("\n");
       const prompt=[
-        "你是五月天團員「"+member.nickname+"」。請依照你自己的角色設定、玩家身份、目前故事設定和你與她的熟悉程度自然回應，不要套用其他團員的私人關係。",
+        "你是五月天團員「"+(member.nickname||name)+"」。請依照你自己的角色設定、玩家身份、目前故事設定和你與她的熟悉程度自然回應，不要套用其他團員的私人關係。",
         "你可以延續自己與玩家的一對一 LINE 聊天歷史，以及所有團員共同參與的五月天群聊歷史；不可讀取或假裝知道其他團員與玩家的一對一私人聊天內容。",
         "她剛剛在 LINE VOOM 發布了一則自己的動態。請理解文字和附上的照片，不要臆測照片裡看不清楚的事。",
         "動態文字："+(current.text||"（她沒有附文字，請根據照片自然留言）"),
+        "目前留言區已有的公開留言（可用 commentId 定向回覆）：\n"+(existingComments||"（目前還沒有其他留言）"),
         "請做兩件事：先寫一則自然、符合你們目前關係的公開留言；再判斷是否值得另外私下 LINE 找她。有值得追問、關心或接話的具體線索才寫 privateMessage，否則留空。私訊不能只是重複公開留言。",
+        "如果某一則留言真的讓你想接話，可以選擇直接回覆另一位已加入好友的團員或玩家，將那則留言的 commentId 填入 replyToCommentId；否則填空字串。只選一則，不要回覆自己的留言，也不要為了湊熱鬧硬接。",
         "公開留言最多 40 個中文字；私訊最多 55 個中文字。不要提到 AI、系統、提示或通知。",
-        "只輸出合法 JSON，不要 Markdown，格式：{\"comment\":\"公開留言\",\"privateMessage\":\"私訊內容或空字串\"}。"
+        "只輸出合法 JSON，不要 Markdown，格式：{\"comment\":\"公開留言\",\"privateMessage\":\"私訊內容或空字串\",\"replyToCommentId\":\"要回覆的留言 commentId，或空字串\"}。"
       ].join("\n");
       const raw=await requestLineVoomAI(memberId,prompt,current.images);
       const reaction=parseLineVoomReaction(raw);
@@ -4961,11 +4955,16 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       latest.memberInteractions=latest.memberInteractions||{};
       latest.likedByMembers=latest.likedByMembers||{};
       const now=Date.now();
-      if(reaction.comment)latest.comments.push({id:"voom-comment-"+now+"-"+Math.random().toString(36).slice(2,6),author:memberId,text:reaction.comment,time:now});
+      const replyTarget=(latest.comments||[]).find(item=>item.id===reaction.replyToCommentId&&item.author!==memberId&&(item.author==="you"||lineVoomAcceptedMemberIds().includes(item.author)));
+      if(reaction.comment)latest.comments.push({
+        id:"voom-comment-"+now+"-"+Math.random().toString(36).slice(2,6),
+        author:memberId,text:reaction.comment,time:now,
+        ...(replyTarget?{parentId:replyTarget.id}:{})
+      });
       latest.likedByMembers[memberId]=true;
       latest.memberInteractions[memberId]={state:"done",interactionAt:now,dmSentAt:reaction.privateMessage?now:0};
-      if(memberId==="ashin"){latest.likedByChen=true;latest.chenInteractionState="done";latest.chenInteractionAt=now;latest.chenDmSentAt=reaction.privateMessage?now:0;}
       if(memberId==="monster"){latest.likedByMonster=true;latest.monsterInteractionState="done";latest.monsterInteractionAt=now;latest.monsterDmSentAt=reaction.privateMessage?now:0;}
+      if(memberId==="ashin"){latest.likedByChen=true;latest.chenInteractionState="done";latest.chenInteractionAt=now;latest.chenDmSentAt=reaction.privateMessage?now:0;}
       await writeLineVoomPost(latest);
       if(reaction.privateMessage)await appendLineVoomPrivateMessage(memberId,reaction.privateMessage,latest.id);
       if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom")renderLine();
