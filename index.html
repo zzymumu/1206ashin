@@ -1722,6 +1722,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-message-action-sheet{width:min(100%,420px);padding:10px;background:rgba(250,250,252,.98);border:1px solid rgba(0,0,0,.06);border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px}
 .line-message-action-title{text-align:center;color:#858b93;font-size:12px;font-weight:600;padding:5px 0 3px}
 .line-message-action-sheet button{appearance:none;-webkit-appearance:none;width:100%;min-height:50px;border:0;border-radius:12px;background:#fff;font:inherit;font-size:16px;font-weight:650}
+.line-message-action-copy{color:#22272e}
 .line-message-action-delete{color:#e5484d}
 .line-message-action-cancel{color:#22272e}
 
@@ -3052,6 +3053,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }
   }
   let lineMessageActionPending=null;
+  function lineMessageCanBeCopied(message){
+    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&![ "sending","pending" ].includes(message.deliveryStatus);
+  }
   function lineMessageCanBeDeleted(message){
     return !!message&&["user","assistant"].includes(message.role)&&!lineSending&&!lineGroupSending&&![ "sending","pending" ].includes(message.deliveryStatus);
   }
@@ -3059,13 +3063,42 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if($("#lineMessageActionMenu"))return;
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
     const message=messages[Number(index)];
-    if(!lineMessageCanBeDeleted(message))return;
+    if(!lineMessageCanBeCopied(message))return;
     lineMessageActionPending={scope:scope==="group"?"group":"direct",index:Number(index),role:String(message.role||""),time:Number(message.time)||0,id:typeof message.id==="string"?message.id:"",type:String(message.type||"text"),content:String(message.content||""),messageRef:message};
-    appWindow.insertAdjacentHTML("beforeend",'<div class="line-message-action-overlay" id="lineMessageActionMenu"><div class="line-message-action-sheet" role="dialog" aria-modal="true" aria-label="訊息選項"><div class="line-message-action-title">訊息選項</div><button type="button" class="line-message-action-delete" data-line-message-menu-action="delete">刪除訊息</button><button type="button" class="line-message-action-cancel" data-line-message-menu-action="cancel">取消</button></div></div>');
+    const deleteAction=lineMessageCanBeDeleted(message)?'<button type="button" class="line-message-action-delete" data-line-message-menu-action="delete">刪除訊息</button>':"";
+    appWindow.insertAdjacentHTML("beforeend",'<div class="line-message-action-overlay" id="lineMessageActionMenu"><div class="line-message-action-sheet" role="dialog" aria-modal="true" aria-label="訊息選項"><div class="line-message-action-title">訊息選項</div><button type="button" class="line-message-action-copy" data-line-message-menu-action="copy">複製訊息</button>'+deleteAction+'<button type="button" class="line-message-action-cancel" data-line-message-menu-action="cancel">取消</button></div></div>');
   }
   function closeLineMessageActionMenu(){
     $("#lineMessageActionMenu")?.remove();
     lineMessageActionPending=null;
+  }
+  function lineMessageCopyText(message){
+    const content=String(message&&message.content||"").trim();
+    if(content)return content;
+    if(message&&message.type==="sticker")return [message.stickerEmoji,message.stickerLabel].filter(Boolean).join(" ")||"貼圖";
+    if(message&&message.type==="image")return "照片訊息";
+    if(message&&message.type==="voice")return "語音訊息";
+    if(message&&message.type==="music")return "音樂分享";
+    return "訊息";
+  }
+  async function lineCopyTextToClipboard(value){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      try{await navigator.clipboard.writeText(value);return true}catch(_){}
+    }
+    const field=document.createElement("textarea");
+    field.value=value;field.setAttribute("readonly","");
+    field.style.position="fixed";field.style.left="-9999px";field.style.top="0";field.style.opacity="0";
+    document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,field.value.length);
+    let copied=false;try{copied=document.execCommand("copy")}catch(_){}
+    field.remove();return copied;
+  }
+  async function copyLineMessageFromActionMenu(){
+    const target=lineMessageActionPending;
+    closeLineMessageActionMenu();
+    if(!target)return;
+    const value=lineMessageCopyText(target.messageRef);
+    const copied=await lineCopyTextToClipboard(value);
+    showToast(copied?"已複製訊息":"複製失敗，請確認瀏覽器剪貼簿權限");
   }
   async function deleteLineMessageFromActionMenu(){
     const target=lineMessageActionPending;
@@ -3541,7 +3574,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }
     const bubble='<div class="line-group-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>';
     const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
-    const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeDeleted(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
+    const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeCopied(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
@@ -5578,7 +5611,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':"";
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">'+lineEscape(lineDisplayNameFor("chen"))+'的小紙條</span>':"";
     const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>'+metaLabel+'</div></div>';
-    const deleteAttributes=index>=0&&lineMessageCanBeDeleted(message)&&message.type!=="transfer"?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
+    const deleteAttributes=index>=0&&lineMessageCanBeCopied(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
@@ -8517,7 +8550,7 @@ function mergeLineApiContent(first,next){
     if(!row)return;
     const scope=row.dataset.lineMessageScope,index=Number(row.dataset.lineMessageIndex);
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
-    if(!Number.isInteger(index)||!lineMessageCanBeDeleted(messages[index]))return;
+    if(!Number.isInteger(index)||!lineMessageCanBeCopied(messages[index]))return;
     cancelLineMessageLongPress();
     const candidate={pointerId:e.pointerId,x:e.clientX,y:e.clientY,scope,index};
     lineMessageLongPressPointer=candidate;
@@ -8541,6 +8574,7 @@ function mergeLineApiContent(first,next){
   appWindow.addEventListener("click",e=>{
     const messageMenuAction=e.target.closest("[data-line-message-menu-action]");
     if(messageMenuAction){
+      if(messageMenuAction.dataset.lineMessageMenuAction==="copy"){copyLineMessageFromActionMenu();return}
       if(messageMenuAction.dataset.lineMessageMenuAction==="delete"){deleteLineMessageFromActionMenu();return}
       closeLineMessageActionMenu();return;
     }
@@ -9476,7 +9510,7 @@ function mergeLineApiContent(first,next){
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':"";
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">'+lineEscape(lineDisplayNameFor("chen"))+'的小紙條</span>':"";
     const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>'+metaLabel+'</div></div>';
-    const deleteAttributes=mine&&index>=0&&lineMessageCanBeDeleted(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
+    const deleteAttributes=index>=0&&lineMessageCanBeCopied(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
