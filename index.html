@@ -3100,16 +3100,15 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     showToast("已刪除這則訊息");
   }
   async function initialize1206StoryProgress(){
-    if(lineSending||lineCallActive||lineCallSending||phoneCallMode){showToast("訊息傳送或通話中，請結束後再初始化");return}
+    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){showToast("訊息傳送或通話中，請結束後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空 LINE 聊天記錄與「共同經歷」記憶，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、你和阿信的關係、阿信人設補充、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空五月天群組聊天記錄，以及你與阿信、怪獸、瑪莎、石頭、冠佑五位團員的所有一對一 LINE 聊天記錄和「共同經歷」記憶，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、各角色關係設定與人設補充、好友狀態、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
-      if(lineSending||lineCallActive||lineCallSending||phoneCallMode){showToast("目前仍有訊息或通話進行中，請稍後再試");return}
+      if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){showToast("目前仍有訊息或通話進行中，請稍後再試");return}
       const currentStory=lineCurrentStory();
       if(!currentStory)throw new Error("找不到目前使用的故事存檔");
-      if(!lineHistoryFallback)await writeLineHistory(lineStoryHistoryId("chen"),[]);
       const previousStorySettings=currentStory.storySettings;
       const settings=currentStory.storySettings&&typeof currentStory.storySettings==="object"?currentStory.storySettings:{};
       currentStory.storySettings={
@@ -3134,11 +3133,21 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       clearTimeout(lineCallTimer);clearTimeout(lineCallAttemptTimer);clearTimeout(lineIncomingCallRingTimer);
       lineIncomingCallTimer=null;lineNoteTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
       lineCallConversation=[];lineCallLastReply="";lineCallPhase="idle";lineCallRoundCount=0;lineCallOutcome="";
-      const chat=lineStore.chats.chen||{remark:"",messages:[]};
-      chat.messages=[];
-      lineStore.chats.chen=chat;
-      lineState=chat;
+      if(!lineHistoryFallback){
+        for(const character of LINE_CHARACTERS)await writeLineHistory(lineStoryHistoryId(character.id),[]);
+      }
+      LINE_CHARACTERS.forEach(character=>{
+        const chat=lineStore.chats[character.id]||{remark:"",messages:[]};
+        chat.messages=[];
+        lineStore.chats[character.id]=chat;
+      });
+      lineGroupMessages=[];
+      lineGroupLoadedStoryId=lineActiveStoryId;
+      lineGroupPendingMessage=null;
+      lineGroupScrollPosition=0;
+      await saveLineGroupHistory();
       lineStore.memories=normalizeLineMemories(lineStore.memories).filter(item=>item.category!=="shared");
+      lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
       lineScrollPositions={};
       lineReplyTarget=null;lineReactionPickerIndex=-1;lineForceScrollBottom=true;
       if(!saveLineMetadata())throw new Error("LINE 設定無法儲存，請檢查手機儲存空間");
@@ -3148,7 +3157,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       }
       scheduleLineIncomingCall();scheduleLineDailyNote();
       if(activeApp==="line")renderLine();
-      showToast("目前故事已初始化！你的身份與關係都保留了 ♡");
+      showToast("目前故事已初始化！五月天群聊與五位團員私聊都已清空，你的身份與關係完整保留了 ♡");
     }catch(error){
       console.error("1206 story initialization failed:",error);
       showToast(error.message||"初始化未完成，請稍後再試");
