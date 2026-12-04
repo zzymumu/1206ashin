@@ -310,7 +310,7 @@ function selectPromptMemoryItems(raw, query, maxItems, maxChars) {
   const preferences = entries.filter(item => item.category === "preference")
     .map(item => ({ item, score: promptRelevanceScore(item.text, terms) * 4 + recencyScore(item) }))
     .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt)
-    .slice(0, 4).map(row => row.item);
+    .slice(0, 3).map(row => row.item);
   const shared = entries.filter(item => item.category !== "profile" && item.category !== "relationship" && item.category !== "preference");
   const relevant = shared.map(item => ({ item, score: promptRelevanceScore(item.text, terms) * 4 + recencyScore(item) }))
     .filter(row => row.score > 0)
@@ -319,11 +319,11 @@ function selectPromptMemoryItems(raw, query, maxItems, maxChars) {
   const manualFallback = shared.filter(item => !/^(?:共同時間軸|團員共享時間軸|阿信在|怪獸今日)/.test(item.text))
     .sort((a, b) => b.updatedAt - a.updatedAt || b.index - a.index).slice(0, 4);
   const timelineFallback = shared.filter(item => /^(?:共同時間軸|團員共享時間軸)/.test(item.text))
-    .sort((a, b) => b.updatedAt - a.updatedAt || b.index - a.index).slice(0, 4);
+    .sort((a, b) => b.updatedAt - a.updatedAt || b.index - a.index).slice(0, 2);
   const lifeFallback = shared.filter(item => /^阿信在 1206 模擬器中的虛構日常狀態/.test(item.text)).slice(0, 1);
   const chosen = [];
   const seen = new Set();
-  for (const item of fixed.concat(preferences, relevant, manualFallback, timelineFallback, lifeFallback)) {
+  for (const item of fixed.concat(preferences, timelineFallback, lifeFallback, relevant, manualFallback)) {
     if (!item || seen.has(item.text)) continue;
     seen.add(item.text);
     chosen.push(item);
