@@ -306,11 +306,11 @@ function selectPromptMemoryItems(raw, query, maxItems, maxChars) {
   const recencyScore = item => item.updatedAt ? Math.max(0, 6 - Math.log2(1 + Math.max(0, Date.now() - item.updatedAt) / 86400000)) : 0;
   const fixed = entries.filter(item => item.category === "profile" || item.category === "relationship")
     .sort((a, b) => (a.category === "relationship" ? 0 : 1) - (b.category === "relationship" ? 0 : 1) || b.updatedAt - a.updatedAt)
-    .slice(0, 12);
+    .slice(0, 10);
   const preferences = entries.filter(item => item.category === "preference")
     .map(item => ({ item, score: promptRelevanceScore(item.text, terms) * 4 + recencyScore(item) }))
     .sort((a, b) => b.score - a.score || b.item.updatedAt - a.item.updatedAt)
-    .slice(0, 8).map(row => row.item);
+    .slice(0, 4).map(row => row.item);
   const shared = entries.filter(item => item.category !== "profile" && item.category !== "relationship" && item.category !== "preference");
   const relevant = shared.map(item => ({ item, score: promptRelevanceScore(item.text, terms) * 4 + recencyScore(item) }))
     .filter(row => row.score > 0)
