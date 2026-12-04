@@ -710,7 +710,7 @@ function buildVoomContextPrompt(raw) {
 
 function buildHistoryRecallPrompt(raw) {
   const context = typeof raw === "string"
-    ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-9000)
+    ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-7000)
     : "";
   if (!context) return "";
   return [
