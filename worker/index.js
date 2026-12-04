@@ -511,8 +511,8 @@ function normalizeStorySettings(raw) {
 
 function inferStoryEconomyYear(settings) {
   const value = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
-  const directKeys = ["currentStoryYear", "storyYear", "currentYear", "selectedYear", "year", "startYear", "storyPeriod"];
-  for (const key of directKeys) {
+  const currentYearKeys = ["currentStoryYear", "storyYear", "currentYear", "selectedYear", "year"];
+  for (const key of currentYearKeys) {
     const candidate = Number(value[key]);
     if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= 2026) return candidate;
   }
@@ -529,6 +529,10 @@ function inferStoryEconomyYear(settings) {
   const timelineYears = [...String(value.timeline || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
     .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
   if (timelineYears.length) return timelineYears[timelineYears.length - 1];
+  for (const key of ["startYear", "storyPeriod"]) {
+    const candidate = Number(value[key]);
+    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= 2026) return candidate;
+  }
   for (const source of [value.worldline, value.premise]) {
     const years = [...String(source || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
       .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
