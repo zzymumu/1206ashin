@@ -3054,10 +3054,10 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   let lineMessageActionPending=null;
   function lineMessageCanBeCopied(message){
-    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&![ "sending","pending" ].includes(message.deliveryStatus);
+    return !!message&&["user","assistant"].includes(message.role)&&![ "sending","pending" ].includes(message.deliveryStatus);
   }
   function lineMessageCanBeDeleted(message){
-    return !!message&&["user","assistant"].includes(message.role)&&!lineSending&&!lineGroupSending&&![ "sending","pending" ].includes(message.deliveryStatus);
+    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&!lineSending&&!lineGroupSending&&![ "sending","pending" ].includes(message.deliveryStatus);
   }
   function openLineMessageActionMenu(scope,index){
     if($("#lineMessageActionMenu"))return;
