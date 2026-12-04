@@ -3317,7 +3317,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       else if(message.type==="music")value=value||("分享歌曲："+String(message.title||"")+(message.artist?" — "+message.artist:""));
       return value.replace(/\s+/g," ").slice(0,420);
     };
-    const recentQuery=valid.slice(-20).map(messageText).filter(Boolean).join(" ");
+    const recentQuery=valid.slice(-20).filter(message=>message.role==="user").slice(-5).map(messageText).filter(Boolean).join(" ");
     const queryText=(String(query||"")+" "+recentQuery).toLocaleLowerCase();
     const stop=new Set("我們 你們 妳們 他們 這個 那個 可以 是不是 怎麼 為什麼 現在 今天 剛剛 真的 因為 所以 就是 如果 還是 沒有 有點 什麼 哪裡 哪個 哈哈 好像 這樣 那樣 對不 可以 想要 覺得 知道 一下 一些 事情 時候 然後 可能 應該 自己 對方 角色 故事 關係 訊息 聊天 回覆".split(/\s+/));
     const terms=new Set();
@@ -3328,6 +3328,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         if(!stop.has(pair))terms.add(pair);
       }
     }
+    const queryCore=String(query||"").trim().toLocaleLowerCase();
     const recallIntent=/(記得|记得|記住|记住|上次|之前|以前|那天|那次|答應|答应|約好|约好|說過|说过|講過|讲过|提過|提过|回憶|回忆|還記得|还记得|第一次|去年|前幾天|前几天|上個月|上个月)/.test(String(query||""));
     const important=/(記住|记住|答應|答应|約好|约好|第一次|生日|旅行|吵架|道歉|分手|復合|复合|紀念日|纪念日|演唱會|演唱会|考試|考试|搬家|承諾|承诺|喜歡|喜欢|討厭|讨厌|不喜歡|不喜欢|不要忘|那天|那次)/;
     const ranked=older.map((message,index)=>{
@@ -3336,12 +3337,13 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       const lower=content.toLocaleLowerCase();
       let score=0;
       for(const term of terms)if(lower.includes(term))score+=term.length>=3?3:1;
+      if(queryCore.length>=2&&lower.includes(queryCore))score+=5;
       if(important.test(content))score+=3;
       score+=Math.floor(index/Math.max(1,older.length)*2);
       return {index,message,content,score};
-    }).filter(row=>row.content&&(recallIntent?row.score>0:row.score>=2));
+    }).filter(row=>row.content&&(recallIntent?row.score>0:row.score>=3));
     ranked.sort((a,b)=>b.score-a.score||b.index-a.index);
-    let top=ranked.slice(0,recallIntent?6:5);
+    let top=ranked.slice(0,recallIntent?5:4);
     if(!top.length&&recallIntent){
       top=older.map((message,index)=>({message,index,content:messageText(message),score:1}))
         .filter(row=>row.content).slice(-3).reverse();
@@ -3358,7 +3360,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       const speaker=message.role==="user"?"妳":(message.speakerId&&typeof lineGroupMemberDisplayName==="function"?lineGroupMemberDisplayName(message.speakerId):(fallbackSpeaker||"角色"));
       const stamp=Number(message.time)>0?new Date(Number(message.time)).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"";
       const line=(stamp?"["+stamp+"] ":"")+speaker+"："+content;
-      if(used+line.length>5200)continue;
+      if(used+line.length>4200)continue;
       lines.push(line);used+=line.length+1;
     }
     return lines.length?"【"+String(scopeLabel||"歷史對話")+"｜回溯到的舊訊息】\n"+lines.join("\n"):"";
@@ -6019,7 +6021,7 @@ function linePageHtml(){
     const historyRecallContext=[
       buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineDisplayNameFor(lineActiveCharacterId)),
       buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員")
-    ].filter(Boolean).join("\n\n").slice(-9000);
+    ].filter(Boolean).join("\n\n").slice(-7000);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
       lineState.messages.push(pending);
