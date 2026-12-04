@@ -416,6 +416,7 @@ function normalizeStorySettings(raw) {
   add("世界觀／時間背景", raw.worldline, 300);
   add("故事前提", raw.premise, 700);
   add("故事時間線", raw.timeline, 700);
+  add("目前故事年份", raw.currentStoryYear || raw.storyYear || raw.year, 20);
 
   const player = raw.playerIdentity && typeof raw.playerIdentity === "object" ? raw.playerIdentity : {};
   const playerFields = [
@@ -505,6 +506,128 @@ function normalizeStorySettings(raw) {
     "【故事風格】" + toneRules,
     "【互動呈現方式】" + interactionRules,
     sections.join("\n")
+  ].join("\n");
+}
+
+function inferStoryEconomyYear(settings) {
+  const value = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
+  const directKeys = ["currentStoryYear", "storyYear", "currentYear", "selectedYear", "year", "startYear", "storyPeriod"];
+  for (const key of directKeys) {
+    const candidate = Number(value[key]);
+    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= 2026) return candidate;
+  }
+  const scene = value.currentScene && typeof value.currentScene === "object" ? value.currentScene : {};
+  const sceneText = [scene.chapter, scene.event, scene.recentEvents].filter(Boolean).join("\n");
+  const explicitCurrentPattern = /(?:目前|現在|当前|当下|故事進度|故事进度|本章|時間點|时间点|目前年份|當前年份|当前年份)[^0-9]{0,20}((?:19|20)\d{2})/g;
+  for (const source of [sceneText, value.timeline, value.worldline, value.premise]) {
+    const matches = [...String(source || "").matchAll(explicitCurrentPattern)];
+    if (matches.length) {
+      const year = Number(matches[matches.length - 1][1]);
+      if (year >= 1992 && year <= 2026) return year;
+    }
+  }
+  const timelineYears = [...String(value.timeline || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
+    .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
+  if (timelineYears.length) return timelineYears[timelineYears.length - 1];
+  for (const source of [value.worldline, value.premise]) {
+    const years = [...String(source || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
+      .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
+    if (years.length === 1) return years[0];
+    if (years.length > 1 && /(?:起點|起始|開始|開局|從|自|start)/i.test(String(source || ""))) return years[0];
+  }
+  return 2026;
+}
+
+function buildEraEconomyPrompt(settings, characterId) {
+  const year = inferStoryEconomyYear(settings);
+  const stage = year <= 1996
+    ? "學生與個人前史階段"
+    : year <= 1999
+      ? "地下樂團、Demo 與剛出道階段"
+      : year <= 2005
+        ? "事業起步與收入逐步成長階段"
+        : year <= 2010
+          ? "成熟職業樂團、收入穩定階段"
+          : year <= 2020
+            ? "華語樂壇頂尖樂團、長期財富累積階段"
+            : year <= 2025
+              ? "長期成功累積、非常富裕階段"
+              : "2026 超級富裕階段";
+  const members = {
+    monster: "怪獸／溫尚翊：團長、吉他手、作曲編曲與音樂製作參與者；收入與資產隨樂團、創作及製作工作逐年累積。",
+    ashin: "阿信／陳信宏：主唱、作詞作曲與個人創作工作；收入與資產隨作品、巡演及個人合作逐年累積。",
+    masa: "瑪莎／蔡昇晏：貝斯手及音樂製作參與者；收入與資產隨樂團演出、音樂工作及已確認的個人製作逐年累積。",
+    stone: "石頭／石錦航：吉他手、創作者及個人合作工作者；收入與資產隨樂團、演出和已確認的個人工作逐年累積。",
+    guanyou: "冠佑／劉冠佑：鼓手；若當年已有已確認的教學、練團室或其他工作，可反映不同收入來源，但不得把後來的工作提前到尚未發生的年份。"
+  };
+  const selectedMembers = characterId === "group"
+    ? Object.values(members)
+    : [members[characterId] || members.ashin];
+  const stageRule = year <= 1996
+    ? "四位附中成員的日常資金以學生生活為主；不要大額轉帳或套用未來明星資產。"
+    : year <= 1999
+      ? "演出、錄音與出道收入仍在起步，收入不穩定；不要把剛出道寫成巨富。"
+      : year <= 2005
+        ? "收入正在增加，但仍屬事業擴張期；不能把後期的巨額財富提前。"
+        : year <= 2010
+          ? "收入穩定且生活寬裕；正常消費、請客和合理支援不必斤斤計較。"
+          : year <= 2020
+            ? "多年職業收入與資產累積已相當可觀；不應因日常或合理的大額支出而猶豫。"
+            : year <= 2025
+              ? "五位團員都非常富裕，具備充足可支配資金；不要把合理的數萬元支出演成財務壓力。"
+              : "五位團員在本遊戲世界中都超級有錢，資產與現金流非常充足；NT$500、NT$1,000、NT$5,000 及合理的數萬元支援都不構成負擔，不要小氣、討價還價或刻意縮小金額。";
+  return [
+    "",
+    "【故事年份經濟狀況｜本輪必須遵守】",
+    "- 故事目前年份：" + year + " 年；經濟階段：" + stage + "。依本故事時間線判斷，不可用手機當前年份覆蓋故事年份。",
+    "- " + stageRule,
+    ...selectedMembers,
+    "- 這是遊戲平行世界的虛構經濟設定，不是對現實人物私人資產或收入的事實陳述；不得編造任何人的確切淨值、薪資、帳戶餘額或未經玩家設定的房產車款。",
+    "- 每位團員的收入來源與消費個性可以不同，但財務寬裕不等於小氣；不要把有分寸寫成斤斤計較。關係界線照本故事設定，不以金錢換取親密或控制玩家。"
+  ].join("\n");
+}
+
+function buildEraTransferScalePrompt(settings) {
+  const year = inferStoryEconomyYear(settings);
+  let everyday, support, major;
+  if (year <= 1996) {
+    everyday = "學生能負擔的實際小額，例如 NT$30–200；不要無故假裝有大筆可支配收入。";
+    support = "只有已確認的個人收入或特殊情境才提供較多支援；不可把學生寫成能隨手轉出數萬元。";
+    major = "重大支出需符合當年角色的家庭支持、工作收入與玩家已設定背景，不得憑空轉出巨款。";
+  } else if (year <= 1999) {
+    everyday = "一般心意或小額支援約 NT$100–800；小吃、飲料、車資等仍按實際用途付費。";
+    support = "有合理原因的生活支援可約 NT$800–5,000，依當年個人收入與情境調整。";
+    major = "較大的支出需有明確原因，並符合地下樂團／剛出道時期仍不穩定的經濟狀況。";
+  } else if (year <= 2005) {
+    everyday = "一般請客、照顧或小額支援約 NT$300–2,000，不要固定只給 NT$50、NT$100。";
+    support = "較明確的生活支援或購物可約 NT$2,000–15,000，依當年收入與情境調整。";
+    major = "大型開銷可高於此範圍，但要符合當時事業仍在成長期的狀態。";
+  } else if (year <= 2010) {
+    everyday = "一般請客、照顧或生活支援約 NT$800–5,000，不要把 NT$500 當成上限。";
+    support = "較大的購物、旅行或實際生活支援約 NT$5,000–30,000，依用途和關係調整。";
+    major = "大型或緊急開銷可達 NT$30,000 以上，只要符合劇情，不要因為金額稍大就刻意拒絕。";
+  } else if (year <= 2020) {
+    everyday = "一般請客、照顧或生活支援約 NT$2,000–10,000，不要把小額當作預設，也不要斤斤計較。";
+    support = "較大的購物、旅行或實際生活支援約 NT$10,000–80,000，依用途和關係調整。";
+    major = "大型或緊急開銷可達 NT$80,000–300,000 或更高，只要符合玩家需求和劇情，不要無故縮小。";
+  } else if (year <= 2025) {
+    everyday = "一般請客、照顧或生活支援約 NT$3,000–15,000，角色不會為了幾千元猶豫。";
+    support = "較大的購物、旅行或實際生活支援約 NT$15,000–100,000，依用途和關係調整。";
+    major = "大型或緊急開銷可達 NT$100,000–500,000 或更高，依實際需要與劇情決定。";
+  } else {
+    everyday = "一般請客、照顧或生活支援約 NT$5,000–20,000；沒有指定小額用途時，不要習慣性只轉 NT$100、NT$500 或 NT$1,000。";
+    support = "較大的購物、旅行、生活支援或讓玩家安心的心意約 NT$20,000–100,000，依實際用途和關係自然決定。";
+    major = "大型購置、緊急支援或明確需要的款項可達 NT$100,000–500,000 甚至更高；只要玩家明確指定金額，就完整照指定金額，不得自行縮小。";
+  }
+  return [
+    "【依故事年份調整的轉帳尺度】",
+    "- 本故事年份為 " + year + " 年；以下金額全部是新臺幣 TWD／NT$，不是人民幣。",
+    "- 一般小物、飲料、餐費或車資依實際價格轉帳，不要為了大方而把一杯飲料轉成巨款。",
+    "- 一般心意：" + everyday,
+    "- 明確生活支援：" + support,
+    "- 大型或緊急支出：" + major,
+    "- 玩家明確指定金額，或回答你剛問的「要多少」，必須照完整指定金額，不得自行縮小、改成 1 元或用玩笑數字取代；只有玩家明確要求 1 元才可轉 1 元。",
+    "- 角色可以有自己的消費習慣，但不能把節制演成小氣；若情境合理且關係允許，應自然完成支援，不要只口頭說會幫忙卻刻意不轉。"
   ].join("\n");
 }
 
@@ -600,6 +723,7 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
     "【已保存的共同記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
     documentsText ? "【玩家上傳的故事參考文件】\n" + documentsText : "",
     globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
+    buildEraEconomyPrompt(settings, "group"),
     "【玩家手機當地日期與時間】\n" + timeText,
     "【隱私界線】群聊只可使用上述故事設定、玩家明確提供的共同記憶與本群組內已出現的訊息。不可讀取或假裝知道玩家與阿信的一對一私人聊天內容。"
   ].filter(Boolean).join("\n\n");
@@ -639,6 +763,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
     groupContextPrompt,
     documentsText ? "【玩家上傳的故事參考文件】\n" + documentsText : "",
     globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
+    buildEraEconomyPrompt(settings, characterId),
     "【手機當地日期與時間】" + timeText,
     "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
     "【互動呈現方式】" + interactionRules,
@@ -978,8 +1103,8 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     "- 你可以在一對一 LINE 聊天中，依照當下對話自然地主動轉一筆模擬新台幣給她；這只是遊戲內的虛構互動，不涉及真實金流。",
     "- 不要每輪都轉帳。只在她提到餐費、車費、生活開銷、想買的東西、你想請她，或你確實想用實際行動照顧她等合理情境使用；她明確請你轉帳時，也可以依照你們目前的關係和情境決定。",
     "- 幣別與金額尺度要特別注意：這裡全部都是新臺幣 TWD／NT$，不是人民幣 CNY／人民幣「元」。兩種貨幣同樣的數字不代表同樣購買力；絕對不要把人民幣的數字尺度直接套用到新臺幣，也不要把 NT$100 誤判成一筆很大方的金額。",
-    "- 以臺灣日常消費理解金額：飲料、咖啡或小點心約 NT$60–200；一般一人餐費約 NT$120–350；兩人吃飯常見約 NT$400–1,000；日常照顧、車資、生活補貼或請客心意可依情境落在 NT$500–2,000；較大的購物、禮物或實際生活支援可考慮 NT$2,000–10,000 甚至更高，但必須符合阿信的經濟能力與劇情。",
-    "- 不要每次都只轉 NT$50、NT$100、NT$200，也不要把 NT$500 當成固定預設或上限。若是一般請客、照顧或想讓她安心的心意，沒有指定小額用途時，優先考慮 NT$500–2,000，並依關係與情境自然變化；只有明確是飲料、小點、補差額等小事，才使用較小金額。不要為了顯得大方而無理由亂轉巨款。",
+    buildEraTransferScalePrompt(body.storySettings),
+
     "- 金額仍須符合情境、關係和阿信的經濟能力；較大金額要有充分理由。每次最多一筆，不要為了使用功能硬塞轉帳。",
     "- 若你真的決定轉帳，先照平常語氣傳送自然訊息，並在整段回覆最後另起一行輸出唯一標記：[[LINE_TRANSFER:金額|備註]]。金額必須是正整數，不要加逗號、幣別或小數；備註最多 20 個中文字，例如 [[LINE_TRANSFER:1200|晚餐和車費]]。",
     "- 標記由系統轉成轉帳卡片，不會顯示成文字。沒有真的轉帳就絕對不要輸出標記，也不要向她解釋標記或系統。",
@@ -998,7 +1123,7 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     + "\n\n【已保存的共同記憶與生活背景】\n以下是本存檔確實建立的共同記憶，只在相關時自然提起，不要逐條朗讀，也不要自行補造回憶；不得混用其他故事存檔的記憶。\n"
 
 
-    + memoryText + extra + voiceStyle + callMode + styleOverride + (lineTransferPrompt ? "\n\n" + lineTransferPrompt : "") + groupContextPrompt;
+    + memoryText + extra + voiceStyle + callMode + styleOverride + (lineTransferPrompt ? "\n\n" + lineTransferPrompt : "") + buildEraEconomyPrompt(body.storySettings, "ashin") + groupContextPrompt;
 }
 
 function splitReplyIntoVoiceParts(reply, maxParts) {
