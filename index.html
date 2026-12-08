@@ -1769,6 +1769,34 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .line-wallet-transaction-amount.returned{color:#8b928e}
 .line-wallet-empty{padding:36px 12px;text-align:center;color:#969e99;font-size:13px;line-height:1.8}
 .line-wallet-footnote{padding:18px 3px 0;color:#9aa29d;font-size:11px;line-height:1.7;text-align:center}
+
+/* LINE external commerce cards and simulated pay offers. */
+.line-message-bubble.line-commerce-bubble,.line-message-bubble.line-commerce-payment-bubble,.line-message-bubble.line-commerce-search-bubble,
+.line-group-message-bubble.line-commerce-bubble,.line-group-message-bubble.line-commerce-payment-bubble,.line-group-message-bubble.line-commerce-search-bubble{padding:0!important;background:transparent!important;box-shadow:none!important;max-width:292px!important;white-space:normal}
+.line-commerce-card,.line-commerce-payment-card,.line-commerce-search-card{display:flex;flex-direction:column;gap:8px;width:270px;max-width:100%;overflow:hidden;border:1px solid #e4e8eb;border-radius:15px;background:#fff;color:#26313a;box-shadow:0 2px 8px rgba(25,40,55,.06);text-align:left;box-sizing:border-box}
+.line-commerce-image{display:block;width:100%;height:142px;object-fit:cover;background:#f3f5f6}
+.line-commerce-image-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:110px;background:#f4f6f6;font-size:36px}
+.line-commerce-card-body{display:flex;flex-direction:column;gap:7px;padding:0 13px 13px}
+.line-commerce-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#6d7b83;font-size:11px;font-weight:700}
+.line-commerce-card-top small{font-size:10px;font-weight:600;color:#89949a}
+.line-commerce-title{font-size:14px;line-height:1.45;color:#26343a}
+.line-commerce-description{font-size:11px;line-height:1.55;color:#758087;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.line-commerce-price{font-size:19px;font-weight:800;color:#263f4c;letter-spacing:-.3px}
+.line-commerce-caption{font-size:11px;line-height:1.45;color:#66737a}
+.line-commerce-open{display:block;padding-top:8px;border-top:1px solid #edf0f1;color:#2876a8;font-size:12px;font-weight:700;text-decoration:none}
+.line-commerce-open-disabled{font-size:11px;color:#9aa3a8}
+.line-commerce-payment-card{padding:14px;border-color:#eadfca;background:linear-gradient(145deg,#fffaf0,#fff4df)}
+.line-commerce-payment-amount{font-size:27px;line-height:1.15;color:#704d1f;font-weight:850;letter-spacing:-.5px}
+.line-commerce-payment-item{font-size:13px;font-weight:700;color:#58462d}
+.line-commerce-payment-from,.line-commerce-payment-note{font-size:11px;color:#826e50;line-height:1.45}
+.line-commerce-payment-actions{display:flex;gap:7px;margin-top:3px}
+.line-commerce-payment-actions button{flex:1;min-height:37px;border:0;border-radius:9px;background:#e7a94f;color:#38260d;font:inherit;font-size:12px;font-weight:750}
+.line-commerce-payment-actions button+button{background:#f1ece4;color:#6d6254}
+.line-commerce-payment-status{padding:8px 10px;border-radius:9px;background:rgba(145,111,58,.1);font-size:12px;font-weight:750;color:#765b30}
+.line-commerce-payment-footnote{font-size:10px;line-height:1.5;color:#9a8666}
+.line-commerce-search-card{padding:13px;border-color:#dce6ef;background:#f8fbfe}
+.line-commerce-search-card>strong{font-size:14px;line-height:1.4;color:#2d4354}
+
 </style>
 </head>
 <body>
@@ -2575,7 +2603,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         }:null;
         return {...message,reactions,replyTo};
       })
-      .flatMap(message=>message.role==="assistant"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}]);
+      .flatMap(message=>message.role==="assistant"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}]);
   }
   function safeReadLineStorage(key){
     try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(_){return {}}
@@ -2909,6 +2937,172 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const amount=Number(value);
     return Number.isSafeInteger(amount)&&amount>=0?new Intl.NumberFormat("zh-TW",{maximumFractionDigits:0}).format(amount):"0";
   }
+
+  function lineSafeCommerceUrl(value){
+    try{const url=new URL(String(value||""));return url.protocol==="https:"&&!url.username&&!url.password&&(!url.port||url.port==="443")?url.href:""}catch(_){return ""}
+  }
+  function lineExtractCommerceUrl(value){
+    const match=String(value||"").match(/https:\/\/[^\s<>"'，。！？、]+/i);
+    if(!match)return "";
+    return lineSafeCommerceUrl(match[0].replace(/[)\]}>.,!?，。！？、]+$/g,""));
+  }
+  function lineCommercePlatformInfo(host){
+    const value=String(host||"").toLowerCase();
+    if(value.includes("foodpanda")||value==="fp.link")return {platform:"foodpanda",label:"foodpanda",kind:"food"};
+    if(value.includes("ubereats"))return {platform:"ubereats",label:"Uber Eats",kind:"food"};
+    if(value.includes("shopee")||value==="shp.ee"||value==="shope.ee")return {platform:"shopee",label:"蝦皮購物",kind:"shopping"};
+    if(value.includes("momo"))return {platform:"momo",label:"momo 購物",kind:"shopping"};
+    if(value.includes("pchome"))return {platform:"pchome",label:"PChome 24h",kind:"shopping"};
+    if(value.includes("rakuten"))return {platform:"rakuten",label:"樂天市場",kind:"shopping"};
+    if(value.includes("books.com.tw"))return {platform:"books",label:"博客來",kind:"shopping"};
+    if(value.includes("etmall"))return {platform:"etmall",label:"東森購物",kind:"shopping"};
+    if(value.includes("carrefour"))return {platform:"carrefour",label:"家樂福",kind:"shopping"};
+    if(value.includes("pxmart"))return {platform:"pxmart",label:"全聯",kind:"shopping"};
+    if(value.includes("7-11"))return {platform:"711",label:"7-ELEVEN",kind:"shopping"};
+    if(value.includes("yahoo"))return {platform:"yahoo",label:"Yahoo 購物",kind:"shopping"};
+    return {platform:"external",label:"外部網站",kind:"link"};
+  }
+  function lineCommerceFallbackPreview(url){
+    const safe=lineSafeCommerceUrl(url);if(!safe)return null;
+    const host=new URL(safe).hostname;
+    const info=lineCommercePlatformInfo(host);
+    return {url:safe,resolvedUrl:safe,title:host.replace(/^www\./,""),description:"商品與價格資訊請以原始 App／網站顯示為準",imageUrl:"",priceAmount:0,priceCurrency:"TWD",platform:info.platform,platformLabel:info.label,kind:info.kind};
+  }
+  async function linePrepareCommercePayload(payload){
+    if(!payload||payload.type!=="text")return payload;
+    const url=lineExtractCommerceUrl(payload.content);if(!url)return payload;
+    let preview=lineCommerceFallbackPreview(url);
+    try{
+      const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),9000);
+      try{
+        const response=await fetch(LINE_API_URL.replace(/\/chat$/,"/commerce/preview"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url}),signal:controller.signal});
+        const data=await response.json().catch(()=>({}));
+        if(response.ok&&data&&data.preview&&typeof data.preview==="object")preview={...preview,...data.preview,url:url};
+      }finally{clearTimeout(timeoutId)}
+    }catch(error){console.warn("LINE commerce preview fallback:",error&&error.message?error.message:error)}
+    return {...payload,type:"commerce",commerce:preview||lineCommerceFallbackPreview(url)};
+  }
+  function lineCommercePromptText(message){
+    const item=message&&message.commerce&&typeof message.commerce==="object"?message.commerce:{};
+    const url=lineSafeCommerceUrl(item.url||item.resolvedUrl)||lineExtractCommerceUrl(message&&message.content);
+    const price=Number(item.priceAmount);
+    const priceText=Number.isSafeInteger(price)&&price>0?"NT$ "+lineFormatTWD(price):"沒有取得可確認的新臺幣價格";
+    const title=String(item.title||"未能讀取商品名稱").slice(0,160);
+    const description=String(item.description||"").slice(0,220);
+    const platform=String(item.platformLabel||lineCommercePlatformInfo(url?new URL(url).hostname:"").label).slice(0,40);
+    const kind=item.kind==="food"?"外賣／餐點":item.kind==="shopping"?"購物商品":"外部連結";
+    return "她分享了一個"+kind+"連結。平台："+platform+"；頁面標題："+title+"；頁面描述："+description+"；參考價格："+priceText+"；原始連結："+url+"。她附上的文字："+String(message&&message.content||"").replace(url,"").trim().slice(0,220)+"。頁面資料可能不完整，只能作參考；請自然回應，不要把整段網址或內部資料原樣複述。";
+  }
+  function lineCommercePaymentPromptText(message){
+    const payment=message&&message.payment&&typeof message.payment==="object"?message.payment:{};
+    const status=payment.status==="accepted"?"玩家已確認這筆模擬代付":payment.status==="declined"?"玩家已婉拒這筆模擬代付":"等待玩家確認";
+    return "【模擬代付紀錄】"+String(payment.fromName||"角色")+"提出為「"+String(payment.itemTitle||"分享商品").slice(0,100)+"」模擬代付 NT$ "+lineFormatTWD(payment.amount||0)+"；狀態："+status+"。這不是實際付款，也不會改變 LINE 錢包。請自然接續，不要把這段系統紀錄照抄給玩家。";
+  }
+  function lineCommerceSearchPromptText(message){
+    const item=message&&message.commerceSearch&&typeof message.commerceSearch==="object"?message.commerceSearch:{};
+    return "你之前分享了一個真實平台搜尋入口："+String(item.platformLabel||item.platform||"購物平台")+"；搜尋關鍵字："+String(item.query||"").slice(0,100)+"。這只是平台搜尋頁，不代表已核實特定商品、庫存或價格。";
+  }
+  function lineParseCommercePaymentMarker(value){
+    const raw=String(value||"");const pattern=/\[\[LINE_COMMERCE_PAY:(\d{1,9})(?:\|([^\]\r\n]{0,80}))?\]\]/g;
+    let match,payment=null;
+    while((match=pattern.exec(raw))!==null){const amount=Number(match[1]);if(!payment&&Number.isSafeInteger(amount)&&amount>0&&amount<=999999999)payment={amount,note:String(match[2]||"").trim().slice(0,80)}}
+    return {text:raw.replace(pattern,"").replace(/\n{3,}/g,"\n\n").trim(),payment};
+  }
+  function lineParseCommerceSearchMarkers(value){
+    const raw=String(value||"");const pattern=/\[\[LINE_COMMERCE_SEARCH:(shopee|momo|pchome|foodpanda|ubereats)\|([^\]\r\n]{1,100})\]\]/gi;
+    const searches=[],seen=new Set();
+    const text=raw.replace(pattern,(full,platform,query)=>{
+      const key=String(platform||"").toLowerCase();const clean=String(query||"").trim().slice(0,100);
+      if(clean&&searches.length<3&&!seen.has(key)){searches.push({platform:key,query:clean});seen.add(key)}
+      return "";
+    }).replace(/\n{3,}/g,"\n\n").trim();
+    return {text,searches};
+  }
+  function lineCommerceSearchUrl(platform,query){
+    const q=encodeURIComponent(String(query||"").trim());
+    if(!q)return "";
+    const urls={
+      shopee:"https://shopee.tw/search?keyword="+q,
+      momo:"https://www.momoshop.com.tw/search/searchShop.jsp?keyword="+q,
+      pchome:"https://ecshweb.pchome.com.tw/search/v3.3/?q="+q,
+      foodpanda:"https://www.foodpanda.com.tw/restaurants/new?query="+q,
+      ubereats:"https://www.ubereats.com/tw/search?q="+q
+    };
+    return urls[String(platform||"").toLowerCase()]||"";
+  }
+  function lineCommerceSearchLabel(platform){
+    return ({shopee:"蝦皮購物",momo:"momo 購物",pchome:"PChome 24h",foodpanda:"foodpanda",ubereats:"Uber Eats"})[String(platform||"").toLowerCase()]||"購物平台";
+  }
+  function lineCommerceCardHtml(message){
+    const item=message&&message.commerce&&typeof message.commerce==="object"?message.commerce:{};
+    const url=lineSafeCommerceUrl(item.url||item.resolvedUrl)||lineExtractCommerceUrl(message&&message.content);
+    const image=lineSafeCommerceUrl(item.imageUrl);
+    const title=String(item.title||"分享的商品連結").slice(0,160);
+    const description=String(item.description||"").slice(0,220);
+    const platform=String(item.platformLabel||"外部網站").slice(0,40);
+    const price=Number(item.priceAmount);
+    const priceText=Number.isSafeInteger(price)&&price>0?"NT$ "+lineFormatTWD(price):"價格以原 App 為準";
+    const kind=item.kind==="food"?"外賣分享":item.kind==="shopping"?"購物分享":"連結分享";
+    const caption=String(message&&message.content||"").replace(url,"").trim().slice(0,120);
+    const art=image?'<img class="line-commerce-image" src="'+lineEscape(image)+'" alt="'+lineEscape(title)+'" loading="lazy">':'<div class="line-commerce-image-placeholder"> '+(item.kind==="food"?"🍱":"🛍️")+' </div>';
+    return '<article class="line-commerce-card">'+art+'<div class="line-commerce-card-body"><div class="line-commerce-card-top"><span>'+lineEscape(kind)+'</span><small>'+lineEscape(platform)+'</small></div><strong class="line-commerce-title">'+lineEscape(title)+'</strong>'+(description?'<div class="line-commerce-description">'+lineEscape(description)+'</div>':"")+'<div class="line-commerce-price">'+lineEscape(priceText)+'</div>'+(caption?'<div class="line-commerce-caption">'+lineEscape(caption)+'</div>':"")+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">在原 App／網站開啟 ↗</a>':'<span class="line-commerce-open-disabled">原始連結無法辨識</span>')+'</div></article>';
+  }
+  function lineCommercePaymentCardHtml(message,scope){
+    const payment=message&&message.payment&&typeof message.payment==="object"?message.payment:{};
+    const id=String(payment.id||"");
+    const status=["accepted","declined"].includes(payment.status)?payment.status:"pending";
+    const statusText=status==="accepted"?"已確認（模擬）":status==="declined"?"已婉拒":"等待確認";
+    const itemTitle=String(payment.itemTitle||"分享商品").slice(0,100);
+    const fromName=String(payment.fromName||"團員").slice(0,40);
+    const url=lineSafeCommerceUrl(payment.itemUrl);
+    const actions=status==="pending"?'<div class="line-commerce-payment-actions"><button type="button" data-line-commerce-payment-action="accept" data-payment-id="'+lineEscape(id)+'" data-payment-scope="'+(scope==="group"?"group":"direct")+'">確認代付</button><button type="button" data-line-commerce-payment-action="decline" data-payment-id="'+lineEscape(id)+'" data-payment-scope="'+(scope==="group"?"group":"direct")+'">婉拒</button></div>':'<div class="line-commerce-payment-status">'+statusText+'</div>';
+    return '<article class="line-commerce-payment-card"><div class="line-commerce-card-top"><span>模擬代付</span><small>'+lineEscape(statusText)+'</small></div><strong class="line-commerce-payment-amount">NT$ '+lineFormatTWD(payment.amount||0)+'</strong><div class="line-commerce-payment-item">'+lineEscape(itemTitle)+'</div><div class="line-commerce-payment-from">由 '+lineEscape(fromName)+' 提出</div><div class="line-commerce-payment-note">'+lineEscape(payment.note||"幫妳處理這筆商品費用")+'</div>'+actions+'<div class="line-commerce-payment-footnote">僅遊戲內模擬，不會真的付款，也不會存入 LINE 錢包</div>'+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">查看原商品 ↗</a>':"")+'</article>';
+  }
+  function lineCommerceSearchCardHtml(message){
+    const item=message&&message.commerceSearch&&typeof message.commerceSearch==="object"?message.commerceSearch:{};
+    const platform=String(item.platform||"");
+    const label=lineCommerceSearchLabel(platform);
+    const query=String(item.query||"").slice(0,100);
+    const url=lineCommerceSearchUrl(platform,query);
+    return '<article class="line-commerce-search-card"><div class="line-commerce-card-top"><span>商品搜尋</span><small>'+lineEscape(label)+'</small></div><strong>'+lineEscape(query)+'</strong><div class="line-commerce-description">開啟真實平台搜尋結果；商品庫存與價格以平台即時顯示為準</div>'+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">前往'+lineEscape(label)+'搜尋 ↗</a>':"")+'</article>';
+  }
+  function lineCreateCommercePaymentMessage(raw,speakerId,time,sourceMessages){
+    if(!raw||typeof raw!=="object")return null;
+    const source=(Array.isArray(sourceMessages)?sourceMessages:[]).slice().reverse().find(item=>item&&item.type==="commerce"&&item.commerce&&Number(item.commerce.priceAmount)>0);
+    if(!source)return null;
+    const commerce=source.commerce,expected=Number(commerce.priceAmount),amount=Number(raw.amount);
+    if(!Number.isSafeInteger(expected)||expected<=0||!Number.isSafeInteger(amount)||amount!==expected)return null;
+    const id="line-commerce-pay-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+    const fromName=lineDisplayNameFor(speakerId);
+    const itemTitle=String(commerce.title||"分享商品").slice(0,100);
+    const payment={id,amount:expected,currency:"TWD",status:"pending",fromCharacterId:speakerId,fromName,itemTitle,itemUrl:lineSafeCommerceUrl(commerce.url||commerce.resolvedUrl),note:String(raw.note||"").slice(0,80),createdAt:Date.now(),processedAt:0};
+    return {role:"assistant",type:"commerce_payment",content:fromName+"提出為「"+itemTitle+"」模擬代付 NT$"+lineFormatTWD(expected),payment,time:Number(time)||Date.now()};
+  }
+  function lineCreateCommerceSearchMessage(raw,speakerId,time){
+    if(!raw||typeof raw!=="object"||!lineCommerceSearchUrl(raw.platform,raw.query))return null;
+    const item={id:"line-commerce-search-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),platform:String(raw.platform),platformLabel:lineCommerceSearchLabel(raw.platform),query:String(raw.query).trim().slice(0,100)};
+    return {role:"assistant",speakerId:speakerId||"",type:"commerce_search",content:"分享了一個"+item.platformLabel+"搜尋入口："+item.query,commerceSearch:item,time:Number(time)||Date.now()};
+  }
+  async function processLineCommercePayment(id,action,scope){
+    if(!id||!["accept","decline"].includes(action))return;
+    const group=scope==="group",messages=group?lineGroupMessages:lineState.messages;
+    const message=messages.find(item=>item&&item.type==="commerce_payment"&&item.payment&&item.payment.id===id);
+    if(!message||!message.payment||message.payment.status!=="pending"){showToast("這筆模擬代付已經處理過囉");return}
+    if(lineSending||lineGroupSending){showToast("等目前訊息送出後，再處理這筆模擬代付喔");return}
+    const oldStatus=message.payment.status,oldProcessedAt=message.payment.processedAt;
+    message.payment.status=action==="accept"?"accepted":"declined";
+    message.payment.processedAt=Date.now();
+    message.content=action==="accept"?"妳已確認"+String(message.payment.fromName||"團員")+"提出的模擬代付":"妳已婉拒"+String(message.payment.fromName||"團員")+"提出的模擬代付";
+    try{
+      if(group)await saveLineGroupHistory();else await saveLineState();
+      if(activeApp==="line")renderLine();
+      showToast(action==="accept"?"已確認模擬代付；真實付款仍需回原 App 自行完成":"已婉拒這筆模擬代付");
+    }catch(error){
+      message.payment.status=oldStatus;message.payment.processedAt=oldProcessedAt;
+      showToast(error&&error.message?error.message:"模擬代付狀態儲存失敗");
+    }
+  }
+
   function createLineTransferMessage(raw,time){
     if(lineActiveCharacterId!=="chen"||!raw||typeof raw!=="object")return null;
     const amount=Number(raw.amount);
@@ -3549,7 +3743,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       (item.type==="image"&&typeof item.imageData==="string")||
       (item.type==="sticker"&&(typeof item.stickerImageData==="string"||typeof item.stickerEmoji==="string"))
     )).slice(-500).map(item=>{
-      const type=item.type==="image"||item.type==="sticker"?item.type:"text";
+      const type=["image","sticker","commerce","commerce_payment","commerce_search"].includes(item.type)?item.type:"text";
       const imageData=type==="image"&&/^data:image\/[a-z0-9.+-]+;base64,/i.test(item.imageData||"")&&item.imageData.length<=1800000?item.imageData:"";
       const stickerImageData=type==="sticker"&&/^data:image\/[a-z0-9.+-]+;base64,/i.test(item.stickerImageData||"")&&item.stickerImageData.length<=1800000?item.stickerImageData:"";
       if(type==="image"&&!imageData)return null;
@@ -3563,6 +3757,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         ...(stickerImageData?{stickerImageData}:{}),
         ...(typeof item.stickerEmoji==="string"?{stickerEmoji:item.stickerEmoji.slice(0,12)}:{}),
         ...(typeof item.stickerLabel==="string"?{stickerLabel:item.stickerLabel.slice(0,80)}:{}),
+        ...(type==="commerce"&&item.commerce&&typeof item.commerce==="object"?{commerce:item.commerce}:{}),
+        ...(type==="commerce_payment"&&item.payment&&typeof item.payment==="object"?{payment:item.payment}:{}),
+        ...(type==="commerce_search"&&item.commerceSearch&&typeof item.commerceSearch==="object"?{commerceSearch:item.commerceSearch}:{}),
         time:Number.isFinite(Number(item.time))?Number(item.time):Date.now(),
         deliveryStatus:item.role==="user"?(item.deliveryStatus==="failed"?"failed":"read"):"read"
       };
