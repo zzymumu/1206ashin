@@ -9917,7 +9917,7 @@ function gameShopStableProductId(market,product){
   }
   if(state.catalogLoading&&state.catalogQuery===cleanQuery){bshopRender(id);return}
   const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=cleanQuery;
-  const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v8-multisearch",cleanQuery,new Date().toLocaleDateString()]));
+  const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v9-expanded-search",cleanQuery,new Date().toLocaleDateString()]));
   const cached=gameShopRead(key),cachedItems=cached&&Array.isArray(cached.items)&&cached.items.length?cached.items:null;
   state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=!cachedItems;
   if(cachedItems){
