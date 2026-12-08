@@ -4082,13 +4082,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     showToast("已刪除這則訊息");
   }
   async function initialize1206StoryProgress(){
-    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){showToast("訊息傳送或通話中，請結束後再初始化");return}
+    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size){showToast("訊息、通話或 VOOM 互動進行中，請完成後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空五月天群組聊天記錄，以及你與阿信、怪獸、瑪莎、石頭、冠佑五位團員的所有一對一 LINE 聊天記錄和「共同經歷」記憶，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、各角色關係設定與人設補充、好友狀態、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空目前故事的五月天群組聊天記錄、五位團員的一對一 LINE 聊天記錄、VOOM 動態與圖片、全部留言／回覆／按讚紀錄、角色長期記憶（全部分類），以及非紀念日的共同時間軸，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、各角色關係設定與人設補充、好友狀態、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
-      if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){showToast("目前仍有訊息或通話進行中，請稍後再試");return}
+      if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
+      if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size){showToast("目前仍有訊息、通話或 VOOM 互動進行中，請完成後再初始化");return}
       const currentStory=lineCurrentStory();
       if(!currentStory)throw new Error("找不到目前使用的故事存檔");
       const previousStorySettings=currentStory.storySettings;
@@ -4111,6 +4112,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         currentStory.storySettings=previousStorySettings;
         throw new Error("故事設定無法儲存，請檢查手機儲存空間");
       }
+      await clearLineVoomPosts();
+      resetLineVoomRuntimeState();
+      const previousTimelineEvents=lineTimelineEvents;
+      lineTimelineEvents=normalizeLineTimelineEvents(lineTimelineEvents).filter(item=>item.type==="anniversary");
+      if(!saveLineTimelineEvents()){lineTimelineEvents=previousTimelineEvents;throw new Error("共同時間軸初始化失敗，請確認手機儲存空間");}
       clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);
       clearTimeout(lineCallTimer);clearTimeout(lineCallAttemptTimer);clearTimeout(lineIncomingCallRingTimer);
       lineIncomingCallTimer=null;lineNoteTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
@@ -4128,7 +4134,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineGroupPendingMessage=null;
       lineGroupScrollPosition=0;
       await saveLineGroupHistory();
-      lineStore.memories=normalizeLineMemories(lineStore.memories).filter(item=>item.category!=="shared");
+      lineStore.memories=[];
       lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
       lineScrollPositions={};
       lineReplyTarget=null;lineReactionPickerIndex=-1;lineForceScrollBottom=true;
@@ -4139,7 +4145,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }
       scheduleLineIncomingCall();scheduleLineDailyNote();
       if(activeApp==="line")renderLine();
-      showToast("目前故事已初始化！五月天群聊與五位團員私聊都已清空，你的身份與關係完整保留了 ♡");
+      showToast("目前故事已初始化！VOOM、群聊、五位團員私聊與角色長期記憶都已清空，身份、人設、關係及紀念日已保留 ♡");
     }catch(error){
       console.error("1206 story initialization failed:",error);
       showToast(error.message||"初始化未完成，請稍後再試");
@@ -5712,6 +5718,32 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       tx.onerror=()=>reject(tx.error||new Error("VOOM 動態刪除失敗"));
       tx.objectStore("posts").delete(id);
     });
+  }
+  async function clearLineVoomPosts(){
+    const db=await openLineVoomDB();
+    return new Promise((resolve,reject)=>{
+      let tx;
+      try{
+        tx=db.transaction("posts","readwrite");
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error("VOOM 動態初始化失敗"));
+        tx.onabort=()=>reject(tx.error||new Error("VOOM 動態初始化已中止"));
+        tx.objectStore("posts").clear();
+      }catch(error){reject(error)}
+    });
+  }
+  function resetLineVoomRuntimeState(){
+    revokeLineVoomObjectUrls();
+    lineVoomPosts=[];
+    lineVoomLoaded=true;
+    lineVoomContextLoaded=true;
+    lineVoomLoading=null;
+    lineVoomComposerOpen=false;
+    lineVoomDraft="";
+    lineVoomPendingImages=[];
+    lineVoomReplyTarget=null;
+    lineVoomProcessingPostIds.clear();
+    lineVoomProcessingCommentIds.clear();
   }
   async function hydrateLineVoomPosts(){
     if(lineVoomLoaded)return;
