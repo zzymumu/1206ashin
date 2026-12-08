@@ -3404,7 +3404,8 @@ export default {
       } catch (error) {
         const message = String(error && error.message || "");
         console.error("[commerce] live catalogue search failed", { market: body.market, message: message.slice(0, 220) });
-        return jsonResponse(request, { error: "平台搜尋暫時無法讀取，請稍後重試" }, 502);
+        const publicMessage = message.startsWith("SerpAPI") ? message : "平台搜尋暫時無法讀取，請稍後重試";
+        return jsonResponse(request, { error: publicMessage }, 502);
       }
     }
     let apiConfig;
