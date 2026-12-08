@@ -3005,7 +3005,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineSocialLastUnreadMessageIds=new Map(),lineSocialLastIncomingRequestIds=new Set();
   let lineSocialFriendsLoaded=false,lineSocialConversationLoaded=false,lineSocialCurrentViewReturn="tabs",lineSocialAutoLoadAttempted=false,lineSocialStorageReady=null;
   let lineCallActive=false,lineCallSending=false,lineCallStartedAt=0,lineCallTimer=null,lineCallAttemptTimer=null,lineCallAttemptId=0,lineCallPhase="idle",lineCallRoundCount=0,lineCallOutcome="",lineCallDraft="",lineCallStatus="通話中",lineCallLastReply="",lineCallAudioData=null,lineCallAudio=null,lineCallAudioPlaying=false,lineCallAudioContext=null,lineCallAudioSource=null,lineCallAudioUnlockPromise=Promise.resolve(false),lineCallPlaybackId=0,lineCallTurnId=0,lineCallConversation=[],lineCallRecording=[];
-  let lineCallRecordPlaybackSources=[],lineCallRecordPlaybackId=0;
+  let lineCallRecordPlaybackAudio=null,lineCallRecordPlaybackUrls=[],lineCallRecordPlaybackId=0,lineCallRecordPlaybackIndex=0,lineCallRecordPlaybackMessageIndex=-1,lineCallRecordPlaybackState="idle";
   let lineCallHistory=[],lineCallHistoryLoaded=false,lineCallHistoryLoadedId="",lineCallHistoryLoading=null,lineCallHistoryDbPromise=null,lineCallHistoryUsingFallback=false,lineCallHistoryError="";
   let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null,lineIncomingCallTestMode=false;
   let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
@@ -7673,7 +7673,7 @@ function linePageHtml(){
       return '<div class="line-call-transcript-turn '+role+'"><span>'+lineEscape(speaker)+'</span><p>'+lineEscape(turn.content||"")+'</p></div>';
     }).join("");
     const details=turns.length?'<details class="line-call-history-transcript"><summary>查看完整通話文字紀錄</summary><div class="line-call-transcript-content">'+transcript+'</div></details>':"";
-    const replay=hasAudio?'<button type="button" class="line-call-history-replay" data-line-call-record-play="'+index+'">▶ 播放角色原聲</button>':(record.callAudioUnavailable?'<span class="line-call-history-no-audio">角色原聲未保存</span>':"");
+    const playbackActive=lineCallRecordPlaybackMessageIndex===index;const replayLabel=playbackActive&&lineCallRecordPlaybackState==="loading"?"準備中…":playbackActive&&lineCallRecordPlaybackState==="playing"?"Ⅱ 暫停回放":playbackActive&&lineCallRecordPlaybackState==="paused"?"▶ 繼續回放":"▶ 播放角色原聲";const replay=hasAudio?'<button type="button" class="line-call-history-replay" data-line-call-record-play="'+index+'"'+(playbackActive&&lineCallRecordPlaybackState==="loading"?" disabled":"")+'">'+replayLabel+'</button>':(record.callAudioUnavailable?'<span class="line-call-history-no-audio">角色原聲未保存</span>':"");
     const date=record.time?new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(record.time)):"時間不詳";
     const status=record.callOutcome||"已接通";
     return '<article class="line-call-history-item"><div class="line-call-history-head">'+lineCharacterAvatarHtml(characterId,"line-call-history-avatar")+'<div class="line-call-history-copy"><strong class="line-call-history-name">'+lineEscape(lineDisplayNameFor(characterId))+'</strong><span class="line-call-history-date">'+lineEscape(date)+'</span></div><strong class="line-call-history-duration">'+formatLineCallDuration(record.callDurationSeconds)+'</strong></div><div class="line-call-history-status"><span>LINE 語音通話</span><span>·</span><strong>'+lineEscape(status)+'</strong></div><div class="line-call-history-actions">'+replay+'</div>'+details+'</article>';
@@ -7688,58 +7688,152 @@ function linePageHtml(){
     const title="通話結束";
     return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">'+title+'</span><span class="line-call-log-duration">'+formatLineCallDuration(message.callDurationSeconds)+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
   }
+  function updateLineCallRecordPlaybackButtons(){
+    document.querySelectorAll("[data-line-call-record-play]").forEach(button=>{
+      const index=Number(button.dataset.lineCallRecordPlay);
+      const active=index===lineCallRecordPlaybackMessageIndex;
+      if(active&&lineCallRecordPlaybackState==="loading"){
+        button.textContent="準備中…";
+        button.disabled=true;
+      }else if(active&&lineCallRecordPlaybackState==="playing"){
+        button.textContent="Ⅱ 暫停回放";
+        button.disabled=false;
+      }else if(active&&lineCallRecordPlaybackState==="paused"){
+        button.textContent="▶ 繼續回放";
+        button.disabled=false;
+      }else{
+        button.textContent="▶ 播放角色原聲";
+        button.disabled=false;
+      }
+    });
+  }
+  function releaseLineCallRecordingPlayback(playbackId,completed){
+    if(playbackId!==undefined&&playbackId!==lineCallRecordPlaybackId)return;
+    const player=lineCallRecordPlaybackAudio;
+    lineCallRecordPlaybackAudio=null;
+    if(player){
+      player.onended=null;
+      player.onerror=null;
+      player.onplay=null;
+      player.onpause=null;
+      try{player.pause();player.removeAttribute("src");player.load()}catch(_){}
+    }
+    lineCallRecordPlaybackUrls.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});
+    lineCallRecordPlaybackUrls=[];
+    lineCallRecordPlaybackIndex=0;
+    lineCallRecordPlaybackMessageIndex=-1;
+    lineCallRecordPlaybackState="idle";
+    updateLineCallRecordPlaybackButtons();
+    if(completed)showToast("這通 LINE 通話已回放完畢");
+  }
   function stopLineCallRecordingPlayback(){
     lineCallRecordPlaybackId++;
-    const sources=lineCallRecordPlaybackSources||[];
-    lineCallRecordPlaybackSources=[];
-    sources.forEach(source=>{try{source.onended=null;source.stop(0);source.disconnect()}catch(_){}});
+    releaseLineCallRecordingPlayback(lineCallRecordPlaybackId,false);
+  }
+  function lineCallRecordingObjectUrl(item){
+    const binary=atob(item.audioBase64);
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes],{type:item.audioMime||"audio/mpeg"}));
+  }
+  async function startLineCallRecordingSegment(playbackId){
+    if(playbackId!==lineCallRecordPlaybackId)return;
+    const player=lineCallRecordPlaybackAudio;
+    const url=lineCallRecordPlaybackUrls[lineCallRecordPlaybackIndex];
+    if(!player||!url)return;
+    player.src=url;
+    player.currentTime=0;
+    lineCallRecordPlaybackState="playing";
+    updateLineCallRecordPlaybackButtons();
+    try{
+      await player.play();
+      if(playbackId!==lineCallRecordPlaybackId)return;
+      lineCallRecordPlaybackState="playing";
+      updateLineCallRecordPlaybackButtons();
+    }catch(error){
+      if(playbackId===lineCallRecordPlaybackId){
+        releaseLineCallRecordingPlayback(playbackId,false);
+        showToast("這段通話錄音無法播放，請再點一次試試看");
+      }
+    }
   }
   async function playLineCallRecording(messageIndex){
     if(lineCallActive){showToast("請先結束目前的通話，再回放舊錄音");return;}
-    const message=Array.isArray(lineCallHistory)?lineCallHistory[Number(messageIndex)]:null;
+    const requestedIndex=Number(messageIndex);
+    if(lineCallRecordPlaybackMessageIndex===requestedIndex&&lineCallRecordPlaybackAudio){
+      if(lineCallRecordPlaybackState==="loading")return;
+      if(lineCallRecordPlaybackState==="playing"){
+        lineCallRecordPlaybackState="paused";
+        lineCallRecordPlaybackAudio.pause();
+        updateLineCallRecordPlaybackButtons();
+        showToast("通話回放已暫停");
+        return;
+      }
+      if(lineCallRecordPlaybackState==="paused"){
+        lineCallRecordPlaybackState="playing";
+        updateLineCallRecordPlaybackButtons();
+        try{
+          await lineCallRecordPlaybackAudio.play();
+          updateLineCallRecordPlaybackButtons();
+          showToast("繼續回放通話原聲");
+        }catch(error){
+          if(lineCallRecordPlaybackMessageIndex===requestedIndex){
+            lineCallRecordPlaybackState="paused";
+            updateLineCallRecordPlaybackButtons();
+            showToast("無法繼續播放，請再點一次試試看");
+          }
+        }
+        return;
+      }
+    }
+    stopLineCallRecordingPlayback();
+    const message=Array.isArray(lineCallHistory)?lineCallHistory[requestedIndex]:null;
     const turns=message&&Array.isArray(message.callRecording)?message.callRecording:[];
     const segments=turns.filter(turn=>turn&&turn.role==="assistant").flatMap(turn=>lineCallRecordingAudioSegments(turn.audio));
     if(!segments.length){showToast("這通電話沒有保存到角色語音");return;}
-    stopLineCallRecordingPlayback();
-    const playbackId=++lineCallRecordPlaybackId;
-    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContextClass){showToast("這個瀏覽器暫時不支援通話回放");return;}
+    const playbackId=lineCallRecordPlaybackId;
+    lineCallRecordPlaybackMessageIndex=requestedIndex;
+    lineCallRecordPlaybackState="loading";
+    lineCallRecordPlaybackIndex=0;
+    updateLineCallRecordPlaybackButtons();
     try{
-      if(!lineCallAudioContext||lineCallAudioContext.state==="closed")lineCallAudioContext=new AudioContextClass();
-      const context=lineCallAudioContext;
-      if(context.state==="suspended")await context.resume();
-      if(context.state!=="running")throw new Error("AudioContext is not running");
-      const buffers=[];
-      for(const item of segments){
-        const binary=atob(item.audioBase64);
-        const bytes=new Uint8Array(binary.length);
-        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-        buffers.push(await context.decodeAudioData(bytes.buffer.slice(0)));
+      lineCallRecordPlaybackUrls=segments.map(lineCallRecordingObjectUrl);
+      const player=new Audio();
+      player.preload="auto";
+      lineCallRecordPlaybackAudio=player;
+      player.onended=()=>{
         if(playbackId!==lineCallRecordPlaybackId)return;
-      }
-      if(!buffers.length||playbackId!==lineCallRecordPlaybackId)return;
-      let startAt=context.currentTime+0.08;
-      const sources=buffers.map(buffer=>{
-        const source=context.createBufferSource();
-        source.buffer=buffer;
-        source.connect(context.destination);
-        return source;
-      });
-      lineCallRecordPlaybackSources=sources;
-      sources[sources.length-1].onended=()=>{
-        if(playbackId!==lineCallRecordPlaybackId)return;
-        lineCallRecordPlaybackSources=[];
-        sources.forEach(source=>{try{source.disconnect()}catch(_){}});
-        showToast("這通 LINE 通話已回放完畢");
+        lineCallRecordPlaybackIndex++;
+        if(lineCallRecordPlaybackIndex>=lineCallRecordPlaybackUrls.length){
+          releaseLineCallRecordingPlayback(playbackId,true);
+          return;
+        }
+        startLineCallRecordingSegment(playbackId);
       };
-      sources.forEach(source=>{
-        source.start(startAt);
-        startAt+=source.buffer.duration+0.18;
-      });
-      showToast("正在回放通話中的角色原聲");
+      player.onerror=()=>{
+        if(playbackId!==lineCallRecordPlaybackId)return;
+        releaseLineCallRecordingPlayback(playbackId,false);
+        showToast("這段通話錄音播放失敗，請再試一次");
+      };
+      player.onplay=()=>{
+        if(playbackId!==lineCallRecordPlaybackId)return;
+        lineCallRecordPlaybackState="playing";
+        updateLineCallRecordPlaybackButtons();
+      };
+      player.onpause=()=>{
+        if(playbackId!==lineCallRecordPlaybackId||player.ended)return;
+        if(lineCallRecordPlaybackState==="playing"){
+          lineCallRecordPlaybackState="paused";
+          updateLineCallRecordPlaybackButtons();
+        }
+      };
+      await startLineCallRecordingSegment(playbackId);
+      if(playbackId===lineCallRecordPlaybackId&&lineCallRecordPlaybackState==="playing"){
+        showToast("正在回放通話中的角色原聲");
+      }
     }catch(error){
       if(playbackId===lineCallRecordPlaybackId){
-        stopLineCallRecordingPlayback();
+        releaseLineCallRecordingPlayback(playbackId,false);
         showToast("這段通話錄音暫時無法播放，請再試一次");
       }
     }
