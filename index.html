@@ -3256,7 +3256,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const characters=Array.isArray(LINE_CHARACTERS)?LINE_CHARACTERS:[];
     const allowed=["chen"];
     const options=characters.filter(item=>allowed.includes(item.id));
-    if(!options.length)return '<option value="__SHOP_DEFAULT_CHARACTER__">阿信</option>';
+    if(!options.length)return '<option value="chen">阿信</option>';
     return options.map(item=>{
       const selected=item.id===shopCommerceTargetCharacter?" selected":"";
       const label=typeof lineDisplayNameFor==="function"?lineDisplayNameFor(item.id):(item.nickname||item.name||item.id);
@@ -3317,12 +3317,13 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       const actions=order.status==="pending"?'<div class="shop-order-actions"><button type="button" class="shop-primary-button" data-shop-action="pay-order" data-order-id="'+lineEscape(order.id)+'">模擬付款</button>'+(onePayable?'<button type="button" class="shop-secondary-button" data-shop-action="ask-character" data-order-id="'+lineEscape(order.id)+'">請角色代付</button>':"")+'<button type="button" class="shop-text-button" data-shop-action="cancel-order" data-order-id="'+lineEscape(order.id)+'">取消訂單</button></div>': '<div class="shop-order-status '+(order.status==="simulated-paid"?"paid":"cancelled")+'">'+status+(order.paidAt?" · "+shopCommerceFormatDate(order.paidAt):"")+'</div>';
       return '<article class="shop-order-card"><div class="shop-order-top"><div><small>模擬訂單</small><strong>'+lineEscape(order.id)+'</strong></div><span>'+status+'</span></div>'+items+'<div class="shop-order-total"><span>訂單總額</span><strong>NT$ '+lineFormatTWD(order.total)+'</strong></div>'+actions+'<p class="shop-footnote">不會建立真實訂單或扣款；如需購買，請自行前往原平台結帳</p></article>';
     }).join("");
-    return '<section class="shop-section"><div class="shop-section-heading"><strong>訂單紀錄</strong><span>僅遊戲內保存</span></div><div class="shop-character-select"><label for="shopCharacterSelect">代付互動對象</label><select id="shopCharacterSelect" class="shop-select" data-shop-character-select>'+shopCommerceTargetOptions()+'</select></div>'+orders+'</section>';
+    return '<section class="shop-section"><div class="shop-section-heading"><strong>訂單紀錄</strong><span>僅遊戲內保存</span></div>'+orders+'</section>';
   }
   function renderCommerceApp(){
     shopCommerceLoadStore();
     const content=shopCommerceTab==="cart"?shopCommerceCartHtml():shopCommerceTab==="orders"?shopCommerceOrdersHtml():shopCommerceBrowseHtml();
-    const body='<div class="shop-app">'+shopCommerceTabsHtml()+'<div class="shop-app-body">'+content+'</div></div>';
+    const targetBar='<div class="shop-character-select shop-global-character-select"><label for="shopCharacterSelect">分享對象</label><select id="shopCharacterSelect" class="shop-select" data-shop-character-select>'+shopCommerceTargetOptions()+'</select></div>';
+    const body='<div class="shop-app">'+shopCommerceTabsHtml()+targetBar+'<div class="shop-app-body">'+content+'</div></div>';
     appWindow.innerHTML=appShell("購物・外賣",body,'<button type="button" class="nav-action" data-shop-tab="orders">訂單</button>');
   }
   async function shopCommerceImportLink(form){
@@ -3395,7 +3396,6 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
         kind:product.kind||"shopping"
       }
     });
-    if(askPay)showToast("已把商品和代付請求送到 LINE；是否答應由角色依情境回應");
   }
   function shopCommerceCheckout(){
     const cart=shopCommerceStore.cart;
