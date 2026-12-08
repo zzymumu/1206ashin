@@ -6473,7 +6473,7 @@ function linePageHtml(){
     const id=lineCallHistoryStorageId();
     try{
       await writeLineCallHistoryStore(id,lineCallHistory);
-      try{localStorage.removeItem(lineCallHistoryFallbackKey())}catch(_){}
+      try{localStorage.removeItem(LINE_CALL_HISTORY_STORAGE_KEY+"::"+id)}catch(_){}
       lineCallHistoryUsingFallback=false;
       return true;
     }catch(error){
@@ -6581,7 +6581,8 @@ function linePageHtml(){
     return '<article class="line-call-history-item"><div class="line-call-history-head">'+lineCharacterAvatarHtml(characterId,"line-call-history-avatar")+'<div class="line-call-history-copy"><strong class="line-call-history-name">'+lineEscape(lineDisplayNameFor(characterId))+'</strong><span class="line-call-history-date">'+lineEscape(date)+'</span></div><strong class="line-call-history-duration">'+formatLineCallDuration(record.callDurationSeconds)+'</strong></div><div class="line-call-history-status"><span>LINE 語音通話</span><span>·</span><strong>'+lineEscape(status)+'</strong></div><div class="line-call-history-actions">'+replay+'</div>'+details+'</article>';
   }
   function lineCallHistoryPage(){
-    const content=lineCallHistoryError?'<div class="line-call-history-empty"><strong>通話記錄暫時無法載入</strong>'+lineEscape(lineCallHistoryError)+'</div>':!lineCallHistoryLoaded?'<div class="line-call-history-empty">正在載入通話記錄⋯</div>':lineCallHistory.length?'<div class="line-call-history-count">共 '+lineCallHistory.length+' 筆通話記錄</div>'+lineCallHistory.map((record,index)=>lineCallHistoryRecordHtml(record,index)).join(""):'<div class="line-call-history-empty"><strong>尚無通話記錄</strong>與角色通話後，完整文字與角色原聲會保存在這裡</div>';
+    const loadedForCurrentStory=lineCallHistoryLoaded&&lineCallHistoryLoadedId===lineCallHistoryStorageId();
+    const content=loadedForCurrentStory&&lineCallHistoryError?'<div class="line-call-history-empty"><strong>通話記錄暫時無法載入</strong>'+lineEscape(lineCallHistoryError)+'</div>':!loadedForCurrentStory?'<div class="line-call-history-empty">正在載入通話記錄⋯</div>':lineCallHistory.length?'<div class="line-call-history-count">共 '+lineCallHistory.length+' 筆通話記錄</div>'+lineCallHistory.map((record,index)=>lineCallHistoryRecordHtml(record,index)).join(""):'<div class="line-call-history-empty"><strong>尚無通話記錄</strong>與角色通話後，完整文字與角色原聲會保存在這裡</div>';
     return lineTop("通話","")+'<div class="app-content"><div class="line-call-history-page">'+content+'</div></div>'+lineTabsHtml();
   }
 
