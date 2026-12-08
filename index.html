@@ -3220,7 +3220,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const q=encodeURIComponent(String(query||"").trim());
     if(!q)return "";
     const urls={
-      hungrypanda:"https://www.hungrypanda.co/",
+      hungrypanda:"https://www.hungrypanda.co/m-index/",
       meituan:"https://waimai.meituan.com/",
       shopee:"https://shopee.sg/search?keyword="+q,
       taobao:"https://s.taobao.com/search?q="+q,
@@ -9544,7 +9544,7 @@ function mergeLineApiContent(first,next){
   const BRAND_COMMERCE_APP_IDS=["hungrypanda","meituan","shopee","taobao"];
   const BRAND_COMMERCE_STORAGE_PREFIX=(location.pathname.indexOf("1206ashin")>=0?"1206":"1128")+"-brand-app-";
   const BRAND_COMMERCE_CONFIG={
-    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"SGD",symbol:"S$",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/",mark:"🐼",categories:["全部","川味料理","麵食","便當","飲品","甜品"],stores:[
+    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"SGD",symbol:"S$",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/m-index/",mark:"🐼",categories:["全部","川味料理","麵食","便當","飲品","甜品"],stores:[
       {id:"hp-01",name:"熊貓川味小館",category:"川味料理",rating:"4.8",eta:"25–35 分",fee:1.5,tag:"人氣商家",image:"photo-1569718212165-3a8278d5f624",items:[{id:"hp-01a",name:"紅燒牛肉麵",price:15.8,emoji:"🍜",image:"photo-1569718212165-3a8278d5f624",desc:"慢燉牛腱、手工麵條與濃郁湯頭"},{id:"hp-01b",name:"紅油抄手",price:10.8,emoji:"🥟",image:"photo-1563240749-4967f6d7d34b",desc:"手工鮮肉抄手，搭配香辣紅油"},{id:"hp-01c",name:"酸辣粉",price:12.8,emoji:"🍲",image:"photo-1547592180-85f173990554",desc:"酸香開胃，花生與香菜點綴"}]},
       {id:"hp-02",name:"台味好食便當",category:"便當",rating:"4.7",eta:"20–30 分",fee:1.2,tag:"滿額優惠",image:"photo-1546069901-ba9599a7e63c",items:[{id:"hp-02a",name:"招牌滷肉飯便當",price:13.8,emoji:"🍱",image:"photo-1546069901-ba9599a7e63c",desc:"香滷肉燥、季節時蔬與半熟蛋"},{id:"hp-02b",name:"香酥雞腿便當",price:16.8,emoji:"🍗",image:"photo-1555939594-58d7cb561ad1",desc:"現炸雞腿搭配家常配菜"}]},
       {id:"hp-03",name:"茶日子 Tea Day",category:"飲品",rating:"4.9",eta:"15–25 分",fee:0.8,tag:"熱門飲品",image:"photo-1558857563-b371033873b8",items:[{id:"hp-03a",name:"黑糖珍珠鮮奶",price:6.5,emoji:"🧋",image:"photo-1558857563-b371033873b8",desc:"黑糖熬煮珍珠與鮮奶"},{id:"hp-03b",name:"四季春奶茶",price:5.8,emoji:"🥤",image:"photo-1544145945-f90425340c7e",desc:"茶香清爽，甜度冰量可調"}]}
