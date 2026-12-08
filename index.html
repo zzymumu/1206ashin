@@ -1971,6 +1971,32 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .forecast-card{border-radius:18px;padding:24px 16px;text-align:center;color:white;background:linear-gradient(150deg,#357da7,#245778)}
 .forecast-card h3,.forecast-card p{margin:6px}
 .forecast-card strong{font-size:64px;font-weight:300}
+
+.device-camera,.device-clock{background:#000!important;color:#fff}
+.device-camera .app-status-spacer,.device-clock .app-status-spacer{background:#000}
+.device-camera .app-homebar,.device-clock .app-homebar{background:#000;color:white}
+:is(.device-clock,.device-camera,.device-weather) .app-homebar:after{background:white}
+.cam-stage{margin:auto 0;position:relative;background:#131313;width:100%;aspect-ratio:3/4;min-height:0;flex:0 1 auto;overflow:hidden}
+.cam-stage video{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+.cam-stage p{position:absolute;inset:48% 0 auto;text-align:center;color:white;font-size:14px}
+.cam-mode{text-align:center;color:#ffd541;font-weight:600;padding:12px}
+.device-camera .camera-controls{background:#000;height:92px;flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr}
+.device-camera .shutter{height:72px;width:72px;border:3px solid #fff;background:white;box-shadow:inset 0 0 0 3px black}
+.device-camera .camera-album,.cam-flip{width:48px;height:48px;padding:0;border-radius:8px;overflow:hidden;background:#28282a;color:white}
+.camera-album img{width:100%;height:100%;object-fit:cover}.cam-flip{border-radius:50%;font-size:30px}
+.cam-review{position:absolute;inset:0 0 29px;background:black;display:grid;grid-template-rows:auto 1fr;z-index:20;padding:54px 12px 0}
+.cam-review img{width:100%;height:100%;min-height:0;object-fit:contain}.cam-review button{justify-self:start;color:white;background:transparent;font-size:17px}
+.clk-main{overflow:auto;flex:1;padding:12px 20px}.clk-main header{min-height:80px}.clk-main h1{font-size:34px;margin:26px 0 16px;letter-spacing:-1px}.clk-add{float:right;font-size:28px}
+.clk-main button,.clk-tabs button{color:#ff9f0a;background:transparent}.clk-body{color:#ababaf}.clk-row{border-top:1px solid #38383a;display:flex;align-items:center;gap:10px;min-height:74px}.clk-row span{flex:1;color:white}.clk-row strong{font-size:36px;font-weight:300;color:white}.clk-switch[aria-pressed=true]{background:#308644;color:white;border-radius:20px;padding:5px 10px}
+.clock-dial{text-align:center;font-size:clamp(44px,14vw,74px);font-weight:200;letter-spacing:-2px;color:white;margin:12vh 0 8vh;font-variant-numeric:tabular-nums}
+.clk-buttons,.clk-tabs,.clk-picker{display:flex;justify-content:space-between;align-items:center}.clk-buttons button{width:74px;height:74px;border-radius:50%;background:#333;color:white}.clk-buttons .clk-go{background:#12381d;color:#68de84}.clk-buttons .clk-stop{background:#401819;color:#ff655d}
+.clk-main select,.clk-main input{color-scheme:dark;font:inherit;background:#222;color:white;border:0;border-radius:8px;padding:8px;max-width:100%}.clk-picker{margin-top:30px}.clk-tabs{padding:7px 8px 2px;background:#151516}.clk-tabs button{flex:1;color:#999;font-size:11px}.clk-tabs b{display:block;font-size:24px}.clk-tabs [aria-pressed=true]{color:#ff9f0a}
+.device-notes,.device-notes .app-content,.device-notes .app-nav,.device-notes .app-status-spacer,.device-notes .app-homebar{background:#f6f5f0;color:#171717}
+.device-notes .app-nav{border:0;height:auto;padding:18px 20px 4px}.device-notes .app-nav h2{font-size:34px;letter-spacing:-1px}.device-notes .nav-action{color:#956900}.device-notes #phoneNoteRows{border-radius:14px;overflow:hidden}.device-notes #phoneNoteRows button{border-radius:0;margin:0;border-bottom:1px solid #eceae4;font-weight:600;color:#171717;padding:13px 16px}.device-notes #phoneNoteRows small{display:block;font-weight:400;color:#777;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.device-notes .note-find{width:100%;padding:9px 12px;background:#e5e4df;border:0;border-radius:10px;font-size:16px;margin-bottom:14px}.device-notes #phoneNoteText{background:transparent;padding:0;min-height:55vh}.device-notes .phone-tools:has(.note-find){display:block}
+.device-weather,.device-weather .app-content,.device-weather .app-status-spacer,.device-weather .app-homebar{background:#346988;color:white}.device-weather .app-content{background:linear-gradient(#427aa1,#77a5bf);color:white}.device-weather .app-nav{display:none}.device-weather .phone-weather{color:white;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}.device-weather .forecast-card{grid-column:1/-1;grid-row:1;background:transparent;padding:32px 0 10px}.device-weather .forecast-card strong{font-size:82px;font-weight:200}.device-weather .forecast-card h3{font-size:29px;font-weight:450}.device-weather .phone-weather small,.device-weather .city-results{grid-column:1/-1}.phone-weather a{color:inherit}.device-weather .phone-weather button,.device-weather .phone-weather input{background:#224c6b;color:white}.device-weather .phone-weather input::placeholder{color:#cfdfeb}.weather-details{text-align:left;margin-top:24px}.weather-details section{background:#244c6680;border-radius:15px;margin-bottom:10px;padding:12px}.weather-details h4{font-size:12px;font-weight:550;color:#dfebf1;margin:0 0 8px}.wx-hours{display:flex;overflow-x:auto;gap:16px}.wx-hours div{display:grid;gap:7px;text-align:center;flex:none}.wx-days div{display:flex;justify-content:space-between;padding:9px 2px;border-top:1px solid #ffffff30}.wx-days span:last-child{font-variant-numeric:tabular-nums}
+:is(.device-clock,.device-camera,.device-notes,.device-weather) .app-homebar{touch-action:none;cursor:pointer}
+ .notes-footer{display:flex;align-items:center;justify-content:center;min-height:42px;position:relative;background:#f6f5f0}.notes-footer button{position:absolute;right:18px;color:#b48208;font-size:29px;background:transparent}.device-weather:has(.night-weather),.device-weather:has(.night-weather) :is(.app-content,.app-status-spacer,.app-homebar){background:linear-gradient(#172b47,#293e5f)} .device-weather .forecast-card{grid-row:auto;order:2}.device-weather .phone-weather>small{order:3}.device-weather .city-results{order:1}.device-weather .weather-locate{font-size:13px}.device-camera{display:none}.device-camera.visible{display:flex}
 </style>
 </head>
 <body>
@@ -2161,11 +2187,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
-    {id:"camera",name:"相机",icon:"camera"},
+    {id:"camera",name:"相機",icon:"camera"},
     {id:"weather",name:"天氣",icon:"weather"},
     {id:"music",name:"音乐",icon:"music"},
     {id:"notes",name:"備忘錄",icon:"notes"},
-    {id:"clock",name:"时钟",icon:"clock"},
+    {id:"clock",name:"時鐘",icon:"clock"},
     {id:"mail",name:"邮件",icon:"mail"},
     {id:"phone",name:"电话",icon:"phone"},
     {id:"safari",name:"Safari",icon:"safari"},
@@ -9621,9 +9647,12 @@ function mergeLineApiContent(first,next){
 
   const phoneNotePrefix="1206ashin:phone-note:";
   function renderPhoneNotes(reminderCard){
-    const actions='<button class="nav-action" id="phoneNewNote">新增</button>';
-    appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><div id="phoneNoteRows"></div></section>'+reminderCard,actions);
+    const actions='<button class="nav-action" id="phoneNewNote" aria-label="新增備忘錄"><span aria-hidden="true">✎</span></button>';
+    appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><input type="search" class="note-find" aria-label="搜尋備忘錄" placeholder="搜尋"><div id="phoneNoteRows"></div></section>'+reminderCard,actions);
     const rows=$("#phoneNoteRows");
+    const footer=document.createElement("div");footer.className="notes-footer";appWindow.insertBefore(footer,appWindow.querySelector(".app-homebar"));
+    const count=document.createElement("small");footer.append(count,$("#phoneNewNote"));
+    appWindow.querySelector(".note-find").oninput=e=>{const term=e.target.value.trim().toLocaleLowerCase();for(const row of rows.children)row.style.display=row.searchText.includes(term)?"":"none"};
     function edit(key,initial){
       appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><textarea id="phoneNoteText" aria-label="備忘錄內容" placeholder="寫點什麼…"></textarea><small role="status"></small><button id="phoneDeleteNote">刪除備忘錄</button></section>','<button class="nav-action" id="phoneNoteDone">完成</button>');
       const field=$("#phoneNoteText"),status=appWindow.querySelector("[role=status]");
@@ -9653,9 +9682,14 @@ function mergeLineApiContent(first,next){
         const note=JSON.parse(localStorage.getItem(key));
         if(typeof note?.text==="string")notes.push({key,...note});
       }
+      count.textContent=String(notes.length+1)+" 則備忘錄";
       for(const note of notes.sort((a,b)=>b.updated-a.updated)){
         const row=document.createElement("button");
         row.textContent=note.text.trim().split(/\r?\n/)[0]||"未命名備忘錄";
+        const detail=document.createElement("small");
+        const date=new Date(note.updated).toLocaleDateString("zh-TW");
+        detail.textContent=date+"　"+(note.text.trim().split(/\r?\n/).slice(1).join(" ").trim()||"沒有其他文字");
+        row.searchText=note.text.toLocaleLowerCase();row.append(detail);
         row.onclick=()=>edit(note.key,note.text);
         rows.append(row);
       }
@@ -9670,8 +9704,9 @@ function mergeLineApiContent(first,next){
       return await response.json();
     }finally{clearTimeout(timer)}
   }
-  function phoneForecast(latitude,longitude){
+  function phoneForecast(latitude,longitude,extended=false){
     const query=new URLSearchParams({latitude,longitude,current:"temperature_2m,weather_code,is_day",daily:"temperature_2m_max,temperature_2m_min",forecast_days:"1",timezone:"auto"});
+    if(extended){query.set("hourly","temperature_2m,weather_code,is_day");query.set("daily","temperature_2m_max,temperature_2m_min,weather_code");query.set("forecast_days","10")}
     return phoneWeatherJson("https://api.open-meteo.com/v1/forecast?"+query);
   }
   function renderPhoneWeather(){
@@ -9684,7 +9719,7 @@ function mergeLineApiContent(first,next){
     async function forecast(place,id){
       card.textContent="正在取得"+place.name+"的天氣…";
       try{
-        const data=await phoneForecast(place.latitude,place.longitude);
+        const data=await phoneForecast(place.latitude,place.longitude,true);
         if(!current(id))return;
         const temp=data.current?.temperature_2m;
         if(!Number.isFinite(temp))throw new Error("missing temperature");
@@ -9692,10 +9727,35 @@ function mergeLineApiContent(first,next){
         const high=data.daily?.temperature_2m_max?.[0],low=data.daily?.temperature_2m_min?.[0];
         const range=Number.isFinite(high)&&Number.isFinite(low)?"最高 "+Math.round(high)+"°　最低 "+Math.round(low)+"°":"";
         card.innerHTML="<h3></h3><strong></strong><p></p><small></small>";
-        card.querySelector("h3").textContent=place.name;
+        panel.classList.toggle("night-weather",data.current.is_day===0);card.querySelector("h3").textContent=place.name;
         card.querySelector("strong").textContent=Math.round(temp)+"°";
         card.querySelector("p").textContent=icon+" "+description;
         card.querySelector("small").textContent=range;
+        const details=document.createElement("div");details.className="weather-details";
+        const hours=data.hourly,days=data.daily;
+        function section(title,cls){
+          const sheet=document.createElement("section"),label=document.createElement("h4"),rows=document.createElement("div");
+          label.textContent=title;rows.className=cls;sheet.append(label,rows);details.append(sheet);return rows;
+        }
+        if(hours?.time?.length){
+          const list=section("逐時預報","wx-hours");
+          const first=hours.time.findIndex(t=>t>=data.current.time.slice(0,13)+":00");
+          if(first>=0)hours.time.slice(first,first+24).forEach((t,i)=>{
+            const cell=document.createElement("div"),hour=document.createElement("small"),icon=document.createElement("span"),degree=document.createElement("b");
+            hour.textContent=i?t.slice(11,13)+"時":"現在";icon.textContent=weatherDescription(hours.weather_code[first+i],hours.is_day[first+i])[0];degree.textContent=Math.round(hours.temperature_2m[first+i])+"°";
+            cell.append(hour,icon,degree);list.append(cell);
+          });
+        }
+        if(days?.time?.length){
+          const list=section("10 天天氣預報","wx-days");
+          days.time.forEach((t,i)=>{
+            const row=document.createElement("div"),day=document.createElement("b"),icon=document.createElement("span"),range=document.createElement("span");
+            day.textContent=i?new Date(t+"T12:00:00").toLocaleDateString("zh-TW",{weekday:"short"}):"今天";icon.textContent=weatherDescription(days.weather_code[i],true)[0];range.textContent=Math.round(days.temperature_2m_min[i])+"°　—　"+Math.round(days.temperature_2m_max[i])+"°";
+            row.append(day,icon,range);list.append(row);
+          });
+        }
+        card.append(details);
+
       }catch{if(current(id))card.textContent="暫時無法取得天氣，請重新搜尋或定位"}
     }
     function locate(){
@@ -9730,10 +9790,178 @@ function mergeLineApiContent(first,next){
     };
     locate();
   }
+  let releasePhoneCamera=null;
+  function renderDeviceCamera(){
+    appWindow.innerHTML='<div class="app-status-spacer"></div><div class="cam-stage"><video autoplay muted playsinline></video><p role="status">正在開啟相機…</p></div><div class="cam-mode">照片</div><div class="camera-controls"><button class="camera-album" aria-label="檢視最近照片"></button><button class="shutter" aria-label="拍照"></button><button class="cam-flip" aria-label="切換鏡頭">⟲</button></div><div class="app-homebar"></div><input hidden type="file" accept="image/*" capture="environment">';
+    const video=appWindow.querySelector("video"),status=appWindow.querySelector("[role=status]"),thumb=appWindow.querySelector(".camera-album"),shutter=appWindow.querySelector(".shutter"),flip=appWindow.querySelector(".cam-flip"),input=appWindow.querySelector("input");
+    let live=true,stream=null,sequence=0,thumbUrl="",side="environment",saving=false;
+    const stop=s=>s?.getTracks().forEach(track=>track.stop());
+    function suspend(){sequence++;stop(stream);stream=null;video.srcObject=null}
+    function visibility(){if(document.hidden)suspend();else start()}
+    releasePhoneCamera=()=>{
+      live=false;suspend();URL.revokeObjectURL(thumbUrl);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",suspend);
+      releasePhoneCamera=null;
+    };
+    document.addEventListener("visibilitychange",visibility);window.addEventListener("pagehide",suspend);
+    async function start(){
+      suspend();const seq=sequence;
+      try{
+        const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:side},width:{ideal:1920},height:{ideal:1440}},audio:false});
+        if(!live||seq!==sequence){stop(next);return}
+        stream=next;video.srcObject=next;await video.play();
+        if(live&&seq===sequence){video.style.transform=side==="user"?"scaleX(-1)":"";status.textContent=""}
+      }catch{if(live&&seq===sequence){suspend();status.textContent="點快門使用手機相機"}}
+    }
+    function thumbnail(blob){
+      if(!live)return;
+      URL.revokeObjectURL(thumbUrl);thumbUrl=URL.createObjectURL(blob);
+      const img=new Image();img.src=thumbUrl;img.alt="";thumb.replaceChildren(img);
+    }
+    let captured=false;
+    ensureStarterPhotos().then(()=>getPhotoRecords()).then(records=>{if(records[0]&&!captured)thumbnail(records[0].blob)}).catch(()=>{});
+    thumb.onclick=()=>{if(thumbUrl){const viewer=document.createElement("div");viewer.className="cam-review";viewer.innerHTML='<button aria-label="返回相機">‹ 相機</button><img alt="最近照片">';viewer.querySelector("img").src=thumbUrl;viewer.querySelector("button").onclick=()=>viewer.remove();appWindow.insertBefore(viewer,appWindow.querySelector(".app-homebar"))}};
+    async function save(blob){
+      if(!blob)throw new Error();
+      await putPhotoRecord({id:newPhotoId(),name:"相機照片",createdAt:Date.now(),blob,album:"library"});
+      captured=true;thumbnail(blob);if(live)showToast("已儲存到照片");
+    }
+    async function take(file){
+      if(saving)return;
+      saving=true;shutter.disabled=true;
+      try{
+        if(file)await save(file);
+        else{
+          const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+          canvas.getContext("2d").drawImage(video,0,0);await save(await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92)));
+        }
+      }catch{if(live)showToast("照片儲存失敗，請檢查儲存空間後再試")}
+      finally{saving=false;shutter.disabled=false}
+    }
+    shutter.onclick=()=>{if(stream&&video.videoWidth)take();else input.click()};
+    input.onchange=()=>{const file=input.files[0];input.value="";if(file)take(file)};
+    flip.onclick=()=>{side=side==="user"?"environment":"user";input.setAttribute("capture",side);start()};
+    start();
+  }
+  const clockStore=phoneNotePrefix.replace("phone-note:","clock");
+  let clockState={zones:[],alarms:[],elapsed:0,since:0,laps:[],end:0,remaining:0};
+  try{Object.assign(clockState,JSON.parse(localStorage.getItem(clockStore)||"{}"))}catch{}
+  let clockTab=0;
+  const clockTabs=["世界時鐘","鬧鐘","碼錶","計時器"];
+  function saveClock(){try{localStorage.setItem(clockStore,JSON.stringify(clockState))}catch{showToast("時鐘設定無法儲存")}}
+  function duration(ms,fractions=false){
+    const t=Math.max(0,Math.floor(ms/1000)),pad=n=>String(n).padStart(2,"0");
+    const hours=Math.floor(t/3600);
+    return (hours?hours+":":"")+pad(Math.floor(t/60)%60)+":"+pad(t%60)+(fractions?"."+pad(Math.floor(ms/10)%100):"");
+  }
+  function updateDial(){
+    if(activeApp!=="clock")return;
+    for(const el of appWindow.querySelectorAll("[data-zone]"))el.textContent=new Date().toLocaleTimeString("zh-TW",{timeZone:el.dataset.zone,hour:"2-digit",minute:"2-digit",hour12:false});
+    const dial=appWindow.querySelector(".clock-dial");if(!dial)return;
+    const s=clockState;
+    dial.textContent=clockTab===2?duration(s.elapsed+(s.since?Date.now()-s.since:0),true):duration(s.end?Math.max(0,s.end-Date.now()+999):s.remaining);
+  }
+  let clockAudio;
+  function enableClockTone(){
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio)return;
+      clockAudio=clockAudio||new Audio();
+      if(clockAudio.state!=="running")clockAudio.resume().catch(()=>{});
+    }catch{}
+  }
+  function playClockTone(){
+    if(clockAudio?.state!=="running")return;
+    const start=clockAudio.currentTime;
+    for(let i=0;i<3;i++){
+      const oscillator=clockAudio.createOscillator(),volume=clockAudio.createGain(),at=start+0.32*i;
+      oscillator.frequency.value=880;volume.gain.setValueAtTime(0.001,at);volume.gain.exponentialRampToValueAtTime(0.12,at+0.02);
+      volume.gain.exponentialRampToValueAtTime(0.001,at+0.22);oscillator.connect(volume);volume.connect(clockAudio.destination);
+      oscillator.onended=()=>{oscillator.disconnect();volume.disconnect()};oscillator.start(at);oscillator.stop(at+0.24);
+    }
+  }
+  function tickClock(){
+    const s=clockState,now=Date.now(),due=s.alarms.filter(a=>a.enabled&&a.at<=now);
+    const timerDue=s.end&&s.end<=now;
+    if(timerDue||due.length){
+      if(timerDue){s.end=0;s.remaining=0}
+      due.forEach(a=>a.enabled=false);saveClock();
+      if(activeApp==="clock")renderDeviceClock();
+      playClockTone();showToast(timerDue?"計時結束":"鬧鐘時間到了");navigator.vibrate?.([250,100,250]);
+    }
+    updateDial();
+  }
+  setInterval(tickClock,1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickClock()});
+  function renderDeviceClock(){
+    const s=clockState;
+    const add=clockTab<2?'<button class="clk-add" aria-label="新增">＋</button>':"";
+    appWindow.innerHTML='<div class="app-status-spacer"></div><main class="clk-main"><header>'+add+'<h1>'+clockTabs[clockTab]+'</h1></header><section class="clk-body"></section></main><nav class="clk-tabs">'+clockTabs.map((label,i)=>'<button aria-pressed="'+(i===clockTab)+'"><b aria-hidden="true">'+["◎","◴","◷","◶"][i]+'</b>'+label+'</button>').join("")+'</nav><div class="app-homebar"></div>';
+    const body=appWindow.querySelector(".clk-body"),addBtn=appWindow.querySelector(".clk-add");
+    appWindow.querySelectorAll(".clk-tabs button").forEach((button,i)=>button.onclick=()=>{clockTab=i;renderDeviceClock()});
+    function button(parent,label,action,cls){
+      const b=document.createElement("button");b.textContent=label;b.className=cls||"";parent.append(b);b.onclick=action;return b;
+    }
+    function changed(){saveClock();renderDeviceClock()}
+    if(clockTab===0){
+      const local=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      [local,...s.zones].forEach((zone,i)=>{
+        const row=document.createElement("div");row.className="clk-row";body.append(row);
+        const name=document.createElement("span");name.textContent=i?zone.split("/").pop().replaceAll("_"," "):"當地時間";row.append(name);
+        const time=document.createElement("strong");time.dataset.zone=zone;row.append(time);
+        if(i)button(row,"移除",()=>{s.zones.splice(i-1,1);changed()});
+      });
+      addBtn.onclick=()=>{
+        if(body.querySelector("select"))return;
+        const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Asia/Taipei","Asia/Tokyo","Asia/Shanghai","Asia/Singapore","Europe/London","America/New_York"];
+        const select=document.createElement("select");select.setAttribute("aria-label","選擇時區");
+        zones.filter(z=>z!==local&&!s.zones.includes(z)).forEach(z=>select.add(new Option(z.replaceAll("_"," "),z)));
+        body.prepend(select);button(body,"加入城市",()=>{if(select.value)s.zones.push(select.value);changed()});
+      };
+    }else if(clockTab===1){
+      function next(value){const [h,m]=value.split(":").map(Number),d=new Date();d.setHours(h,m,0,0);if(+d<=Date.now())d.setDate(d.getDate()+1);return +d}
+      s.alarms.forEach((alarm,i)=>{
+        const row=document.createElement("div");row.className="clk-row";body.append(row);
+        const time=document.createElement("strong");time.textContent=alarm.time;row.append(time);
+        const toggle=button(row,alarm.enabled?"開啟":"關閉",()=>{enableClockTone();alarm.enabled=!alarm.enabled;alarm.at=next(alarm.time);changed()},"clk-switch");toggle.setAttribute("aria-pressed",String(alarm.enabled));
+        button(row,"刪除",()=>{s.alarms.splice(i,1);changed()});
+      });
+      if(!s.alarms.length)body.textContent="沒有鬧鐘";
+      addBtn.onclick=()=>{
+        if(body.querySelector("input"))return;
+        const input=document.createElement("input");input.type="time";input.value="07:00";input.setAttribute("aria-label","鬧鐘時間");body.append(input);
+        button(body,"儲存",()=>{if(input.value){enableClockTone();s.alarms.push({time:input.value,at:next(input.value),enabled:true});changed()}});
+      };
+    }else{
+      body.innerHTML='<div class="clock-dial"></div><div class="clk-buttons"></div>';
+      const buttons=body.querySelector(".clk-buttons");
+      if(clockTab===2){
+        const elapsed=()=>s.elapsed+(s.since?Date.now()-s.since:0);
+        button(buttons,s.since?"分圈":"重置",()=>{if(s.since)s.laps.push(elapsed());else{s.elapsed=0;s.laps=[]}changed()});
+        button(buttons,s.since?"停止":"開始",()=>{if(s.since){s.elapsed=elapsed();s.since=0}else s.since=Date.now();changed()},s.since?"clk-stop":"clk-go");
+        s.laps.forEach((lap,i)=>{const row=document.createElement("p");row.textContent="第 "+(i+1)+" 圈　"+duration(lap-(s.laps[i-1]||0),true);body.append(row)});
+        if(s.since){const dial=body.querySelector(".clock-dial");function frame(){if(activeApp==="clock"&&dial.isConnected&&!document.hidden){updateDial();requestAnimationFrame(frame)}}requestAnimationFrame(frame)}
+      }else{
+        let fields=[];
+        if(!s.end&&!s.remaining){
+          const picker=document.createElement("div");picker.className="clk-picker";body.prepend(picker);
+          ["小時","分鐘","秒"].forEach((unit,i)=>{const label=document.createElement("label"),select=document.createElement("select");for(let n=0;n<(i?60:24);n++)select.add(new Option(String(n),String(n)));select.value=i===1?"1":"0";label.append(select,unit);picker.append(label);fields.push(select)});
+        }
+        button(buttons,"取消",()=>{s.end=0;s.remaining=0;changed()});
+        button(buttons,s.end?"暫停":s.remaining?"繼續":"開始",()=>{
+          if(s.end){s.remaining=Math.max(0,s.end-Date.now());s.end=0}
+          else{enableClockTone();const ms=s.remaining||fields.reduce((sum,f,i)=>sum+Number(f.value)*[3600000,60000,1000][i],0);if(!ms)return;s.end=Date.now()+ms;s.remaining=0}
+          changed();
+        },s.end?"clk-stop":"clk-go");
+      }
+    }
+    updateDial();
+  }
   function renderApp(id){
+    releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
+    if(["camera","clock","notes","weather"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes")}
     if(BRAND_COMMERCE_APP_IDS.includes(id)){bshopOpen(id);return;}
     if(id==="commerce"){renderCommerceApp();return;}
     if(id==="line"){
@@ -9761,31 +9989,7 @@ function mergeLineApiContent(first,next){
     }
     if(id==="calendar"){renderCalendarApp();return;}
     if(id==="photos"){renderPhotos();return;}
-    if(id==="camera"){
-      appWindow.innerHTML='<div class="app-status-spacer" style="background:#111"></div><div class="camera-preview"><div class="camera-lens"></div></div><div class="camera-controls"><button class="camera-album">照片</button><button class="shutter" aria-label="拍照"></button><span aria-hidden="true"></span></div><div class="app-homebar" style="background:#111"><div style="width:135px;height:5px;border-radius:8px;background:#fff"></div></div><input type="file" accept="image/*" capture="environment" hidden>';
-      const input=appWindow.querySelector('input[type="file"]');
-      const shutter=appWindow.querySelector(".shutter");
-      const album=appWindow.querySelector(".camera-album");
-      album.onclick=()=>renderApp("photos");
-      shutter.onclick=()=>input.click();
-      input.onchange=async()=>{
-        const file=input.files[0];
-        if(!file)return;
-        input.value="";
-        shutter.disabled=album.disabled=true;
-        try{
-          await putPhotoRecord({id:newPhotoId(),name:file.name||"相機照片",createdAt:Date.now(),blob:file,album:"library"});
-          if(activeApp==="photos")await renderPhotos();
-          showToast("已儲存到照片");
-        }catch(error){
-          showToast(error?.name==="QuotaExceededError"?"儲存空間不足，照片儲存失敗":"照片儲存失敗，請確認網站可使用儲存空間");
-        }finally{
-          shutter.disabled=album.disabled=false;
-        }
-      };
-      input.click();
-      return;
-    }
+    if(id==="camera"){renderDeviceCamera();return}
     if(id==="phone"){renderPhone();return;}
     if(id==="messages"){
       const body='<div class="line-empty"><div class="line-empty-icon">'+lineIcons.chat+'</div><strong>沒有訊息</strong><p>傳送訊息後，對話會顯示在這裡</p></div>';
@@ -9795,10 +9999,7 @@ function mergeLineApiContent(first,next){
       const body='<div style="padding:12px 16px"><div style="height:38px;border-radius:11px;background:#e9eaed;display:flex;align-items:center;justify-content:center;color:#858b93;font-size:13px">⌕　搜尋或輸入網站名稱</div><div style="text-align:center;padding-top:100px;color:#a0a5ac;font-size:13px">Safari</div></div>';
       appWindow.innerHTML=appShell("Safari",body);return;
     }
-    if(id==="clock"){
-      const body='<div style="padding:25px 20px"><div style="font-size:48px;font-weight:250;text-align:center;margin:25px 0 50px" id="clockAppTime">00:00</div><div class="settings-group"><div class="settings-row">世界時鐘 <span class="chev">＋</span></div><div class="settings-row">鬧鐘 <span class="chev">＋</span></div><div class="settings-row">碼錶 <span class="chev">＋</span></div><div class="settings-row">計時器 <span class="chev">＋</span></div></div></div>';
-      appWindow.innerHTML=appShell("時鐘",body);return;
-    }
+    if(id==="clock"){renderDeviceClock();return}
     if(id==="notes"){
       const reminder=getBirthdayReminderData(new Date());
       const body='<div style="padding:24px 20px"><div style="font-size:13px;color:#999;margin-bottom:12px">今天</div><article style="background:#fff;border-radius:14px;padding:17px 16px;box-shadow:0 2px 10px #0000000a"><div style="font-size:11px;color:#a68b32;font-weight:650">備忘錄</div><div style="font-size:18px;font-weight:750;color:#202329;margin-top:10px">'+reminder.title+'</div><p style="font-size:14px;line-height:1.65;color:#555d66;margin:9px 0 0">'+reminder.detail+'</p><div style="font-size:11px;color:#a0a5ac;margin-top:16px">♡　阿信</div></article></div>';
@@ -9817,8 +10018,8 @@ function mergeLineApiContent(first,next){
       appWindow.innerHTML=appShell("音樂",body);return;
     }
   }
-  function goHome(){if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}appWindow.classList.remove("visible");activeApp=null;$("#status").classList.add("show-time");homeScreen.classList.add("visible");updateStatusForWallpaper("home")}
-  function lockPhone(){appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function goHome(){if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}releasePhoneCamera?.();appWindow.classList.remove("visible");activeApp=null;$("#status").classList.add("show-time");homeScreen.classList.add("visible");updateStatusForWallpaper("home")}
+  function lockPhone(){releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
@@ -10311,6 +10512,17 @@ function mergeLineApiContent(first,next){
     showPasscode();
   });
   appWindow.addEventListener("click",e=>{if(e.target.closest(".app-homebar"))goHome()});
+  let utilitySwipeY=null;
+  appWindow.addEventListener("pointerdown",e=>{
+    if(["camera","clock","notes","weather"].includes(activeApp)&&e.target.closest(".app-homebar")){
+      utilitySwipeY=e.clientY;e.target.setPointerCapture?.(e.pointerId);
+    }
+  });
+  appWindow.addEventListener("pointerup",e=>{
+    if(utilitySwipeY!==null&&utilitySwipeY-e.clientY>25)goHome();
+    utilitySwipeY=null;
+  });
+  appWindow.addEventListener("pointercancel",()=>{utilitySwipeY=null});
   let startY=null;
   appWindow.addEventListener("touchstart",e=>{startY=e.touches[0].clientY},{passive:true});
   appWindow.addEventListener("touchend",e=>{if(startY!==null&&startY-e.changedTouches[0].clientY>75&&e.changedTouches[0].clientY>window.innerHeight-90)goHome();startY=null},{passive:true});
