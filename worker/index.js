@@ -774,6 +774,38 @@ function buildHistoryRecallPrompt(raw) {
   ].join("\n");
 }
 
+function buildGroupRelationshipPriorityPrompt(settings) {
+  const value = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
+  const player = value.playerIdentity && typeof value.playerIdentity === "object" ? value.playerIdentity : {};
+  const relationship = value.relationship && typeof value.relationship === "object" ? value.relationship : {};
+  const relationshipFields = [
+    ["關係持續時間", relationship.duration, 100],
+    ["相識經過", relationship.howMet, 300],
+    ["過去共同經歷", relationship.sharedPast, 500],
+    ["分手原因", relationship.breakupReason, 400],
+    ["提出分手的人", relationship.whoInitiated, 100],
+    ["分開多久", relationship.separationLength, 100],
+    ["目前聯絡狀態", relationship.contactStatus, 160],
+    ["目前感情狀態", relationship.currentFeelings, 300],
+    ["尚未解決的心結", relationship.unresolvedIssues, 400],
+    ["雙方界線與禁忌", relationship.boundaries, 300]
+  ].map(([label, field, max]) => {
+    const text = cleanText(field, max);
+    return text ? "- " + label + "：" + text : "";
+  }).filter(Boolean);
+  return [
+    "【五月天群聊關係設定｜本輪最高優先級｜五位團員共同已知】",
+    "- 以下資料來自玩家目前選定的故事存檔，是怪獸、阿信、瑪莎、石頭、冠佑五位團員共同知道的故事事實；不是只有阿信知道，也不是本輪才第一次聽說。",
+    "- 玩家姓名：" + (cleanText(player.name, 80) || "未指定"),
+    "- 玩家身份：" + (cleanText(player.occupation, 180) || "未指定"),
+    "- 玩家與陳信宏目前的關係：" + (cleanText(relationship.status, 100) || "未指定；不得自行假定戀愛、曖昧或共同親密回憶"),
+    ...relationshipFields,
+    "- 玩家與阿信的關係只能依照以上最新欄位理解；破鏡重圓代表曾經分開、正在重新靠近，尚未復合；冷戰代表仍有關係但正在摩擦；前任不等於現任；曖昧或單向好感不等於雙向；自訂關係嚴格照原文。",
+    "- 怪獸、瑪莎、石頭、冠佑都必須知道並理解玩家與阿信的關係，但不能把這段關係誤認成自己與玩家的關係，也不能越位成為玩家的戀愛對象。",
+    "- 不得假裝不知道、突然追問兩人是什麼關係，也不得用舊聊天印象覆蓋目前故事設定；關係相關時自然反應，不相關時不用刻意宣讀。"
+  ].join("\n");
+}
+
 function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
@@ -789,6 +821,7 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
     : "";
   const globalRules = cleanText(publicConfig.globalStoryRules,4000);
   return [
+    buildGroupRelationshipPriorityPrompt(settings),
     buildGroupCharacterPersonaPrompt(),
     GROUP_CHAT_PROMPT,
     "【本故事的最新設定｜所有團員共用】",
