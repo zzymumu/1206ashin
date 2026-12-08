@@ -3622,15 +3622,27 @@ export default {
       : apiConfig.model;
 
     const requestStartedAt = Date.now();
+    let failureStage = "prepare_request";
     try {
+      failureStage = "load_public_config";
       const publicConfig = await readPublicConfig(env);
       const gamePaymentTurn = body.gameShopPay === true && !groupMode;
     const commerceContextPrompt = gamePaymentTurn ? "\n" + gamePaymentInstruction : hasRecentCommerceContext(body) ? "\n\n" + buildCommerceSystemPrompt(groupMode) : "";
+      failureStage = "build_system_prompt";
       const systemPrompt = (groupMode
         ? buildGroupChatSystemPrompt(body, publicConfig)
         : characterId === "chen"
           ? buildSystemPrompt(body, publicConfig)
           : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
+      if (groupMode) {
+        console.info("1206 group prompt prepared", {
+          promptCharacters: systemPrompt.length,
+          messageCount: normalized.messages.length,
+          messageTextCharacters: normalized.messages.reduce((sum,item)=>sum+textLength(item.content),0),
+          model: model
+        });
+      }
+      failureStage = "call_provider";
       const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
       const maxTokens = gamePaymentTurn
         ? (apiConfig.provider === "deepseek" ? 1600 : 320)
@@ -3662,6 +3674,7 @@ export default {
         return jsonResponse(request, { error: message, upstreamStatus: upstream.status }, 502);
       }
 
+      failureStage = "read_provider_response";
       const result = await upstream.json();
       const content = result && result.choices && result.choices[0] && result.choices[0].message
         ? result.choices[0].message.content
@@ -3694,6 +3707,7 @@ export default {
         reasoningTokens: Number(usageDetails.reasoning_tokens) || 0
       });
       if (groupMode) {
+        failureStage = "parse_group_response";
         const groupMessages = parseGroupChatMessages(modelReply);
         if (!groupMessages.length) {
           console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
@@ -3771,17 +3785,27 @@ export default {
       });
     } catch (error) {
       const timedOut = Boolean(error && error.code === "PLAYER_API_TIMEOUT");
+      const errorName = error && error.name ? String(error.name) : "UNKNOWN";
+      const errorMessage = String(error && error.message ? error.message : error || "unknown error")
+        .replace(/Bearer\s+[^\s]+/gi, "Bearer [hidden]")
+        .replace(/(?:api[_-]?key|authorization)(?:\s*[:=]\s*)[^\s,;]+/gi, "credential=[hidden]")
+        .slice(0, 180);
       console.error("1206 Ashin AI request failed", {
         characterId: characterId,
         groupMode: groupMode,
+        stage: failureStage,
         durationMs: Date.now() - requestStartedAt,
-        code: timedOut ? "PLAYER_API_TIMEOUT" : (error && error.name ? error.name : "UNKNOWN"),
-        message: error && error.message ? error.message : String(error || "")
+        code: timedOut ? "PLAYER_API_TIMEOUT" : errorName,
+        message: errorMessage
       });
       return jsonResponse(request, {
-        error: timedOut
-          ? "AI 這次思考比較久，連線已安全結束，妳可以稍後再傳一次喔"
-          : "訊息暫時沒有送達，請檢查網路或稍後再試試看喔"
+        error: groupMode
+          ? (timedOut
+              ? "群聊 AI 等候逾時（" + failureStage + "），請稍後再試"
+              : "群聊後端錯誤（" + failureStage + "／" + errorName + "）：" + errorMessage)
+          : timedOut
+            ? "AI 這次思考比較久，連線已安全結束，妳可以稍後再傳一次喔"
+            : "訊息暫時沒有送達，請檢查網路或稍後再試試看喔"
       }, timedOut ? 504 : 502);
     }
   }
