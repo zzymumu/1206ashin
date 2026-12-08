@@ -3438,7 +3438,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return lineCommerceSanitizeCurrencySymbols(symbol+value.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2}));
   }
   function lineCommerceSanitizeCurrencySymbols(value){
-    return String(value||"").replace(/[¥￥]\\s*(?=[\\d,])/g,"CNY ").replace(/[¥￥]/g,"");
+    return String(value||"").replace(/[¥￥]\s*(?=[\d,])/g,"CNY ").replace(/[¥￥]/g,"");
   }
   function lineCommercePromptText(message){
     if(message.commerce?.gameShop){
@@ -3459,10 +3459,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const kind=item.kind==="food"?"外賣／餐點":item.kind==="shopping"?"購物商品":"外部連結";
     return "她分享了一個"+kind+"連結。平台："+platform+"；頁面標題："+title+"；頁面描述："+description+"；參考價格："+priceText+"；原始連結："+url+"。她附上的文字："+String(message&&message.content||"").replace(url,"").trim().slice(0,220)+"。這是玩家選擇分享的連結；沒有要求你驗證真偽。若她只是分享，像平常聊天回應，不要主動做風險審查；只有被問到具體資料且欄位缺失時，再簡短說明。";
   }
-  function lineCommerceSearchPromptText(message){
-    const item=message&&message.commerceSearch&&typeof message.commerceSearch==="object"?message.commerceSearch:{};
-    return "【遊戲內搜尋入口分享】這是本遊戲生成的平台搜尋入口；平台："+String(item.platformLabel||item.platform||"購物平台")+"；搜尋關鍵字："+String(item.query||"").slice(0,100)+"。它是搜尋入口，不是單一商品連結；不要質疑入口真偽，也不要把它當成玩家要求代付。";
-  }
   function lineCommercePaymentPromptText(message){
     const payment=message&&message.payment&&typeof message.payment==="object"?message.payment:{};
     const status=payment.status==="accepted"?"玩家已確認這筆模擬代付":payment.status==="declined"?"玩家已婉拒這筆模擬代付":"等待玩家確認";
@@ -3470,7 +3466,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineCommerceSearchPromptText(message){
     const item=message&&message.commerceSearch&&typeof message.commerceSearch==="object"?message.commerceSearch:{};
-    return "你之前分享了一個真實平台搜尋入口："+String(item.platformLabel||item.platform||"購物平台")+"；搜尋關鍵字："+String(item.query||"").slice(0,100)+"。這只是平台搜尋頁，不代表已核實特定商品、庫存或價格。";
+    return "【遊戲內搜尋入口分享】這是本遊戲生成的平台搜尋入口；平台："+String(item.platformLabel||item.platform||"購物平台")+"；搜尋關鍵字："+String(item.query||"").slice(0,100)+"。它是搜尋入口，不是單一商品連結；不要質疑入口真偽，也不要把它當成玩家要求代付。";
   }
   function lineParseCommercePaymentMarker(value){
     const raw=String(value||"");const pattern=/\[\[LINE_COMMERCE_PAY:(\d{1,9})(?:\|([^\]\r\n]{0,80}))?\]\]/g;
@@ -7036,7 +7032,8 @@ function linePageHtml(){
       }
       const parsedCommercePayment=lineParseCommercePaymentMarker(data.reply);
       const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
-      const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;\n      const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
+      const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
+      const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
       const replyParts=lineCurrentStorySettings().interactionMode==="story"?[safeReplyText]:splitAssistantReplyForBubbles(safeReplyText);
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
