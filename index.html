@@ -10000,10 +10000,10 @@ function bshopAddressEditor(state){
       const stores=bshopStores(id),list='<div class="bshop-store-list">'+stores.map(store=>bshopStoreCard(id,store)).join("")+'</div>';
       if(id==="hungrypanda"){
         const featured=stores.map(store=>'<button class="panda-feature" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'">'+bshopProductImage(store)+'<strong>'+bshopEscape(store.name)+'</strong><small>'+bshopEscape(store.eta)+'</small></button>');
-        home=bshopNearbySection(id,state)+categories+section(state.fulfillment==="pickup"?"附近可自取":"附近人氣",shelf(featured,card=>card))+section("全部商家",list);
+        home=bshopNearbySection(id,state)+categories+section(state.fulfillment==="pickup"?"推薦自取店家":"平台推薦店家",shelf(featured,card=>card))+section("更多推薦商家",list);
       }else{
         const meals=bshopAllProducts(id).slice().sort((a,b)=>a.price-b.price).slice(0,3);
-        home=bshopNearbySection(id,state)+categories+section("超值餐點",shelf(meals,item=>bshopProductCard(id,item)))+section("附近商家",list);
+        home=bshopNearbySection(id,state)+categories+section("超值餐點",shelf(meals,item=>bshopProductCard(id,item)))+section("平台推薦商家",list);
       }
     }else{
       const cards=cfg.products.map(item=>bshopProductCard(id,item));
