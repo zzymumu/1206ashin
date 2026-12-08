@@ -2973,7 +2973,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const url=lineExtractCommerceUrl(payload.content);if(!url)return payload;
     let preview=lineCommerceFallbackPreview(url);
     try{
-      const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),9000);
+      const controller=new AbortController(),timeoutId=setTimeout(()=>controller.abort(),4500);
       try{
         const response=await fetch(LINE_API_URL.replace(/\/chat$/,"/commerce/preview"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url}),signal:controller.signal});
         const data=await response.json().catch(()=>({}));
@@ -3923,8 +3923,8 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return result;
   }
   async function sendLineGroupPayload(payload){
-    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
     if(lineGroupSending)return;
+    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
     const type=payload&&payload.type==="commerce"?"commerce":payload&&payload.type==="image"?"image":payload&&payload.type==="sticker"?"sticker":"text";
     const content=String(payload&&payload.content||"").trim().slice(0,1200);
     if(type==="text"&&!content)return;
@@ -6268,7 +6268,7 @@ function linePageHtml(){
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
       lineState.messages.push(pending);
-      const memoryCaptured=lineActiveCharacterId==="chen"&&payload.type==="text"?captureExplicitMemoryFromText(payload.content):false;
+      const memoryCaptured=lineActiveCharacterId==="chen"&&(payload.type==="text"||payload.type==="commerce")?captureExplicitMemoryFromText(payload.content):false;
       await saveLineState();
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
