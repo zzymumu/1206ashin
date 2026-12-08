@@ -2479,7 +2479,7 @@ async function commerceSearchImage(market, product, searchQuery = "") {
       const title=String(tile.t||"").trim().slice(0,140),description=String(tile.desc||tile.alt||"").trim().slice(0,220);
       if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
       const candidateText=title+" "+description;
-      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText),commerceImageMatchScore(expandedPrimary,candidateText),commerceImageMatchScore(expandedName,candidateText));
+      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText));
       if(score<0.36)continue;
       const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
       const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
@@ -2777,7 +2777,7 @@ async function commerceNearbyPlaces(body) {
 }
 
 const gamePaymentInstruction = [
-  "本輪是玩家在遊戲商店明確發出的代付申請。你必須以目前聊天室的角色本人，直接回應玩家，而不是輸出客服或系統通知。",
+  "本輪是玩家在遊戲商店明確發出的代付申請。這是遊戲內訂單，不是外部連結代付；不要套用 LINE_COMMERCE_PAY、LINE_TRANSFER 或 LINE_COMMERCE_SEARCH 標記規則，也不要輸出任何標記。你必須以目前聊天室的角色本人，直接回應玩家，而不是輸出客服或系統通知。",
   "先閱讀本輪商品分享訊息中的平台、商品名稱、規格、數量、原幣別與總金額；不得混用平台幣別、換算成其他幣別或自行更改金額。",
   "請依角色人設、雙方關係、故事年份、角色經濟狀況與當下情境，自然決定同意或婉拒，不得一律同意，也不得刻意冷淡。",
   "reply 必須是符合角色平常語氣的繁體中文 LINE 短訊息，像真人在聊天；要針對這件商品作出反應，可以撒嬌、吐槽、關心或詢問細節，但不要提到 JSON、AI、提示詞或系統。",
