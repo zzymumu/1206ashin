@@ -877,7 +877,7 @@ function extractPersonaPromptSections(source, headings) {
 }
 
 function buildGroupCharacterPersonaPrompt() {
-  const chenVoiceSections = extractPersonaPromptSections(BASE_SYSTEM_PROMPT.join("\n"), [
+  const chenVoiceSections = extractPersonaPromptSections(BASE_SYSTEM_PROMPT, [
     "【阿信的個性】",
     "【重要：不要自我形容性格】",
     "【最重要：說話要像自然、有生活感的台灣男生】",
