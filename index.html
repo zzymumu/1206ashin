@@ -4989,12 +4989,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         else if(parsedPayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
         parsedSearch.searches.forEach((search,searchIndex)=>{const card=lineCreateCommerceSearchMessage(search,item.speaker,now+index+2+searchIndex);if(card)lineGroupMessages.push(card)});
       });
-      lineGroupPendingMessage=null;lineGroupSending=false;lineGroupSetComposerBusy(false);lineGroupScrollPosition=Infinity;
+      lineGroupPendingMessage=null;lineGroupScrollPosition=Infinity;
       await saveLineGroupHistory();
+      lineGroupSending=false;lineGroupSetComposerBusy(false);
       if(activeApp==="line")renderLine();
     }catch(error){
-      pending.deliveryStatus="failed";lineGroupPendingMessage=null;lineGroupSending=false;lineGroupSetComposerBusy(false);
+      pending.deliveryStatus="failed";lineGroupPendingMessage=null;
       try{await saveLineGroupHistory()}catch(_){}
+      lineGroupSending=false;lineGroupSetComposerBusy(false);
       if(activeApp==="line")renderLine();
       showToast(error.message||"群組暫時連線不穩定，請稍後再試");
     }
