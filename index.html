@@ -3824,7 +3824,16 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(lineGroupMemberDisplayName(member.id))+'的資料">'+avatar+'</button>';
     const name=mine?"你":lineGroupMemberDisplayName(member.id);
     let bubbleClass="",bubbleContent="";
-    if(message.type==="image"&&typeof message.imageData==="string"&&/^data:image\//i.test(message.imageData)){
+    if(message.type==="commerce"){
+      bubbleClass=" line-commerce-bubble";
+      bubbleContent=lineCommerceCardHtml(message);
+    }else if(message.type==="commerce_payment"){
+      bubbleClass=" line-commerce-payment-bubble";
+      bubbleContent=lineCommercePaymentCardHtml(message,"group");
+    }else if(message.type==="commerce_search"){
+      bubbleClass=" line-commerce-search-bubble";
+      bubbleContent=lineCommerceSearchCardHtml(message);
+    }else if(message.type==="image"&&typeof message.imageData==="string"&&/^data:image\//i.test(message.imageData)){
       bubbleClass=" line-image-bubble";
       bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="群組照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
     }else if(message.type==="sticker"&&typeof message.stickerImageData==="string"&&/^data:image\//i.test(message.stickerImageData)){
@@ -3869,6 +3878,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   function lineGroupApiContent(message,includeImage){
     const caption=String(message.content||"").trim();
+    if(message.type==="commerce")return lineCommercePromptText(message);
+    if(message.type==="commerce_payment")return lineCommercePaymentPromptText(message);
+    if(message.type==="commerce_search")return lineCommerceSearchPromptText(message);
     if(message.type==="image"){
       const text="玩家在五月天群組分享了一張照片。請仔細觀察圖片中實際可見的內容，再讓團員自然接話，不要猜測畫面以外的資訊。"+(caption?"\n玩家補充說："+caption:"");
       return includeImage&&typeof message.imageData==="string"&&/^data:image\//i.test(message.imageData)
@@ -3986,6 +3998,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     if(message.type==="voice")return "語音訊息";
     if(message.type==="call")return (message.callOutcome||"語音通話")+" · "+formatLineCallDuration(message.callDurationSeconds);
     if(message.type==="transfer")return "轉帳 NT$ "+lineFormatTWD(message.transfer?.amount||0);
+    if(message.type==="commerce")return "分享了商品："+String(message.commerce?.title||"商品連結");
+    if(message.type==="commerce_payment")return "模擬代付 NT$ "+lineFormatTWD(message.payment?.amount||0);
+    if(message.type==="commerce_search")return "分享了商品搜尋："+String(message.commerceSearch?.query||"");
     return String(message.content||"訊息").replace(/\s+/g," ").slice(0,42);
   }
   function lineFriendRow(characterId,fallbackSubtitle){
@@ -5839,6 +5854,9 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     if(message.type==="sticker")return message.stickerLabel||"貼圖";
     if(message.type==="voice")return "語音："+String(message.content||"語音訊息");
     if(message.type==="music")return "歌曲："+String(message.title||"音樂分享");
+    if(message.type==="commerce")return "商品分享："+String(message.commerce&&message.commerce.title||"外賣／購物連結");
+    if(message.type==="commerce_payment")return "模擬代付：NT$ "+lineFormatTWD(message.payment&&message.payment.amount||0);
+    if(message.type==="commerce_search")return "商品搜尋："+String(message.commerceSearch&&message.commerceSearch.query||"");
     return String(message.content||"訊息").replace(/\s+/g," ").slice(0,100);
   }
   function lineMessageRow(message,index){
@@ -5852,7 +5870,16 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    if(message.type==="transfer"){
+    if(message.type==="commerce"){
+      bubbleClass=" line-commerce-bubble";
+      bubbleContent=lineCommerceCardHtml(message);
+    }else if(message.type==="commerce_payment"){
+      bubbleClass=" line-commerce-payment-bubble";
+      bubbleContent=lineCommercePaymentCardHtml(message,"direct");
+    }else if(message.type==="commerce_search"){
+      bubbleClass=" line-commerce-search-bubble";
+      bubbleContent=lineCommerceSearchCardHtml(message);
+    }else if(message.type==="transfer"){
       bubbleClass=" line-transfer-bubble";
       bubbleContent=lineTransferCardHtml(message);
     }else if(message.type==="image"&&message.imageData){
@@ -8617,7 +8644,19 @@ function linePageHtml(){
       ];
     }
     if(message.type==="sticker")return (message.content||("她傳了一張貼圖："+(message.stickerLabel||"貼圖")))+suffix;
-    if(message.type==="transfer"){
+    if(message.type==="commerce")return lineCommercePromptText(message)+suffix;
+    if(message.type==="commerce_payment")return lineCommercePaymentPromptText(message)+suffix;
+    if(message.type==="commerce_search")return lineCommerceSearchPromptText(message)+suffix;
+    if(message.type==="commerce"){
+      bubbleClass=" line-commerce-bubble";
+      bubbleContent=lineCommerceCardHtml(message);
+    }else if(message.type==="commerce_payment"){
+      bubbleClass=" line-commerce-payment-bubble";
+      bubbleContent=lineCommercePaymentCardHtml(message,"direct");
+    }else if(message.type==="commerce_search"){
+      bubbleClass=" line-commerce-search-bubble";
+      bubbleContent=lineCommerceSearchCardHtml(message);
+    }else if(message.type==="transfer"){
       const transfer=message.transfer||{},amount=lineFormatTWD(transfer.amount||0),note=String(transfer.note||"");
       const status=transfer.status==="accepted"?"她已接收":transfer.status==="returned"?"她已退回":"尚待她處理";
       return "【系統背景資料，僅供理解，不是要傳給玩家的訊息】你之前發出的 LINE 轉帳卡片金額：NT$ "+amount+"；目前狀態："+status+(note?"；備註："+note:"")+"。玩家已看得到對應卡片，不要複述這段背景。"+suffix;
@@ -9158,6 +9197,8 @@ function mergeLineApiContent(first,next){
     if(action.dataset.lineIncomingAction==="decline")finishLineIncomingCall("declined");
   });
   appWindow.addEventListener("click",e=>{
+    const commercePaymentAction=e.target.closest("[data-line-commerce-payment-action]");
+    if(commercePaymentAction){processLineCommercePayment(commercePaymentAction.dataset.paymentId||"",commercePaymentAction.dataset.lineCommercePaymentAction,commercePaymentAction.dataset.paymentScope);return}
     const open=e.target.closest("[data-line-transfer-open]");
     if(open){openLineTransferActionMenu(open.dataset.lineTransferOpen);return}
     const action=e.target.closest("[data-line-transfer-action]");
@@ -9783,7 +9824,16 @@ function mergeLineApiContent(first,next){
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    if(message.type==="transfer"){
+    if(message.type==="commerce"){
+      bubbleClass=" line-commerce-bubble";
+      bubbleContent=lineCommerceCardHtml(message);
+    }else if(message.type==="commerce_payment"){
+      bubbleClass=" line-commerce-payment-bubble";
+      bubbleContent=lineCommercePaymentCardHtml(message,"direct");
+    }else if(message.type==="commerce_search"){
+      bubbleClass=" line-commerce-search-bubble";
+      bubbleContent=lineCommerceSearchCardHtml(message);
+    }else if(message.type==="transfer"){
       bubbleClass=" line-transfer-bubble";
       bubbleContent=lineTransferCardHtml(message);
     }else if(message.type==="image"&&message.imageData){
