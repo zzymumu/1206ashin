@@ -3262,7 +3262,7 @@ async function commerceNearbyPlaces(body, env) {
     throw new Error("地址定位結果不正確，請重新輸入");
   }
 
-  const locale = commerceSerpApiLocale(market);
+  const locale = commerceSerpApiLocale(market, geocoded);
   const query = market === "meituan" ? "餐廳" : "restaurants";
   const mapsData = await commerceSerpApiRequest("google_maps", {
     type: "search",
