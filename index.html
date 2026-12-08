@@ -10288,6 +10288,23 @@ function bshopAddressEditor(state){
   function bshopPickupPage(id,state){return '<div class="bshop-banner" data-mark="P"><small>HUNGRYPANDA · PICK-UP</small><strong>附近自取優惠</strong><p>自己取餐，享受專屬折扣與更彈性的取餐時間</p></div><div class="bshop-section"><div class="bshop-section-title"><strong>附近可自取商家</strong><span>自取優惠</span></div><div class="bshop-store-list">'+bshopStores(id).map(store=>bshopStoreCard(id,store)).join("")+'</div></div>'}
   function bshopFeedPage(id,state){const posts=id==="shopee"?[["🛍️","本週人氣好物","服飾、美妝與生活小物，看看大家最近都在買什麼"],["🏷️","店家優惠情報","追蹤喜歡的店舖，掌握上新與折扣"]]:[["✨","今日好物推薦","從穿搭靈感到居家小物，發現更多生活好物"],["📺","淘寶直播精選","看看人氣直播間與今日熱門商品"]];return '<div class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"Shopee Feed":"淘寶逛逛")+'</strong><span>為你推薦</span></div>'+posts.map(post=>'<article class="bshop-feed-card"><div style="font-size:28px;margin-bottom:8px">'+post[0]+'</div><strong>'+post[1]+'</strong><p>'+post[2]+'</p><button type="button" data-bshop-action="nav" data-page="home">去逛逛 ›</button></article>').join("")+'</div>'}
   function bshopMessagePage(id){const rows=id==="shopee"?[["🏷️","優惠通知","你關注的商品有新的折扣"],["📦","物流通知","完成模擬下單後，訂單進度會顯示在這裡"],["💬","客服訊息","有問題可以查看平台官方網站"]]:[["📦","物流消息","你的包裹進度會顯示在這裡"],["🏪","店鋪消息","關注店鋪的上新與活動"],["💬","客服消息","查看店鋪與平台服務通知"]];return '<div class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"通知":"消息")+'</strong></div>'+rows.map(row=>'<div class="bshop-message-row"><span>'+row[0]+'</span><div><strong>'+row[1]+'</strong><small>'+row[2]+'</small></div></div>').join("")+'</div>'}
+
+  function bshopHome(id,state){
+    const cfg=BRAND_COMMERCE_CONFIG[id],food=cfg.mode==="food";
+    const bannerTitle=food
+      ?(id==="hungrypanda"?"附近美食，現在就出發":"附近外賣，輕鬆探索")
+      :(id==="shopee"?"今天想逛點什麼？":"發現你喜歡的好物");
+    const bannerCopy=food
+      ?(state.address?"依照配送地址探索附近餐飲地點":"先設定配送地址，再查看附近餐廳")
+      :"搜尋商品或品牌，也可以貼上平台分享連結";
+    const banner='<div class="bshop-banner" data-mark="'+bshopEscape(cfg.mark)+'"><small>'+bshopEscape(cfg.title.toUpperCase())+' · '+(food?"FOOD DELIVERY":"SHOPPING")+'</small><strong>'+bshopEscape(bannerTitle)+'</strong><p>'+bshopEscape(bannerCopy)+'</p></div>';
+    const categories='<section class="bshop-section"><div class="bshop-section-title"><strong>'+(food?"熱門餐點分類":"熱門購物分類")+'</strong><span>探索分類</span></div>'+bshopCategories(id)+'</section>';
+    const discovery=food
+      ?bshopNearbySection(id,state)
+      :'<section class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"Shopee 精選":"淘寶推薦")+'</strong><span>站內搜尋</span></div><div class="bshop-empty-state">搜尋商品名稱或品牌，查看可讀取的公開商品頁；也可以貼上平台分享連結，加入購物車。</div></section>';
+    return banner+categories+discovery+bshopImportPanel();
+  }
+
   function bshopPage(id,state){if(state.page==="home")return gameShopFeed(id)+bshopHome(id,state);if(state.page==="search")return gameShopFeed(id);if(state.page==="category")return gameShopFeed(id)+bshopCategoryPage(id,state);if(state.page==="merchant")return bshopMerchantPage(id,state);if(state.page==="detail")return bshopDetailPage(id,state)+gameShopControls();if(state.page==="cart")return bshopCartPage(id,state);if(state.page==="checkout")return bshopCheckoutPage(id,state);if(state.page==="orders")return bshopOrdersPage(id,state);if(state.page==="profile")return bshopProfilePage(id,state);if(state.page==="pickup")return bshopNearbySection(id,state);if(state.page==="feed")return bshopFeedPage(id,state);if(state.page==="notifications"||state.page==="messages")return bshopMessagePage(id);return bshopHome(id,state)}
   function bshopTabs(id){if(id==="hungrypanda")return [["home","⌂","首頁"],["pickup","⌖","自取"],["orders","▤","訂單"],["profile","♙","帳戶"]];if(id==="meituan")return [["home","⌂","首頁"],["orders","▤","訂單"],["profile","♙","我的"]];if(id==="shopee")return [["home","⌂","首頁"],["feed","♡","Feed"],["notifications","♧","通知"],["cart","🛒","購物車"],["profile","♙","我的"]];return [["home","⌂","首頁"],["feed","✦","逛逛"],["messages","✉","消息"],["cart","🛒","購物車"],["profile","♙","我的"]]}
   function bshopRender(id){
