@@ -1829,6 +1829,92 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .line-commerce-search-card{padding:13px;border-color:#dce6ef;background:#f8fbfe}
 .line-commerce-search-card>strong{font-size:14px;line-height:1.4;color:#2d4354}
 
+
+/* Standalone in-game shopping and food delivery app. */
+.shop-app{min-height:100%;background:#f6f7f8;color:#20252b}
+.shop-app-body{padding:0 0 26px}
+.shop-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px 12px;background:rgba(247,248,249,.96);border-bottom:1px solid #e9ecee;backdrop-filter:blur(16px)}
+.shop-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:55px;border:0;border-radius:12px;background:transparent;color:#77818a;font:inherit}
+.shop-tab span{font-size:18px;line-height:22px}.shop-tab small{font-size:11px;font-weight:650}.shop-tab.active{background:#e7f4ed;color:#147a4b}.shop-tab i{position:absolute;top:2px;right:calc(50% - 27px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#ef5a55;color:#fff;font-size:10px;font-style:normal;line-height:16px}
+.shop-hero{margin:14px 14px 4px;padding:19px 18px;border-radius:18px;color:#fff;box-shadow:0 6px 16px rgba(30,70,60,.09)}
+.shop-hero.food{background:linear-gradient(125deg,#e98b54,#d65d47 62%,#b94742)}
+.shop-hero.shopping{background:linear-gradient(125deg,#6389c9,#5866b4 62%,#7a65b8)}
+.shop-hero-kicker{font-size:9px;letter-spacing:1.5px;font-weight:800;opacity:.8}
+.shop-hero>strong{display:block;margin-top:7px;font-size:23px;letter-spacing:-.6px}
+.shop-hero p{margin:6px 0 0;font-size:11px;line-height:1.6;opacity:.9}
+.shop-section{margin:14px 14px 0;padding:15px 14px;border:1px solid #e9ecee;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgba(25,40,55,.035)}
+.shop-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.shop-section-heading strong{font-size:14px;color:#27323a}
+.shop-section-heading span,.shop-section-heading button{font-size:10px;color:#9aa2a8}
+.shop-section-heading button{border:0;background:transparent}
+.shop-search-form{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:7px}
+.shop-input,.shop-select{width:100%;min-width:0;min-height:41px;padding:0 11px;border:1px solid #e5e9ec;border-radius:10px;background:#f8f9fa;color:#29343b;font:inherit;font-size:12px;outline:none}
+.shop-input:focus,.shop-select:focus{border-color:#86b99d;box-shadow:0 0 0 2px rgba(41,150,91,.09)}
+.shop-search-form .shop-primary-button{grid-column:1/-1}
+.shop-primary-button,.shop-secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;border:0;border-radius:10px;font:inherit;font-size:12px;font-weight:750;text-decoration:none}
+.shop-primary-button{background:#168653;color:#fff}
+.shop-primary-button:disabled{background:#b8c7bf;color:#f8faf9;opacity:.8}
+.shop-secondary-button{background:#edf3ef;color:#28734f}
+.shop-platform-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-top:11px}
+.shop-platform{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid #edf0f2;border-radius:12px;background:#fff;text-align:left;color:#26313a}
+.shop-platform-mark{display:grid;place-items:center;width:35px;height:35px;flex:0 0 auto;border-radius:10px;background:#edf3f7;color:#4b6473;font-size:16px;font-weight:850}
+.shop-platform-mark.foodpanda{background:#fff0f3;color:#d83f68}.shop-platform-mark.ubereats{background:#eaf6ed;color:#167c47}.shop-platform-mark.shopee{background:#fff0e7;color:#e86b32}.shop-platform-mark.momo{background:#fff0f2;color:#e44d70}.shop-platform-mark.pchome{background:#edf4ff;color:#2674bc}
+.shop-platform>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.shop-platform strong{font-size:12px}.shop-platform small{font-size:10px;color:#929ba1}.shop-platform>b{font-size:20px;font-weight:400;color:#a4adb2}
+.shop-footnote{margin:9px 1px 0;color:#9aa3a9;font-size:10px;line-height:1.6}
+.shop-import-form{display:flex;flex-direction:column;gap:8px}
+.shop-draft-section{border-color:#d9e9df}
+.shop-product-card{display:flex;gap:11px;min-width:0;padding:10px;border:1px solid #edf0f2;border-radius:13px;background:#fff}
+.shop-product-card>img,.shop-product-placeholder{width:88px;height:88px;flex:0 0 88px;border-radius:10px;object-fit:cover;background:#f3f5f5}
+.shop-product-placeholder{display:grid;place-items:center;font-size:28px}
+.shop-product-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.shop-product-meta{display:flex;justify-content:space-between;gap:5px;color:#8d989e;font-size:9px}
+.shop-product-copy>strong{font-size:12px;line-height:1.45;color:#2b353c;overflow-wrap:anywhere}
+.shop-product-copy>p{margin:0;color:#879198;font-size:10px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shop-product-price{font-size:15px;font-weight:800;color:#245d43}
+.shop-product-link{font-size:10px;color:#2876a8;text-decoration:none}
+.shop-card-actions{display:flex;gap:7px;margin-top:9px}.shop-card-actions>*{flex:1}
+.shop-field-label{margin-top:10px;color:#7b858b;font-size:10px}
+.shop-empty{display:flex;align-items:center;flex-direction:column;justify-content:center;min-height:260px;padding:24px;text-align:center}
+.shop-empty>div{font-size:40px;margin-bottom:9px}.shop-empty>strong{font-size:15px;color:#3b454b}.shop-empty>p{max-width:260px;margin:7px 0 15px;color:#939ca2;font-size:11px;line-height:1.7}
+.shop-cart-item{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f1}
+.shop-cart-item>img,.shop-cart-placeholder{width:72px;height:72px;flex:0 0 72px;border-radius:10px;object-fit:cover;background:#f2f4f4}
+.shop-cart-placeholder{display:grid;place-items:center;font-size:25px}
+.shop-cart-item-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.shop-cart-item-copy>strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.shop-cart-item-copy>small{color:#8b969c;font-size:10px}
+.shop-price-edit{display:flex;align-items:center;gap:7px;color:#88939a;font-size:10px}
+.shop-price-edit .shop-input{max-width:118px;min-height:32px;font-size:11px}
+.shop-cart-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.shop-quantity{display:flex;align-items:center;gap:8px;border:1px solid #e8ecee;border-radius:8px;padding:2px 5px}
+.shop-quantity button{width:24px;height:24px;border:0;border-radius:6px;background:#f1f4f2;color:#3e6e54;font-size:16px}
+.shop-quantity span{min-width:12px;text-align:center;font-size:11px}
+.shop-text-button{padding:4px 0;border:0;background:transparent;color:#74818a;font:inherit;font-size:10px}
+.shop-checkout{margin:14px;padding:15px;border:1px solid #e5ebe7;border-radius:15px;background:#fff}
+.shop-total-row,.shop-order-total{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shop-total-row span,.shop-order-total span{font-size:12px;color:#748078}
+.shop-total-row strong,.shop-order-total strong{font-size:19px;color:#245d43}
+.shop-checkout>p{margin:7px 0 12px;color:#9aa39f;font-size:10px;line-height:1.55}
+.shop-checkout-button{width:100%}
+.shop-order-card{margin-top:11px;padding:13px;border:1px solid #e9edef;border-radius:13px;background:#fff}
+.shop-order-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.shop-order-top>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.shop-order-top small{font-size:9px;color:#929da3}.shop-order-top strong{font-size:11px;overflow-wrap:anywhere}
+.shop-order-top>span{font-size:10px;color:#7d898f;white-space:nowrap}
+.shop-order-item{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #f0f2f3;color:#6d787e;font-size:10px}
+.shop-order-item span:first-child{min-width:0;overflow-wrap:anywhere}
+.shop-order-total{padding-top:9px;border-top:1px solid #edf0f1}
+.shop-order-total strong{font-size:16px}
+.shop-order-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.shop-order-actions>*{flex:1}
+.shop-order-status{margin-top:11px;padding:8px 10px;border-radius:9px;background:#f1f3f2;color:#77827d;font-size:11px;font-weight:700}
+.shop-order-status.paid{background:#eaf6ef;color:#1b8551}
+.shop-order-status.cancelled{background:#f4f4f4;color:#8d9498}
+.shop-character-select{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px;border-radius:10px;background:#f7f9f8}
+.shop-character-select label{font-size:11px;color:#65716b;white-space:nowrap}
+.shop-character-select .shop-select{min-height:34px;background:#fff}
+@media(max-width:360px){.shop-product-card>img,.shop-product-placeholder{width:72px;height:72px;flex-basis:72px}.shop-tabs{padding-left:7px;padding-right:7px}.shop-tab small{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -2008,6 +2094,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     music:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="musicBgNew" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff657d"/><stop offset=".5" stop-color="#ed315f"/><stop offset="1" stop-color="#c91d68"/></linearGradient></defs><rect width="60" height="60" rx="16" fill="url(#musicBgNew)"/><path transform="translate(7.5 -1.8)" d="M39.2 10.8v28.1c0 5.7-4.2 9.7-9.4 9.7-4 0-7.1-2.4-7.1-5.8 0-3.8 3.5-6.8 8-6.8 1.3 0 2.5.3 3.6.8V20.1l-13.1 2.9v20.1c0 5.2-4.1 9.2-9.2 9.2-3.9 0-6.8-2.4-6.8-5.8 0-3.8 3.5-6.8 8-6.8 1.3 0 2.5.3 3.6.8V16.6l22.4-5.8Z" fill="#fff"/></svg>`,
     line:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lineBgNew" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12d66b"/><stop offset=".52" stop-color="#06c755"/><stop offset="1" stop-color="#00b34d"/></linearGradient><linearGradient id="lineBubbleNew" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f7fff9"/></linearGradient></defs><rect width="60" height="60" rx="13.5" fill="url(#lineBgNew)"/><path d="M30 8.3C17.8 8.3 8 15.9 8 25.4c0 5.7 3.5 10.8 9.2 13.9l-3.7 8c-.6 1.3.3 2.1 1.5 1.3l9.1-6.1c1.9.4 3.9.6 5.9.6 12.2 0 22-7.6 22-17.7C52 15.9 42.2 8.3 30 8.3Z" fill="url(#lineBubbleNew)"/><text x="30" y="29.8" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.8" font-weight="700" letter-spacing=".45" fill="#06c755">LINE</text></svg>`
   };
+  iconSvg.commerce=`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="shopIconBg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#66d9aa"/><stop offset=".55" stop-color="#24b879"/><stop offset="1" stop-color="#0b8e5a"/></linearGradient></defs><rect width="60" height="60" rx="15" fill="url(#shopIconBg)"/><path d="M14 21h32l-2.5 27H16.5L14 21Z" fill="#fff" opacity=".97"/><path d="M22 23v-4.5a8 8 0 0 1 16 0V23" fill="none" stroke="#e9fff4" stroke-width="3.4" stroke-linecap="round"/><path d="M21 31h18M21 37h13" stroke="#36b985" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="43" r="8" fill="#ffd66b"/><path d="M42 39v8M38 43h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
   const apps=[
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
@@ -2021,6 +2108,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     {id:"phone",name:"电话",icon:"phone"},
     {id:"safari",name:"Safari",icon:"safari"},
     {id:"wallet",name:"钱包",icon:"wallet"},
+    {id:"commerce",name:"購物",icon:"commerce"},
     {id:"line",name:"LINE",icon:"line"}
   ];
   const dockIds=["phone","line","safari","music"];
@@ -2032,7 +2120,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
     const iconMarkup=app.id==="line"
       ? iconSvg.line
-      : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
+      : app.id==="commerce"
+        ? iconSvg.commerce
+        : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
@@ -3103,6 +3193,268 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const url=lineCommerceSearchUrl(platform,query);
     return '<article class="line-commerce-search-card"><div class="line-commerce-card-top"><span>商品搜尋</span><small>'+lineEscape(label)+'</small></div><strong>'+lineEscape(query)+'</strong><div class="line-commerce-description">前往平台搜尋；外送平台可能先要求選擇配送地點，商品庫存與價格以平台顯示為準</div>'+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">前往'+lineEscape(label)+'搜尋 ↗</a>':"")+'</article>';
   }
+  
+  const SHOP_COMMERCE_STORAGE_KEY="1206ashin_inapp_commerce_v1";
+  let shopCommerceStore={cart:[],orders:[]};
+  let shopCommerceStoreLoaded=false,shopCommerceTab="food",shopCommerceDraft=null,shopCommerceBusy=false;
+  let shopCommerceTargetCharacter="chen";
+  function shopCommerceNormalizeProduct(raw){
+    if(!raw||typeof raw!=="object")return null;
+    const url=lineSafeCommerceUrl(raw.url||raw.resolvedUrl||"");
+    if(!url)return null;
+    const amount=Number(raw.priceAmount);
+    const quantity=Math.max(1,Math.min(99,Math.round(Number(raw.quantity)||1)));
+    return {
+      id:String(raw.id||("shop-item-"+Date.now()+"-"+Math.random().toString(36).slice(2,8))).slice(0,100),
+      title:String(raw.title||"分享的商品").replace(/[\u0000-\u001f]/g," ").trim().slice(0,160)||"分享的商品",
+      description:String(raw.description||"").replace(/[\u0000-\u001f]/g," ").trim().slice(0,240),
+      url,resolvedUrl:lineSafeCommerceUrl(raw.resolvedUrl)||url,
+      imageUrl:lineSafeCommerceUrl(raw.imageUrl||""),
+      priceAmount:Number.isSafeInteger(amount)&&amount>0?amount:0,
+      priceCurrency:"TWD",
+      platform:String(raw.platform||"external").slice(0,40),
+      platformLabel:String(raw.platformLabel||"外部網站").slice(0,40),
+      kind:["food","shopping"].includes(raw.kind)?raw.kind:"link",
+      quantity,
+      addedAt:Number(raw.addedAt)||Date.now()
+    };
+  }
+  function shopCommerceLoadStore(){
+    if(shopCommerceStoreLoaded)return;
+    shopCommerceStoreLoaded=true;
+    try{
+      const raw=JSON.parse(localStorage.getItem(SHOP_COMMERCE_STORAGE_KEY)||"{}");
+      const cart=Array.isArray(raw.cart)?raw.cart.map(shopCommerceNormalizeProduct).filter(Boolean).slice(-100):[];
+      const orders=Array.isArray(raw.orders)?raw.orders.filter(item=>item&&typeof item==="object"&&Array.isArray(item.items)).slice(-100).map(item=>{
+        const items=item.items.map(shopCommerceNormalizeProduct).filter(Boolean);
+        const total=Number(item.total);
+        return {
+          id:String(item.id||"").slice(0,80),
+          createdAt:Number(item.createdAt)||Date.now(),
+          status:["pending","simulated-paid","cancelled"].includes(item.status)?item.status:"pending",
+          total:Number.isSafeInteger(total)&&total>=0?total:0,
+          items,
+          paidAt:Number(item.paidAt)||0
+        };
+      }):[];
+      shopCommerceStore={cart,orders};
+    }catch(_){shopCommerceStore={cart:[],orders:[]}}
+  }
+  function shopCommerceSaveStore(){
+    try{
+      localStorage.setItem(SHOP_COMMERCE_STORAGE_KEY,JSON.stringify(shopCommerceStore));
+      return true;
+    }catch(error){
+      showToast("購物資料暫時無法儲存，請檢查手機儲存空間");
+      return false;
+    }
+  }
+  function shopCommerceFormatDate(value){
+    try{return new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value||Date.now()))}catch(_){return ""}
+  }
+  function shopCommerceTargetOptions(){
+    const characters=Array.isArray(LINE_CHARACTERS)?LINE_CHARACTERS:[];
+    const allowed=["chen"];
+    const options=characters.filter(item=>allowed.includes(item.id));
+    if(!options.length)return '<option value="__SHOP_DEFAULT_CHARACTER__">阿信</option>';
+    return options.map(item=>{
+      const selected=item.id===shopCommerceTargetCharacter?" selected":"";
+      const label=typeof lineDisplayNameFor==="function"?lineDisplayNameFor(item.id):(item.nickname||item.name||item.id);
+      return '<option value="'+lineEscape(item.id)+'"'+selected+'>'+lineEscape(label)+'</option>';
+    }).join("");
+  }
+  function shopCommerceTabsHtml(){
+    const tabs=[["food","外賣","🍱"],["shopping","購物","🛍️"],["cart","購物車","🛒"],["orders","訂單","📦"]];
+    return '<div class="shop-tabs">'+tabs.map(item=>'<button type="button" class="shop-tab'+(shopCommerceTab===item[0]?" active":"")+'" data-shop-tab="'+item[0]+'"><span>'+item[2]+'</span><small>'+item[1]+'</small>'+(item[0]==="cart"&&shopCommerceStore.cart.length?'<i>'+shopCommerceStore.cart.reduce((sum,p)=>sum+p.quantity,0)+'</i>':"")+'</button>').join("")+'</div>';
+  }
+  function shopCommercePlatformButtons(kind){
+    const platforms=kind==="food"
+      ? [["foodpanda","foodpanda","外送餐點"],["ubereats","Uber Eats","餐廳外送"]]
+      : [["shopee","蝦皮購物","日常百貨"],["momo","momo 購物","品牌好物"],["pchome","PChome 24h","快速到貨"]];
+    return '<div class="shop-platform-grid">'+platforms.map(item=>'<button type="button" class="shop-platform" data-shop-platform="'+item[0]+'"><span class="shop-platform-mark '+item[0]+'">'+(item[0]==="foodpanda"?"p":item[0]==="ubereats"?"U":item[0]==="shopee"?"蝦":item[0]==="momo"?"m":"P")+'</span><span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></span><b>›</b></button>').join("")+'</div>';
+  }
+  function shopCommerceProductCardHtml(item,options){
+    const config=options||{};
+    const image=lineSafeCommerceUrl(item.imageUrl||"");
+    const url=lineSafeCommerceUrl(item.url||item.resolvedUrl||"");
+    const price=Number(item.priceAmount);
+    const priceText=Number.isSafeInteger(price)&&price>0?"NT$ "+lineFormatTWD(price):"價格待確認";
+    const picture=image?'<img src="'+lineEscape(image)+'" alt="'+lineEscape(item.title)+'" loading="lazy">':'<div class="shop-product-placeholder">'+(item.kind==="food"?"🍜":"🛍️")+'</div>';
+    return '<article class="shop-product-card">'+picture+'<div class="shop-product-copy"><div class="shop-product-meta"><span>'+lineEscape(item.platformLabel||"分享商品")+'</span><span>'+lineEscape(item.kind==="food"?"外賣":"購物")+'</span></div><strong>'+lineEscape(item.title)+'</strong>'+(item.description?'<p>'+lineEscape(item.description)+'</p>':"")+'<div class="shop-product-price">'+priceText+'</div>'+(url?'<a class="shop-product-link" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">在原 App／網站查看 ↗</a>':"")+(config.actions||"")+'</div></article>';
+  }
+  function shopCommerceDraftHtml(){
+    if(!shopCommerceDraft)return "";
+    const p=shopCommerceDraft;
+    const priceInput=Number(p.priceAmount)>0?"":'<label class="shop-field-label" for="shopDraftPrice">頁面沒有讀到價格，可自行填寫新臺幣價格</label><input id="shopDraftPrice" class="shop-input" type="number" min="1" max="999999999" step="1" inputmode="numeric" placeholder="商品價格（NT$）">';
+    const actions='<div class="shop-card-actions"><button type="button" class="shop-primary-button" data-shop-action="add-draft">加入購物車</button><button type="button" class="shop-secondary-button" data-shop-action="share-draft">分享給角色</button></div>';
+    return '<section class="shop-section shop-draft-section"><div class="shop-section-heading"><strong>已讀取分享連結</strong><button type="button" data-shop-action="clear-draft">清除</button></div>'+shopCommerceProductCardHtml(p,{actions:""})+priceInput+actions+'</section>';
+  }
+  function shopCommerceBrowseHtml(){
+    const kind=shopCommerceTab==="food"?"food":"shopping";
+    const title=kind==="food"?"想吃什麼？":"今天想買什麼？";
+    const placeholder=kind==="food"?"搜尋餐廳、料理或餐點":"搜尋商品、品牌或關鍵字";
+    const defaultPlatform=kind==="food"?"foodpanda":"shopee";
+    return '<div class="shop-hero '+(kind==="food"?"food":"shopping")+'"><div class="shop-hero-kicker">LINE LIFE · DAILY</div><strong>'+title+'</strong><p>'+(kind==="food"?"連到真實外送平台，選好餐點再分享給團員":"逛真實購物平台，把喜歡的商品放進遊戲購物車")+'</p></div><section class="shop-section"><div class="shop-section-heading"><strong>搜尋真實平台</strong><span>新臺灣平台入口</span></div><form id="shopSearchForm" class="shop-search-form"><input id="shopSearchQuery" class="shop-input" type="search" maxlength="80" placeholder="'+placeholder+'"><select id="shopSearchPlatform" class="shop-select">'+(kind==="food"?'<option value="foodpanda">foodpanda</option><option value="ubereats">Uber Eats</option>':'<option value="shopee">蝦皮購物</option><option value="momo">momo 購物</option><option value="pchome">PChome 24h</option>')+'</select><button type="submit" class="shop-primary-button">搜尋</button></form>'+shopCommercePlatformButtons(kind)+'<p class="shop-footnote">點擊平台會開啟真實網站或 App；登入、配送地址、商品庫存與最終價格以平台為準</p></section><section class="shop-section"><div class="shop-section-heading"><strong>從分享連結加入</strong><span>商品／餐點網址</span></div><form id="shopImportForm" class="shop-import-form"><input id="shopLinkInput" class="shop-input" type="url" inputmode="url" maxlength="1600" placeholder="貼上蝦皮、momo、foodpanda 等分享連結" required><button type="submit" class="shop-primary-button" '+(shopCommerceBusy?"disabled":"")+'>'+(shopCommerceBusy?"讀取中⋯":"讀取商品")+'</button></form><p class="shop-footnote">會盡量讀取商品名稱、圖片與新臺幣價格；部分平台會限制預覽，讀取不到的資訊可以自行補上</p></section>'+shopCommerceDraftHtml();
+  }
+  function shopCommerceCartHtml(){
+    if(!shopCommerceStore.cart.length)return '<div class="shop-empty"><div>🛒</div><strong>購物車還是空的</strong><p>先去外賣或購物頁貼上分享連結，將喜歡的商品加入購物車吧</p><button type="button" class="shop-primary-button" data-shop-tab="shopping">去逛逛</button></div>';
+    const unknown=shopCommerceStore.cart.some(item=>!Number.isSafeInteger(Number(item.priceAmount))||Number(item.priceAmount)<=0);
+    const total=shopCommerceStore.cart.reduce((sum,item)=>sum+(Number(item.priceAmount)||0)*item.quantity,0);
+    const items=shopCommerceStore.cart.map(item=>{
+      const price=Number(item.priceAmount)>0?"NT$ "+lineFormatTWD(item.priceAmount):"待補價格";
+      const actions='<div class="shop-cart-controls"><div class="shop-quantity"><button type="button" data-shop-action="quantity-down" data-item-id="'+lineEscape(item.id)+'">−</button><span>'+item.quantity+'</span><button type="button" data-shop-action="quantity-up" data-item-id="'+lineEscape(item.id)+'">＋</button></div><button type="button" class="shop-text-button" data-shop-action="remove-item" data-item-id="'+lineEscape(item.id)+'">移除</button><button type="button" class="shop-text-button" data-shop-action="share-item" data-item-id="'+lineEscape(item.id)+'">分享</button></div>';
+      const priceField='<label class="shop-price-edit">單價（NT$）<input class="shop-input" type="number" min="1" max="999999999" step="1" inputmode="numeric" data-shop-price="'+lineEscape(item.id)+'" value="'+(Number(item.priceAmount)>0?lineEscape(String(item.priceAmount)):"")+'" placeholder="輸入價格"></label>';
+      return '<article class="shop-cart-item">'+(lineSafeCommerceUrl(item.imageUrl)?'<img src="'+lineEscape(lineSafeCommerceUrl(item.imageUrl))+'" alt="" loading="lazy">':'<div class="shop-cart-placeholder">🛍️</div>')+'<div class="shop-cart-item-copy"><strong>'+lineEscape(item.title)+'</strong><small>'+lineEscape(item.platformLabel)+' · '+price+'</small>'+priceField+actions+'</div></article>';
+    }).join("");
+    return '<section class="shop-section"><div class="shop-section-heading"><strong>購物車商品</strong><span>'+shopCommerceStore.cart.length+' 種商品</span></div>'+items+'</section><section class="shop-checkout"><div class="shop-total-row"><span>合計</span><strong>'+(unknown?"尚有價格待補":"NT$ "+lineFormatTWD(total))+'</strong></div>'+(unknown?'<p>請先替沒有價格的商品填上新臺幣單價，再建立模擬訂單</p>': '<p>這是遊戲內模擬金額，不會向任何平台或帳戶扣款</p>')+'<button type="button" class="shop-primary-button shop-checkout-button" data-shop-action="checkout" '+(unknown?"disabled":"")+'>建立模擬訂單</button></section>';
+  }
+  function shopCommerceOrdersHtml(){
+    if(!shopCommerceStore.orders.length)return '<div class="shop-empty"><div>📦</div><strong>還沒有訂單</strong><p>從購物車建立的模擬訂單會保存在這裡</p></div>';
+    const orders=shopCommerceStore.orders.slice().reverse().map(order=>{
+      const status=order.status==="simulated-paid"?"已模擬付款":order.status==="cancelled"?"已取消":"待付款";
+      const items=order.items.map(item=>'<div class="shop-order-item"><span>'+lineEscape(item.title)+' × '+item.quantity+'</span><span>'+(item.priceAmount>0?"NT$ "+lineFormatTWD(item.priceAmount*item.quantity):"價格待確認")+'</span></div>').join("");
+      const onePayable=order.items.length===1&&order.items[0].quantity===1&&Number(order.items[0].priceAmount)===Number(order.total)&&order.items[0].url;
+      const actions=order.status==="pending"?'<div class="shop-order-actions"><button type="button" class="shop-primary-button" data-shop-action="pay-order" data-order-id="'+lineEscape(order.id)+'">模擬付款</button>'+(onePayable?'<button type="button" class="shop-secondary-button" data-shop-action="ask-character" data-order-id="'+lineEscape(order.id)+'">請角色代付</button>':"")+'<button type="button" class="shop-text-button" data-shop-action="cancel-order" data-order-id="'+lineEscape(order.id)+'">取消訂單</button></div>': '<div class="shop-order-status '+(order.status==="simulated-paid"?"paid":"cancelled")+'">'+status+(order.paidAt?" · "+shopCommerceFormatDate(order.paidAt):"")+'</div>';
+      return '<article class="shop-order-card"><div class="shop-order-top"><div><small>模擬訂單</small><strong>'+lineEscape(order.id)+'</strong></div><span>'+status+'</span></div>'+items+'<div class="shop-order-total"><span>訂單總額</span><strong>NT$ '+lineFormatTWD(order.total)+'</strong></div>'+actions+'<p class="shop-footnote">不會建立真實訂單或扣款；如需購買，請自行前往原平台結帳</p></article>';
+    }).join("");
+    return '<section class="shop-section"><div class="shop-section-heading"><strong>訂單紀錄</strong><span>僅遊戲內保存</span></div><div class="shop-character-select"><label for="shopCharacterSelect">代付互動對象</label><select id="shopCharacterSelect" class="shop-select" data-shop-character-select>'+shopCommerceTargetOptions()+'</select></div>'+orders+'</section>';
+  }
+  function renderCommerceApp(){
+    shopCommerceLoadStore();
+    const content=shopCommerceTab==="cart"?shopCommerceCartHtml():shopCommerceTab==="orders"?shopCommerceOrdersHtml():shopCommerceBrowseHtml();
+    const body='<div class="shop-app">'+shopCommerceTabsHtml()+'<div class="shop-app-body">'+content+'</div></div>';
+    appWindow.innerHTML=appShell("購物・外賣",body,'<button type="button" class="nav-action" data-shop-tab="orders">訂單</button>');
+  }
+  async function shopCommerceImportLink(form){
+    if(shopCommerceBusy)return;
+    const input=form.querySelector("#shopLinkInput");
+    const url=lineSafeCommerceUrl(input&&input.value);
+    if(!url){showToast("請貼上有效的 HTTPS 商品／外賣分享連結");return}
+    shopCommerceBusy=true;
+    const submit=form.querySelector('button[type="submit"]');
+    if(submit){submit.disabled=true;submit.textContent="讀取中⋯"}
+    try{
+      const payload=await linePrepareCommercePayload({type:"text",content:url});
+      const raw=payload&&payload.commerce?payload.commerce:lineCommerceFallbackPreview(url);
+      if(!raw)throw new Error("這個連結暫時無法讀取");
+      const product=shopCommerceNormalizeProduct(raw);
+      if(!product)throw new Error("請使用有效的 HTTPS 商品連結");
+      const manualPrice=Number(form.querySelector("#shopImportPrice")?.value);
+      if(Number.isSafeInteger(manualPrice)&&manualPrice>0)product.priceAmount=manualPrice;
+      shopCommerceDraft=product;
+      shopCommerceBusy=false;
+      renderCommerceApp();
+      showToast("分享連結已讀取，確認商品後可以加入購物車");
+    }catch(error){
+      shopCommerceBusy=false;
+      showToast(error&&error.message?error.message:"商品連結讀取失敗，請稍後再試");
+      renderCommerceApp();
+    }
+  }
+  function shopCommerceAddDraft(){
+    if(!shopCommerceDraft){showToast("請先讀取商品分享連結");return}
+    const manualPrice=Number($("#shopDraftPrice")?.value);
+    if(Number.isSafeInteger(manualPrice)&&manualPrice>0)shopCommerceDraft.priceAmount=manualPrice;
+    const product=shopCommerceNormalizeProduct(shopCommerceDraft);
+    if(!product)return;
+    const existing=shopCommerceStore.cart.find(item=>item.url===product.url);
+    if(existing)existing.quantity=Math.min(99,existing.quantity+1);
+    else shopCommerceStore.cart.push({...product,id:"shop-cart-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),quantity:1,addedAt:Date.now()});
+    if(!shopCommerceSaveStore())return;
+    shopCommerceDraft=null;shopCommerceTab="cart";renderCommerceApp();showToast("已加入購物車");
+  }
+  function shopCommerceOpenPlatform(platform,query){
+    const clean=String(query||"").trim().slice(0,80);
+    if(!clean){showToast("先輸入想搜尋的餐點或商品");return}
+    const url=lineCommerceSearchUrl(platform,clean);
+    if(!url){showToast("目前沒有這個平台的搜尋入口");return}
+    const opened=window.open(url,"_blank","noopener,noreferrer");
+    if(!opened)showToast("瀏覽器封鎖了新視窗，請允許開啟外部平台");
+  }
+  async function shopCommerceShareProduct(product,askPay){
+    if(!product||!lineSafeCommerceUrl(product.url||product.resolvedUrl)){showToast("找不到有效的商品分享連結");return}
+    const select=$("#shopCharacterSelect");
+    const target=select&&select.value?select.value:shopCommerceTargetCharacter;
+    if(!Array.isArray(LINE_CHARACTERS)||!LINE_CHARACTERS.some(item=>item.id===target)){showToast("請先選擇要分享的 LINE 對象");return}
+    shopCommerceTargetCharacter=target;
+    if(typeof hydrateLineHistories==="function"&&!lineHistoryLoaded){
+      try{await hydrateLineHistories()}catch(error){showToast(error.message||"LINE 聊天記錄載入失敗");return}
+    }
+    if(typeof openLineChat==="function")openLineChat(target);
+    const message=askPay
+      ?"我在購物中心看中了這個，想問你願不願意幫我代付？"
+      :"我在購物中心看到這個，想分享給你看看";
+    await sendLinePayload({
+      type:"commerce",
+      content:message,
+      commerce:{
+        url:product.url,resolvedUrl:product.resolvedUrl||product.url,title:product.title,
+        description:product.description||"",imageUrl:product.imageUrl||"",
+        priceAmount:Number(product.priceAmount)||0,priceCurrency:"TWD",
+        platform:product.platform||"external",platformLabel:product.platformLabel||"外部網站",
+        kind:product.kind||"shopping"
+      }
+    });
+    if(askPay)showToast("已把商品和代付請求送到 LINE；是否答應由角色依情境回應");
+  }
+  function shopCommerceCheckout(){
+    const cart=shopCommerceStore.cart;
+    if(!cart.length){showToast("購物車還是空的");return}
+    if(cart.some(item=>!Number.isSafeInteger(Number(item.priceAmount))||Number(item.priceAmount)<=0)){showToast("請先補上每件商品的新臺幣單價");return}
+    const total=cart.reduce((sum,item)=>sum+Number(item.priceAmount)*item.quantity,0);
+    if(!Number.isSafeInteger(total)||total<=0){showToast("訂單金額不正確，請檢查商品價格");return}
+    const order={
+      id:"SHOP-"+new Date().toISOString().replace(/\D/g,"").slice(0,14)+"-"+Math.random().toString(36).slice(2,5).toUpperCase(),
+      createdAt:Date.now(),status:"pending",total,
+      items:cart.map(item=>({...item}))
+    };
+    shopCommerceStore.orders.push(order);
+    shopCommerceStore.orders=shopCommerceStore.orders.slice(-100);
+    shopCommerceStore.cart=[];
+    if(!shopCommerceSaveStore())return;
+    shopCommerceTab="orders";renderCommerceApp();showToast("模擬訂單已建立，尚未付款");
+  }
+  function shopCommerceHandleAction(action){
+    const name=action.dataset.shopAction;
+    const id=action.dataset.itemId||"";
+    if(name==="orders"){shopCommerceTab="orders";renderCommerceApp();return}
+    if(name==="clear-draft"){shopCommerceDraft=null;renderCommerceApp();return}
+    if(name==="add-draft"){shopCommerceAddDraft();return}
+    if(name==="share-draft"){shopCommerceShareProduct(shopCommerceDraft,false);return}
+    if(name==="quantity-up"||name==="quantity-down"){
+      const item=shopCommerceStore.cart.find(entry=>entry.id===id);if(!item)return;
+      item.quantity=Math.max(1,Math.min(99,item.quantity+(name==="quantity-up"?1:-1)));
+      shopCommerceSaveStore();renderCommerceApp();return;
+    }
+    if(name==="remove-item"){
+      shopCommerceStore.cart=shopCommerceStore.cart.filter(entry=>entry.id!==id);
+      shopCommerceSaveStore();renderCommerceApp();return;
+    }
+    if(name==="share-item"){
+      const item=shopCommerceStore.cart.find(entry=>entry.id===id);if(item)shopCommerceShareProduct(item,false);return;
+    }
+    if(name==="checkout"){shopCommerceCheckout();return}
+    const orderId=action.dataset.orderId||"";
+    const order=shopCommerceStore.orders.find(item=>item.id===orderId);
+    if(!order)return;
+    if(name==="pay-order"){
+      if(order.status!=="pending")return;
+      order.status="simulated-paid";order.paidAt=Date.now();
+      if(shopCommerceSaveStore()){renderCommerceApp();showToast("模擬付款完成；沒有產生真實扣款")}
+      return;
+    }
+    if(name==="cancel-order"){
+      if(order.status!=="pending")return;
+      order.status="cancelled";
+      if(shopCommerceSaveStore()){renderCommerceApp();showToast("模擬訂單已取消")}
+      return;
+    }
+    if(name==="ask-character"){
+      if(order.status!=="pending"||order.items.length!==1||order.items[0].quantity!==1||Number(order.items[0].priceAmount)!==Number(order.total))return;
+      shopCommerceShareProduct(order.items[0],true);return;
+    }
+  }
+
   function lineCreateCommercePaymentMessage(raw,speakerId,time,sourceMessages){
     if(!raw||typeof raw!=="object")return null;
     const source=(Array.isArray(sourceMessages)?sourceMessages:[]).slice().reverse().find(item=>item&&item.type==="commerce"&&item.commerce&&Number(item.commerce.priceAmount)>0);
@@ -9096,6 +9448,7 @@ function mergeLineApiContent(first,next){
     activeApp=id;
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
+    if(id==="commerce"){renderCommerceApp();return;}
     if(id==="line"){
       activeLineTab="home";lineView="tabs";
       appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root" style="align-items:center;justify-content:center;color:#8b9099;font-size:13px">正在載入完整聊天記錄⋯</div><div class="app-homebar"></div>';
@@ -9260,6 +9613,15 @@ function mergeLineApiContent(first,next){
     if(uploadAction&&$("#photoUploadPreview")){
       if(uploadAction.dataset.photoAction==="confirm-upload"){confirmPhotoUpload();return}
       cancelPhotoUpload();return;
+    }
+    if(activeApp==="commerce"){
+      const tab=e.target.closest("[data-shop-tab]");
+      if(tab){shopCommerceTab=tab.dataset.shopTab;renderCommerceApp();return;}
+      const platform=e.target.closest("[data-shop-platform]");
+      if(platform){shopCommerceOpenPlatform(platform.dataset.shopPlatform,$("#shopSearchQuery")?.value||"");return;}
+      const action=e.target.closest("[data-shop-action]");
+      if(action){shopCommerceHandleAction(action);return;}
+      return;
     }
     if(activeApp==="phone"){
       const tab=e.target.closest("[data-phone-tab]");if(tab){phoneTab=tab.dataset.phoneTab;renderPhone();return;}
@@ -9578,6 +9940,8 @@ function mergeLineApiContent(first,next){
     }
   });
   appWindow.addEventListener("submit",e=>{
+    if(activeApp==="commerce"&&e.target&&e.target.id==="shopImportForm"){e.preventDefault();shopCommerceImportLink(e.target);return;}
+    if(activeApp==="commerce"&&e.target&&e.target.id==="shopSearchForm"){e.preventDefault();shopCommerceOpenPlatform($("#shopSearchPlatform")?.value||"",""+($("#shopSearchQuery")?.value||""));return;}
     if(e.target&&e.target.id==="lineSocialCreateForm"){e.preventDefault();lineSocialCreateAccount();return}
     if(e.target&&e.target.id==="lineSocialRecoverForm"){e.preventDefault();lineSocialRecoverAccount();return}
     if(e.target&&e.target.id==="lineSocialAddFriendForm"){e.preventDefault();lineSocialSearchFriend();return}
@@ -9604,6 +9968,20 @@ function mergeLineApiContent(first,next){
     if(e.target&&e.target.id==="lineGroupComposer"){e.preventDefault();sendLineGroupMessage();return}
     if(e.target&&e.target.id==="lineGroupRenameForm"){e.preventDefault();saveLineGroupProfile();return}
     if(e.target&&e.target.id==="lineRemarkForm"){e.preventDefault();saveLineRemark()}
+  });
+  appWindow.addEventListener("change",e=>{
+    if(activeApp!=="commerce")return;
+    const priceInput=e.target.closest("[data-shop-price]");
+    if(priceInput){
+      const item=shopCommerceStore.cart.find(entry=>entry.id===priceInput.dataset.shopPrice);
+      const amount=Number(priceInput.value);
+      if(!item)return;
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999){showToast("請輸入有效的新臺幣單價");priceInput.value=item.priceAmount||"";return;}
+      item.priceAmount=amount;
+      shopCommerceSaveStore();renderCommerceApp();return;
+    }
+    const characterSelect=e.target.closest("[data-shop-character-select]");
+    if(characterSelect)shopCommerceTargetCharacter=characterSelect.value;
   });
   appWindow.addEventListener("keydown",e=>{
     if(e.target&&e.target.id==="lineCallInput"&&e.key==="Enter"){e.preventDefault();sendLineCallMessage();return}
