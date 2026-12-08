@@ -2000,7 +2000,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .bshop-nearby-heading small{font-size:10px;color:#8b9298}
 .bshop-nearby-list{display:flex;flex-direction:column;gap:8px}
 .bshop-nearby-card{display:flex;gap:10px;padding:11px;border-radius:11px;background:#fff}
-.bshop-nearby-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:9px;background:var(--bshop-soft);font-size:21px}
+.bshop-nearby-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;overflow:hidden;border-radius:9px;background:var(--bshop-soft);font-size:21px}.bshop-nearby-icon img{width:100%;height:100%;object-fit:cover}
 .bshop-nearby-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
 .bshop-nearby-copy strong{font-size:12px;line-height:1.4}
 .bshop-nearby-copy span{font-size:10px;color:#737c83}
@@ -10057,7 +10057,7 @@ function gameShopStableProductId(market,product){
       (isFoodMarket?product.kind==="meal":product.kind==="product")
     );
     const items=visibleProducts.map(product=>({
-      ...product,id:gameShopStableProductId(id,product),storeId:product.storeName||"",gameItem:true,
+      ...product,id:gameShopStableProductId(id,product),storeId:product.storeId||product.storeName||"",gameItem:true,
       priceIsEstimate:false,catalogSource:"live-platform-search",variants:Array.isArray(product.variants)?product.variants:[]
     }));
     state.catalogItems=items;
@@ -10162,13 +10162,15 @@ function bshopProductCard(id,item){
     return '<header class="market-head"><div class="market-line"><b>淘寶</b>'+bshopNavButton("home","推薦")+bshopNavButton("feed","逛逛")+messages+'</div>'+search+'</header>';
   }
 function bshopAddressEditor(state){
-    return '<div class="bshop-address-overlay"><section class="bshop-address-sheet"><div class="bshop-address-sheet-head"><strong>選擇配送地址</strong><button type="button" aria-label="關閉" data-bshop-action="address-cancel">×</button></div><p>輸入完整地址，搜尋附近 3 公里內的餐廳與餐飲店</p><form id="bshop-address-form"><input name="address" type="text" maxlength="180" autocomplete="street-address" placeholder="例如：街道、門牌、城市、郵遞區號" value="'+bshopEscape(state.addressDraft||state.address||"")+'" required><button class="bshop-primary bshop-full" type="submit">定位附近商家</button></form><small>地址只用於本次附近搜尋與此 App 的配送地址設定。地點資料來自 OpenStreetMap，是否支援外送仍以平台實際服務範圍為準</small></section></div>';
+    return '<div class="bshop-address-overlay"><section class="bshop-address-sheet"><div class="bshop-address-sheet-head"><strong>選擇配送地址</strong><button type="button" aria-label="關閉" data-bshop-action="address-cancel">×</button></div><p>輸入完整地址，搜尋附近 3 公里內的餐廳與餐飲店</p><form id="bshop-address-form"><input name="address" type="text" maxlength="180" autocomplete="street-address" placeholder="例如：街道、門牌、城市、郵遞區號" value="'+bshopEscape(state.addressDraft||state.address||"")+'" required><button class="bshop-primary bshop-full" type="submit">定位附近商家</button></form><small>地址只用於本次附近搜尋與此 App 的配送地址設定。地點資料來自 Google Maps；是否支援外送仍以平台實際服務範圍為準</small></section></div>';
   }
   function bshopNearbyStoreCard(store){
     const distance=Number(store.distanceKm||0).toFixed(1)+" 公里";
-    const meta=[store.category,distance].filter(Boolean).join(" · ");
+    const rating=Number(store.rating)>0?"⭐ "+Number(store.rating).toFixed(1)+(Number(store.reviews)>0?" ("+Number(store.reviews).toLocaleString()+" 則)":""):"";
+    const meta=[store.category,rating,distance].filter(Boolean).join(" · ");
     const extra=[store.address,store.openingHours?"營業時間："+store.openingHours:""].filter(Boolean).join(" · ");
-    return '<article class="bshop-nearby-card"><div class="bshop-nearby-icon">🍽️</div><div class="bshop-nearby-copy"><strong>'+bshopEscape(store.name)+'</strong><span>'+bshopEscape(meta)+'</span>'+(extra?'<small>'+bshopEscape(extra)+'</small>':"")+'<button type="button" data-bshop-action="map-store" data-lat="'+Number(store.lat)+'" data-lon="'+Number(store.lon)+'" data-name="'+bshopEscape(store.name)+'">在地圖查看　›</button></div></article>';
+    const photo=store.imageUrl?'<img src="'+bshopEscape(store.imageUrl)+'" alt="'+bshopEscape(store.name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':"🍽️";
+    return '<article class="bshop-nearby-card"><div class="bshop-nearby-icon">'+photo+'</div><div class="bshop-nearby-copy"><strong>'+bshopEscape(store.name)+'</strong><span>'+bshopEscape(meta)+'</span>'+(extra?'<small>'+bshopEscape(extra)+'</small>':"")+'<button type="button" data-bshop-action="map-store" data-lat="'+Number(store.lat)+'" data-lon="'+Number(store.lon)+'" data-name="'+bshopEscape(store.name)+'">在地圖查看　›</button></div></article>';
   }
   function bshopNearbySection(id,state){
     if(!state.address)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>先設定配送地址，查看附近真實地點</small></div><button type="button" class="bshop-nearby-empty" data-bshop-action="address">⌖　選擇配送地址</button></section>';
@@ -10176,7 +10178,7 @@ function bshopAddressEditor(state){
     if(state.nearbyError)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.address)+'</small></div><p class="bshop-empty-state">'+bshopEscape(state.nearbyError)+'</p><button type="button" class="bshop-secondary" data-bshop-action="nearby-retry">重新搜尋</button></section>';
     const stores=Array.isArray(state.nearbyStores)?state.nearbyStores:[];
     if(!stores.length)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.nearbyResolvedAddress||state.address)+'</small></div><p class="bshop-empty-state">這個地址附近暫時沒有找到已登記的餐飲地點，可以試試更完整的地址</p><button type="button" class="bshop-secondary" data-bshop-action="address">更改地址</button></section>';
-    return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>3 公里內 · '+stores.length+' 個地點</small></div><div class="bshop-nearby-list">'+stores.map(bshopNearbyStoreCard).join("")+'</div><p class="bshop-nearby-credit">地圖資料：OpenStreetMap contributors · 附近地點不代表平台即時可配送</p></section>';
+    return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>3 公里內 · '+stores.length+' 個地點</small></div><div class="bshop-nearby-list">'+stores.map(bshopNearbyStoreCard).join("")+'</div><p class="bshop-nearby-credit">地點資料：Google Maps · 附近地點不代表平台即時可配送</p></section>';
   }
   async function bshopLocateNearby(id,address,quiet){
     const state=bshopState(id);
@@ -10304,7 +10306,7 @@ function bshopAddressEditor(state){
     if(action==="address"){state.addressEditorOpen=true;state.addressDraft=state.address||"";bshopRender(id);return}
     if(action==="address-cancel"){state.addressEditorOpen=false;bshopRender(id);return}
     if(action==="nearby-retry"){bshopLocateNearby(id,state.address,false);return}
-    if(action==="map-store"){const lat=Number(element.dataset.lat),lon=Number(element.dataset.lon);if(Number.isFinite(lat)&&Number.isFinite(lon)){const url="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon;window.open(url,"_blank","noopener,noreferrer")}return}
+    if(action==="map-store"){const lat=Number(element.dataset.lat),lon=Number(element.dataset.lon);if(Number.isFinite(lat)&&Number.isFinite(lon)){const url="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(lat+","+lon);window.open(url,"_blank","noopener,noreferrer")}return}
     if(action==="back"&&String(state.selectedId).startsWith("game-")){
       state.page=state.query?"search":"home";gameShopLoad(id,state.query||"");return;
     }
