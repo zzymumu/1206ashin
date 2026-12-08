@@ -3056,10 +3056,15 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
   }
   let lineMessageActionPending=null;
   function lineMessageCanBeCopied(message){
-    return !!message&&["user","assistant"].includes(message.role)&&![ "sending","pending" ].includes(message.deliveryStatus);
+    if(!message||!["user","assistant"].includes(message.role))return false;
+    const status=String(message.deliveryStatus||"");
+    if(status==="sending")return false;
+    if(status==="pending"&&(lineGroupSending||lineSending))return false;
+    // A pending status left behind by an older save/reference bug is actionable once no send is active.
+    return true;
   }
   function lineMessageCanBeDeleted(message){
-    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&![ "sending","pending" ].includes(message.deliveryStatus);
+    return lineMessageCanBeCopied(message)&&message.type!=="transfer";
   }
   function openLineMessageActionMenu(scope,index){
     if($("#lineMessageActionMenu"))return;
@@ -3723,9 +3728,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
     catch(error){lineGroupSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
-    const pending={...payload,type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
+    let pending={...payload,type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
     try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupPendingMessage=null;showToast(error.message||"群組訊息暫時無法儲存");return}
+    pending=lineGroupMessages.find(message=>message&&message.id===pending.id)||pending;
+    lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
     const historyRecallContext=buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員");
