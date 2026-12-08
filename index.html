@@ -4,6 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="1206">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./asset/lock-default.jpg">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+(function(){
+  const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
+  function apply(){
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    const homeLaunch=navigator.standalone===true||installed.matches;
+    document.documentElement.classList.toggle("home-launch",homeLaunch);
+    document.documentElement.classList.toggle("ios-home-launch",ios&&homeLaunch);
+  }
+  apply();
+  installed.addEventListener?.("change",apply);
+  window.addEventListener("pageshow",apply);
+})();
+</script>
 <title>1206 · Chen Phone</title>
 <!-- 1206ashin home-screen polish v2 -->
 <style>
@@ -2144,6 +2164,25 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .clk-body .timer-ring{position:relative;display:grid;place-items:center;width:min(64vw,245px);aspect-ratio:1;margin:18px auto 34px;font-size:clamp(38px,10vw,56px)}
 .timer-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff9f0a var(--sweep,360deg),#303033 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),black 0);mask:radial-gradient(farthest-side,transparent calc(100% - 5px),black 0)}
 .clk-tabs svg{display:block;margin:0 auto 3px}
+
+/* Use the installed window as the viewport, including the display cutout area. */
+html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
+.home-launch :is(.stage,#stage){display:block;position:fixed;inset:0;width:auto;height:auto;min-height:0;max-height:none;padding:0}
+.home-launch :is(.device,#phone){position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;max-width:none;aspect-ratio:auto;border:0;padding:0;border-radius:0;box-shadow:none}
+.home-launch .screen{height:100%;width:100%;border-radius:0}
+.home-launch .side-button,.home-launch .device::before{display:none}
+.ios-home-launch :is(#status,.dynamic-island){display:none!important}
+.ios-home-launch #homeIndicator{background:transparent;bottom:0;height:max(16px,env(safe-area-inset-bottom));box-shadow:none}
+.ios-home-launch .app-homebar:after{opacity:0}
+#lockScreen .lock-face{position:absolute;top:max(11%,calc(env(safe-area-inset-top) + 20px));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
+#lockScreen .lock-face :is(.lock-date,#lockTime.lock-time,.lock-note,.weather-pill){position:static!important;inset:auto!important;transform:none!important;margin:0!important}
+#lockScreen .lock-face .lock-date{font-size:clamp(16px,4.8vw,20px)!important;line-height:1.25!important;font-weight:600!important}
+#lockScreen .lock-face #lockTime.lock-time{font-size:clamp(76px,min(25vw,13dvh),108px)!important;font-weight:650!important;letter-spacing:-.055em!important;line-height:1!important}
+#lockScreen .lock-face :is(.lock-note,.weather-pill){margin-top:8px!important;min-height:27px!important;padding:5px 12px!important;font-size:12px!important;border:0!important;max-width:86%}
+#lockScreen .lock-bottom{padding:0 clamp(22px,8vw,34px);bottom:max(38px,calc(env(safe-area-inset-bottom) + 16px))}
+#lockScreen .round-control{width:50px;height:50px;border-radius:50%;border:0!important;background:rgba(28,28,30,.50)!important;color:white}
+#lockScreen .round-control svg{width:22px;height:22px}
+#lockScreen .unlock-hint{bottom:max(17px,calc(env(safe-area-inset-bottom) + 3px));left:0;right:0;text-align:center;transform:none;font-size:12px;font-weight:550;letter-spacing:.02em;color:#fff;animation:none}
 </style>
 </head>
 <body>
@@ -2161,11 +2200,11 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       </div>
       <section class="lock-screen" id="lockScreen">
         <div class="lock-content">
-          <div class="lock-date" id="lockDate">11月28日 星期六</div>
+          <div class="lock-face"><div class="lock-date" id="lockDate">11月28日 星期六</div>
           <div class="lock-time" id="lockTime">9:41</div>
-          <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji">☀️</span><span id="lockWeatherLabel">正在读取手机位置…</span></div>
+          <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji">☀️</span><span id="lockWeatherLabel">正在读取手机位置…</span></div></div>
         </div>
-        <div class="unlock-hint">向上轻扫以解锁</div>
+        <div class="unlock-hint">向上滑動以解鎖</div>
         <div class="lock-bottom">
           <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 5-2 2v9l-2 2-2-2v-9L8 8l1-5Z"/><path d="M9 8h6"/></svg></button>
           <button class="round-control" aria-label="相機" id="lockCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
