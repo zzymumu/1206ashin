@@ -1957,6 +1957,20 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 
 .bshop-fulfillment{display:flex;gap:6px;margin:-3px 0 10px;padding:3px;border-radius:9px;background:#ffffff30}.bshop-fulfillment button{flex:1;min-height:28px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:10px;font-weight:750}.bshop-fulfillment button.active{background:#fff;color:var(--bshop-brand-dark,#222)}.bshop-food-tabs{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 13px 0;border-bottom:1px solid #e9ecef;background:#fff}.bshop-food-tabs button{padding:12px 5px;border:0;border-bottom:2px solid transparent;background:transparent;color:#737b82;font-size:11px}.bshop-food-tabs button.active{border-bottom-color:var(--bshop-brand);color:var(--bshop-brand-dark);font-weight:850}.bshop-store-list .bshop-product-card{display:flex;align-items:center;gap:10px;width:100%;padding:8px;text-align:left}.bshop-store-list .bshop-product-image{width:78px;height:74px;flex:0 0 78px;aspect-ratio:auto;border-radius:8px}.bshop-store-list .bshop-product-copy{flex:1;min-width:0}
 .bshop-bottom{grid-template-columns:repeat(var(--bshop-tabs,5),minmax(0,1fr))}.bshop-feed-card{margin:0 0 11px;padding:12px;border-radius:12px;background:#fff}.bshop-feed-card strong{font-size:12px}.bshop-feed-card p{margin:7px 0;color:#777f86;font-size:10px;line-height:1.55}.bshop-feed-card button{border:0;background:transparent;color:var(--bshop-brand-dark);font-size:11px;font-weight:750}.bshop-message-row{display:flex;align-items:center;gap:10px;padding:13px;border-bottom:1px solid #f0f1f2;background:#fff}.bshop-message-row>span{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--bshop-soft);font-size:18px}.bshop-message-row strong{display:block;font-size:11px}.bshop-message-row small{display:block;margin-top:4px;color:#8d959b;font-size:9px}
+
+.phone-tools{padding:16px 20px;color:#21252b}
+.phone-tools button{font:inherit;background:#fff;color:#755400;border-radius:10px;padding:10px 14px;text-align:left}
+#phoneNoteRows button,.city-results button{display:block;width:100%;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phoneNoteRows:empty,.phone-tools:has(>#phoneNoteRows:empty){display:none}
+#phoneNoteText{box-sizing:border-box;width:100%;min-height:44vh;resize:vertical;background:white;color:#222;border:0;border-radius:12px;padding:14px;font-family:inherit;font-size:16px;line-height:1.6}
+#phoneDeleteNote{display:block;color:#bb292e;margin-top:12px}
+.phone-weather{display:grid;gap:12px}
+.phone-weather form{display:flex;gap:8px}
+.phone-weather input{flex:1;min-width:0;border:1px solid #ccd3dc;border-radius:10px;padding:10px;font-size:16px}
+.phone-weather button{color:#14577a}
+.forecast-card{border-radius:18px;padding:24px 16px;text-align:center;color:white;background:linear-gradient(150deg,#357da7,#245778)}
+.forecast-card h3,.forecast-card p{margin:6px}
+.forecast-card strong{font-size:64px;font-weight:300}
 </style>
 </head>
 <body>
@@ -2148,9 +2162,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
     {id:"camera",name:"相机",icon:"camera"},
-    {id:"weather",name:"天气",icon:"weather"},
+    {id:"weather",name:"天氣",icon:"weather"},
     {id:"music",name:"音乐",icon:"music"},
-    {id:"notes",name:"备忘录",icon:"notes"},
+    {id:"notes",name:"備忘錄",icon:"notes"},
     {id:"clock",name:"时钟",icon:"clock"},
     {id:"mail",name:"邮件",icon:"mail"},
     {id:"phone",name:"电话",icon:"phone"},
@@ -9605,6 +9619,117 @@ function mergeLineApiContent(first,next){
   async function bshopImportLink(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id],url=lineSafeCommerceUrl(form.querySelector("#bshop-link-input").value);if(!url){showToast("請貼上有效的 HTTPS 分享連結");return}try{const info=lineCommercePlatformInfo(new URL(url).hostname);if(info.platform!==id){showToast("請貼上 "+cfg.label+" 的官方分享連結");return}const payload=await linePrepareCommercePayload({type:"text",content:url}),raw=payload&&payload.commerce?payload.commerce:lineCommerceFallbackPreview(url),manual=Number(form.querySelector("#bshop-import-price").value),price=manual>0?Math.round(manual*100)/100:Number(raw&&raw.priceAmount)||0;if(!price){showToast("這個連結沒有讀到價格，請先在補價欄填入價格");return}const item={id:"link-"+Date.now(),name:String(raw&&raw.title||"分享連結商品").slice(0,120),price:price,emoji:cfg.mode==="food"?"🍜":"🛍️",image:"",desc:String(raw&&raw.description||"由分享連結讀取"),storeId:cfg.mode==="food"?"shared-"+id:"",storeName:cfg.label,deliveryFee:0,sourceUrl:url,variant:""};if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){showToast("外送購物車一次只能選一家餐廳，請先完成上一家訂單");return}state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now(),quantity:1}));state.page="cart";bshopSave(id);bshopRender(id);showToast("分享連結已加入購物車")}catch(error){showToast(error&&error.message?error.message:"連結讀取失敗，請稍後再試")}}
   function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";bshopRender(id);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
 
+  const phoneNotePrefix="1206ashin:phone-note:";
+  function renderPhoneNotes(reminderCard){
+    const actions='<button class="nav-action" id="phoneNewNote">新增</button>';
+    appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><div id="phoneNoteRows"></div></section>'+reminderCard,actions);
+    const rows=$("#phoneNoteRows");
+    function edit(key,initial){
+      appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><textarea id="phoneNoteText" aria-label="備忘錄內容" placeholder="寫點什麼…"></textarea><small role="status"></small><button id="phoneDeleteNote">刪除備忘錄</button></section>','<button class="nav-action" id="phoneNoteDone">完成</button>');
+      const field=$("#phoneNoteText"),status=appWindow.querySelector("[role=status]");
+      field.value=initial;
+      let saved=initial;
+      function save(){
+        if(saved===field.value)return true;
+        try{
+          localStorage.setItem(key,JSON.stringify({text:field.value,updated:Date.now()}));
+          saved=field.value;status.textContent="已儲存";return true;
+        }catch{status.textContent="儲存失敗，請確認瀏覽器的儲存空間";return false}
+      }
+      field.oninput=save;
+      $("#phoneNoteDone").onclick=()=>{if(save())renderApp("notes")};
+      $("#phoneDeleteNote").onclick=()=>{
+        if(!confirm("刪除這則備忘錄？"))return;
+        try{localStorage.removeItem(key);renderApp("notes")}catch{status.textContent="刪除失敗，請再試一次"}
+      };
+      field.focus();
+    }
+    $("#phoneNewNote").onclick=()=>edit(phoneNotePrefix+crypto.randomUUID(),"");
+    try{
+      const notes=[];
+      for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(!key?.startsWith(phoneNotePrefix))continue;
+        const note=JSON.parse(localStorage.getItem(key));
+        if(typeof note?.text==="string")notes.push({key,...note});
+      }
+      for(const note of notes.sort((a,b)=>b.updated-a.updated)){
+        const row=document.createElement("button");
+        row.textContent=note.text.trim().split(/\r?\n/)[0]||"未命名備忘錄";
+        row.onclick=()=>edit(note.key,note.text);
+        rows.append(row);
+      }
+    }catch{rows.textContent="暫時無法讀取備忘錄"}
+  }
+  async function phoneWeatherJson(url){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(url,{signal:controller.signal});
+      if(!response.ok)throw new Error("weather unavailable");
+      return await response.json();
+    }finally{clearTimeout(timer)}
+  }
+  function phoneForecast(latitude,longitude){
+    const query=new URLSearchParams({latitude,longitude,current:"temperature_2m,weather_code,is_day",daily:"temperature_2m_max,temperature_2m_min",forecast_days:"1",timezone:"auto"});
+    return phoneWeatherJson("https://api.open-meteo.com/v1/forecast?"+query);
+  }
+  function renderPhoneWeather(){
+    const body='<section class="phone-tools phone-weather"><form><input type="search" aria-label="城市名稱" placeholder="搜尋城市" required><button>搜尋</button></form><button class="weather-locate">使用目前位置</button><div class="city-results"></div><div class="forecast-card" aria-live="polite"></div><small>天氣資料與城市搜尋 · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></section>';
+    appWindow.innerHTML=appShell("天氣",body);
+    const panel=appWindow.querySelector(".phone-weather"),form=panel.querySelector("form");
+    const card=panel.querySelector(".forecast-card"),cities=panel.querySelector(".city-results");
+    let generation=0;
+    const current=id=>panel.isConnected&&id===generation;
+    async function forecast(place,id){
+      card.textContent="正在取得"+place.name+"的天氣…";
+      try{
+        const data=await phoneForecast(place.latitude,place.longitude);
+        if(!current(id))return;
+        const temp=data.current?.temperature_2m;
+        if(!Number.isFinite(temp))throw new Error("missing temperature");
+        const [icon,description]=weatherDescription(data.current.weather_code,data.current.is_day);
+        const high=data.daily?.temperature_2m_max?.[0],low=data.daily?.temperature_2m_min?.[0];
+        const range=Number.isFinite(high)&&Number.isFinite(low)?"最高 "+Math.round(high)+"°　最低 "+Math.round(low)+"°":"";
+        card.innerHTML="<h3></h3><strong></strong><p></p><small></small>";
+        card.querySelector("h3").textContent=place.name;
+        card.querySelector("strong").textContent=Math.round(temp)+"°";
+        card.querySelector("p").textContent=icon+" "+description;
+        card.querySelector("small").textContent=range;
+      }catch{if(current(id))card.textContent="暫時無法取得天氣，請重新搜尋或定位"}
+    }
+    function locate(){
+      const id=++generation;
+      cities.replaceChildren();
+      if(!navigator.geolocation){card.textContent="這個瀏覽器無法定位，可以輸入城市名稱";return}
+      card.textContent="正在取得目前位置…";
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        if(current(id))forecast({name:"目前位置",latitude:coords.latitude.toFixed(2),longitude:coords.longitude.toFixed(2)},id);
+      },()=>{if(current(id))card.textContent="無法取得目前位置，可以搜尋城市或重新定位"},{timeout:10000,maximumAge:120000});
+    }
+    panel.querySelector(".weather-locate").onclick=locate;
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const name=form.querySelector("input").value.trim();
+      if(!name)return;
+      const id=++generation;
+      cities.replaceChildren();card.textContent="正在搜尋城市…";
+      try{
+        const query=new URLSearchParams({name,count:"5",language:"zh",format:"json"});
+        const data=await phoneWeatherJson("https://geocoding-api.open-meteo.com/v1/search?"+query);
+        if(!current(id))return;
+        const places=data.results||[];
+        card.textContent=places.length?"請選擇城市":"找不到這個城市，可試試英文名稱";
+        for(const place of places){
+          const button=document.createElement("button");
+          button.textContent=[place.name,place.admin1,place.country].filter(Boolean).join(" · ");
+          button.onclick=()=>{cities.replaceChildren();forecast(place,++generation)};
+          cities.append(button);
+        }
+      }catch{if(current(id))card.textContent="城市搜尋暫時無法使用，請稍後再試"}
+    };
+    locate();
+  }
   function renderApp(id){
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -9627,11 +9752,7 @@ function mergeLineApiContent(first,next){
       $("#storyResetRow").addEventListener("click",initialize1206StoryProgress);
       return;
     }
-    if(id==="weather"){
-      const body='<div style="padding:22px 20px;text-align:center"><div id="weatherAppPlace" style="font-size:14px;color:#858b93">正在读取手机位置…</div><div id="weatherAppTemp" style="font-size:72px;font-weight:250;margin:18px 0 4px">--°</div><div id="weatherAppDesc" style="font-size:16px">正在加载天气</div><div id="weatherAppLow" style="font-size:13px;color:#8b9099;margin-top:12px"></div><button type="button" class="nav-action" style="margin-top:22px" onclick="refreshLocalWeather()">刷新天气</button></div>';
-      appWindow.innerHTML=appShell("天气",body);
-      syncWeatherApp();return;
-    }
+    if(id==="weather"){renderPhoneWeather();return}
     if(id==="mail"){
       appWindow.innerHTML=appShell("邮件",'<div class="line-empty"><div class="line-empty-icon">✉</div><strong>收件箱为空</strong><p>邮件功能暂未开放</p></div>');return;
     }
@@ -9681,7 +9802,7 @@ function mergeLineApiContent(first,next){
     if(id==="notes"){
       const reminder=getBirthdayReminderData(new Date());
       const body='<div style="padding:24px 20px"><div style="font-size:13px;color:#999;margin-bottom:12px">今天</div><article style="background:#fff;border-radius:14px;padding:17px 16px;box-shadow:0 2px 10px #0000000a"><div style="font-size:11px;color:#a68b32;font-weight:650">備忘錄</div><div style="font-size:18px;font-weight:750;color:#202329;margin-top:10px">'+reminder.title+'</div><p style="font-size:14px;line-height:1.65;color:#555d66;margin:9px 0 0">'+reminder.detail+'</p><div style="font-size:11px;color:#a0a5ac;margin-top:16px">♡　阿信</div></article></div>';
-      appWindow.innerHTML=appShell("備忘錄",body,'<button class="nav-action">新增</button>');return;
+      renderPhoneNotes(body);return;
     }
     if(id==="maps"){
       const body='<div style="height:100%;min-height:400px;background-color:#e8eee5;background-image:linear-gradient(28deg,transparent 47%,#fff 48%,#fff 51%,transparent 52%),linear-gradient(112deg,transparent 42%,#fff 43%,#fff 46%,transparent 47%),linear-gradient(0deg,transparent 70%,#c6dded 71%,#c6dded 78%,transparent 79%);display:grid;place-items:center;color:#89938e"><div style="background:#fff;padding:10px 15px;border-radius:20px;box-shadow:0 2px 8px #0001">搜尋地點</div></div>';
@@ -10993,22 +11114,19 @@ function linePageHtml(){
     if(label)label.textContent=(place==="正在读取手机位置…"?"正在读取手机位置…":place)+(temp&&temp!=="--°"?" · "+temp:"");
     if(emoji)emoji.textContent=(desc.match(/^[^\s]+\s/)||["☀️ "])[0].trim();
   }
-  function syncWeatherApp(){
-    const pairs=[["weatherAppPlace","weatherPlace"],["weatherAppTemp","weatherTemp"],["weatherAppDesc","weatherDesc"],["weatherAppLow","weatherLow"]];
-    pairs.forEach(([target,source])=>{const a=document.getElementById(target),b=document.getElementById(source);if(a&&b)a.textContent=b.textContent});
-  }
+
 let localWeatherBusy=false;
 let lastReverseLookupAt=0;
 function weatherDescription(code,isDay){
  const map={
- 0:[isDay?"☀️":"🌙","晴朗"],1:[isDay?"🌤️":"☁️","大致晴朗"],2:["⛅","局部多云"],3:["☁️","阴天"],
- 45:["🌫️","有雾"],48:["🌫️","雾凇"],51:["🌦️","毛毛雨"],53:["🌦️","小雨"],55:["🌧️","较强毛毛雨"],
- 56:["🌧️","冻毛毛雨"],57:["🌧️","较强冻毛毛雨"],61:["🌧️","小雨"],63:["🌧️","中雨"],65:["🌧️","大雨"],
- 66:["🌧️","冻雨"],67:["🌧️","强冻雨"],71:["🌨️","小雪"],73:["🌨️","中雪"],75:["❄️","大雪"],77:["🌨️","雪粒"],
- 80:["🌦️","阵雨"],81:["🌧️","中阵雨"],82:["⛈️","强阵雨"],85:["🌨️","阵雪"],86:["❄️","强阵雪"],
- 95:["⛈️","雷暴"],96:["⛈️","雷暴伴冰雹"],99:["⛈️","强雷暴伴冰雹"]
+ 0:[isDay?"☀️":"🌙","晴朗"],1:[isDay?"🌤️":"☁️","大致晴朗"],2:["⛅","局部多雲"],3:["☁️","陰天"],
+ 45:["🌫️","有霧"],48:["🌫️","霧凇"],51:["🌦️","毛毛雨"],53:["🌦️","小雨"],55:["🌧️","較強毛毛雨"],
+ 56:["🌧️","凍毛毛雨"],57:["🌧️","較強凍毛毛雨"],61:["🌧️","小雨"],63:["🌧️","中雨"],65:["🌧️","大雨"],
+ 66:["🌧️","凍雨"],67:["🌧️","強凍雨"],71:["🌨️","小雪"],73:["🌨️","中雪"],75:["❄️","大雪"],77:["🌨️","雪粒"],
+ 80:["🌦️","陣雨"],81:["🌧️","中陣雨"],82:["⛈️","強陣雨"],85:["🌨️","陣雪"],86:["❄️","強陣雪"],
+ 95:["⛈️","雷暴"],96:["⛈️","雷暴伴冰雹"],99:["⛈️","強雷暴伴冰雹"]
  };
- return map[Number(code)]||["🌡️","天气状况已更新"];
+ return map[Number(code)]||["🌡️","天氣狀況已更新"];
 }
 async function reverseCityName(latitude,longitude){
  const wait=Math.max(0,1100-(Date.now()-lastReverseLookupAt));
@@ -11028,16 +11146,7 @@ async function reverseCityName(latitude,longitude){
  return address.city||address.town||address.village||address.municipality||address.county||address.state_district||address.state||address.country||"当前位置";
 }
 async function fetchWeatherAt(latitude,longitude){
- const url=new URL("https://api.open-meteo.com/v1/forecast");
- url.searchParams.set("latitude",String(latitude));
- url.searchParams.set("longitude",String(longitude));
- url.searchParams.set("current","temperature_2m,weather_code,is_day");
- url.searchParams.set("daily","temperature_2m_max,temperature_2m_min");
- url.searchParams.set("forecast_days","1");
- url.searchParams.set("timezone","auto");
- const response=await fetch(url.toString());
- if(!response.ok)throw new Error("weather unavailable");
- const data=await response.json();
+ const data=await phoneForecast(latitude,longitude);
  const current=data.current||{};
  const daily=data.daily||{};
  const temp=Number(current.temperature_2m);
@@ -11076,7 +11185,7 @@ function refreshLocalWeather(){
    document.getElementById("weatherLow").textContent="请检查网络后点右上角重试";
   }
   localWeatherBusy=false;
-  syncLockWeather();syncWeatherApp();
+  syncLockWeather();
  },error=>{
   localWeatherBusy=false;
   document.getElementById("weatherPlace").textContent="当前位置";
@@ -11091,7 +11200,7 @@ function refreshLocalWeather(){
    document.getElementById("weatherDesc").textContent="暂时无法读取手机位置";
    document.getElementById("weatherLow").textContent="请确认定位服务已开启后重试";
   }
-  syncLockWeather();syncWeatherApp();
+  syncLockWeather();
  },{enableHighAccuracy:true,timeout:18000,maximumAge:120000});
 }
 
