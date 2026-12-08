@@ -418,7 +418,7 @@ function buildUploadedSimulatorModePrompt(characterId, groupMode, body = {}) {
   ];
   if (groupMode) {
     lines.push(
-      "【群聊輸出協定】只輸出一個合法 JSON 物件，不要 Markdown 或額外文字。格式：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只可為 monster、chen、masa、stone、guanyou；這些 ID 只供程式分流，不是人物設定來源。每輪輸出 1 至 4 則自然訊息，只讓適合的人接話，不必每個人都發言；每則只輸出角色實際會傳送的內容，不加姓名標籤、旁白或玩家訊息。所有角色聲音、關係與行為必須從上傳文件取得。"
+      "【群聊輸出協定】只輸出一個合法 JSON 物件，不要 Markdown 或額外文字。格式：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只可為 monster、ashin、masa、stone、guanyou；這些 ID 只供程式分流，不是人物設定來源。每輪輸出 1 至 4 則自然訊息，只讓適合的人接話，不必每個人都發言；每則只輸出角色實際會傳送的內容，不加姓名標籤、旁白或玩家訊息。所有角色聲音、關係與行為必須從上傳文件取得。"
     );
   } else {
     const selectedName = names[characterId] || "本輪選取的角色";
