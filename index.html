@@ -3923,8 +3923,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return result;
   }
   async function sendLineGroupPayload(payload){
+    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
     if(lineGroupSending)return;
-    const type=payload&&payload.type==="image"?"image":payload&&payload.type==="sticker"?"sticker":"text";
+    const type=payload&&payload.type==="commerce"?"commerce":payload&&payload.type==="image"?"image":payload&&payload.type==="sticker"?"sticker":"text";
     const content=String(payload&&payload.content||"").trim().slice(0,1200);
     if(type==="text"&&!content)return;
     if(type==="image"&&!(typeof payload.imageData==="string"&&/^data:image\//i.test(payload.imageData))){showToast("這張照片讀取失敗，請重新選擇");return}
@@ -3968,7 +3969,16 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
       if(!replies.length)throw new Error("大家這次沒有整理好訊息，再傳一次看看吧");
       pending.deliveryStatus="read";
       const now=Date.now();
-      replies.forEach((item,index)=>lineGroupMessages.push({role:"assistant",speakerId:item.speaker,content:item.text.trim().slice(0,180),time:now+index,deliveryStatus:"read"}));
+      replies.forEach((item,index)=>{
+        const parsedPayment=lineParseCommercePaymentMarker(item.text);
+        const parsedSearch=lineParseCommerceSearchMarkers(parsedPayment.text);
+        const visibleText=parsedSearch.text;
+        if(visibleText)lineGroupMessages.push({role:"assistant",speakerId:item.speaker,content:visibleText.trim().slice(0,180),time:now+index,deliveryStatus:"read"});
+        const paymentCard=lineCreateCommercePaymentMessage(parsedPayment.payment,item.speaker,now+index+1,lineGroupMessages);
+        if(paymentCard)lineGroupMessages.push({...paymentCard,speakerId:item.speaker,time:now+index+1});
+        else if(parsedPayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
+        parsedSearch.searches.forEach((search,searchIndex)=>{const card=lineCreateCommerceSearchMessage(search,item.speaker,now+index+2+searchIndex);if(card)lineGroupMessages.push(card)});
+      });
       lineGroupPendingMessage=null;lineGroupSending=false;lineGroupScrollPosition=Infinity;
       await saveLineGroupHistory();
       if(activeApp==="line")renderLine();
@@ -6248,6 +6258,7 @@ function linePageHtml(){
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
+    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
     const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",deliveryStatus:"sending",time:Date.now()};
     const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
     const historyRecallContext=[
@@ -6267,7 +6278,9 @@ function linePageHtml(){
       let data={};try{data=await response.json()}catch{}
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
       if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("對方還沒有回覆，請再試一次");
-      const safeReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:data.reply})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":data.reply;
+      const parsedCommercePayment=lineParseCommercePaymentMarker(data.reply);
+      const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
+      const safeReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
       const replyParts=lineCurrentStorySettings().interactionMode==="story"?[safeReplyText]:splitAssistantReplyForBubbles(safeReplyText);
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
@@ -6283,6 +6296,10 @@ function linePageHtml(){
       }
       const transferMessage=createLineTransferMessage(data.transfer,now+Math.max(replyParts.length,voiceMessages.length)+1);
       if(transferMessage)lineState.messages.push(transferMessage);
+      const commercePaymentMessage=lineCreateCommercePaymentMessage(parsedCommercePayment.payment,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+2,lineState.messages);
+      if(commercePaymentMessage)lineState.messages.push(commercePaymentMessage);
+      else if(parsedCommercePayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
+      parsedCommerceSearch.searches.forEach((search,index)=>{const card=lineCreateCommerceSearchMessage(search,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+3+index);if(card)lineState.messages.push(card)});
       if(payload.type==="image"&&payload.sharedAlbum===true&&payload.photoId){
         try{const remembered=await saveSharedPhotoInteraction(payload.photoId,payload.content,replyParts.join(" "));if(remembered)showToast("阿信看過照片，也把這段回憶收好了 ♡")}catch(error){console.warn("Shared photo memory skipped:",error)}
       }
@@ -8647,16 +8664,7 @@ function linePageHtml(){
     if(message.type==="commerce")return lineCommercePromptText(message)+suffix;
     if(message.type==="commerce_payment")return lineCommercePaymentPromptText(message)+suffix;
     if(message.type==="commerce_search")return lineCommerceSearchPromptText(message)+suffix;
-    if(message.type==="commerce"){
-      bubbleClass=" line-commerce-bubble";
-      bubbleContent=lineCommerceCardHtml(message);
-    }else if(message.type==="commerce_payment"){
-      bubbleClass=" line-commerce-payment-bubble";
-      bubbleContent=lineCommercePaymentCardHtml(message,"direct");
-    }else if(message.type==="commerce_search"){
-      bubbleClass=" line-commerce-search-bubble";
-      bubbleContent=lineCommerceSearchCardHtml(message);
-    }else if(message.type==="transfer"){
+    if(message.type==="transfer"){
       const transfer=message.transfer||{},amount=lineFormatTWD(transfer.amount||0),note=String(transfer.note||"");
       const status=transfer.status==="accepted"?"她已接收":transfer.status==="returned"?"她已退回":"尚待她處理";
       return "【系統背景資料，僅供理解，不是要傳給玩家的訊息】你之前發出的 LINE 轉帳卡片金額：NT$ "+amount+"；目前狀態："+status+(note?"；備註："+note:"")+"。玩家已看得到對應卡片，不要複述這段背景。"+suffix;
