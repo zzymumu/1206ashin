@@ -1988,7 +1988,7 @@ const COMMERCE_ALLOWED_DOMAINS = [
   "hungrypanda.co",
   "meituan.com",
   "shopee.sg", "shopee.tw", "shopee.com.my", "shopee.ph", "shopee.co.id", "shopee.co.th", "shopee.vn", "shp.ee", "shope.ee",
-  "taobao.com", "tb.cn",
+  "taobao.com", "tmall.com", "tb.cn",
   "momo.com.tw", "momoshop.com.tw", "pchome.com.tw",
   "foodpanda.com.tw", "foodpanda.page.link", "fp.link",
   "ubereats.com", "ubereats.app.link", "ubereats.page.link",
@@ -2083,7 +2083,7 @@ function commerceJsonLdPrice(html) {
 
 function commercePlatformInfo(host) {
   const value = String(host || "").toLowerCase();
-  if (value.includes("hungrypanda")) return { platform: "hungrypanda", label: "HungryPanda", kind: "food", currency: "SGD" };
+  if (value.includes("hungrypanda")) return { platform: "hungrypanda", label: "HungryPanda", kind: "food", currency: "TWD" };
   if (value.includes("meituan")) return { platform: "meituan", label: "美團外賣", kind: "food", currency: "CNY" };
   if (value.includes("shopee") || value === "shp.ee" || value === "shope.ee") return { platform: "shopee", label: "蝦皮購物", kind: "shopping", currency: "SGD" };
   if (value.includes("taobao") || value.endsWith("tb.cn")) return { platform: "taobao", label: "淘寶", kind: "shopping", currency: "CNY" };
@@ -2112,7 +2112,7 @@ function commerceFallbackPreview(urlValue) {
     description: "商品與價格資訊請以原始 App／網站顯示為準",
     imageUrl: "",
     priceAmount: 0,
-    priceCurrency: info.currency || "TWD",
+    priceCurrency: info.currency || "",
     platform: info.platform,
     platformLabel: info.label,
     kind: info.kind
@@ -2186,12 +2186,12 @@ async function commerceFetchPreview(value) {
   const rawCurrency = String(meta["product:price:currency"] || meta["og:price:currency"] || meta["pricecurrency"] || "").toUpperCase();
   const priceCurrency = rawCurrency === "NTD" ? "TWD" : rawCurrency;
   const rawPrice = meta["product:price:amount"] || meta["og:price:amount"] || meta["price"] || "";
-  let detectedCurrency = ["TWD", "CNY", "SGD"].includes(priceCurrency) ? priceCurrency : (info.currency || "TWD");
-  if (["TWD", "CNY", "SGD"].includes(priceCurrency) && rawPrice) {
+  let detectedCurrency = ["TWD", "CNY", "SGD"].includes(priceCurrency) ? priceCurrency : (info.currency || "");
+  if (["TWD", "CNY", "SGD"].includes(detectedCurrency) && rawPrice) {
     const amount = Number(String(rawPrice).replace(/[^\d.]/g, ""));
-    if (Number.isFinite(amount) && amount > 0) priceAmount = priceCurrency === "TWD" ? Math.round(amount) : Math.round(amount * 100) / 100;
+    if (Number.isFinite(amount) && amount > 0) priceAmount = detectedCurrency === "TWD" ? Math.round(amount) : Math.round(amount * 100) / 100;
   }
-  if (!priceAmount && priceCurrency === "TWD") {
+  if (!priceAmount && ["TWD", "CNY", "SGD"].includes(detectedCurrency)) {
     const explicitTwd = (title + " " + description).match(/(?:NT\s?\$|NTD\s?\$?|新臺幣|新台幣)\s*([\d,]+)/i);
     if (explicitTwd) {
       const amount = Number(explicitTwd[1].replace(/,/g, ""));
@@ -2213,7 +2213,7 @@ async function commerceFetchPreview(value) {
     description: description || fallback.description,
     imageUrl,
     priceAmount,
-    priceCurrency: detectedCurrency || info.currency || "TWD",
+    priceCurrency: detectedCurrency || info.currency || "",
     platform: info.platform,
     platformLabel: info.label,
     kind: info.kind
