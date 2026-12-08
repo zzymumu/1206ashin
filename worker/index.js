@@ -2527,7 +2527,7 @@ async function gameCatalog(body, complete) {
       return { ...product, imageStatus: "unavailable" };
     }
   }));
-  const visibleProducts = withImages.filter(product => typeof product.imageUrl === "string" && /^https:\/\/i.test(product.imageUrl));
+  const visibleProducts = withImages.filter(product => typeof product.imageUrl === "string" && /^https:\/\//i.test(product.imageUrl));
   if (!visibleProducts.length) throw new Error("no sufficiently matched product images");
   return {
     products: visibleProducts,
