@@ -3063,8 +3063,15 @@ async function commerceGeocodeAddress(address) {
   const queries=[normalized];
   const cities=[["北京市","北京市"],["北京","北京市"],["上海市","上海市"],["上海","上海市"],["天津市","天津市"],["天津","天津市"],["重庆市","重庆市"],["重庆","重庆市"],["广州市","广州市"],["广州","广州市"],["深圳市","深圳市"],["深圳","深圳市"],["杭州市","杭州市"],["杭州","杭州市"],["成都市","成都市"],["成都","成都市"],["南京市","南京市"],["南京","南京市"],["武汉市","武汉市"],["武汉","武汉市"],["西安市","西安市"],["西安","西安市"],["苏州市","苏州市"],["苏州","苏州市"],["长沙市","长沙市"],["长沙","长沙市"],["厦门市","厦门市"],["厦门","厦门市"],["福州市","福州市"],["福州","福州市"],["青岛市","青岛市"],["青岛","青岛市"],["台北市","台北市"],["台北","台北市"],["新加坡","Singapore"]];
   const city=cities.find(([prefix])=>normalized.includes(prefix));
-  if(city&&hasCjk){const remainder=normalized.replace(city[0],"").replace(/^[\s,，]+|[\s,，]+$/g,"");if(remainder)queries.push(remainder+", "+city[1]+(city[1]==="Singapore"?"":", 中国"))}
-  if(hasCjk)queries.push(normalized+", 中国");
+  const isTaiwanAddress=/台灣|臺灣|台湾|台北|新北|桃園|桃园|台中|臺中|台南|臺南|高雄|基隆|新竹|嘉義|嘉义|彰化|宜蘭|宜兰|花蓮|花莲|屏東|屏东/.test(normalized);
+  const isSingaporeAddress=/新加坡|singapore/i.test(normalized);
+  if(city&&hasCjk){
+    const remainder=normalized.replace(city[0],"").replace(/^[\s,，]+|[\s,，]+$/g,"");
+    if(remainder)queries.push(remainder+", "+city[1]+(isTaiwanAddress?", Taiwan":isSingaporeAddress?", Singapore":", China"));
+  }
+  if(hasCjk&&isTaiwanAddress)queries.push(normalized+", Taiwan");
+  else if(hasCjk&&isSingaporeAddress)queries.push(normalized+", Singapore");
+  else if(hasCjk)queries.push(normalized+", China");
   const unique=[...new Set(queries.filter(Boolean))].slice(0,3);
   const point=(latValue,lonValue)=>{const lat=Number(latValue),lon=Number(lonValue);return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null};
   for(const query of unique.slice(0,2)){
