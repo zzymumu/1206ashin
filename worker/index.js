@@ -2472,64 +2472,138 @@ async function commerceSearchDuckDuckGoImage(market, product) {
   return best;
 }
 
-async function commerceSearchImage(market, product, searchQuery = "") {
-  const labels = { hungrypanda:"HungryPanda food", meituan:"Meituan food", shopee:"Shopee product", taobao:"Taobao product" };
-  const name = String(product && product.name || "").trim().slice(0,80);
-  const imageTerms = String(product && product.imageQuery || "").trim().slice(0,100);
-  if(!name && !imageTerms)return null;
-  const primary=imageTerms||name;
-  const expandedPrimary=commerceExpandBrandSearchTerms(primary);
-  const expandedName=commerceExpandBrandSearchTerms(name);
-  const expandedUserQuery=commerceExpandBrandSearchTerms(searchQuery);
-  const queries=[
-    [expandedPrimary,labels[market]||"product photo"].filter(Boolean).join(" "),
-    [expandedName,labels[market]||"product photo"].filter(Boolean).join(" "),
-    [expandedUserQuery,expandedPrimary,"product photo"].filter(Boolean).join(" "),
-    [name,primary,"product photo"].filter(Boolean).join(" ")
-  ];
-  const candidates=[];
-  for(const query of [...new Set(queries)]){
-    const url=new URL("https://www.bing.com/images/search");
-    url.searchParams.set("q",query);url.searchParams.set("form","HDRSC3");url.searchParams.set("first","1");url.searchParams.set("count","50");
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
-    let html="";
-    try{
-      const response=await fetch(url.href,{headers:{"Accept":"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36","Referer":"https://www.bing.com/"},signal:controller.signal});
-      const type=String(response.headers.get("Content-Type")||"").toLowerCase(),length=Number(response.headers.get("Content-Length")||0);
-      if(response.ok&&/(?:text\/html|application\/xhtml\+xml)/.test(type)&&(!length||length<=1200000))html=(await response.text()).slice(0,1200000);
-    }catch(_){}finally{clearTimeout(timer)}
-    if(!html)continue;
-    for(const match of html.matchAll(/<a\b[^>]*>/gi)){
-      const tag=match[0];if(!/\bclass\s*=\s*["'][^"']*\biusc\b/i.test(tag))continue;
-      const raw=commerceTagAttribute(tag,"m");if(!raw)continue;
-      let tile;try{tile=JSON.parse(raw)}catch(_){continue}
-      const title=String(tile.t||"").trim().slice(0,140),description=String(tile.desc||tile.alt||"").trim().slice(0,220);
-      if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
-      const candidateText=title+" "+description;
-      const expandedAliases=commerceSearchAliasTerms(searchQuery,market);
-      const score=Math.max(
-        commerceImageMatchScore(name,candidateText),
-        commerceImageMatchScore(imageTerms,candidateText),
-        ...expandedAliases.map(alias=>commerceImageMatchScore(alias,candidateText))
-      );
-      if(score<0.55)continue;
-      const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
-      const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
-      const host=source?source.hostname.replace(/^www\./,""):"";
-      candidates.push({imageUrl,imageOriginalUrl:original?original.href:imageUrl,imageSourceUrl:source?source.href:"",imageSourceTitle:title,imageSourceLabel:host||"Bing Images",imageProvider:"Bing Images",imageSearchQuery:query,imageMatchScore:score,imageMatchMethod:"title-token-match",imageIsVerified:false,sourceRank:commerceImageSourceRank(market,host)});
-    }
-    if(candidates.some(item=>item.imageMatchScore>=0.9&&item.sourceRank>0))break;
-  }
-  if(!candidates.length){
-    try {
-      const fallback = await commerceSearchDuckDuckGoImage(market, product);
-      if(fallback)return fallback;
-    } catch (_) {}
-  }
-  if(!candidates.length)return null;
-  candidates.sort((a,b)=>b.imageMatchScore-a.imageMatchScore||b.sourceRank-a.sourceRank);
-  const best=candidates[0];delete best.sourceRank;return best;
+async function commerceSearchImage(market, product, searchQuery = "", env) {
+  const name = String(product && product.name || product && product.imageQuery || "").trim().slice(0, 100);
+  if (!name) return null;
+  const candidates = await commerceSerpApiImageCandidates(market, searchQuery || name, env);
+  return commerceSelectSerpApiImage(market, name, candidates);
 }
+
+
+function commerceSerpApiLocale(market) {
+  if (market === "hungrypanda") return { gl: "tw", hl: "zh-TW" };
+  if (market === "meituan" || market === "taobao") return { gl: "cn", hl: "zh-CN" };
+  if (market === "shopee") return { gl: "sg", hl: "en" };
+  return { gl: "us", hl: "en" };
+}
+
+async function commerceSerpApiRequest(engine, params, env) {
+  const apiKey = String(env && env.SERPAPI_API_KEY || "").trim();
+  if (!apiKey) throw new Error("SerpAPI 尚未設定：請在此 Worker 的 Secrets 加入 SERPAPI_API_KEY");
+  const url = new URL("https://serpapi.com/search.json");
+  url.searchParams.set("engine", String(engine || "google"));
+  url.searchParams.set("api_key", apiKey);
+  for (const [key, value] of Object.entries(params || {})) {
+    if (value !== undefined && value !== null && String(value).trim() !== "") {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 14000);
+  try {
+    const response = await fetch(url.href, {
+      headers: { "Accept": "application/json", "User-Agent": "MaydayGameCommerce/2.0" },
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("SerpAPI Key 無效或未啟用，請檢查 Worker Secret SERPAPI_API_KEY");
+    }
+    if (response.status === 429) {
+      throw new Error("SerpAPI 搜尋額度已用完或請求受到限制，請檢查帳戶用量");
+    }
+    if (!response.ok || data && data.error) {
+      const detail = String(data && data.error || "HTTP " + response.status).slice(0, 150);
+      throw new Error("SerpAPI 搜尋失敗：" + detail);
+    }
+    if (data && data.search_metadata && data.search_metadata.status === "Error") {
+      throw new Error("SerpAPI 搜尋失敗：" + String(data.error || "上游搜尋暫時無法完成").slice(0, 120));
+    }
+    return data || {};
+  } catch (error) {
+    if (error && error.name === "AbortError") throw new Error("SerpAPI 搜尋逾時，請稍後重試");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function commerceSerpApiImageQuery(market, query) {
+  const config = commerceCatalogConfig(market);
+  return [String(query || "").trim(), config && config.site || ""].filter(Boolean).join(" ").slice(0, 260);
+}
+
+async function commerceSerpApiImageCandidates(market, query, env) {
+  const config = commerceCatalogConfig(market);
+  if (!config) return [];
+  const locale = commerceSerpApiLocale(market);
+  const data = await commerceSerpApiRequest("google_images", {
+    q: commerceSerpApiImageQuery(market, query),
+    gl: locale.gl,
+    hl: locale.hl,
+    num: 30
+  }, env);
+  const results = Array.isArray(data.images_results) ? data.images_results : [];
+  return results.map(item => {
+    const sourceUrl = commerceNormalizeHttpsUrl(item && item.link);
+    const originalUrl = commerceNormalizeHttpsUrl(item && item.original);
+    const thumbnailUrl = commerceNormalizeHttpsUrl(item && item.thumbnail);
+    if (!sourceUrl || !commerceCatalogResultAllowed(market, sourceUrl)) return null;
+    const imageUrl = originalUrl && originalUrl.href || thumbnailUrl && thumbnailUrl.href || "";
+    if (!imageUrl) return null;
+    return {
+      title: commerceCleanDisplayText(item && item.title || "").slice(0, 180),
+      source: commerceCleanDisplayText(item && item.source || "").slice(0, 100),
+      sourceUrl: sourceUrl.href,
+      imageUrl,
+      originalUrl: originalUrl && originalUrl.href || imageUrl,
+      provider: "Google Images"
+    };
+  }).filter(Boolean);
+}
+
+function commerceSelectSerpApiImage(market, productName, candidates) {
+  let best = null;
+  for (const candidate of Array.isArray(candidates) ? candidates : []) {
+    if (!candidate || !candidate.imageUrl || !candidate.sourceUrl) continue;
+    const sourceUrl = commerceNormalizeHttpsUrl(candidate.sourceUrl);
+    const imageUrl = commerceNormalizeHttpsUrl(candidate.imageUrl);
+    if (!sourceUrl || !imageUrl || !commerceCatalogResultAllowed(market, sourceUrl)) continue;
+    const score = commerceImageMatchScore(productName, String(candidate.title || "") + " " + String(candidate.source || ""));
+    if (score < 0.72) continue;
+    if (!best || score > best.score) best = { ...candidate, imageUrl: imageUrl.href, score };
+  }
+  if (!best) return null;
+  return {
+    imageUrl: best.imageUrl,
+    imageOriginalUrl: best.originalUrl || best.imageUrl,
+    imageSourceUrl: best.sourceUrl,
+    imageSourceTitle: best.title || String(productName || ""),
+    imageSourceLabel: best.source || new URL(best.sourceUrl).hostname.replace(/^www\./, ""),
+    imageProvider: "Google Images",
+    imageMatchScore: best.score,
+    imageIsVerified: false
+  };
+}
+
+function commerceShoppingSourceMatchesMarket(market, source) {
+  const value = String(source || "").normalize("NFKC").toLowerCase();
+  if (market === "shopee") return /shopee|蝦皮|虾皮/.test(value);
+  if (market === "taobao") return /taobao|tmall|淘寶|淘宝|天貓|天猫/.test(value);
+  return false;
+}
+
+function commerceBestShoppingMatch(market, productName, shoppingResults) {
+  let best = null;
+  for (const item of Array.isArray(shoppingResults) ? shoppingResults : []) {
+    if (!item || !commerceShoppingSourceMatchesMarket(market, item.source)) continue;
+    const score = commerceImageMatchScore(productName, String(item.title || "") + " " + String(item.snippet || ""));
+    if (score < 0.68) continue;
+    if (!best || score > best.score) best = { ...item, score };
+  }
+  return best;
+}
+
 
 function commerceCatalogConfig(market) {
   const configs = {
@@ -2780,40 +2854,74 @@ function commerceCleanDisplayText(value) {
     .trim();
 }
 
-async function commerceBuildLiveProduct(market, listing, rawQuery, index) {
+async function commerceBuildLiveProduct(market, listing, rawQuery, index, shoppingResults = []) {
   const config = commerceCatalogConfig(market);
   let preview = null;
   try { preview = await commerceFetchPreview(listing.url.href); } catch (_) {}
-  const finalUrl = commerceNormalizeHttpsUrl(preview && preview.resolvedUrl || listing.url.href) || listing.url;
-  const titleCandidate = commerceCleanDisplayText(preview && preview.title || "");
+  const resolvedUrl = commerceNormalizeHttpsUrl(preview && preview.resolvedUrl || listing.url.href) || listing.url;
+  const previewBelongsToMarket = commerceCatalogResultAllowed(market, resolvedUrl);
+  const finalUrl = previewBelongsToMarket ? resolvedUrl : listing.url;
+  const usablePreview = previewBelongsToMarket ? preview : null;
+  const titleCandidate = commerceCleanDisplayText(usablePreview && usablePreview.title || "");
   const genericTitle = !titleCandidate || titleCandidate.toLowerCase() === finalUrl.hostname.toLowerCase();
   const name = commerceCleanDisplayText(genericTitle ? listing.title : titleCandidate).slice(0, 160);
   if (!name || !commerceSearchTextRelevant(rawQuery, name + " " + listing.snippet, market)) return null;
 
   const expectedCurrency = config.currency;
+  const pagePriceCurrency = String(usablePreview && usablePreview.priceCurrency || "").toUpperCase();
+  const pagePriceAmount = Number(usablePreview && usablePreview.priceAmount) || 0;
+  const pageCurrencyMismatch = pagePriceAmount > 0 && pagePriceCurrency !== expectedCurrency;
   let price = 0;
-  if (preview && Number(preview.priceAmount) > 0 && String(preview.priceCurrency || "").toUpperCase() === expectedCurrency) {
-    price = Math.round(Number(preview.priceAmount) * 100) / 100;
-  } else if (!preview || !preview.priceAmount || String(preview.priceCurrency || "").toUpperCase() === expectedCurrency) {
+  let priceSource = "";
+  if (pagePriceAmount > 0 && pagePriceCurrency === expectedCurrency) {
+    price = Math.round(pagePriceAmount * 100) / 100;
+    priceSource = "product-page";
+  } else if (!pageCurrencyMismatch) {
     price = commerceParsePriceText(listing.snippet, expectedCurrency);
+    if (price > 0) priceSource = "search-snippet";
   }
 
-  let image = preview && preview.imageUrl ? {
-    imageUrl: preview.imageUrl,
+  const shoppingMatch = config.kind === "shopping" ? commerceBestShoppingMatch(market, name, shoppingResults) : null;
+  if (!(price > 0) && !pageCurrencyMismatch && shoppingMatch) {
+    const shoppingPrice = commerceParsePriceText(shoppingMatch.price || "", expectedCurrency);
+    if (shoppingPrice > 0) {
+      price = shoppingPrice;
+      priceSource = "google-shopping";
+    }
+  }
+
+  let image = usablePreview && usablePreview.imageUrl ? {
+    imageUrl: usablePreview.imageUrl,
+    imageOriginalUrl: usablePreview.imageUrl,
     imageSourceUrl: finalUrl.href,
     imageSourceTitle: name,
     imageSourceLabel: finalUrl.hostname.replace(/^www\./, ""),
     imageProvider: "商品頁 Open Graph",
     imageIsVerified: true
   } : null;
-  if (!image && index < 8) {
-    try {
-      image = await commerceSearchImage(market, { name, imageQuery: name }, rawQuery);
-    } catch (_) {}
+
+  if (!image && shoppingMatch && shoppingMatch.score >= 0.78) {
+    const shoppingImage = commerceNormalizeHttpsUrl(shoppingMatch.thumbnail || "");
+    if (shoppingImage) {
+      image = {
+        imageUrl: shoppingImage.href,
+        imageOriginalUrl: shoppingImage.href,
+        imageSourceUrl: finalUrl.href,
+        imageSourceTitle: String(shoppingMatch.title || name).slice(0, 180),
+        imageSourceLabel: String(shoppingMatch.source || finalUrl.hostname).slice(0, 100),
+        imageProvider: "Google Shopping",
+        imageMatchScore: shoppingMatch.score,
+        imageIsVerified: false
+      };
+    }
   }
 
   const sourceHost = finalUrl.hostname.replace(/^www\./, "");
-  const description = commerceCleanDisplayText(preview && preview.description || listing.snippet).slice(0, 320);
+  const description = commerceCleanDisplayText(usablePreview && usablePreview.description || listing.snippet).slice(0, 320);
+  const pathParts = finalUrl.pathname.split("/").filter(Boolean);
+  const storeId = config.kind === "food"
+    ? sourceHost + ":" + (pathParts.slice(0, 2).join("/") || pathParts[0] || sourceHost)
+    : sourceHost;
   return {
     kind: config.kind === "food" ? "meal" : "product",
     category: config.kind === "food" ? "餐飲" : "商品",
@@ -2830,11 +2938,13 @@ async function commerceBuildLiveProduct(market, listing, rawQuery, index) {
     imageStatus: image && image.imageUrl ? "matched" : "unavailable",
     productUrl: finalUrl.href,
     sourceHost,
+    storeId,
     storeName: sourceHost,
     desc: description,
     price,
     currency: expectedCurrency,
     priceCurrency: expectedCurrency,
+    priceSource,
     priceIsEstimate: false,
     priceUnavailable: !(price > 0),
     catalogSource: "live-platform-search",
@@ -2845,7 +2955,7 @@ async function commerceBuildLiveProduct(market, listing, rawQuery, index) {
   };
 }
 
-async function gameCatalog(body) {
+async function gameCatalog(body, env) {
   const config = commerceCatalogConfig(body && body.market);
   if (!config) throw new Error("unknown market");
   const rawSearchQuery = String(body.query || "").normalize("NFKC").trim().slice(0, 100);
@@ -2854,8 +2964,9 @@ async function gameCatalog(body) {
     return {
       products: [],
       searchUrl,
-      catalogMode: "live-platform-search",
-      dataNotice: "只顯示可核實的公開平台商品；首頁不再使用 AI 隨機生成商品或價格"
+      catalogMode: "serpapi-platform-search",
+      provider: "SerpAPI",
+      dataNotice: "只顯示可核實的公開平台商品頁；不使用 AI 隨機生成商品或價格"
     };
   }
 
@@ -2863,34 +2974,82 @@ async function gameCatalog(body) {
     ? commerceExpandFoodSearchTerms(rawSearchQuery)
     : commerceExpandBrandSearchTerms(rawSearchQuery);
   const searchQueries = commerceCatalogSearchQueries(body.market, expandedSearchQuery || rawSearchQuery);
-  const searchBatches = await Promise.all(searchQueries.map(query => commerceFetchWebSearchResults(query)));
-  const searchResults = searchBatches.flat();
+  const platformQuery = searchQueries[0] || (config.site + " " + expandedSearchQuery);
+  const locale = commerceSerpApiLocale(body.market);
+  const [searchData, shoppingData] = await Promise.all([
+    commerceSerpApiRequest("google", {
+      q: platformQuery,
+      gl: locale.gl,
+      hl: locale.hl,
+      num: 20
+    }, env),
+    config.kind === "shopping"
+      ? commerceSerpApiRequest("google_shopping", {
+          q: rawSearchQuery,
+          gl: locale.gl,
+          hl: locale.hl,
+          num: 20
+        }, env).catch(error => ({ _shoppingError: String(error && error.message || "Google Shopping 暫時無法讀取") }))
+      : Promise.resolve(null)
+  ]);
+
+  const organicResults = Array.isArray(searchData.organic_results) ? searchData.organic_results : [];
+  const shoppingResults = Array.isArray(shoppingData && shoppingData.shopping_results) ? shoppingData.shopping_results : [];
   const seen = new Set();
   const listings = [];
-  for (const result of searchResults) {
-    const url = commerceUnwrapSearchResultUrl(result.url && result.url.href || result.url);
+  for (const result of organicResults) {
+    const url = commerceNormalizeHttpsUrl(result && result.link);
     if (!url || !commerceCatalogResultAllowed(body.market, url)) continue;
     const key = url.href.split("#")[0];
     if (seen.has(key)) continue;
-    if (!commerceSearchTextRelevant(rawSearchQuery, result.title + " " + result.snippet, body.market)) continue;
+    const title = commerceCleanDisplayText(result.title || "");
+    const snippet = commerceCleanDisplayText(result.snippet || "");
+    if (!title || !commerceSearchTextRelevant(rawSearchQuery, title + " " + snippet, body.market)) continue;
     seen.add(key);
-    listings.push({ ...result, url });
+    listings.push({ ...result, title, snippet, url });
     if (listings.length >= 8) break;
   }
 
   const products = (await Promise.all(listings.map((listing, index) =>
-    commerceBuildLiveProduct(body.market, listing, rawSearchQuery, index)
+    commerceBuildLiveProduct(body.market, listing, rawSearchQuery, index, shoppingResults)
   ))).filter(Boolean);
+
+  if (products.some(product => !product.imageUrl)) {
+    try {
+      const imageCandidates = await commerceSerpApiImageCandidates(body.market, expandedSearchQuery || rawSearchQuery, env);
+      for (const product of products) {
+        if (product.imageUrl) continue;
+        const matchedImage = commerceSelectSerpApiImage(body.market, product.name, imageCandidates);
+        if (!matchedImage) continue;
+        product.imageUrl = matchedImage.imageUrl;
+        product.imageOriginalUrl = matchedImage.imageOriginalUrl;
+        product.imageSourceUrl = matchedImage.imageSourceUrl;
+        product.imageSourceTitle = matchedImage.imageSourceTitle;
+        product.imageSourceLabel = matchedImage.imageSourceLabel;
+        product.imageProvider = matchedImage.imageProvider;
+        product.imageIsVerified = false;
+        product.imageMatchScore = matchedImage.imageMatchScore;
+        product.imageStatus = "matched";
+      }
+    } catch (error) {
+      console.warn("[commerce] SerpAPI image enrichment failed", { market: body.market, message: String(error && error.message || "").slice(0, 160) });
+    }
+  }
 
   return {
     products,
     searchUrl,
     expandedSearchQuery,
-    searchQueries,
-    catalogMode: "live-platform-search",
-    dataNotice: "商品名稱來自公開平台商品頁搜尋；價格只在商品頁提供且幣別與 App 設定相符時顯示；圖片未匹配時仍保留商品"
+    searchQueries: [platformQuery],
+    catalogMode: "serpapi-platform-search",
+    provider: "SerpAPI",
+    shoppingResultCount: shoppingResults.length,
+    shoppingWarning: shoppingData && shoppingData._shoppingError || "",
+    dataNotice: "商品頁由 Google 搜尋定位；商品價格優先讀取原始商品頁，僅在平台來源與幣別可確認時採用 Google Shopping 價格；圖片優先使用商品頁原圖，其次使用同平台圖片搜尋"
   };
 }
+
+function commerceNearbyDistanceMeters(
 
 function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
   const rad = value => value * Math.PI / 180;
@@ -2928,136 +3087,83 @@ async function commerceGeocodeAddress(address) {
   throw new Error("目前地圖資料無法辨識這個地址。請補上區／市、街道門牌或郵遞區號後再試");
 }
 
-async function commerceNearbyPlaces(body) {
+async function commerceNearbyPlaces(body, env) {
   const market = String(body && body.market || "");
   if (!["hungrypanda", "meituan"].includes(market)) throw new Error("附近餐廳搜尋只適用於外送 App");
   const address = String(body && body.address || "").trim().slice(0, 180);
   if (address.length < 5) throw new Error("請輸入完整一點的配送地址");
-  const radius = Math.max(1000, Math.min(5000, Number(body && body.radiusMeters) || 3000));
+  const radius = Math.max(500, Math.min(5000, Number(body && body.radiusMeters) || 3000));
 
   const geocoded = await commerceGeocodeAddress(address);
-  const lat = geocoded.lat;
-  const lon = geocoded.lon;  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+  const lat = Number(geocoded && geocoded.lat);
+  const lon = Number(geocoded && geocoded.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("地址定位結果不正確，請重新輸入");
   }
 
-  const amenityFilter = '["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream)$"]';
-  const bakeryFilter = '["shop"="bakery"]';
-  const query = "[out:json][timeout:15];(" +
-    "node" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
-    "way" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
-    "relation" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
-    "node" + bakeryFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
-    "way" + bakeryFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
-    ");out center;";
+  const locale = commerceSerpApiLocale(market);
+  const query = market === "meituan" ? "餐廳" : "restaurants";
+  const mapsData = await commerceSerpApiRequest("google_maps", {
+    type: "search",
+    q: query,
+    ll: "@" + lat + "," + lon + ",15z",
+    gl: locale.gl,
+    hl: locale.hl
+  }, env);
 
-  let elements = [];
-  let lastError = null;
-  for (const endpoint of [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter"
-  ]) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          "Accept": "application/json",
-          "User-Agent": "MaydayGameCommerce/1.0 (nearby restaurant lookup)"
-        },
-        body: "data=" + encodeURIComponent(query),
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error("附近地圖資料服務暫時繁忙");
-      const data = await response.json();
-      elements = Array.isArray(data && data.elements) ? data.elements : [];
-      lastError = null;
-      break;
-    } catch (error) {
-      lastError = error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  if (lastError) throw new Error("附近商家地圖暫時忙碌，請稍後再試");
-
+  const results = Array.isArray(mapsData.local_results) ? mapsData.local_results : [];
   const stores = [];
   const seen = new Set();
-  for (const element of elements) {
-    const tags = element && element.tags || {};
-    const name = String(tags.name || tags["name:zh"] || tags["name:en"] || "").trim().slice(0, 100);
+  for (const item of results) {
+    const coordinates = item && item.gps_coordinates || {};
+    const storeLat = Number(coordinates.latitude);
+    const storeLon = Number(coordinates.longitude);
+    if (!Number.isFinite(storeLat) || !Number.isFinite(storeLon)) continue;
+    const distanceMeters = commerceNearbyDistanceMeters(lat, lon, storeLat, storeLon);
+    if (distanceMeters > radius) continue;
+    const name = commerceCleanDisplayText(item && item.title || "").slice(0, 100);
     if (!name) continue;
-    const point = element.lat != null && element.lon != null
-      ? { lat: Number(element.lat), lon: Number(element.lon) }
-      : element.center && Number.isFinite(Number(element.center.lat)) && Number.isFinite(Number(element.center.lon))
-        ? { lat: Number(element.center.lat), lon: Number(element.center.lon) }
-        : null;
-    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
-    const key = name.toLowerCase() + "|" + point.lat.toFixed(5) + "|" + point.lon.toFixed(5);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const distanceMeters = commerceNearbyDistanceMeters(lat, lon, point.lat, point.lon);
-    if (distanceMeters > radius + 50) continue;
-    const amenity = String(tags.amenity || tags.shop || "");
-    const category = String(tags.cuisine || ({
-      restaurant: "餐廳",
-      fast_food: "速食",
-      cafe: "咖啡館",
-      food_court: "美食廣場",
-      ice_cream: "冰品",
-      bakery: "麵包店"
-    }[amenity] || "餐飲")).replace(/;/g, " · ").slice(0, 80);
-    const addressParts = [
-      tags["addr:housenumber"],
-      tags["addr:street"],
-      tags["addr:suburb"],
-      tags["addr:city"] || tags["addr:town"]
-    ].filter(Boolean);
-    const storeAddress = String(tags["addr:full"] || addressParts.join(" ") || "").slice(0, 180);
-    let website = "";
-    try {
-      const parsedWebsite = new URL(String(tags.website || tags["contact:website"] || ""));
-      if (parsedWebsite.protocol === "https:" && !parsedWebsite.username && !parsedWebsite.password) website = parsedWebsite.href;
-    } catch (_) {}
+    const identity = String(item.place_id || item.data_id || name + "|" + storeLat + "|" + storeLon);
+    if (seen.has(identity)) continue;
+    seen.add(identity);
+    const thumbnail = commerceNormalizeHttpsUrl(item && (item.thumbnail || item.serpapi_thumbnail));
+    const mapUrl = commerceNormalizeHttpsUrl(item && (item.link || item.place_id_search));
+    const websiteValue = item && (item.website || item.links && item.links.website) || "";
+    const website = commerceNormalizeHttpsUrl(websiteValue);
     stores.push({
-      id: String(element.type || "place") + "-" + String(element.id || ""),
+      id: "google-" + identity.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80),
       name,
-      category,
-      address: storeAddress,
+      category: commerceCleanDisplayText(item && (item.type || Array.isArray(item.types) && item.types[0]) || (market === "meituan" ? "餐廳" : "Restaurant")).slice(0, 80),
+      address: commerceCleanDisplayText(item && item.address || "").slice(0, 180),
       distanceMeters: Math.round(distanceMeters),
       distanceKm: Math.round(distanceMeters / 100) / 10,
-      openingHours: String(tags.opening_hours || "").slice(0, 100),
-      phone: String(tags.phone || tags["contact:phone"] || "").slice(0, 40),
-      website,
-      lat: point.lat,
-      lon: point.lon,
-      source: "OpenStreetMap"
+      openingHours: commerceCleanDisplayText(item && (item.hours || item.open_state) || "").slice(0, 100),
+      phone: String(item && item.phone || "").slice(0, 40),
+      website: website && website.href || "",
+      mapsUrl: mapUrl && mapUrl.href || "",
+      imageUrl: thumbnail && thumbnail.href || "",
+      rating: Number(item && item.rating) || 0,
+      reviews: Number(item && item.reviews) || 0,
+      lat: storeLat,
+      lon: storeLon,
+      source: "Google Maps"
     });
   }
   stores.sort((a, b) => a.distanceMeters - b.distanceMeters);
-  const props = feature.properties || {};
-  const resolvedAddress = [
-    props.name,
-    [props.housenumber, props.street].filter(Boolean).join(" "),
-    props.district || props.locality,
-    props.city,
-    props.state,
-    props.country
-  ].filter(Boolean).filter((value, index, array) => array.indexOf(value) === index).join(", ").slice(0, 220);
 
   return {
     ok: true,
     address,
-    resolvedAddress: resolvedAddress || address,
+    resolvedAddress: String(geocoded && geocoded.label || address).slice(0, 220),
     lat,
     lon,
     radiusMeters: radius,
-    source: "OpenStreetMap contributors",
+    source: "Google Maps via SerpAPI",
     stores: stores.slice(0, 30)
   };
 }
+
+const gamePaymentInstruction
 
 const gamePaymentInstruction = [
   "【遊戲內商店代付決策】",
@@ -3109,6 +3215,10 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
+    if (request.method === "GET" && url.pathname === "/commerce/serpapi-status") {
+      return jsonResponse(request, { provider: "SerpAPI", configured: Boolean(String(env && env.SERPAPI_API_KEY || "").trim()) }, 200);
+    }
+
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
     }
@@ -3120,7 +3230,7 @@ export default {
         if (raw.length > 4000) return jsonResponse(request, { error: "地址資料太長了。" }, 413);
         nearbyBody = JSON.parse(raw);
       } catch (_) { return jsonResponse(request, { error: "地址資料格式不正確。" }, 400); }
-      try { return jsonResponse(request, await commerceNearbyPlaces(nearbyBody), 200); }
+      try { return jsonResponse(request, await commerceNearbyPlaces(nearbyBody, env), 200); }
       catch (error) { return jsonResponse(request, { error: error && error.message ? error.message : "附近商家搜尋失敗，請稍後再試" }, 502); }
     }
 
@@ -3287,7 +3397,7 @@ export default {
 
     if (body.gameCatalog === true) {
       try {
-        return jsonResponse(request, await gameCatalog(body), 200);
+        return jsonResponse(request, await gameCatalog(body, env), 200);
       } catch (error) {
         const message = String(error && error.message || "");
         console.error("[commerce] live catalogue search failed", { market: body.market, message: message.slice(0, 220) });
