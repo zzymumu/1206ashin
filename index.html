@@ -7396,7 +7396,9 @@ function linePageHtml(){
       const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
       const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
       const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
-      const replyParts=lineCurrentStorySettings().interactionMode==="story"?[safeReplyText]:splitAssistantReplyForBubbles(safeReplyText);
+      const isGameShopPayTurn=!!pending.commerce?.gameShop?.ask;
+      const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText);
+      const replyParts=isGameShopPayTurn?(splitReplyParts.length>3?[splitReplyParts[0],splitReplyParts[1],splitReplyParts.slice(2).join("")]:splitReplyParts):lineCurrentStorySettings().interactionMode==="story"?[safeReplyText]:splitReplyParts;
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
       await saveLineState();
@@ -7405,6 +7407,13 @@ function linePageHtml(){
       const voiceMessages=lineActiveCharacterId==="chen"&&Array.isArray(data.voiceMessages)?data.voiceMessages.slice(0,3).filter(item=>item&&typeof item.text==="string"&&!isLineVoiceScaffoldMessage({role:"assistant",content:item.text})&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64)):[];
       if(voiceMessages.length){
         voiceMessages.forEach((item,index)=>lineState.messages.push({role:"assistant",type:"voice",content:item.text,audioBase64:item.audioBase64,audioMime:item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg",time:now+index}));
+      }else if(isGameShopPayTurn){
+        for(let index=0;index<replyParts.length;index++){
+          if(index>0)await new Promise(resolve=>setTimeout(resolve,420+Math.min(220,replyParts[index-1].length*7)));
+          lineState.messages.push({role:"assistant",content:replyParts[index],time:now+index*450});
+          if(activeApp==="line")renderLine();
+        }
+        if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");
       }else{
         replyParts.forEach(part=>lineState.messages.push({role:"assistant",content:part,time:now}));
         if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");

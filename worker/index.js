@@ -3380,7 +3380,16 @@ async function commerceNearbyPlaces(body, env) {
   };
 }
 
-const gamePaymentInstruction = "她把商品卡傳進了你們的私聊。接著你們剛才聊的事，用你平常回她訊息的口吻和分行方式回覆。卡片上已經有品名和金額，只在你自然會提到時才提。若你答應替她付這筆，在最後另起一行加 [[SHOP_PAY:YES]]；若你婉拒，加 [[SHOP_PAY:NO]]；還沒決定則加 [[SHOP_PAY:WAIT]]。標記只供程式讀取。";
+const gamePaymentInstruction = [
+  "【本輪代付仍然是 LINE 私訊】",
+  "商品卡只是她傳來聊天中的一件事。延續當前角色卡、個性、關係設定、故事年份、共同記憶和前後文；你仍然是原本的角色本人，不能因為代付而切換成客服、收銀員、風控或系統助手。",
+  "這一輪只回應她眼前的代付邀請，不要把商品介紹、付款說明、訂單狀態、規則、風險評估或完整處理流程一次講完；不要複述卡片上已清楚顯示的品名、價格或平台資料。",
+  "無論目前選擇沉浸式故事模式或日常聊天模式，這一輪都以 LINE 真實訊息方式回覆：不寫旁白、場景、動作括號、心理活動、角色姓名標籤、條列、總結或解說，只寫角色真的會傳出去的話。",
+  "通常回覆 1 至 2 則短訊息，最多 3 則；用換行分開每則訊息。整體約 15 至 55 個中文字，最多 70 字。可以只回一句，不要為了湊字數硬加話題，也不要連續反問；說完就停，留給她接話。",
+  "先自然接住她當下的語氣，再依角色自己的性格和你們的關係表態。可以爽快答應、嘴硬答應、開玩笑、猶豫或婉拒；每位角色都要保留自己的說話習慣，不可共用同一套答應或拒絕模板。",
+  "若決定代付，用角色本人的一句自然話表達，最後另起一行輸出 [[SHOP_PAY:YES]]；若婉拒，最後另起一行輸出 [[SHOP_PAY:NO]]；若確實尚未決定或需要她先回一句，最後另起一行輸出 [[SHOP_PAY:WAIT]]。標記只供程式讀取，不要向玩家解釋標記。",
+  "不要聲稱已完成真實付款或真實下單；這只是遊戲內模擬互動。"
+].join("\n");
 
 function gamePaymentDecision(text) {
   const raw = String(text || "").trim();
@@ -3623,11 +3632,13 @@ export default {
           ? buildSystemPrompt(body, publicConfig)
           : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
       const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
-      const maxTokens = apiConfig.provider === "deepseek"
-        ? (normalized.hasImage ? 4096 : 8192)
-        : (groupMode ? 1400 : 4096);
+      const maxTokens = gamePaymentTurn
+        ? (apiConfig.provider === "deepseek" ? 1600 : 320)
+        : apiConfig.provider === "deepseek"
+          ? (normalized.hasImage ? 4096 : 8192)
+          : (groupMode ? 1400 : 4096);
       const upstream = await callPlayerApi(apiConfig, [
-          { role: "system", content: systemPrompt + (!gamePaymentTurn && commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") },
+          { role: "system", content: systemPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") },
         ...normalized.messages
       ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
       console.info("1206 AI provider response", {
