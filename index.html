@@ -3394,7 +3394,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineCommercePlatformInfo(host){
     const value=String(host||"").toLowerCase();
-    if(value.includes("hungrypanda"))return {platform:"hungrypanda",label:"HungryPanda",kind:"food",currency:"SGD"};
+    if(value.includes("hungrypanda"))return {platform:"hungrypanda",label:"HungryPanda",kind:"food",currency:"TWD"};
     if(value.includes("meituan"))return {platform:"meituan",label:"美團外賣",kind:"food",currency:"CNY"};
     if(value.includes("shopee")||value==="shp.ee"||value==="shope.ee")return {platform:"shopee",label:"蝦皮購物",kind:"shopping",currency:"SGD"};
     if(value.includes("taobao")||value.endsWith("tb.cn"))return {platform:"taobao",label:"淘寶",kind:"shopping",currency:"CNY"};
@@ -3415,7 +3415,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const safe=lineSafeCommerceUrl(url);if(!safe)return null;
     const host=new URL(safe).hostname;
     const info=lineCommercePlatformInfo(host);
-    return {url:safe,resolvedUrl:safe,title:host.replace(/^www\./,""),description:"商品與價格資訊請以原始 App／網站顯示為準",imageUrl:"",priceAmount:0,priceCurrency:info.currency||"TWD",platform:info.platform,platformLabel:info.label,kind:info.kind};
+    return {url:safe,resolvedUrl:safe,title:host.replace(/^www\./,""),description:"商品與價格資訊請以原始 App／網站顯示為準",imageUrl:"",priceAmount:0,priceCurrency:info.currency||"",platform:info.platform,platformLabel:info.label,kind:info.kind};
   }
   async function linePrepareCommercePayload(payload){
     if(!payload||payload.type!=="text")return payload;
@@ -3434,7 +3434,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineCommerceFormatPrice(amount,currency){
     const value=Number(amount),code=String(currency||"TWD").toUpperCase();
     if(!Number.isFinite(value)||value<=0)return "";
-    const symbol=code==="TWD"||code==="NTD"?"NT$ ":code==="CNY"?"¥":code==="SGD"?"S$ ":code+" ";
+    const symbol=code==="TWD"||code==="NTD"?"NT$ ":code==="CNY"?"CNY ":code==="SGD"?"S$ ":code+" ";
     return symbol+value.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2});
   }
   function lineCommercePromptText(message){
@@ -9832,12 +9832,12 @@ function mergeLineApiContent(first,next){
   const BRAND_COMMERCE_APP_IDS=["hungrypanda","meituan","shopee","taobao"];
   const BRAND_COMMERCE_STORAGE_PREFIX=(location.pathname.indexOf("1206ashin")>=0?"1206":"1128")+"-brand-app-";
   const BRAND_COMMERCE_CONFIG={
-    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"SGD",symbol:"S$",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/m-index/",mark:"🐼",categories:["全部","川味料理","麵食","便當","飲品","甜品"],stores:[
+    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"TWD",symbol:"NT$",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/m-index/",mark:"🐼",categories:["全部","川味料理","麵食","便當","飲品","甜品"],stores:[
       {id:"hp-01",name:"熊貓川味小館",category:"川味料理",rating:"4.8",eta:"25–35 分",fee:1.5,tag:"人氣商家",image:"photo-1569718212165-3a8278d5f624",items:[{id:"hp-01a",name:"紅燒牛肉麵",price:15.8,emoji:"🍜",image:"photo-1569718212165-3a8278d5f624",desc:"慢燉牛腱、手工麵條與濃郁湯頭"},{id:"hp-01b",name:"紅油抄手",price:10.8,emoji:"🥟",image:"photo-1563240749-4967f6d7d34b",desc:"手工鮮肉抄手，搭配香辣紅油"},{id:"hp-01c",name:"酸辣粉",price:12.8,emoji:"🍲",image:"photo-1547592180-85f173990554",desc:"酸香開胃，花生與香菜點綴"}]},
       {id:"hp-02",name:"台味好食便當",category:"便當",rating:"4.7",eta:"20–30 分",fee:1.2,tag:"滿額優惠",image:"photo-1546069901-ba9599a7e63c",items:[{id:"hp-02a",name:"招牌滷肉飯便當",price:13.8,emoji:"🍱",image:"photo-1546069901-ba9599a7e63c",desc:"香滷肉燥、季節時蔬與半熟蛋"},{id:"hp-02b",name:"香酥雞腿便當",price:16.8,emoji:"🍗",image:"photo-1555939594-58d7cb561ad1",desc:"現炸雞腿搭配家常配菜"}]},
       {id:"hp-03",name:"茶日子 Tea Day",category:"飲品",rating:"4.9",eta:"15–25 分",fee:0.8,tag:"熱門飲品",image:"photo-1558857563-b371033873b8",items:[{id:"hp-03a",name:"黑糖珍珠鮮奶",price:6.5,emoji:"🧋",image:"photo-1558857563-b371033873b8",desc:"黑糖熬煮珍珠與鮮奶"},{id:"hp-03b",name:"四季春奶茶",price:5.8,emoji:"🥤",image:"photo-1544145945-f90425340c7e",desc:"茶香清爽，甜度冰量可調"}]}
     ]},
-    meituan:{title:"美團外賣",label:"美團",mode:"food",currency:"CNY",symbol:"¥",accent:"#ffd100",dark:"#e5a900",soft:"#fff8d9",website:"https://waimai.meituan.com/",mark:"美團",categories:["全部","中式快餐","麵食","川湘菜","奶茶果茶","小吃"],stores:[
+    meituan:{title:"美團外賣",label:"美團",mode:"food",currency:"CNY",symbol:"CNY",accent:"#ffd100",dark:"#e5a900",soft:"#fff8d9",website:"https://waimai.meituan.com/",mark:"美團",categories:["全部","中式快餐","麵食","川湘菜","奶茶果茶","小吃"],stores:[
       {id:"mt-01",name:"老街牛肉麵",category:"麵食",rating:"4.9",eta:"28 分鐘",fee:3,tag:"月售 2,000+",image:"photo-1569718212165-3a8278d5f624",items:[{id:"mt-01a",name:"招牌紅燒牛肉麵",price:28,emoji:"🍜",image:"photo-1569718212165-3a8278d5f624",desc:"牛骨湯底，慢燉牛肉"},{id:"mt-01b",name:"酸菜肉絲麵",price:22,emoji:"🍲",image:"photo-1547592180-85f173990554",desc:"酸菜爽口，肉絲鮮嫩"},{id:"mt-01c",name:"手工煎餃（8個）",price:18,emoji:"🥟",image:"photo-1563240749-4967f6d7d34b",desc:"現包現煎，外酥內嫩"}]},
       {id:"mt-02",name:"巷口川湘小炒",category:"川湘菜",rating:"4.7",eta:"35 分鐘",fee:2,tag:"滿減優惠",image:"photo-1555939594-58d7cb561ad1",items:[{id:"mt-02a",name:"魚香肉絲",price:32,emoji:"🥘",image:"photo-1555939594-58d7cb561ad1",desc:"酸甜微辣，下飯首選"},{id:"mt-02b",name:"宮保雞丁",price:30,emoji:"🍗",image:"photo-1547592180-85f173990554",desc:"花生香氣與微辣醬汁"}]},
       {id:"mt-03",name:"小滿茶飲",category:"奶茶果茶",rating:"4.8",eta:"18 分鐘",fee:1,tag:"人氣飲品",image:"photo-1558857563-b371033873b8",items:[{id:"mt-03a",name:"珍珠奶茶",price:15,emoji:"🧋",image:"photo-1558857563-b371033873b8",desc:"經典奶茶搭配Q彈珍珠"},{id:"mt-03b",name:"楊枝甘露",price:19,emoji:"🥭",image:"photo-1505252585461-04db1eb84625",desc:"芒果、西柚與椰奶"}]}
@@ -9850,7 +9850,7 @@ function mergeLineApiContent(first,next){
       {id:"sp-05",name:"珍珠耳環小套組",category:"飾品",price:5.9,oldPrice:9.9,rating:"4.8",sales:"740 已售",emoji:"💎",image:"photo-1535632066927-ab7c9ab60908",desc:"簡約日常款，輕巧不厚重",variants:["金色","銀色"]},
       {id:"sp-06",name:"桌面抽屜收納盒",category:"居家",price:8.9,oldPrice:13.9,rating:"4.8",sales:"520 已售",emoji:"🗂️",image:"photo-1558997519-83ea9252edf8",desc:"小物分類收納，讓桌面更整齊",variants:["透明","奶油白"]}
     ]},
-    taobao:{title:"淘寶",label:"淘寶",mode:"shop",currency:"CNY",symbol:"¥",accent:"#ff6a00",dark:"#e64d00",soft:"#fff2e8",website:"https://www.taobao.com/",mark:"淘",categories:["全部","女裝","美妝","數碼","箱包","配飾","家居"],products:[
+    taobao:{title:"淘寶",label:"淘寶",mode:"shop",currency:"CNY",symbol:"CNY",accent:"#ff6a00",dark:"#e64d00",soft:"#fff2e8",website:"https://www.taobao.com/",mark:"淘",categories:["全部","女裝","美妝","數碼","箱包","配飾","家居"],products:[
       {id:"tb-01",name:"奶油白短版針織外套",category:"女裝",price:79,oldPrice:129,rating:"4.9",sales:"已售 2,000+",emoji:"🧥",image:"photo-1515886657613-9f3515b0c78f",desc:"軟糯針織材質，版型俐落，適合日常搭配",variants:["奶油白","燕麥色","灰色"]},
       {id:"tb-02",name:"復古大容量帆布托特包",category:"箱包",price:39,oldPrice:69,rating:"4.8",sales:"已售 1,500+",emoji:"👜",image:"photo-1544816155-12df9643f363",desc:"加厚帆布，通勤上課都能裝",variants:["原色","咖啡","黑色"]},
       {id:"tb-03",name:"水光玻璃唇釉",category:"美妝",price:29,oldPrice:49,rating:"4.9",sales:"已售 8,000+",emoji:"💄",image:"photo-1596462502278-27bfdc403348",desc:"輕薄顯色，水潤光澤妝感",variants:["裸杏","玫瑰","莓果"]},
@@ -9859,25 +9859,41 @@ function mergeLineApiContent(first,next){
       {id:"tb-06",name:"桌面分格收納抽屜",category:"家居",price:25.9,oldPrice:39,rating:"4.8",sales:"已售 900+",emoji:"🗂️",image:"photo-1558997519-83ea9252edf8",desc:"分層分類，收納文具與小物",variants:["透明","奶油白"]}
     ]}
   };
+  Object.values(BRAND_COMMERCE_CONFIG).forEach(config=>{config.stores=[];config.products=[];});
   const brandCommerceStates={};
   function bshopEscape(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function bshopImage(photo){return photo?"https://images.unsplash.com/"+photo+"?auto=format&fit=crop&w=720&q=82":"";}
   function gameShopKey(id,kind,key){return BRAND_COMMERCE_STORAGE_PREFIX+id+":"+kind+":"+key}
   function gameShopRead(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
-  function gameShopStableProductId(market,product){
+  function bshopPlatformSearchUrl(id,query){
+  const q=encodeURIComponent(String(query||"").trim());
+  if(id==="taobao")return "https://s.taobao.com/search?q="+q;
+  if(id==="shopee")return "https://shopee.sg/search?keyword="+q;
+  if(id==="meituan")return "https://waimai.meituan.com/";
+  if(id==="hungrypanda")return "https://www.hungrypanda.co/m-index/";
+  return BRAND_COMMERCE_CONFIG[id]?.website||"";
+}
+function gameShopStableProductId(market,product){
     const identity=[market,product.name,product.imageOriginalUrl||product.imageUrl,product.price,product.currency||""].join("|").normalize("NFKC").toLowerCase();
     let hash=2166136261;
     for(let i=0;i<identity.length;i++){hash^=identity.charCodeAt(i);hash=Math.imul(hash,16777619);}
     return "game-"+(hash>>>0).toString(36);
   }
   function gameShopFeed(id){
-    const state=bshopState(id);
-    if(state.catalogLoading)return '<p class="bshop-empty-state" role="status">正在找商品…</p>';
-    if(state.catalogError)return '<p class="bshop-empty-state" role="status">'+bshopEscape(state.catalogError)+' <button data-bshop-action="catalog-retry">重試</button></p>';
-    const items=state.catalogItems||[];
-    if(!items.length)return "";
-    return '<section class="bshop-section"><h3>'+bshopEscape(state.page==="search"?state.query:"今日推薦")+'</h3><div class="bshop-product-grid">'+items.map(x=>bshopProductCard(id,x)).join("")+'</div></section>';
+  const state=bshopState(id);
+  if(state.catalogLoading)return '<p class="bshop-empty-state" role="status">正在搜尋公開平台商品…</p>';
+  const searchLink=state.catalogSearchUrl?'<a class="bshop-official-search" href="'+bshopEscape(state.catalogSearchUrl)+'" target="_blank" rel="noopener noreferrer">前往官方平台查看搜尋結果 ↗</a>':"";
+  if(state.catalogError)return '<div class="bshop-empty-state" role="status">'+bshopEscape(state.catalogError)+' '+searchLink+' <button data-bshop-action="catalog-retry">重試</button></div>';
+  const items=state.catalogItems||[];
+  if(!items.length){
+    if(state.page==="search"||state.page==="category")return '<div class="bshop-empty-state">目前沒有取得可核實的公開商品結果，沒有用 AI 隨機商品或價格代替。'+searchLink+'</div>';
+    return "";
   }
+  const notice=state.catalogNotice?'<small class="bshop-data-disclaimer">'+bshopEscape(state.catalogNotice)+'</small>':"";
+  return '<section class="bshop-section"><h3>'+bshopEscape(state.page==="search"||state.page==="category"?(state.query||state.category):"搜尋結果")+'</h3>'+notice+'<div class="bshop-product-grid">'+items.map(x=>bshopProductCard(id,x)).join("")+'</div></section>';
+}
+
+
   function gameShopClearLegacyImageCache(id){
     const prefix=gameShopKey(id,"feed","");
     for(let i=localStorage.length-1;i>=0;i--){
@@ -9886,35 +9902,62 @@ function mergeLineApiContent(first,next){
     }
   }
   async function gameShopLoad(id,query){
-    const state=bshopState(id);
-    if(!state.legacyImageCacheCleared){gameShopClearLegacyImageCache(id);state.legacyImageCacheCleared=true;}
-    if(state.catalogLoading&&state.catalogQuery===query){bshopRender(id);return}
-    const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=query;
-    const key=gameShopKey(id,"feed",JSON.stringify(["commerce-results-v6",query,query?"":new Date().toLocaleDateString()]));
-    const cached=gameShopRead(key);
-    state.catalogItems=[];state.catalogError="";state.catalogLoading=!Array.isArray(cached);
-    if(!state.catalogLoading){state.catalogItems=cached;bshopRender(id);return}
-    bshopRender(id);
-    try{
-      const apiConfig=loadPlayerApiSettings();
-      if(!apiConfig.apiKey||!apiConfig.model)throw new Error("先到設定填入 AI 模型，即可查看推薦商品");
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig,gameCatalog:true,market:id,query})});
-      const data=await response.json();
-      if(!response.ok||!Array.isArray(data.products)||!data.products.length)throw new Error(data.error||"商品暫時載入失敗");
-      const isFoodMarket=BRAND_COMMERCE_CONFIG[id].mode==="food",foodLeakPattern=/(牛肉麵|拉麵|滷肉飯|便當|炸雞|漢堡|披薩|壽司|火鍋|炒飯|咖哩飯|酸辣粉|珍珠奶茶|奶茶|甜點|蛋糕|冰淇淋|餐點|菜單|外送|餐廳|pizza|burger|sushi|ramen|bento|fried chicken|bubble tea|restaurant menu|food delivery)/i;const visibleProducts=data.products.filter(product=>product&&typeof product.name==="string"&&product.name.trim()&&Number.isFinite(Number(product.price))&&Number(product.price)>0&&(isFoodMarket?product.kind!=="product":product.kind!=="meal"&&!foodLeakPattern.test([product.name,product.desc,product.category].join(" "))));if(!visibleProducts.length)throw new Error("目前沒有找到符合這個 App 分類的結果，請換個更精確的關鍵字再試");const items=visibleProducts.map(product=>({...product,id:gameShopStableProductId(id,product),storeId:product.storeName,gameItem:true,priceIsEstimate:true,catalogSource:"ai-simulation",variants:product.variants?.length?product.variants:["標準"]}));
-      for(const item of items)localStorage.setItem(gameShopKey(id,"item",item.id),JSON.stringify(item));
-      localStorage.setItem(key,JSON.stringify(items));
-      if(seq===state.catalogSeq)state.catalogItems=items;
-    }catch(error){if(seq===state.catalogSeq)state.catalogError=String(error.message||"暫時無法取得商品")}
-    finally{if(seq===state.catalogSeq){state.catalogLoading=false;if(activeApp===id&&["search","home"].includes(state.page))bshopRender(id)}}
+  const state=bshopState(id),cleanQuery=String(query||"").trim().slice(0,100);
+  if(!cleanQuery){
+    state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=false;
+    if(activeApp===id)bshopRender(id);
+    return;
   }
+  if(state.catalogLoading&&state.catalogQuery===cleanQuery){bshopRender(id);return}
+  const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=cleanQuery;
+  const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v7",cleanQuery,new Date().toLocaleDateString()]));
+  const cached=gameShopRead(key),cachedItems=cached&&Array.isArray(cached.items)?cached.items:null;
+  state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=!cachedItems;
+  if(cachedItems){
+    state.catalogItems=cachedItems;state.catalogSearchUrl=String(cached.searchUrl||"");state.catalogNotice=String(cached.dataNotice||"");
+    bshopRender(id);return;
+  }
+  bshopRender(id);
+  try{
+    const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({gameCatalog:true,market:id,query:cleanQuery,address:state.address||""})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||"平台商品搜尋暫時失敗");
+    const expectedCurrency=BRAND_COMMERCE_CONFIG[id].currency,isFoodMarket=BRAND_COMMERCE_CONFIG[id].mode==="food";
+    const products=Array.isArray(data.products)?data.products:[];
+    const visibleProducts=products.filter(product=>
+      product&&typeof product.name==="string"&&product.name.trim()&&
+      typeof product.productUrl==="string"&&/^https:\/\//i.test(product.productUrl)&&
+      product.catalogSource==="live-platform-search"&&
+      String(product.currency||"").toUpperCase()===expectedCurrency&&
+      String(product.priceCurrency||"").toUpperCase()===expectedCurrency&&
+      (isFoodMarket?product.kind==="meal":product.kind==="product")
+    );
+    const items=visibleProducts.map(product=>({
+      ...product,id:gameShopStableProductId(id,product),storeId:product.storeName||"",gameItem:true,
+      priceIsEstimate:false,catalogSource:"live-platform-search",variants:Array.isArray(product.variants)?product.variants:[]
+    }));
+    state.catalogItems=items;
+    state.catalogSearchUrl=String(data.searchUrl||bshopPlatformSearchUrl(id,cleanQuery));
+    state.catalogNotice=String(data.dataNotice||"");
+    state.catalogError=items.length?"":"目前沒有取得可核實的公開商品結果，沒有用 AI 隨機商品或價格代替。可以換個關鍵字，或前往官方平台搜尋。";
+    localStorage.setItem(key,JSON.stringify({items,searchUrl:state.catalogSearchUrl,dataNotice:state.catalogNotice}));
+    for(const item of items)localStorage.setItem(gameShopKey(id,"item",item.id),JSON.stringify(item));
+  }catch(error){
+    if(seq===state.catalogSeq){state.catalogError=String(error&&error.message||"平台商品搜尋暫時失敗");state.catalogSearchUrl=bshopPlatformSearchUrl(id,cleanQuery);}
+  }finally{
+    if(seq===state.catalogSeq){state.catalogLoading=false;if(activeApp===id&&["search","home","category"].includes(state.page))bshopRender(id)}
+  }
+}
+
+
   function gameShopControls(){
+    const currentState=bshopState(activeApp),currentItem=bshopFindProduct(activeApp,currentState.selectedId,currentState.selectedStoreId),currentConfig=BRAND_COMMERCE_CONFIG[activeApp];const canPay=Boolean(currentItem&&Number(currentItem.price)>0&&currentItem.priceIsEstimate!==true&&currentItem.currency===currentConfig.currency);
     const friends=LINE_CHARACTERS.filter(item=>item.id==="chen"||LINE_GROUP_MEMBERS.some(member=>lineMaydayCharacterId(member.id)===item.id&&lineMaydayIsContact(member.id)));
-    return '<section class="bshop-section"><label>分享到 LINE <select id="gameShopFriend">'+friends.map(x=>'<option value="'+bshopEscape(x.id)+'">'+bshopEscape(lineDisplayNameFor(x.id))+'</option>').join("")+'</select></label><div class="game-share-actions"><button class="bshop-secondary" data-bshop-action="game-share">分享商品</button><button class="bshop-primary" data-bshop-action="game-pay">請他代付</button></div></section>';
+    return '<section class="bshop-section"><label>分享到 LINE <select id="gameShopFriend">'+friends.map(x=>'<option value="'+bshopEscape(x.id)+'">'+bshopEscape(lineDisplayNameFor(x.id))+'</option>').join("")+'</select></label><div class="game-share-actions"><button class="bshop-secondary" data-bshop-action="game-share">分享商品</button><button class="bshop-primary" data-bshop-action="game-pay" '+(canPay?"":"disabled")+'>請他代付</button></div></section>';
   }
   async function gameShopShare(id,ask,button){
     const state=bshopState(id),item=bshopFindProduct(id,state.selectedId,state.selectedStoreId),target=$("#gameShopFriend")?.value;
-    if(!item||!target||state.sharing||lineSending)return;
+    if(!item||!target||state.sharing||lineSending)return;if(ask&&(!(Number(item.price)>0)||item.priceIsEstimate===true||String(item.currency||"").toUpperCase()!==BRAND_COMMERCE_CONFIG[id].currency)){showToast("這件商品尚未取得符合此 App 幣別的可核實價格，暫時不能請角色代付");return;}
     state.sharing=true;button.disabled=true;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
@@ -9959,7 +10002,17 @@ function mergeLineApiContent(first,next){
   function bshopFindProduct(id,productId,storeId){if(String(productId).startsWith("game-"))return gameShopRead(gameShopKey(id,"item",productId));return bshopAllProducts(id).find(item=>item.id===productId&&(!storeId||item.storeId===storeId))||null}
   function bshopProductImage(item){const src=item&&item.imageUrl?String(item.imageUrl):item&&item.image?bshopImage(item.image):"";return src?'<img src="'+bshopEscape(src)+'" alt="'+bshopEscape(item&&item.name||"商品圖片")+'" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin">':'<span class="bshop-image-missing">'+bshopEscape(item&&item.emoji||"🛍️")+'</span>'}
   function bshopStoreCard(id,store){return '<button class="bshop-store-card" type="button" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'"><span class="bshop-store-image">'+bshopProductImage({image:store.image,emoji:"🍜"})+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+'　配送 '+bshopMoney(id,store.fee)+'</span><small>'+bshopEscape(store.category)+' · '+store.items.length+' 款餐點</small><small class="bshop-data-disclaimer">示意商家 · 非平台即時店家資料</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></button>'}
-  function bshopProductCard(id,item){const note=item.gameItem?'<small class="bshop-data-disclaimer">AI 模擬商品 · 參考價</small>'+(item.imageUrl?"":'<small class="bshop-data-disclaimer">商品圖片暫時未取得</small>'):item.image&&!item.imageUrl?'<small class="bshop-data-disclaimer">示意商品 · 示意圖片</small>':"";return '<button class="bshop-product-card" type="button" data-bshop-action="product" data-id="'+bshopEscape(item.id)+'" data-store="'+bshopEscape(item.storeId||"")+'"><span class="bshop-product-image">'+bshopProductImage(item)+'</span><span class="bshop-product-copy"><strong>'+bshopEscape(item.name)+'</strong><small>'+(item.rating?"⭐ "+item.rating+"　":"")+(item.sales?bshopEscape(item.sales):bshopEscape(item.storeName||item.category||""))+'</small>'+note+'<span class="bshop-price">'+bshopMoney(id,item.price)+(item.oldPrice?'<s class="bshop-old-price">'+bshopMoney(id,item.oldPrice)+'</s>':"")+'</span></span></button>'}
+  function bshopItemPrice(id,item){
+  return Number(item&&item.price)>0?bshopMoney(id,item.price):"價格以平台頁面為準";
+}
+function bshopProductCard(id,item){
+  const note=item.gameItem
+    ? '<small class="bshop-data-disclaimer">公開平台商品頁結果</small>'+(Number(item.price)>0?"":'<small class="bshop-data-disclaimer">未取得可核實價格</small>')+(item.imageUrl?"":'<small class="bshop-data-disclaimer">圖片暫時未匹配，商品仍保留</small>')
+    : item.image&&!item.imageUrl?'<small class="bshop-data-disclaimer">示意商品 · 示意圖片</small>':"";
+  return '<button class="bshop-product-card" type="button" data-bshop-action="product" data-id="'+bshopEscape(item.id)+'" data-store="'+bshopEscape(item.storeId||"")+'"><span class="bshop-product-image">'+bshopProductImage(item)+'</span><span class="bshop-product-copy"><strong>'+bshopEscape(item.name)+'</strong><small>'+(item.rating?"⭐ "+item.rating+"　":"")+(item.sales?bshopEscape(item.sales):bshopEscape(item.storeName||item.category||""))+'</small>'+note+'<span class="bshop-price">'+bshopItemPrice(id,item)+(item.oldPrice?'<s class="bshop-old-price">'+bshopMoney(id,item.oldPrice)+'</s>':"")+'</span></span></button>';
+}
+
+
   function bshopCategoryChips(id,state){const cfg=BRAND_COMMERCE_CONFIG[id];return '<div class="bshop-chips">'+cfg.categories.map(cat=>'<button type="button" class="bshop-chip'+(state.category===cat?" active":"")+'" data-bshop-action="category" data-category="'+bshopEscape(cat)+'">'+bshopEscape(cat)+'</button>').join("")+'</div>'}
   function bshopCategories(id){const cfg=BRAND_COMMERCE_CONFIG[id],icons=cfg.mode==="food"?["🍽️","🍜","🍱","🥤","🍰","🍗"]:["✨","👗","💄","📱","👜","💎","🏠"];return '<div class="bshop-categories">'+cfg.categories.slice(1).map((cat,i)=>'<button type="button" class="bshop-category" data-bshop-action="category" data-category="'+bshopEscape(cat)+'"><span>'+icons[i%icons.length]+'</span><small>'+bshopEscape(cat)+'</small></button>').join("")+'</div>'}
   function bshopImportPanel(){return '<details class="bshop-import"><summary>貼上平台分享連結，加入購物車</summary><form id="bshop-import-form"><input id="bshop-link-input" type="url" inputmode="url" placeholder="貼上此平台的 HTTPS 分享連結" required><input id="bshop-import-price" type="number" min="0" step="0.01" placeholder="若讀不到價格，可在這裡補上"><button class="bshop-primary" type="submit">讀取並加入</button></form><p class="bshop-note">只會嘗試讀取公開商品資訊；平台可能限制預覽，價格與庫存以官方頁面為準</p></details>'}
@@ -10041,41 +10094,40 @@ function bshopAddressEditor(state){
   }
 
     function bshopHome(id,state){
-    const cfg=BRAND_COMMERCE_CONFIG[id];
-    const section=(title,content)=>'<section class="bshop-section"><h3>'+title+'</h3>'+content+'</section>';
-    const shelf=(items,render)=>'<div class="market-shelf">'+items.map(render).join("")+'</div>';
-    const categories=bshopCategories(id);
-    let home;
-    if(cfg.mode==="food"){
-      const stores=bshopStores(id),list='<div class="bshop-store-list">'+stores.map(store=>bshopStoreCard(id,store)).join("")+'</div>';
-      if(id==="hungrypanda"){
-        const featured=stores.map(store=>'<button class="panda-feature" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'">'+bshopProductImage(store)+'<strong>'+bshopEscape(store.name)+'</strong><small>'+bshopEscape(store.eta)+'</small></button>');
-        home=bshopNearbySection(id,state)+categories+section(state.fulfillment==="pickup"?"推薦自取店家":"平台推薦店家",shelf(featured,card=>card))+section("更多推薦商家",list);
-      }else{
-        const meals=bshopAllProducts(id).slice().sort((a,b)=>a.price-b.price).slice(0,3);
-        home=bshopNearbySection(id,state)+categories+section("超值餐點",shelf(meals,item=>bshopProductCard(id,item)))+section("平台推薦商家",list);
-      }
-    }else{
-      const cards=cfg.products.map(item=>bshopProductCard(id,item));
-      const grid='<div class="bshop-product-grid">'+cards.join("")+'</div>';
-      if(id==="shopee"){
-        const deals=cfg.products.filter(item=>item.oldPrice>item.price).slice(0,3);
-        home=categories+section("FLASH DEALS",shelf(deals,item=>bshopProductCard(id,item)))+section("每日新發現",grid);
-      }else{
-        const picks=cfg.products.slice(0,2).map((item,i)=>'<button data-bshop-action="product" data-id="'+bshopEscape(item.id)+'"><span>'+["人氣穿搭","包款精選"][i]+'</span>'+bshopProductImage(item)+'<small>'+bshopMoney(id,item.price)+'</small></button>');
-        home=categories+'<div class="taobao-picks">'+picks.join("")+'</div>'+section("猜你喜歡",grid);
-      }
-    }
-    return home+bshopImportPanel();
-  }
-  function bshopCategoryPage(id,state){const cfg=BRAND_COMMERCE_CONFIG[id],cat=state.category||"全部";if(cfg.mode==="food"){const stores=bshopStores(id).filter(store=>cat==="全部"||store.category===cat);return bshopCategoryChips(id,state)+'<div class="bshop-section"><div class="bshop-section-title"><strong>'+bshopEscape(cat==="全部"?"全部商家":cat)+'</strong><span>'+stores.length+' 家商家</span></div><div class="bshop-store-list">'+(stores.length?stores.map(store=>bshopStoreCard(id,store)).join(""):'<div class="bshop-empty-state">這個分類暫時沒有商家</div>')+'</div></div>'}const items=cfg.products.filter(item=>cat==="全部"||item.category===cat);return bshopCategoryChips(id,state)+'<div class="bshop-section"><div class="bshop-section-title"><strong>'+bshopEscape(cat==="全部"?"全部商品":cat)+'</strong><span>'+items.length+' 件商品</span></div><div class="bshop-product-grid">'+(items.length?items.map(item=>bshopProductCard(id,item)).join(""):'<div class="bshop-empty-state">這個分類暫時沒有商品</div>')+'</div></div>'}
+  const cfg=BRAND_COMMERCE_CONFIG[id],categories=bshopCategories(id);
+  const searchHint=cfg.mode==="food"
+    ? '<section class="bshop-section"><h3>搜尋餐廳與餐點</h3><p class="bshop-note">先設定配送地址，再搜尋公開可讀取的店家頁面；菜單、即時供應與配送範圍仍以官方 App 為準</p></section>'
+    : '<section class="bshop-section"><h3>搜尋真實商品</h3><p class="bshop-note">輸入品牌、商品名稱或型號，搜尋公開平台商品頁。只有讀取到的商品資料才會顯示，不會用 AI 隨機生成商品或價格</p></section>';
+  return (cfg.mode==="food"?bshopNearbySection(id,state):"")+categories+searchHint+bshopImportPanel();
+}
+
+
+  function bshopCategoryPage(id,state){
+  const cat=state.category||"全部";
+  return bshopCategoryChips(id,state)+'<div class="bshop-section"><div class="bshop-section-title"><strong>'+bshopEscape(cat==="全部"?"全部商品":cat)+'</strong></div><p class="bshop-note">正在搜尋這個分類的公開平台商品；沒有讀取到實際商品頁時，不會顯示虛構商品。</p></div>';
+}
+
+
   function bshopSearchPage(id,state){const cfg=BRAND_COMMERCE_CONFIG[id],q=state.query.trim().toLowerCase();if(!q)return '<div class="bshop-empty-state">輸入關鍵字，搜尋餐廳、餐點或商品</div>';if(cfg.mode==="food"){const stores=bshopStores(id).filter(store=>(store.name+" "+store.category+" "+store.items.map(x=>x.name).join(" ")).toLowerCase().includes(q));return '<div class="bshop-section"><div class="bshop-section-title"><strong>搜尋結果</strong><span>'+stores.length+' 家商家</span></div><div class="bshop-store-list">'+(stores.length?stores.map(store=>bshopStoreCard(id,store)).join(""):'<div class="bshop-empty-state">沒有找到符合的商家，試試其他關鍵字</div>')+'</div></div>'}const items=cfg.products.filter(item=>(item.name+" "+item.category+" "+item.desc).toLowerCase().includes(q));return '<div class="bshop-section"><div class="bshop-section-title"><strong>搜尋結果</strong><span>'+items.length+' 件商品</span></div><div class="bshop-product-grid">'+(items.length?items.map(item=>bshopProductCard(id,item)).join(""):'<div class="bshop-empty-state">沒有找到符合的商品，試試其他關鍵字</div>')+'</div></div>'}
   function bshopMerchantPage(id,state){const store=bshopStores(id).find(item=>item.id===state.selectedStoreId);if(!store)return bshopHome(id,state);const tabs=[["menu",id==="meituan"?"點菜":"菜單"],["reviews","評價"],["info","商家"]],tabBar='<div class="bshop-food-tabs">'+tabs.map(tab=>'<button type="button" class="'+((state.storeTab||"menu")===tab[0]?"active":"")+'" data-bshop-action="store-tab" data-tab="'+tab[0]+'">'+tab[1]+'</button>').join("")+'</div>';let content="";if((state.storeTab||"menu")==="reviews")content='<div class="bshop-section"><div class="bshop-section-title"><strong>用戶評價</strong><span>⭐ '+store.rating+' / 5</span></div><div class="bshop-feed-card"><strong>今天也很好吃</strong><p>出餐速度很快，味道跟照片差不多，下次還會再點</p><small>匿名用戶 · 最近</small></div><div class="bshop-feed-card"><strong>包裝完整，送達很快</strong><p>餐點溫度保持得不錯，整體很滿意</p><small>匿名用戶 · 最近</small></div></div>';else if((state.storeTab||"menu")==="info")content='<div class="bshop-section"><div class="bshop-profile-row"><span>商家名稱</span><strong>'+bshopEscape(store.name)+'</strong></div><div class="bshop-profile-row"><span>商家分類</span><span>'+bshopEscape(store.category)+'</span></div><div class="bshop-profile-row"><span>評分</span><span>⭐ '+store.rating+'</span></div><div class="bshop-profile-row"><span>預計送達</span><span>'+bshopEscape(store.eta)+'</span></div><div class="bshop-profile-row"><span>配送費</span><span>'+bshopMoney(id,store.fee)+'</span></div></div>';else {
       const meals=store.items.map(item=>bshopProductCard(id,Object.assign({},item,{storeId:store.id,storeName:store.name}))).join("");
       const rail=id==="meituan"?'<aside class="meal-rail"><strong>點菜</strong><span>本店熱銷</span></aside>':"";
       content='<div class="merchant-menu">'+rail+'<section class="bshop-section"><h3>本店熱銷</h3><div class="bshop-store-list">'+meals+'</div></section></div>';
     };return '<section class="bshop-section"><div class="bshop-store-card"><span class="bshop-store-image">'+bshopProductImage({image:store.image,emoji:"🍜"})+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+'</span><small>'+bshopEscape(store.category)+' · 配送費 '+bshopMoney(id,store.fee)+'</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></div></section>'+tabBar+content}
-  function bshopDetailPage(id,state){const item=bshopFindProduct(id,state.selectedId,state.selectedStoreId);if(!item)return bshopHome(id,state);const variants=item.variants||["標準"];const imageCredit=item.imageSourceLabel?'<small class="bshop-image-credit">圖片來源：'+bshopEscape(item.imageSourceLabel)+'</small>':"";const dataNote=item.gameItem?'<small class="bshop-data-disclaimer">AI 模擬商品與參考價格 · 圖片依名稱比對，非平台原始刊登圖</small>':item.image&&!item.imageUrl?'<small class="bshop-data-disclaimer">示意商品 · 示意圖片與參考資料</small>':"";return '<div class="bshop-section bshop-detail"><div class="bshop-detail-image">'+bshopProductImage(item)+'</div>'+imageCredit+'<div class="bshop-detail-info"><small>'+bshopEscape(item.storeName||item.category||BRAND_COMMERCE_CONFIG[id].label)+'</small><h3>'+bshopEscape(item.name)+'</h3><div class="bshop-detail-price">'+bshopMoney(id,item.price)+'</div>'+dataNote+'<p>'+bshopEscape([item.desc,item.eta].filter(Boolean).join(" · ")||"商品詳情與規格以頁面顯示為準")+'</p>'+(item.rating?'<p>⭐ '+item.rating+'　'+bshopEscape(item.sales||"人氣推薦")+'</p>':"")+'<div class="bshop-section-title"><strong>選擇規格</strong></div><div class="bshop-variants">'+variants.map(v=>'<button type="button" class="bshop-variant'+(state.selectedVariant===v?" active":"")+'" data-bshop-action="variant" data-variant="'+bshopEscape(v)+'">'+bshopEscape(v)+'</button>').join("")+'</div><div class="bshop-section-title"><strong>數量</strong></div><div class="bshop-qty"><button type="button" data-bshop-action="detail-minus">−</button><span>'+state.quantity+'</span><button type="button" data-bshop-action="detail-plus">＋</button></div><div class="bshop-detail-actions"><button type="button" class="bshop-secondary" data-bshop-action="add-cart">加入購物車</button><button type="button" class="bshop-primary" data-bshop-action="buy-now">立即購買</button></div></div></div>'}
+  function bshopDetailPage(id,state){
+  const item=bshopFindProduct(id,state.selectedId,state.selectedStoreId);
+  if(!item)return bshopHome(id,state);
+  const variants=Array.isArray(item.variants)?item.variants:[];
+  const imageCredit=item.imageSourceLabel?'<small class="bshop-image-credit">圖片來源：'+bshopEscape(item.imageSourceLabel)+'</small>':"";
+  const dataNote=item.gameItem
+    ? '<small class="bshop-data-disclaimer">公開平台搜尋結果 · '+(item.imageIsVerified?"商品頁原圖":item.imageUrl?"搜尋匹配圖片":"圖片暫時未取得")+' · '+(Number(item.price)>0?"已讀取頁面價格":"價格以平台頁面為準")+'</small>'
+    : item.image&&!item.imageUrl?'<small class="bshop-data-disclaimer">示意商品 · 示意圖片與參考資料</small>':"";
+  const platformLink=item.productUrl?'<a class="bshop-official-search" href="'+bshopEscape(item.productUrl)+'" target="_blank" rel="noopener noreferrer">查看官方商品頁 ↗</a>':"";
+  const canOrder=Number(item.price)>0&&item.priceIsEstimate!==true&&item.currency===BRAND_COMMERCE_CONFIG[id].currency;
+  return '<div class="bshop-section bshop-detail"><div class="bshop-detail-image">'+bshopProductImage(item)+'</div>'+imageCredit+'<div class="bshop-detail-info"><small>'+bshopEscape(item.storeName||item.category||BRAND_COMMERCE_CONFIG[id].label)+'</small><h3>'+bshopEscape(item.name)+'</h3><div class="bshop-detail-price">'+bshopItemPrice(id,item)+'</div>'+dataNote+platformLink+'<p>'+bshopEscape([item.desc,item.eta].filter(Boolean).join(" · ")||"商品規格與庫存以官方商品頁為準")+'</p>'+(item.rating?'<p>⭐ '+item.rating+'　'+bshopEscape(item.sales||"")+'</p>':"")+(variants.length?'<div class="bshop-section-title"><strong>選擇規格</strong></div><div class="bshop-variants">'+variants.map(v=>'<button type="button" class="bshop-variant'+(state.selectedVariant===v?" active":"")+'" data-bshop-action="variant" data-variant="'+bshopEscape(v)+'">'+bshopEscape(v)+'</button>').join("")+'</div>':"")+'<div class="bshop-section-title"><strong>數量</strong></div><div class="bshop-qty"><button type="button" data-bshop-action="detail-minus">−</button><span>'+state.quantity+'</span><button type="button" data-bshop-action="detail-plus">＋</button></div><div class="bshop-detail-actions"><button type="button" class="bshop-secondary" data-bshop-action="add-cart" '+(canOrder?"":"disabled")+'>加入購物車</button><button type="button" class="bshop-primary" data-bshop-action="buy-now" '+(canOrder?"":"disabled")+'>立即購買</button></div>'+(canOrder?"":'<p class="bshop-note">價格尚未取得或幣別不符，暫時不能建立模擬訂單或請角色代付</p>')+'</div></div>';
+}
+
+
   function bshopCartPage(id,state){const cfg=BRAND_COMMERCE_CONFIG[id];if(!state.cart.length)return '<div class="bshop-empty"><div style="font-size:42px">🛒</div><strong>購物車還是空的</strong><p>去首頁逛逛，把喜歡的餐點或商品放進來吧</p><button class="bshop-primary" data-bshop-action="nav" data-page="home">去逛逛</button></div>';const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5,unknown=state.cart.some(item=>!Number(item.price)||Number(item.price)<0);const rows=state.cart.map(item=>'<div class="bshop-cart-row"><span class="bshop-store-image">'+bshopProductImage(item)+'</span><span class="bshop-cart-row-copy"><strong>'+bshopEscape(item.name)+'</strong><small>'+bshopEscape(item.variant||item.storeName||"")+'　'+bshopMoney(id,item.price)+'</small><span class="bshop-cart-actions"><span class="bshop-qty"><button type="button" data-bshop-action="cart-minus" data-cart-id="'+bshopEscape(item.cartId)+'">−</button><span>'+item.quantity+'</span><button type="button" data-bshop-action="cart-plus" data-cart-id="'+bshopEscape(item.cartId)+'">＋</button></span><button type="button" data-bshop-action="remove" data-cart-id="'+bshopEscape(item.cartId)+'">移除</button></span></span></div>').join("");return '<div class="bshop-section"><div class="bshop-section-title"><strong>購物車</strong><span>'+state.cart.length+' 件商品</span></div><div class="bshop-cart-list">'+rows+'</div></div><div class="bshop-summary"><div class="bshop-summary-row"><span>商品小計</span><span>'+bshopMoney(id,subtotal)+'</span></div><div class="bshop-summary-row"><span>'+(cfg.mode==="food"?"配送費":"運費")+'</span><span>'+bshopMoney(id,fee)+'</span></div><div class="bshop-summary-row total"><span>合計</span><strong>'+bshopMoney(id,subtotal+fee)+'</strong></div><button class="bshop-primary bshop-full" type="button" data-bshop-action="checkout" '+(unknown?"disabled":"")+'>前往結帳</button></div>'}
   function bshopCheckoutPage(id,state){const cfg=BRAND_COMMERCE_CONFIG[id],subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0]&&state.cart[0].deliveryFee)||0)):2.5;return '<div class="bshop-section"><div class="bshop-section-title"><strong>確認訂單</strong><span>請填寫配送資料</span></div><form id="bshop-checkout-form" class="bshop-form"><label class="bshop-field">收件人<input name="recipient" maxlength="40" placeholder="收件人姓名" required></label><label class="bshop-field">聯絡電話<input name="phone" type="tel" maxlength="30" placeholder="聯絡電話" required></label><label class="bshop-field">配送地址<input name="address" maxlength="180" value="'+bshopEscape(state.address)+'" placeholder="輸入完整地址" required></label><label class="bshop-field">備註<textarea name="note" maxlength="240" placeholder="給商家或外送員的備註（選填）"></textarea></label><label class="bshop-field">付款方式<select name="payment"><option value="simulated">模擬付款</option><option value="cod">貨到付款（模擬）</option></select></label><div class="bshop-summary-row"><span>商品小計</span><span>'+bshopMoney(id,subtotal)+'</span></div><div class="bshop-summary-row"><span>配送費</span><span>'+bshopMoney(id,fee)+'</span></div><div class="bshop-summary-row total"><span>應付金額</span><strong>'+bshopMoney(id,subtotal+fee)+'</strong></div><button class="bshop-primary bshop-full" type="submit">提交模擬訂單</button></form></div><p class="bshop-note">這是遊戲內模擬結帳，不會真的向 HungryPanda、美團、Shopee 或淘寶付款</p>'}
   function bshopStatus(id,status){const food=BRAND_COMMERCE_CONFIG[id].mode==="food",map=food?{pending:"待付款",preparing:"商家備餐中",shipping:"騎手配送中",completed:"已送達",cancelled:"已取消"}:{pending:"待付款",preparing:"待出貨",shipping:"運送中",completed:"已完成",cancelled:"已取消"};return map[status]||"處理中"}
@@ -10084,7 +10136,7 @@ function bshopAddressEditor(state){
   function bshopPickupPage(id,state){return '<div class="bshop-banner" data-mark="P"><small>HUNGRYPANDA · PICK-UP</small><strong>附近自取優惠</strong><p>自己取餐，享受專屬折扣與更彈性的取餐時間</p></div><div class="bshop-section"><div class="bshop-section-title"><strong>附近可自取商家</strong><span>自取優惠</span></div><div class="bshop-store-list">'+bshopStores(id).map(store=>bshopStoreCard(id,store)).join("")+'</div></div>'}
   function bshopFeedPage(id,state){const posts=id==="shopee"?[["🛍️","本週人氣好物","服飾、美妝與生活小物，看看大家最近都在買什麼"],["🏷️","店家優惠情報","追蹤喜歡的店舖，掌握上新與折扣"]]:[["✨","今日好物推薦","從穿搭靈感到居家小物，發現更多生活好物"],["📺","淘寶直播精選","看看人氣直播間與今日熱門商品"]];return '<div class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"Shopee Feed":"淘寶逛逛")+'</strong><span>為你推薦</span></div>'+posts.map(post=>'<article class="bshop-feed-card"><div style="font-size:28px;margin-bottom:8px">'+post[0]+'</div><strong>'+post[1]+'</strong><p>'+post[2]+'</p><button type="button" data-bshop-action="nav" data-page="home">去逛逛 ›</button></article>').join("")+'</div>'}
   function bshopMessagePage(id){const rows=id==="shopee"?[["🏷️","優惠通知","你關注的商品有新的折扣"],["📦","物流通知","完成模擬下單後，訂單進度會顯示在這裡"],["💬","客服訊息","有問題可以查看平台官方網站"]]:[["📦","物流消息","你的包裹進度會顯示在這裡"],["🏪","店鋪消息","關注店鋪的上新與活動"],["💬","客服消息","查看店鋪與平台服務通知"]];return '<div class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"通知":"消息")+'</strong></div>'+rows.map(row=>'<div class="bshop-message-row"><span>'+row[0]+'</span><div><strong>'+row[1]+'</strong><small>'+row[2]+'</small></div></div>').join("")+'</div>'}
-  function bshopPage(id,state){if(state.page==="home")return gameShopFeed(id)+bshopHome(id,state);if(state.page==="search")return gameShopFeed(id);if(state.page==="category")return bshopCategoryPage(id,state);if(state.page==="merchant")return bshopMerchantPage(id,state);if(state.page==="detail")return bshopDetailPage(id,state)+gameShopControls();if(state.page==="cart")return bshopCartPage(id,state);if(state.page==="checkout")return bshopCheckoutPage(id,state);if(state.page==="orders")return bshopOrdersPage(id,state);if(state.page==="profile")return bshopProfilePage(id,state);if(state.page==="pickup")return bshopPickupPage(id,state);if(state.page==="feed")return bshopFeedPage(id,state);if(state.page==="notifications"||state.page==="messages")return bshopMessagePage(id);return bshopHome(id,state)}
+  function bshopPage(id,state){if(state.page==="home")return gameShopFeed(id)+bshopHome(id,state);if(state.page==="search")return gameShopFeed(id);if(state.page==="category")return gameShopFeed(id)+bshopCategoryPage(id,state);if(state.page==="merchant")return bshopMerchantPage(id,state);if(state.page==="detail")return bshopDetailPage(id,state)+gameShopControls();if(state.page==="cart")return bshopCartPage(id,state);if(state.page==="checkout")return bshopCheckoutPage(id,state);if(state.page==="orders")return bshopOrdersPage(id,state);if(state.page==="profile")return bshopProfilePage(id,state);if(state.page==="pickup")return bshopNearbySection(id,state);if(state.page==="feed")return bshopFeedPage(id,state);if(state.page==="notifications"||state.page==="messages")return bshopMessagePage(id);return bshopHome(id,state)}
   function bshopTabs(id){if(id==="hungrypanda")return [["home","⌂","首頁"],["pickup","⌖","自取"],["orders","▤","訂單"],["profile","♙","帳戶"]];if(id==="meituan")return [["home","⌂","首頁"],["orders","▤","訂單"],["profile","♙","我的"]];if(id==="shopee")return [["home","⌂","首頁"],["feed","♡","Feed"],["notifications","♧","通知"],["cart","🛒","購物車"],["profile","♙","我的"]];return [["home","⌂","首頁"],["feed","✦","逛逛"],["messages","✉","消息"],["cart","🛒","購物車"],["profile","♙","我的"]]}
   function bshopRender(id){
     const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),tabs=bshopTabs(id);
@@ -10107,7 +10159,22 @@ function bshopAddressEditor(state){
   }
   function bshopOpen(id){const state=bshopState(id);if(BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.address&&!state.nearbyLoading&&!state.nearbyStores.length)bshopLocateNearby(id,state.address,true);if(state.page==="home"||state.page==="search")gameShopLoad(id,state.page==="home"?"":state.query);else bshopRender(id)}
   function bshopOpenOfficial(id){const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),q=encodeURIComponent(state.query||"");let url=cfg.website;if(id==="shopee"&&q)url="https://shopee.sg/search?keyword="+q;if(id==="taobao"&&q)url="https://s.taobao.com/search?q="+q;const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)showToast("瀏覽器封鎖了新視窗，請允許開啟外部網站")}
-  function bshopAddToCart(id,item,buyNow){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!item)return;if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){showToast("外送購物車一次只能選一家餐廳，請先完成或清空上一家訂單");return}const variant=state.selectedVariant||"",existing=state.cart.find(entry=>entry.id===item.id&&entry.variant===variant);if(existing)existing.quantity=Math.min(99,existing.quantity+state.quantity);else state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),quantity:state.quantity,variant:variant}));state.quantity=1;bshopSave(id);state.page=buyNow?"checkout":"cart";bshopRender(id);showToast("已加入購物車")}
+  function bshopAddToCart(id,item,buyNow){
+  const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];
+  if(!item)return;
+  if(!(Number(item.price)>0)||item.priceIsEstimate===true||String(item.currency||"").toUpperCase()!==cfg.currency){
+    showToast("這件商品尚未取得符合此 App 幣別的可核實價格，暫時不能加入模擬購物車");return;
+  }
+  if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){
+    showToast("外送購物車一次只能選一家餐廳，請先完成或清空上一家訂單");return;
+  }
+  const variant=state.selectedVariant||"",existing=state.cart.find(entry=>entry.id===item.id&&entry.variant===variant);
+  if(existing)existing.quantity=Math.min(99,existing.quantity+state.quantity);
+  else state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),quantity:state.quantity,variant:variant}));
+  state.quantity=1;bshopSave(id);state.page=buyNow?"checkout":"cart";bshopRender(id);showToast("已加入購物車");
+}
+
+
   function bshopChangeOrder(id,orderId,action){const state=bshopState(id),key=gameShopKey(id,"paid",orderId),paid=gameShopRead(key),order=paid||state.orders.find(item=>item.id===orderId);if(!order)return;if(action==="pay")order.status="preparing";else if(action==="next")order.status=order.status==="preparing"?"shipping":"completed";else if(action==="cancel")order.status="cancelled";if(paid)localStorage.setItem(key,JSON.stringify(order));else bshopSave(id);bshopRender(id)}
   function bshopHandleAction(element){const id=activeApp,state=bshopState(id),action=element.dataset.bshopAction;
     if(action==="address"){state.addressEditorOpen=true;state.addressDraft=state.address||"";bshopRender(id);return}
@@ -10122,7 +10189,7 @@ function bshopAddressEditor(state){
       if(action!=="catalog-retry"){state.page="home";state.query=""}
       gameShopLoad(id,state.page==="search"?state.query:"");return
     }
-    if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category"}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";state.selectedVariant="";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
+    if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category";gameShopLoad(id,state.category==="全部"?"":state.category);return}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";state.selectedVariant="";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
   function bshopHandleClick(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const element=event.target.closest("[data-bshop-action]");if(!element)return false;event.preventDefault();bshopHandleAction(element);return true}
   function bshopPlaceOrder(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!state.cart.length){showToast("購物車還是空的");return}const recipient=form.querySelector('[name="recipient"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim(),address=form.querySelector('[name="address"]').value.trim(),note=form.querySelector('[name="note"]').value.trim(),payment=form.querySelector('[name="payment"]').value;if(!recipient||!phone||!address){showToast("請完整填寫收件人、電話與地址");return}const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5,order={id:id.toUpperCase()+"-"+Date.now().toString().slice(-8),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,address:address,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};if(address!==state.address){state.location=null;state.nearbyStores=[];state.nearbyResolvedAddress="";state.nearbyError=""}state.address=address;state.orders.push(order);state.cart=[];state.page="orders";bshopSave(id);bshopRender(id);showToast("模擬訂單已建立")}
   async function bshopImportLink(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id],url=lineSafeCommerceUrl(form.querySelector("#bshop-link-input").value);if(!url){showToast("請貼上有效的 HTTPS 分享連結");return}try{const info=lineCommercePlatformInfo(new URL(url).hostname);if(info.platform!==id){showToast("請貼上 "+cfg.label+" 的官方分享連結");return}const payload=await linePrepareCommercePayload({type:"text",content:url}),raw=payload&&payload.commerce?payload.commerce:lineCommerceFallbackPreview(url),manual=Number(form.querySelector("#bshop-import-price").value),price=manual>0?Math.round(manual*100)/100:Number(raw&&raw.priceAmount)||0;if(!price){showToast("這個連結沒有讀到價格，請先在補價欄填入價格");return}const item={id:"link-"+Date.now(),name:String(raw&&raw.title||"分享連結商品").slice(0,120),price:price,emoji:cfg.mode==="food"?"🍜":"🛍️",image:"",desc:String(raw&&raw.description||"由分享連結讀取"),storeId:cfg.mode==="food"?"shared-"+id:"",storeName:cfg.label,deliveryFee:0,sourceUrl:url,variant:""};if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){showToast("外送購物車一次只能選一家餐廳，請先完成上一家訂單");return}state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now(),quantity:1}));state.page="cart";bshopSave(id);bshopRender(id);showToast("分享連結已加入購物車")}catch(error){showToast(error&&error.message?error.message:"連結讀取失敗，請稍後再試")}}
