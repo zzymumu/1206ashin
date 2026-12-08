@@ -3632,7 +3632,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }else{
       bubbleContent=lineRenderMentionText(message.content);
     }
-    const bubble='<div class="line-group-message-bubble'+bubbleClass+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
+    const bubble='<div class="line-group-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>';
     const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
     const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeCopied(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
