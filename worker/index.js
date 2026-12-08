@@ -264,18 +264,30 @@ function buildPromptQuery(messages, settings, groupContext) {
   const relationship = value.relationship && typeof value.relationship === "object" ? value.relationship : {};
   const scene = value.currentScene && typeof value.currentScene === "object" ? value.currentScene : {};
   const extra = [
-    value.worldline, value.premise, value.timeline, player.name, player.background, player.personality,
-    relationship.status, relationship.sharedPast, relationship.breakupReason, relationship.unresolvedIssues,
-    scene.chapter, scene.event, scene.conflict, scene.recentEvents
-  ].filter(item => typeof item === "string" && item.trim()).join("\n").slice(0, 2400);
+    "故事名稱：" + String(value.storyName || ""),
+    "世界觀：" + String(value.worldline || ""),
+    "目前故事年份：" + String(value.currentStoryYear || value.storyYear || value.year || ""),
+    value.premise, value.timeline,
+    "玩家姓名：" + String(player.name || ""),
+    "玩家年齡：" + String(player.age || ""),
+    player.occupation, player.background, player.personality, player.interests, player.speakingStyle, player.importantFacts,
+    "關係狀態：" + String(relationship.status || ""),
+    "關係持續時間：" + String(relationship.duration || ""),
+    relationship.howMet, relationship.sharedPast, relationship.breakupReason,
+    "提出分手的人：" + String(relationship.whoInitiated || ""),
+    "分開多久：" + String(relationship.separationLength || ""),
+    relationship.contactStatus, relationship.currentFeelings, relationship.unresolvedIssues, relationship.boundaries,
+    scene.chapter, scene.location, scene.event, scene.emotionalState, scene.conflict, scene.recentEvents,
+    value.characterVersionNotes, value.storyRules, value.plotProgressionCustom, value.storyToneCustom
+  ].filter(item => typeof item === "string" && item.trim()).join("\n").slice(0, 4200);
   const shared = String(groupContext || "").replace(/\s+/g, " ").trim().slice(-2600);
   return [recent, extra, shared].filter(Boolean).join("\n").slice(-10500);
 }
-
 function promptSearchTerms(value) {
   const text = String(value || "").toLowerCase();
   const terms = new Set();
   for (const word of text.match(/[a-z0-9]{3,}/g) || []) terms.add(word);
+  for (const number of text.match(/(?<!\d)\d{1,2}(?!\d)(?=\s*(?:歲|岁|年|月|日|次|人|公分|厘米|cm|kg|元|萬|万|分鐘|分钟|小時|小时|週|周|天|個月|个月|年級|年级|學期|学期|號|号|場|场|首|張|张|件|個|个|位|分|秒|屆|届|名|輪|轮))/giu) || []) terms.add("num:" + number);
   for (const run of text.match(/[\u3400-\u9fff]{2,}/g) || []) {
     for (let i = 0; i < run.length - 1; i++) {
       const pair = run.slice(i, i + 2);
@@ -289,10 +301,16 @@ function promptRelevanceScore(value, terms) {
   if (!terms || !terms.length) return 0;
   const text = String(value || "").toLowerCase();
   let score = 0;
-  for (const term of terms) if (text.includes(term)) score += term.length >= 3 ? 3 : 1;
+  for (const term of terms) {
+    if (term.startsWith("num:")) {
+      const number = term.slice(4);
+      if (new RegExp("(^|[^0-9])" + number + "(?=$|[^0-9])").test(text)) score += 2;
+    } else if (text.includes(term)) {
+      score += term.length >= 3 ? 3 : 1;
+    }
+  }
   return score;
 }
-
 function selectPromptMemoryItems(raw, query, maxItems, maxChars) {
   if (!Array.isArray(raw)) return [];
   const entries = raw.filter(item => item && typeof item === "object" && typeof item.text === "string")
