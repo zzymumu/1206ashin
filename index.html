@@ -1953,7 +1953,32 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .bshop-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 7px;padding:12px 11px;border-radius:12px;background:#fff}
 .bshop-category{display:flex;align-items:center;flex-direction:column;gap:5px;min-width:0;border:0;background:transparent;color:#4c5258;font:inherit}.bshop-category span{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--bshop-soft);font-size:22px}.bshop-category small{font-size:10px;white-space:nowrap}
 .bshop-chips{display:flex;gap:7px;overflow-x:auto;padding:1px 0 8px;scrollbar-width:none}.bshop-chips::-webkit-scrollbar{display:none}.bshop-chip{flex:0 0 auto;padding:7px 12px;border:1px solid #eceef0;border-radius:18px;background:#fff;color:#687078;font-size:10px}.bshop-chip.active{border-color:var(--bshop-brand);background:var(--bshop-soft);color:var(--bshop-brand-dark,#c7355f);font-weight:800}
-.bshop-store-list{display:flex;flex-direction:column;gap:10px}.bshop-store-card{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;border-radius:12px;background:#fff;text-align:left;color:#272b30}
+.bshop-store-list{display:flex;flex-direction:column;gap:10px}.bshop-app{position:relative}
+.bshop-location-select{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0;border:0;background:transparent;color:inherit;text-align:left}
+.bshop-location-select span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:800}
+.bshop-location-select small{font-size:9px;color:#8b9298}
+.bshop-address-overlay{position:absolute;inset:0;z-index:80;display:grid;place-items:center;padding:18px;background:rgba(20,24,28,.48)}
+.bshop-address-sheet{width:100%;max-width:430px;padding:18px;border-radius:18px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.2)}
+.bshop-address-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bshop-address-sheet-head strong{font-size:16px}
+.bshop-address-sheet-head button{width:30px;height:30px;border:0;border-radius:50%;background:#f1f2f4;font-size:21px}
+.bshop-address-sheet p{margin:10px 0 14px;color:#7b838a;font-size:11px;line-height:1.6}
+.bshop-address-sheet input{display:block;width:100%;min-height:44px;margin-bottom:10px;padding:0 12px;border:1px solid #e2e5e8;border-radius:10px;background:#fff;font:inherit;font-size:13px;color:#252a2e}
+.bshop-address-sheet>small{display:block;margin-top:10px;color:#92999f;font-size:9px;line-height:1.6}
+.bshop-nearby-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.bshop-nearby-heading strong{font-size:14px}
+.bshop-nearby-heading small{font-size:10px;color:#8b9298}
+.bshop-nearby-list{display:flex;flex-direction:column;gap:8px}
+.bshop-nearby-card{display:flex;gap:10px;padding:11px;border-radius:11px;background:#fff}
+.bshop-nearby-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:9px;background:var(--bshop-soft);font-size:21px}
+.bshop-nearby-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.bshop-nearby-copy strong{font-size:12px;line-height:1.4}
+.bshop-nearby-copy span{font-size:10px;color:#737c83}
+.bshop-nearby-copy small{font-size:9px;line-height:1.5;color:#9aa1a7}
+.bshop-nearby-copy button{align-self:flex-start;padding:3px 0;border:0;background:transparent;color:var(--bshop-brand-dark,#c7355f);font-size:10px;font-weight:800}
+.bshop-nearby-empty{width:100%;padding:13px;border:1px dashed #d8dde1;border-radius:10px;background:#fff;color:var(--bshop-brand-dark,#c7355f);font-size:12px;font-weight:800}
+.bshop-nearby-credit{margin:10px 0 0;color:#9aa1a7;font-size:9px;line-height:1.5}
+.bshop-store-card{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:0;border-radius:12px;background:#fff;text-align:left;color:#272b30}
 .bshop-store-image{width:94px;height:88px;flex:0 0 94px;overflow:hidden;border-radius:9px;background:#eceff1}.bshop-store-image img,.bshop-product-image img,.bshop-detail-image img{width:100%;height:100%;object-fit:cover;display:block}
 .bshop-store-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.bshop-store-copy strong{font-size:13px;line-height:1.35}.bshop-store-copy small{font-size:10px;color:#8b9298}.bshop-store-meta{display:flex;flex-wrap:wrap;gap:7px;color:#777f86;font-size:10px}
 .bshop-tag{align-self:flex-start;padding:3px 6px;border-radius:4px;background:var(--bshop-soft);color:var(--bshop-brand-dark,#c7355f);font-size:9px;font-weight:800}
@@ -9821,7 +9846,7 @@ function mergeLineApiContent(first,next){
     const state=bshopState(id);
     if(state.catalogLoading&&state.catalogQuery===query){bshopRender(id);return}
     const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=query;
-    const key=gameShopKey(id,"feed",JSON.stringify(["real-image-v1",query,query?"":new Date().toLocaleDateString()]));
+    const key=gameShopKey(id,"feed",JSON.stringify(["real-image-v2",query,query?"":new Date().toLocaleDateString()]));
     const cached=gameShopRead(key);
     state.catalogItems=[];state.catalogError="";state.catalogLoading=!Array.isArray(cached);
     if(!state.catalogLoading){state.catalogItems=cached;bshopRender(id);return}
@@ -9874,10 +9899,10 @@ function mergeLineApiContent(first,next){
   function bshopState(id){
     if(brandCommerceStates[id])return brandCommerceStates[id];
     let saved={};try{saved=JSON.parse(localStorage.getItem(BRAND_COMMERCE_STORAGE_PREFIX+id)||"{}")||{}}catch(_){}
-    const state={page:"home",query:"",category:"全部",selectedId:"",selectedStoreId:"",selectedVariant:"",storeTab:"menu",fulfillment:"delivery",quantity:1,cart:Array.isArray(saved.cart)?saved.cart:[],orders:Array.isArray(saved.orders)?saved.orders:[],address:String(saved.address||""),showImport:false};
+    const state={page:"home",query:"",category:"全部",selectedId:"",selectedStoreId:"",selectedVariant:"",storeTab:"menu",fulfillment:"delivery",quantity:1,cart:Array.isArray(saved.cart)?saved.cart:[],orders:Array.isArray(saved.orders)?saved.orders:[],address:String(saved.address||""),location:saved.location&&Number.isFinite(Number(saved.location.lat))&&Number.isFinite(Number(saved.location.lon))?saved.location:null,nearbyStores:[],nearbyResolvedAddress:"",nearbyLoading:false,nearbyError:"",nearbySeq:0,addressEditorOpen:false,addressDraft:String(saved.address||""),showImport:false};
     brandCommerceStates[id]=state;return state;
   }
-  function bshopSave(id){const s=bshopState(id);try{localStorage.setItem(BRAND_COMMERCE_STORAGE_PREFIX+id,JSON.stringify({cart:s.cart,orders:s.orders,address:s.address}));return true}catch(_){showToast("這個 App 的資料暫時無法儲存，請檢查手機儲存空間");return false}}
+  function bshopSave(id){const s=bshopState(id);try{localStorage.setItem(BRAND_COMMERCE_STORAGE_PREFIX+id,JSON.stringify({cart:s.cart,orders:s.orders,address:s.address,location:s.location||null}));return true}catch(_){showToast("這個 App 的資料暫時無法儲存，請檢查手機儲存空間");return false}}
   function bshopMoney(id,amount){const cfg=BRAND_COMMERCE_CONFIG[id],n=Number(amount)||0;return cfg.symbol+n.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
   function bshopStores(id){return BRAND_COMMERCE_CONFIG[id].stores||[]}
   function bshopAllProducts(id){const cfg=BRAND_COMMERCE_CONFIG[id];if(cfg.mode==="shop")return cfg.products||[];return bshopStores(id).flatMap(store=>store.items.map(item=>Object.assign({},item,{storeId:store.id,storeName:store.name,storeImage:store.image,deliveryFee:store.fee})))}
@@ -9902,13 +9927,70 @@ function mergeLineApiContent(first,next){
     }
     if(food){
       const address=bshopEscape(state.address||"選擇配送地址");
+      const locationButton='<button type="button" class="bshop-location-select" data-bshop-action="address"><span>⌖ '+address+'</span><small>'+(state.address?"更改配送地址":"選擇配送地址")+'</small></button>';
       const modes=id==="hungrypanda"?'<div class="bshop-fulfillment">'+[["delivery","外送"],["pickup","自取"]].map(([value,label])=>'<button type="button" data-bshop-action="fulfillment" data-value="'+value+'" class="'+(state.fulfillment===value?"active":"")+'">'+label+'</button>').join("")+'</div>':"";
-      return '<header class="market-head">'+modes+'<div class="market-line"><strong>⌖ '+address+'</strong>'+cart+'</div>'+search+'</header>';
+      return '<header class="market-head">'+modes+'<div class="market-line">'+locationButton+cart+'</div>'+search+'</header>';
     }
     if(id==="shopee")return '<header class="market-head market-line">'+search+cart+messages+'</header>';
     return '<header class="market-head"><div class="market-line"><b>淘寶</b>'+bshopNavButton("home","推薦")+bshopNavButton("feed","逛逛")+messages+'</div>'+search+'</header>';
   }
-  function bshopHome(id,state){
+function bshopAddressEditor(state){
+    return '<div class="bshop-address-overlay"><section class="bshop-address-sheet"><div class="bshop-address-sheet-head"><strong>選擇配送地址</strong><button type="button" aria-label="關閉" data-bshop-action="address-cancel">×</button></div><p>輸入完整地址，搜尋附近 3 公里內的餐廳與餐飲店</p><form id="bshop-address-form"><input name="address" type="text" maxlength="180" autocomplete="street-address" placeholder="例如：街道、門牌、城市、郵遞區號" value="'+bshopEscape(state.addressDraft||state.address||"")+'" required><button class="bshop-primary bshop-full" type="submit">定位附近商家</button></form><small>地址只用於本次附近搜尋與此 App 的配送地址設定。地點資料來自 OpenStreetMap，是否支援外送仍以平台實際服務範圍為準</small></section></div>';
+  }
+  function bshopNearbyStoreCard(store){
+    const distance=Number(store.distanceKm||0).toFixed(1)+" 公里";
+    const meta=[store.category,distance].filter(Boolean).join(" · ");
+    const extra=[store.address,store.openingHours?"營業時間："+store.openingHours:""].filter(Boolean).join(" · ");
+    return '<article class="bshop-nearby-card"><div class="bshop-nearby-icon">🍽️</div><div class="bshop-nearby-copy"><strong>'+bshopEscape(store.name)+'</strong><span>'+bshopEscape(meta)+'</span>'+(extra?'<small>'+bshopEscape(extra)+'</small>':"")+'<button type="button" data-bshop-action="map-store" data-lat="'+Number(store.lat)+'" data-lon="'+Number(store.lon)+'" data-name="'+bshopEscape(store.name)+'">在地圖查看　›</button></div></article>';
+  }
+  function bshopNearbySection(id,state){
+    if(!state.address)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>先設定配送地址，查看附近真實地點</small></div><button type="button" class="bshop-nearby-empty" data-bshop-action="address">⌖　選擇配送地址</button></section>';
+    if(state.nearbyLoading)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>正在搜尋附近商家…</strong><small>'+bshopEscape(state.address)+'</small></div><p class="bshop-empty-state">正在定位地址並搜尋附近餐廳</p></section>';
+    if(state.nearbyError)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.address)+'</small></div><p class="bshop-empty-state">'+bshopEscape(state.nearbyError)+'</p><button type="button" class="bshop-secondary" data-bshop-action="nearby-retry">重新搜尋</button></section>';
+    const stores=Array.isArray(state.nearbyStores)?state.nearbyStores:[];
+    if(!stores.length)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.nearbyResolvedAddress||state.address)+'</small></div><p class="bshop-empty-state">這個地址附近暫時沒有找到已登記的餐飲地點，可以試試更完整的地址</p><button type="button" class="bshop-secondary" data-bshop-action="address">更改地址</button></section>';
+    return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>3 公里內 · '+stores.length+' 個地點</small></div><div class="bshop-nearby-list">'+stores.map(bshopNearbyStoreCard).join("")+'</div><p class="bshop-nearby-credit">地圖資料：OpenStreetMap contributors · 附近地點不代表平台即時可配送</p></section>';
+  }
+  async function bshopLocateNearby(id,address,quiet){
+    const state=bshopState(id);
+    const value=String(address||"").trim().slice(0,180);
+    if(value.length<5){state.nearbyError="請輸入更完整的地址";state.addressEditorOpen=true;state.addressDraft=value;bshopRender(id);return}
+    const seq=state.nearbySeq=(state.nearbySeq||0)+1;
+    state.address=value;
+    state.addressDraft=value;
+    state.addressEditorOpen=false;
+    state.nearbyLoading=true;
+    state.nearbyError="";
+    state.nearbyStores=[];
+    state.nearbyResolvedAddress="";
+    state.page="home";
+    state.query="";
+    bshopSave(id);
+    if(activeApp===id)bshopRender(id);
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),26000);
+    try{
+      const endpoint=LINE_API_URL.replace(/\/chat\/?$/i,"/places/nearby");
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({market:id,address:value,radiusMeters:3000}),signal:controller.signal});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"附近商家搜尋失敗，請稍後再試");
+      if(seq!==state.nearbySeq)return;
+      state.location={lat:Number(data.lat),lon:Number(data.lon)};
+      state.nearbyResolvedAddress=String(data.resolvedAddress||value);
+      state.nearbyStores=Array.isArray(data.stores)?data.stores:[];
+      if(!state.nearbyStores.length)state.nearbyError="";
+    }catch(error){
+      if(seq===state.nearbySeq)state.nearbyError=error&&error.name==="AbortError"?"附近搜尋等候逾時，請再試一次":String(error&&error.message||"附近商家搜尋失敗");
+    }finally{
+      clearTimeout(timer);
+      if(seq===state.nearbySeq){
+        state.nearbyLoading=false;
+        if(activeApp===id)bshopRender(id);
+      }
+    }
+  }
+
+    function bshopHome(id,state){
     const cfg=BRAND_COMMERCE_CONFIG[id];
     const section=(title,content)=>'<section class="bshop-section"><h3>'+title+'</h3>'+content+'</section>';
     const shelf=(items,render)=>'<div class="market-shelf">'+items.map(render).join("")+'</div>';
@@ -9918,10 +10000,10 @@ function mergeLineApiContent(first,next){
       const stores=bshopStores(id),list='<div class="bshop-store-list">'+stores.map(store=>bshopStoreCard(id,store)).join("")+'</div>';
       if(id==="hungrypanda"){
         const featured=stores.map(store=>'<button class="panda-feature" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'">'+bshopProductImage(store)+'<strong>'+bshopEscape(store.name)+'</strong><small>'+bshopEscape(store.eta)+'</small></button>');
-        home=categories+section(state.fulfillment==="pickup"?"附近可自取":"附近人氣",shelf(featured,card=>card))+section("全部商家",list);
+        home=bshopNearbySection(id,state)+categories+section(state.fulfillment==="pickup"?"附近可自取":"附近人氣",shelf(featured,card=>card))+section("全部商家",list);
       }else{
         const meals=bshopAllProducts(id).slice().sort((a,b)=>a.price-b.price).slice(0,3);
-        home=categories+section("超值餐點",shelf(meals,item=>bshopProductCard(id,item)))+section("附近商家",list);
+        home=bshopNearbySection(id,state)+categories+section("超值餐點",shelf(meals,item=>bshopProductCard(id,item)))+section("附近商家",list);
       }
     }else{
       const cards=cfg.products.map(item=>bshopProductCard(id,item));
@@ -9958,7 +10040,7 @@ function mergeLineApiContent(first,next){
     const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),tabs=bshopTabs(id);
     const tabBar='<nav class="bshop-bottom" style="--bshop-tabs:'+tabs.length+'">'+tabs.map(tab=>'<button type="button" class="'+(state.page===tab[0]?"active":"")+'" data-bshop-action="nav" data-page="'+tab[0]+'"><span>'+tab[1]+'</span>'+tab[2]+'</button>').join("")+'</nav>';
     const primaryPage=tabs.some(tab=>tab[0]===state.page)||["category","search"].includes(state.page);
-    const body='<div class="bshop-app market-'+id+'" style="--bshop-brand:'+cfg.accent+';--bshop-brand-dark:'+cfg.dark+';--bshop-soft:'+cfg.soft+'">'+bshopHeader(id,state)+'<div class="bshop-page">'+bshopPage(id,state)+'</div>'+(primaryPage?tabBar:"")+'</div>';
+    const body='<div class="bshop-app market-'+id+'" style="--bshop-brand:'+cfg.accent+';--bshop-brand-dark:'+cfg.dark+';--bshop-soft:'+cfg.soft+'">'+bshopHeader(id,state)+'<div class="bshop-page">'+bshopPage(id,state)+'</div>'+(primaryPage?tabBar:"")+(cfg.mode==="food"&&state.addressEditorOpen?bshopAddressEditor(state):"")+'</div>';
     appWindow.innerHTML='<div class="app-status-spacer"></div><div class="app-content">'+body+'</div><div class="app-homebar"></div>';
     const app=appWindow.querySelector(".bshop-app");
     if(state.page==="detail"){
@@ -9972,11 +10054,15 @@ function mergeLineApiContent(first,next){
       app.insertBefore(bar,app.querySelector(".bshop-bottom"));
     }
   }
-  function bshopOpen(id){const state=bshopState(id);if(state.page==="home"||state.page==="search")gameShopLoad(id,state.page==="home"?"":state.query);else bshopRender(id)}
+  function bshopOpen(id){const state=bshopState(id);if(BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.address&&!state.nearbyLoading&&!state.nearbyStores.length)bshopLocateNearby(id,state.address,true);if(state.page==="home"||state.page==="search")gameShopLoad(id,state.page==="home"?"":state.query);else bshopRender(id)}
   function bshopOpenOfficial(id){const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),q=encodeURIComponent(state.query||"");let url=cfg.website;if(id==="shopee"&&q)url="https://shopee.sg/search?keyword="+q;if(id==="taobao"&&q)url="https://s.taobao.com/search?q="+q;const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)showToast("瀏覽器封鎖了新視窗，請允許開啟外部網站")}
   function bshopAddToCart(id,item,buyNow){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!item)return;if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){showToast("外送購物車一次只能選一家餐廳，請先完成或清空上一家訂單");return}const variant=state.selectedVariant||"",existing=state.cart.find(entry=>entry.id===item.id&&entry.variant===variant);if(existing)existing.quantity=Math.min(99,existing.quantity+state.quantity);else state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),quantity:state.quantity,variant:variant}));state.quantity=1;bshopSave(id);state.page=buyNow?"checkout":"cart";bshopRender(id);showToast("已加入購物車")}
   function bshopChangeOrder(id,orderId,action){const state=bshopState(id),key=gameShopKey(id,"paid",orderId),paid=gameShopRead(key),order=paid||state.orders.find(item=>item.id===orderId);if(!order)return;if(action==="pay")order.status="preparing";else if(action==="next")order.status=order.status==="preparing"?"shipping":"completed";else if(action==="cancel")order.status="cancelled";if(paid)localStorage.setItem(key,JSON.stringify(order));else bshopSave(id);bshopRender(id)}
   function bshopHandleAction(element){const id=activeApp,state=bshopState(id),action=element.dataset.bshopAction;
+    if(action==="address"){state.addressEditorOpen=true;state.addressDraft=state.address||"";bshopRender(id);return}
+    if(action==="address-cancel"){state.addressEditorOpen=false;bshopRender(id);return}
+    if(action==="nearby-retry"){bshopLocateNearby(id,state.address,false);return}
+    if(action==="map-store"){const lat=Number(element.dataset.lat),lon=Number(element.dataset.lon);if(Number.isFinite(lat)&&Number.isFinite(lon)){const url="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lon+"#map=18/"+lat+"/"+lon;window.open(url,"_blank","noopener,noreferrer")}return}
     if(action==="back"&&String(state.selectedId).startsWith("game-")){
       state.page=state.query?"search":"home";gameShopLoad(id,state.query||"");return;
     }
@@ -9987,9 +10073,9 @@ function mergeLineApiContent(first,next){
     }
     if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category"}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";state.selectedVariant="";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
   function bshopHandleClick(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const element=event.target.closest("[data-bshop-action]");if(!element)return false;event.preventDefault();bshopHandleAction(element);return true}
-  function bshopPlaceOrder(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!state.cart.length){showToast("購物車還是空的");return}const recipient=form.querySelector('[name="recipient"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim(),address=form.querySelector('[name="address"]').value.trim(),note=form.querySelector('[name="note"]').value.trim(),payment=form.querySelector('[name="payment"]').value;if(!recipient||!phone||!address){showToast("請完整填寫收件人、電話與地址");return}const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5,order={id:id.toUpperCase()+"-"+Date.now().toString().slice(-8),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,address:address,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};state.address=address;state.orders.push(order);state.cart=[];state.page="orders";bshopSave(id);bshopRender(id);showToast("模擬訂單已建立")}
+  function bshopPlaceOrder(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!state.cart.length){showToast("購物車還是空的");return}const recipient=form.querySelector('[name="recipient"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim(),address=form.querySelector('[name="address"]').value.trim(),note=form.querySelector('[name="note"]').value.trim(),payment=form.querySelector('[name="payment"]').value;if(!recipient||!phone||!address){showToast("請完整填寫收件人、電話與地址");return}const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5,order={id:id.toUpperCase()+"-"+Date.now().toString().slice(-8),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,address:address,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};if(address!==state.address){state.location=null;state.nearbyStores=[];state.nearbyResolvedAddress="";state.nearbyError=""}state.address=address;state.orders.push(order);state.cart=[];state.page="orders";bshopSave(id);bshopRender(id);showToast("模擬訂單已建立")}
   async function bshopImportLink(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id],url=lineSafeCommerceUrl(form.querySelector("#bshop-link-input").value);if(!url){showToast("請貼上有效的 HTTPS 分享連結");return}try{const info=lineCommercePlatformInfo(new URL(url).hostname);if(info.platform!==id){showToast("請貼上 "+cfg.label+" 的官方分享連結");return}const payload=await linePrepareCommercePayload({type:"text",content:url}),raw=payload&&payload.commerce?payload.commerce:lineCommerceFallbackPreview(url),manual=Number(form.querySelector("#bshop-import-price").value),price=manual>0?Math.round(manual*100)/100:Number(raw&&raw.priceAmount)||0;if(!price){showToast("這個連結沒有讀到價格，請先在補價欄填入價格");return}const item={id:"link-"+Date.now(),name:String(raw&&raw.title||"分享連結商品").slice(0,120),price:price,emoji:cfg.mode==="food"?"🍜":"🛍️",image:"",desc:String(raw&&raw.description||"由分享連結讀取"),storeId:cfg.mode==="food"?"shared-"+id:"",storeName:cfg.label,deliveryFee:0,sourceUrl:url,variant:""};if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){showToast("外送購物車一次只能選一家餐廳，請先完成上一家訂單");return}state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now(),quantity:1}));state.page="cart";bshopSave(id);bshopRender(id);showToast("分享連結已加入購物車")}catch(error){showToast(error&&error.message?error.message:"連結讀取失敗，請稍後再試")}}
-  function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";gameShopLoad(id,state.query);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
+  function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-address-form"){event.preventDefault();const address=String(event.target.querySelector('[name="address"]').value||"").trim();bshopLocateNearby(id,address,false);return true}if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";gameShopLoad(id,state.query);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
 
   const phoneNotePrefix="1206ashin:phone-note:";
   function renderPhoneNotes(reminderCard){
