@@ -3061,17 +3061,54 @@ function gameCatalogParseJson(content) {
     throw new Error("AI 回傳的商品清單格式不正確，請再搜尋一次");
   }
 }
+async function commerceReverseGeocodeCoordinates(latValue,lonValue){
+  const lat=Number(latValue),lon=Number(lonValue);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+  const url=new URL("https://nominatim.openstreetmap.org/reverse");
+  url.searchParams.set("format","jsonv2");
+  url.searchParams.set("lat",String(lat));
+  url.searchParams.set("lon",String(lon));
+  url.searchParams.set("zoom","14");
+  url.searchParams.set("addressdetails","1");
+  url.searchParams.set("accept-language","zh-TW,zh;q=0.9,en;q=0.5");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+  try{
+    const response=await fetch(url.href,{headers:{"Accept":"application/json","User-Agent":"MaydayGameCommerce/2.2 (reverse geocoding)"},signal:controller.signal});
+    if(!response.ok)return null;
+    const data=await response.json();
+    const parts=data&&data.address&&typeof data.address==="object"?data.address:{};
+    const district=String(parts.neighbourhood||parts.suburb||parts.city_district||parts.district||"").trim();
+    const city=String(parts.city||parts.town||parts.village||parts.county||"").trim();
+    const region=String(parts.state||parts.state_district||"").trim();
+    const country=String(parts.country||"").trim();
+    const countryCode=String(parts.country_code||"").toLowerCase();
+    return {lat,lon,district,locality:district||city,city,region,country,countryCode,provider:"Nominatim"};
+  }catch(_){
+    return null;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
 async function gameCatalog(body, apiConfig) {
   const config = commerceCatalogConfig(body && body.market);
   if (!config) throw new Error("找不到這個 App 的商店設定");
   const query = gameCatalogSafeText(body && body.query, 100);
   if (!query) return { products: [], searchUrl: "", catalogMode: "ai-simulated", dataNotice: "這是 AI 生成的遊戲模擬商品；店家、庫存與價格不是平台即時資料" };
 
-  const location = body && body.location && typeof body.location === "object" ? body.location : {};
-  const area = [
+  let location = body && body.location && typeof body.location === "object" ? body.location : {};
+  let area = [
     location.district, location.locality, location.city, location.region,
     location.administrativeArea, location.country
   ].map(value => gameCatalogSafeText(value, 60)).filter(Boolean).join("、").slice(0, 180);
+  if (config.kind === "food" && !area) {
+    const resolved = await commerceReverseGeocodeCoordinates(location.lat, location.lon);
+    if (resolved) {
+      location = { ...location, ...resolved };
+      area = [resolved.district, resolved.locality, resolved.city, resolved.region, resolved.country]
+        .map(value => gameCatalogSafeText(value, 60)).filter(Boolean).join("、").slice(0, 180);
+    }
+  }
   const kind = config.kind === "food" ? "meal" : "product";
   const region = body.market === "hungrypanda" ? "台灣" :
     body.market === "meituan" || body.market === "taobao" ? "中國大陸" :
@@ -3086,6 +3123,7 @@ async function gameCatalog(body, apiConfig) {
     config.kind === "food"
       ? "這是外送平台。每筆結果是一道餐點，請提供合理的模擬店名、餐點名稱、餐點分類、簡短描述、規格選項、預估配送時間及配送費。可以讓同一家模擬店出現多道餐點，但同一家店的 storeName 與 storeId 必須一致。"
       : "這是購物平台。每筆結果是一件商品，請提供合理的模擬賣場名稱、商品名稱、分類、簡短描述與規格選項。商品名稱必須對應搜尋詞，不要把食品結果混進一般購物搜尋。",
+    config.kind === "food" && area ? "玩家裝置目前定位區域約為「" + area + "」。請以這個地區的飲食習慣和常見餐飲類型，生成符合搜尋詞的遊戲模擬餐點；不要聲稱是真實商家或即時可配送。" : "",
     "價格必須是數字，符合平台幣別與市場常見量級；不要輸出貨幣符號。幣別由系統固定設定，你只需要輸出 price 數字。",
     "本次市場為 " + region + "，此 App 唯一幣別為 " + config.currency + "；所有 price 都必須直接使用此幣別的數字。熊貓外賣（台灣）固定使用新台幣 TWD，絕對不能使用人民幣 CNY；美團與淘寶使用 CNY，蝦皮新加坡使用 SGD。",
     "評分與銷量如有提供，也只是遊戲模擬展示資料，不代表真實評價或銷售紀錄。",
@@ -3101,8 +3139,8 @@ async function gameCatalog(body, apiConfig) {
     currency: config.currency,
     resultKind: kind,
     searchQuery: query,
-    deliveryArea: area || (config.kind === "food" ? "玩家已設定配送地址，請勿推測具體街道或店家" : ""),
-    deliveryAddressProvided: Boolean(String(body && body.address || "").trim())
+    deliveryArea: area || (config.kind === "food" ? "玩家已授權裝置定位，但目前無法辨識行政區；不要推測具體街道或真實店家" : ""),
+    deviceLocationProvided: Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lon))
   });
 
   const upstream = await callPlayerApi(apiConfig, [
@@ -3166,7 +3204,8 @@ async function gameCatalog(body, apiConfig) {
     catalogMode: "ai-simulated",
     provider: apiConfig.provider,
     model: apiConfig.model,
-    dataNotice: "AI 模擬商品｜商品、店家、評分、庫存與價格均為遊戲生成資料，非平台即時資訊"
+    dataNotice: "AI 模擬商品｜商品、店家、評分、庫存與價格均為遊戲生成資料，非平台即時資訊",
+    deliveryArea: area
   };
 }
 
