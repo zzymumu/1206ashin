@@ -2184,7 +2184,7 @@ async function commerceFetchPreview(value) {
   const rawCurrency = String(meta["product:price:currency"] || meta["og:price:currency"] || meta["pricecurrency"] || "").toUpperCase();
   const priceCurrency = rawCurrency === "NTD" ? "TWD" : rawCurrency;
   const rawPrice = meta["product:price:amount"] || meta["og:price:amount"] || meta["price"] || "";
-  let detectedCurrency = ["TWD", "CNY", "SGD"].includes(priceCurrency) ? priceCurrency : (info.currency || "");
+  let detectedCurrency = rawCurrency ? (["TWD", "CNY", "SGD"].includes(priceCurrency) ? priceCurrency : "") : (info.currency || "");
   if (["TWD", "CNY", "SGD"].includes(detectedCurrency) && rawPrice) {
     const amount = Number(String(rawPrice).replace(/[^\d.]/g, ""));
     if (Number.isFinite(amount) && amount > 0) priceAmount = detectedCurrency === "TWD" ? Math.round(amount) : Math.round(amount * 100) / 100;
@@ -2195,7 +2195,7 @@ async function commerceFetchPreview(value) {
   }
   if (!priceAmount) {
     const jsonPrice = commerceJsonLdPrice(html);
-    if (jsonPrice && ["TWD", "CNY", "SGD"].includes(jsonPrice.currency) && Number.isFinite(jsonPrice.amount)) {
+    if (jsonPrice && ["TWD", "CNY", "SGD"].includes(jsonPrice.currency) && (!priceCurrency || priceCurrency === jsonPrice.currency) && Number.isFinite(jsonPrice.amount)) {
       priceAmount = jsonPrice.amount;
       detectedCurrency = jsonPrice.currency;
     }
@@ -2208,7 +2208,7 @@ async function commerceFetchPreview(value) {
     description: description || fallback.description,
     imageUrl,
     priceAmount,
-    priceCurrency: detectedCurrency || info.currency || "",
+    priceCurrency: detectedCurrency || priceCurrency || info.currency || "",
     platform: info.platform,
     platformLabel: info.label,
     kind: info.kind
