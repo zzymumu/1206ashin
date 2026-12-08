@@ -1717,7 +1717,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 /* Long-press actions for messages on both sides of LINE chats. */
 .line-message-row[data-line-message-scope],
-.line-group-message-row[data-line-message-scope]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.line-group-message-row[data-line-message-scope],
+.line-message-bubble[data-line-message-scope],
+.line-group-message-bubble[data-line-message-scope]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
 .line-message-action-overlay{position:absolute;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,22,29,.34);padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .line-message-action-sheet{width:min(100%,420px);padding:10px;background:rgba(250,250,252,.98);border:1px solid rgba(0,0,0,.06);border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px}
 .line-message-action-title{text-align:center;color:#858b93;font-size:12px;font-weight:600;padding:5px 0 3px}
@@ -3632,9 +3634,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }else{
       bubbleContent=lineRenderMentionText(message.content);
     }
-    const bubble='<div class="line-group-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>';
-    const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
     const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeCopied(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
+    const bubble='<div class="line-group-message-bubble'+bubbleClass+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
+    const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
@@ -8608,61 +8610,62 @@ function mergeLineApiContent(first,next){
     if(lineMessageLongPressTimer!==null)clearTimeout(lineMessageLongPressTimer);
     lineMessageLongPressTimer=null;lineMessageLongPressPointer=null;
   }
-  appWindow.addEventListener("pointerdown",e=>{
-    if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
-    if(e.pointerType==="touch"||(e.pointerType==="mouse"&&e.button!==0))return;
-    const row=e.target.closest?.("[data-line-message-scope]");
-    if(!row)return;
-    const scope=row.dataset.lineMessageScope,index=Number(row.dataset.lineMessageIndex);
+  function lineMessageActionTargetFromEvent(e){
+    const element=e.target instanceof Element?e.target:e.target?.parentElement;
+    return element?.closest?.("[data-line-message-scope]")||null;
+  }
+  function startLineMessageLongPress(scope,index,x,y,pointerId){
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
     if(!Number.isInteger(index)||!lineMessageCanBeCopied(messages[index]))return;
     cancelLineMessageLongPress();
-    const candidate={pointerId:e.pointerId,x:e.clientX,y:e.clientY,scope,index};
+    const candidate={pointerId,x,y,scope,index};
     lineMessageLongPressPointer=candidate;
-    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},520);
-  });
-  // iOS Safari touch fallback: handle group bubbles and nested avatar/name buttons explicitly.
+    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},430);
+  }
+  appWindow.addEventListener("pointerdown",e=>{
+    if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
+    if(e.pointerType==="touch"||(e.pointerType==="mouse"&&e.button!==0))return;
+    const row=lineMessageActionTargetFromEvent(e);
+    if(!row)return;
+    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),e.clientX,e.clientY,e.pointerId);
+  },true);
+  // iOS Safari touch fallback: capture before nested avatar/name buttons can intercept the gesture.
   appWindow.addEventListener("touchstart",e=>{
     if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
     const touch=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0];
     if(!touch)return;
-    const row=e.target.closest?.("[data-line-message-scope]");
+    const row=lineMessageActionTargetFromEvent(e);
     if(!row)return;
-    const scope=row.dataset.lineMessageScope,index=Number(row.dataset.lineMessageIndex);
-    const messages=scope==="group"?lineGroupMessages:lineState.messages;
-    if(!Number.isInteger(index)||!lineMessageCanBeCopied(messages[index]))return;
-    cancelLineMessageLongPress();
-    const candidate={pointerId:"touch:"+touch.identifier,x:touch.clientX,y:touch.clientY,scope,index};
-    lineMessageLongPressPointer=candidate;
-    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},520);
-  },{passive:true});
+    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),touch.clientX,touch.clientY,"touch:"+touch.identifier);
+  },{passive:true,capture:true});
   appWindow.addEventListener("touchmove",e=>{
     const candidate=lineMessageLongPressPointer;
     if(!candidate||typeof candidate.pointerId!=="string"||!candidate.pointerId.startsWith("touch:"))return;
     const touch=Array.from(e.touches||[]).find(item=>"touch:"+item.identifier===candidate.pointerId);
     if(!touch){cancelLineMessageLongPress();return}
-    if(Math.abs(touch.clientX-candidate.x)>12||Math.abs(touch.clientY-candidate.y)>12)cancelLineMessageLongPress();
-  },{passive:true});
+    if(Math.abs(touch.clientX-candidate.x)>24||Math.abs(touch.clientY-candidate.y)>24)cancelLineMessageLongPress();
+  },{passive:true,capture:true});
   ["touchend","touchcancel"].forEach(type=>appWindow.addEventListener(type,e=>{
     const candidate=lineMessageLongPressPointer;
     if(!candidate||typeof candidate.pointerId!=="string"||!candidate.pointerId.startsWith("touch:"))return;
     if(Array.from(e.changedTouches||[]).some(touch=>"touch:"+touch.identifier===candidate.pointerId))cancelLineMessageLongPress();
-  }));
+  },true));
   appWindow.addEventListener("pointermove",e=>{
     const candidate=lineMessageLongPressPointer;
     if(!candidate||candidate.pointerId!==e.pointerId)return;
-    if(Math.abs(e.clientX-candidate.x)>12||Math.abs(e.clientY-candidate.y)>12)cancelLineMessageLongPress();
-  },{passive:true});
+    if(Math.abs(e.clientX-candidate.x)>24||Math.abs(e.clientY-candidate.y)>24)cancelLineMessageLongPress();
+  },{passive:true,capture:true});
   ["pointerup","pointercancel"].forEach(type=>appWindow.addEventListener(type,e=>{
     if(lineMessageLongPressPointer&&lineMessageLongPressPointer.pointerId===e.pointerId)cancelLineMessageLongPress();
-  }));
+  },true));
   appWindow.addEventListener("contextmenu",e=>{
     if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
-    const row=e.target.closest?.("[data-line-message-scope]");
+    const row=lineMessageActionTargetFromEvent(e);
     if(!row)return;
     e.preventDefault();
+    e.stopPropagation();
     openLineMessageActionMenu(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex));
-  });
+  },true);
   appWindow.addEventListener("click",e=>{
     const messageMenuAction=e.target.closest("[data-line-message-menu-action]");
     if(messageMenuAction){
