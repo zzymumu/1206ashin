@@ -3053,115 +3053,143 @@ async function commerceShoppingPlatformListings(market, shoppingResults, rawQuer
   return listings;
 }
 
-async function gameCatalog(body, env) {
+function gameCatalogSafeText(value, maxLength = 180) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+function gameCatalogExtractText(content) {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content.map(part => {
+      if (typeof part === "string") return part;
+      return part && typeof part.text === "string" ? part.text : "";
+    }).filter(Boolean).join("\n");
+  }
+  return "";
+}
+function gameCatalogParseJson(content) {
+  const raw = gameCatalogExtractText(content).trim();
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("AI 沒有回傳可讀取的商品清單，請再搜尋一次");
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch (_) {
+    throw new Error("AI 回傳的商品清單格式不正確，請再搜尋一次");
+  }
+}
+async function gameCatalog(body, apiConfig) {
   const config = commerceCatalogConfig(body && body.market);
-  if (!config) throw new Error("unknown market");
-  const rawSearchQuery = String(body.query || "").normalize("NFKC").trim().slice(0, 100);
-  const searchUrl = commerceCatalogSearchUrl(body.market, rawSearchQuery);
-  if (!rawSearchQuery) {
+  if (!config) throw new Error("找不到這個 App 的商店設定");
+  const query = gameCatalogSafeText(body && body.query, 100);
+  if (!query) return { products: [], searchUrl: "", catalogMode: "ai-simulated", dataNotice: "這是 AI 生成的遊戲模擬商品；店家、庫存與價格不是平台即時資料" };
+
+  const location = body && body.location && typeof body.location === "object" ? body.location : {};
+  const area = [
+    location.district, location.locality, location.city, location.region,
+    location.administrativeArea, location.country
+  ].map(value => gameCatalogSafeText(value, 60)).filter(Boolean).join("、").slice(0, 180);
+  const kind = config.kind === "food" ? "meal" : "product";
+  const region = body.market === "hungrypanda" ? "台灣" :
+    body.market === "meituan" || body.market === "taobao" ? "中國大陸" :
+    body.market === "shopee" ? "新加坡" : "當地市場";
+
+  const systemPrompt = [
+    "你是手機遊戲內購物與外送 App 的商品目錄 AI。玩家正在「" + config.label + "」搜尋商品。",
+    "你的工作是依照搜尋詞，產生看起來合理、具體、方便玩家瀏覽與下單的遊戲模擬商品清單。",
+    "重要：這不是即時網路搜尋。不得聲稱商品、商家、價格、評分、銷量、庫存或營業狀態是真實平台即時資料；不要捏造可驗證的商品網址、地址、電話或即時營業資訊。",
+    "請提供 6 至 8 個與搜尋詞高度相關的結果。搜尋品牌名稱時，必須優先列出該品牌真正相關的商品類別，不可混入無關商品；搜尋具體商品時，結果要貼近該商品，不可擅自改成別的品類。",
+    "若搜尋詞是奢侈品牌或精品品牌，請列出符合品牌定位的包款、皮件、配件或其他相關品類，價格要符合該市場的合理量級；不要把精品價格寫成幾十元，也不要宣稱是已核實的特定在售 SKU。",
+    config.kind === "food"
+      ? "這是外送平台。每筆結果是一道餐點，請提供合理的模擬店名、餐點名稱、餐點分類、簡短描述、規格選項、預估配送時間及配送費。可以讓同一家模擬店出現多道餐點，但同一家店的 storeName 與 storeId 必須一致。"
+      : "這是購物平台。每筆結果是一件商品，請提供合理的模擬賣場名稱、商品名稱、分類、簡短描述與規格選項。商品名稱必須對應搜尋詞，不要把食品結果混進一般購物搜尋。",
+    "價格必須是數字，符合平台幣別與市場常見量級；不要輸出貨幣符號。幣別由系統固定設定，你只需要輸出 price 數字。",
+    "評分與銷量如有提供，也只是遊戲模擬展示資料，不代表真實評價或銷售紀錄。",
+    "只輸出一個合法 JSON 物件，不要 Markdown、不要程式碼區塊、不要在 JSON 前後加解釋。",
+    "格式必須是：{\"products\":[{\"name\":\"商品或餐點名稱\",\"price\":128,\"storeName\":\"模擬店家或賣場\",\"storeId\":\"store-a\",\"category\":\"分類\",\"desc\":\"簡短商品描述\",\"rating\":4.8,\"sales\":\"模擬熱銷\",\"variants\":[\"標準規格\",\"其他規格\"],\"eta\":\"預估配送時間\",\"deliveryFee\":30,\"kind\":\"" + kind + "\"}]}。",
+    "products 不可為空；每個商品都必須有 name、price、storeName、category、desc、variants。"
+  ].join("\n");
+
+  const userPrompt = JSON.stringify({
+    platform: config.label,
+    market: body.market,
+    marketRegion: region,
+    currency: config.currency,
+    resultKind: kind,
+    searchQuery: query,
+    deliveryArea: area || (config.kind === "food" ? "玩家已設定配送地址，請勿推測具體街道或店家" : ""),
+    deliveryAddressProvided: Boolean(String(body && body.address || "").trim())
+  });
+
+  const upstream = await callPlayerApi(apiConfig, [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ], { model: apiConfig.model, maxTokens: 2200, timeoutMs: 60000 });
+  const result = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const rawError = result && result.error;
+    const detail = rawError && typeof rawError === "object" ? rawError.message : rawError;
+    throw new Error("AI 商品搜尋失敗（HTTP " + upstream.status + "）：" + gameCatalogSafeText(detail || "請檢查 AI 模型設定", 180));
+  }
+  const message = result && result.choices && result.choices[0] && result.choices[0].message;
+  const parsed = gameCatalogParseJson(message && message.content);
+  const rawProducts = Array.isArray(parsed.products) ? parsed.products : [];
+  const products = rawProducts.slice(0, 8).map((item, index) => {
+    if (!item || typeof item !== "object") return null;
+    const name = gameCatalogSafeText(item.name, 120);
+    const rawPrice = typeof item.price === "string" ? item.price.replace(/[,\s]/g, "").replace(/[^\d.]/g, "") : item.price;
+    const price = Math.round(Number(rawPrice) * 100) / 100;
+    if (!name || !Number.isFinite(price) || price <= 0 || price > 100000000) return null;
+    const storeName = gameCatalogSafeText(item.storeName, 80) || (config.kind === "food" ? config.label + " 模擬餐廳" : config.label + " 模擬賣場");
+    const storeIdText = gameCatalogSafeText(item.storeId || storeName, 80).normalize("NFKC").toLowerCase();
+    const storeId = "ai-" + (storeIdText.replace(/[^a-z0-9\u3400-\u9fff]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "store-" + (index + 1));
+    const variants = Array.isArray(item.variants)
+      ? item.variants.map(value => gameCatalogSafeText(value, 50)).filter(Boolean).slice(0, 8)
+      : [];
+    const ratingValue = Number(item.rating);
+    const rating = Number.isFinite(ratingValue) ? Math.max(3.5, Math.min(5, Math.round(ratingValue * 10) / 10)) : 4.8;
+    const rawDeliveryFee = Number(item.deliveryFee);
+    const defaultDeliveryFee = body.market === "hungrypanda" ? 30 : body.market === "meituan" ? 5 : 0;
     return {
-      products: [],
-      searchUrl,
-      catalogMode: "serpapi-platform-search",
-      provider: "SerpAPI",
-      dataNotice: "只顯示可核實的公開平台商品頁；不使用 AI 隨機生成商品或價格"
+      name,
+      price,
+      currency: config.currency,
+      priceCurrency: config.currency,
+      priceIsEstimate: true,
+      priceSource: "ai-simulated",
+      catalogSource: "ai-simulated",
+      isSimulated: true,
+      gameItem: true,
+      kind,
+      storeName,
+      storeId,
+      category: gameCatalogSafeText(item.category, 50) || (config.kind === "food" ? "人氣餐點" : "精選商品"),
+      desc: gameCatalogSafeText(item.desc, 220) || "AI 生成的遊戲模擬商品資料",
+      rating,
+      sales: gameCatalogSafeText(item.sales, 60) || "遊戲模擬人氣",
+      variants: variants.length ? variants : ["標準規格"],
+      eta: gameCatalogSafeText(item.eta, 60) || (config.kind === "food" ? "預估 30–45 分鐘" : "預估 2–5 天"),
+      deliveryFee: config.kind === "food"
+        ? (Number.isFinite(rawDeliveryFee) && rawDeliveryFee >= 0 ? Math.round(rawDeliveryFee * 100) / 100 : defaultDeliveryFee)
+        : 0,
+      emoji: ""
     };
-  }
-
-  const locationInput = body.location && typeof body.location === "object" ? body.location : {};
-  const address = String(body.address || "").trim().slice(0, 180);
-  let countryCode = String(locationInput.countryCode || locationInput.country_code || "").toLowerCase();
-  let locality = String(locationInput.locality || "").trim().slice(0, 100);
-  if (config.kind === "food") {
-    if (address.length < 5) throw new Error("請先選擇配送地址，再搜尋附近餐廳與餐點");
-    if (!countryCode || !locality) {
-      const geocoded = await commerceGeocodeAddress(address);
-      countryCode = countryCode || String(geocoded && geocoded.countryCode || "").toLowerCase();
-      locality = locality || String(geocoded && (geocoded.locality || geocoded.label) || "").slice(0, 100);
-    }
-    if (!countryCode) throw new Error("無法確認配送地址所在國家，請重新設定配送地址");
-  }
-
-  const expandedSearchQuery = config.kind === "food"
-    ? commerceExpandFoodSearchTerms(rawSearchQuery)
-    : commerceExpandBrandSearchTerms(rawSearchQuery);
-  const searchQueries = commerceCatalogSearchQueries(body.market, rawSearchQuery, locality);
-  const locale = commerceSerpApiLocale(body.market, { countryCode });
-  const shoppingPromise = config.kind === "shopping"
-    ? commerceSerpApiRequest("google_shopping", {
-        q: expandedSearchQuery || rawSearchQuery,
-        gl: locale.gl,
-        hl: locale.hl,
-        num: 20
-      }, env).catch(error => ({ _shoppingError: String(error && error.message || "Google Shopping 暫時無法讀取") }))
-    : Promise.resolve(null);
-
-  const seen = new Set();
-  const listings = [];
-  const attemptedQueries = [];
-  const searchErrors = [];
-  let searchSucceeded = false;
-  for (const query of searchQueries.slice(0, 3)) {
-    attemptedQueries.push(query);
-    try {
-      const searchData = await commerceSerpApiRequest("google", {
-        q: query,
-        gl: locale.gl,
-        hl: locale.hl,
-        num: 20
-      }, env);
-      searchSucceeded = true;
-      const organicResults = Array.isArray(searchData && searchData.organic_results) ? searchData.organic_results : [];
-      for (const result of organicResults) {
-        const url = commerceNormalizeHttpsUrl(result && result.link);
-        if (!url || !commerceCatalogResultAllowed(body.market, url, countryCode)) continue;
-        const key = url.href.split("#")[0];
-        if (seen.has(key)) continue;
-        const title = commerceCleanDisplayText(result.title || "");
-        const snippet = commerceCleanDisplayText(result.snippet || "");
-        if (!title || !commerceSearchTextRelevant(rawSearchQuery, title + " " + snippet, body.market)) continue;
-        seen.add(key);
-        listings.push({ ...result, title, snippet, url });
-        if (listings.length >= 8) break;
-      }
-      if (listings.length >= 8) break;
-    } catch (error) {
-      searchErrors.push(error);
-    }
-  }
-
-  const shoppingData = await shoppingPromise;
-  const shoppingResults = Array.isArray(shoppingData && shoppingData.shopping_results) ? shoppingData.shopping_results : [];
-  if (config.kind === "shopping" && shoppingResults.length) {
-    const shoppingListings = await commerceShoppingPlatformListings(body.market, shoppingResults, rawSearchQuery, locale, countryCode, env);
-    for (const listing of shoppingListings) {
-      const key = listing.url.href.split("#")[0];
-      if (seen.has(key)) continue;
-      seen.add(key);
-      listings.push(listing);
-      if (listings.length >= 8) break;
-    }
-  }
-
-  if (!searchSucceeded && !listings.length && searchErrors.length) throw searchErrors[0];
-
-  const products = (await Promise.all(listings.map((listing, index) =>
-    commerceBuildLiveProduct(body.market, listing, rawSearchQuery, index, shoppingResults, countryCode)
-  ))).filter(Boolean);
+  }).filter(Boolean);
 
   return {
     products,
-    searchUrl,
-    expandedSearchQuery,
-    searchQueries: attemptedQueries,
-    searchArea: locality,
-    catalogMode: "serpapi-platform-search",
-    provider: "SerpAPI",
-    shoppingResultCount: shoppingResults.length,
-    shoppingWarning: shoppingData && shoppingData._shoppingError || "",
-    dataNotice: "商品名稱與商品頁由公開平台搜尋定位；價格僅在平台來源與幣別可確認時顯示。App 內使用 Emoji 圖示，不載入商品圖片"
+    searchUrl: "",
+    catalogMode: "ai-simulated",
+    provider: apiConfig.provider,
+    model: apiConfig.model,
+    dataNotice: "AI 模擬商品｜商品、店家、評分、庫存與價格均為遊戲生成資料，非平台即時資訊"
   };
 }
+
 function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
   const rad = value => value * Math.PI / 180;
   const dLat = rad(lat2 - lat1);
@@ -3564,13 +3592,15 @@ export default {
     }
 
     if (body.gameCatalog === true) {
+      let catalogApiConfig;
+      try { catalogApiConfig = normalizePlayerApiConfig(body.apiConfig); }
+      catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 AI API" }, 400); }
       try {
-        return jsonResponse(request, await gameCatalog(body, env), 200);
+        return jsonResponse(request, await gameCatalog(body, catalogApiConfig), 200);
       } catch (error) {
-        const message = String(error && error.message || "");
-        console.error("[commerce] live catalogue search failed", { market: body.market, message: message.slice(0, 220) });
-        const publicMessage = message.startsWith("SerpAPI") ? message : "平台搜尋暫時無法讀取，請稍後重試";
-        return jsonResponse(request, { error: publicMessage }, 502);
+        const message = String(error && error.message || "AI 商品搜尋暫時失敗");
+        console.error("[commerce] AI catalogue generation failed", { market: body.market, message: message.slice(0, 220) });
+        return jsonResponse(request, { error: message.slice(0, 240) }, 502);
       }
     }
     let apiConfig;
