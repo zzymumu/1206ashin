@@ -2275,7 +2275,11 @@ function commerceExpandBrandSearchTerms(value) {
     { pattern: /apple|蘋果|苹果/i, terms: "Apple 蘋果 苹果" },
     { pattern: /dyson|戴森/i, terms: "Dyson 戴森" },
     { pattern: /samsung|三星/i, terms: "Samsung 三星" },
-    { pattern: /sony|索尼/i, terms: "Sony 索尼" },\n    { pattern: /猫粮|貓糧|猫罐头|貓罐頭|cat food|cat kibble|wet food|canned cat food/i, terms: "猫粮 貓糧 猫罐头 貓罐頭 cat food cat kibble wet food canned cat food" },\n    { pattern: /猫砂|貓砂|cat litter/i, terms: "猫砂 貓砂 clumping cat litter tofu cat litter bentonite litter" },\n    { pattern: /口红|唇膏|唇釉|lipstick|lip gloss/i, terms: "口红 唇膏 唇釉 lipstick lip gloss liquid lipstick" },\n    { pattern: /猫玩具|貓玩具|cat toy/i, terms: "猫玩具 貓玩具 cat toy interactive cat toy" }
+    { pattern: /sony|索尼/i, terms: "Sony 索尼" },
+    { pattern: /猫粮|貓糧|猫罐头|貓罐頭|cat food|cat kibble|wet food|canned cat food/i, terms: "猫粮 貓糧 猫罐头 貓罐頭 cat food cat kibble wet food canned cat food" },
+    { pattern: /猫砂|貓砂|cat litter/i, terms: "猫砂 貓砂 clumping cat litter tofu cat litter bentonite litter" },
+    { pattern: /口红|唇膏|唇釉|lipstick|lip gloss/i, terms: "口红 唇膏 唇釉 lipstick lip gloss liquid lipstick" },
+    { pattern: /猫玩具|貓玩具|cat toy/i, terms: "猫玩具 貓玩具 cat toy interactive cat toy" }
   ];
   const matched = groups.filter(group => group.pattern.test(text)).map(group => group.terms);
   return [...new Set([text, ...matched])].join(" ").slice(0, 240);
