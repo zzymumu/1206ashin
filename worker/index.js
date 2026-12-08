@@ -2297,6 +2297,95 @@ function commerceImageSourceRank(market, host) {
   if (market === "taobao" && (value.includes("taobao") || value.includes("alicdn") || value.includes("tmall"))) return 3;
   return 0;
 }
+async function commerceSearchDuckDuckGoImage(market, product) {
+  const labels = { hungrypanda:"HungryPanda food", meituan:"Meituan food", shopee:"Shopee product photo", taobao:"Taobao product photo" };
+  const name = String(product && product.name || "").trim().slice(0,80);
+  const imageTerms = String(product && product.imageQuery || "").trim().slice(0,100);
+  const query = [imageTerms || name, labels[market] || "product photo"].filter(Boolean).join(" ");
+  if (!query) return null;
+
+  const pageUrl = new URL("https://duckduckgo.com/");
+  pageUrl.searchParams.set("q", query);
+  pageUrl.searchParams.set("iax", "images");
+  pageUrl.searchParams.set("ia", "images");
+  const headers = {
+    "Accept": "text/html,application/xhtml+xml",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
+  };
+  const pageController = new AbortController();
+  const pageTimer = setTimeout(() => pageController.abort(), 5000);
+  let html = "";
+  try {
+    const response = await fetch(pageUrl.href, { headers, signal: pageController.signal });
+    if (response.ok) html = (await response.text()).slice(0, 900000);
+  } catch (_) {
+  } finally {
+    clearTimeout(pageTimer);
+  }
+  if (!html) return null;
+  const tokenMatch = html.match(/\bvqd\s*=\s*["']([^"']+)["']/i)
+    || html.match(/"vqd"\s*:\s*"([^"]+)"/i)
+    || html.match(/[?&]vqd=([^&"'\\s]+)/i);
+  const token = tokenMatch ? String(tokenMatch[1] || "").trim() : "";
+  if (!token) return null;
+
+  const imageSearchUrl = new URL("https://duckduckgo.com/i.js");
+  imageSearchUrl.searchParams.set("q", query);
+  imageSearchUrl.searchParams.set("o", "json");
+  imageSearchUrl.searchParams.set("l", "wt-wt");
+  imageSearchUrl.searchParams.set("vqd", token);
+  imageSearchUrl.searchParams.set("f", ",,,,,");
+  const imageController = new AbortController();
+  const imageTimer = setTimeout(() => imageController.abort(), 6500);
+  let data = null;
+  try {
+    const response = await fetch(imageSearchUrl.href, {
+      headers: { ...headers, "Accept": "application/json,*/*", "Referer": pageUrl.href },
+      signal: imageController.signal
+    });
+    if (response.ok) data = await response.json();
+  } catch (_) {
+  } finally {
+    clearTimeout(imageTimer);
+  }
+  const rows = Array.isArray(data && data.results) ? data.results : [];
+  const candidates = [];
+  for (const row of rows.slice(0, 30)) {
+    const title = String(row && row.title || "").trim().slice(0, 180);
+    const sourceLabel = String(row && row.source || "").trim().slice(0, 100);
+    const candidateText = title + " " + sourceLabel;
+    const score = Math.max(
+      commerceImageMatchScore(imageTerms || name, candidateText),
+      commerceImageMatchScore(name, candidateText)
+    );
+    if (score < 0.52) continue;
+    const thumbnail = commerceNormalizeHttpsUrl(row && row.thumbnail);
+    const original = commerceNormalizeHttpsUrl(row && row.image);
+    const source = commerceNormalizeHttpsUrl(row && row.url);
+    const imageUrl = thumbnail ? thumbnail.href : original ? original.href : "";
+    if (!imageUrl) continue;
+    const sourceHost = source ? source.hostname.replace(/^www\\./, "") : "";
+    candidates.push({
+      imageUrl,
+      imageOriginalUrl: original ? original.href : imageUrl,
+      imageSourceUrl: source ? source.href : "",
+      imageSourceTitle: title,
+      imageSourceLabel: sourceHost || sourceLabel || "DuckDuckGo Images",
+      imageProvider: "DuckDuckGo Images",
+      imageSearchQuery: query,
+      imageMatchScore: score,
+      imageMatchMethod: "title-token-match",
+      imageIsVerified: false,
+      sourceRank: commerceImageSourceRank(market, sourceHost)
+    });
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.imageMatchScore - a.imageMatchScore || b.sourceRank - a.sourceRank);
+  const best = candidates[0];
+  delete best.sourceRank;
+  return best;
+}
+
 async function commerceSearchImage(market, product, searchQuery = "") {
   const labels = { hungrypanda:"HungryPanda food", meituan:"Meituan food", shopee:"Shopee product", taobao:"Taobao product" };
   const name = String(product && product.name || "").trim().slice(0,80);
@@ -2332,6 +2421,12 @@ async function commerceSearchImage(market, product, searchQuery = "") {
     }
     if(candidates.some(item=>item.imageMatchScore>=0.9&&item.sourceRank>0))break;
   }
+  if(!candidates.length){
+    try {
+      const fallback = await commerceSearchDuckDuckGoImage(market, product);
+      if(fallback)return fallback;
+    } catch (_) {}
+  }
   if(!candidates.length)return null;
   candidates.sort((a,b)=>b.imageMatchScore-a.imageMatchScore||b.sourceRank-a.sourceRank);
   const best=candidates[0];delete best.sourceRank;return best;
@@ -2346,17 +2441,26 @@ async function gameCatalog(body, complete) {
   };
   const market = Object.hasOwn(markets, body.market) ? markets[body.market] : null;
   if (!market) throw new Error("unknown market");
+  const isFoodMarket = market[2] === "餐飲";
   const prompt = [
-    "你負責遊戲內「" + market[0] + "」的模擬搜尋推薦，不是真實平台即時商品目錄。",
-    "依玩家關鍵字提供最多八款具體、常見、容易辨識的商品或餐點；精確相關項目不足就少給，不得用不相關項目湊數。",
-    "品牌、型號、顏色、容量、尺寸、口味等條件必須優先保留；不得擅自改型號、改顏色或用其他品牌替代。",
-    "商品名稱使用繁體中文常見完整名稱；imageQuery 必須提供簡短準確的英文圖片搜尋詞，包含商品本身及品牌、型號、顏色、口味等關鍵屬性。不得杜撰店家、賣家、評價、銷量、庫存或平台活動。",
+    "你負責遊戲內「" + market[0] + "」的搜尋推薦；這是遊戲模擬目錄，不是真實平台即時商品目錄。",
+    isFoodMarket
+      ? "這是外送平台，只能回傳可立即點餐的餐點、飲品或甜點；不得回傳服飾、3C、包包、家居用品等零售商品。"
+      : "這是購物平台，只能回傳實體零售商品；嚴禁餐廳、菜單、現做餐點、便當、麵食、奶茶店飲品、外送餐點或餐飲商家。絕不可把購物搜尋變成餐點推薦。",
+    isFoodMarket
+      ? "若搜尋詞明顯不是餐飲，回傳空的 items，不得自行改成其他熱門餐點。"
+      : "只有玩家明確搜尋包裝食品、食材或廚房用品時，才可回傳相應零售商品；不可回傳現做菜餚或餐廳餐點。",
+    "每個結果都必須與玩家搜尋詞直接相關；精確相關項目不足就少給，禁止用不相關項目湊數，也不可把其他市場或其他 App 的結果混進來。",
+    "品牌、型號、顏色、容量、尺寸等條件必須優先保留；不得擅自改型號、改顏色或用其他品牌替代。",
+    "kind 必須固定為 " + (isFoodMarket ? "meal" : "product") + "；category 使用繁體中文分類。",
+    "name 使用繁體中文完整名稱；imageQuery 必須提供 4 至 10 個英文單字的準確圖片搜尋詞，描述同一件商品／餐點及品牌、型號、顏色等關鍵屬性，不得只寫泛用詞。",
+    "不得杜撰真實店家、賣家、評價、銷量、庫存或平台活動；store 只填「模擬餐廳」或「模擬賣場」。",
     "價格是遊戲模擬參考價，幣別為 " + market[1] + "，不是平台即時報價；不可聲稱已查到即時價格。",
-    "store 欄位只填「模擬餐廳」或「模擬賣場」，不要編造真實商家名稱。",
-    "餐飲項目的 eta 是模擬時間，不是平台配送承諾；購物項目的 eta 留空。",
-    "description 使用自然繁體中文；options 只列常見選項，不要宣稱即時庫存。",
-    "只輸出 JSON，不要 Markdown。格式：{\"items\":[{\"name\":\"\",\"store\":\"\",\"description\":\"\",\"options\":[\"\"],\"eta\":\"\",\"price\":6.5,\"emoji\":\"🧋\"}]}"
-  ].join("\n");
+    "外送餐點的 eta 是模擬時間；購物商品的 eta 留空。description 使用自然繁體中文；options 只列常見選項，不要宣稱即時庫存。",
+    "只輸出 JSON，不要 Markdown。格式：" + (isFoodMarket
+      ? "{\"items\":[{\"kind\":\"meal\",\"category\":\"麵食\",\"name\":\"\",\"imageQuery\":\"Taiwanese beef noodle soup bowl food photo\",\"description\":\"\",\"options\":[\"\"],\"eta\":\"25–35 分\",\"price\":6.5,\"emoji\":\"🍜\"}]}"
+      : "{\"items\":[{\"kind\":\"product\",\"category\":\"女裝\",\"name\":\"\",\"imageQuery\":\"women cream knit cardigan product photo\",\"description\":\"\",\"options\":[\"\"],\"price\":29.9,\"emoji\":\"🧥\"}]}")
+  ].join("\\n");
   const result = await complete([
     { role: "system", content: prompt },
     { role: "user", content: String(body.query || "今日推薦").slice(0, 80) }
@@ -2375,27 +2479,46 @@ async function gameCatalog(body, complete) {
   const items = Array.isArray(parsed) ? parsed : parsed && (Array.isArray(parsed.items) ? parsed.items : parsed.products);
   if (!Array.isArray(items)) throw new Error("missing products");
   const clean = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
+  const preparedMealPattern = /(牛肉麵|拉麵|滷肉飯|便當|炸雞|漢堡|披薩|壽司|火鍋|炒飯|咖哩飯|酸辣粉|珍珠奶茶|奶茶|飲料店|現打果汁|甜點|蛋糕|冰淇淋|早餐套餐|午餐套餐|晚餐套餐|餐點|菜單|外送|餐廳|pizza|burger|sushi|ramen|bento|fried chicken|bubble tea|restaurant menu|takeout meal|food delivery)/i;
+  const nonFoodRetailPattern = /(衣服|外套|洋裝|裙子|褲子|鞋子|包包|手機|手機殼|耳機|平板|筆電|鍵盤|滑鼠|化妝品|口紅|唇釉|粉底|耳環|項鍊|收納盒|家居用品|women.?s clothing|smartphone|laptop|handbag|makeup|lipstick|earrings)/i;
+  const foodCategoryPattern = /(餐飲|餐點|飲品店|菜單|外送|餐廳|meal|beverage shop|restaurant|menu|food delivery)/i;
   const products = items.slice(0, 8).map(item => {
-    if (!item || !clean(item.name, 70)) return null;
+    if (!item) return null;
+    const name = clean(item.name, 70);
+    const description = clean(item.description || item.desc, 180);
+    const category = clean(item.category, 24) || (isFoodMarket ? "餐點" : "其他");
+    const kind = clean(item.kind, 20).toLowerCase();
+    const imageQuery = clean(item.imageQuery, 100);
+    if (!name || !imageQuery || !/[a-z]/i.test(imageQuery)) return null;
+    const combined = [name, description, category].join(" ");
+    if (isFoodMarket) {
+      if (kind && !["meal", "food", "dish"].includes(kind)) return null;
+      if (nonFoodRetailPattern.test(combined)) return null;
+    } else {
+      if (kind && !["product", "retail_product", "goods"].includes(kind)) return null;
+      if (foodCategoryPattern.test(category) || preparedMealPattern.test(combined)) return null;
+    }
     const price = typeof item.price === "number" ? item.price : Number(String(item.price || "").replace(/[,，]/g, "").match(/\d+(?:\.\d+)?/)?.[0]);
     if (!Number.isFinite(price) || price < 0.01 || price > 1000000) return null;
     return {
-      name: clean(item.name, 70),
-      imageQuery: clean(item.imageQuery, 100),
-      storeName: market[2] === "餐飲" ? "模擬餐廳" : "模擬賣場",
-      desc: clean(item.description || item.desc, 180),
-      eta: market[2] === "餐飲" ? clean(item.eta, 40) : "",
+      kind: isFoodMarket ? "meal" : "product",
+      category,
+      name,
+      imageQuery,
+      storeName: isFoodMarket ? "模擬餐廳" : "模擬賣場",
+      desc: description,
+      eta: isFoodMarket ? clean(item.eta, 40) : "",
       price: Math.round(price * 100) / 100,
       currency: market[1],
       priceIsEstimate: true,
       etaIsEstimate: true,
       catalogSource: "ai-simulation",
       storeIsPlaceholder: true,
-      emoji: clean(item.emoji, 10) || (market[2] === "餐飲" ? "🍜" : "🛍️"),
+      emoji: clean(item.emoji, 10) || (isFoodMarket ? "🍜" : "🛍️"),
       variants: Array.isArray(item.options) ? item.options.map(value => clean(value, 36)).filter(Boolean).slice(0, 6) : Array.isArray(item.variants) ? item.variants.map(value => clean(value, 36)).filter(Boolean).slice(0, 6) : []
     };
   }).filter(Boolean);
-  if (!products.length) throw new Error("empty catalog");  if (!products.length) throw new Error("empty catalog");
+  if (!products.length) throw new Error("no relevant products");
   const withImages = await Promise.all(products.map(async product => {
     try {
       const image = await commerceSearchImage(body.market, product, body.query);
@@ -2404,10 +2527,12 @@ async function gameCatalog(body, complete) {
       return { ...product, imageStatus: "unavailable" };
     }
   }));
+  const visibleProducts = withImages.filter(product => typeof product.imageUrl === "string" && /^https:\\/\\//i.test(product.imageUrl));
+  if (!visibleProducts.length) throw new Error("no sufficiently matched product images");
   return {
-    products: withImages,
+    products: visibleProducts,
     catalogMode: "simulation",
-    dataNotice: "商品與價格為遊戲模擬資料；圖片可能暫時無法取得，並非平台即時商品目錄"
+    dataNotice: "商品名稱與價格為遊戲模擬資料；圖片為公開圖片搜尋比對，並非淘寶／蝦皮官方商品主圖或即時刊登資料"
   };
 }
 
@@ -2780,7 +2905,8 @@ export default {
         const status=message.match(/^AI_PROVIDER_HTTP_(\d+)/);
         if(status)safeError="AI 服務回應失敗（HTTP "+status[1]+"），請檢查 API 額度、模型名稱或 API 地址";
         else if(message==="AI_CATALOG_JSON_INVALID"||message==="AI_CATALOG_RESPONSE_INVALID")safeError="AI 回傳格式不正確，請再搜尋一次";
-        else if(message==="empty catalog")safeError="AI 暫時沒有產生可用商品，請換個關鍵字再試";
+        else if(message==="empty catalog"||message==="no relevant products")safeError="這次沒有找到符合這個 App 分類的商品，請換個更精確的關鍵字再試";
+        else if(message==="no sufficiently matched product images")safeError="找到的商品暫時沒有足夠相符的圖片，請換個更精確的商品名稱再試";
         return jsonResponse(request,{error:safeError},502);
       }
     }
