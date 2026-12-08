@@ -2794,7 +2794,7 @@ const gamePaymentInstruction = [
   "玩家重申想要或撒嬌時，先回應她的期待；若已表達過同一疑慮，不得重複理由或追加風險教育。",
   "reply 用一至兩則符合角色個性的自然 LINE 短訊息，不用客服／系統通知語氣，不必每次都給建議或反問；不要為了表現關心而寫成小作文。",
   "approved 只有在角色明確答應替玩家支付這筆遊戲內模擬訂單時才設為 true；婉拒、猶豫、需要先問清楚時設為 false。只有 approved=true 才能說已代付。",
-  "只輸出一個有效 JSON 物件，格式為 {\\"approved\\":true,\\"reply\\":\\"角色自然回覆\\"}，不得加 Markdown、前言或其他文字。"
+  "只輸出一個有效 JSON 物件，格式為 {\"approved\":true,\"reply\":\"角色自然回覆\"}，不得加 Markdown、前言或其他文字。"
 ].join("\n");
 function gamePaymentDecision(text) {
   const raw = String(text || "").trim();
