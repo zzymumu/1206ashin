@@ -12950,7 +12950,7 @@ function bshopProductCard(id,item){
     throw new Error("目前支援 TXT、MD、JSON、CSV、PDF 和 DOCX 檔案");
   }
   async function handleLineStoryDocumentFiles(fileList){
-    const files=Array.from(fileList||[]),storyId=lineStoryEditingId;if(!files.length)return;
+    const files=Array.from(fileList||[]),storyId=lineStoryEditingId,truncatedFiles=[];if(!files.length)return;
     if(!storyId){showToast("請先建立或選擇一個故事");return}
     try{await loadLineStoryDocuments(storyId)}catch(error){showToast(error.message||"文件儲存空間無法開啟");return}
     if(lineStoryDocuments.length+files.length>8){showToast("每個故事最多可以保存 8 份文件，請先刪除不需要的文件");return}
@@ -12960,13 +12960,13 @@ function bshopProductCard(id,item){
         showToast("正在讀取 "+file.name+"…");
         let text=String(await extractLineStoryDocumentText(file)||"").replace(/\u0000/g,"").trim();
         if(!text)throw new Error("沒有讀取到可用文字："+file.name);
-        if(text.length>25000){text=text.slice(0,25000)+"\n\n（文件超過單份上限，後續內容未載入）";showToast("文件超過 25,000 字，已載入前 25,000 字；若後面還有重要設定，請拆成另一份文件："+file.name)}
+        if(text.length>25000){text=text.slice(0,25000)+"\n\n（文件超過單份上限，後續內容未載入）";truncatedFiles.push(file.name||"未命名文件")}
         const item={id:"story-doc-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),storyId,name:file.name||"設定文件",type:file.type||String(file.name||"").split(".").pop(),text,charCount:text.length,enabled:true,createdAt:Date.now()};
         await putLineStoryDocument(item);lineStoryDocuments.unshift(item);
       }catch(error){showToast(error.message||"文件讀取失敗")}
     }
     if(lineView==="story-editor"&&lineStoryEditingId===storyId)renderLine();
-    showToast("文件已讀取並保存在這台裝置 ♡");
+    showToast(truncatedFiles.length?"以下文件超過 25,000 字，已截取前 25,000 字；請拆分以保留後段："+truncatedFiles.join("、"):"文件已讀取並保存在這台裝置 ♡");
   }
   async function toggleLineStoryDocument(id,enabled){
     const item=lineStoryDocuments.find(doc=>doc.id===id);if(!item)return;
