@@ -2643,8 +2643,9 @@ function commerceCatalogResultAllowed(market, urlValue) {
   return false;
 }
 
-function commerceSearchTextRelevant(query, candidate) {
-  const queryTokens = commerceImageTokens(commerceExpandBrandSearchTerms(query));
+function commerceSearchTextRelevant(query, candidate, market) {
+  const expanded = market === "hungrypanda" || market === "meituan" ? commerceExpandFoodSearchTerms(query) : commerceExpandBrandSearchTerms(query);
+  const queryTokens = commerceImageTokens(expanded);
   const candidateTokens = commerceImageTokens(candidate);
   const tokens = [...new Set([...queryTokens.latin, ...queryTokens.cjk])];
   if (!tokens.length) return true;
@@ -2683,7 +2684,7 @@ async function commerceBuildLiveProduct(market, listing, rawQuery, index) {
   const titleCandidate = commerceCleanDisplayText(preview && preview.title || "");
   const genericTitle = !titleCandidate || titleCandidate.toLowerCase() === finalUrl.hostname.toLowerCase();
   const name = commerceCleanDisplayText(genericTitle ? listing.title : titleCandidate).slice(0, 160);
-  if (!name || !commerceSearchTextRelevant(rawQuery, name + " " + listing.snippet)) return null;
+  if (!name || !commerceSearchTextRelevant(rawQuery, name + " " + listing.snippet, market)) return null;
 
   const expectedCurrency = config.currency;
   let price = 0;
@@ -2766,7 +2767,7 @@ async function gameCatalog(body) {
     if (!url || !commerceCatalogResultAllowed(body.market, url)) continue;
     const key = url.href.split("#")[0];
     if (seen.has(key)) continue;
-    if (!commerceSearchTextRelevant(rawSearchQuery, result.title + " " + result.snippet)) continue;
+    if (!commerceSearchTextRelevant(rawSearchQuery, result.title + " " + result.snippet, body.market)) continue;
     seen.add(key);
     listings.push({ ...result, url });
     if (listings.length >= 6) break;
