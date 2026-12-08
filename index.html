@@ -10177,7 +10177,7 @@ function bshopAddressEditor(state){
     if(state.nearbyLoading)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>正在搜尋附近商家…</strong><small>'+bshopEscape(state.address)+'</small></div><p class="bshop-empty-state">正在定位地址並搜尋附近餐廳</p></section>';
     if(state.nearbyError)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.address)+'</small></div><p class="bshop-empty-state">'+bshopEscape(state.nearbyError)+'</p><button type="button" class="bshop-secondary" data-bshop-action="nearby-retry">重新搜尋</button></section>';
     const stores=Array.isArray(state.nearbyStores)?state.nearbyStores:[];
-    if(!stores.length)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.nearbyResolvedAddress||state.address)+'</small></div><p class="bshop-empty-state">這個地址附近暫時沒有找到已登記的餐飲地點，可以試試更完整的地址</p><button type="button" class="bshop-secondary" data-bshop-action="address">更改地址</button></section>';
+    if(!stores.length)return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>'+bshopEscape(state.nearbyResolvedAddress||state.address)+'</small></div><p class="bshop-empty-state">Google Maps 目前沒有回傳這個地址附近的餐飲地點，可以試試更完整的地址</p><button type="button" class="bshop-secondary" data-bshop-action="address">更改地址</button></section>';
     return '<section class="bshop-section bshop-nearby-section"><div class="bshop-nearby-heading"><strong>附近餐廳</strong><small>3 公里內 · '+stores.length+' 個地點</small></div><div class="bshop-nearby-list">'+stores.map(bshopNearbyStoreCard).join("")+'</div><p class="bshop-nearby-credit">地點資料：Google Maps · 附近地點不代表平台即時可配送</p></section>';
   }
   async function bshopLocateNearby(id,address,quiet){
@@ -10271,7 +10271,7 @@ function bshopAddressEditor(state){
     const body='<div class="bshop-app market-'+id+'" style="--bshop-brand:'+cfg.accent+';--bshop-brand-dark:'+cfg.dark+';--bshop-soft:'+cfg.soft+'">'+bshopHeader(id,state)+'<div class="bshop-page">'+bshopPage(id,state)+'</div>'+(primaryPage?tabBar:"")+(cfg.mode==="food"&&state.addressEditorOpen?bshopAddressEditor(state):"")+'</div>';
     appWindow.innerHTML='<div class="app-status-spacer"></div><div class="app-content">'+body+'</div><div class="app-homebar"></div>';
     const app=appWindow.querySelector(".bshop-app");
-    if(app)app.querySelectorAll(".bshop-product-image img,.bshop-store-image img,.bshop-order-thumb img").forEach(img=>img.addEventListener("error",()=>{const fallback=document.createElement("span");fallback.className="bshop-image-missing";fallback.textContent="圖片暫時無法載入";img.replaceWith(fallback)},{once:true}));
+    if(app)app.querySelectorAll(".bshop-product-image img,.bshop-store-image img,.bshop-order-thumb img,.bshop-nearby-icon img").forEach(img=>img.addEventListener("error",()=>{const fallback=document.createElement("span");fallback.className="bshop-image-missing";fallback.textContent="圖片暫時無法載入";img.replaceWith(fallback)},{once:true}));
     if(state.page==="detail"){
       const actions=app.querySelector(".bshop-detail-actions");
       if(actions)app.append(actions);
