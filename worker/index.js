@@ -2298,89 +2298,45 @@ function commerceImageSourceRank(market, host) {
   return 0;
 }
 async function commerceSearchImage(market, product, searchQuery = "") {
-  const labels = {
-    hungrypanda: "HungryPanda 餐點",
-    meituan: "美團餐點",
-    shopee: "Shopee 蝦皮商品",
-    taobao: "淘寶商品"
-  };
-  const name = String(product && product.name || "").trim().slice(0, 80);
-  if (!name) return null;
-  const queries = [
-    [name, labels[market] || "商品"].filter(Boolean).join(" "),
-    [name, "商品實拍"].join(" ")
-  ];
-  const candidates = [];
-  for (const query of queries) {
-    const searchUrl = new URL("https://www.bing.com/images/search");
-    searchUrl.searchParams.set("q", query);
-    searchUrl.searchParams.set("form", "HDRSC3");
-    searchUrl.searchParams.set("first", "1");
-    searchUrl.searchParams.set("count", "30");
-    searchUrl.searchParams.set("adlt", "strict");
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
-    let html = "";
-    try {
-      const response = await fetch(searchUrl.href, {
-        method: "GET",
-        headers: {
-          "Accept": "text/html,application/xhtml+xml",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
-          "Referer": "https://www.bing.com/"
-        },
-        signal: controller.signal
-      });
-      const contentType = String(response.headers.get("Content-Type") || "").toLowerCase();
-      const contentLength = Number(response.headers.get("Content-Length") || 0);
-      if (response.ok && /(?:text\/html|application\/xhtml\+xml)/.test(contentType) && (!contentLength || contentLength <= 1200000)) {
-        html = (await response.text()).slice(0, 1200000);
-      }
-    } catch (_) {
-    } finally {
-      clearTimeout(timeoutId);
+  const labels = { hungrypanda:"HungryPanda food", meituan:"Meituan food", shopee:"Shopee product", taobao:"Taobao product" };
+  const name = String(product && product.name || "").trim().slice(0,80);
+  const imageTerms = String(product && product.imageQuery || "").trim().slice(0,100);
+  if(!name && !imageTerms)return null;
+  const primary=imageTerms||name;
+  const queries=[[primary,labels[market]||"product photo"].filter(Boolean).join(" "),[name,primary,"product photo"].filter(Boolean).join(" ")];
+  const candidates=[];
+  for(const query of [...new Set(queries)]){
+    const url=new URL("https://www.bing.com/images/search");
+    url.searchParams.set("q",query);url.searchParams.set("form","HDRSC3");url.searchParams.set("first","1");url.searchParams.set("count","30");
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+    let html="";
+    try{
+      const response=await fetch(url.href,{headers:{"Accept":"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36","Referer":"https://www.bing.com/"},signal:controller.signal});
+      const type=String(response.headers.get("Content-Type")||"").toLowerCase(),length=Number(response.headers.get("Content-Length")||0);
+      if(response.ok&&/(?:text\/html|application\/xhtml\+xml)/.test(type)&&(!length||length<=1200000))html=(await response.text()).slice(0,1200000);
+    }catch(_){}finally{clearTimeout(timer)}
+    if(!html)continue;
+    for(const match of html.matchAll(/<a\b[^>]*>/gi)){
+      const tag=match[0];if(!/\bclass\s*=\s*["'][^"']*\biusc\b/i.test(tag))continue;
+      const raw=commerceTagAttribute(tag,"m");if(!raw)continue;
+      let tile;try{tile=JSON.parse(raw)}catch(_){continue}
+      const title=String(tile.t||"").trim().slice(0,140),description=String(tile.desc||tile.alt||"").trim().slice(0,220);
+      if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
+      const candidateText=title+" "+description;
+      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText));
+      if(score<0.58)continue;
+      const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
+      const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
+      const host=source?source.hostname.replace(/^www\./,""):"";
+      candidates.push({imageUrl,imageOriginalUrl:original?original.href:imageUrl,imageSourceUrl:source?source.href:"",imageSourceTitle:title,imageSourceLabel:host||"Bing Images",imageProvider:"Bing Images",imageSearchQuery:query,imageMatchScore:score,imageMatchMethod:"title-token-match",imageIsVerified:false,sourceRank:commerceImageSourceRank(market,host)});
     }
-    if (!html) continue;
-    for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
-      const tag = match[0];
-      if (!/\bclass\s*=\s*["'][^"']*\biusc\b/i.test(tag)) continue;
-      const raw = commerceTagAttribute(tag, "m");
-      if (!raw) continue;
-      let tile;
-      try { tile = JSON.parse(raw); } catch (_) { continue; }
-      const title = String(tile.t || "").trim().slice(0, 140);
-      const description = String(tile.desc || tile.alt || "").trim().slice(0, 220);
-      if (/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title + " " + description)) continue;
-      const imageMatchScore = commerceImageMatchScore(name, title + " " + description);
-      if (imageMatchScore < 0.58) continue;
-      const thumbnail = commerceNormalizeHttpsUrl(tile.turl);
-      const original = commerceNormalizeHttpsUrl(tile.murl);
-      const source = commerceNormalizeHttpsUrl(tile.purl);
-      const imageUrl = thumbnail ? thumbnail.href : original ? original.href : "";
-      if (!imageUrl) continue;
-      const sourceHost = source ? source.hostname.replace(/^www\./, "") : "";
-      candidates.push({
-        imageUrl,
-        imageOriginalUrl: original ? original.href : imageUrl,
-        imageSourceUrl: source ? source.href : "",
-        imageSourceTitle: title,
-        imageSourceLabel: sourceHost || "Bing Images",
-        imageProvider: "Bing Images",
-        imageSearchQuery: query,
-        imageMatchScore,
-        imageMatchMethod: "title-token-match",
-        imageIsVerified: false,
-        sourceRank: commerceImageSourceRank(market, sourceHost)
-      });
-    }
-    if (candidates.some(item => item.imageMatchScore >= 0.9 && item.sourceRank > 0)) break;
+    if(candidates.some(item=>item.imageMatchScore>=0.9&&item.sourceRank>0))break;
   }
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => b.imageMatchScore - a.imageMatchScore || b.sourceRank - a.sourceRank);
-  const best = candidates[0];
-  delete best.sourceRank;
-  return best;
+  if(!candidates.length)return null;
+  candidates.sort((a,b)=>b.imageMatchScore-a.imageMatchScore||b.sourceRank-a.sourceRank);
+  const best=candidates[0];delete best.sourceRank;return best;
 }
+
 async function gameCatalog(body, complete) {
   const markets = {
     hungrypanda: ["熊貓外賣", "SGD", "餐飲"],
@@ -2394,7 +2350,7 @@ async function gameCatalog(body, complete) {
     "你負責遊戲內「" + market[0] + "」的模擬搜尋推薦，不是真實平台即時商品目錄。",
     "依玩家關鍵字提供最多八款具體、常見、容易辨識的商品或餐點；精確相關項目不足就少給，不得用不相關項目湊數。",
     "品牌、型號、顏色、容量、尺寸、口味等條件必須優先保留；不得擅自改型號、改顏色或用其他品牌替代。",
-    "商品名稱要使用常見的完整名稱，讓圖片比對能辨識；不得杜撰店家、賣家、評價、銷量、庫存或平台活動。",
+    "商品名稱使用繁體中文常見完整名稱；imageQuery 必須提供簡短準確的英文圖片搜尋詞，包含商品本身及品牌、型號、顏色、口味等關鍵屬性。不得杜撰店家、賣家、評價、銷量、庫存或平台活動。",
     "價格是遊戲模擬參考價，幣別為 " + market[1] + "，不是平台即時報價；不可聲稱已查到即時價格。",
     "store 欄位只填「模擬餐廳」或「模擬賣場」，不要編造真實商家名稱。",
     "餐飲項目的 eta 是模擬時間，不是平台配送承諾；購物項目的 eta 留空。",
@@ -2407,38 +2363,51 @@ async function gameCatalog(body, complete) {
   ]);
   if (!result.ok) throw new Error("provider unavailable");
   const data = await result.json();
-  const raw = data.choices?.[0]?.message?.content;
-  const parsed = JSON.parse(String(raw || "").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, ""));
-  const items = parsed && parsed.items;
+  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  const raw = Array.isArray(content) ? content.map(part => typeof part === "string" ? part : part && (part.text || part.content) || "").join("\n") : String(content || "");
+  const cleaned = raw.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "").trim();
+  let parsed = null;
+  try { parsed = JSON.parse(cleaned); }
+  catch (_) {
+    const first = cleaned.indexOf("{"), last = cleaned.lastIndexOf("}");
+    if (first >= 0 && last > first) { try { parsed = JSON.parse(cleaned.slice(first, last + 1)); } catch (_) {} }
+  }
+  const items = Array.isArray(parsed) ? parsed : parsed && (Array.isArray(parsed.items) ? parsed.items : parsed.products);
   if (!Array.isArray(items)) throw new Error("missing products");
   const clean = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
-  const products = items.slice(0, 8)
-    .filter(item => item && clean(item.name, 70) && Number.isFinite(item.price) && item.price >= 0.01 && item.price <= 1000000)
-    .map(item => ({
+  const products = items.slice(0, 8).map(item => {
+    if (!item || !clean(item.name, 70)) return null;
+    const price = typeof item.price === "number" ? item.price : Number(String(item.price || "").replace(/[,，]/g, "").match(/\d+(?:\.\d+)?/)?.[0]);
+    if (!Number.isFinite(price) || price < 0.01 || price > 1000000) return null;
+    return {
       name: clean(item.name, 70),
+      imageQuery: clean(item.imageQuery, 100),
       storeName: market[2] === "餐飲" ? "模擬餐廳" : "模擬賣場",
-      desc: clean(item.description, 180),
+      desc: clean(item.description || item.desc, 180),
       eta: market[2] === "餐飲" ? clean(item.eta, 40) : "",
-      price: Math.round(item.price * 100) / 100,
+      price: Math.round(price * 100) / 100,
       currency: market[1],
       priceIsEstimate: true,
       etaIsEstimate: true,
       catalogSource: "ai-simulation",
       storeIsPlaceholder: true,
-      emoji: clean(item.emoji, 10),
-      variants: Array.isArray(item.options) ? item.options.map(value => clean(value, 36)).filter(Boolean).slice(0, 6) : []
-    }));
-  if (!products.length) throw new Error("empty catalog");
+      emoji: clean(item.emoji, 10) || (market[2] === "餐飲" ? "🍜" : "🛍️"),
+      variants: Array.isArray(item.options) ? item.options.map(value => clean(value, 36)).filter(Boolean).slice(0, 6) : Array.isArray(item.variants) ? item.variants.map(value => clean(value, 36)).filter(Boolean).slice(0, 6) : []
+    };
+  }).filter(Boolean);
+  if (!products.length) throw new Error("empty catalog");  if (!products.length) throw new Error("empty catalog");
   const withImages = await Promise.all(products.map(async product => {
-    const image = await commerceSearchImage(body.market, product, body.query);
-    return image ? { ...product, ...image } : null;
+    try {
+      const image = await commerceSearchImage(body.market, product, body.query);
+      return image ? { ...product, ...image, imageStatus: "matched" } : { ...product, imageStatus: "unavailable" };
+    } catch (_) {
+      return { ...product, imageStatus: "unavailable" };
+    }
   }));
-  const visibleProducts = withImages.filter(Boolean);
-  if (!visibleProducts.length) throw new Error("no sufficiently matched product images");
   return {
-    products: visibleProducts,
+    products: withImages,
     catalogMode: "simulation",
-    dataNotice: "商品與價格為遊戲模擬資料；圖片為名稱比對結果，非平台原始刊登圖"
+    dataNotice: "商品與價格為遊戲模擬資料；圖片可能暫時無法取得，並非平台即時商品目錄"
   };
 }
 
@@ -2450,6 +2419,34 @@ function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
   return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+async function commerceGeocodeAddress(address) {
+  const normalized=String(address||"").normalize("NFKC").replace(/[，、]/g,",").replace(/\s+/g," ").trim().slice(0,180);
+  const hasCjk=/[\u3400-\u9fff]/.test(normalized);
+  const queries=[normalized];
+  const cities=[["北京市","北京市"],["北京","北京市"],["上海市","上海市"],["上海","上海市"],["天津市","天津市"],["天津","天津市"],["重庆市","重庆市"],["重庆","重庆市"],["广州市","广州市"],["广州","广州市"],["深圳市","深圳市"],["深圳","深圳市"],["杭州市","杭州市"],["杭州","杭州市"],["成都市","成都市"],["成都","成都市"],["南京市","南京市"],["南京","南京市"],["武汉市","武汉市"],["武汉","武汉市"],["西安市","西安市"],["西安","西安市"],["苏州市","苏州市"],["苏州","苏州市"],["长沙市","长沙市"],["长沙","长沙市"],["厦门市","厦门市"],["厦门","厦门市"],["福州市","福州市"],["福州","福州市"],["青岛市","青岛市"],["青岛","青岛市"],["台北市","台北市"],["台北","台北市"],["新加坡","Singapore"]];
+  const city=cities.find(([prefix])=>normalized.includes(prefix));
+  if(city&&hasCjk){const remainder=normalized.replace(city[0],"").replace(/^[\s,，]+|[\s,，]+$/g,"");if(remainder)queries.push(remainder+", "+city[1]+(city[1]==="Singapore"?"":", 中国"))}
+  if(hasCjk)queries.push(normalized+", 中国");
+  const unique=[...new Set(queries.filter(Boolean))].slice(0,3);
+  const point=(latValue,lonValue)=>{const lat=Number(latValue),lon=Number(lonValue);return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null};
+  for(const query of unique.slice(0,2)){
+    const url=new URL("https://photon.komoot.io/api/");url.searchParams.set("q",query);url.searchParams.set("limit","5");url.searchParams.set("lang",hasCjk?"zh":"en");
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+    try{
+      const response=await fetch(url.href,{headers:{"Accept":"application/json","User-Agent":"MaydayGameCommerce/1.1 (address lookup)"},signal:controller.signal});
+      if(response.ok){const data=await response.json(),features=Array.isArray(data&&data.features)?data.features:[];const feature=features.find(item=>{const c=item&&item.geometry&&item.geometry.coordinates;return Array.isArray(c)&&point(c[1],c[0])});if(feature){const p=point(feature.geometry.coordinates[1],feature.geometry.coordinates[0]),props=feature.properties||{};return {...p,label:[props.name,props.street,props.city,props.state,props.country].filter(Boolean).join(", ")||query,provider:"Photon"}}}
+    }catch(_){}finally{clearTimeout(timer)}
+  }
+  const fallback=unique.find(query=>query.includes(","))||unique[0]||normalized;
+  const url=new URL("https://nominatim.openstreetmap.org/search");url.searchParams.set("q",fallback);url.searchParams.set("format","jsonv2");url.searchParams.set("limit","5");url.searchParams.set("addressdetails","1");url.searchParams.set("accept-language",hasCjk?"zh-CN,zh;q=0.9,en;q=0.5":"en");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{
+    const response=await fetch(url.href,{headers:{"Accept":"application/json","User-Agent":"MaydayGameCommerce/1.1 (address lookup)"},signal:controller.signal});
+    if(response.ok){const results=await response.json(),result=Array.isArray(results)?results.find(item=>point(item.lat,item.lon)):null;if(result){const p=point(result.lat,result.lon);return {...p,label:String(result.display_name||fallback).slice(0,180),provider:"Nominatim"}}}
+  }catch(_){}finally{clearTimeout(timer)}
+  throw new Error("目前地圖資料無法辨識這個地址。請補上區／市、街道門牌或郵遞區號後再試");
+}
+
 async function commerceNearbyPlaces(body) {
   const market = String(body && body.market || "");
   if (!["hungrypanda", "meituan"].includes(market)) throw new Error("附近餐廳搜尋只適用於外送 App");
@@ -2457,39 +2454,9 @@ async function commerceNearbyPlaces(body) {
   if (address.length < 5) throw new Error("請輸入完整一點的配送地址");
   const radius = Math.max(1000, Math.min(5000, Number(body && body.radiusMeters) || 3000));
 
-  const geocodeUrl = new URL("https://photon.komoot.io/api/");
-  geocodeUrl.searchParams.set("q", address);
-  geocodeUrl.searchParams.set("limit", "3");
-  geocodeUrl.searchParams.set("lang", "en");
-  const geoController = new AbortController();
-  const geoTimer = setTimeout(() => geoController.abort(), 8000);
-  let geoData;
-  try {
-    const response = await fetch(geocodeUrl.href, {
-      headers: {
-        "Accept": "application/json",
-        "User-Agent": "MaydayGameCommerce/1.0 (address-to-nearby lookup)"
-      },
-      signal: geoController.signal
-    });
-    if (!response.ok) throw new Error("地址定位服務暫時無法使用");
-    geoData = await response.json();
-  } catch (_) {
-    throw new Error("暫時無法定位這個地址，請補上區域、城市或郵遞區號再試");
-  } finally {
-    clearTimeout(geoTimer);
-  }
-
-  const features = Array.isArray(geoData && geoData.features) ? geoData.features : [];
-  const feature = features.find(item => {
-    const coords = item && item.geometry && item.geometry.coordinates;
-    return Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
-  });
-  if (!feature) throw new Error("找不到這個地址，請輸入更完整的街道地址或郵遞區號");
-  const coordinates = feature.geometry.coordinates;
-  const lon = Number(coordinates[0]);
-  const lat = Number(coordinates[1]);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+  const geocoded = await commerceGeocodeAddress(address);
+  const lat = geocoded.lat;
+  const lon = geocoded.lon;  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("地址定位結果不正確，請重新輸入");
   }
 
@@ -2804,8 +2771,18 @@ export default {
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
     if(body.gameCatalog===true){
-      try{return jsonResponse(request, await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:3200})), 200)}
-      catch{return jsonResponse(request, {error:"商品暫時無法生成，請確認 AI 設定或稍後重試"}, 502)}
+      try {
+        return jsonResponse(request,await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:3200})),200);
+      } catch(error) {
+        const message=String(error&&error.message||"");
+        console.error("[commerce] game catalog failed",{market:body.market,message:message.slice(0,220)});
+        let safeError="商品搜尋暫時失敗，請稍後重試";
+        const status=message.match(/^AI_PROVIDER_HTTP_(\d+)/);
+        if(status)safeError="AI 服務回應失敗（HTTP "+status[1]+"），請檢查 API 額度、模型名稱或 API 地址";
+        else if(message==="AI_CATALOG_JSON_INVALID"||message==="AI_CATALOG_RESPONSE_INVALID")safeError="AI 回傳格式不正確，請再搜尋一次";
+        else if(message==="empty catalog")safeError="AI 暫時沒有產生可用商品，請換個關鍵字再試";
+        return jsonResponse(request,{error:safeError},502);
+      }
     }
     const groupMode = body.groupMode === true || body.characterId === "group";
     const characterId = cleanText(body.characterId || "chen", 24);
