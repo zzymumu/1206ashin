@@ -2237,6 +2237,31 @@ function buildCommerceSystemPrompt(groupMode) {
 }
 
 
+async function gameCatalog(body,complete){
+  const markets={hungrypanda:["熊貓外賣","SGD","餐飲"],meituan:["美團外賣","CNY","餐飲"],shopee:["蝦皮","SGD","購物"],taobao:["淘寶","CNY","購物"]};
+  const market=Object.hasOwn(markets,body.market)?markets[body.market]:null;
+  if(!market)throw new Error("unknown market");
+  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依搜尋字詞提供四款合理、具體的"+market[2]+"商品，價格用"+market[1]+"，總價包含配送。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
+  const result=await complete([{role:"system",content:prompt},{role:"user",content:String(body.query||"今日推薦").slice(0,80)}]);
+  if(!result.ok)throw new Error("provider unavailable");
+  const data=await result.json();
+  const raw=data.choices?.[0]?.message?.content;
+  const items=JSON.parse(String(raw||"").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,"")).items;
+  if(!Array.isArray(items))throw new Error("missing products");
+  const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
+  const products=items.slice(0,6).filter(x=>x&&clean(x.name,70)&&clean(x.store,60)&&Number.isFinite(x.price)&&x.price>=0.01&&x.price<=1000000).map(x=>({
+    name:clean(x.name,70),storeName:clean(x.store,60),desc:clean(x.description,180),eta:clean(x.eta,40),price:Math.round(x.price*100)/100,
+    emoji:clean(x.emoji,10),variants:Array.isArray(x.options)?x.options.map(v=>clean(v,36)).filter(Boolean).slice(0,6):[]
+  }));
+  if(!products.length)throw new Error("empty catalog");
+  return {products};
+}
+const gamePaymentInstruction="本輪是玩家在遊戲商店明確發出的代付申請。依目前角色、關係和對話，自行決定同意或婉拒。商品快照的原幣金額固定，這是遊戲訂單。只輸出 JSON 物件，approved 是布林值，reply 是符合角色口吻的回覆。只有同意才說已代付。不得發出轉帳、代付標記或編造付款金額。";
+function gamePaymentDecision(text){
+  const obj=JSON.parse(String(text||"").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,""));
+  if(typeof obj.approved!=="boolean"||typeof obj.reply!=="string"||!obj.reply.trim())throw new Error("invalid payment decision");
+  return {gameShopApproved:obj.approved,reply:obj.reply.trim().slice(0,800)};
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -2412,6 +2437,10 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
+    if(body.gameCatalog===true){
+      try{return jsonResponse(request, await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:1800})), 200)}
+      catch{return jsonResponse(request, {error:"商品暫時無法生成，請確認 AI 設定或稍後重試"}, 502)}
+    }
     const groupMode = body.groupMode === true || body.characterId === "group";
     const characterId = cleanText(body.characterId || "chen", 24);
     const directCharacterNames = { chen: "阿信", monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
@@ -2442,7 +2471,7 @@ export default {
         ? (normalized.hasImage ? 4096 : 8192)
         : (groupMode ? 1400 : 4096);
       const upstream = await callPlayerApi(apiConfig, [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: systemPrompt + (body.gameShopPay===true&&!groupMode?"\n"+gamePaymentInstruction:"") },
         ...normalized.messages
       ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
       console.info("1206 AI provider response", {
@@ -2475,6 +2504,7 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      if(body.gameShopPay===true&&!groupMode)return jsonResponse(request, gamePaymentDecision(toTraditionalTaiwan(modelReply)), 200);
       const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
       const finishReason = completionChoice.finish_reason || "unknown";
       const usage = result && result.usage ? result.usage : {};
