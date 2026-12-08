@@ -9918,7 +9918,7 @@ function gameShopStableProductId(market,product){
   if(state.catalogLoading&&state.catalogQuery===cleanQuery){bshopRender(id);return}
   const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=cleanQuery;
   const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v8-multisearch",cleanQuery,new Date().toLocaleDateString()]));
-  const cached=gameShopRead(key),cachedItems=cached&&Array.isArray(cached.items)?cached.items:null;
+  const cached=gameShopRead(key),cachedItems=cached&&Array.isArray(cached.items)&&cached.items.length?cached.items:null;
   state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=!cachedItems;
   if(cachedItems){
     state.catalogItems=cachedItems;state.catalogSearchUrl=String(cached.searchUrl||"");state.catalogNotice=String(cached.dataNotice||"");
@@ -9946,8 +9946,8 @@ function gameShopStableProductId(market,product){
     state.catalogItems=items;
     state.catalogSearchUrl=String(data.searchUrl||bshopPlatformSearchUrl(id,cleanQuery));
     state.catalogNotice=String(data.dataNotice||"");
-    state.catalogError=items.length?"":"目前沒有取得可核實的公開商品結果，沒有用 AI 隨機商品或價格代替。可以換個關鍵字，或前往官方平台搜尋。";
-    localStorage.setItem(key,JSON.stringify({items,searchUrl:state.catalogSearchUrl,dataNotice:state.catalogNotice}));
+    state.catalogError=items.length?"":"目前沒有取得可核實的公開商品頁資料（不是因為圖片未匹配）；不會用 AI 隨機商品或價格代替。可以換個關鍵字，或前往官方平台搜尋。";
+    if(items.length)localStorage.setItem(key,JSON.stringify({items,searchUrl:state.catalogSearchUrl,dataNotice:state.catalogNotice}));else localStorage.removeItem(key);
     for(const item of items)localStorage.setItem(gameShopKey(id,"item",item.id),JSON.stringify(item));
   }catch(error){
     if(seq===state.catalogSeq){state.catalogError=String(error&&error.message||"平台商品搜尋暫時失敗");state.catalogSearchUrl=bshopPlatformSearchUrl(id,cleanQuery);}
