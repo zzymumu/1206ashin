@@ -815,7 +815,8 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
   const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
-  const memories = normalizeGroupSharedMemories(body.memories, promptQuery);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
   const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   const relationshipLines = cleanText(relationship.status, 100)
@@ -831,7 +832,7 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
     "【玩家與陳信宏的關係｜所有團員都已知悉】",
     relationshipLines || "目前沒有指定關係；所有團員都不得預設玩家與阿信正在交往、曖昧或有共同親密回憶。",
     "這份關係設定描述的是玩家與陳信宏，不是玩家與怪獸。所有團員都要把它當作已知背景，依最新欄位自然反應；不可假裝不知道或追問兩人到底是什麼關係。",
-    "【已保存的共同記憶】\n上傳文件未明確提及時才可使用以下記憶；若與玩家啟用的模擬器文件衝突，必須忽略衝突記憶並以文件為準。\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
+    "【已保存的共同記憶】\n" + (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期共同記憶注入；請以文件為準。" : memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
     globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
     buildEraEconomyPrompt(settings, "group"),
     "【玩家手機當地日期與時間】\n" + timeText,
@@ -892,7 +893,8 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
-  const memories = normalizeGroupSharedMemories(body.memories, promptQuery);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
   const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
   const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
   const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
@@ -1224,11 +1226,12 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
   ].filter(Boolean).join("｜") || "手機當地時間未提供";
 
   const promptQuery = buildPromptQuery(body.messages, body.storySettings, body.groupContext);
-  const memories = normalizeMemories(body.memories, promptQuery, 16, 4800);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeMemories(body.memories, promptQuery, 16, 4800);
   const storySettingsText = normalizeStorySettings(body.storySettings);
   const memoryText = memories.length
     ? memories.map((item, index) => (index + 1) + ". " + item).join("\n")
-    : "目前沒有額外儲存的共同記憶。請只依照聊天中實際出現的內容延續，不要自行補造回憶。";
+    : (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期記憶注入；請以文件為準。" : "目前沒有額外儲存的共同記憶。請只依照聊天中實際出現的內容延續，不要自行補造回憶。");
   const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
 
   const extra = body.requestSongRecommendation === true
