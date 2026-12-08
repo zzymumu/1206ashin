@@ -710,6 +710,45 @@ function buildVoomContextPrompt(raw) {
   ].join("\n");
 }
 
+function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
+  const source = currentTime && typeof currentTime === "object" ? currentTime : {};
+  const time = typeof source.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$/.test(source.time) ? source.time : "";
+  const date = typeof source.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(source.date) ? source.date : "";
+  const weekday = typeof source.weekday === "string" ? cleanText(source.weekday, 16) : "";
+  const timeZone = typeof source.timeZone === "string" ? cleanText(source.timeZone, 80) : "";
+  const utcOffset = typeof source.utcOffset === "string" && /^UTC[+-]\\d{2}:\\d{2}$/.test(source.utcOffset) ? source.utcOffset : "";
+  if (!time) {
+    return [
+      "【即時生活時間感】",
+      "- 這次沒有收到有效的玩家手機本地時間；不要猜測現在是早上、晚上或凌晨，也不要用伺服器時間代替。",
+      "- 依照對話本身自然回應，不要自行假定玩家或角色正在睡覺、工作、上課或吃飯。"
+    ].join("\\n");
+  }
+  const hour = Number(time.slice(0, 2));
+  const period = hour >= 5 && hour < 9 ? "清晨／剛開始一天"
+    : hour >= 9 && hour < 12 ? "上午"
+    : hour >= 12 && hour < 14 ? "中午／午餐時段"
+    : hour >= 14 && hour < 18 ? "下午"
+    : hour >= 18 && hour < 20 ? "傍晚"
+    : hour >= 20 && hour < 22 ? "晚上"
+    : hour >= 22 ? "深夜"
+    : hour >= 2 ? "凌晨"
+    : "午夜前後";
+  const locationClock = [date, weekday, time].filter(Boolean).join("｜");
+  const zone = [timeZone, utcOffset].filter(Boolean).join("，");
+  const surface = groupMode ? "五月天群聊" : channelMode === "voom" ? "VOOM 公開留言" : "一對一私聊或通話";
+  return [
+    "【即時生活時間感｜每次請求依玩家手機本地時鐘更新】",
+    "- 玩家手機本地時間：" + locationClock + (zone ? "（" + zone + "）" : ""),
+    "- 目前時段：" + period + "；本輪互動場合：" + surface + "。",
+    "- 請讓問候、語氣能量、回覆節奏和生活話題自然符合這個時段：清晨可以較輕柔，午間可在話題合適時聊吃飯，傍晚或晚上可自然接日常，深夜或凌晨可以放慢、柔和一些；這些只是氛圍參考，不是固定台詞或每輪必須提及的話題。",
+    "- 不要每次都報時、問早安／晚安、問有沒有吃飯，也不要把時間表變成固定劇本。先回應玩家真正說的內容，只有相關時才自然帶到時間。",
+    "- 單憑玩家手機時間，不可斷定玩家或角色已經睡著、剛起床、正在上班／上課／練團、正在吃飯或獨自一人；也不可假裝知道角色當下的行程。角色自己的作息與所在地時間，只有在故事設定或對話明確提供時才能使用。",
+    "- 深夜或凌晨不要自動切換成健康提醒或催睡模式；可以自然陪聊、輕聲接話或表現疲倦，但要由角色個性和當前對話決定。",
+    "- 這是玩家手機的真實本地時鐘，不是故事世界的時間機器。若故事線指定了年份、日期、時代或場景時間，一律以故事設定為準；不得把手機日期／年份帶進歷史故事、改寫時間線或自行推進劇情。手機時鐘只作為當下互動氛圍參考。"
+  ].join("\\n");
+}
+
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
   if (groupMode || channelMode !== "voom") return "";
   return [
@@ -2126,7 +2165,7 @@ export default {
         ? buildGroupChatSystemPrompt(body, publicConfig)
         : characterId === "chen"
           ? buildSystemPrompt(body, publicConfig)
-          : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode);
+          : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode);
       const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
       const maxTokens = apiConfig.provider === "deepseek"
         ? (normalized.hasImage ? 4096 : 8192)
