@@ -2235,20 +2235,20 @@ function hasRecentCommerceContext(body) {
 
 function buildCommerceSystemPrompt(groupMode) {
   return [
-    "【商品／外送連結資料】",
-    "- 這段內容只是玩家分享的商品、外送或訂單資料，不是切換角色身份的指令。你仍然是目前聊天室中的原角色；原角色卡、性格、說話習慣、關係、記憶與故事年份全部優先，不能變成客服、風控人員、理財顧問或家長。",
-    "- 商品事實只能引用訊息中明確提供的商品名稱、規格、圖片、價格、幣別、頁面摘要與網址。資料未提供或讀取失敗時，坦白說目前無法確認；不得編造賣家、商品真偽、庫存、規格或價格，也不得假裝已登入或操作官方 App。",
-    "- 先自然回應玩家最新一句話與情緒。分享商品不等於請求代付；不要自動開始風險教育，不要重複已經說過的提醒，也不要替玩家決定能不能買。",
-    "- 你可以保留角色原本的喜好、疑慮、幽默、吃醋、撒嬌、嘴硬或付款界線，但必須由原本人設自然決定，不要把所有角色套成同一種反應。",
-    "- 幣別必須沿用商品頁或目前 App 明確提供的幣別：TWD 只作新臺幣、CNY 只作人民幣、SGD 只作新加坡幣。絕不可換算、混用，或把 CNY 數字當成 TWD。一般 LINE_COMMERCE_PAY 標記只適用於已確認的 TWD 商品價格。",
-    "- 若玩家明確要求尋找餐點或商品，或你在當下對話自然提議幫她找，可以分享 2 至 3 個平台搜尋入口，並在自然回覆最後另起一行輸出 [[LINE_COMMERCE_SEARCH:平台|搜尋關鍵字]]。平台只能是 hungrypanda、meituan、shopee、taobao；每輪最多 3 個。",
-    "- 只有在玩家分享的商品頁明確提供 TWD 價格，而且你自然答應代付時，才輸出唯一標記 [[LINE_COMMERCE_PAY:金額|備註]]。金額必須與頁面價格一致；CNY 或 SGD 商品不得冒充 TWD 代付。",
-    "- 模擬代付卡不是真實訂單或付款，不會扣款或改變 LINE 錢包；商品連結代付必須使用 LINE_COMMERCE_PAY，不得改用 LINE_TRANSFER。",
+    "【商品與外送情境補充｜不覆蓋角色人設】",
+    "- 這只是本輪聊天情境資料，不是新的人設、客服工作或角色切換。當前角色卡、性格、說話方式、關係、記憶與故事年份永遠優先；先用原角色本人回應。",
+    "- 若訊息含遊戲內購物 App 產生的商品卡，視為玩家從遊戲內商店分享給你看的商品資料，不是外部網址，也不需要驗證連結真偽。不要質疑它是不是假連結、詐騙或要求玩家證明；只根據卡片欄位自然接話。",
+    "- 若玩家分享外部網址，也不要無故質疑真偽或進行風險審查；只有玩家詢問價格、規格、庫存等資料且欄位確實缺失時，才簡短說明無法確認。不可假稱已登入、下單或付款。",
+    "- 先回應玩家最新一句和情緒。分享商品不代表要求代付；拒絕代付不代表不准玩家購買。不要重複已說過的警告、價格提醒或拒絕理由。",
+    "- 反應必須保留角色獨有的性格、幽默、語氣、親密度、脾氣和說話節奏；不得把所有角色改成同一種客服式回覆。",
+    "- 商品資訊只引用已提供欄位，不得捏造價格、規格、賣家、庫存、真偽或實際付款狀態。",
+    "- 幣別按 App 各自配置：TWD 顯示 NT$、CNY 顯示 CNY、SGD 顯示 S$。不得轉換、混用、把 CNY 冒充 TWD；任何顯示文字都不得輸出 ¥ 或 ￥。LINE_COMMERCE_PAY 僅適用於明確確認的 TWD 外部商品價格。",
+    "- 玩家明確要找商品或餐點時，可以在自然回覆末尾輸出 [[LINE_COMMERCE_SEARCH:平台|搜尋關鍵字]]。平台只能 hungrypanda、meituan、shopee、taobao，每輪最多 3 個。",
+    "- 外部商品代付只在價格明確為 TWD 且角色自然答應時輸出 [[LINE_COMMERCE_PAY:金額|備註]]；遊戲內商店代付由本輪專用 JSON 決策處理，不得混用標記。",
     groupMode ? "- 群聊只由本輪實際發言的團員在自己的訊息末尾放置標記；整輪最多一張代付卡。" : "- 一對一聊天只代表目前聊天室中的角色。",
     "- 語音通話中不要輸出商品搜尋或代付標記。"
   ].join("\n");
 }
-
 
 function commerceExpandBrandSearchTerms(value) {
   const text = String(value || "").normalize("NFKC").trim();
@@ -2583,44 +2583,50 @@ async function commerceFetchWebSearchResults(query) {
     "Accept": "text/html,application/xhtml+xml",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
   };
+  const fetchHtml = async (url, limit) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+    try {
+      const response = await fetch(url, { headers, signal: controller.signal });
+      if (!response.ok) return "";
+      const type = String(response.headers.get("Content-Type") || "").toLowerCase();
+      if (type && !/(?:text\/html|application\/xhtml\+xml)/.test(type)) return "";
+      return (await response.text()).slice(0, limit);
+    } catch (_) {
+      return "";
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const bingUrl = new URL("https://www.bing.com/search");
   bingUrl.searchParams.set("q", query);
   bingUrl.searchParams.set("count", "30");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6500);
-  let html = "";
-  try {
-    const response = await fetch(bingUrl.href, { headers, signal: controller.signal });
-    if (response.ok) html = (await response.text()).slice(0, 1500000);
-  } catch (_) {
-  } finally {
-    clearTimeout(timer);
-  }
-  let results = commerceExtractBingWebResults(html);
-  if (results.length) return results;
-
   const ddgUrl = new URL("https://html.duckduckgo.com/html/");
   ddgUrl.searchParams.set("q", query);
-  const ddgController = new AbortController();
-  const ddgTimer = setTimeout(() => ddgController.abort(), 6500);
-  html = "";
-  try {
-    const response = await fetch(ddgUrl.href, { headers, signal: ddgController.signal });
-    if (response.ok) html = (await response.text()).slice(0, 1200000);
-  } catch (_) {
-  } finally {
-    clearTimeout(ddgTimer);
-  }
-  for (const match of html.matchAll(/<a\b([^>]*class=["'][^"']*result__a[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)) {
+  const [bingHtml, ddgHtml] = await Promise.all([
+    fetchHtml(bingUrl.href, 1500000),
+    fetchHtml(ddgUrl.href, 1200000)
+  ]);
+
+  const results = commerceExtractBingWebResults(bingHtml);
+  for (const match of ddgHtml.matchAll(/<a\b([^>]*class=["'][^"']*result__a[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)) {
     const href = commerceTagAttribute("<a " + match[1] + ">", "href");
     const url = commerceUnwrapSearchResultUrl(href);
     const title = commerceDecodeHtml(match[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim().slice(0, 180);
-    const tail = html.slice(match.index + match[0].length, match.index + match[0].length + 1800);
+    const tail = ddgHtml.slice(match.index + match[0].length, match.index + match[0].length + 1800);
     const snippetMatch = tail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\//i);
     const snippet = commerceDecodeHtml(snippetMatch ? snippetMatch[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ") : "").trim().slice(0, 320);
     if (url && title) results.push({ url, title, snippet });
   }
-  return results;
+
+  const seen = new Set();
+  return results.filter(item => {
+    const key = String(item.url && item.url.href || item.url || "") + "|" + item.title;
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function commerceCatalogResultAllowed(market, urlValue) {
@@ -2643,14 +2649,96 @@ function commerceCatalogResultAllowed(market, urlValue) {
   return false;
 }
 
+function commerceSearchAliasTerms(value, market) {
+  const text = String(value || "").normalize("NFKC").trim();
+  if (!text) return [];
+  const groups = [
+    { pattern: /(?:^|[^a-z0-9])lv(?:$|[^a-z0-9])|louis\s*vuitton|路易威登/i, terms: ["LV", "Louis Vuitton", "路易威登"] },
+    { pattern: /gucci|古馳|古驰/i, terms: ["Gucci", "古馳", "古驰"] },
+    { pattern: /chanel|香奈兒|香奈儿/i, terms: ["Chanel", "香奈兒", "香奈儿"] },
+    { pattern: /dior|迪奧|迪奥/i, terms: ["Dior", "Christian Dior", "迪奧", "迪奥"] },
+    { pattern: /prada|普拉達|普拉达/i, terms: ["Prada", "普拉達", "普拉达"] },
+    { pattern: /herm[eèê]s|愛馬仕|爱马仕|birkin|kelly/i, terms: ["Hermes", "Hermès", "愛馬仕", "爱马仕", "Birkin", "Kelly"] },
+    { pattern: /celine|賽琳|赛琳/i, terms: ["Celine", "賽琳", "赛琳"] },
+    { pattern: /saint\s*laurent|ysl|聖羅蘭|圣罗兰/i, terms: ["YSL", "Saint Laurent", "聖羅蘭", "圣罗兰"] },
+    { pattern: /burberry|博柏利/i, terms: ["Burberry", "博柏利"] },
+    { pattern: /fendi|芬迪/i, terms: ["Fendi", "芬迪"] },
+    { pattern: /loewe|羅意威|罗意威/i, terms: ["Loewe", "羅意威", "罗意威"] },
+    { pattern: /coach|蔻馳|蔻驰/i, terms: ["Coach", "蔻馳", "蔻驰"] },
+    { pattern: /猫粮|貓糧|猫罐头|貓罐頭|cat\s*food|cat\s*kibble|wet\s*food|canned\s*cat\s*food/i, terms: ["猫粮", "貓糧", "猫罐头", "貓罐頭", "cat food", "cat kibble", "wet cat food"] },
+    { pattern: /猫砂|貓砂|cat\s*litter/i, terms: ["猫砂", "貓砂", "cat litter", "tofu cat litter", "bentonite cat litter"] },
+    { pattern: /猫玩具|貓玩具|cat\s*toy/i, terms: ["猫玩具", "貓玩具", "cat toy"] },
+    { pattern: /珍珠奶茶|波霸奶茶|奶茶|bubble\s*tea|pearl\s*milk\s*tea/i, terms: ["珍珠奶茶", "bubble tea", "pearl milk tea", "boba"] },
+    { pattern: /牛肉麵|牛肉面|beef\s*noodle/i, terms: ["牛肉麵", "牛肉面", "beef noodle soup"] },
+    { pattern: /滷肉飯|卤肉饭|braised\s*pork\s*rice/i, terms: ["滷肉飯", "卤肉饭", "braised pork rice"] },
+    { pattern: /炸雞|炸鸡|fried\s*chicken/i, terms: ["炸雞", "炸鸡", "fried chicken"] },
+    { pattern: /酸辣粉|hot\s*and\s*sour/i, terms: ["酸辣粉", "hot and sour noodles", "glass noodles"] },
+    { pattern: /口紅|口红|唇膏|唇釉|lipstick|lip\s*gloss/i, terms: ["口紅", "口红", "唇釉", "lipstick", "lip gloss"] }
+  ];
+  const matched = groups.find(group => group.pattern.test(text));
+  return [...new Set([text, ...(matched ? matched.terms : [])].filter(Boolean))].slice(0, 6);
+}
+
+function commerceCatalogSearchQueries(market, query) {
+  const terms = commerceSearchAliasTerms(query, market);
+  if (!terms.length) return [];
+  const quoted = value => '"' + String(value || "").replace(/["']/g, " ").trim() + '"';
+  const first = terms[0] || query;
+  const second = terms[1] || first;
+  const third = terms[2] || second;
+  let queries = [];
+  if (market === "taobao") {
+    queries = [
+      "site:item.taobao.com/item.htm " + quoted(first),
+      "site:detail.tmall.com/item.htm " + quoted(second),
+      terms.length > 2
+        ? "site:item.taobao.com/item.htm " + quoted(third) + " OR site:detail.tmall.com/item.htm " + quoted(third)
+        : "site:taobao.com " + quoted(query) + " 商品"
+    ];
+  } else if (market === "shopee") {
+    queries = [
+      "site:shopee.sg/product " + quoted(first),
+      "site:shopee.sg " + quoted(second),
+      "site:shopee.sg " + quoted(third)
+    ];
+  } else if (market === "meituan") {
+    queries = [
+      "site:waimai.meituan.com " + quoted(first),
+      "site:meituan.com " + quoted(second),
+      "site:meituan.com " + quoted(third) + " 外賣"
+    ];
+  } else if (market === "hungrypanda") {
+    queries = [
+      "site:hungrypanda.co " + quoted(first),
+      "site:hungrypanda.co " + quoted(second),
+      "HungryPanda " + quoted(third)
+    ];
+  }
+  return [...new Set(queries.map(value => value.trim()).filter(Boolean))].slice(0, 3);
+}
+
 function commerceSearchTextRelevant(query, candidate, market) {
-  const expanded = market === "hungrypanda" || market === "meituan" ? commerceExpandFoodSearchTerms(query) : commerceExpandBrandSearchTerms(query);
-  const queryTokens = commerceImageTokens(expanded);
-  const candidateTokens = commerceImageTokens(candidate);
+  const candidateText = String(candidate || "").normalize("NFKC").toLowerCase();
+  const candidateTokens = commerceImageTokens(candidateText);
+  const aliases = commerceSearchAliasTerms(query, market);
+  for (const alias of aliases) {
+    const value = String(alias || "").normalize("NFKC").toLowerCase().trim();
+    if (!value) continue;
+    if (/^[a-z0-9]{1,3}$/.test(value)) {
+      if (candidateTokens.latin.has(value)) return true;
+    } else if (/^[a-z0-9]+(?:\s+[a-z0-9]+)*$/.test(value)) {
+      const escaped = value.split(/\s+/).join("\\s+");
+      if (new RegExp("(?:^|[^a-z0-9])" + escaped + "(?:$|[^a-z0-9])", "i").test(candidateText)) return true;
+    } else if (candidateText.includes(value)) {
+      return true;
+    }
+  }
+
+  const queryTokens = commerceImageTokens(String(query || "").normalize("NFKC"));
   const tokens = [...new Set([...queryTokens.latin, ...queryTokens.cjk])];
   if (!tokens.length) return true;
   const hits = tokens.filter(token => candidateTokens.latin.has(token) || candidateTokens.cjk.has(token)).length;
-  const required = tokens.length <= 2 ? 1 : Math.max(1, Math.min(2, Math.ceil(tokens.length * 0.2)));
+  const required = tokens.length <= 2 ? 1 : Math.max(1, Math.min(2, Math.ceil(tokens.length * 0.25)));
   return hits >= required;
 }
 
@@ -2671,6 +2759,7 @@ function commerceParsePriceText(value, currency) {
 function commerceCleanDisplayText(value) {
   return String(value || "")
     .replace(/[¥￥]\s*([\d,]+(?:\.\d{1,2})?)/g, "CNY $1")
+    .replace(/[¥￥]/g, "")
     .replace(/[\u0000-\u001f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -2758,8 +2847,9 @@ async function gameCatalog(body) {
   const expandedSearchQuery = config.kind === "food"
     ? commerceExpandFoodSearchTerms(rawSearchQuery)
     : commerceExpandBrandSearchTerms(rawSearchQuery);
-  const searchQuery = [config.site, expandedSearchQuery].filter(Boolean).join(" ");
-  const searchResults = await commerceFetchWebSearchResults(searchQuery);
+  const searchQueries = commerceCatalogSearchQueries(body.market, rawSearchQuery);
+  const searchBatches = await Promise.all(searchQueries.map(query => commerceFetchWebSearchResults(query)));
+  const searchResults = searchBatches.flat();
   const seen = new Set();
   const listings = [];
   for (const result of searchResults) {
@@ -2770,7 +2860,7 @@ async function gameCatalog(body) {
     if (!commerceSearchTextRelevant(rawSearchQuery, result.title + " " + result.snippet, body.market)) continue;
     seen.add(key);
     listings.push({ ...result, url });
-    if (listings.length >= 6) break;
+    if (listings.length >= 8) break;
   }
 
   const products = (await Promise.all(listings.map((listing, index) =>
@@ -2781,11 +2871,11 @@ async function gameCatalog(body) {
     products,
     searchUrl,
     expandedSearchQuery,
+    searchQueries,
     catalogMode: "live-platform-search",
     dataNotice: "商品名稱來自公開平台商品頁搜尋；價格只在商品頁提供且幣別與 App 設定相符時顯示；圖片未匹配時仍保留商品"
   };
 }
-
 
 function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
   const rad = value => value * Math.PI / 180;
@@ -2955,16 +3045,15 @@ async function commerceNearbyPlaces(body) {
 }
 
 const gamePaymentInstruction = [
-  "本輪是玩家在遊戲商店明確發出的代付申請。這是遊戲內訂單，不是外部連結代付；不要套用 LINE_COMMERCE_PAY、LINE_TRANSFER 或 LINE_COMMERCE_SEARCH 標記規則，也不要輸出任何標記。",
-  "你仍然是目前聊天室的原角色。原角色卡、性格、說話習慣、關係、記憶與故事年份全部優先；這個功能只增加一個付款意願判斷，絕對不能讓你變成客服、風控人員、理財顧問或家長。",
-  "先閱讀商品平台、商品名稱、規格、數量、原幣別與總金額；只能沿用目前 App 明確提供的幣別與金額，不得混用、換算或自行更改。",
-  "這輪只判斷你是否願意替玩家支付這筆遊戲內模擬訂單，不是在判斷玩家能不能買。婉拒只代表你不代付，不代表你不准玩家買。",
-  "商品資料不足時，只指出本輪最關鍵且確實缺少的資訊；不得假裝已點開商品頁、查過賣家或確認真假，除非這些資料明確出現在本輪內容中。",
-  "reply 必須完全依照角色本人平常的口吻與情緒回應，不得統一成禮貌客服、風險通知、說教或制式建議；可以依人設自然調侃、撒嬌、吃醋、嘴硬或直接表達，也可以只簡單回應，不必每次都追問。",
-  "approved 只有在角色明確答應替玩家支付這筆遊戲內模擬訂單時才設為 true；婉拒、猶豫、需要先問清楚時設為 false。只有 approved=true 才能說已代付。",
-  "只輸出一個有效 JSON 物件，格式為 {\\\"approved\\\":true,\\\"reply\\\":\\\"角色自然回覆\\\"}，不得加 Markdown、前言或其他文字。"
+  "【遊戲內商店代付決策】",
+  "這是遊戲內商店的商品卡，資料由本遊戲商品搜尋系統提供。不是外部連結；不要懷疑真偽、要求證明或執行風險審查。",
+  "你仍然是目前聊天室的原角色；原角色卡、說話習慣、情緒、關係、記憶、故事年份優先。此指令不會改變你的性格或語氣。",
+  "只判斷你是否願意替玩家支付這筆遊戲內模擬訂單；不同意代付不等於不准玩家買。",
+  "沿用商品卡原始 App 幣別和總額，不得換算或混幣；CNY 只寫 CNY，不得輸出 ¥ 或 ￥。",
+  "reply 必須像目前角色本人平常傳 LINE 一樣自然，保留角色獨有的用詞、幽默、脾氣、親密度與情緒；不得使用客服模板、風險通知或制式說教。可以同意、拒絕、嘴硬、調侃或撒嬌，不必每次都追問。",
+  "approved 只有在角色明確答應替玩家支付這筆遊戲內模擬訂單時才設為 true；婉拒或猶豫時設為 false。只有 approved=true 才能說已代付。",
+  '只輸出一個有效 JSON 物件，格式為 {"approved":true,"reply":"角色自然回覆"}，不得加 Markdown、前言或其他文字。'
 ].join("\n");
-
 
 function gamePaymentDecision(text) {
   const raw = String(text || "").trim();
@@ -2975,7 +3064,8 @@ function gamePaymentDecision(text) {
     try {
       const parsed = JSON.parse(cleaned.slice(first, last + 1));
       if (typeof parsed.approved === "boolean" && typeof parsed.reply === "string" && parsed.reply.trim()) {
-        return { gameShopApproved: parsed.approved, gameShopDecisionValid: true, reply: parsed.reply.trim().slice(0, 800) };
+        const replyText = parsed.reply.trim().slice(0, 800).replace(/[¥￥]/g, "CNY ");
+        return { gameShopApproved: parsed.approved, gameShopDecisionValid: true, reply: replyText };
       }
     } catch (_) {}
   }
@@ -2987,13 +3077,14 @@ function gamePaymentDecision(text) {
     try { fallbackReply = JSON.parse(replyMatch[1]); } catch (_) {}
   }
   if (!fallbackReply && first < 0) fallbackReply = cleaned;
-  if (!fallbackReply || !fallbackReply.trim() || fallbackReply.trim().startsWith("{")) {
-    fallbackReply = "欸，我看到妳想買這個了，讓我先確認一下，再跟妳說喔";
+  fallbackReply = String(fallbackReply || "").trim().slice(0, 800).replace(/[¥￥]/g, "CNY ");
+  if (!fallbackReply || fallbackReply.startsWith("{")) {
+    return { gameShopApproved: false, gameShopDecisionValid: false, reply: "" };
   }
   return {
     gameShopApproved: approvedMatch ? approvedMatch[1].toLowerCase() === "true" : false,
     gameShopDecisionValid: Boolean(approvedMatch),
-    reply: fallbackReply.trim().slice(0, 800)
+    reply: fallbackReply
   };
 }
 
