@@ -2434,7 +2434,7 @@ async function commerceSearchDuckDuckGoImage(market, product) {
       commerceImageMatchScore(imageTerms || name, candidateText),
       commerceImageMatchScore(name, candidateText)
     );
-    if (score < 0.58) continue;
+    if (score < 0.78) continue;
     const thumbnail = commerceNormalizeHttpsUrl(row && row.thumbnail);
     const original = commerceNormalizeHttpsUrl(row && row.image);
     const source = commerceNormalizeHttpsUrl(row && row.url);
@@ -2497,7 +2497,7 @@ async function commerceSearchImage(market, product, searchQuery = "") {
       if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
       const candidateText=title+" "+description;
       const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText));
-      if(score<0.58)continue;
+      if(score<0.78)continue;
       const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
       const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
       const host=source?source.hostname.replace(/^www\./,""):"";
@@ -2685,7 +2685,7 @@ function commerceCatalogSearchQueries(market, query) {
   const quoted = value => '"' + String(value || "").replace(/["']/g, " ").trim() + '"';
   const first = terms[0] || query;
   const second = terms[1] || first;
-  const third = terms[2] || second;
+  const third = terms.find((term, index) => index > 1 && /[a-z]/i.test(term)) || terms[2] || second;
   let queries = [];
   if (market === "taobao") {
     queries = [
