@@ -3334,7 +3334,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     LINE_CHARACTERS.forEach(character=>{
       const item=source[character.id]&&typeof source[character.id]==="object"?source[character.id]:{},frequency=Number(item.frequencyHours);
       const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0;
-      const legacyDefault=frequency===48&&item.frequencyUserSet!==true&&!lastSentAt&&!lastEvaluatedContextAt&&!nextCheckAt;
+      const legacyDefault=frequency===48&&item.frequencyUserSet!==true;
       characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt};
     });
     return {characters,recentSentAt:Array.isArray(value.recentSentAt)?value.recentSentAt.map(Number).filter(item=>Number.isFinite(item)&&item>0).slice(-10):[],lockUntil:Number.isFinite(Number(value.lockUntil))?Number(value.lockUntil):0};
@@ -4973,7 +4973,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     banner.className="line-message-notification";
     banner.setAttribute("aria-label",name+"傳來新訊息，點擊開啟聊天");
     banner.innerHTML='<span class="line-message-notification-avatar-wrap">'+lineCharacterAvatarHtml(id,"line-message-notification-avatar")+'</span><span class="line-message-notification-copy"><strong>'+lineEscape(name)+'</strong><span>'+lineEscape(preview)+'</span><small>LINE · 現在</small></span><span class="line-message-notification-chevron">›</span>';
-    banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,lineActiveStoryId).catch(error=>showToast(error.message||"無法開啟聊天"))});
+    banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"))});
     phoneScreen.appendChild(banner);
     lineMessageNotificationTimer=setTimeout(lineDismissMessageNotification,5200);
   }
@@ -4996,32 +4996,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   setTimeout(lineSocialHandleNotificationQuery,1100);
 
-    if(!("serviceWorker" in navigator))return Promise.resolve(null);
-    if(lineSocialServiceWorkerReady)return lineSocialServiceWorkerReady;
-    lineSocialServiceWorkerReady=navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>{
-      console.warn("LINE notification service worker unavailable:",error);
-      return null;
-    });
-    return lineSocialServiceWorkerReady;
-  }
-  function lineSocialNotify(title,body,tag){
-    if(typeof window.Notification==="function"&&window.Notification.permission==="granted"&&(document.hidden||activeApp!=="line")){
-      const options={body:String(body||"有新訊息"),tag:String(tag||"line-social"),renotify:true};
-      if("serviceWorker" in navigator){
-        lineSocialRegisterServiceWorker().then(registration=>{
-          if(registration&&typeof registration.showNotification==="function")return registration.showNotification(title,options);
-          try{const notice=new window.Notification(title,options);notice.onclick=()=>{try{window.focus();notice.close()}catch(_){}}}catch(error){console.warn("LINE browser notification unavailable:",error)}
-        }).catch(error=>console.warn("LINE system notification failed:",error));
-        return;
-      }
-      try{
-        const notice=new window.Notification(title,options);
-        notice.onclick=()=>{try{window.focus();notice.close()}catch(_){}};
-        return;
-      }catch(error){console.warn("LINE browser notification unavailable:",error)}
-    }
-    if(activeApp==="line")showToast(title+" · "+String(body||"有新訊息"));
-  }
   function lineSocialApplyInboxSnapshot(friendsData,conversationsData,options){
     const config=options||{};
     const nextFriends=friendsData.friends||[];
