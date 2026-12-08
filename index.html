@@ -1848,6 +1848,25 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .line-commerce-payment-actions button+button{background:#f1ece4;color:#6d6254}
 .line-commerce-payment-status{padding:8px 10px;border-radius:9px;background:rgba(145,111,58,.1);font-size:12px;font-weight:750;color:#765b30}
 .line-commerce-payment-footnote{font-size:10px;line-height:1.5;color:#9a8666}
+.line-commerce-game-card{width:270px;gap:0;border:1px solid #e6eaed;border-radius:16px;box-shadow:0 3px 12px rgba(25,40,55,.08)}
+.line-commerce-game-visual{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:126px;overflow:hidden;background:linear-gradient(135deg,#eef3f6,#e4edf0)}
+.line-commerce-game-visual img{display:block;width:100%;height:100%;object-fit:cover}
+.line-commerce-game-visual.is-placeholder{background:linear-gradient(135deg,#f5eee7,#e8edf0)}
+.line-commerce-game-emoji{font-size:48px;line-height:1}
+.line-commerce-game-platform{position:absolute;left:10px;bottom:9px;padding:5px 8px;border-radius:8px;background:rgba(22,31,39,.72);color:#fff;font-size:10px;font-weight:750;backdrop-filter:blur(8px)}
+.line-commerce-game-body{display:flex;flex-direction:column;gap:8px;padding:12px 13px 13px}
+.line-commerce-game-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.line-commerce-game-tag{color:#75828a;font-size:10px;font-weight:750}
+.line-commerce-game-status{padding:4px 7px;border-radius:999px;background:#fff5e5;color:#a46a20;font-size:9px;font-weight:750;white-space:nowrap}
+.line-commerce-game-status.is-paid{background:#e8f7ee;color:#16834b}
+.line-commerce-game-status.is-declined{background:#f4eeee;color:#9b5a5a}
+.line-commerce-game-title{color:#26343a;font-size:14px;line-height:1.45;font-weight:800}
+.line-commerce-game-details{color:#7a858c;font-size:10px;line-height:1.45}
+.line-commerce-game-price-row{display:flex;align-items:baseline;justify-content:space-between;padding-top:8px;border-top:1px solid #edf0f1;color:#859097;font-size:10px}
+.line-commerce-game-price-row strong{color:#263f4c;font-size:21px;font-weight:850;letter-spacing:-.35px}
+.line-commerce-game-open{display:flex;align-items:center;justify-content:center;width:100%;min-height:39px;margin-top:2px;padding:0 12px;border:0;border-radius:10px;background:#06a94f;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;-webkit-appearance:none;appearance:none}
+.line-commerce-game-open:active{transform:scale(.985);background:#078d44}
+.line-commerce-game-note{color:#9aa3a8;font-size:9px;line-height:1.4;text-align:center}
 .line-commerce-search-card{padding:13px;border-color:#dce6ef;background:#f8fbfe}
 .line-commerce-search-card>strong{font-size:14px;line-height:1.4;color:#2d4354}
 
@@ -3481,9 +3500,19 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const snap=message.commerce?.gameShop;
     if(snap&&BRAND_COMMERCE_APP_IDS.includes(snap.app)){
       const paid=gameShopRead(gameShopKey(snap.app,"paid",snap.requestId));
+      const declined=gameShopRead(gameShopKey(snap.app,"declined",snap.requestId));
       const image=lineSafeCommerceUrl(snap.item&&snap.item.imageUrl);
-      const art=image?'<img class="line-commerce-image" src="'+lineEscape(image)+'" alt="'+lineEscape(message.commerce.title)+'" loading="lazy" referrerpolicy="no-referrer">':"";
-      return '<article class="line-commerce-card">'+art+'<div class="line-commerce-card-body"><small>'+lineEscape(BRAND_COMMERCE_CONFIG[snap.app].label+" · "+(snap.ask?"代付申請":"商品分享"))+'</small><strong class="line-commerce-title">'+lineEscape(message.commerce.title)+'</strong><div>'+lineEscape(message.commerce.description)+'</div><div class="line-commerce-price">'+lineEscape(bshopMoney(snap.app,snap.total))+'</div><button class="line-commerce-open" data-game-market="'+lineEscape(snap.app)+'" data-game-item="'+lineEscape(snap.item.id)+'" data-game-store="'+lineEscape(snap.item.storeId||"")+'" data-game-variant="'+lineEscape(snap.variant)+'" data-game-count="'+Number(snap.quantity)+'" data-game-order="'+lineEscape(snap.requestId)+'" data-game-paid="'+(paid?"yes":"no")+'">'+(paid?lineEscape(paid.paidBy)+" 已代付 · 查看訂單":"在遊戲中查看商品")+'</button></div></article>';
+      const emoji=String(snap.item&&snap.item.emoji||(snap.item&&snap.item.kind==="meal"?"🍜":"🛍️"));
+      const platformLabel=BRAND_COMMERCE_CONFIG[snap.app].label;
+      const statusText=paid?"已代付":declined?"角色已婉拒":snap.ask?"等待角色回覆":"已分享";
+      const art=image
+        ? '<div class="line-commerce-game-visual"><img src="'+lineEscape(image)+'" alt="'+lineEscape(message.commerce.title||"商品圖片")+'" loading="lazy" referrerpolicy="no-referrer"><span class="line-commerce-game-platform">'+lineEscape(platformLabel)+'</span></div>'
+        : '<div class="line-commerce-game-visual is-placeholder"><span class="line-commerce-game-emoji">'+lineEscape(emoji)+'</span><span class="line-commerce-game-platform">'+lineEscape(platformLabel)+'</span></div>';
+      const details=[snap.variant,"×"+Number(snap.quantity||1),snap.item&&snap.item.eta].filter(Boolean).join(" · ");
+      const total=bshopMoney(snap.app,snap.total);
+      const buttonText=paid?"已代付 · 查看訂單":declined?"角色已婉拒 · 查看商品":snap.ask?"查看代付申請":"在遊戲中查看商品";
+      const note=paid?"代付已確認，遊戲訂單已建立":declined?"角色已回覆這筆申請":snap.ask?"已送出申請，等待角色回覆":"遊戲內商品分享";
+      return '<article class="line-commerce-card line-commerce-game-card">'+art+'<div class="line-commerce-game-body"><div class="line-commerce-game-top"><span class="line-commerce-game-tag">'+lineEscape(platformLabel+" · "+(snap.ask?"代付申請":"商品分享"))+'</span><span class="line-commerce-game-status '+(paid?"is-paid":declined?"is-declined":"")+'">'+lineEscape(statusText)+'</span></div><strong class="line-commerce-game-title">'+lineEscape(message.commerce.title||snap.item&&snap.item.name||"商品")+'</strong>'+(details?'<div class="line-commerce-game-details">'+lineEscape(details)+'</div>':"")+'<div class="line-commerce-game-price-row"><span>訂單金額</span><strong>'+lineEscape(total)+'</strong></div><button type="button" class="line-commerce-game-open" data-game-market="'+lineEscape(snap.app)+'" data-game-item="'+lineEscape(snap.item.id)+'" data-game-store="'+lineEscape(snap.item.storeId||"")+'" data-game-variant="'+lineEscape(snap.variant)+'" data-game-count="'+Number(snap.quantity)+'" data-game-order="'+lineEscape(snap.requestId)+'" data-game-paid="'+(paid?"yes":"no")+'">'+lineEscape(buttonText)+'</button><small class="line-commerce-game-note">'+lineEscape(note)+'</small></div></article>';
     }
     const item=message&&message.commerce&&typeof message.commerce==="object"?message.commerce:{};
     const url=lineSafeCommerceUrl(item.url||item.resolvedUrl)||lineExtractCommerceUrl(message&&message.content);
@@ -6993,6 +7022,7 @@ function linePageHtml(){
       if(pending.commerce?.gameShop?.ask){
         if(typeof data.gameShopApproved!=="boolean")throw new Error("代付結果尚未確認，請重試");
         if(data.gameShopApproved)gameShopPaid(pending.commerce.gameShop,pending.commerce.gameShop.recipient);
+        else if(data.gameShopDecisionValid===true)gameShopDeclined(pending.commerce.gameShop,pending.commerce.gameShop.recipient);
       }
       const parsedCommercePayment=lineParseCommercePaymentMarker(data.reply);
       const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
@@ -9860,7 +9890,7 @@ function mergeLineApiContent(first,next){
     if(!state.legacyImageCacheCleared){gameShopClearLegacyImageCache(id);state.legacyImageCacheCleared=true;}
     if(state.catalogLoading&&state.catalogQuery===query){bshopRender(id);return}
     const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=query;
-    const key=gameShopKey(id,"feed",JSON.stringify(["commerce-results-v5",query,query?"":new Date().toLocaleDateString()]));
+    const key=gameShopKey(id,"feed",JSON.stringify(["commerce-results-v6",query,query?"":new Date().toLocaleDateString()]));
     const cached=gameShopRead(key);
     state.catalogItems=[];state.catalogError="";state.catalogLoading=!Array.isArray(cached);
     if(!state.catalogLoading){state.catalogItems=cached;bshopRender(id);return}
@@ -9871,7 +9901,7 @@ function mergeLineApiContent(first,next){
       const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig,gameCatalog:true,market:id,query})});
       const data=await response.json();
       if(!response.ok||!Array.isArray(data.products)||!data.products.length)throw new Error(data.error||"商品暫時載入失敗");
-      const isFoodMarket=BRAND_COMMERCE_CONFIG[id].mode==="food",foodLeakPattern=/(牛肉麵|拉麵|滷肉飯|便當|炸雞|漢堡|披薩|壽司|火鍋|炒飯|咖哩飯|酸辣粉|珍珠奶茶|奶茶|甜點|蛋糕|冰淇淋|餐點|菜單|外送|餐廳|pizza|burger|sushi|ramen|bento|fried chicken|bubble tea|restaurant menu|food delivery)/i;const visibleProducts=data.products.filter(product=>product&&typeof product.name==="string"&&product.name.trim()&&Number.isFinite(Number(product.price))&&Number(product.price)>0&&typeof product.imageUrl==="string"&&/^https:\/\//i.test(product.imageUrl)&&(isFoodMarket?product.kind!=="product":product.kind!=="meal"&&!foodLeakPattern.test([product.name,product.desc,product.category].join(" "))));if(!visibleProducts.length)throw new Error("目前找不到分類正確且有相符圖片的結果，請換個更精確的關鍵字再試");const items=visibleProducts.map(product=>({...product,id:gameShopStableProductId(id,product),storeId:product.storeName,gameItem:true,priceIsEstimate:true,catalogSource:"ai-simulation",variants:product.variants?.length?product.variants:["標準"]}));
+      const isFoodMarket=BRAND_COMMERCE_CONFIG[id].mode==="food",foodLeakPattern=/(牛肉麵|拉麵|滷肉飯|便當|炸雞|漢堡|披薩|壽司|火鍋|炒飯|咖哩飯|酸辣粉|珍珠奶茶|奶茶|甜點|蛋糕|冰淇淋|餐點|菜單|外送|餐廳|pizza|burger|sushi|ramen|bento|fried chicken|bubble tea|restaurant menu|food delivery)/i;const visibleProducts=data.products.filter(product=>product&&typeof product.name==="string"&&product.name.trim()&&Number.isFinite(Number(product.price))&&Number(product.price)>0&&(isFoodMarket?product.kind!=="product":product.kind!=="meal"&&!foodLeakPattern.test([product.name,product.desc,product.category].join(" "))));if(!visibleProducts.length)throw new Error("目前沒有找到符合這個 App 分類的結果，請換個更精確的關鍵字再試");const items=visibleProducts.map(product=>({...product,id:gameShopStableProductId(id,product),storeId:product.storeName,gameItem:true,priceIsEstimate:true,catalogSource:"ai-simulation",variants:product.variants?.length?product.variants:["標準"]}));
       for(const item of items)localStorage.setItem(gameShopKey(id,"item",item.id),JSON.stringify(item));
       localStorage.setItem(key,JSON.stringify(items));
       if(seq===state.catalogSeq)state.catalogItems=items;
@@ -9905,6 +9935,12 @@ function mergeLineApiContent(first,next){
       const order={id:snap.requestId,createdAt:Date.now(),status:"preparing",paidBy:name,total:snap.total,items:[{...snap.item,quantity:snap.quantity,variant:snap.variant}]};
       localStorage.setItem(key,JSON.stringify(order));
     }
+    localStorage.removeItem(gameShopKey(snap.app,"declined",snap.requestId));
+  }
+  function gameShopDeclined(snap,who){
+    if(localStorage.getItem(gameShopKey(snap.app,"paid",snap.requestId)))return;
+    const key=gameShopKey(snap.app,"declined",snap.requestId);
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({id:snap.requestId,status:"declined",declinedBy:lineDisplayNameFor(who),updatedAt:Date.now()}));
   }
   function gameShopOrders(id){
     const prefix=gameShopKey(id,"paid","");
