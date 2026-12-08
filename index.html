@@ -3089,16 +3089,17 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const message=messages.find(item=>item&&item.type==="commerce_payment"&&item.payment&&item.payment.id===id);
     if(!message||!message.payment||message.payment.status!=="pending"){showToast("這筆模擬代付已經處理過囉");return}
     if(lineSending||lineGroupSending){showToast("等目前訊息送出後，再處理這筆模擬代付喔");return}
-    const oldStatus=message.payment.status,oldProcessedAt=message.payment.processedAt;
+    const oldStatus=message.payment.status,oldProcessedAt=message.payment.processedAt,oldContent=message.content;
     message.payment.status=action==="accept"?"accepted":"declined";
     message.payment.processedAt=Date.now();
     message.content=action==="accept"?"妳已確認"+String(message.payment.fromName||"團員")+"提出的模擬代付":"妳已婉拒"+String(message.payment.fromName||"團員")+"提出的模擬代付";
     try{
-      if(group)await saveLineGroupHistory();else await saveLineState();
+      const saved=group?await saveLineGroupHistory():await saveLineState();
+      if(saved===false)throw new Error("模擬代付狀態沒有成功儲存");
       if(activeApp==="line")renderLine();
       showToast(action==="accept"?"已確認模擬代付；真實付款仍需回原 App 自行完成":"已婉拒這筆模擬代付");
     }catch(error){
-      message.payment.status=oldStatus;message.payment.processedAt=oldProcessedAt;
+      message.payment.status=oldStatus;message.payment.processedAt=oldProcessedAt;message.content=oldContent;
       showToast(error&&error.message?error.message:"模擬代付狀態儲存失敗");
     }
   }
