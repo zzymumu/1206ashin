@@ -2261,6 +2261,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   .line-chat-background-album-item span{display:block;padding:5px 6px;font-size:10px;color:#59616a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .line-chat-background-album-empty{padding:24px 8px;text-align:center;color:#999fa6;font-size:12px;line-height:1.7}
 
+.market-item-photo{display:block;width:100%;height:100%;object-fit:cover}
+.market-feature{display:flex;width:calc(100% - 24px);margin:12px;align-items:stretch;padding:0;overflow:hidden;text-align:left;border:0;border-radius:14px;background:var(--bshop-soft);color:#242424}.market-hungrypanda .bshop-shelf .bshop-store-card{display:block;width:100%}.market-hungrypanda .bshop-shelf .bshop-store-image{display:block;width:100%;height:108px}.market-hungrypanda .bshop-shelf .bshop-store-copy{display:grid;padding:8px}.market-feature img{width:48%;height:132px}.market-feature span{display:grid;align-content:center;gap:8px;padding:12px}.market-feature strong{font-size:17px}.market-feature small{font-size:11px}.bshop-app .bshop-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -3739,7 +3741,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(snap&&BRAND_COMMERCE_APP_IDS.includes(snap.app)){
       const paid=gameShopRead(gameShopKey(snap.app,"paid",snap.requestId));
       const declined=gameShopRead(gameShopKey(snap.app,"declined",snap.requestId));
-      const image=lineSafeCommerceUrl(snap.item&&snap.item.imageUrl);
+      const image=bshopPhoto(snap.item)||lineSafeCommerceUrl(snap.item&&snap.item.imageUrl);
       const emoji=String(snap.item&&snap.item.emoji||(snap.item&&snap.item.kind==="meal"?"🍜":"🛍️"));
       const platformLabel=BRAND_COMMERCE_CONFIG[snap.app].label;
       const statusText=paid?"已代付":declined?"角色已婉拒":snap.ask?"等待角色回覆":"已分享";
@@ -10289,34 +10291,1042 @@ function mergeLineApiContent(first,next){
   const BRAND_COMMERCE_APP_IDS=["hungrypanda","meituan","shopee","taobao"];
   const BRAND_COMMERCE_STORAGE_PREFIX=(location.pathname.indexOf("1206ashin")>=0?"1206":"1128")+"-brand-app-";
   const BRAND_COMMERCE_CONFIG={
-    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"TWD",symbol:"NT$ ",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/m-index/",mark:"🐼",categories:["全部","川味料理","麵食","便當","飲品","甜品"],stores:[
-      {id:"hp-01",name:"熊貓川味小館",category:"川味料理",rating:"4.8",eta:"25–35 分",fee:1.5,tag:"人氣商家",image:"photo-1569718212165-3a8278d5f624",items:[{id:"hp-01a",name:"紅燒牛肉麵",price:15.8,emoji:"🍜",image:"photo-1569718212165-3a8278d5f624",desc:"慢燉牛腱、手工麵條與濃郁湯頭"},{id:"hp-01b",name:"紅油抄手",price:10.8,emoji:"🥟",image:"photo-1563240749-4967f6d7d34b",desc:"手工鮮肉抄手，搭配香辣紅油"},{id:"hp-01c",name:"酸辣粉",price:12.8,emoji:"🍲",image:"photo-1547592180-85f173990554",desc:"酸香開胃，花生與香菜點綴"}]},
-      {id:"hp-02",name:"台味好食便當",category:"便當",rating:"4.7",eta:"20–30 分",fee:1.2,tag:"滿額優惠",image:"photo-1546069901-ba9599a7e63c",items:[{id:"hp-02a",name:"招牌滷肉飯便當",price:13.8,emoji:"🍱",image:"photo-1546069901-ba9599a7e63c",desc:"香滷肉燥、季節時蔬與半熟蛋"},{id:"hp-02b",name:"香酥雞腿便當",price:16.8,emoji:"🍗",image:"photo-1555939594-58d7cb561ad1",desc:"現炸雞腿搭配家常配菜"}]},
-      {id:"hp-03",name:"茶日子 Tea Day",category:"飲品",rating:"4.9",eta:"15–25 分",fee:0.8,tag:"熱門飲品",image:"photo-1558857563-b371033873b8",items:[{id:"hp-03a",name:"黑糖珍珠鮮奶",price:6.5,emoji:"🧋",image:"photo-1558857563-b371033873b8",desc:"黑糖熬煮珍珠與鮮奶"},{id:"hp-03b",name:"四季春奶茶",price:5.8,emoji:"🥤",image:"photo-1544145945-f90425340c7e",desc:"茶香清爽，甜度冰量可調"}]}
-    ]},
-    meituan:{title:"美團外賣",label:"美團",mode:"food",currency:"CNY",symbol:"CNY ",accent:"#ffd100",dark:"#e5a900",soft:"#fff8d9",website:"https://waimai.meituan.com/",mark:"美團",categories:["全部","中式快餐","麵食","川湘菜","奶茶果茶","小吃"],stores:[
-      {id:"mt-01",name:"老街牛肉麵",category:"麵食",rating:"4.9",eta:"28 分鐘",fee:3,tag:"月售 2,000+",image:"photo-1569718212165-3a8278d5f624",items:[{id:"mt-01a",name:"招牌紅燒牛肉麵",price:28,emoji:"🍜",image:"photo-1569718212165-3a8278d5f624",desc:"牛骨湯底，慢燉牛肉"},{id:"mt-01b",name:"酸菜肉絲麵",price:22,emoji:"🍲",image:"photo-1547592180-85f173990554",desc:"酸菜爽口，肉絲鮮嫩"},{id:"mt-01c",name:"手工煎餃（8個）",price:18,emoji:"🥟",image:"photo-1563240749-4967f6d7d34b",desc:"現包現煎，外酥內嫩"}]},
-      {id:"mt-02",name:"巷口川湘小炒",category:"川湘菜",rating:"4.7",eta:"35 分鐘",fee:2,tag:"滿減優惠",image:"photo-1555939594-58d7cb561ad1",items:[{id:"mt-02a",name:"魚香肉絲",price:32,emoji:"🥘",image:"photo-1555939594-58d7cb561ad1",desc:"酸甜微辣，下飯首選"},{id:"mt-02b",name:"宮保雞丁",price:30,emoji:"🍗",image:"photo-1547592180-85f173990554",desc:"花生香氣與微辣醬汁"}]},
-      {id:"mt-03",name:"小滿茶飲",category:"奶茶果茶",rating:"4.8",eta:"18 分鐘",fee:1,tag:"人氣飲品",image:"photo-1558857563-b371033873b8",items:[{id:"mt-03a",name:"珍珠奶茶",price:15,emoji:"🧋",image:"photo-1558857563-b371033873b8",desc:"經典奶茶搭配Q彈珍珠"},{id:"mt-03b",name:"楊枝甘露",price:19,emoji:"🥭",image:"photo-1505252585461-04db1eb84625",desc:"芒果、西柚與椰奶"}]}
-    ]},
-    shopee:{title:"Shopee",label:"蝦皮購物",mode:"shop",currency:"SGD",symbol:"S$ ",accent:"#ee4d2d",dark:"#d83b21",soft:"#fff0eb",website:"https://shopee.sg/",mark:"S",categories:["全部","女裝","美妝","3C配件","包包","飾品","居家"],products:[
-      {id:"sp-01",name:"簡約柔軟針織開襟外套",category:"女裝",price:18.9,oldPrice:29.9,rating:"4.9",sales:"1.2k 已售",emoji:"🧥",image:"photo-1515886657613-9f3515b0c78f",desc:"柔軟親膚面料，日常百搭，提供多種顏色與尺寸",variants:["奶油白","燕麥色","灰色","黑色"]},
-      {id:"sp-02",name:"奶油色帆布托特包",category:"包包",price:12.5,oldPrice:19.9,rating:"4.8",sales:"860 已售",emoji:"👜",image:"photo-1544816155-12df9643f363",desc:"輕量大容量，通勤與日常外出都適合",variants:["米白","咖啡","黑色"]},
-      {id:"sp-03",name:"水光唇釉雙入組",category:"美妝",price:9.9,oldPrice:15.9,rating:"4.9",sales:"2.4k 已售",emoji:"💄",image:"photo-1596462502278-27bfdc403348",desc:"水潤光澤妝效，兩色組合",variants:["玫瑰豆沙","奶茶裸棕","莓果紅"]},
-      {id:"sp-04",name:"磁吸手機支架",category:"3C配件",price:6.8,oldPrice:10.9,rating:"4.7",sales:"3.1k 已售",emoji:"📱",image:"photo-1511707171634-5f897ff02aa9",desc:"桌面與床頭皆可使用，角度自由調整",variants:["銀色","粉色","黑色"]},
-      {id:"sp-05",name:"珍珠耳環小套組",category:"飾品",price:5.9,oldPrice:9.9,rating:"4.8",sales:"740 已售",emoji:"💎",image:"photo-1535632066927-ab7c9ab60908",desc:"簡約日常款，輕巧不厚重",variants:["金色","銀色"]},
-      {id:"sp-06",name:"桌面抽屜收納盒",category:"居家",price:8.9,oldPrice:13.9,rating:"4.8",sales:"520 已售",emoji:"🗂️",image:"photo-1558997519-83ea9252edf8",desc:"小物分類收納，讓桌面更整齊",variants:["透明","奶油白"]}
-    ]},
-    taobao:{title:"淘寶",label:"淘寶",mode:"shop",currency:"CNY",symbol:"CNY",accent:"#ff6a00",dark:"#e64d00",soft:"#fff2e8",website:"https://www.taobao.com/",mark:"淘",categories:["全部","女裝","美妝","數碼","箱包","配飾","家居"],products:[
-      {id:"tb-01",name:"奶油白短版針織外套",category:"女裝",price:79,oldPrice:129,rating:"4.9",sales:"已售 2,000+",emoji:"🧥",image:"photo-1515886657613-9f3515b0c78f",desc:"軟糯針織材質，版型俐落，適合日常搭配",variants:["奶油白","燕麥色","灰色"]},
-      {id:"tb-02",name:"復古大容量帆布托特包",category:"箱包",price:39,oldPrice:69,rating:"4.8",sales:"已售 1,500+",emoji:"👜",image:"photo-1544816155-12df9643f363",desc:"加厚帆布，通勤上課都能裝",variants:["原色","咖啡","黑色"]},
-      {id:"tb-03",name:"水光玻璃唇釉",category:"美妝",price:29,oldPrice:49,rating:"4.9",sales:"已售 8,000+",emoji:"💄",image:"photo-1596462502278-27bfdc403348",desc:"輕薄顯色，水潤光澤妝感",variants:["裸杏","玫瑰","莓果"]},
-      {id:"tb-04",name:"磁吸折疊手機支架",category:"數碼",price:19.9,oldPrice:35,rating:"4.7",sales:"已售 5,000+",emoji:"📱",image:"photo-1511707171634-5f897ff02aa9",desc:"多角度調節，桌面追劇更方便",variants:["銀色","粉色","黑色"]},
-      {id:"tb-05",name:"珍珠耳釘簡約套裝",category:"配飾",price:18.8,oldPrice:32,rating:"4.8",sales:"已售 3,000+",emoji:"💎",image:"photo-1535632066927-ab7c9ab60908",desc:"日常通勤百搭，小巧精緻",variants:["金色","銀色"]},
-      {id:"tb-06",name:"桌面分格收納抽屜",category:"家居",price:25.9,oldPrice:39,rating:"4.8",sales:"已售 900+",emoji:"🗂️",image:"photo-1558997519-83ea9252edf8",desc:"分層分類，收納文具與小物",variants:["透明","奶油白"]}
-    ]}
+    hungrypanda:{title:"HungryPanda",label:"熊貓外賣",mode:"food",currency:"TWD",symbol:"NT$ ",accent:"#ffd500",dark:"#242424",soft:"#fff8d6",website:"https://www.hungrypanda.co/m-index/",mark:"🐼","stores": [
+    {
+      "id": "kitchen-0",
+      "name": "巷口早點",
+      "category": "早餐",
+      "rating": "4.8",
+      "eta": "15–25 分",
+      "fee": 25,
+      "minimum": 0,
+      "tag": "現點現做",
+      "items": [
+        {
+          "id": "kitchen-0-egg-roll",
+          "name": "香煎蔥花蛋餅",
+          "price": 45,
+          "desc": "蔥花蛋皮捲起切段，醬油膏另附",
+          "variants": [],
+          "photoKey": "egg-roll",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-toast",
+          "name": "火腿蛋吐司",
+          "price": 55,
+          "desc": "烤吐司夾火腿與煎蛋，對切裝袋",
+          "variants": [],
+          "photoKey": "toast",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-latte",
+          "name": "熱拿鐵",
+          "price": 85,
+          "desc": "濃縮咖啡加入蒸熱鮮奶",
+          "variants": [],
+          "photoKey": "latte",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-side-0",
+          "name": "原味豆漿",
+          "price": 25,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-side-1",
+          "name": "蘿蔔糕",
+          "price": 40,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-1",
+      "name": "茶日子",
+      "category": "手搖飲",
+      "rating": "4.9",
+      "eta": "20–30 分",
+      "fee": 30,
+      "minimum": 0,
+      "tag": "店內招牌",
+      "items": [
+        {
+          "id": "kitchen-1-milk-tea",
+          "name": "黑糖珍珠鮮奶",
+          "price": 70,
+          "desc": "黑糖珍珠搭配鮮奶，甜度來自黑糖",
+          "variants": [
+            "正常冰",
+            "少冰",
+            "去冰"
+          ],
+          "photoKey": "milk-tea",
+          "drinkOptions": true,
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-lemon-tea",
+          "name": "手切檸檬紅茶",
+          "price": 55,
+          "desc": "紅茶加新鮮檸檬片，帶一點果皮香",
+          "variants": [],
+          "photoKey": "lemon-tea",
+          "drinkOptions": true,
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-side-0",
+          "name": "四季春青茶",
+          "price": 35,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-side-1",
+          "name": "焙香烏龍",
+          "price": 40,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-2",
+      "name": "老街麵攤",
+      "category": "麵食",
+      "rating": "4.7",
+      "eta": "25–35 分",
+      "fee": 35,
+      "minimum": 0,
+      "tag": "人氣餐點",
+      "items": [
+        {
+          "id": "kitchen-2-beef-noodles",
+          "name": "紅燒牛肉麵",
+          "price": 170,
+          "desc": "紅燒牛肉塊、青菜與熱湯，麵湯分裝",
+          "variants": [
+            "細麵",
+            "寬麵"
+          ],
+          "photoKey": "beef-noodles",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-dumplings",
+          "name": "手工鮮肉鍋貼",
+          "price": 75,
+          "desc": "薄皮煎至金黃，每份八個",
+          "variants": [],
+          "photoKey": "dumplings",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-side-0",
+          "name": "麻醬乾麵",
+          "price": 65,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-side-1",
+          "name": "燙青菜",
+          "price": 35,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-3",
+      "name": "一盒好飯",
+      "category": "便當",
+      "rating": "4.8",
+      "eta": "15–25 分",
+      "fee": 25,
+      "minimum": 0,
+      "tag": "現點現做",
+      "items": [
+        {
+          "id": "kitchen-3-bento",
+          "name": "嫩雞便當",
+          "price": 115,
+          "desc": "切片雞肉、白飯與當日配菜",
+          "variants": [
+            "正常飯量",
+            "少飯"
+          ],
+          "photoKey": "bento",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-3-side-0",
+          "name": "滷肉飯便當",
+          "price": 95,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-3-side-1",
+          "name": "番茄炒蛋飯",
+          "price": 80,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-4",
+      "name": "窗邊咖啡",
+      "category": "咖啡",
+      "rating": "4.9",
+      "eta": "20–30 分",
+      "fee": 30,
+      "minimum": 0,
+      "tag": "店內招牌",
+      "items": [
+        {
+          "id": "kitchen-4-latte",
+          "name": "熱拿鐵",
+          "price": 85,
+          "desc": "濃縮咖啡加入蒸熱鮮奶",
+          "variants": [],
+          "photoKey": "latte",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-toast",
+          "name": "火腿蛋吐司",
+          "price": 55,
+          "desc": "烤吐司夾火腿與煎蛋，對切裝袋",
+          "variants": [],
+          "photoKey": "toast",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-side-0",
+          "name": "美式咖啡",
+          "price": 60,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-side-1",
+          "name": "燕麥奶咖啡",
+          "price": 95,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-5",
+      "name": "深夜煎台",
+      "category": "宵夜",
+      "rating": "4.7",
+      "eta": "25–35 分",
+      "fee": 35,
+      "minimum": 0,
+      "tag": "人氣餐點",
+      "items": [
+        {
+          "id": "kitchen-5-dumplings",
+          "name": "手工鮮肉鍋貼",
+          "price": 75,
+          "desc": "薄皮煎至金黃，每份八個",
+          "variants": [],
+          "photoKey": "dumplings",
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-5-side-0",
+          "name": "蔥油拌麵",
+          "price": 65,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-5-side-1",
+          "name": "鹽酥雞",
+          "price": 85,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "TWD",
+          "gameItem": true
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "全部",
+    "早餐",
+    "手搖飲",
+    "麵食",
+    "便當",
+    "咖啡",
+    "宵夜"
+  ]},
+    meituan:{title:"美團外賣",label:"美團",mode:"food",currency:"CNY",symbol:"CNY ",accent:"#ffd100",dark:"#e5a900",soft:"#fff8d9",website:"https://waimai.meituan.com/",mark:"美團","stores": [
+    {
+      "id": "kitchen-2",
+      "name": "老街湯麵",
+      "category": "麵食",
+      "rating": "4.7",
+      "eta": "25–35 分",
+      "fee": 4,
+      "minimum": 0,
+      "tag": "人氣餐點",
+      "items": [
+        {
+          "id": "kitchen-2-beef-noodles",
+          "name": "紅燒牛肉麵",
+          "price": 32,
+          "desc": "紅燒牛肉塊、青菜與熱湯，麵湯分裝",
+          "variants": [
+            "細麵",
+            "寬麵"
+          ],
+          "photoKey": "beef-noodles",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-dumplings",
+          "name": "手工鮮肉鍋貼",
+          "price": 15,
+          "desc": "薄皮煎至金黃，每份八個",
+          "variants": [],
+          "photoKey": "dumplings",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-side-0",
+          "name": "麻醬乾麵",
+          "price": 14,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-2-side-1",
+          "name": "燙青菜",
+          "price": 7,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-3",
+      "name": "灶上快餐",
+      "category": "便當",
+      "rating": "4.8",
+      "eta": "15–25 分",
+      "fee": 2,
+      "minimum": 0,
+      "tag": "現點現做",
+      "items": [
+        {
+          "id": "kitchen-3-bento",
+          "name": "嫩雞便當",
+          "price": 24,
+          "desc": "切片雞肉、白飯與當日配菜",
+          "variants": [
+            "正常飯量",
+            "少飯"
+          ],
+          "photoKey": "bento",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-3-side-0",
+          "name": "滷肉飯便當",
+          "price": 19,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-3-side-1",
+          "name": "番茄炒蛋飯",
+          "price": 17,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-0",
+      "name": "早安蛋餅舖",
+      "category": "早餐",
+      "rating": "4.8",
+      "eta": "15–25 分",
+      "fee": 2,
+      "minimum": 0,
+      "tag": "現點現做",
+      "items": [
+        {
+          "id": "kitchen-0-egg-roll",
+          "name": "香煎蔥花蛋餅",
+          "price": 9,
+          "desc": "蔥花蛋皮捲起切段，醬油膏另附",
+          "variants": [],
+          "photoKey": "egg-roll",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-toast",
+          "name": "火腿蛋吐司",
+          "price": 12,
+          "desc": "烤吐司夾火腿與煎蛋，對切裝袋",
+          "variants": [],
+          "photoKey": "toast",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-latte",
+          "name": "熱拿鐵",
+          "price": 20,
+          "desc": "濃縮咖啡加入蒸熱鮮奶",
+          "variants": [],
+          "photoKey": "latte",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-side-0",
+          "name": "原味豆漿",
+          "price": 5,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-0-side-1",
+          "name": "蘿蔔糕",
+          "price": 9,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-5",
+      "name": "夜市小灶",
+      "category": "宵夜",
+      "rating": "4.7",
+      "eta": "25–35 分",
+      "fee": 4,
+      "minimum": 0,
+      "tag": "人氣餐點",
+      "items": [
+        {
+          "id": "kitchen-5-dumplings",
+          "name": "手工鮮肉鍋貼",
+          "price": 15,
+          "desc": "薄皮煎至金黃，每份八個",
+          "variants": [],
+          "photoKey": "dumplings",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-5-side-0",
+          "name": "蔥油拌麵",
+          "price": 13,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-5-side-1",
+          "name": "鹽酥雞",
+          "price": 18,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-1",
+      "name": "小滿茶飲",
+      "category": "手搖飲",
+      "rating": "4.9",
+      "eta": "20–30 分",
+      "fee": 3,
+      "minimum": 0,
+      "tag": "店內招牌",
+      "items": [
+        {
+          "id": "kitchen-1-milk-tea",
+          "name": "黑糖珍珠鮮奶",
+          "price": 16,
+          "desc": "黑糖珍珠搭配鮮奶，甜度來自黑糖",
+          "variants": [
+            "正常冰",
+            "少冰",
+            "去冰"
+          ],
+          "photoKey": "milk-tea",
+          "drinkOptions": true,
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-lemon-tea",
+          "name": "手切檸檬紅茶",
+          "price": 13,
+          "desc": "紅茶加新鮮檸檬片，帶一點果皮香",
+          "variants": [],
+          "photoKey": "lemon-tea",
+          "drinkOptions": true,
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-side-0",
+          "name": "四季春青茶",
+          "price": 8,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-1-side-1",
+          "name": "焙香烏龍",
+          "price": 9,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    },
+    {
+      "id": "kitchen-4",
+      "name": "午間咖啡館",
+      "category": "咖啡",
+      "rating": "4.9",
+      "eta": "20–30 分",
+      "fee": 3,
+      "minimum": 0,
+      "tag": "店內招牌",
+      "items": [
+        {
+          "id": "kitchen-4-latte",
+          "name": "熱拿鐵",
+          "price": 20,
+          "desc": "濃縮咖啡加入蒸熱鮮奶",
+          "variants": [],
+          "photoKey": "latte",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-toast",
+          "name": "火腿蛋吐司",
+          "price": 12,
+          "desc": "烤吐司夾火腿與煎蛋，對切裝袋",
+          "variants": [],
+          "photoKey": "toast",
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-side-0",
+          "name": "美式咖啡",
+          "price": 14,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        },
+        {
+          "id": "kitchen-4-side-1",
+          "name": "燕麥奶咖啡",
+          "price": 22,
+          "desc": "店內現做，可隨主餐一起點",
+          "variants": [],
+          "currency": "CNY",
+          "gameItem": true
+        }
+      ]
+    }
+  ],
+  "categories": [
+    "全部",
+    "麵食",
+    "便當",
+    "早餐",
+    "宵夜",
+    "手搖飲",
+    "咖啡"
+  ]},
+    shopee:{title:"Shopee",label:"蝦皮購物",mode:"shop",currency:"SGD",symbol:"S$ ",accent:"#ee4d2d",dark:"#d83b21",soft:"#fff0eb",website:"https://shopee.sg/",mark:"S","products": [
+    {
+      "id": "shelf-tote",
+      "name": "原色帆布托特包",
+      "price": 16,
+      "desc": "長提把可肩背，可收 A4 文件",
+      "variants": [
+        "標準款",
+        "加內袋"
+      ],
+      "photoKey": "tote",
+      "category": "包包",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-laptop-bag",
+      "name": "黑色通勤電腦包",
+      "price": 29,
+      "desc": "拉鍊主袋與可拆肩帶",
+      "variants": [
+        "13 吋",
+        "15 吋"
+      ],
+      "photoKey": "laptop-bag",
+      "category": "包包",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-clear-case",
+      "name": "透明手機殼",
+      "price": 6,
+      "desc": "透明背板，四角包覆",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "photoKey": "clear-case",
+      "category": "手機配件",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-black-case",
+      "name": "霧黑防摔手機殼",
+      "price": 9,
+      "desc": "邊框加厚，鏡頭處墊高",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "photoKey": "black-case",
+      "category": "手機配件",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-cardigan",
+      "name": "奶油白針織開襟衫",
+      "price": 26,
+      "desc": "柔軟針織，前襟鈕扣",
+      "variants": [
+        "S",
+        "M",
+        "L"
+      ],
+      "photoKey": "cardigan",
+      "category": "服飾",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-lip-gloss",
+      "name": "玫瑰豆沙唇釉",
+      "price": 12,
+      "desc": "附絨毛刷頭，薄擦透出玫瑰色",
+      "variants": [
+        "單支",
+        "雙入組"
+      ],
+      "photoKey": "lip-gloss",
+      "category": "美妝",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-mug",
+      "name": "白瓷馬克杯",
+      "price": 11,
+      "desc": "圓弧把手，素面白釉",
+      "variants": [
+        "單杯",
+        "兩入組"
+      ],
+      "photoKey": "mug",
+      "category": "居家",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-hoops",
+      "name": "金色小圈耳環",
+      "price": 8,
+      "desc": "小圈扣式耳環，一對入",
+      "variants": [
+        "單對"
+      ],
+      "photoKey": "hoops",
+      "category": "飾品",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-8",
+      "name": "掛繩手機殼",
+      "price": 8,
+      "desc": "腕帶可拆，外出方便拿取",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "category": "手機配件",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-9",
+      "name": "輕量尼龍側背包",
+      "price": 18,
+      "desc": "小型通勤包，附可調式肩帶",
+      "variants": [
+        "炭灰",
+        "橄欖綠"
+      ],
+      "category": "包包",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-10",
+      "name": "棉質條紋上衣",
+      "price": 15,
+      "desc": "圓領短袖，寬鬆剪裁",
+      "variants": [
+        "S",
+        "M",
+        "L"
+      ],
+      "category": "服飾",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-11",
+      "name": "棉麻枕套",
+      "price": 10,
+      "desc": "側邊拉鍊，兩入裝",
+      "variants": [
+        "米白",
+        "霧灰"
+      ],
+      "category": "居家",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-12",
+      "name": "折疊瑜伽墊",
+      "price": 19,
+      "desc": "可折疊收納，雙面止滑",
+      "variants": [
+        "灰藍",
+        "鼠尾草綠"
+      ],
+      "category": "運動",
+      "currency": "SGD",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-13",
+      "name": "方格筆記本",
+      "price": 4,
+      "desc": "A5 方格內頁，可攤平書寫",
+      "variants": [
+        "灰藍",
+        "杏色"
+      ],
+      "category": "文具",
+      "currency": "SGD",
+      "gameItem": true
+    }
+  ],
+  "categories": [
+    "全部",
+    "包包",
+    "手機配件",
+    "服飾",
+    "美妝",
+    "居家",
+    "飾品",
+    "運動",
+    "文具"
+  ]},
+    taobao:{title:"淘寶",label:"淘寶",mode:"shop",currency:"CNY",symbol:"CNY",accent:"#ff6a00",dark:"#e64d00",soft:"#fff2e8",website:"https://www.taobao.com/",mark:"淘","products": [
+    {
+      "id": "shelf-cardigan",
+      "name": "奶油白針織開襟衫",
+      "price": 89,
+      "desc": "柔軟針織，前襟鈕扣",
+      "variants": [
+        "S",
+        "M",
+        "L"
+      ],
+      "photoKey": "cardigan",
+      "category": "穿搭",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-lip-gloss",
+      "name": "玫瑰豆沙唇釉",
+      "price": 39,
+      "desc": "附絨毛刷頭，薄擦透出玫瑰色",
+      "variants": [
+        "單支",
+        "雙入組"
+      ],
+      "photoKey": "lip-gloss",
+      "category": "美妝",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-mug",
+      "name": "白瓷馬克杯",
+      "price": 35,
+      "desc": "圓弧把手，素面白釉",
+      "variants": [
+        "單杯",
+        "兩入組"
+      ],
+      "photoKey": "mug",
+      "category": "家居",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-tote",
+      "name": "原色帆布托特包",
+      "price": 49,
+      "desc": "長提把可肩背，可收 A4 文件",
+      "variants": [
+        "標準款",
+        "加內袋"
+      ],
+      "photoKey": "tote",
+      "category": "箱包",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-laptop-bag",
+      "name": "黑色通勤電腦包",
+      "price": 99,
+      "desc": "拉鍊主袋與可拆肩帶",
+      "variants": [
+        "13 吋",
+        "15 吋"
+      ],
+      "photoKey": "laptop-bag",
+      "category": "箱包",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-clear-case",
+      "name": "透明手機殼",
+      "price": 19,
+      "desc": "透明背板，四角包覆",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "photoKey": "clear-case",
+      "category": "數碼",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-black-case",
+      "name": "霧黑防摔手機殼",
+      "price": 29,
+      "desc": "邊框加厚，鏡頭處墊高",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "photoKey": "black-case",
+      "category": "數碼",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-hoops",
+      "name": "金色小圈耳環",
+      "price": 25,
+      "desc": "小圈扣式耳環，一對入",
+      "variants": [
+        "單對"
+      ],
+      "photoKey": "hoops",
+      "category": "飾品",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-8",
+      "name": "掛繩手機殼",
+      "price": 26,
+      "desc": "腕帶可拆，外出方便拿取",
+      "variants": [
+        "iPhone 15",
+        "iPhone 16"
+      ],
+      "category": "數碼",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-9",
+      "name": "輕量尼龍側背包",
+      "price": 65,
+      "desc": "小型通勤包，附可調式肩帶",
+      "variants": [
+        "炭灰",
+        "橄欖綠"
+      ],
+      "category": "箱包",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-10",
+      "name": "棉質條紋上衣",
+      "price": 55,
+      "desc": "圓領短袖，寬鬆剪裁",
+      "variants": [
+        "S",
+        "M",
+        "L"
+      ],
+      "category": "穿搭",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-11",
+      "name": "棉麻枕套",
+      "price": 32,
+      "desc": "側邊拉鍊，兩入裝",
+      "variants": [
+        "米白",
+        "霧灰"
+      ],
+      "category": "家居",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-12",
+      "name": "折疊瑜伽墊",
+      "price": 69,
+      "desc": "可折疊收納，雙面止滑",
+      "variants": [
+        "灰藍",
+        "鼠尾草綠"
+      ],
+      "category": "運動",
+      "currency": "CNY",
+      "gameItem": true
+    },
+    {
+      "id": "shelf-13",
+      "name": "方格筆記本",
+      "price": 12,
+      "desc": "A5 方格內頁，可攤平書寫",
+      "variants": [
+        "灰藍",
+        "杏色"
+      ],
+      "category": "文具",
+      "currency": "CNY",
+      "gameItem": true
+    }
+  ],
+  "categories": [
+    "全部",
+    "穿搭",
+    "美妝",
+    "家居",
+    "箱包",
+    "數碼",
+    "飾品",
+    "運動",
+    "文具"
+  ]}
   };
-  Object.values(BRAND_COMMERCE_CONFIG).forEach(config=>{config.stores=[];config.products=[];});
+  
   const brandCommerceStates={};
   function bshopEscape(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function bshopImage(photo){return photo?"https://images.unsplash.com/"+photo+"?auto=format&fit=crop&w=720&q=82":"";}
@@ -10360,12 +11370,16 @@ function gameShopStableProductId(market,product){
   }
   async function gameShopLoad(id,query){
   const state=bshopState(id),cleanQuery=String(query||"").trim().slice(0,100),config=BRAND_COMMERCE_CONFIG[id];
-  if(config&&config.mode==="food"&&!state.address){
-    state.catalogItems=[];state.catalogError="請先選擇配送地址，再搜尋附近餐廳與餐點。";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=false;state.addressEditorOpen=true;state.addressDraft=state.addressDraft||"";
-    if(activeApp===id)bshopRender(id);
+  const fold=value=>String(value).toLowerCase().replace(/[壳机电脑包饮饭鸡奶茶面饺轻托特]/g,ch=>({"壳":"殼","机":"機","电":"電","脑":"腦","饮":"飲","饭":"飯","鸡":"雞","面":"麵","饺":"餃","轻":"輕"}[ch]||ch));
+  const local=cleanQuery?bshopAllProducts(id).filter(item=>fold([item.name,item.storeName,item.category,item.desc,item.category==="包包"||item.category==="箱包"?"通勤包":""].filter(Boolean).join(" ")).includes(fold(cleanQuery))):[];
+  if(local.length){
+    state.catalogSeq=(state.catalogSeq||0)+1;
+    Object.assign(state,{catalogItems:local,catalogError:"",catalogNotice:"遊戲內精選",catalogSearchUrl:"",catalogLoading:false,catalogQuery:cleanQuery});
+    bshopRender(id);
     return;
   }
   if(!cleanQuery){
+    state.catalogSeq=(state.catalogSeq||0)+1;
     state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=false;
     if(activeApp===id)bshopRender(id);
     return;
@@ -10405,6 +11419,7 @@ function gameShopStableProductId(market,product){
       gameItem:true,priceIsEstimate:true,catalogSource:"ai-simulated",isSimulated:true,
       variants:Array.isArray(product.variants)?product.variants:[]
     }));
+    if(seq!==state.catalogSeq)return;
     state.catalogItems=items;
     state.catalogSearchUrl="";
     state.catalogNotice=String(data.dataNotice||"AI 模擬商品｜價格、店家與庫存僅供遊戲互動");
@@ -10466,7 +11481,7 @@ function gameShopStableProductId(market,product){
   function bshopSave(id){const s=bshopState(id);try{localStorage.setItem(BRAND_COMMERCE_STORAGE_PREFIX+id,JSON.stringify({cart:s.cart,orders:s.orders,address:s.address,location:s.location||null}));return true}catch(_){showToast("這個 App 的資料暫時無法儲存，請檢查手機儲存空間");return false}}
   function bshopMoney(id,amount){const cfg=BRAND_COMMERCE_CONFIG[id],code=String(cfg.currency||"").toUpperCase(),symbol=code==="TWD"?"NT$ ":code==="CNY"?"CNY ":code==="SGD"?"S$ ":code+" ",n=Number(amount)||0;return symbol+n.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
   function bshopStores(id){return BRAND_COMMERCE_CONFIG[id].stores||[]}
-  function bshopAllProducts(id){const cfg=BRAND_COMMERCE_CONFIG[id];if(cfg.mode==="shop")return cfg.products||[];return bshopStores(id).flatMap(store=>store.items.map(item=>Object.assign({},item,{storeId:store.id,storeName:store.name,storeImage:store.image,deliveryFee:store.fee})))}
+  function bshopAllProducts(id){const cfg=BRAND_COMMERCE_CONFIG[id];if(cfg.mode==="shop")return cfg.products||[];return bshopStores(id).flatMap(store=>store.items.map(item=>Object.assign({},item,{storeId:store.id,storeName:store.name,category:store.category,storeImage:store.image,deliveryFee:store.fee})))}
   function bshopFindProduct(id,productId,storeId){if(String(productId).startsWith("game-"))return gameShopRead(gameShopKey(id,"item",productId));return bshopAllProducts(id).find(item=>item.id===productId&&(!storeId||item.storeId===storeId))||null}
   function bshopVisualEmoji(item){
     const explicit=String(item&&item.emoji||"").trim();
@@ -10497,11 +11512,16 @@ function gameShopStableProductId(market,product){
     for(const [pattern,emoji] of rules)if(pattern.test(text))return emoji;
     return item&&item.food===true||item&&item.kind==="meal"?"🍽️":"🛍️";
   }
+  function bshopPhoto(item){
+    return item && /^[a-z]+(?:-[a-z]+)*$/.test(item.photoKey||"") ? "assets/market/"+item.photoKey+".webp" : "";
+  }
   function bshopProductImage(item){
+    const photo=bshopPhoto(item);
+    if(photo)return '<img class="market-item-photo" src="'+photo+'" alt="'+bshopEscape(item.name)+'" loading="lazy">';
     const emoji=bshopVisualEmoji(item);
     return '<span class="bshop-emoji-visual" role="img" aria-label="'+bshopEscape(item&&item.name||"商品")+'">'+bshopEscape(emoji)+'</span>';
   }
-  function bshopStoreCard(id,store){return '<button class="bshop-store-card" type="button" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'"><span class="bshop-store-image">'+bshopProductImage({name:store.name,category:store.category,emoji:store.emoji,food:BRAND_COMMERCE_CONFIG[id].mode==="food"})+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+'　配送 '+bshopMoney(id,store.fee)+'</span><small>'+bshopEscape(store.category)+' · '+store.items.length+' 款餐點</small><small class="bshop-data-disclaimer">示意商家 · 非平台即時店家資料</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></button>'}
+  function bshopStoreCard(id,store){return '<button class="bshop-store-card" type="button" data-bshop-action="store" data-id="'+bshopEscape(store.id)+'"><span class="bshop-store-image">'+bshopProductImage(store.items[0])+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+(id==='meituan'?'　免起送門檻':'')+'　配送 '+bshopMoney(id,store.fee)+'</span><small>'+bshopEscape(store.category)+' · '+store.items.length+' 款餐點</small><small class="bshop-data-disclaimer">示意商家 · 非平台即時店家資料</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></button>'}
   function bshopItemPrice(id,item){
   return Number(item&&item.price)>0?bshopMoney(id,item.price):"價格以平台頁面為準";
 }
@@ -10519,7 +11539,7 @@ function bshopProductCard(id,item){
 
 
   function bshopCategoryChips(id,state){const cfg=BRAND_COMMERCE_CONFIG[id];return '<div class="bshop-chips">'+cfg.categories.map(cat=>'<button type="button" class="bshop-chip'+(state.category===cat?" active":"")+'" data-bshop-action="category" data-category="'+bshopEscape(cat)+'">'+bshopEscape(cat)+'</button>').join("")+'</div>'}
-  function bshopCategories(id){const cfg=BRAND_COMMERCE_CONFIG[id],icons=cfg.mode==="food"?["🍽️","🍜","🍱","🥤","🍰","🍗"]:["✨","👗","💄","📱","👜","💎","🏠"];return '<div class="bshop-categories">'+cfg.categories.slice(1).map((cat,i)=>'<button type="button" class="bshop-category" data-bshop-action="category" data-category="'+bshopEscape(cat)+'"><span>'+icons[i%icons.length]+'</span><small>'+bshopEscape(cat)+'</small></button>').join("")+'</div>'}
+  function bshopCategories(id){const cfg=BRAND_COMMERCE_CONFIG[id],icons={"早餐":"🍳","手搖飲":"🧋","麵食":"🍜","便當":"🍱","咖啡":"☕","宵夜":"🥟","手機配件":"📱","數碼":"📱","服飾":"👚","穿搭":"👚","美妝":"💄","包包":"👜","箱包":"👜","居家":"☕","家居":"☕","飾品":"💍","運動":"🧘","文具":"📒"};return '<div class="bshop-categories">'+cfg.categories.slice(1).map((cat,i)=>'<button type="button" class="bshop-category" data-bshop-action="category" data-category="'+bshopEscape(cat)+'"><span>'+(icons[cat]||'🛍️')+'</span><small>'+bshopEscape(cat)+'</small></button>').join("")+'</div>'}
   function bshopImportPanel(){return '<details class="bshop-import"><summary>貼上平台分享連結，加入購物車</summary><form id="bshop-import-form"><input id="bshop-link-input" type="url" inputmode="url" placeholder="貼上此平台的 HTTPS 分享連結" required><input id="bshop-import-price" type="number" min="0" step="0.01" placeholder="若讀不到價格，可在這裡補上"><button class="bshop-primary" type="submit">讀取並加入</button></form><p class="bshop-note">只會嘗試讀取公開商品資訊；平台可能限制預覽，價格與庫存以官方頁面為準</p></details>'}
   function bshopNavButton(page,label){
     return '<button type="button" data-bshop-action="nav" data-page="'+page+'">'+label+'</button>';
@@ -10608,28 +11628,30 @@ function bshopAddressEditor(state){
       }
     }
   }
-  function bshopCategoryPage(id,state){
-  const cat=state.category||"全部";
-  return bshopCategoryChips(id,state)+'<div class="bshop-section"><div class="bshop-section-title"><strong>'+bshopEscape(cat==="全部"?"全部商品":cat)+'</strong></div><p class="bshop-note">正在搜尋這個分類的公開平台商品；沒有讀取到實際商品頁時，不會顯示虛構商品。</p></div>';
-}
-
-
-  function bshopSearchPage(id,state){const cfg=BRAND_COMMERCE_CONFIG[id],q=state.query.trim().toLowerCase();if(!q)return '<div class="bshop-empty-state">輸入關鍵字，搜尋餐廳、餐點或商品</div>';if(cfg.mode==="food"){const stores=bshopStores(id).filter(store=>(store.name+" "+store.category+" "+store.items.map(x=>x.name).join(" ")).toLowerCase().includes(q));return '<div class="bshop-section"><div class="bshop-section-title"><strong>搜尋結果</strong><span>'+stores.length+' 家商家</span></div><div class="bshop-store-list">'+(stores.length?stores.map(store=>bshopStoreCard(id,store)).join(""):'<div class="bshop-empty-state">沒有找到符合的商家，試試其他關鍵字</div>')+'</div></div>'}const items=cfg.products.filter(item=>(item.name+" "+item.category+" "+item.desc).toLowerCase().includes(q));return '<div class="bshop-section"><div class="bshop-section-title"><strong>搜尋結果</strong><span>'+items.length+' 件商品</span></div><div class="bshop-product-grid">'+(items.length?items.map(item=>bshopProductCard(id,item)).join(""):'<div class="bshop-empty-state">沒有找到符合的商品，試試其他關鍵字</div>')+'</div></div>'}
+  function bshopShelf(id,category){
+    const cfg=BRAND_COMMERCE_CONFIG[id], food=cfg.mode==="food";
+    const entries=(food?cfg.stores:cfg.products).filter(x=>!category||category==="全部"||x.category===category);
+    const title=category||({hungrypanda:"今天想吃哪一家？",meituan:"人氣外賣",shopee:"每日精選",taobao:"猜你喜歡"}[id]);
+    return '<section class="bshop-section bshop-shelf"><div class="bshop-section-title"><strong>'+bshopEscape(title)+'</strong><span>遊戲內精選</span></div><div class="'+(food?"bshop-store-list":"bshop-product-grid")+'">'+entries.map(x=>food?bshopStoreCard(id,x):bshopProductCard(id,x)).join("")+'</div></section>';
+  }
+  function bshopCategoryPage(id,state){return bshopCategoryChips(id,state)+bshopShelf(id,state.category)}
   function bshopMerchantPage(id,state){const store=bshopStores(id).find(item=>item.id===state.selectedStoreId);if(!store)return bshopHome(id,state);const tabs=[["menu",id==="meituan"?"點菜":"菜單"],["reviews","評價"],["info","商家"]],tabBar='<div class="bshop-food-tabs">'+tabs.map(tab=>'<button type="button" class="'+((state.storeTab||"menu")===tab[0]?"active":"")+'" data-bshop-action="store-tab" data-tab="'+tab[0]+'">'+tab[1]+'</button>').join("")+'</div>';let content="";if((state.storeTab||"menu")==="reviews")content='<div class="bshop-section"><div class="bshop-section-title"><strong>用戶評價</strong><span>⭐ '+store.rating+' / 5</span></div><div class="bshop-feed-card"><strong>今天也很好吃</strong><p>出餐速度很快，味道跟照片差不多，下次還會再點</p><small>匿名用戶 · 最近</small></div><div class="bshop-feed-card"><strong>包裝完整，送達很快</strong><p>餐點溫度保持得不錯，整體很滿意</p><small>匿名用戶 · 最近</small></div></div>';else if((state.storeTab||"menu")==="info")content='<div class="bshop-section"><div class="bshop-profile-row"><span>商家名稱</span><strong>'+bshopEscape(store.name)+'</strong></div><div class="bshop-profile-row"><span>商家分類</span><span>'+bshopEscape(store.category)+'</span></div><div class="bshop-profile-row"><span>評分</span><span>⭐ '+store.rating+'</span></div><div class="bshop-profile-row"><span>預計送達</span><span>'+bshopEscape(store.eta)+'</span></div><div class="bshop-profile-row"><span>配送費</span><span>'+bshopMoney(id,store.fee)+'</span></div></div>';else {
       const meals=store.items.map(item=>bshopProductCard(id,Object.assign({},item,{storeId:store.id,storeName:store.name}))).join("");
       const rail=id==="meituan"?'<aside class="meal-rail"><strong>點菜</strong><span>本店熱銷</span></aside>':"";
       content='<div class="merchant-menu">'+rail+'<section class="bshop-section"><h3>本店熱銷</h3><div class="bshop-store-list">'+meals+'</div></section></div>';
-    };return '<section class="bshop-section"><div class="bshop-store-card"><span class="bshop-store-image">'+bshopProductImage({image:store.image,emoji:"🍜"})+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+'</span><small>'+bshopEscape(store.category)+' · 配送費 '+bshopMoney(id,store.fee)+'</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></div></section>'+tabBar+content}
+    };return '<section class="bshop-section"><div class="bshop-store-card"><span class="bshop-store-image">'+bshopProductImage(store.items[0])+'</span><span class="bshop-store-copy"><strong>'+bshopEscape(store.name)+'</strong><span class="bshop-store-meta">⭐ '+store.rating+'　'+bshopEscape(store.eta)+'</span><small>'+bshopEscape(store.category)+' · 配送費 '+bshopMoney(id,store.fee)+'</small><span class="bshop-tag">'+bshopEscape(store.tag)+'</span></span></div></section>'+tabBar+content}
   function bshopDetailPage(id,state){
   const item=bshopFindProduct(id,state.selectedId,state.selectedStoreId);
   if(!item)return bshopHome(id,state);
-  const variants=Array.isArray(item.variants)?item.variants:[];
+  const variants=!item.drinkOptions&&Array.isArray(item.variants)?item.variants:[];
+  const choices=item.drinkOptions?(state.selectedVariant||"正常甜／少冰／原配料").split("／"):[];
+  const drink=item.drinkOptions?[["甜度","正常甜","半糖","微糖"],["冰量","正常冰","少冰","去冰"],["配料","原配料","加珍珠"]].map(([label,...opts],i)=>'<strong>'+label+'</strong><div class="bshop-variants">'+opts.map(v=>'<button class="bshop-variant '+(choices[i]===v?"active":"")+'" data-bshop-action="drink" data-group="'+i+'" data-variant="'+v+'">'+v+'</button>').join("")+'</div>').join(""):"";
   const dataNote=item.catalogSource==="ai-simulated"
     ? '<small class="bshop-data-disclaimer">AI 模擬商品 · 商品與價格僅供遊戲互動</small>'
     : item.gameItem?'<small class="bshop-data-disclaimer">遊戲內商品資料</small>':"";
   const platformLink=item.productUrl?'<a class="bshop-official-search" href="'+bshopEscape(item.productUrl)+'" target="_blank" rel="noopener noreferrer">查看官方商品頁 ↗</a>':"";
   const canOrder=bshopCanUseGamePrice(item,BRAND_COMMERCE_CONFIG[id].currency);
-  return '<div class="bshop-section bshop-detail"><div class="bshop-detail-image">'+bshopProductImage(item)+'</div><div class="bshop-detail-info"><small>'+bshopEscape(item.storeName||item.category||BRAND_COMMERCE_CONFIG[id].label)+'</small><h3>'+bshopEscape(item.name)+'</h3><div class="bshop-detail-price">'+bshopItemPrice(id,item)+'</div>'+dataNote+platformLink+'<p>'+bshopEscape([item.desc,item.eta].filter(Boolean).join(" · ")||"商品規格與庫存以官方商品頁為準")+'</p>'+(item.rating?'<p>⭐ '+item.rating+'　'+bshopEscape(item.sales||"")+'</p>':"")+(variants.length?'<div class="bshop-section-title"><strong>選擇規格</strong></div><div class="bshop-variants">'+variants.map(v=>'<button type="button" class="bshop-variant'+(state.selectedVariant===v?" active":"")+'" data-bshop-action="variant" data-variant="'+bshopEscape(v)+'">'+bshopEscape(v)+'</button>').join("")+'</div>':"")+'<div class="bshop-section-title"><strong>數量</strong></div><div class="bshop-qty"><button type="button" data-bshop-action="detail-minus">−</button><span>'+state.quantity+'</span><button type="button" data-bshop-action="detail-plus">＋</button></div><div class="bshop-detail-actions"><button type="button" class="bshop-secondary" data-bshop-action="add-cart" '+(canOrder?"":"disabled")+'>加入購物車</button><button type="button" class="bshop-primary" data-bshop-action="buy-now" '+(canOrder?"":"disabled")+'>立即購買</button></div>'+(canOrder?"":'<p class="bshop-note">價格尚未取得或幣別不符，暫時不能建立模擬訂單或請角色代付</p>')+'</div></div>';
+  return '<div class="bshop-section bshop-detail"><div class="bshop-detail-image">'+bshopProductImage(item)+'</div><div class="bshop-detail-info"><small>'+bshopEscape(item.storeName||item.category||BRAND_COMMERCE_CONFIG[id].label)+'</small><h3>'+bshopEscape(item.name)+'</h3><div class="bshop-detail-price">'+bshopItemPrice(id,item)+'</div>'+dataNote+platformLink+'<p>'+bshopEscape([item.desc,item.eta].filter(Boolean).join(" · ")||"商品規格與庫存以官方商品頁為準")+'</p>'+(item.rating?'<p>⭐ '+item.rating+'　'+bshopEscape(item.sales||"")+'</p>':"")+drink+(variants.length?'<div class="bshop-section-title"><strong>選擇規格</strong></div><div class="bshop-variants">'+variants.map(v=>'<button type="button" class="bshop-variant'+(state.selectedVariant===v?" active":"")+'" data-bshop-action="variant" data-variant="'+bshopEscape(v)+'">'+bshopEscape(v)+'</button>').join("")+'</div>':"")+'<div class="bshop-section-title"><strong>數量</strong></div><div class="bshop-qty"><button type="button" data-bshop-action="detail-minus">−</button><span>'+state.quantity+'</span><button type="button" data-bshop-action="detail-plus">＋</button></div><div class="bshop-detail-actions"><button type="button" class="bshop-secondary" data-bshop-action="add-cart" '+(canOrder?"":"disabled")+'>加入購物車</button><button type="button" class="bshop-primary" data-bshop-action="buy-now" '+(canOrder?"":"disabled")+'>立即購買</button></div>'+(canOrder?"":'<p class="bshop-note">價格尚未取得或幣別不符，暫時不能建立模擬訂單或請角色代付</p>')+'</div></div>';
 }
 
 
@@ -10644,21 +11666,12 @@ function bshopAddressEditor(state){
 
   function bshopHome(id,state){
     const cfg=BRAND_COMMERCE_CONFIG[id],food=cfg.mode==="food";
-    const bannerTitle=food
-      ?(id==="hungrypanda"?"附近美食，現在就出發":"附近外賣，輕鬆探索")
-      :(id==="shopee"?"今天想逛點什麼？":"發現你喜歡的好物");
-    const bannerCopy=food
-      ?(state.address?"依照配送地址探索附近餐飲地點":"先設定配送地址，再查看附近餐廳")
-      :"搜尋商品或品牌，也可以貼上平台分享連結";
-    const banner='<div class="bshop-banner" data-mark="'+bshopEscape(cfg.mark)+'"><small>'+bshopEscape(cfg.title.toUpperCase())+' · '+(food?"FOOD DELIVERY":"SHOPPING")+'</small><strong>'+bshopEscape(bannerTitle)+'</strong><p>'+bshopEscape(bannerCopy)+'</p></div>';
-    const categories='<section class="bshop-section"><div class="bshop-section-title"><strong>'+(food?"熱門餐點分類":"熱門購物分類")+'</strong><span>探索分類</span></div>'+bshopCategories(id)+'</section>';
-    const discovery=food
-      ?bshopNearbySection(id,state)
-      :'<section class="bshop-section"><div class="bshop-section-title"><strong>'+(id==="shopee"?"Shopee 精選":"淘寶推薦")+'</strong><span>站內搜尋</span></div><div class="bshop-empty-state">搜尋商品名稱或品牌，查看可讀取的公開商品頁；也可以貼上平台分享連結，加入購物車。</div></section>';
-    return banner+categories+discovery+bshopImportPanel();
+    const feature=food?{...cfg.stores[0].items[0],storeId:cfg.stores[0].id}:cfg.products[0];
+    const label={hungrypanda:"早餐推薦",meituan:"本店招牌",shopee:"日常選物",taobao:"當季穿搭"}[id];
+    const hero='<button class="market-feature" data-bshop-action="product" data-id="'+feature.id+'" data-store="'+(feature.storeId||"")+'">'+bshopProductImage(feature)+'<span><small>'+label+'</small><strong>'+feature.name+'</strong><b>'+bshopItemPrice(id,feature)+'</b></span></button>';
+    return hero+bshopCategories(id)+bshopShelf(id)+(food&&state.address?bshopNearbySection(id,state):"")+bshopImportPanel();
   }
-
-  function bshopPage(id,state){if(state.page==="home")return gameShopFeed(id)+bshopHome(id,state);if(state.page==="search")return gameShopFeed(id);if(state.page==="category")return gameShopFeed(id)+bshopCategoryPage(id,state);if(state.page==="merchant")return bshopMerchantPage(id,state);if(state.page==="detail")return bshopDetailPage(id,state)+gameShopControls();if(state.page==="cart")return bshopCartPage(id,state);if(state.page==="checkout")return bshopCheckoutPage(id,state);if(state.page==="orders")return bshopOrdersPage(id,state);if(state.page==="profile")return bshopProfilePage(id,state);if(state.page==="pickup")return bshopNearbySection(id,state);if(state.page==="feed")return bshopFeedPage(id,state);if(state.page==="notifications"||state.page==="messages")return bshopMessagePage(id);return bshopHome(id,state)}
+  function bshopPage(id,state){if(state.page==="home")return bshopHome(id,state);if(state.page==="search")return gameShopFeed(id);if(state.page==="category")return bshopCategoryPage(id,state);if(state.page==="merchant")return bshopMerchantPage(id,state);if(state.page==="detail")return bshopDetailPage(id,state)+gameShopControls();if(state.page==="cart")return bshopCartPage(id,state);if(state.page==="checkout")return bshopCheckoutPage(id,state);if(state.page==="orders")return bshopOrdersPage(id,state);if(state.page==="profile")return bshopProfilePage(id,state);if(state.page==="pickup")return bshopNearbySection(id,state);if(state.page==="feed")return bshopFeedPage(id,state);if(state.page==="notifications"||state.page==="messages")return bshopMessagePage(id);return bshopHome(id,state)}
   function bshopTabs(id){if(id==="hungrypanda")return [["home","⌂","首頁"],["pickup","⌖","自取"],["orders","▤","訂單"],["profile","♙","帳戶"]];if(id==="meituan")return [["home","⌂","首頁"],["orders","▤","訂單"],["profile","♙","我的"]];if(id==="shopee")return [["home","⌂","首頁"],["feed","♡","Feed"],["notifications","♧","通知"],["cart","🛒","購物車"],["profile","♙","我的"]];return [["home","⌂","首頁"],["feed","✦","逛逛"],["messages","✉","消息"],["cart","🛒","購物車"],["profile","♙","我的"]]}
   function bshopRender(id){
     const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),tabs=bshopTabs(id);
@@ -10689,7 +11702,7 @@ function bshopAddressEditor(state){
   if(cfg.mode==="food"&&state.cart.length&&state.cart.some(entry=>entry.storeId!==item.storeId)){
     showToast("外送購物車一次只能選一家餐廳，請先完成或清空上一家訂單");return;
   }
-  const variant=state.selectedVariant||"",existing=state.cart.find(entry=>entry.id===item.id&&entry.variant===variant);
+  const variant=state.selectedVariant||item.variants?.[0]||"",existing=state.cart.find(entry=>entry.id===item.id&&entry.variant===variant);
   if(existing)existing.quantity=Math.min(99,existing.quantity+state.quantity);
   else state.cart.push(Object.assign({},item,{cartId:"cart-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),quantity:state.quantity,variant:variant}));
   state.quantity=1;bshopSave(id);state.page=buyNow?"checkout":"cart";bshopRender(id);showToast("已加入購物車");
@@ -10710,7 +11723,7 @@ function bshopAddressEditor(state){
       if(action!=="catalog-retry"){state.page="home";state.query=""}
       gameShopLoad(id,state.page==="search"?state.query:"");return
     }
-    if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category";gameShopLoad(id,state.category==="全部"?"":state.category);return}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";state.selectedVariant="";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
+    if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category";bshopRender(id);return}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";const item=bshopFindProduct(id,state.selectedId,state.selectedStoreId);state.selectedVariant=item?.drinkOptions?"正常甜／少冰／原配料":item?.variants?.[0]||"";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="drink"){const choices=(state.selectedVariant||"正常甜／少冰／原配料").split("／");choices[Number(element.dataset.group)]=element.dataset.variant;state.selectedVariant=choices.join("／");bshopRender(id);return}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
   function bshopHandleClick(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const element=event.target.closest("[data-bshop-action]");if(!element)return false;event.preventDefault();bshopHandleAction(element);return true}
   function bshopPlaceOrder(id,form){const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id];if(!state.cart.length){showToast("購物車還是空的");return}if(state.cart.some(item=>!bshopCanUseGamePrice(item,cfg.currency))){showToast("購物車商品價格資料不完整或幣別不符，不能建立模擬訂單");return}const recipient=form.querySelector('[name="recipient"]').value.trim(),phone=form.querySelector('[name="phone"]').value.trim(),address=form.querySelector('[name="address"]').value.trim(),note=form.querySelector('[name="note"]').value.trim(),payment=form.querySelector('[name="payment"]').value;if(!recipient||!phone||!address){showToast("請完整填寫收件人、電話與地址");return}const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5,order={id:id.toUpperCase()+"-"+Date.now().toString().slice(-8),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,address:address,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};if(address!==state.address){state.location=null;state.nearbyStores=[];state.nearbyResolvedAddress="";state.nearbyError=""}state.address=address;state.orders.push(order);state.cart=[];state.page="orders";bshopSave(id);bshopRender(id);showToast("模擬訂單已建立")}
   async function bshopImportLink(id,form){
