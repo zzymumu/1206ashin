@@ -12987,7 +12987,7 @@ function bshopProductCard(id,item){
       const text=String(item.text||"").slice(0,Math.min(25000,36000-total));if(!text.trim())continue;
       uploadedDocuments.push({name:String(item.name||"玩家設定文件").slice(0,100),text});total+=text.length;
     }
-    return {apiConfig,uploadedDocuments};
+    return {apiConfig,uploadedDocuments,uploadedSimulatorMode:uploadedDocuments.length>0};
   }
 
   function lineStoryEditorPage(){
