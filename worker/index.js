@@ -2282,21 +2282,21 @@ async function commerceSearchImage(market, product) {
     if (!html) continue;
 
     const candidates = [];
-    for (const match of html.matchAll(/<a\\b[^>]*>/gi)) {
+    for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
       const tag = match[0];
-      if (!/\\bclass\\s*=\\s*["'][^"']*\\biusc\\b/i.test(tag)) continue;
+      if (!/\bclass\s*=\s*["'][^"']*\biusc\b/i.test(tag)) continue;
       const raw = commerceTagAttribute(tag, "m");
       if (!raw) continue;
       let tile;
       try { tile = JSON.parse(raw); } catch (_) { continue; }
       const title = String(tile.t || "").trim().slice(0, 140);
-      if (/\\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\\b|AI生成|人工智慧生成/i.test(title)) continue;
+      if (/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title)) continue;
       const thumbnail = commerceNormalizeHttpsUrl(tile.turl);
       const original = commerceNormalizeHttpsUrl(tile.murl);
       const source = commerceNormalizeHttpsUrl(tile.purl);
       const imageUrl = thumbnail ? thumbnail.href : original ? original.href : "";
       if (!imageUrl) continue;
-      const sourceHost = source ? source.hostname.replace(/^www\\./, "") : "";
+      const sourceHost = source ? source.hostname.replace(/^www\./, "") : "";
       candidates.push({
         imageUrl,
         imageOriginalUrl: original ? original.href : imageUrl,
@@ -2326,7 +2326,7 @@ async function gameCatalog(body,complete){
   const markets={hungrypanda:["熊貓外賣","SGD","餐飲"],meituan:["美團外賣","CNY","餐飲"],shopee:["蝦皮","SGD","購物"],taobao:["淘寶","CNY","購物"]};
   const market=Object.hasOwn(markets,body.market)?markets[body.market]:null;
   if(!market)throw new Error("unknown market");
-  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依搜尋字詞提供四款合理、具體的"+market[2]+"商品，價格用"+market[1]+"，總價包含配送。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
+  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依搜尋字詞提供四款合理、具體的"+market[2]+"商品，價格用"+market[1]+"，總價包含配送。商品名稱請使用現實中常見、可被圖片搜尋找到的具體餐點或商品，不要杜撰抽象品名；圖片由系統另行搜尋，不要輸出圖片網址。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
   const result=await complete([{role:"system",content:prompt},{role:"user",content:String(body.query||"今日推薦").slice(0,80)}]);
   if(!result.ok)throw new Error("provider unavailable");
   const data=await result.json();
