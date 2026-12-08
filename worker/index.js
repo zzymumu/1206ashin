@@ -2296,7 +2296,7 @@ function commerceImageAttributesMatch(productName, imageTitle) {
   ];
   const productColors = colors.filter(group => group[1].some(term => product.includes(term)));
   const imageColors = colors.filter(group => group[1].some(term => image.includes(term)));
-  if (productColors.some(group => !imageColors.includes(group))) return false;
+  if (productColors.length && imageColors.length && productColors.some(group => !imageColors.includes(group))) return false;
   if (productColors.length && imageColors.some(group => !productColors.includes(group))) return false;
   return true;
 }
