@@ -4734,13 +4734,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       typeof item.content==="string"||
       (item.type==="image"&&typeof item.imageData==="string")||
       (item.type==="sticker"&&(typeof item.stickerImageData==="string"||typeof item.stickerEmoji==="string"))
-    )).slice(-500).map(item=>{
+    )).slice(-500).map((item,index)=>{
       const type=["image","sticker","commerce","commerce_payment","commerce_search"].includes(item.type)?item.type:"text";
       const imageData=type==="image"&&/^data:image\/[a-z0-9.+-]+;base64,/i.test(item.imageData||"")&&item.imageData.length<=1800000?item.imageData:"";
       const stickerImageData=type==="sticker"&&/^data:image\/[a-z0-9.+-]+;base64,/i.test(item.stickerImageData||"")&&item.stickerImageData.length<=1800000?item.stickerImageData:"";
       if(type==="image"&&!imageData)return null;
       if(type==="sticker"&&!stickerImageData&&!item.stickerEmoji)return null;
+      const messageTime=Number.isFinite(Number(item.time))?Number(item.time):Date.now();
       return {
+        id:typeof item.id==="string"&&item.id.trim()?item.id.slice(0,120):"legacy-group-"+messageTime.toString(36)+"-"+index,
         role:item.role,
         speakerId:item.role==="assistant"&&allowed.has(item.speakerId)?item.speakerId:"",
         content:String(item.content||"").slice(0,1200),
@@ -4752,8 +4754,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         ...(type==="commerce"&&item.commerce&&typeof item.commerce==="object"?{commerce:item.commerce}:{}),
         ...(type==="commerce_payment"&&item.payment&&typeof item.payment==="object"?{payment:item.payment}:{}),
         ...(type==="commerce_search"&&item.commerceSearch&&typeof item.commerceSearch==="object"?{commerceSearch:item.commerceSearch}:{}),
-        time:Number.isFinite(Number(item.time))?Number(item.time):Date.now(),
-        deliveryStatus:item.role==="user"?(item.deliveryStatus==="failed"?"failed":"read"):"read"
+        time:messageTime,
+        deliveryStatus:item.role==="user"?(["failed","sending","pending"].includes(item.deliveryStatus)?"failed":"read"):"read"
       };
     }).filter(Boolean);
   }
@@ -4914,25 +4916,41 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     while(result.length>2&&result[0].role!=="user")result.shift();
     return result;
   }
+  function lineGroupSetComposerBusy(busy){
+    const form=$("#lineGroupComposer");
+    if(!form)return;
+    form.querySelectorAll("button,input").forEach(control=>{control.disabled=busy});
+  }
+  function lineGroupNewMessageId(){
+    return "group-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12));
+  }
   async function sendLineGroupPayload(payload){
     if(lineGroupSending)return;
-    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
+    lineGroupSending=true;
+    lineGroupSetComposerBusy(true);
+    try{
+      if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
+    }catch(error){
+      lineGroupSending=false;lineGroupSetComposerBusy(false);
+      if(activeApp==="line")renderLine();
+      showToast(error.message||"訊息準備失敗，請再試一次");
+      return;
+    }
     const type=payload&&payload.type==="commerce"?"commerce":payload&&payload.type==="image"?"image":payload&&payload.type==="sticker"?"sticker":"text";
     const content=String(payload&&payload.content||"").trim().slice(0,1200);
-    if(type==="text"&&!content)return;
-    if(type==="image"&&!(typeof payload.imageData==="string"&&/^data:image\//i.test(payload.imageData))){showToast("這張照片讀取失敗，請重新選擇");return}
-    if(type==="sticker"&&!content&&!payload.stickerImageData&&!payload.stickerEmoji){showToast("找不到這張貼圖，請再選一次");return}
-    lineGroupSending=true;
+    if(type==="text"&&!content){lineGroupSending=false;lineGroupSetComposerBusy(false);return}
+    if(type==="image"&&!(typeof payload.imageData==="string"&&/^data:image\//i.test(payload.imageData))){lineGroupSending=false;lineGroupSetComposerBusy(false);showToast("這張照片讀取失敗，請重新選擇");return}
+    if(type==="sticker"&&!content&&!payload.stickerImageData&&!payload.stickerEmoji){lineGroupSending=false;lineGroupSetComposerBusy(false);showToast("找不到這張貼圖，請再選一次");return}
     if(lineGroupLoadedStoryId!==lineActiveStoryId){
       try{await hydrateLineGroupHistory()}
-      catch(error){lineGroupSending=false;showToast(error.message||"群組聊天記錄暫時無法載入");return}
+      catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"群組聊天記錄暫時無法載入");return}
     }
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
-    catch(error){lineGroupSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
-    let pending={...payload,type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
+    catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
+    let pending={...payload,id:lineGroupNewMessageId(),type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
-    try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupPendingMessage=null;showToast(error.message||"群組訊息暫時無法儲存");return}
+    try{await saveLineGroupHistory()}catch(error){lineGroupMessages.pop();lineGroupSending=false;lineGroupSetComposerBusy(false);lineGroupPendingMessage=null;if(activeApp==="line")renderLine();showToast(error.message||"群組訊息暫時無法儲存");return}
     pending=lineGroupMessages.find(message=>message&&message.id===pending.id)||pending;
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
@@ -4971,11 +4989,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         else if(parsedPayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
         parsedSearch.searches.forEach((search,searchIndex)=>{const card=lineCreateCommerceSearchMessage(search,item.speaker,now+index+2+searchIndex);if(card)lineGroupMessages.push(card)});
       });
-      lineGroupPendingMessage=null;lineGroupSending=false;lineGroupScrollPosition=Infinity;
+      lineGroupPendingMessage=null;lineGroupSending=false;lineGroupSetComposerBusy(false);lineGroupScrollPosition=Infinity;
       await saveLineGroupHistory();
       if(activeApp==="line")renderLine();
     }catch(error){
-      pending.deliveryStatus="failed";lineGroupPendingMessage=null;lineGroupSending=false;
+      pending.deliveryStatus="failed";lineGroupPendingMessage=null;lineGroupSending=false;lineGroupSetComposerBusy(false);
       try{await saveLineGroupHistory()}catch(_){}
       if(activeApp==="line")renderLine();
       showToast(error.message||"群組暫時連線不穩定，請稍後再試");
