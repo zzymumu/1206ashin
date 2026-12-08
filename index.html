@@ -1997,6 +1997,18 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .device-weather,.device-weather .app-content,.device-weather .app-status-spacer,.device-weather .app-homebar{background:#346988;color:white}.device-weather .app-content{background:linear-gradient(#427aa1,#77a5bf);color:white}.device-weather .app-nav{display:none}.device-weather .phone-weather{color:white;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}.device-weather .forecast-card{grid-column:1/-1;grid-row:1;background:transparent;padding:32px 0 10px}.device-weather .forecast-card strong{font-size:82px;font-weight:200}.device-weather .forecast-card h3{font-size:29px;font-weight:450}.device-weather .phone-weather small,.device-weather .city-results{grid-column:1/-1}.phone-weather a{color:inherit}.device-weather .phone-weather button,.device-weather .phone-weather input{background:#224c6b;color:white}.device-weather .phone-weather input::placeholder{color:#cfdfeb}.weather-details{text-align:left;margin-top:24px}.weather-details section{background:#244c6680;border-radius:15px;margin-bottom:10px;padding:12px}.weather-details h4{font-size:12px;font-weight:550;color:#dfebf1;margin:0 0 8px}.wx-hours{display:flex;overflow-x:auto;gap:16px}.wx-hours div{display:grid;gap:7px;text-align:center;flex:none}.wx-days div{display:flex;justify-content:space-between;padding:9px 2px;border-top:1px solid #ffffff30}.wx-days span:last-child{font-variant-numeric:tabular-nums}
 :is(.device-clock,.device-camera,.device-notes,.device-weather) .app-homebar{touch-action:none;cursor:pointer}
  .notes-footer{display:flex;align-items:center;justify-content:center;min-height:42px;position:relative;background:#f6f5f0}.notes-footer button{position:absolute;right:18px;color:#b48208;font-size:29px;background:transparent}.device-weather:has(.night-weather),.device-weather:has(.night-weather) :is(.app-content,.app-status-spacer,.app-homebar){background:linear-gradient(#172b47,#293e5f)} .device-weather .forecast-card{grid-row:auto;order:2}.device-weather .phone-weather>small{order:3}.device-weather .city-results{order:1}.device-weather .weather-locate{font-size:13px}.device-camera{display:none}.device-camera.visible{display:flex}
+
+.cam-review{grid-template-rows:auto minmax(0,1fr) auto}
+.cam-review footer{display:flex;justify-content:flex-end;padding:4px 6px}
+.cam-review .cam-trash{color:#62acff;display:grid;place-items:center;width:48px;height:44px}
+.cam-delete-sheet{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;padding:10px;z-index:1}
+.cam-delete-sheet[hidden]{display:none}
+.cam-delete-sheet>div{width:100%;text-align:center;color:white}
+.cam-delete-sheet p,.cam-delete-sheet button{background:#29292df5;width:100%;margin:0}
+.cam-delete-sheet p{border-radius:14px 14px 0 0;padding:16px;color:#ddd;font-size:13px}
+.cam-delete-sheet button{min-height:50px;color:#69adff;border-radius:14px;font-size:17px}
+.cam-delete-sheet .cam-confirm{border-top:1px solid #555;color:#ff6965;border-radius:0 0 14px 14px}
+.cam-delete-sheet .cam-cancel{margin-top:8px;font-weight:600}
 </style>
 </head>
 <body>
@@ -9016,7 +9028,11 @@ function linePageHtml(){
     const db=await openWallpaperDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction("photos","readwrite");
-      tx.objectStore("photos").delete(id);
+      const photos=tx.objectStore("photos");
+      // Keep a marker so automatic starter-photo setup respects deletions.
+      if(PHOTO_STARTER_SEEDS.some(item=>item.id===id))photos.put({id,deleted:true});
+      else photos.delete(id);
+      tx.onabort=()=>reject(tx.error||new Error("刪除照片失敗"));
       tx.oncomplete=resolve;
       tx.onerror=()=>reject(tx.error||new Error("刪除照片失敗"));
     });
@@ -9812,18 +9828,48 @@ function mergeLineApiContent(first,next){
         if(live&&seq===sequence){video.style.transform=side==="user"?"scaleX(-1)":"";status.textContent=""}
       }catch{if(live&&seq===sequence){suspend();status.textContent="點快門使用手機相機"}}
     }
-    function thumbnail(blob){
+    let thumbId="";
+    function thumbnail(record){
       if(!live)return;
-      URL.revokeObjectURL(thumbUrl);thumbUrl=URL.createObjectURL(blob);
-      const img=new Image();img.src=thumbUrl;img.alt="";thumb.replaceChildren(img);
+      URL.revokeObjectURL(thumbUrl);
+      thumbId=record?.id||"";thumbUrl=record?URL.createObjectURL(record.blob):"";
+      thumb.disabled=!record;
+      thumb.replaceChildren();
+      if(record){const img=new Image();img.src=thumbUrl;img.alt="";thumb.append(img)}
     }
     let captured=false;
-    ensureStarterPhotos().then(()=>getPhotoRecords()).then(records=>{if(records[0]&&!captured)thumbnail(records[0].blob)}).catch(()=>{});
-    thumb.onclick=()=>{if(thumbUrl){const viewer=document.createElement("div");viewer.className="cam-review";viewer.innerHTML='<button aria-label="返回相機">‹ 相機</button><img alt="最近照片">';viewer.querySelector("img").src=thumbUrl;viewer.querySelector("button").onclick=()=>viewer.remove();appWindow.insertBefore(viewer,appWindow.querySelector(".app-homebar"))}};
+    ensureStarterPhotos().then(()=>getPhotoRecords()).then(records=>{if(!captured)thumbnail(records[0])}).catch(()=>{});
+    thumb.onclick=()=>{
+      if(!thumbId||saving)return;
+      const viewer=document.createElement("div");viewer.className="cam-review";
+      viewer.innerHTML='<button class="cam-back" aria-label="返回相機">‹ 相機</button><img alt="最近照片"><footer><button class="cam-trash" aria-label="刪除照片"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 9v8m4-8v8"/></svg></button></footer><div class="cam-delete-sheet" role="dialog" aria-label="刪除這張照片？" hidden><div><p>從遊戲相簿刪除這張照片？</p><button class="cam-confirm">刪除照片</button><button class="cam-cancel">取消</button></div></div>';
+      const img=viewer.querySelector("img"),sheet=viewer.querySelector(".cam-delete-sheet"),trash=viewer.querySelector(".cam-trash"),confirm=viewer.querySelector(".cam-confirm"),cancel=viewer.querySelector(".cam-cancel");
+      let viewedId=thumbId;img.src=thumbUrl;
+      viewer.querySelector(".cam-back").onclick=()=>viewer.remove();
+      trash.onclick=()=>{sheet.hidden=false;cancel.focus()};
+      cancel.onclick=()=>{sheet.hidden=true;trash.focus()};
+      confirm.onclick=async()=>{
+        if(confirm.disabled)return;
+        confirm.disabled=cancel.disabled=true;
+        try{await removePhotoRecord(viewedId)}
+        catch{if(live)showToast("刪除失敗，請再試一次");confirm.disabled=cancel.disabled=false;return}
+        if(!live)return;
+        thumbnail(null);img.removeAttribute("src");
+        let next;
+        try{next=(await getPhotoRecords())[0]}catch{if(live)showToast("照片已刪除，請重新開啟相機更新縮圖")}
+        if(!live)return;
+        thumbnail(next);
+        if(!next){viewer.remove();return}
+        viewedId=thumbId;img.src=thumbUrl;sheet.hidden=true;
+        confirm.disabled=cancel.disabled=false;trash.focus();
+      };
+      appWindow.insertBefore(viewer,appWindow.querySelector(".app-homebar"));
+    };
     async function save(blob){
       if(!blob)throw new Error();
-      await putPhotoRecord({id:newPhotoId(),name:"相機照片",createdAt:Date.now(),blob,album:"library"});
-      captured=true;thumbnail(blob);if(live)showToast("已儲存到照片");
+      const record={id:newPhotoId(),name:"相機照片",createdAt:Date.now(),blob,album:"library"};
+      await putPhotoRecord(record);
+      captured=true;thumbnail(record);if(live)showToast("已儲存到照片");
     }
     async function take(file){
       if(saving)return;
