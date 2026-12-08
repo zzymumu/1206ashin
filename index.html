@@ -12921,7 +12921,7 @@ function bshopProductCard(id,item){
     return '<div class="line-story-doc-list">'+docs.map(item=>'<article class="line-story-doc-card"><div class="line-story-doc-copy"><strong>'+lineEscape(item.name||"設定文件")+'</strong><small>'+Number(item.charCount||String(item.text||"").length).toLocaleString("zh-TW")+' 字 · '+(item.enabled===false?"未納入 AI":"已納入 AI")+'</small></div><label class="line-story-doc-toggle"><input type="checkbox" data-line-doc-toggle="'+lineEscape(item.id)+'" '+(item.enabled===false?"":"checked")+'>納入</label><button type="button" class="line-story-doc-delete" data-line-doc-delete="'+lineEscape(item.id)+'">刪除</button></article>').join("")+'</div>';
   }
   function lineStoryDocumentsSectionHtml(storyId){
-    return '<section class="line-story-doc-section"><h3>上傳自己的模擬器文件</h3><p>把自己寫好的人設卡、世界觀、人物關係、劇情大綱或對話規則上傳進來，阿信會把它們當成本故事的參考資料。</p><label class="line-story-doc-upload" for="lineStoryDocumentInput">＋　選擇文件（可多選）</label><input id="lineStoryDocumentInput" type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,.docx" multiple hidden>'+lineStoryDocumentsHtml(storyId)+'<p class="line-story-doc-footnote">支援 TXT、MD、JSON、CSV、PDF、DOCX；每份最多 12 MB、每個故事最多 8 份。文件在本機解析並保存在這台裝置，不會上傳到網站檔案庫。聊天時只會把已勾選的文字內容送入 AI 上下文。</p></section>';
+    return '<section class="line-story-doc-section"><h3>上傳自己的模擬器文件</h3><p>把自己寫好的人設卡、世界觀、人物關係、劇情大綱或對話規則上傳進來，這些會成為本故事所有角色的正式設定。阿信、怪獸、瑪莎、石頭、冠佑在私聊、群聊、VOOM、主動訊息和語音互動時都會讀取；角色專屬內容只套用到對應角色。</p><label class="line-story-doc-upload" for="lineStoryDocumentInput">＋　選擇文件（可多選）</label><input id="lineStoryDocumentInput" type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,.docx" multiple hidden>'+lineStoryDocumentsHtml(storyId)+'<p class="line-story-doc-footnote">支援 TXT、MD、JSON、CSV、PDF、DOCX；每份最多 12 MB、25,000 字，每個故事最多 8 份，全部文件最多載入 36,000 字。文件在本機解析並保存在這台裝置；啟用該故事後，每次生成都會把已勾選文件的完整可用文字送入所有角色的 AI 上下文，超出上限的部分不會載入。</p></section>';
   }
   async function loadExternalBrowserLibrary(src,globalName){
     if(window[globalName])return window[globalName];
@@ -12960,7 +12960,7 @@ function bshopProductCard(id,item){
         showToast("正在讀取 "+file.name+"…");
         let text=String(await extractLineStoryDocumentText(file)||"").replace(/\u0000/g,"").trim();
         if(!text)throw new Error("沒有讀取到可用文字："+file.name);
-        if(text.length>25000)text=text.slice(0,25000)+"\n\n（文件內容較長，已截取前 25,000 字）";
+        if(text.length>25000){text=text.slice(0,25000)+"\n\n（文件超過單份上限，後續內容未載入）";showToast("文件超過 25,000 字，已載入前 25,000 字；若後面還有重要設定，請拆成另一份文件："+file.name)}
         const item={id:"story-doc-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),storyId,name:file.name||"設定文件",type:file.type||String(file.name||"").split(".").pop(),text,charCount:text.length,enabled:true,createdAt:Date.now()};
         await putLineStoryDocument(item);lineStoryDocuments.unshift(item);
       }catch(error){showToast(error.message||"文件讀取失敗")}
@@ -12984,7 +12984,7 @@ function bshopProductCard(id,item){
     const docs=await getLineStoryDocuments(storyId||lineActiveStoryId),uploadedDocuments=[];let total=0;
     for(const item of docs.filter(doc=>doc&&doc.enabled!==false)){
       if(total>=36000)break;
-      const text=String(item.text||"").slice(0,Math.min(20000,36000-total));if(!text.trim())continue;
+      const text=String(item.text||"").slice(0,Math.min(25000,36000-total));if(!text.trim())continue;
       uploadedDocuments.push({name:String(item.name||"玩家設定文件").slice(0,100),text});total+=text.length;
     }
     return {apiConfig,uploadedDocuments};
