@@ -2246,7 +2246,7 @@ function commerceExpandBrandSearchTerms(value) {
     { pattern: /chanel|香奈兒|香奈儿/i, terms: "Chanel 香奈兒 香奈儿" },
     { pattern: /dior|迪奧|迪奥/i, terms: "Dior Christian Dior 迪奧 迪奥" },
     { pattern: /prada|普拉達|普拉达/i, terms: "Prada 普拉達 普拉达" },
-    { pattern: /herm[eè]s|愛馬仕|爱马仕/i, terms: "Hermes Hermès 愛馬仕 爱马仕" },
+    { pattern: /herm[eèê]s|愛馬仕|爱马仕/i, terms: "Hermes Hermès Hermès Paris 愛馬仕 爱马仕 Birkin Kelly Constance Picotin Evelyne Lindy Garden Party Oran Chypre handbag bag wallet silk scarf twilly belt sandals shoes" },
     { pattern: /celine|賽琳|赛琳/i, terms: "Celine 賽琳 赛琳" },
     { pattern: /saint\s*laurent|ysl|聖羅蘭|圣罗兰/i, terms: "YSL Saint Laurent 聖羅蘭 圣罗兰" },
     { pattern: /burberry|博柏利/i, terms: "Burberry 博柏利" },
@@ -2268,8 +2268,31 @@ function commerceExpandBrandSearchTerms(value) {
   return [...new Set([text, ...matched])].join(" ").slice(0, 240);
 }
 
+function commerceExpandFoodSearchTerms(value) {
+  const text = String(value || "").normalize("NFKC").trim();
+  if (!text) return "";
+  const groups = [
+    { pattern: /珍珠奶茶|波霸奶茶|奶茶|bubble\s*tea|pearl\s*milk\s*tea/i, terms: "珍珠奶茶 pearl milk tea bubble tea boba milk tea" },
+    { pattern: /酸辣粉|hot\s*and\s*sour\s*(?:glass\s*)?noodles?/i, terms: "酸辣粉 hot and sour glass noodles Chinese sweet potato noodles" },
+    { pattern: /牛肉麵|牛肉面|beef\s*noodle\s*soup/i, terms: "台灣牛肉麵 Taiwanese beef noodle soup" },
+    { pattern: /滷肉飯|卤肉饭|braised\s*pork\s*rice/i, terms: "台灣滷肉飯 Taiwanese braised pork rice" },
+    { pattern: /雞排|鸡排|fried\s*chicken\s*cutlet/i, terms: "台灣雞排 Taiwanese fried chicken cutlet" },
+    { pattern: /炸雞|炸鸡|fried\s*chicken/i, terms: "炸雞 fried chicken crispy chicken" },
+    { pattern: /壽司|寿司|sushi/i, terms: "壽司 sushi Japanese sushi platter" },
+    { pattern: /拉麵|拉面|ramen/i, terms: "拉麵 ramen Japanese noodle soup" },
+    { pattern: /便當|盒飯|bento/i, terms: "台式便當 Taiwanese bento lunch box" },
+    { pattern: /咖啡|coffee|latte/i, terms: "咖啡 coffee latte espresso drink" },
+    { pattern: /火鍋|火锅|hot\s*pot/i, terms: "火鍋 Chinese hot pot meal" },
+    { pattern: /披薩|披萨|pizza/i, terms: "披薩 pizza Italian pizza" },
+    { pattern: /漢堡|汉堡|burger/i, terms: "漢堡 burger cheeseburger" },
+    { pattern: /甜點|甜品|dessert/i, terms: "甜點 dessert cake pastry" }
+  ];
+  const matched = groups.filter(group => group.pattern.test(text)).map(group => group.terms);
+  return [...new Set([text, ...matched])].join(" ").slice(0, 240);
+}
+
 function commerceImageTokens(value) {
-  const normalized = commerceExpandBrandSearchTerms(value).toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g, " ");
+  const normalized = String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g, " ");
   const stop = new Set(["the","and","for","with","new","official","store","shop","product","image","photo","sale","best","buy","online","men","women","unisex","fashion","luxury","brand","shopee","taobao","meituan","hungrypanda"]);
   const latin = new Set((normalized.match(/[a-z0-9]+/g) || []).filter(token => (token.length > 1 || /^\d+$/.test(token)) && !stop.has(token)));
   const cjk = new Set();
@@ -2391,7 +2414,7 @@ async function commerceSearchDuckDuckGoImage(market, product) {
     const sourceLabel = String(row && row.source || "").trim().slice(0, 100);
     const candidateText = title + " " + sourceLabel;
     const score = Math.max(
-      commerceImageMatchScore(expandedTerms, candidateText),
+      commerceImageMatchScore(imageTerms || name, candidateText),
       commerceImageMatchScore(name, candidateText)
     );
     if (score < 0.34) continue;
@@ -2487,7 +2510,7 @@ async function gameCatalog(body, complete) {
   if (!market) throw new Error("unknown market");
   const isFoodMarket = market[2] === "餐飲";
   const rawSearchQuery = String(body.query || "今日推薦").slice(0, 80);
-  const expandedSearchQuery = isFoodMarket ? rawSearchQuery : commerceExpandBrandSearchTerms(rawSearchQuery);
+  const expandedSearchQuery = isFoodMarket ? commerceExpandFoodSearchTerms(rawSearchQuery) : commerceExpandBrandSearchTerms(rawSearchQuery);
   const prompt = [
     "你負責遊戲內「" + market[0] + "」的搜尋推薦；這是遊戲模擬目錄，不是真實平台即時商品目錄。",
     isFoodMarket
@@ -2535,8 +2558,11 @@ async function gameCatalog(body, complete) {
     const description = clean(item.description || item.desc, 180);
     const category = clean(item.category, 24) || (isFoodMarket ? "餐點" : "其他");
     const kind = clean(item.kind, 20).toLowerCase();
-    const imageQuery = clean(item.imageQuery, 100);
-    if (!name || !imageQuery || !/[a-z]/i.test(imageQuery)) return null;
+    const suppliedImageQuery = clean(item.imageQuery, 100);
+    const imageQuery = suppliedImageQuery && /[a-z]/i.test(suppliedImageQuery)
+      ? suppliedImageQuery
+      : (isFoodMarket ? commerceExpandFoodSearchTerms(name + " " + category) + " food photo" : commerceExpandBrandSearchTerms(name + " " + category) + " product photo").slice(0, 100);
+    if (!name) return null;
     const combined = [name, description, category].join(" ");
     if (isFoodMarket) {
       if (kind && !["meal", "food", "dish"].includes(kind)) return null;
@@ -2552,7 +2578,7 @@ async function gameCatalog(body, complete) {
       category,
       name,
       imageQuery,
-      storeName: isFoodMarket ? "模擬餐廳" : "模擬賣場",
+      storeName: isFoodMarket ? "AI 推薦餐點" : "AI 商品推薦",
       desc: description,
       eta: isFoodMarket ? clean(item.eta, 40) : "",
       price: Math.round(price * 100) / 100,
@@ -2574,8 +2600,8 @@ async function gameCatalog(body, complete) {
       return { ...product, imageStatus: "unavailable" };
     }
   }));
-  const visibleProducts = withImages.filter(product => typeof product.imageUrl === "string" && /^https:\/\//i.test(product.imageUrl));
-  if (!visibleProducts.length) throw new Error("no sufficiently matched product images");
+  const visibleProducts = withImages;
+  if (!visibleProducts.length) throw new Error("no relevant products");
   return {
     products: visibleProducts,
     catalogMode: "simulation",
@@ -2750,12 +2776,45 @@ async function commerceNearbyPlaces(body) {
   };
 }
 
-const gamePaymentInstruction="本輪是玩家在遊戲商店明確發出的代付申請。依目前角色、關係和對話，自行決定同意或婉拒。商品快照的原幣金額固定，這是遊戲訂單。只輸出 JSON 物件，approved 是布林值，reply 是符合角色口吻的回覆。只有同意才說已代付。不得發出轉帳、代付標記或編造付款金額。";
-function gamePaymentDecision(text){
-  const obj=JSON.parse(String(text||"").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,""));
-  if(typeof obj.approved!=="boolean"||typeof obj.reply!=="string"||!obj.reply.trim())throw new Error("invalid payment decision");
-  return {gameShopApproved:obj.approved,reply:obj.reply.trim().slice(0,800)};
+const gamePaymentInstruction = [
+  "本輪是玩家在遊戲商店明確發出的代付申請。你必須以目前聊天室的角色本人，直接回應玩家，而不是輸出客服或系統通知。",
+  "先閱讀本輪商品分享訊息中的平台、商品名稱、規格、數量、原幣別與總金額；不得混用平台幣別、換算成其他幣別或自行更改金額。",
+  "請依角色人設、雙方關係、故事年份、角色經濟狀況與當下情境，自然決定同意或婉拒，不得一律同意，也不得刻意冷淡。",
+  "reply 必須是符合角色平常語氣的繁體中文 LINE 短訊息，像真人在聊天；要針對這件商品作出反應，可以撒嬌、吐槽、關心或詢問細節，但不要提到 JSON、AI、提示詞或系統。",
+  "approved 只有在角色明確答應替玩家支付這筆遊戲內模擬訂單時才設為 true；婉拒、猶豫、需要先問清楚時設為 false。只有 approved=true 才能說已代付。",
+  "只輸出一個有效 JSON 物件，格式為 {\"approved\":true,\"reply\":\"角色自然回覆\"}，不得加 Markdown、前言或其他文字。"
+].join("\n");
+function gamePaymentDecision(text) {
+  const raw = String(text || "").trim();
+  const cleaned = raw.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "").trim();
+  const first = cleaned.indexOf("{");
+  const last = cleaned.lastIndexOf("}");
+  if (first >= 0 && last > first) {
+    try {
+      const parsed = JSON.parse(cleaned.slice(first, last + 1));
+      if (typeof parsed.approved === "boolean" && typeof parsed.reply === "string" && parsed.reply.trim()) {
+        return { gameShopApproved: parsed.approved, gameShopDecisionValid: true, reply: parsed.reply.trim().slice(0, 800) };
+      }
+    } catch (_) {}
+  }
+
+  const approvedMatch = cleaned.match(/["']?approved["']?\s*:\s*(true|false)/i);
+  const replyMatch = cleaned.match(/["']reply["']\s*:\s*("(?:\\.|[^"\\])*")/i);
+  let fallbackReply = "";
+  if (replyMatch) {
+    try { fallbackReply = JSON.parse(replyMatch[1]); } catch (_) {}
+  }
+  if (!fallbackReply && first < 0) fallbackReply = cleaned;
+  if (!fallbackReply || !fallbackReply.trim() || fallbackReply.trim().startsWith("{")) {
+    fallbackReply = "欸，我看到妳想買這個了，讓我先確認一下，再跟妳說喔";
+  }
+  return {
+    gameShopApproved: approvedMatch ? approvedMatch[1].toLowerCase() === "true" : false,
+    gameShopDecisionValid: Boolean(approvedMatch),
+    reply: fallbackReply.trim().slice(0, 800)
+  };
 }
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
