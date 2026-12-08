@@ -3024,8 +3024,8 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const urls={
       shopee:"https://shopee.tw/search?keyword="+q,
       momo:"https://www.momoshop.com.tw/search/searchShop.jsp?keyword="+q,
-      pchome:"https://ecshweb.pchome.com.tw/search/v3.3/?q="+q,
-      foodpanda:"https://www.foodpanda.com.tw/restaurants/new?query="+q,
+      pchome:"https://24h.pchome.com.tw/search/?q="+q,
+      foodpanda:"https://www.foodpanda.com.tw/restaurants/new?vertical=restaurants&expedition=delivery&query="+q,
       ubereats:"https://www.ubereats.com/tw/search?q="+q
     };
     return urls[String(platform||"").toLowerCase()]||"";
@@ -3064,7 +3064,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const label=lineCommerceSearchLabel(platform);
     const query=String(item.query||"").slice(0,100);
     const url=lineCommerceSearchUrl(platform,query);
-    return '<article class="line-commerce-search-card"><div class="line-commerce-card-top"><span>商品搜尋</span><small>'+lineEscape(label)+'</small></div><strong>'+lineEscape(query)+'</strong><div class="line-commerce-description">開啟真實平台搜尋結果；商品庫存與價格以平台即時顯示為準</div>'+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">前往'+lineEscape(label)+'搜尋 ↗</a>':"")+'</article>';
+    return '<article class="line-commerce-search-card"><div class="line-commerce-card-top"><span>商品搜尋</span><small>'+lineEscape(label)+'</small></div><strong>'+lineEscape(query)+'</strong><div class="line-commerce-description">前往平台搜尋；外送平台可能先要求選擇配送地點，商品庫存與價格以平台顯示為準</div>'+(url?'<a class="line-commerce-open" href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">前往'+lineEscape(label)+'搜尋 ↗</a>':"")+'</article>';
   }
   function lineCreateCommercePaymentMessage(raw,speakerId,time,sourceMessages){
     if(!raw||typeof raw!=="object")return null;
