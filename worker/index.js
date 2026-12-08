@@ -2237,9 +2237,40 @@ function buildCommerceSystemPrompt(groupMode) {
 }
 
 
+function commerceExpandBrandSearchTerms(value) {
+  const text = String(value || "").normalize("NFKC").trim();
+  if (!text) return "";
+  const groups = [
+    { pattern: /(?:^|[^a-z0-9])lv(?:$|[^a-z0-9])|louis\s*vuitton|路易威登/i, terms: "LV Louis Vuitton 路易威登" },
+    { pattern: /gucci|古馳|古驰/i, terms: "Gucci 古馳 古驰" },
+    { pattern: /chanel|香奈兒|香奈儿/i, terms: "Chanel 香奈兒 香奈儿" },
+    { pattern: /dior|迪奧|迪奥/i, terms: "Dior Christian Dior 迪奧 迪奥" },
+    { pattern: /prada|普拉達|普拉达/i, terms: "Prada 普拉達 普拉达" },
+    { pattern: /herm[eè]s|愛馬仕|爱马仕/i, terms: "Hermes Hermès 愛馬仕 爱马仕" },
+    { pattern: /celine|賽琳|赛琳/i, terms: "Celine 賽琳 赛琳" },
+    { pattern: /saint\s*laurent|ysl|聖羅蘭|圣罗兰/i, terms: "YSL Saint Laurent 聖羅蘭 圣罗兰" },
+    { pattern: /burberry|博柏利/i, terms: "Burberry 博柏利" },
+    { pattern: /fendi|芬迪/i, terms: "Fendi 芬迪" },
+    { pattern: /loewe|羅意威|罗意威/i, terms: "Loewe 羅意威 罗意威" },
+    { pattern: /coach|蔻馳|蔻驰/i, terms: "Coach 蔻馳 蔻驰" },
+    { pattern: /balenciaga|巴黎世家/i, terms: "Balenciaga 巴黎世家" },
+    { pattern: /bottega\s*veneta|葆蝶家/i, terms: "Bottega Veneta 葆蝶家" },
+    { pattern: /miu\s*miu|繆繆|缪缪/i, terms: "Miu Miu 繆繆 缪缪" },
+    { pattern: /nike|耐克/i, terms: "Nike 耐克" },
+    { pattern: /adidas|阿迪達斯|阿迪达斯/i, terms: "Adidas 阿迪達斯 阿迪达斯" },
+    { pattern: /new\s*balance|新百倫|新百伦/i, terms: "New Balance 新百倫 新百伦" },
+    { pattern: /apple|蘋果|苹果/i, terms: "Apple 蘋果 苹果" },
+    { pattern: /dyson|戴森/i, terms: "Dyson 戴森" },
+    { pattern: /samsung|三星/i, terms: "Samsung 三星" },
+    { pattern: /sony|索尼/i, terms: "Sony 索尼" }
+  ];
+  const matched = groups.filter(group => group.pattern.test(text)).map(group => group.terms);
+  return [...new Set([text, ...matched])].join(" ").slice(0, 240);
+}
+
 function commerceImageTokens(value) {
-  const normalized = String(value || "").normalize("NFKC").toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g, " ");
-  const stop = new Set(["the","and","for","with","new","official","store","shop","product","image","photo","sale","best","buy","online","men","women","unisex","shopee","taobao","meituan","hungrypanda"]);
+  const normalized = commerceExpandBrandSearchTerms(value).toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g, " ");
+  const stop = new Set(["the","and","for","with","new","official","store","shop","product","image","photo","sale","best","buy","online","men","women","unisex","fashion","luxury","brand","shopee","taobao","meituan","hungrypanda"]);
   const latin = new Set((normalized.match(/[a-z0-9]+/g) || []).filter(token => (token.length > 1 || /^\d+$/.test(token)) && !stop.has(token)));
   const cjk = new Set();
   for (const run of normalized.match(/[\u3400-\u9fff]+/g) || []) {
@@ -2278,15 +2309,19 @@ function commerceImageMatchScore(productName, imageTitle) {
   const cjkHits = [...product.cjk].filter(token => candidate.cjk.has(token)).length;
   const latinRatio = product.latin.size ? latinHits / product.latin.size : 0;
   const cjkRatio = product.cjk.size ? cjkHits / product.cjk.size : 0;
-  if (product.latin.size && latinHits < Math.max(1, Math.ceil(product.latin.size * 0.5))) return 0;
-  if (!product.latin.size && cjkHits < Math.max(1, Math.ceil(product.cjk.size * 0.35))) return 0;
-  if (product.latin.size && product.cjk.size && cjkHits === 0 && latinRatio < 0.9) return 0;
+  const requiredLatinHits = product.latin.size
+    ? (product.latin.size <= 2 ? 1 : Math.max(2, Math.ceil(product.latin.size * 0.34)))
+    : 0;
+  if (product.latin.size && latinHits < requiredLatinHits) return 0;
+  if (!product.latin.size && cjkHits < Math.max(1, Math.ceil(product.cjk.size * 0.25))) return 0;
   for (const token of product.latin) {
     if (/\d/.test(token) && !candidate.latin.has(token)) return 0;
   }
+  const latinCoverage = product.latin.size ? latinHits / product.latin.size : 0;
+  const cjkCoverage = product.cjk.size ? cjkHits / product.cjk.size : 0;
   const score = product.latin.size && product.cjk.size
-    ? latinRatio * 0.72 + cjkRatio * 0.28
-    : product.latin.size ? latinRatio : cjkRatio;
+    ? latinCoverage * 0.82 + cjkCoverage * 0.18
+    : product.latin.size ? latinCoverage : cjkCoverage;
   return Math.round(score * 100) / 100;
 }
 function commerceImageSourceRank(market, host) {
@@ -2301,7 +2336,8 @@ async function commerceSearchDuckDuckGoImage(market, product) {
   const labels = { hungrypanda:"HungryPanda food", meituan:"Meituan food", shopee:"Shopee product photo", taobao:"Taobao product photo" };
   const name = String(product && product.name || "").trim().slice(0,80);
   const imageTerms = String(product && product.imageQuery || "").trim().slice(0,100);
-  const query = [imageTerms || name, labels[market] || "product photo"].filter(Boolean).join(" ");
+  const expandedTerms = commerceExpandBrandSearchTerms(imageTerms || name);
+  const query = [expandedTerms, labels[market] || "product photo"].filter(Boolean).join(" ");
   if (!query) return null;
 
   const pageUrl = new URL("https://duckduckgo.com/");
@@ -2355,10 +2391,10 @@ async function commerceSearchDuckDuckGoImage(market, product) {
     const sourceLabel = String(row && row.source || "").trim().slice(0, 100);
     const candidateText = title + " " + sourceLabel;
     const score = Math.max(
-      commerceImageMatchScore(imageTerms || name, candidateText),
+      commerceImageMatchScore(expandedTerms, candidateText),
       commerceImageMatchScore(name, candidateText)
     );
-    if (score < 0.52) continue;
+    if (score < 0.34) continue;
     const thumbnail = commerceNormalizeHttpsUrl(row && row.thumbnail);
     const original = commerceNormalizeHttpsUrl(row && row.image);
     const source = commerceNormalizeHttpsUrl(row && row.url);
@@ -2392,11 +2428,19 @@ async function commerceSearchImage(market, product, searchQuery = "") {
   const imageTerms = String(product && product.imageQuery || "").trim().slice(0,100);
   if(!name && !imageTerms)return null;
   const primary=imageTerms||name;
-  const queries=[[primary,labels[market]||"product photo"].filter(Boolean).join(" "),[name,primary,"product photo"].filter(Boolean).join(" ")];
+  const expandedPrimary=commerceExpandBrandSearchTerms(primary);
+  const expandedName=commerceExpandBrandSearchTerms(name);
+  const expandedUserQuery=commerceExpandBrandSearchTerms(searchQuery);
+  const queries=[
+    [expandedPrimary,labels[market]||"product photo"].filter(Boolean).join(" "),
+    [expandedName,labels[market]||"product photo"].filter(Boolean).join(" "),
+    [expandedUserQuery,expandedPrimary,"product photo"].filter(Boolean).join(" "),
+    [name,primary,"product photo"].filter(Boolean).join(" ")
+  ];
   const candidates=[];
   for(const query of [...new Set(queries)]){
     const url=new URL("https://www.bing.com/images/search");
-    url.searchParams.set("q",query);url.searchParams.set("form","HDRSC3");url.searchParams.set("first","1");url.searchParams.set("count","30");
+    url.searchParams.set("q",query);url.searchParams.set("form","HDRSC3");url.searchParams.set("first","1");url.searchParams.set("count","50");
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
     let html="";
     try{
@@ -2412,8 +2456,8 @@ async function commerceSearchImage(market, product, searchQuery = "") {
       const title=String(tile.t||"").trim().slice(0,140),description=String(tile.desc||tile.alt||"").trim().slice(0,220);
       if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
       const candidateText=title+" "+description;
-      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText));
-      if(score<0.58)continue;
+      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText),commerceImageMatchScore(expandedPrimary,candidateText),commerceImageMatchScore(expandedName,candidateText));
+      if(score<0.36)continue;
       const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
       const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
       const host=source?source.hostname.replace(/^www\./,""):"";
@@ -2442,6 +2486,8 @@ async function gameCatalog(body, complete) {
   const market = Object.hasOwn(markets, body.market) ? markets[body.market] : null;
   if (!market) throw new Error("unknown market");
   const isFoodMarket = market[2] === "餐飲";
+  const rawSearchQuery = String(body.query || "今日推薦").slice(0, 80);
+  const expandedSearchQuery = isFoodMarket ? rawSearchQuery : commerceExpandBrandSearchTerms(rawSearchQuery);
   const prompt = [
     "你負責遊戲內「" + market[0] + "」的搜尋推薦；這是遊戲模擬目錄，不是真實平台即時商品目錄。",
     isFoodMarket
@@ -2450,7 +2496,8 @@ async function gameCatalog(body, complete) {
     isFoodMarket
       ? "若搜尋詞明顯不是餐飲，回傳空的 items，不得自行改成其他熱門餐點。"
       : "只有玩家明確搜尋包裝食品、食材或廚房用品時，才可回傳相應零售商品；不可回傳現做菜餚或餐廳餐點。",
-    "每個結果都必須與玩家搜尋詞直接相關；精確相關項目不足就少給，禁止用不相關項目湊數，也不可把其他市場或其他 App 的結果混進來。",
+    "品牌縮寫、英文全名、繁體中文／簡體中文品牌名必須視為同一品牌；例如 LV、Louis Vuitton、路易威登完全等價。玩家只輸入品牌時，應擴展成該品牌常見商品類別與代表性系列，提供多種相關商品，不得因缺少型號就回傳空結果；不確定的型號不要杜撰。",
+    "每個結果都必須與玩家搜尋詞或擴展後的品牌／類別直接相關；精確相關項目不足就少給，禁止用不相關項目湊數，也不可把其他市場或其他 App 的結果混進來。",
     "品牌、型號、顏色、容量、尺寸等條件必須優先保留；不得擅自改型號、改顏色或用其他品牌替代。",
     "kind 必須固定為 " + (isFoodMarket ? "meal" : "product") + "；category 使用繁體中文分類。",
     "name 使用繁體中文完整名稱；imageQuery 必須提供 4 至 10 個英文單字的準確圖片搜尋詞，描述同一件商品／餐點及品牌、型號、顏色等關鍵屬性，不得只寫泛用詞。",
@@ -2463,7 +2510,7 @@ async function gameCatalog(body, complete) {
   ].join("\\n");
   const result = await complete([
     { role: "system", content: prompt },
-    { role: "user", content: String(body.query || "今日推薦").slice(0, 80) }
+    { role: "user", content: "玩家原始搜尋詞：" + rawSearchQuery + "\n品牌與同義詞擴展搜尋詞：" + expandedSearchQuery }
   ]);
   if (!result.ok) throw new Error("provider unavailable");
   const data = await result.json();
@@ -2521,7 +2568,7 @@ async function gameCatalog(body, complete) {
   if (!products.length) throw new Error("no relevant products");
   const withImages = await Promise.all(products.map(async product => {
     try {
-      const image = await commerceSearchImage(body.market, product, body.query);
+      const image = await commerceSearchImage(body.market, product, expandedSearchQuery);
       return image ? { ...product, ...image, imageStatus: "matched" } : { ...product, imageStatus: "unavailable" };
     } catch (_) {
       return { ...product, imageStatus: "unavailable" };
