@@ -4998,7 +4998,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const response=await lineAiFetch(lineAiEndpoint("chat"),{
       method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({
-        ...requestContext,characterId,messages:history,currentTime:getLineDeviceDateTime(),
+        ...requestContext,characterId,channelMode:"voom",messages:history,currentTime:getLineDeviceDateTime(),
         storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
         memories:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
         groupContext:buildLineGroupSharedContext(),
