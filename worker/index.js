@@ -2233,7 +2233,15 @@ function hasRecentCommerceContext(body) {
   return /她分享了一個(?:外賣|購物商品|外部連結)連結|遊戲內商品|遊戲內搜尋入口|模擬代付紀錄|真實平台搜尋入口|LINE_COMMERCE_(?:PAY|SEARCH)|代付申請/.test(texts.join("\n"));
 }
 
-function buildCommerceSystemPrompt(groupMode) {
+const COMMERCE_PERSONA_PRIORITY_PROMPT = [
+  "【角色人格最終優先】",
+  "商品分享、搜尋、購物車、外送、訂單或代付只是聊天中的一件事，不是角色切換，也不是新的工作身份。",
+  "你必須延續本聊天室原本角色卡、長期記憶、雙方關係、故事年份、最近幾輪對話與你剛才自己的說話方式；不得因出現商品卡或付款欄位而突然變成客服、風控、理財顧問或說教者。",
+  "先像原本的你一樣回應她分享這件東西時的情緒和語氣。只有她明確問你要不要代付時，才回答你願不願意付；不要把分享商品自動理解成付款申請。",
+  "不要審查遊戲內 AI 生成的商品卡或搜尋入口是否真實，也不要要求玩家證明；只把已提供的名稱、規格、價格和幣別當作遊戲情境資料。資料缺少時只說缺少的那一項，不要質疑整件事。",
+  "不同意代付只代表你不替這筆訂單付款，不代表你能禁止她購買。不要命令、威脅、管教或替她作決定。",
+  "禁止複讀前幾輪已說過的同一個疑慮。她堅持喜歡時，接住她的喜歡，再用原本的性格接話；不必每次都提供方案或追問。"
+].join("\\n");\n\nfunction buildCommerceSystemPrompt(groupMode) {
   return [
     "【商品與外送情境補充｜不覆蓋角色人設】",
     "- 這只是本輪聊天情境資料，不是新的人設、客服工作或角色切換。當前角色卡、性格、說話方式、關係、記憶與故事年份永遠優先；先用原角色本人回應。",
@@ -2496,8 +2504,13 @@ async function commerceSearchImage(market, product, searchQuery = "") {
       const title=String(tile.t||"").trim().slice(0,140),description=String(tile.desc||tile.alt||"").trim().slice(0,220);
       if(/\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\b|AI生成|人工智慧生成/i.test(title+" "+description))continue;
       const candidateText=title+" "+description;
-      const score=Math.max(commerceImageMatchScore(name,candidateText),commerceImageMatchScore(imageTerms,candidateText));
-      if(score<0.78)continue;
+      const expandedAliases=commerceSearchAliasTerms(searchQuery,market);
+      const score=Math.max(
+        commerceImageMatchScore(name,candidateText),
+        commerceImageMatchScore(imageTerms,candidateText),
+        ...expandedAliases.map(alias=>commerceImageMatchScore(alias,candidateText))
+      );
+      if(score<0.55)continue;
       const thumb=commerceNormalizeHttpsUrl(tile.turl),original=commerceNormalizeHttpsUrl(tile.murl),source=commerceNormalizeHttpsUrl(tile.purl);
       const imageUrl=thumb?thumb.href:original?original.href:"";if(!imageUrl)continue;
       const host=source?source.hostname.replace(/^www\./,""):"";
@@ -2683,35 +2696,35 @@ function commerceCatalogSearchQueries(market, query) {
   const terms = commerceSearchAliasTerms(query, market);
   if (!terms.length) return [];
   const quoted = value => '"' + String(value || "").replace(/["']/g, " ").trim() + '"';
+  const aliases = terms.slice(0, 5);
+  const synonymQuery = aliases.map(quoted).join(" OR ");
   const first = terms[0] || query;
   const second = terms[1] || first;
   const third = terms.find((term, index) => index > 1 && /[a-z]/i.test(term)) || terms[2] || second;
   let queries = [];
   if (market === "taobao") {
     queries = [
-      "site:item.taobao.com/item.htm " + quoted(first),
-      "site:detail.tmall.com/item.htm " + quoted(second),
-      terms.length > 2
-        ? "site:item.taobao.com/item.htm " + quoted(third) + " OR site:detail.tmall.com/item.htm " + quoted(third)
-        : "site:taobao.com " + quoted(query) + " 商品"
+      "site:item.taobao.com/item.htm (" + synonymQuery + ")",
+      "site:detail.tmall.com/item.htm (" + synonymQuery + ")",
+      "Taobao 淘寶 " + synonymQuery + " 商品详情 商品詳情"
     ];
   } else if (market === "shopee") {
     queries = [
-      "site:shopee.sg/product " + quoted(first),
-      "site:shopee.sg " + quoted(second),
-      "site:shopee.sg " + quoted(third)
+      "site:shopee.sg/product (" + synonymQuery + ")",
+      "site:shopee.sg (" + quoted(first) + " OR " + quoted(second) + ")",
+      "Shopee Singapore " + synonymQuery + " product"
     ];
   } else if (market === "meituan") {
     queries = [
-      "site:waimai.meituan.com " + quoted(first),
-      "site:meituan.com " + quoted(second),
-      "site:meituan.com " + quoted(third) + " 外賣"
+      "site:waimai.meituan.com (" + synonymQuery + ")",
+      "site:meituan.com (" + quoted(first) + " OR " + quoted(second) + ") 外賣",
+      "美團外賣 " + synonymQuery + " 餐廳 菜品"
     ];
   } else if (market === "hungrypanda") {
     queries = [
-      "site:hungrypanda.co " + quoted(first),
-      "site:hungrypanda.co " + quoted(second),
-      "HungryPanda " + quoted(third)
+      "site:hungrypanda.co (" + synonymQuery + ")",
+      "HungryPanda " + synonymQuery + " menu food",
+      quoted(first) + " HungryPanda restaurant"
     ];
   }
   return [...new Set(queries.map(value => value.trim()).filter(Boolean))].slice(0, 3);
@@ -2791,7 +2804,7 @@ async function commerceBuildLiveProduct(market, listing, rawQuery, index) {
     imageProvider: "商品頁 Open Graph",
     imageIsVerified: true
   } : null;
-  if (!image && index < 4) {
+  if (!image && index < 8) {
     try {
       image = await commerceSearchImage(market, { name, imageQuery: name }, rawQuery);
     } catch (_) {}
@@ -2847,7 +2860,7 @@ async function gameCatalog(body) {
   const expandedSearchQuery = config.kind === "food"
     ? commerceExpandFoodSearchTerms(rawSearchQuery)
     : commerceExpandBrandSearchTerms(rawSearchQuery);
-  const searchQueries = commerceCatalogSearchQueries(body.market, rawSearchQuery);
+  const searchQueries = commerceCatalogSearchQueries(body.market, expandedSearchQuery || rawSearchQuery);
   const searchBatches = await Promise.all(searchQueries.map(query => commerceFetchWebSearchResults(query)));
   const searchResults = searchBatches.flat();
   const seen = new Set();
