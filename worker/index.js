@@ -3049,8 +3049,6 @@ async function gameCatalog(body, env) {
   };
 }
 
-function commerceNearbyDistanceMeters(
-
 function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
   const rad = value => value * Math.PI / 180;
   const dLat = rad(lat2 - lat1);
@@ -3162,8 +3160,6 @@ async function commerceNearbyPlaces(body, env) {
     stores: stores.slice(0, 30)
   };
 }
-
-const gamePaymentInstruction
 
 const gamePaymentInstruction = [
   "【遊戲內商店代付決策】",
