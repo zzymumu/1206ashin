@@ -2237,6 +2237,91 @@ function buildCommerceSystemPrompt(groupMode) {
 }
 
 
+async function commerceSearchImage(market, product) {
+  const labels = {
+    hungrypanda: "HungryPanda Singapore food",
+    meituan: "美團外賣 餐點",
+    shopee: "蝦皮購物 Shopee 商品",
+    taobao: "淘寶商品"
+  };
+  const name = String(product && product.name || "").trim().slice(0, 80);
+  if (!name) return null;
+  const queries = [
+    [labels[market] || "商品", name].filter(Boolean).join(" "),
+    [name, "商品實拍"].join(" ")
+  ];
+  for (const query of queries) {
+    const searchUrl = new URL("https://www.bing.com/images/search");
+    searchUrl.searchParams.set("q", query);
+    searchUrl.searchParams.set("form", "HDRSC3");
+    searchUrl.searchParams.set("first", "1");
+    searchUrl.searchParams.set("count", "12");
+    searchUrl.searchParams.set("adlt", "strict");
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    let html = "";
+    try {
+      const response = await fetch(searchUrl.href, {
+        method: "GET",
+        headers: {
+          "Accept": "text/html,application/xhtml+xml",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+          "Referer": "https://www.bing.com/"
+        },
+        signal: controller.signal
+      });
+      const contentType = String(response.headers.get("Content-Type") || "").toLowerCase();
+      const contentLength = Number(response.headers.get("Content-Length") || 0);
+      if (response.ok && /(?:text\/html|application\/xhtml\+xml)/.test(contentType) && (!contentLength || contentLength <= 1200000)) {
+        html = (await response.text()).slice(0, 1200000);
+      }
+    } catch (_) {
+    } finally {
+      clearTimeout(timeoutId);
+    }
+    if (!html) continue;
+
+    const candidates = [];
+    for (const match of html.matchAll(/<a\\b[^>]*>/gi)) {
+      const tag = match[0];
+      if (!/\\bclass\\s*=\\s*["'][^"']*\\biusc\\b/i.test(tag)) continue;
+      const raw = commerceTagAttribute(tag, "m");
+      if (!raw) continue;
+      let tile;
+      try { tile = JSON.parse(raw); } catch (_) { continue; }
+      const title = String(tile.t || "").trim().slice(0, 140);
+      if (/\\b(?:ai[- ]generated|midjourney|stable diffusion|dall[ -]?e)\\b|AI生成|人工智慧生成/i.test(title)) continue;
+      const thumbnail = commerceNormalizeHttpsUrl(tile.turl);
+      const original = commerceNormalizeHttpsUrl(tile.murl);
+      const source = commerceNormalizeHttpsUrl(tile.purl);
+      const imageUrl = thumbnail ? thumbnail.href : original ? original.href : "";
+      if (!imageUrl) continue;
+      const sourceHost = source ? source.hostname.replace(/^www\\./, "") : "";
+      candidates.push({
+        imageUrl,
+        imageOriginalUrl: original ? original.href : imageUrl,
+        imageSourceUrl: source ? source.href : "",
+        imageSourceTitle: title,
+        imageSourceLabel: sourceHost || "Bing Images",
+        imageProvider: "Bing Images",
+        imageSearchQuery: query
+      });
+    }
+    if (candidates.length) {
+      const preferred = candidates.find(item => {
+        const host = item.imageSourceLabel.toLowerCase();
+        if (market === "hungrypanda") return host.endsWith("hungrypanda.co");
+        if (market === "meituan") return host.endsWith("meituan.com");
+        if (market === "shopee") return host.includes("shopee");
+        if (market === "taobao") return host.includes("taobao") || host.includes("alicdn") || host.includes("tmall");
+        return false;
+      });
+      return preferred || candidates[0];
+    }
+  }
+  return null;
+}
+
 async function gameCatalog(body,complete){
   const markets={hungrypanda:["熊貓外賣","SGD","餐飲"],meituan:["美團外賣","CNY","餐飲"],shopee:["蝦皮","SGD","購物"],taobao:["淘寶","CNY","購物"]};
   const market=Object.hasOwn(markets,body.market)?markets[body.market]:null;
@@ -2254,7 +2339,13 @@ async function gameCatalog(body,complete){
     emoji:clean(x.emoji,10),variants:Array.isArray(x.options)?x.options.map(v=>clean(v,36)).filter(Boolean).slice(0,6):[]
   }));
   if(!products.length)throw new Error("empty catalog");
-  return {products};
+  const withImages=await Promise.all(products.map(async product=>{
+    const image=await commerceSearchImage(body.market,product);
+    return image?{...product,...image}:null;
+  }));
+  const visibleProducts=withImages.filter(Boolean);
+  if(!visibleProducts.length)throw new Error("real product images unavailable");
+  return {products:visibleProducts};
 }
 const gamePaymentInstruction="本輪是玩家在遊戲商店明確發出的代付申請。依目前角色、關係和對話，自行決定同意或婉拒。商品快照的原幣金額固定，這是遊戲訂單。只輸出 JSON 物件，approved 是布林值，reply 是符合角色口吻的回覆。只有同意才說已代付。不得發出轉帳、代付標記或編造付款金額。";
 function gamePaymentDecision(text){
