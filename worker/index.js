@@ -2010,7 +2010,7 @@ function commerceHostAllowed(host) {
 function commerceNormalizeHttpsUrl(value) {
   try {
     const url = new URL(String(value || "").trim());
-    if (url.protocol !== "https:" || url.username || url.password || commerceIsPrivateHost(url.hostname)) return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.port && url.port !== "443" || commerceIsPrivateHost(url.hostname)) return null;
     return url;
   } catch (_) {
     return null;
