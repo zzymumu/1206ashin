@@ -3179,25 +3179,19 @@ export default {
       return jsonResponse(request, { error: "訊息格式暫時讀取不到，請再傳一次喔" }, 400);
     }
 
+    if (body.gameCatalog === true) {
+      try {
+        return jsonResponse(request, await gameCatalog(body), 200);
+      } catch (error) {
+        const message = String(error && error.message || "");
+        console.error("[commerce] live catalogue search failed", { market: body.market, message: message.slice(0, 220) });
+        return jsonResponse(request, { error: "平台搜尋暫時無法讀取，請稍後重試" }, 502);
+      }
+    }
     let apiConfig;
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    if(body.gameCatalog===true){
-      try {
-        return jsonResponse(request,await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:3200})),200);
-      } catch(error) {
-        const message=String(error&&error.message||"");
-        console.error("[commerce] game catalog failed",{market:body.market,message:message.slice(0,220)});
-        let safeError="商品搜尋暫時失敗，請稍後重試";
-        const status=message.match(/^AI_PROVIDER_HTTP_(\d+)/);
-        if(status)safeError="AI 服務回應失敗（HTTP "+status[1]+"），請檢查 API 額度、模型名稱或 API 地址";
-        else if(message==="AI_CATALOG_JSON_INVALID"||message==="AI_CATALOG_RESPONSE_INVALID")safeError="AI 回傳格式不正確，請再搜尋一次";
-        else if(message==="empty catalog"||message==="no relevant products")safeError="這次沒有找到符合這個 App 分類的商品，請換個更精確的關鍵字再試";
-        else if(message==="no sufficiently matched product images")safeError="找到的商品暫時沒有足夠相符的圖片，請換個更精確的商品名稱再試";
-        return jsonResponse(request,{error:safeError},502);
-      }
-    }
     const groupMode = body.groupMode === true || body.characterId === "group";
     const characterId = cleanText(body.characterId || "chen", 24);
     const directCharacterNames = { chen: "阿信", monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
