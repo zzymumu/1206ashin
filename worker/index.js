@@ -3077,7 +3077,7 @@ function gamePaymentDecision(text) {
     try {
       const parsed = JSON.parse(cleaned.slice(first, last + 1));
       if (typeof parsed.approved === "boolean" && typeof parsed.reply === "string" && parsed.reply.trim()) {
-        const replyText = parsed.reply.trim().slice(0, 800).replace(/[¥￥]/g, "CNY ");
+        const replyText = parsed.reply.trim().slice(0, 800).replace(/[¥￥]/g, "");
         return { gameShopApproved: parsed.approved, gameShopDecisionValid: true, reply: replyText };
       }
     } catch (_) {}
@@ -3090,7 +3090,7 @@ function gamePaymentDecision(text) {
     try { fallbackReply = JSON.parse(replyMatch[1]); } catch (_) {}
   }
   if (!fallbackReply && first < 0) fallbackReply = cleaned;
-  fallbackReply = String(fallbackReply || "").trim().slice(0, 800).replace(/[¥￥]/g, "CNY ");
+  fallbackReply = String(fallbackReply || "").trim().slice(0, 800).replace(/[¥￥]/g, "");
   if (!fallbackReply || fallbackReply.startsWith("{")) {
     return { gameShopApproved: false, gameShopDecisionValid: false, reply: "" };
   }
