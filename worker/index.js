@@ -3662,7 +3662,22 @@ export default {
       });
 
       if (!upstream.ok) {
-        console.error("Player-selected AI provider request failed:", upstream.status);
+        let providerDetail = "";
+        try {
+          const providerErrorBody = await upstream.clone().json();
+          const providerError = providerErrorBody && providerErrorBody.error;
+          providerDetail = typeof providerError === "string"
+            ? providerError
+            : providerError && typeof providerError.message === "string"
+              ? providerError.message
+              : "";
+        } catch (_) {}
+        providerDetail = String(providerDetail || "").replace(/Bearer\\s+[^\\s]+/gi, "Bearer [hidden]").slice(0, 150);
+        console.error("Player-selected AI provider request failed:", {
+          status: upstream.status,
+          groupMode: groupMode,
+          detail: providerDetail
+        });
         const statusMessages = {
           401: "API Key 無效或已撤銷，請檢查自己的服務商設定。",
           402: "API 帳戶餘額不足，請先確認自己的服務商帳戶。",
@@ -3671,7 +3686,8 @@ export default {
           503: "服務商目前繁忙，請稍後再試。"
         };
         const message = statusMessages[upstream.status] || (groupMode ? "群組訊號剛剛有點不穩，請稍後再試。" : characterName + "剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）");
-        return jsonResponse(request, { error: message, upstreamStatus: upstream.status }, 502);
+        const groupError = "群聊 AI 服務回覆錯誤（HTTP " + upstream.status + "）" + (providerDetail ? "：" + providerDetail : "：" + message);
+        return jsonResponse(request, { error: groupMode ? groupError : message, upstreamStatus: upstream.status }, 502);
       }
 
       failureStage = "read_provider_response";
@@ -3712,10 +3728,10 @@ export default {
         if (!groupMessages.length) {
           console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
           const groupError = finishReason === "length"
-            ? "群聊這次的思考內容比較長，沒有整理完訊息，請再傳一次看看"
+            ? "群聊回覆超出長度限制（finish_reason=length），請稍後再試"
             : (finishReason === "insufficient_system_resource" || finishReason === "aborted")
-              ? "服務商剛剛中斷了群聊回覆，請稍後再試"
-              : "大家這次沒有整理好訊息，再傳一次看看吧";
+              ? "服務商中斷了群聊回覆（finish_reason=" + finishReason + "），請稍後再試"
+              : "群聊回覆格式無法解析（finish_reason=" + finishReason + "），請稍後再試";
           return jsonResponse(request, { error: groupError, finishReason: finishReason }, 502);
         }
         return jsonResponse(request, { groupMessages: groupMessages });
