@@ -1704,6 +1704,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-social-notification-prompt{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:10px 12px;border:1px solid #e8eee9;border-radius:11px;background:#f7fbf8}
 .line-social-notification-prompt span{flex:1;font-size:11px;line-height:1.5;color:#66736b}
 .line-social-notification-prompt button{border:0;border-radius:8px;padding:7px 11px;background:#06c755;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
+
+.line-message-notification{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:120;display:flex;align-items:center;gap:11px;box-sizing:border-box;width:auto;min-height:72px;padding:11px 13px;border:1px solid rgba(255,255,255,.78);border-radius:18px;background:rgba(255,255,255,.96);color:#202329;text-align:left;box-shadow:0 9px 28px rgba(20,28,36,.2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);cursor:pointer;animation:lineMessageNotificationIn .22s ease both}
+.line-message-notification:active{transform:scale(.985)}
+.line-message-notification-avatar-wrap{width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#edf0f3}
+.line-message-notification-avatar{display:block;width:44px;height:44px;object-fit:cover;border-radius:50%}
+.line-message-notification-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.line-message-notification-copy strong{font-size:13px;font-weight:750;line-height:1.25;color:#202329}
+.line-message-notification-copy>span{overflow:hidden;color:#4b535b;font-size:12px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.line-message-notification-copy small{color:#8b939b;font-size:9px;line-height:1.2}
+.line-message-notification-chevron{flex:0 0 auto;color:#a3abb2;font-size:22px;font-weight:400}
+@keyframes lineMessageNotificationIn{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 .line-social-add-menu-backdrop{position:absolute;inset:0;z-index:70;background:rgba(20,25,30,.22);display:flex;align-items:flex-start;justify-content:flex-end;padding:58px 12px 0}
 .line-social-add-menu{width:min(270px,calc(100% - 24px));padding:9px;border:1px solid rgba(0,0,0,.06);border-radius:15px;background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.18)}
 .line-social-add-menu-title{padding:7px 9px 9px;font-size:12px;font-weight:750;color:#858d94}
@@ -3322,7 +3333,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const value=raw&&typeof raw==="object"?raw:{},source=value.characters&&typeof value.characters==="object"?value.characters:{},characters={};
     LINE_CHARACTERS.forEach(character=>{
       const item=source[character.id]&&typeof source[character.id]==="object"?source[character.id]:{},frequency=Number(item.frequencyHours);
-      characters[character.id]={enabled:item.enabled!==false,frequencyHours:[24,48,72].includes(frequency)?frequency:48,lastSentAt:Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt:Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt:Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0};
+      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0;
+      const legacyDefault=frequency===48&&item.frequencyUserSet!==true&&!lastSentAt&&!lastEvaluatedContextAt&&!nextCheckAt;
+      characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt};
     });
     return {characters,recentSentAt:Array.isArray(value.recentSentAt)?value.recentSentAt.map(Number).filter(item=>Number.isFinite(item)&&item>0).slice(-10):[],lockUntil:Number.isFinite(Number(value.lockUntil))?Number(value.lockUntil):0};
   }
@@ -4885,7 +4898,104 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineView="tabs";activeLineTab="home";renderLine();showToast("已登入原本的玩家 LINE 帳號");
     }catch(error){showToast(error.message||"帳號恢復失敗")}
   }
+
+  let lineMessageNotificationTimer=null;
   function lineSocialRegisterServiceWorker(){
+    if(!("serviceWorker" in navigator))return Promise.resolve(null);
+    if(lineSocialServiceWorkerReady)return lineSocialServiceWorkerReady;
+    lineSocialServiceWorkerReady=navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>{
+      console.warn("LINE notification service worker unavailable:",error);
+      return null;
+    });
+    return lineSocialServiceWorkerReady;
+  }
+  function lineSocialNotify(title,body,tag,data){
+    if(typeof window.Notification==="function"&&window.Notification.permission==="granted"&&(document.hidden||activeApp!=="line")){
+      const options={body:String(body||"有新訊息"),tag:String(tag||"line-social"),renotify:true};
+      if(data&&typeof data==="object"){
+        options.data=data;
+        if(data.icon)options.icon=data.icon;
+      }
+      if("serviceWorker" in navigator){
+        lineSocialRegisterServiceWorker().then(registration=>{
+          if(registration&&typeof registration.showNotification==="function")return registration.showNotification(title,options);
+          try{
+            const notice=new window.Notification(title,options);
+            notice.onclick=()=>{
+              try{window.focus();notice.close()}catch(_){}
+              if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId);
+            };
+          }catch(error){console.warn("LINE browser notification unavailable:",error)}
+        }).catch(error=>console.warn("LINE system notification failed:",error));
+        return;
+      }
+      try{
+        const notice=new window.Notification(title,options);
+        notice.onclick=()=>{
+          try{window.focus();notice.close()}catch(_){}
+          if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId);
+        };
+        return;
+      }catch(error){console.warn("LINE browser notification unavailable:",error)}
+    }
+    if(activeApp==="line")showToast(title+" · "+String(body||"有新訊息"));
+  }
+  function lineDismissMessageNotification(){
+    clearTimeout(lineMessageNotificationTimer);
+    lineMessageNotificationTimer=null;
+    phoneScreen?.querySelector(".line-message-notification")?.remove();
+  }
+  async function lineOpenCharacterChatFromNotification(characterId,storyId){
+    const id=String(characterId||"");
+    if(!LINE_CHARACTERS.some(character=>character.id===id))return;
+    if(storyId&&storyId!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
+    lineDismissMessageNotification();
+    if(!lineHistoryLoaded)await hydrateLineHistories();
+    if(activeApp!=="line")launchApp("line");
+    openLineChat(id);
+  }
+  function lineShowCharacterMessageNotification(characterId,messageText){
+    const id=String(characterId||"");
+    if(!LINE_CHARACTERS.some(character=>character.id===id))return;
+    const viewingThisChat=!document.hidden&&activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id;
+    if(viewingThisChat)return;
+    const name=lineDisplayNameFor(id);
+    const preview=String(messageText||"有新訊息").replace(/\s+/g," ").trim().slice(0,110);
+    const data={type:"LINE_OPEN_CHARACTER_CHAT",characterId:id,storyId:lineActiveStoryId,icon:lineCharacterAvatarSrc(id)};
+    if(document.hidden){
+      lineSocialNotify(name,preview,"line-character-"+id,data);
+      return;
+    }
+    if(!phoneScreen){showToast(name+" · "+preview);return}
+    lineDismissMessageNotification();
+    const banner=document.createElement("button");
+    banner.type="button";
+    banner.className="line-message-notification";
+    banner.setAttribute("aria-label",name+"傳來新訊息，點擊開啟聊天");
+    banner.innerHTML='<span class="line-message-notification-avatar-wrap">'+lineCharacterAvatarHtml(id,"line-message-notification-avatar")+'</span><span class="line-message-notification-copy"><strong>'+lineEscape(name)+'</strong><span>'+lineEscape(preview)+'</span><small>LINE · 現在</small></span><span class="line-message-notification-chevron">›</span>';
+    banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,lineActiveStoryId).catch(error=>showToast(error.message||"無法開啟聊天"))});
+    phoneScreen.appendChild(banner);
+    lineMessageNotificationTimer=setTimeout(lineDismissMessageNotification,5200);
+  }
+  function lineSocialHandleServiceWorkerMessage(event){
+    const data=event&&event.data||{};
+    if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
+    lineOpenCharacterChatFromNotification(data.characterId,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"));
+  }
+  if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",lineSocialHandleServiceWorkerMessage);
+  function lineSocialHandleNotificationQuery(){
+    let params;
+    try{params=new URLSearchParams(window.location.search)}catch(_){return}
+    const id=params.get("lineNotification");
+    if(!id)return;
+    const storyId=params.get("lineStory")||"";
+    params.delete("lineNotification");params.delete("lineStory");
+    const rest=params.toString();
+    try{window.history.replaceState({}, "", window.location.pathname+(rest?"?"+rest:"")+window.location.hash)}catch(_){}
+    setTimeout(()=>lineOpenCharacterChatFromNotification(id,storyId).catch(error=>showToast(error.message||"無法開啟聊天")),1100);
+  }
+  setTimeout(lineSocialHandleNotificationQuery,1100);
+
     if(!("serviceWorker" in navigator))return Promise.resolve(null);
     if(lineSocialServiceWorkerReady)return lineSocialServiceWorkerReady;
     lineSocialServiceWorkerReady=navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>{
@@ -5052,18 +5162,20 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const incoming=lineSocialIncoming.map(item=>'<div class="line-social-person-row">'+lineSocialAvatarHtml(item)+'<span class="line-social-person-copy"><strong>'+lineEscape(item.displayName)+'</strong><small>向你發送了好友邀請</small></span><span class="line-social-request-actions"><button data-social-action="respond" data-request-id="'+lineEscape(item.requestId)+'" data-accept="1">接受</button><button class="muted" data-social-action="respond" data-request-id="'+lineEscape(item.requestId)+'" data-accept="0">拒絕</button></span></div>').join("");
     return '<div class="line-chat-header"><button data-social-action="close-add-menu" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友邀請</span><span class="line-social-request-total">'+lineSocialIncoming.length+'</span></div><div class="line-social-page"><div class="line-social-section-title">新的好友邀請 <span>'+lineSocialIncoming.length+'</span></div>'+(incoming||'<div class="line-social-empty-small">目前沒有新的好友邀請</div>')+'</div>';
   }
+
   function lineSocialNotificationPrompt(){
-    if(!lineSocialSession?.token||typeof window.Notification!=="function")return "";
+    if(typeof window.Notification!=="function")return "";
     if(window.Notification.permission==="granted")return "";
     if(window.Notification.permission==="denied")return '<div class="line-social-notification-prompt"><span>瀏覽器目前封鎖了 LINE 通知，可到網站設定中允許通知</span></div>';
-    return '<div class="line-social-notification-prompt"><span>開啟新訊息通知，不錯過好友傳來的訊息</span><button data-social-action="enable-notifications">開啟通知</button></div>';
+    return '<div class="line-social-notification-prompt"><span>開啟系統通知，角色在背景傳訊息時也能提醒妳</span><button data-social-action="enable-notifications">開啟通知</button></div>';
   }
   async function lineSocialEnableNotifications(){
     if(typeof window.Notification!=="function"){showToast("目前瀏覽器不支援系統通知");return}
     try{
+      const permissionRequest=window.Notification.requestPermission();
       await lineSocialRegisterServiceWorker();
-      const permission=await window.Notification.requestPermission();
-      if(permission==="granted")showToast("新訊息通知已開啟");
+      const permission=await permissionRequest;
+      if(permission==="granted")showToast("LINE 系統通知已開啟");
       else showToast(permission==="denied"?"通知被瀏覽器封鎖了，請到網站設定中允許":"尚未開啟通知");
       if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="chat")renderLine();
     }catch(error){showToast("目前無法開啟系統通知")}
@@ -5529,7 +5641,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineChatListPage(){
     return lineTop("聊天",'<button data-toast="搜尋聊天">'+lineIcons.search+'</button><button data-toast="新增聊天">'+lineIcons.add+'</button>')+
-      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div><div class="line-list">'+lineFriendRow("chen","還沒有訊息，傳個訊息開始聊天吧")+'</div></div>'+lineTabsHtml();
+      '<div class="app-content"><div class="line-search">'+lineIcons.search+'<span>搜尋</span></div>'+lineSocialNotificationPrompt()+'<div class="line-list">'+lineFriendRow("chen","還沒有訊息，傳個訊息開始聊天吧")+'</div></div>'+lineTabsHtml();
   }
 
   function closeLineVoomDBConnection(){
@@ -6464,8 +6576,8 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     scheduleLineDailyNote();
   }
   function lineProactiveSettingsPage(){
-    const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id]||{enabled:true,frequencyHours:48},name=lineDisplayNameFor(id);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在有值得接續的事情時，主動傳 LINE 給妳。每位團員各自判斷，只讀取自己能知道的私聊、五月天群聊和可共享記憶。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>同一位團員的最短間隔</strong><small>即使有新話題，也不會連續傳訊息</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天（預設）</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">至少安靜 8 小時才會評估是否聯絡，而且必須有具體、尚未解決或值得接續的上下文；沒有合適話題就不傳，不會硬問候或編造妳的現實生活。每天最多兩則主動私訊，所有主動聯絡會避開 23:00–08:00 勿擾時段。只在模擬器網頁開啟且目前可見時送達，關閉網頁或切到背景時不支援系統推播。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-line-proactive-test>依目前上下文測試一則</button></form></div>';
+    const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id]||{enabled:true,frequencyHours:24},name=lineDisplayNameFor(id);
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在有值得接續的事情時，主動傳 LINE 給妳。每位團員各自判斷，只讀取自己能知道的私聊、五月天群聊和可共享記憶。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>同一位團員的最短間隔</strong><small>即使有新話題，也不會連續傳訊息</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="12" '+(entry.frequencyHours===12?'selected':'')+'>至少間隔半天</option><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天（預設）</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">至少安靜 2 小時才會評估是否聯絡，並參考你們的私聊、群聊與可見 VOOM 話題；沒有合適話題就不硬問候或編造妳的現實生活。每位團員可設定 12 小時至 3 天的最短間隔，每天最多四則主動私訊，並避開 23:00–08:00 勿擾時段。背景分頁會盡力透過瀏覽器通知提醒；整個瀏覽器關閉後，仍需額外的 Web Push 後端才能保證送達。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-line-proactive-test>依目前上下文測試一則</button></form></div>';
   }
   function openLineProactiveSettings(characterId){
     const id=LINE_CHARACTERS.some(item=>item.id===characterId)?characterId:lineActiveCharacterId,memberId=lineMaydayMemberIdForCharacter(id);
@@ -6476,7 +6588,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   function saveLineProactiveSettings(){
     const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];
     if(!entry)return;
-    const wasEnabled=entry.enabled;entry.enabled=!!$("#lineProactiveEnabled")?.checked;entry.frequencyHours=Number($("#lineProactiveFrequency")?.value||48);
+    const wasEnabled=entry.enabled;entry.enabled=!!$("#lineProactiveEnabled")?.checked;entry.frequencyHours=Number($("#lineProactiveFrequency")?.value||24);entry.frequencyUserSet=true;
     if(!entry.enabled)entry.nextCheckAt=0;else if(!wasEnabled)entry.nextCheckAt=Date.now()+45*60*1000+Math.floor(Math.random()*45*60*1000);
     lineStore.proactiveSettings=settings;saveLineMetadata();renderLine();showToast("主動訊息設定已儲存");scheduleLineProactiveMessages();
   }
@@ -7673,7 +7785,7 @@ function linePageHtml(){
     if(end.getTime()<=now.getTime())end.setDate(end.getDate()+1);
     return Math.max(60000,end.getTime()-now.getTime()+1000);
   }
-  const LINE_PROACTIVE_IDLE_MS=8*60*60*1000,LINE_PROACTIVE_GLOBAL_GAP_MS=6*60*60*1000,LINE_PROACTIVE_DAILY_LIMIT=2;
+  const LINE_PROACTIVE_IDLE_MS=2*60*60*1000,LINE_PROACTIVE_GLOBAL_GAP_MS=3*60*60*1000,LINE_PROACTIVE_DAILY_LIMIT=4;
   function lineProactiveLegacyCooldownDelay(){const sent=normalizeLineProactiveSettings(lineStore.proactiveSettings).recentSentAt,last=sent.length?sent[sent.length-1]:0;return last>0?Math.max(0,LINE_PROACTIVE_GLOBAL_GAP_MS-(Date.now()-last)):0}
   function lineProactiveCharacterIsContact(id){const memberId=lineMaydayMemberIdForCharacter(id);return !!memberId&&lineMaydayIsContact(memberId)}
   function lineProactiveMessageTime(message){if(!message||!["user","assistant"].includes(message.role)||["failed","pending","sending"].includes(message.deliveryStatus))return 0;const time=Number(message.time);return Number.isFinite(time)&&time>0?time:0}
@@ -7684,7 +7796,6 @@ function linePageHtml(){
     clearTimeout(lineProactiveTimer);lineProactiveTimer=null;if(!hasPlayerApiSettings())return;
     if(!lineHistoryLoaded||lineGroupLoadedStoryId!==lineActiveStoryId){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,30000);return}
     if(lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||phoneCallMode){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,10*60*1000);return}
-    if(document.visibilityState!=="visible"){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,5*60*1000);return}
     const now=Date.now();if(lineIsInDoNotDisturb(new Date(now))){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,lineDoNotDisturbEndDelay(new Date(now)));return}
     const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);if(settings.lockUntil>now){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,Math.max(60000,settings.lockUntil-now));return}
     const noteAt=normalizeLineNoteSettings(lineStore.noteSettings).lastNoteAt,callAt=normalizeLineCallSettings(lineStore.callSettings).lastIncomingAt;
@@ -7694,7 +7805,7 @@ function linePageHtml(){
     LINE_CHARACTERS.forEach(character=>{
       const entry=settings.characters[character.id];if(!entry||!entry.enabled||!lineProactiveCharacterIsContact(character.id))return;
       const lastActivityAt=lineProactiveLastActivityAt(character.id);if(!lastActivityAt||lastActivityAt<=entry.lastEvaluatedContextAt)return;
-      const counts=lineProactiveContextCounts(character.id);if(counts.users<2||counts.assistants<2){entry.lastEvaluatedContextAt=lastActivityAt;changed=true;return}
+      const counts=lineProactiveContextCounts(character.id);if(counts.users<1||counts.assistants<1){entry.lastEvaluatedContextAt=lastActivityAt;changed=true;return}
       if(!entry.nextCheckAt&&!entry.lastSentAt&&!entry.lastEvaluatedContextAt){entry.nextCheckAt=now+2700000+Math.floor(Math.random()*2700000);changed=true}
       const dueAt=Math.max(lastActivityAt+LINE_PROACTIVE_IDLE_MS,entry.lastSentAt+entry.frequencyHours*3600000,entry.nextCheckAt,globalDueAt);
       if(dueAt<=now)due.push({id:character.id,lastActivityAt,dueAt});else nextDueAt=Math.min(nextDueAt,dueAt);
@@ -7709,7 +7820,7 @@ function linePageHtml(){
     const storyIdAtStart=lineActiveStoryId;if(!lineHistoryLoaded)await hydrateLineHistories();if(lineGroupLoadedStoryId!==storyIdAtStart)await hydrateLineGroupHistory();
     if(lineActiveStoryId!==storyIdAtStart||!lineProactiveCharacterIsContact(id)){if(isTest)showToast("故事或好友狀態已變更，請再試一次");return}
     const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]}),counts=lineProactiveContextCounts(id);
-    if(counts.users<2||counts.assistants<2){if(isTest)showToast("再和這位團員多聊幾輪，才有足夠上下文可以測試喔");return}
+    if(counts.users<1||counts.assistants<1){if(isTest)showToast("再和這位團員多聊幾輪，才有足夠上下文可以測試喔");return}
     const lastActivityAt=lineProactiveLastActivityAt(id);if(!lastActivityAt){if(isTest)showToast("目前還沒有可參考的聊天內容");return}
     const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];if(!entry||!entry.enabled){if(isTest)showToast("先開啟這位團員的主動訊息功能喔");return}
     const now=Date.now();if(!isTest&&(lastActivityAt<=entry.lastEvaluatedContextAt||now-lastActivityAt<LINE_PROACTIVE_IDLE_MS||now<entry.lastSentAt+entry.frequencyHours*3600000))return;if(!isTest&&settings.lockUntil>now)return;
@@ -7738,7 +7849,7 @@ function linePageHtml(){
       const sentAt=Date.now();parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true}));
       lineStore.chats[id]=chat;if(lineActiveCharacterId===id)lineState=chat;latest.characters[id].lastSentAt=sentAt;latest.characters[id].lastEvaluatedContextAt=sentAt;latest.characters[id].nextCheckAt=0;latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata();
       try{await writeLineHistory(lineStoryHistoryId(id),chat.messages)}catch(error){lineHistoryFallback=true;saveLineMetadata();console.warn("1206 proactive message history fallback:",error)}
-      if(isTest){lineView="chat";activeLineTab="chat";renderLine();showToast(lineDisplayNameFor(id)+"傳來一則訊息 ♡")}else{if(activeApp==="line")renderLine();showToast(lineDisplayNameFor(id)+"傳來一則訊息 ♡")}
+      if(isTest){lineView="chat";activeLineTab="chat";renderLine();showToast(lineDisplayNameFor(id)+"傳來一則訊息 ♡")}else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "))}
     }catch(error){if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;latest.characters[id].nextCheckAt=Date.now()+1800000;lineStore.proactiveSettings=latest;saveLineMetadata()}if(isTest)showToast(error.message||"主動訊息測試失敗");else console.warn("1206 proactive message skipped:",error)}
     finally{lineProactiveSending=false;lineProactiveSendingCharacterId="";if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata()}scheduleLineProactiveMessages()}
   }
@@ -10580,7 +10691,7 @@ function bshopAddressEditor(state){
     updateDial();
   }
   setInterval(tickClock,1000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickClock()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){tickClock();scheduleLineProactiveMessages()}});
   const clockTabArtwork=[
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7.5h14M5 16.5h14"/>',
     '<circle cx="12" cy="13" r="7.5"/><path d="M12 8v5l3 2M3 6l4-3m10 0 4 3M6.5 19l-2 2m13-2 2 2"/>',
