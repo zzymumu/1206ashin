@@ -3149,32 +3149,6 @@ async function gameCatalog(body, env) {
     commerceBuildLiveProduct(body.market, listing, rawSearchQuery, index, shoppingResults, countryCode)
   ))).filter(Boolean);
 
-  if (products.length) {
-    try {
-      const imageCandidates = await commerceSerpApiImageCandidates(body.market, expandedSearchQuery || rawSearchQuery, env, countryCode, locality);
-      for (const product of products) {
-        const matchedImage = commerceSelectSerpApiImage(body.market, product.name, imageCandidates, countryCode);
-        if (!matchedImage) continue;
-        if (!product.imageUrl) {
-          product.imageUrl = matchedImage.imageUrl;
-          product.imageOriginalUrl = matchedImage.imageOriginalUrl;
-          product.imageSourceUrl = matchedImage.imageSourceUrl;
-          product.imageSourceTitle = matchedImage.imageSourceTitle;
-          product.imageSourceLabel = matchedImage.imageSourceLabel;
-          product.imageProvider = matchedImage.imageProvider;
-          product.imageIsVerified = false;
-          product.imageMatchScore = matchedImage.imageMatchScore;
-          product.imageStatus = "matched";
-        } else {
-          product.imageFallbackUrl = matchedImage.imageUrl;
-          product.imageFallbackOriginalUrl = matchedImage.imageOriginalUrl;
-        }
-      }
-    } catch (error) {
-      console.warn("[commerce] SerpAPI image enrichment failed", { market: body.market, message: String(error && error.message || "").slice(0, 160) });
-    }
-  }
-
   return {
     products,
     searchUrl,
@@ -3185,7 +3159,7 @@ async function gameCatalog(body, env) {
     provider: "SerpAPI",
     shoppingResultCount: shoppingResults.length,
     shoppingWarning: shoppingData && shoppingData._shoppingError || "",
-    dataNotice: "商品頁由 Google 搜尋定位；商品價格優先讀取原始商品頁，僅在平台來源與幣別可確認時採用 Google Shopping 價格；圖片優先使用商品頁原圖，載入失敗時可改用同平台匹配縮圖"
+    dataNotice: "商品名稱與商品頁由公開平台搜尋定位；價格僅在平台來源與幣別可確認時顯示。App 內使用 Emoji 圖示，不載入商品圖片"
   };
 }
 function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
