@@ -3606,10 +3606,12 @@ export default {
         ? buildGroupChatSystemPrompt(body, publicConfig)
         : characterId === "chen"
           ? buildSystemPrompt(body, publicConfig)
-          : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt + buildRelevantDocumentsPrompt(normalizeUploadedDocuments(body.uploadedDocuments));
+          : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
+      const uploadedDocumentsPrompt = buildRelevantDocumentsPrompt(normalizeUploadedDocuments(body.uploadedDocuments));
+      const finalSystemPrompt = systemPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
       if (groupMode) {
         console.info("1206 group prompt prepared", {
-          promptCharacters: systemPrompt.length,
+          promptCharacters: finalSystemPrompt.length,
           messageCount: normalized.messages.length,
           messageTextCharacters: normalized.messages.reduce((sum,item)=>sum+textLength(item.content),0),
           model: model
@@ -3623,7 +3625,7 @@ export default {
           ? (normalized.hasImage ? 4096 : 8192)
           : (groupMode ? 1400 : 4096);
       const upstream = await callPlayerApi(apiConfig, [
-          { role: "system", content: systemPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") },
+          { role: "system", content: finalSystemPrompt },
         ...normalized.messages
       ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
       console.info("1206 AI provider response", {
