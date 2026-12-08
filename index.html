@@ -6410,7 +6410,7 @@ function linePageHtml(){
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
     if(!AudioContextClass){showToast("這個瀏覽器暫時不支援通話回放");return;}
     try{
-      if(!lineCallAudioContext)lineCallAudioContext=new AudioContextClass();
+      if(!lineCallAudioContext||lineCallAudioContext.state==="closed")lineCallAudioContext=new AudioContextClass();
       const context=lineCallAudioContext;
       if(context.state==="suspended")await context.resume();
       if(context.state!=="running")throw new Error("AudioContext is not running");
@@ -7040,7 +7040,7 @@ function linePageHtml(){
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
     if(!AudioContextClass)return Promise.resolve(false);
     try{
-      if(!lineCallAudioContext)lineCallAudioContext=new AudioContextClass();
+      if(!lineCallAudioContext||lineCallAudioContext.state==="closed")lineCallAudioContext=new AudioContextClass();
       const context=lineCallAudioContext;
       if(context.state==="suspended"){
         const resumePromise=context.resume();
