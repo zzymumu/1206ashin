@@ -2237,7 +2237,7 @@ function buildCommerceSystemPrompt(groupMode) {
 }
 
 
-async function commerceSearchImage(market, product) {
+async function commerceSearchImage(market, product, searchQuery = "") {
   const labels = {
     hungrypanda: "HungryPanda Singapore food",
     meituan: "美團外賣 餐點",
@@ -2246,16 +2246,18 @@ async function commerceSearchImage(market, product) {
   };
   const name = String(product && product.name || "").trim().slice(0, 80);
   if (!name) return null;
+  const intent = String(searchQuery || "").trim().slice(0, 60);
   const queries = [
-    [labels[market] || "商品", name].filter(Boolean).join(" "),
-    [name, "商品實拍"].join(" ")
+    [name, intent, labels[market] || "商品", "商品"].filter(Boolean).join(" "),
+    [name, labels[market] || "商品", "實拍"].filter(Boolean).join(" "),
+    [name, "商品圖片"].join(" ")
   ];
   for (const query of queries) {
     const searchUrl = new URL("https://www.bing.com/images/search");
     searchUrl.searchParams.set("q", query);
     searchUrl.searchParams.set("form", "HDRSC3");
     searchUrl.searchParams.set("first", "1");
-    searchUrl.searchParams.set("count", "12");
+    searchUrl.searchParams.set("count", "20");
     searchUrl.searchParams.set("adlt", "strict");
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4500);
@@ -2326,7 +2328,7 @@ async function gameCatalog(body,complete){
   const markets={hungrypanda:["熊貓外賣","SGD","餐飲"],meituan:["美團外賣","CNY","餐飲"],shopee:["蝦皮","SGD","購物"],taobao:["淘寶","CNY","購物"]};
   const market=Object.hasOwn(markets,body.market)?markets[body.market]:null;
   if(!market)throw new Error("unknown market");
-  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依搜尋字詞提供四款合理、具體的"+market[2]+"商品，價格用"+market[1]+"，總價包含配送。商品名稱請使用現實中常見、可被圖片搜尋找到的具體餐點或商品，不要杜撰抽象品名；圖片由系統另行搜尋，不要輸出圖片網址。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
+  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依玩家輸入的關鍵字做精準搜尋，提供最多八款合理、具體且與關鍵字直接相關的"+market[2]+"商品，價格用"+market[1]+"作為遊戲模擬參考價（不是平台即時報價）。若輸入品牌、型號、口味或規格，優先回傳該品牌、型號、口味或規格，不得用不相關商品湊數；理解繁體、簡體、英文、常見別名與拼寫變體。只有找不到完全相符的商品時才提供相近替代品，並在描述中明確標示「相近替代」。商品名稱必須具體、可被圖片搜尋找到。商品名稱請使用現實中常見、可被圖片搜尋找到的具體餐點或商品，不要杜撰抽象品名；圖片由系統另行搜尋，不要輸出圖片網址。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
   const result=await complete([{role:"system",content:prompt},{role:"user",content:String(body.query||"今日推薦").slice(0,80)}]);
   if(!result.ok)throw new Error("provider unavailable");
   const data=await result.json();
@@ -2334,19 +2336,188 @@ async function gameCatalog(body,complete){
   const items=JSON.parse(String(raw||"").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,"")).items;
   if(!Array.isArray(items))throw new Error("missing products");
   const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
-  const products=items.slice(0,6).filter(x=>x&&clean(x.name,70)&&clean(x.store,60)&&Number.isFinite(x.price)&&x.price>=0.01&&x.price<=1000000).map(x=>({
+  const products=items.slice(0,8).filter(x=>x&&clean(x.name,70)&&clean(x.store,60)&&Number.isFinite(x.price)&&x.price>=0.01&&x.price<=1000000).map(x=>({
     name:clean(x.name,70),storeName:clean(x.store,60),desc:clean(x.description,180),eta:clean(x.eta,40),price:Math.round(x.price*100)/100,
     emoji:clean(x.emoji,10),variants:Array.isArray(x.options)?x.options.map(v=>clean(v,36)).filter(Boolean).slice(0,6):[]
   }));
   if(!products.length)throw new Error("empty catalog");
   const withImages=await Promise.all(products.map(async product=>{
-    const image=await commerceSearchImage(body.market,product);
+    const image=await commerceSearchImage(body.market,product,body.query);
     return image?{...product,...image}:null;
   }));
   const visibleProducts=withImages.filter(Boolean);
   if(!visibleProducts.length)throw new Error("real product images unavailable");
   return {products:visibleProducts};
 }
+function commerceNearbyDistanceMeters(lat1, lon1, lat2, lon2) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function commerceNearbyPlaces(body) {
+  const market = String(body && body.market || "");
+  if (!["hungrypanda", "meituan"].includes(market)) throw new Error("附近餐廳搜尋只適用於外送 App");
+  const address = String(body && body.address || "").trim().slice(0, 180);
+  if (address.length < 5) throw new Error("請輸入完整一點的配送地址");
+  const radius = Math.max(1000, Math.min(5000, Number(body && body.radiusMeters) || 3000));
+
+  const geocodeUrl = new URL("https://photon.komoot.io/api/");
+  geocodeUrl.searchParams.set("q", address);
+  geocodeUrl.searchParams.set("limit", "3");
+  geocodeUrl.searchParams.set("lang", "en");
+  const geoController = new AbortController();
+  const geoTimer = setTimeout(() => geoController.abort(), 8000);
+  let geoData;
+  try {
+    const response = await fetch(geocodeUrl.href, {
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "MaydayGameCommerce/1.0 (address-to-nearby lookup)"
+      },
+      signal: geoController.signal
+    });
+    if (!response.ok) throw new Error("地址定位服務暫時無法使用");
+    geoData = await response.json();
+  } catch (_) {
+    throw new Error("暫時無法定位這個地址，請補上區域、城市或郵遞區號再試");
+  } finally {
+    clearTimeout(geoTimer);
+  }
+
+  const features = Array.isArray(geoData && geoData.features) ? geoData.features : [];
+  const feature = features.find(item => {
+    const coords = item && item.geometry && item.geometry.coordinates;
+    return Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]));
+  });
+  if (!feature) throw new Error("找不到這個地址，請輸入更完整的街道地址或郵遞區號");
+  const coordinates = feature.geometry.coordinates;
+  const lon = Number(coordinates[0]);
+  const lat = Number(coordinates[1]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    throw new Error("地址定位結果不正確，請重新輸入");
+  }
+
+  const amenityFilter = '["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream)$"]';
+  const bakeryFilter = '["shop"="bakery"]';
+  const query = "[out:json][timeout:15];(" +
+    "node" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
+    "way" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
+    "relation" + amenityFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
+    "node" + bakeryFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
+    "way" + bakeryFilter + "(around:" + radius + "," + lat + "," + lon + ");" +
+    ");out center;";
+
+  let elements = [];
+  let lastError = null;
+  for (const endpoint of [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter"
+  ]) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "Accept": "application/json",
+          "User-Agent": "MaydayGameCommerce/1.0 (nearby restaurant lookup)"
+        },
+        body: "data=" + encodeURIComponent(query),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("附近地圖資料服務暫時繁忙");
+      const data = await response.json();
+      elements = Array.isArray(data && data.elements) ? data.elements : [];
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  if (lastError) throw new Error("附近商家地圖暫時忙碌，請稍後再試");
+
+  const stores = [];
+  const seen = new Set();
+  for (const element of elements) {
+    const tags = element && element.tags || {};
+    const name = String(tags.name || tags["name:zh"] || tags["name:en"] || "").trim().slice(0, 100);
+    if (!name) continue;
+    const point = element.lat != null && element.lon != null
+      ? { lat: Number(element.lat), lon: Number(element.lon) }
+      : element.center && Number.isFinite(Number(element.center.lat)) && Number.isFinite(Number(element.center.lon))
+        ? { lat: Number(element.center.lat), lon: Number(element.center.lon) }
+        : null;
+    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon)) continue;
+    const key = name.toLowerCase() + "|" + point.lat.toFixed(5) + "|" + point.lon.toFixed(5);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const distanceMeters = commerceNearbyDistanceMeters(lat, lon, point.lat, point.lon);
+    if (distanceMeters > radius + 50) continue;
+    const amenity = String(tags.amenity || tags.shop || "");
+    const category = String(tags.cuisine || ({
+      restaurant: "餐廳",
+      fast_food: "速食",
+      cafe: "咖啡館",
+      food_court: "美食廣場",
+      ice_cream: "冰品",
+      bakery: "麵包店"
+    }[amenity] || "餐飲")).replace(/;/g, " · ").slice(0, 80);
+    const addressParts = [
+      tags["addr:housenumber"],
+      tags["addr:street"],
+      tags["addr:suburb"],
+      tags["addr:city"] || tags["addr:town"]
+    ].filter(Boolean);
+    const storeAddress = String(tags["addr:full"] || addressParts.join(" ") || "").slice(0, 180);
+    let website = "";
+    try {
+      const parsedWebsite = new URL(String(tags.website || tags["contact:website"] || ""));
+      if (parsedWebsite.protocol === "https:" && !parsedWebsite.username && !parsedWebsite.password) website = parsedWebsite.href;
+    } catch (_) {}
+    stores.push({
+      id: String(element.type || "place") + "-" + String(element.id || ""),
+      name,
+      category,
+      address: storeAddress,
+      distanceMeters: Math.round(distanceMeters),
+      distanceKm: Math.round(distanceMeters / 100) / 10,
+      openingHours: String(tags.opening_hours || "").slice(0, 100),
+      phone: String(tags.phone || tags["contact:phone"] || "").slice(0, 40),
+      website,
+      lat: point.lat,
+      lon: point.lon,
+      source: "OpenStreetMap"
+    });
+  }
+  stores.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  const props = feature.properties || {};
+  const resolvedAddress = [
+    props.name,
+    [props.housenumber, props.street].filter(Boolean).join(" "),
+    props.district || props.locality,
+    props.city,
+    props.state,
+    props.country
+  ].filter(Boolean).filter((value, index, array) => array.indexOf(value) === index).join(", ").slice(0, 220);
+
+  return {
+    ok: true,
+    address,
+    resolvedAddress: resolvedAddress || address,
+    lat,
+    lon,
+    radiusMeters: radius,
+    source: "OpenStreetMap contributors",
+    stores: stores.slice(0, 30)
+  };
+}
+
 const gamePaymentInstruction="本輪是玩家在遊戲商店明確發出的代付申請。依目前角色、關係和對話，自行決定同意或婉拒。商品快照的原幣金額固定，這是遊戲訂單。只輸出 JSON 物件，approved 是布林值，reply 是符合角色口吻的回覆。只有同意才說已代付。不得發出轉帳、代付標記或編造付款金額。";
 function gamePaymentDecision(text){
   const obj=JSON.parse(String(text||"").trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,""));
@@ -2361,6 +2532,17 @@ export default {
     }
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
+    }
+
+    if (request.method === "POST" && url.pathname === "/places/nearby") {
+      let nearbyBody;
+      try {
+        const raw = await request.text();
+        if (raw.length > 4000) return jsonResponse(request, { error: "地址資料太長了。" }, 413);
+        nearbyBody = JSON.parse(raw);
+      } catch (_) { return jsonResponse(request, { error: "地址資料格式不正確。" }, 400); }
+      try { return jsonResponse(request, await commerceNearbyPlaces(nearbyBody), 200); }
+      catch (error) { return jsonResponse(request, { error: error && error.message ? error.message : "附近商家搜尋失敗，請稍後再試" }, 502); }
     }
 
     if (request.method === "POST" && url.pathname === "/commerce/preview") {
@@ -2529,7 +2711,7 @@ export default {
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
     if(body.gameCatalog===true){
-      try{return jsonResponse(request, await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:1800})), 200)}
+      try{return jsonResponse(request, await gameCatalog(body,messages=>callPlayerApi(apiConfig,messages,{model:apiConfig.model,enableThinking:false,maxTokens:3200})), 200)}
       catch{return jsonResponse(request, {error:"商品暫時無法生成，請確認 AI 設定或稍後重試"}, 502)}
     }
     const groupMode = body.groupMode === true || body.characterId === "group";
