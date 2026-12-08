@@ -3680,8 +3680,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const paid=gameShopRead(gameShopKey(c.gameShop.app,"paid",c.gameShop.requestId));
       const price=lineCommerceFormatPrice(c.priceAmount,c.priceCurrency)||"商品卡未提供價格";
       const details=[c.gameShop.variant,"數量 "+Number(c.gameShop.quantity||1),c.gameShop.item&&c.gameShop.item.storeName].filter(Boolean).join(" · ");
-      const status=paid?"遊戲內模擬代付已確認":"玩家分享了這件商品";
-      return "【遊戲內商店商品分享卡】這張卡由本遊戲內商品搜尋系統建立，來源 App："+String(c.platformLabel||c.platform||"購物 App")+"；商品："+String(c.title||item.name||"商品").slice(0,160)+"；規格："+details+"；金額："+price+"；狀態："+status+"。玩家附言："+String(message.content||"").slice(0,220)+"。這是 AI 生成的遊戲模擬商品卡，商品、店家與價格不是平台即時資料或真實付款；不需要質疑連結真偽，請保持角色原本的人設與語氣自然回應。";
+      const declined=c.gameShop.ask && gameShopRead(gameShopKey(c.gameShop.app,"declined",c.gameShop.requestId));
+      const status=paid?"已代付":declined?"已婉拒":c.gameShop.ask?"請你代付":"分享商品";
+      const title=String(c.title||item.name||"商品").slice(0,160);
+      const caption=String(message.content||"").trim().slice(0,220);
+      return [caption,"〔"+[status,c.platformLabel,title,details,price].filter(Boolean).join(" · ")+"〕"].filter(Boolean).join("\n");
     }
     const item=message&&message.commerce&&typeof message.commerce==="object"?message.commerce:{};
     const url=lineSafeCommerceUrl(item.url||item.resolvedUrl)||lineExtractCommerceUrl(message&&message.content);
