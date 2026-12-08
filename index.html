@@ -3057,7 +3057,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     return !!message&&["user","assistant"].includes(message.role)&&![ "sending","pending" ].includes(message.deliveryStatus);
   }
   function lineMessageCanBeDeleted(message){
-    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&!lineSending&&!lineGroupSending&&![ "sending","pending" ].includes(message.deliveryStatus);
+    return !!message&&["user","assistant"].includes(message.role)&&message.type!=="transfer"&&![ "sending","pending" ].includes(message.deliveryStatus);
   }
   function openLineMessageActionMenu(scope,index){
     if($("#lineMessageActionMenu"))return;
@@ -3104,7 +3104,6 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     const target=lineMessageActionPending;
     closeLineMessageActionMenu();
     if(!target)return;
-    if((target.scope==="group"&&lineGroupSending)||(target.scope==="direct"&&lineSending)){showToast("目前有訊息正在傳送，等一下再刪除喔");return}
     const getMessages=()=>target.scope==="group"?lineGroupMessages:lineState.messages;
     let messages=getMessages();
     const matches=message=>!!message&&message.role===target.role&&Number(message.time)===target.time&&String(message.type||"text")===target.type&&String(message.content||"")===target.content;
@@ -3633,7 +3632,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
     }else{
       bubbleContent=lineRenderMentionText(message.content);
     }
-    const bubble='<div class="line-group-message-bubble'+bubbleClass+'">'+bubbleContent+'</div>';
+    const bubble='<div class="line-group-message-bubble'+bubbleClass+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
     const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
     const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeCopied(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
@@ -8611,7 +8610,7 @@ function mergeLineApiContent(first,next){
   }
   appWindow.addEventListener("pointerdown",e=>{
     if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
-    if(e.pointerType==="mouse"&&e.button!==0)return;
+    if(e.pointerType==="touch"||(e.pointerType==="mouse"&&e.button!==0))return;
     const row=e.target.closest?.("[data-line-message-scope]");
     if(!row)return;
     const scope=row.dataset.lineMessageScope,index=Number(row.dataset.lineMessageIndex);
@@ -8622,6 +8621,33 @@ function mergeLineApiContent(first,next){
     lineMessageLongPressPointer=candidate;
     lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},520);
   });
+  // iOS Safari touch fallback: handle group bubbles and nested avatar/name buttons explicitly.
+  appWindow.addEventListener("touchstart",e=>{
+    if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
+    const touch=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0];
+    if(!touch)return;
+    const row=e.target.closest?.("[data-line-message-scope]");
+    if(!row)return;
+    const scope=row.dataset.lineMessageScope,index=Number(row.dataset.lineMessageIndex);
+    const messages=scope==="group"?lineGroupMessages:lineState.messages;
+    if(!Number.isInteger(index)||!lineMessageCanBeCopied(messages[index]))return;
+    cancelLineMessageLongPress();
+    const candidate={pointerId:"touch:"+touch.identifier,x:touch.clientX,y:touch.clientY,scope,index};
+    lineMessageLongPressPointer=candidate;
+    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},520);
+  },{passive:true});
+  appWindow.addEventListener("touchmove",e=>{
+    const candidate=lineMessageLongPressPointer;
+    if(!candidate||typeof candidate.pointerId!=="string"||!candidate.pointerId.startsWith("touch:"))return;
+    const touch=Array.from(e.touches||[]).find(item=>"touch:"+item.identifier===candidate.pointerId);
+    if(!touch){cancelLineMessageLongPress();return}
+    if(Math.abs(touch.clientX-candidate.x)>12||Math.abs(touch.clientY-candidate.y)>12)cancelLineMessageLongPress();
+  },{passive:true});
+  ["touchend","touchcancel"].forEach(type=>appWindow.addEventListener(type,e=>{
+    const candidate=lineMessageLongPressPointer;
+    if(!candidate||typeof candidate.pointerId!=="string"||!candidate.pointerId.startsWith("touch:"))return;
+    if(Array.from(e.changedTouches||[]).some(touch=>"touch:"+touch.identifier===candidate.pointerId))cancelLineMessageLongPress();
+  }));
   appWindow.addEventListener("pointermove",e=>{
     const candidate=lineMessageLongPressPointer;
     if(!candidate||candidate.pointerId!==e.pointerId)return;
