@@ -1,0 +1,9 @@
+{
+  "name": "1206 · Chen Phone",
+  "short_name": "1206",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b12",
+  "theme_color": "#090b12"
+}
