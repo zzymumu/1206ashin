@@ -6867,7 +6867,7 @@ function linePageHtml(){
       const chatId=LINE_CALL_CHARACTER_ID;
       const chat=lineStore.chats[chatId]||(lineStore.chats[chatId]={remark:"",messages:[]});
       const messages=Array.isArray(chat.messages)?chat.messages:[];
-      const legacyCalls=messages.filter(message=>message&&message.type==="call");
+      const legacyCalls=messages.filter(message=>message&&message.type==="call"&&!message.callArchiveId);
       const migrated=legacyCalls.map((message,index)=>normalizeLineCallHistoryRecord({
         id:message.id||("line-call-migrated-"+(Number(message.time)||Date.now())+"-"+index),
         time:message.time,
@@ -6877,7 +6877,7 @@ function linePageHtml(){
         callAudioUnavailable:message.callAudioUnavailable
       },index));
       if(legacyCalls.length){
-        chat.messages=messages.filter(message=>!message||message.type!=="call");
+        chat.messages=messages.filter(message=>!legacyCalls.includes(message));
         lineStore.chats[chatId]=chat;
         if(lineActiveCharacterId===chatId)lineState=chat;
         if(lineHistoryFallback)saveLineMetadata();
@@ -6892,6 +6892,30 @@ function linePageHtml(){
         merged.push(normalized);
       }
       lineCallHistory=merged.sort((a,b)=>b.time-a.time).slice(0,100);
+      const currentMessages=Array.isArray(chat.messages)?chat.messages:[];
+      const existingSummaries=currentMessages.filter(message=>message&&message.type==="call"&&message.callArchiveId);
+      const summaryByArchiveId=new Map(existingSummaries.map(message=>[String(message.callArchiveId),message]));
+      const missingSummaries=lineCallHistory.filter(record=>!summaryByArchiveId.has(String(record.id)));
+      const nextSummaries=existingSummaries.slice();
+      for(const record of missingSummaries){
+        nextSummaries.push({
+          id:"line-call-summary-"+record.id,
+          role:"assistant",
+          type:"call",
+          content:"通話結束",
+          callOutcome:record.callOutcome||"通話結束",
+          callDurationSeconds:record.callDurationSeconds,
+          time:record.time,
+          callArchiveId:record.id
+        });
+      }
+      if(legacyCalls.length||missingSummaries.length){
+        chat.messages=currentMessages.filter(message=>!message||message.type!=="call"||!!message.callArchiveId).filter(message=>!message||message.type!=="call").concat(nextSummaries).sort((a,b)=>(Number(a.time)||0)-(Number(b.time)||0));
+        lineStore.chats[chatId]=chat;
+        if(lineActiveCharacterId===chatId)lineState=chat;
+        if(lineHistoryFallback)saveLineMetadata();
+        else await writeLineHistory(typeof lineStoryHistoryId==="function"?lineStoryHistoryId(chatId):chatId,chat.messages);
+      }
       lineCallHistoryLoaded=true;
       lineCallHistoryLoadedId=storageId;
       lineCallHistoryError="";
@@ -6939,17 +6963,8 @@ function linePageHtml(){
   }
 
   function lineCallLogRowHtml(message,index){
-    const turns=Array.isArray(message.callRecording)?message.callRecording:[];
-    const hasAudio=turns.some(turn=>lineCallRecordingAudioSegments(turn.audio).length>0);
-    const transcript=turns.map(turn=>{
-      const role=turn.role==="user"?"user":"assistant";
-      const speaker=role==="user"?"妳":lineDisplayNameFor(lineActiveCharacterId);
-      return '<div class="line-call-transcript-turn '+role+'"><span>'+lineEscape(speaker)+'</span><p>'+lineEscape(turn.content||"")+'</p></div>';
-    }).join("");
-    const replay=hasAudio?'<button type="button" class="line-call-log-replay" data-line-call-record-play="'+index+'">▶ 回放原聲</button>':(message.callAudioUnavailable?'<span class="line-call-log-no-audio">語音未能保存</span>':"");
-    const details=turns.length?'<details class="line-call-log-transcript"><summary>查看通話文字紀錄</summary><div class="line-call-transcript-content">'+transcript+'</div></details>':"";
-    const title=message.callOutcome?lineEscape(message.callOutcome):"語音通話";
-    return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">'+title+'</span><span class="line-call-log-duration">'+formatLineCallDuration(message.callDurationSeconds)+'</span></div><div class="line-call-log-actions"><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span>'+replay+'</div>'+details+'</div>';
+    const title="通話結束";
+    return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">'+title+'</span><span class="line-call-log-duration">'+formatLineCallDuration(message.callDurationSeconds)+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
   }
   function stopLineCallRecordingPlayback(){
     lineCallRecordPlaybackId++;
@@ -7585,7 +7600,11 @@ function linePageHtml(){
     lineCallStartedAt=0;
     const callRecording=snapshotLineCallRecording();
     const callTime=Date.now();
-    const callRecord={id:"line-call-"+callTime+"-"+lineCallHistory.length,characterId:LINE_CALL_CHARACTER_ID,time:callTime,callOutcome:callOutcome,callDurationSeconds:durationSeconds,callRecording:callRecording};
+    const callRecord={id:"line-call-"+callTime+"-"+lineCallHistory.length,characterId:LINE_CALL_CHARACTER_ID,time:callTime,callOutcome:callOutcome||"通話結束",callDurationSeconds:durationSeconds,callRecording:callRecording};
+    const callChat=lineStore.chats[LINE_CALL_CHARACTER_ID]||(lineStore.chats[LINE_CALL_CHARACTER_ID]={remark:"",messages:[]});
+    callChat.messages=Array.isArray(callChat.messages)?callChat.messages:[];
+    callChat.messages.push({id:"line-call-summary-"+callRecord.id,role:"assistant",type:"call",content:"通話結束",callOutcome:"通話結束",callDurationSeconds:durationSeconds,time:callTime,callArchiveId:callRecord.id});
+    if(lineActiveCharacterId===LINE_CALL_CHARACTER_ID)lineState=callChat;
     lineCallRecording=[];
     lineCallConversation=[];
     lineCallLastReply="";
@@ -7593,6 +7612,9 @@ function linePageHtml(){
     lineCallRoundCount=0;
     lineCallOutcome="";
     if(activeApp==="line")renderLine();
+    if(lineActiveCharacterId===LINE_CALL_CHARACTER_ID)saveLineState().catch(error=>console.warn("LINE call summary save failed:",error));
+    else if(lineHistoryFallback)saveLineMetadata();
+    else writeLineHistory(typeof lineStoryHistoryId==="function"?lineStoryHistoryId(LINE_CALL_CHARACTER_ID):LINE_CALL_CHARACTER_ID,callChat.messages).catch(error=>console.warn("LINE call summary save failed:",error));
     appendLineCallHistoryRecord(callRecord).catch(error=>showToast(error.message||"LINE 通話記錄儲存失敗"));
   }
   function unlockLineCallAudioFromGesture(){
