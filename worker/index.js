@@ -2536,49 +2536,10 @@ function commerceSerpApiLocale(market, location = {}) {
   if (market === "shopee") return { gl: "sg", hl: "en" };
   return { gl: "us", hl: "en" };
 }
-async function commerceSerpApiRequest(engine, params, env) {
-  const apiKey = String(env && env.SERPAPI_API_KEY || "").trim();
-  if (!apiKey) throw new Error("SerpAPI 尚未設定：請在此 Worker 的 Secrets 加入 SERPAPI_API_KEY");
-  const url = new URL("https://serpapi.com/search.json");
-  url.searchParams.set("engine", String(engine || "google"));
-  url.searchParams.set("api_key", apiKey);
-  for (const [key, value] of Object.entries(params || {})) {
-    if (value !== undefined && value !== null && String(value).trim() !== "") {
-      url.searchParams.set(key, String(value));
-    }
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14000);
-  try {
-    const response = await fetch(url.href, {
-      headers: { "Accept": "application/json", "User-Agent": "MaydayGameCommerce/2.1" },
-      signal: controller.signal
-    });
-    const data = await response.json().catch(() => ({}));
-    if (response.status === 401 || response.status === 403) {
-      throw new Error("SerpAPI Key 無效或未啟用，請檢查 Worker Secret SERPAPI_API_KEY");
-    }
-    if (response.status === 429) {
-      throw new Error("SerpAPI 搜尋額度已用完或請求受到限制，請檢查帳戶用量");
-    }
-    if (!response.ok) {
-      const detail = String(data && data.error || "HTTP " + response.status).slice(0, 150);
-      throw new Error("SerpAPI 搜尋失敗：" + detail);
-    }
-    const status = String(data && data.search_metadata && data.search_metadata.status || "");
-    if (status === "Error" || data && data.error && status !== "Success") {
-      throw new Error("SerpAPI 搜尋失敗：" + String(data && data.error || "上游搜尋暫時無法完成").slice(0, 120));
-    }
-    // SerpAPI documents an empty Google result set as status=Success plus an error
-    // string. It is a valid empty result, not a broken API key or failed request.
-    return data || {};
-  } catch (error) {
-    if (error && error.name === "AbortError") throw new Error("SerpAPI 搜尋逾時，請稍後重試");
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
+async function commerceSerpApiRequest() {
+  throw new Error("外部商品搜尋 API 已停用；商品目錄改由玩家設定的 AI 模型生成");
 }
+
 function commerceSerpApiImageQuery(market, query, locality = "") {
   const config = commerceCatalogConfig(market);
   return [String(query || "").trim(), String(locality || "").trim(), config && config.site || ""].filter(Boolean).join(" ").slice(0, 300);
@@ -3411,10 +3372,6 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
-    if (request.method === "GET" && url.pathname === "/commerce/serpapi-status") {
-      return jsonResponse(request, { provider: "SerpAPI", configured: Boolean(String(env && env.SERPAPI_API_KEY || "").trim()) }, 200);
-    }
-
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
     }
