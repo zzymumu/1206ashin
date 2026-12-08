@@ -2230,7 +2230,7 @@ function hasRecentCommerceContext(body) {
   else if (body && body.groupContext) {
     try { texts.push(JSON.stringify(body.groupContext).slice(-6000)); } catch (_) {}
   }
-  return /她分享了一個(?:外賣|購物商品|外部連結)連結|遊戲內商品|模擬代付紀錄|真實平台搜尋入口|LINE_COMMERCE_(?:PAY|SEARCH)|代付申請/.test(texts.join("\n"));
+  return /她分享了一個(?:外賣|購物商品|外部連結)連結|遊戲內商品|遊戲內搜尋入口|模擬代付紀錄|真實平台搜尋入口|LINE_COMMERCE_(?:PAY|SEARCH)|代付申請/.test(texts.join("\n"));
 }
 
 function buildCommerceSystemPrompt(groupMode) {
