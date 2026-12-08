@@ -712,17 +712,17 @@ function buildVoomContextPrompt(raw) {
 
 function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
   const source = currentTime && typeof currentTime === "object" ? currentTime : {};
-  const time = typeof source.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?$/.test(source.time) ? source.time : "";
-  const date = typeof source.date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(source.date) ? source.date : "";
+  const time = typeof source.time === "string" && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(source.time) ? source.time : "";
+  const date = typeof source.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(source.date) ? source.date : "";
   const weekday = typeof source.weekday === "string" ? cleanText(source.weekday, 16) : "";
   const timeZone = typeof source.timeZone === "string" ? cleanText(source.timeZone, 80) : "";
-  const utcOffset = typeof source.utcOffset === "string" && /^UTC[+-]\\d{2}:\\d{2}$/.test(source.utcOffset) ? source.utcOffset : "";
+  const utcOffset = typeof source.utcOffset === "string" && /^UTC[+-]\d{2}:\d{2}$/.test(source.utcOffset) ? source.utcOffset : "";
   if (!time) {
     return [
       "【即時生活時間感】",
       "- 這次沒有收到有效的玩家手機本地時間；不要猜測現在是早上、晚上或凌晨，也不要用伺服器時間代替。",
       "- 依照對話本身自然回應，不要自行假定玩家或角色正在睡覺、工作、上課或吃飯。"
-    ].join("\\n");
+    ].join("\n");
   }
   const hour = Number(time.slice(0, 2));
   const period = hour >= 5 && hour < 9 ? "清晨／剛開始一天"
@@ -746,7 +746,7 @@ function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
     "- 單憑玩家手機時間，不可斷定玩家或角色已經睡著、剛起床、正在上班／上課／練團、正在吃飯或獨自一人；也不可假裝知道角色當下的行程。角色自己的作息與所在地時間，只有在故事設定或對話明確提供時才能使用。",
     "- 深夜或凌晨不要自動切換成健康提醒或催睡模式；可以自然陪聊、輕聲接話或表現疲倦，但要由角色個性和當前對話決定。",
     "- 這是玩家手機的真實本地時鐘，不是故事世界的時間機器。若故事線指定了年份、日期、時代或場景時間，一律以故事設定為準；不得把手機日期／年份帶進歷史故事、改寫時間線或自行推進劇情。手機時鐘只作為當下互動氛圍參考。"
-  ].join("\\n");
+  ].join("\n");
 }
 
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
