@@ -2328,7 +2328,7 @@ async function gameCatalog(body,complete){
   const markets={hungrypanda:["熊貓外賣","SGD","餐飲"],meituan:["美團外賣","CNY","餐飲"],shopee:["蝦皮","SGD","購物"],taobao:["淘寶","CNY","購物"]};
   const market=Object.hasOwn(markets,body.market)?markets[body.market]:null;
   if(!market)throw new Error("unknown market");
-  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依玩家輸入的關鍵字做精準搜尋，提供最多八款合理、具體且與關鍵字直接相關的"+market[2]+"商品，價格用"+market[1]+"作為遊戲模擬參考價（不是平台即時報價）。若輸入品牌、型號、口味或規格，優先回傳該品牌、型號、口味或規格，不得用不相關商品湊數；理解繁體、簡體、英文、常見別名與拼寫變體。只有找不到完全相符的商品時才提供相近替代品，並在描述中明確標示「相近替代」。商品名稱必須具體、可被圖片搜尋找到。商品名稱請使用現實中常見、可被圖片搜尋找到的具體餐點或商品，不要杜撰抽象品名；圖片由系統另行搜尋，不要輸出圖片網址。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
+  const prompt="你負責遊戲中的虛構"+market[0]+"店面。依玩家輸入的關鍵字做精準搜尋，請盡量提供八款合理、具體且與關鍵字直接相關的（精確相符商品不足時可以少於八款，絕不可用不相關商品湊數）"+market[2]+"商品，價格用"+market[1]+"作為遊戲模擬參考價（不是平台即時報價）。若輸入品牌、型號、口味或規格，優先回傳該品牌、型號、口味或規格，不得用不相關商品湊數；理解繁體、簡體、英文、常見別名與拼寫變體。只有找不到完全相符的商品時才提供相近替代品，並在描述中明確標示「相近替代」。商品名稱必須具體、可被圖片搜尋找到。商品名稱請使用現實中常見、可被圖片搜尋找到的具體餐點或商品，不要杜撰抽象品名；圖片由系統另行搜尋，不要輸出圖片網址。商品描述用自然繁體中文。每款附店名、款式或甜度冰量選項、預計送達時間。只輸出 JSON，格式為 "+'{"items":[{"name":"","store":"","description":"","options":[""],"eta":"","price":6.5,"emoji":"🧋"}]}';
   const result=await complete([{role:"system",content:prompt},{role:"user",content:String(body.query||"今日推薦").slice(0,80)}]);
   if(!result.ok)throw new Error("provider unavailable");
   const data=await result.json();
