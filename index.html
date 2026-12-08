@@ -4954,15 +4954,18 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(activeApp!=="line")launchApp("line");
     openLineChat(id);
   }
-  function lineShowCharacterMessageNotification(characterId,messageText){
+  let linePendingMessageNotifications=[];
+  function lineShowCharacterMessageNotification(characterId,messageText,force){
     const id=String(characterId||"");
     if(!LINE_CHARACTERS.some(character=>character.id===id))return;
-    const viewingThisChat=!document.hidden&&activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id;
+    const viewingThisChat=!force&&!document.hidden&&activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id;
     if(viewingThisChat)return;
     const name=lineDisplayNameFor(id);
     const preview=String(messageText||"有新訊息").replace(/\s+/g," ").trim().slice(0,110);
     const data={type:"LINE_OPEN_CHARACTER_CHAT",characterId:id,storyId:lineActiveStoryId,icon:lineCharacterAvatarSrc(id)};
     if(document.hidden){
+      linePendingMessageNotifications.push({characterId:id,messageText:preview});
+      if(linePendingMessageNotifications.length>20)linePendingMessageNotifications=linePendingMessageNotifications.slice(-20);
       lineSocialNotify(name,preview,"line-character-"+id,data);
       return;
     }
@@ -4973,10 +4976,23 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     banner.className="line-message-notification";
     banner.setAttribute("aria-label",name+"傳來新訊息，點擊開啟聊天");
     banner.innerHTML='<span class="line-message-notification-avatar-wrap">'+lineCharacterAvatarHtml(id,"line-message-notification-avatar")+'</span><span class="line-message-notification-copy"><strong>'+lineEscape(name)+'</strong><span>'+lineEscape(preview)+'</span><small>LINE · 現在</small></span><span class="line-message-notification-chevron">›</span>';
-    banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"))});
+    banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,data.storyId||"").catch(error=>showToast(error.message||"無法開啟聊天"))});
     phoneScreen.appendChild(banner);
-    lineMessageNotificationTimer=setTimeout(lineDismissMessageNotification,5200);
+    lineMessageNotificationTimer=setTimeout(()=>{
+      lineDismissMessageNotification();
+      lineFlushPendingMessageNotifications();
+    },6500);
   }
+  function lineFlushPendingMessageNotifications(){
+    if(document.hidden||!linePendingMessageNotifications.length)return;
+    while(linePendingMessageNotifications.length){
+      const next=linePendingMessageNotifications.shift();
+      if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===next.characterId)continue;
+      lineShowCharacterMessageNotification(next.characterId,next.messageText,true);
+      return;
+    }
+  }
+
   function lineSocialHandleServiceWorkerMessage(event){
     const data=event&&event.data||{};
     if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
@@ -4995,6 +5011,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     setTimeout(()=>lineOpenCharacterChatFromNotification(id,storyId).catch(error=>showToast(error.message||"無法開啟聊天")),1100);
   }
   setTimeout(lineSocialHandleNotificationQuery,1100);
+  window.addEventListener("pageshow",()=>{if(!document.hidden)lineFlushPendingMessageNotifications()});
 
   function lineSocialApplyInboxSnapshot(friendsData,conversationsData,options){
     const config=options||{};
@@ -7823,7 +7840,7 @@ function linePageHtml(){
       const sentAt=Date.now();parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true}));
       lineStore.chats[id]=chat;if(lineActiveCharacterId===id)lineState=chat;latest.characters[id].lastSentAt=sentAt;latest.characters[id].lastEvaluatedContextAt=sentAt;latest.characters[id].nextCheckAt=0;latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata();
       try{await writeLineHistory(lineStoryHistoryId(id),chat.messages)}catch(error){lineHistoryFallback=true;saveLineMetadata();console.warn("1206 proactive message history fallback:",error)}
-      if(isTest){lineView="chat";activeLineTab="chat";renderLine();showToast(lineDisplayNameFor(id)+"傳來一則訊息 ♡")}else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "))}
+      if(isTest){lineShowCharacterMessageNotification(id,parts.join(" "),true);showToast(lineDisplayNameFor(id)+"傳來一則測試訊息 ♡")}else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "))}
     }catch(error){if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;latest.characters[id].nextCheckAt=Date.now()+1800000;lineStore.proactiveSettings=latest;saveLineMetadata()}if(isTest)showToast(error.message||"主動訊息測試失敗");else console.warn("1206 proactive message skipped:",error)}
     finally{lineProactiveSending=false;lineProactiveSendingCharacterId="";if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata()}scheduleLineProactiveMessages()}
   }
@@ -10667,7 +10684,7 @@ function bshopAddressEditor(state){
     updateDial();
   }
   setInterval(tickClock,1000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){tickClock();scheduleLineProactiveMessages()}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){tickClock();lineFlushPendingMessageNotifications();scheduleLineProactiveMessages()}});
   const clockTabArtwork=[
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7.5h14M5 16.5h14"/>',
     '<circle cx="12" cy="13" r="7.5"/><path d="M12 8v5l3 2M3 6l4-3m10 0 4 3M6.5 19l-2 2m13-2 2 2"/>',
