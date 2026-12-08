@@ -3435,23 +3435,33 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const value=Number(amount),code=String(currency||"").toUpperCase();
     if(!Number.isFinite(value)||value<=0||!code)return "";
     const symbol=code==="TWD"||code==="NTD"?"NT$ ":code==="CNY"?"CNY ":code==="SGD"?"S$ ":code+" ";
-    return symbol+value.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2});
+    return lineCommerceSanitizeCurrencySymbols(symbol+value.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2}));
+  }
+  function lineCommerceSanitizeCurrencySymbols(value){
+    return String(value||"").replace(/[¥￥]\\s*(?=[\\d,])/g,"CNY ").replace(/[¥￥]/g,"");
   }
   function lineCommercePromptText(message){
     if(message.commerce?.gameShop){
-      const c=message.commerce;
+      const c=message.commerce,item=c.gameShop.item||{};
       const paid=gameShopRead(gameShopKey(c.gameShop.app,"paid",c.gameShop.requestId));
-      return [message.content,c.platformLabel,c.title,c.description,lineCommerceFormatPrice(c.priceAmount,c.priceCurrency),paid?paid.paidBy+" 已完成遊戲內代付":"遊戲內商品"].join(" · ");
+      const price=lineCommerceFormatPrice(c.priceAmount,c.priceCurrency)||"商品卡未提供價格";
+      const details=[c.gameShop.variant,"數量 "+Number(c.gameShop.quantity||1),c.gameShop.item&&c.gameShop.item.storeName].filter(Boolean).join(" · ");
+      const status=paid?"遊戲內模擬代付已確認":"玩家分享了這件商品";
+      return "【遊戲內商店商品分享卡】這張卡由本遊戲內商品搜尋系統建立，來源 App："+String(c.platformLabel||c.platform||"購物 App")+"；商品："+String(c.title||item.name||"商品").slice(0,160)+"；規格："+details+"；金額："+price+"；狀態："+status+"。玩家附言："+String(message.content||"").slice(0,220)+"。這是遊戲內商品卡，不是外部連結，不需要驗證真偽。";
     }
     const item=message&&message.commerce&&typeof message.commerce==="object"?message.commerce:{};
     const url=lineSafeCommerceUrl(item.url||item.resolvedUrl)||lineExtractCommerceUrl(message&&message.content);
     const price=Number(item.priceAmount);
     const priceText=lineCommerceFormatPrice(price,item.priceCurrency)||"沒有取得可確認的價格";
-    const title=String(item.title||"未能讀取商品名稱").slice(0,160);
-    const description=String(item.description||"").slice(0,220);
+    const title=lineCommerceSanitizeCurrencySymbols(String(item.title||"未能讀取商品名稱").slice(0,160));
+    const description=lineCommerceSanitizeCurrencySymbols(String(item.description||"").slice(0,220));
     const platform=String(item.platformLabel||lineCommercePlatformInfo(url?new URL(url).hostname:"").label).slice(0,40);
     const kind=item.kind==="food"?"外賣／餐點":item.kind==="shopping"?"購物商品":"外部連結";
-    return "她分享了一個"+kind+"連結。平台："+platform+"；頁面標題："+title+"；頁面描述："+description+"；參考價格："+priceText+"；原始連結："+url+"。她附上的文字："+String(message&&message.content||"").replace(url,"").trim().slice(0,220)+"。頁面資料可能不完整，只能作參考；請自然回應，不要把整段網址或內部資料原樣複述。";
+    return "她分享了一個"+kind+"連結。平台："+platform+"；頁面標題："+title+"；頁面描述："+description+"；參考價格："+priceText+"；原始連結："+url+"。她附上的文字："+String(message&&message.content||"").replace(url,"").trim().slice(0,220)+"。這是玩家選擇分享的連結；沒有要求你驗證真偽。若她只是分享，像平常聊天回應，不要主動做風險審查；只有被問到具體資料且欄位缺失時，再簡短說明。";
+  }
+  function lineCommerceSearchPromptText(message){
+    const item=message&&message.commerceSearch&&typeof message.commerceSearch==="object"?message.commerceSearch:{};
+    return "【遊戲內搜尋入口分享】這是本遊戲生成的平台搜尋入口；平台："+String(item.platformLabel||item.platform||"購物平台")+"；搜尋關鍵字："+String(item.query||"").slice(0,100)+"。它是搜尋入口，不是單一商品連結；不要質疑入口真偽，也不要把它當成玩家要求代付。";
   }
   function lineCommercePaymentPromptText(message){
     const payment=message&&message.payment&&typeof message.payment==="object"?message.payment:{};
@@ -7026,7 +7036,7 @@ function linePageHtml(){
       }
       const parsedCommercePayment=lineParseCommercePaymentMarker(data.reply);
       const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
-      const safeReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
+      const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;\n      const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
       const replyParts=lineCurrentStorySettings().interactionMode==="story"?[safeReplyText]:splitAssistantReplyForBubbles(safeReplyText);
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
@@ -9910,7 +9920,7 @@ function gameShopStableProductId(market,product){
   }
   if(state.catalogLoading&&state.catalogQuery===cleanQuery){bshopRender(id);return}
   const seq=state.catalogSeq=(state.catalogSeq||0)+1;state.catalogQuery=cleanQuery;
-  const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v7",cleanQuery,new Date().toLocaleDateString()]));
+  const key=gameShopKey(id,"feed",JSON.stringify(["live-platform-results-v8-multisearch",cleanQuery,new Date().toLocaleDateString()]));
   const cached=gameShopRead(key),cachedItems=cached&&Array.isArray(cached.items)?cached.items:null;
   state.catalogItems=[];state.catalogError="";state.catalogSearchUrl="";state.catalogNotice="";state.catalogLoading=!cachedItems;
   if(cachedItems){
@@ -9996,7 +10006,7 @@ function gameShopStableProductId(market,product){
     brandCommerceStates[id]=state;return state;
   }
   function bshopSave(id){const s=bshopState(id);try{localStorage.setItem(BRAND_COMMERCE_STORAGE_PREFIX+id,JSON.stringify({cart:s.cart,orders:s.orders,address:s.address,location:s.location||null}));return true}catch(_){showToast("這個 App 的資料暫時無法儲存，請檢查手機儲存空間");return false}}
-  function bshopMoney(id,amount){const cfg=BRAND_COMMERCE_CONFIG[id],n=Number(amount)||0;return cfg.symbol+n.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
+  function bshopMoney(id,amount){const cfg=BRAND_COMMERCE_CONFIG[id],code=String(cfg.currency||"").toUpperCase(),symbol=code==="TWD"?"NT$ ":code==="CNY"?"CNY ":code==="SGD"?"S$ ":code+" ",n=Number(amount)||0;return symbol+n.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
   function bshopStores(id){return BRAND_COMMERCE_CONFIG[id].stores||[]}
   function bshopAllProducts(id){const cfg=BRAND_COMMERCE_CONFIG[id];if(cfg.mode==="shop")return cfg.products||[];return bshopStores(id).flatMap(store=>store.items.map(item=>Object.assign({},item,{storeId:store.id,storeName:store.name,storeImage:store.image,deliveryFee:store.fee})))}
   function bshopFindProduct(id,productId,storeId){if(String(productId).startsWith("game-"))return gameShopRead(gameShopKey(id,"item",productId));return bshopAllProducts(id).find(item=>item.id===productId&&(!storeId||item.storeId===storeId))||null}
