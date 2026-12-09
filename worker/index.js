@@ -3323,7 +3323,11 @@ async function roleFriendDrawCanvas(body,apiConfig){
   const memorySource=body.memberMemories&&typeof body.memberMemories==="object"?body.memberMemories:{};
   const memory=cleanText(memorySource[artist.id]||"",1800);
   const simulatorPrompt=docs.length?buildRelevantDocumentsPrompt(docs):"";
+  const builtInPersona=!docs.length&&["monster","ashin","masa","stone","guanyou"].includes(artist.id)?buildGroupCharacterPersonaPrompt():"";
+  const activePersona=docs.length?"":artist.persona;
+  const activeMemory=docs.length?"":memory;
   const system=[
+    builtInPersona,
     "你現在不是聊天機器人，而是正在參加你畫我猜的角色畫家。請把指定答案畫成一張簡單、清楚、有趣的手繪塗鴉，讓玩家看圖猜答案。",
     "答案只提供給你作畫，絕對不能在畫面寫出答案、文字、注音、英文字母、數字、標籤或簽名；只能用圖形、線條、輪廓和少量細節表達。",
     "畫布比例 900x520，白色背景。請輸出 4 至 18 條筆畫，每條筆畫 2 至 18 個點。座標使用 0 至 1000 的整數，格式為 [x,y]。使用深色線條為主，可少量使用柔和顏色。構圖置中、主體夠大、線條要連續，畫出可辨識的物件或場景，不要只給抽象符號。",
@@ -3332,8 +3336,8 @@ async function roleFriendDrawCanvas(body,apiConfig){
   ].join("\n");
   const user=[
     "作畫角色："+artist.name+"（角色 ID："+artist.id+"）",
-    "角色人設："+artist.persona,
-    "個人記憶："+memory,
+    "角色人設："+activePersona,
+    "個人記憶："+activeMemory,
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,9000),
     simulatorPrompt?"玩家上傳的模擬器文件（最高優先，角色設定以文件為準）："+simulatorPrompt:"",
     "題目分類："+cleanText(body.category||"隨機",30),
