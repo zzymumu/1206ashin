@@ -3313,18 +3313,21 @@ async function commerceReverseGeocodeCoordinates(latValue,lonValue){
 
 async function roleFriendReplies(body,apiConfig){
   const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)&&m.id!=="user").map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
-  const transcript=(Array.isArray(body.transcript)?body.transcript:[]).slice(-48).map(m=>({speaker:String(m?.speaker||"").slice(0,64),text:String(m?.text||"").slice(0,2000)}));
-  if(!members.length||transcript.at(-1)?.speaker!=="user")throw Error("缺少聊天成員或訊息");
+  const transcript=(Array.isArray(body.transcript)?body.transcript:[]).slice(-48).map(m=>({speaker:String(m?.speaker||"").slice(0,64),text:String(m?.text||"").slice(0,2000),visibleTo:Array.isArray(m?.visibleTo)?members.filter(p=>m.visibleTo.includes(p.id)).map(p=>p.id):undefined}));
+  const invited=new Set((Array.isArray(body.invitation)?body.invitation:[]).filter(id=>members.some(m=>m.id===id)));
+  const joining=invited.size>0;
+  if(!members.length||(!joining&&transcript.at(-1)?.speaker!=="user"))throw Error("缺少聊天成員或訊息");
   const docs=normalizeUploadedDocuments(body.uploadedDocuments);
   if(body.uploadedSimulatorMode&&!docs.length)throw Error("請重新載入故事設定文件");
   const system=[
     members.some(m=>["monster","ashin","masa","stone","guanyou"].includes(m.id))&&!docs.length?buildGroupCharacterPersonaPrompt():"",
-    "你在 LINE 與玩家聊天。依據在場人物的人設與關係，以繁體中文自然接話。每則一個短氣泡，別替玩家說話。群聊可讓角色互相接話，回應被點名的人，只能由在場的角色發言。任何同名人物都以 id 區分。",
+    "你在 LINE 與玩家聊天。依據在場人物的人設與關係，以繁體中文自然接話。每則一個短氣泡，別替玩家說話。群聊可讓角色互相接話，回應被點名的人，只能由在場的角色發言。任何同名人物都以 id 區分。歷史訊息若附 visibleTo，只有其中的角色當時在場看過。",
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,20000),
     "在場的人物："+JSON.stringify(members),
     typeof body.memory==="string"?body.memory.slice(0,5200):"",
     docs.length?"玩家上傳的模擬器設定優先於其他人設："+buildRelevantDocumentsPrompt(docs):"",
-    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}，一到六則。'
+    joining?"玩家剛邀請角色加入 LINE 群組「"+String(body.roomTitle||"").slice(0,32)+"」。只讓這次受邀的每一位各回一個短氣泡。根據各自的性格、彼此關係、在場的人與群名寫第一反應。可以接上一人的話，避免逐一報到、自我介紹或換名字重複同一句。邀請是系統事件，玩家沒有開口。受邀 id："+JSON.stringify([...invited]):"",
+    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}'+(joining?"，每位受邀者一則。":"，一到六則。")
   ].join("\n");
   const messages=[{role:"system",content:system},{role:"user",content:JSON.stringify(transcript)}];
   const upstream=await callPlayerApi(apiConfig,messages,{model:apiConfig.model,maxTokens:1800,timeoutMs:60000});
@@ -3334,7 +3337,9 @@ async function roleFriendReplies(body,apiConfig){
   let data;
   try{data=JSON.parse(raw.slice(start,end+1))}catch{throw Error("角色回覆格式不完整，請再試一次")}
   const ids=new Set(members.map(m=>m.id));
-  const replies=(Array.isArray(data?.replies)?data.replies:[]).filter(m=>ids.has(m?.speaker)&&typeof m.text==="string"&&m.text.trim()).slice(0,6).map(m=>({speaker:m.speaker,text:m.text.trim().slice(0,2000)}));
+  const seen=new Set();
+  const replies=(Array.isArray(data?.replies)?data.replies:[]).filter(m=>ids.has(m?.speaker)&&(!joining||invited.has(m.speaker))&&typeof m.text==="string"&&m.text.trim()).filter(m=>!joining||(!seen.has(m.speaker)&&seen.add(m.speaker))).slice(0,joining?invited.size:6).map(m=>({speaker:m.speaker,text:m.text.trim().slice(0,2000)}));
+  if(joining&&seen.size!==invited.size)throw Error("入群回覆尚未完整，請再試一次");
   if(!replies.length)throw Error("沒有收到在場角色的回覆，請再試一次");
   return {roleReplies:replies};
 }
