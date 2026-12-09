@@ -1387,6 +1387,7 @@ async function callPlayerApi(config, messages, options = {}) {
     messages,
     stream: false
   };
+  if (Number.isFinite(options.temperature)) requestBody.temperature = options.temperature;
   if (config.provider === "openai") requestBody.max_completion_tokens = tokenLimit;
   else requestBody.max_tokens = tokenLimit;
   // Built-in OpenAI and DeepSeek endpoints support JSON mode; custom-compatible providers may not.
@@ -3311,12 +3312,69 @@ async function commerceReverseGeocodeCoordinates(latValue,lonValue){
   }
 }
 
+
+async function roleFriendDrawCanvas(body,apiConfig){
+  const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)).map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
+  const artist=members.find(m=>m.id===body.artistId)||members[0];
+  const word=cleanText(body.word||"",80);
+  if(!artist||!word)throw Error("缺少作畫角色或題目");
+  const docs=normalizeUploadedDocuments(body.uploadedDocuments);
+  if(body.uploadedSimulatorMode&&!docs.length)throw Error("請重新載入故事設定文件");
+  const memorySource=body.memberMemories&&typeof body.memberMemories==="object"?body.memberMemories:{};
+  const memory=cleanText(memorySource[artist.id]||"",1800);
+  const simulatorPrompt=docs.length?buildRelevantDocumentsPrompt(docs):"";
+  const system=[
+    "你現在不是聊天機器人，而是正在參加你畫我猜的角色畫家。請把指定答案畫成一張簡單、清楚、有趣的手繪塗鴉，讓玩家看圖猜答案。",
+    "答案只提供給你作畫，絕對不能在畫面寫出答案、文字、注音、英文字母、數字、標籤或簽名；只能用圖形、線條、輪廓和少量細節表達。",
+    "畫布比例 900x520，白色背景。請輸出 4 至 18 條筆畫，每條筆畫 2 至 18 個點。座標使用 0 至 1000 的整數，格式為 [x,y]。使用深色線條為主，可少量使用柔和顏色。構圖置中、主體夠大、線條要連續，畫出可辨識的物件或場景，不要只給抽象符號。",
+    "每一筆格式：{\"color\":\"#25243a\",\"size\":8,\"points\":[[180,240],[220,210],[260,240]]}。最終只輸出合法 JSON：{\"strokes\":[...]}，不要 Markdown 或任何解釋。",
+    "角色人設只影響畫畫風格：例如俐落、可愛、隨性、搞怪或細緻；不要改變指定答案。"
+  ].join("\n");
+  const user=[
+    "作畫角色："+artist.name+"（角色 ID："+artist.id+"）",
+    "角色人設："+artist.persona,
+    "個人記憶："+memory,
+    "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,9000),
+    simulatorPrompt?"玩家上傳的模擬器文件（最高優先，角色設定以文件為準）："+simulatorPrompt:"",
+    "題目分類："+cleanText(body.category||"隨機",30),
+    "難度："+cleanText(body.difficulty||"普通",20),
+    "這次要畫的答案："+word,
+    "請依照角色的個性畫出答案，但不要洩漏文字答案。"
+  ].filter(Boolean).join("\n");
+  const upstream=await callPlayerApi(apiConfig,[
+    {role:"system",content:system},
+    {role:"user",content:user}
+  ],{maxTokens:2200,timeoutMs:60000,temperature:0.62,jsonMode:true});
+  if(!upstream.ok)throw Error("角色作畫失敗（HTTP "+upstream.status+"）");
+  const result=await upstream.json();
+  const raw=gameCatalogExtractText(result.choices?.[0]?.message?.content);
+  const start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+  let parsed;
+  try{parsed=JSON.parse(raw.slice(start,end+1))}catch{throw Error("角色的畫作格式不完整，請再試一次")}
+  const strokes=(Array.isArray(parsed?.strokes)?parsed.strokes:[]).slice(0,20).map(stroke=>{
+    if(!stroke||typeof stroke!=="object"||!Array.isArray(stroke.points))return null;
+    const color=typeof stroke.color==="string"&&/^#[0-9a-fA-F]{6}$/.test(stroke.color)?stroke.color:"#25243a";
+    const size=Math.max(2,Math.min(24,Number(stroke.size)||8));
+    const points=stroke.points.slice(0,24).map(point=>{
+      const x=Array.isArray(point)?Number(point[0]):Number(point?.x);
+      const y=Array.isArray(point)?Number(point[1]):Number(point?.y);
+      if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+      return{x:Math.max(0,Math.min(900,x/1000*900)),y:Math.max(0,Math.min(520,y/1000*520))};
+    }).filter(Boolean);
+    return points.length>=2?{color,size,points}:null;
+  }).filter(Boolean);
+  if(strokes.length<3)throw Error("角色這次沒畫出完整圖案，請再試一次");
+  return{drawing:{artistId:artist.id,artistName:artist.name,strokes}};
+}
+
 async function roleFriendReplies(body,apiConfig){
+  if(body.gameMode==="draw-guess-ai-draw")return roleFriendDrawCanvas(body,apiConfig);
   const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)&&m.id!=="user").map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
   const transcript=(Array.isArray(body.transcript)?body.transcript:[]).slice(-48).map(m=>({speaker:String(m?.speaker||"").slice(0,64),text:String(m?.text||"").slice(0,2000),visibleTo:Array.isArray(m?.visibleTo)?members.filter(p=>m.visibleTo.includes(p.id)).map(p=>p.id):undefined}));
   const invited=new Set((Array.isArray(body.invitation)?body.invitation:[]).filter(id=>members.some(m=>m.id===id)));
   const disband=body.disband===true;
   const drawingLive=body.gameMode==="draw-guess-live";
+  const drawingGuess=body.gameMode==="draw-guess";
   if(disband)for(const p of members)invited.add(p.id);
   const joining=invited.size>0;
   const image=typeof body.image==="string"&&body.image.length<1800000&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(body.image)?body.image:"";
@@ -3333,6 +3391,7 @@ async function roleFriendReplies(body,apiConfig){
     members.some(m=>["monster","ashin","masa","stone","guanyou"].includes(m.id))&&!docs.length?buildGroupCharacterPersonaPrompt():"",
     "你在 LINE 與玩家聊天。依據在場人物的人設與關係，以繁體中文自然接話。每則一個短氣泡，別替玩家說話。群聊可讓角色互相接話，回應被點名的人，只能由在場的角色發言。任何同名人物都以 id 區分。歷史訊息若附 visibleTo，只有其中的角色當時在場看過。",
     drawingLive?"【你畫我猜｜即時陪畫彈幕】玩家正在作畫，這是中途圍觀聊天，不是猜題環節。只評論當下看得到的筆畫、形狀、作畫節奏，或彼此打趣、鼓勵；嚴禁猜答案、說出或暗示題目名稱、使用「我猜是」或揭露任何具體物件。每次只挑一至兩位角色各說一句短訊息，依人設自然接話，避免重複或全員輪流報到。": "",
+    drawingGuess?"【你畫我猜｜角色猜測規則】你只能看玩家提供的圖，不能知道遊戲內部答案，也不能讀取玩家畫畫時看到的題目。每位角色依自己觀察和個性猜測，不必每次都猜對；畫面模糊、抽象或線索不足時，應提出合理但可能錯誤的猜測，或表達不確定。不同角色觀察力不同，不要全員都像辨識模型一樣精準，不要把答案當成已知事實。": "",
     "【角色個別記憶與隱私】每位成員只能使用自己角色 ID 對應的個人記憶。若一段記憶標示知情角色，只有列出的角色親身記得；沒有參與的人不能假裝在場、不能把別人的私人對話當成自己的回憶。若多位成員都出現在同一段群聊記憶中，他們可以各自記得那段共同經歷。不要把一位角色的私人記憶轉述給其他角色，除非對話中有人當場告訴他們。",
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,20000),
     "在場的人物："+JSON.stringify(members),
