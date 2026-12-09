@@ -810,6 +810,17 @@ function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
   ].join("\n");
 }
 
+function dateManuscriptMessages(history) {
+  if (!history.length || history.some(item => typeof item.content !== "string")) return history;
+  const earlier = history.slice(0, -1);
+  const manuscript = earlier.filter((item, index) =>
+    !(index === 0 && item.role === "user" && ["接續這段約會。", "從抵達目的地的第一刻寫起，留給我回應。"].includes(item.content))
+  ).map(item => item.role === "assistant" ? item.content : "〔妳之前寫下的動作或話〕" + item.content);
+  const entry = history[history.length - 1].content;
+  const context = manuscript.length ? "〔本章已寫到這裡〕\n" + manuscript.join("\n\n") + "\n\n" : "";
+  return [{role:"user",content:context + "〔妳這一刻的輸入〕\n" + entry}];
+}
+
 function readDatePassage(raw) {
   const source = String(raw || "").trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
   let paragraphs;
@@ -3722,9 +3733,10 @@ export default {
       const datePrompt = body.channelMode === "date" && storyMode ? [
       "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
         "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若文件另定姓名，以文件為準。旁白用角色名，稱玩家為妳。玩家輸入的我是妳；角色台詞裡的我是角色。由妳決定妳接下來說什麼、做什麼。",
-      "承接玩家最後一句的意思，再看前兩輪的節奏。若玩家問得直接，角色可以先回答；若正鬧著玩，讓玩笑有來有往；若正談一件要緊事，就把那件事聽完。親疏、個性、時代與共同記憶依當前人設和上傳文件。每個場景只往前走一步。",
-      "讓讀者看見這裡此刻才會發生的事。場景可以插嘴、讓人物會錯意、給他一個岔開話題的藉口，也可以安靜。寫動詞和具體名詞，讓句子的快慢跟著人物；讀者已經懂的地方就停。回看上文，換掉重複的起手、語尾和親暱小動作。",
-      "以下只示範敘述的質地，不是劇情或人設資料，不沿用物件、事件或字句：『末班車三個字剛從廣播裡漏出來，原本散在月台上的鞋尖，一下子全朝了同一邊。』另一種安靜的寫法：『冰塊早化了。那杯茶卻還擱在兩人中間，杯底的水圈碰到了妳寫的最後一個字。』依眼前的場景自己找細節，不必每回寫景或借物抒情。"
+      "寫的是同一章小說的下一小段。開場把讀者放進一件已在發生的事裡；續寫時，先弄清上一段留下什麼尚未完成，以及妳剛說的話讓它有了什麼不同。直接寫後果，不重播前文。前情是事實參考，文風可以比前文更成熟。",
+      "敘事貼近這個角色的眼光。人群裡哪個聲音偏偏被他聽清，哪件平常的小事今天讓他分了心？偶爾讓一點屬於他的念頭滲進第三人稱敘述，措辭跟著他的脾氣走。不要揣測妳的心思。角色的往事、親疏及口吻依生效人設和文件。",
+      "讓一句話的表面意思和人物實際在意的事之間留點餘地。緊要處可以寫得很直；玩笑說得正起勁就讓它跑下去。感官細節有了後果才留下，句子在真正動人的地方停住。每段的形狀隨事件決定，別總用姓名起句、微表情接台詞、旁白替人物下結論。"
+
     ].join("\n") : "";
     const dateFormat = '通常 60 至 120 字，最多 150 字。旁白一兩段，台詞視情境另段；順序自由。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
@@ -3743,9 +3755,10 @@ export default {
         : apiConfig.provider === "deepseek"
           ? (normalized.hasImage ? 4096 : 8192)
           : (groupMode ? 1400 : 4096);
+    const generationMessages = datePrompt ? dateManuscriptMessages(normalized.messages) : normalized.messages;
       const upstream = await callPlayerApi(apiConfig, [
           { role: "system", content: finalSystemPrompt },
-        ...normalized.messages
+        ...generationMessages
       ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
       console.info("1206 AI provider response", {
         characterId: characterId,
@@ -3799,7 +3812,7 @@ export default {
         if (!passage && modelReply?.trim()) {
           const revision = [
             { role: "system", content: finalSystemPrompt },
-            ...normalized.messages,
+            ...generationMessages,
             { role: "assistant", content: modelReply.slice(0, 5000) },
             { role: "user", content: "把同一幕收成 60 至 120 字，最多 150 字，只留一個準確的動作或細節。旁白以角色名字寫他，以「妳」指玩家；台詞對玩家也用「妳」。用一兩段敘述，可加一句對白，按 paragraphs JSON 格式輸出。" }
           ];
