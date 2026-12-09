@@ -844,7 +844,7 @@ function readDatePassage(raw) {
       lines.push("「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
     } else return "";
   }
-  return proseCount >= 1 && proseCount <= 2 && proseLength >= dialogueLength && proseLength + dialogueLength <= 150 ? lines.join("\n\n") : "";
+  return proseCount >= 1 && proseCount <= 3 && proseLength >= 60 && proseLength >= 2 * dialogueLength && proseLength + dialogueLength <= 180 ? lines.join("\n\n") : "";
 }
 
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
@@ -3734,11 +3734,10 @@ export default {
       "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
         "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若文件另定姓名，以文件為準。旁白用角色名，稱玩家為妳。玩家輸入的我是妳；角色台詞裡的我是角色。由妳決定妳接下來說什麼、做什麼。",
       "寫的是同一章小說的下一小段。開場把讀者放進一件已在發生的事裡；續寫時，先弄清上一段留下什麼尚未完成，以及妳剛說的話讓它有了什麼不同。直接寫後果，不重播前文。前情是事實參考，文風可以比前文更成熟。",
-      "敘事貼近這個角色的眼光。人群裡哪個聲音偏偏被他聽清，哪件平常的小事今天讓他分了心？偶爾讓一點屬於他的念頭滲進第三人稱敘述，措辭跟著他的脾氣走。不要揣測妳的心思。角色的往事、親疏及口吻依生效人設和文件。",
-      "讓一句話的表面意思和人物實際在意的事之間留點餘地。緊要處可以寫得很直；玩笑說得正起勁就讓它跑下去。感官細節有了後果才留下，句子在真正動人的地方停住。每段的形狀隨事件決定，別總用姓名起句、微表情接台詞、旁白替人物下結論。"
-
+      "這是讓妳置身其中的夢女小說。把旁白放在妳所在的位置，寫妳眼前實際發生的一小段互動：角色的動作從哪裡起，遇到妳剛才的動作或周遭的阻礙，又如何完成或改變。用一處可見、可聽或可觸的細節帶出兩人的距離。選這個場合和這位角色才有的細節，無須每回都碰觸、對視或放慢動作。親密程度、語氣與習慣依生效人設和上傳文件。",
+      "把筆墨留給行動和當下的場景，不寫內心獨白，不解說曖昧，不代替妳臉紅、靠近或開口。把動作寫連貫，不逐項列出手、眼、嘴角的反應。言語自然落在行動之中，說出口的話另段；需要安靜時，讓動作自己收尾。"
     ].join("\n") : "";
-    const dateFormat = '通常 60 至 120 字，最多 150 字。旁白一兩段，台詞視情境另段；順序自由。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
+    const dateFormat = '通常 95 至 155 字，最多 180 字。旁白約佔三分之二以上，一至三個短敘述段，台詞視情境另段；順序自由。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
@@ -3814,7 +3813,7 @@ export default {
             { role: "system", content: finalSystemPrompt },
             ...generationMessages,
             { role: "assistant", content: modelReply.slice(0, 5000) },
-            { role: "user", content: "把同一幕收成 60 至 120 字，最多 150 字，只留一個準確的動作或細節。旁白以角色名字寫他，以「妳」指玩家；台詞對玩家也用「妳」。用一兩段敘述，可加一句對白，按 paragraphs JSON 格式輸出。" }
+            { role: "user", content: "重寫同一幕，保留人物、地點與妳剛才的行動。用角色名和「妳」，把角色的動作及其造成的變化連著寫，不補內心獨白。" + dateFormat + " 旁白至少 60 字，長度至少為台詞兩倍。" }
           ];
           const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens});
           if (revised.ok) {
