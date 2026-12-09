@@ -6,7 +6,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
   let game;
   function lobby() {
     game = null;
-    root.innerHTML = '<h3>邀好友上桌</h3><p>選一到三位角色，一起玩飛行棋</p><div class="ft-friends"></div><button class="ft-main">開始對局</button>';
+    root.innerHTML = '<header class="ft-ticket"><div><h3>找誰一起飛？</h3><p>選 1 至 3 位同桌好友</p></div><span class="ft-ticket-art" aria-hidden="true">✈︎</span></header><div class="ft-friends"></div><button class="ft-main">開始對局 <span aria-hidden="true">→</span></button>';
     const grid = root.querySelector('.ft-friends');
     for (const p of roster) {
       const b = document.createElement('button');
@@ -32,7 +32,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
     const session = game = {};
     let turn=0, die=0, choices=[], done=false, busy=false, queued=false, moves=0;
     const live = () => game===session && root.isConnected && visible();
-    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div><div class="ft-stream" aria-hidden="true"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log" aria-label="同桌彈幕"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
+    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div><div class="ft-stream" aria-hidden="true"></div></div><section class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-move"><strong class="ft-status" aria-live="polite"></strong><div class="ft-controls"></div></div></section><details class="ft-chat-log"><summary>同桌彈幕</summary><div class="ft-comments" role="log" aria-label="同桌彈幕"></div></details><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
     const q = s=>root.querySelector(s);
     function event(message) {
       events.push(message); if(events.length>8) events.shift();
@@ -165,37 +165,37 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="'+outline+'" fill="'+tails[seat]+'" stroke="white" stroke-width="5" stroke-linejoin="round"/><path d="'+outline+'" fill="'+colors[seat]+'"/><path d="M32 5 Q36 8 35 25 L34 47 L32 52 L30 47 L29 25 Q28 10 32 5Z" fill="'+lights[seat]+'"/><path d="M29 15 Q32 11 35 15 L35 19 Q32 17 29 19Z" fill="#19324e"/><path d="M8 39 L26 28 L26 32 L8 42Z M56 39 L38 28 L38 32 L56 42Z" fill="#fff" opacity=".75"/></svg><small>'+(i+1)+'</small>';
     }
     function buildBoard(){
-      const paper='#fcfbf7';
+      const paper='#f9f4e7';
       let art='<svg viewBox="-.5 -.5 15 15" aria-hidden="true"><rect x="-.5" y="-.5" width="15" height="15" fill="'+paper+'"/>';
       for(let s=0;s<4;s++){
         const p=seats.indexOf(s),ink=colors[s];
         const [cx,cy]=rotate(2.2,2.2,s);
-        art+='<rect x="'+(cx-2.5)+'" y="'+(cy-2.5)+'" width="5" height="5" rx=".58" fill="'+(p<0?'#b9b9ad':ink)+'" fill-opacity=".075"/>';
+        art+='<rect x="'+(cx-2.5)+'" y="'+(cy-2.5)+'" width="5" height="5" rx=".58" fill="'+(p<0?'#a9aa9d':ink)+'" fill-opacity=".12" stroke="'+(p<0?'#a9aa9d':ink)+'" stroke-opacity=".32" stroke-width=".04"/>';
         if(p>=0){
           art+='<text x="'+cx+'" y="'+(cy-1.57)+'" fill="#4c5150" font-size=".48" text-anchor="middle" font-weight="600">'+(p===0?'妳的機棚':namesOfColors[s]+'隊機棚')+'</text>';
           for(let i=0;i<4;i++){
             const [x,y]=parking(s,i);
-            art+='<circle cx="'+x+'" cy="'+y+'" r=".76" fill="'+paper+'"/>';
+            art+='<circle cx="'+x+'" cy="'+y+'" r=".77" fill="'+paper+'" stroke="'+ink+'" stroke-opacity=".22" stroke-width=".035"/>';
           }
         }
         for(let k=1;k<=6;k++){
           const [x,y]=rotate(7,k,s);
           art+='<rect x="'+(x-.43)+'" y="'+(y-.43)+'" width=".86" height=".86" rx=".18" fill="'+ink+'" fill-opacity="'+(p<0?'.08':'.2')+'"/>';
-          if(k===4)art+='<path transform="translate('+x+' '+y+') rotate('+s*90+')" d="M-.16 -.08 L0 .08 L.16 -.08" fill="none" stroke="'+ink+'" stroke-width=".07"/>';
+          if(k===1||k===5)art+='<path transform="translate('+x+' '+y+') rotate('+s*90+')" d="M-.16 -.08 L0 .08 L.16 -.08" fill="none" stroke="'+ink+'" stroke-width=".07"/>';
         }
       }
       for(let n=0;n<52;n++){
         const [x,y]=track(n),ink=colors[tileColor(n)],start=n%13===0;
-        art+='<rect x="'+(x-.46)+'" y="'+(y-.46)+'" width=".92" height=".92" rx=".18" fill="'+(start?ink:'#f2f1eb')+'"/>';
+        art+='<rect x="'+(x-.46)+'" y="'+(y-.46)+'" width=".92" height=".92" rx=".18" fill="'+(start?ink:'#e9e4d8')+'"/>';
         if(start){
           const [nx,ny]=track((n+1)%52);
           const angle=Math.atan2(ny-y,nx-x)*180/Math.PI;
           art+='<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M-.22 0 H.22 M.04 -.18 L.22 0 L.04 .18" fill="none" stroke="white" stroke-width=".085"/>';
         }else{
-          art+='<circle cx="'+x+'" cy="'+y+'" r=".14" fill="'+ink+'"/>';
+          art+='<circle cx="'+x+'" cy="'+y+'" r=".115" fill="'+ink+'"/>';
         }
       }
-      art+='<circle cx="7" cy="7" r=".52" fill="#40544c"/><text x="7" y="7.19" text-anchor="middle" font-size=".59" fill="white">★</text></svg>';
+      art+='<circle cx="7" cy="7" r=".56" fill="#294c48"/><path d="M7 6.54 L7.15 6.88 L7.43 7 L7.14 7.12 L7 7.46 L6.86 7.12 L6.57 7 L6.86 6.88Z" fill="#f6dfae"/></svg>';
       q('.ft-map').innerHTML=art;
       names.forEach((name,p)=>{
         planeNodes[p]=pieces[p].map((_,i)=>{
@@ -232,7 +232,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       const b=document.createElement('button');b.textContent=text;b.onclick=fn;area.append(b);
     }
     function render(){
-      board();q('.ft-seats').innerHTML=names.map((n,p)=>'<span style="--seat:'+colors[seats[p]]+'" class="'+(p===turn?'current':'')+'">'+escape(n)+' '+pieces[p].filter(v=>v===end).length+'/4</span>').join('');
+      board();q('.ft-seats').innerHTML=names.map((n,p)=>'<span style="--seat:'+colors[seats[p]]+'" class="'+(p===turn?'current':'')+'"><b>'+escape(n)+'</b><small>'+pieces[p].filter(v=>v===end).length+'/4</small></span>').join('');
       const area=q('.ft-controls');area.replaceChildren();
       if(done)button(area,'再玩一局',lobby);
       else if(!turn && !die)button(area,'擲骰子',roll);
