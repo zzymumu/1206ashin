@@ -2597,6 +2597,33 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 </style>
 <link rel="stylesheet" href="./assets/flight.css">
 <script defer src="./assets/flight.js"></script>
+<style id="line-story-save-styles">
+.line-story-save-page{padding:14px 14px 30px}
+.line-story-save-intro{padding:16px;border:1px solid rgba(115,129,151,.16);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(245,247,251,.9));box-shadow:0 5px 18px rgba(29,42,63,.045)}
+.line-story-save-intro strong{display:block;font-size:15px;color:#283347}
+.line-story-save-intro p{margin:8px 0 0;color:#758093;font-size:12px;line-height:1.65}
+.line-story-save-form{display:flex;flex-direction:column;gap:9px;margin:14px 0 20px;padding:15px;border-radius:17px;background:#f6f7fa;border:1px solid rgba(115,129,151,.14)}
+.line-story-save-form label{font-size:12px;font-weight:700;color:#465268}
+.line-story-save-form input{width:100%;height:42px;border:1px solid #dce1e9;border-radius:11px;background:#fff;padding:0 12px;font-size:13px;color:#293548;outline:none}
+.line-story-save-form input:focus{border-color:#91a9cb;box-shadow:0 0 0 3px rgba(115,145,190,.12)}
+.line-story-save-form button{height:42px;border:0;border-radius:11px;background:#33445f;color:#fff;font-size:13px;font-weight:700}
+.line-story-save-form button:disabled,.line-story-save-actions button:disabled{opacity:.5}
+.line-story-save-form small{font-size:10px;line-height:1.5;color:#8b94a3}
+.line-story-save-list-title{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;color:#465268;font-size:13px;font-weight:700}
+.line-story-save-list-title span{font-size:11px;color:#8993a3;font-weight:500}
+.line-story-save-card{margin:0 0 10px;padding:14px;border:1px solid #e5e8ee;border-radius:15px;background:#fff;box-shadow:0 3px 12px rgba(29,42,63,.035)}
+.line-story-save-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.line-story-save-card-top strong{display:block;color:#2f3b50;font-size:13px;line-height:1.4}
+.line-story-save-card-top small{display:block;margin-top:5px;color:#8a94a4;font-size:10px;line-height:1.45}
+.line-story-save-auto{flex:none;padding:4px 7px;border-radius:8px;background:#f0f2f6;color:#788396;font-size:9px}
+.line-story-save-detail{margin:10px 0 12px;color:#788396;font-size:10px;line-height:1.5}
+.line-story-save-actions{display:flex;gap:7px}
+.line-story-save-actions button{height:34px;flex:1;border:1px solid #e2e6ed;border-radius:9px;background:#f7f8fa;color:#526078;font-size:11px}
+.line-story-save-actions .line-story-save-load{border-color:#33445f;background:#33445f;color:#fff;font-weight:700}
+.line-story-save-actions .line-story-save-delete{color:#b56a70}
+.line-story-save-empty{padding:26px 12px;text-align:center;border:1px dashed #d9dee7;border-radius:14px;color:#8a94a4;font-size:12px}
+.line-story-save-footnote{margin:15px 3px 0;color:#9aa2ae;font-size:10px;line-height:1.6}
+</style>
 </head>
 <body>
 <div id="stage">
@@ -13934,6 +13961,8 @@ function bshopProductCard(id,item){
       if(photoTile){openPhotoViewer(photoTile.dataset.photoId);return}
     }
     if(activeApp==="line"){
+      const storySaveAction=e.target.closest("[data-line-save-action]");
+      if(storySaveAction){handleLineStorySaveAction(storySaveAction);return;}
       const mentionTrigger=e.target.closest("[data-mention-trigger]");
       if(mentionTrigger){lineMentionTrigger(mentionTrigger.dataset.mentionTrigger);return}
       const mentionOption=e.target.closest("[data-mention-select]");
@@ -14103,6 +14132,7 @@ function bshopProductCard(id,item){
         if(name==="reset-chat-background"){resetLineChatBackground();return}
         if(name==="discard-chat-background-draft"){lineChatBackgroundDiscardDraft();renderLine();return}
         if(name==="open-story-manager"){openLineStoryManager();return}
+        if(name==="open-story-saves"){openLineStorySaves();return}
         if(name==="open-memories"){openLineMemories();return}
         if(name==="open-timeline"){openLineTimeline();return}
         if(name==="open-life-status"){openLineLifeStatus();return}
@@ -14277,6 +14307,335 @@ function bshopProductCard(id,item){
   refreshWallpaperStatus();
   migrate1206Wallpapers().then(()=>restoreSavedWallpapers()).then(()=>refreshWallpaperStatus());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineSocialPollInbox();scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages()}});
+
+  const LINE_STORY_SAVE_APP="1206ashin";
+  const LINE_STORY_SAVE_IS_1206=true;
+  const LINE_STORY_SAVE_DB_NAME=LINE_STORY_SAVE_APP+"-story-saves-v1";
+  let lineStorySaveDbPromise=null,lineStorySaveSlots=[],lineStorySavePreviousView="friend-profile",lineStorySaveBusy=false,lineStorySaveLoading=false;
+
+  function openLineStorySaveDB(){
+    if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援故事存檔"));
+    if(lineStorySaveDbPromise)return lineStorySaveDbPromise;
+    lineStorySaveDbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(LINE_STORY_SAVE_DB_NAME,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("saves"))db.createObjectStore("saves",{keyPath:"id"})};
+      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+      request.onerror=()=>reject(request.error||new Error("無法開啟故事存檔"));
+      request.onblocked=()=>reject(new Error("故事存檔正在使用中，請重新整理後再試"));
+    }).catch(error=>{lineStorySaveDbPromise=null;throw error});
+    return lineStorySaveDbPromise;
+  }
+  async function readLineStorySaveSlots(){
+    const db=await openLineStorySaveDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("saves","readonly"),request=tx.objectStore("saves").getAll();
+      request.onsuccess=()=>resolve((request.result||[]).filter(item=>item&&typeof item.id==="string").sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)));
+      request.onerror=()=>reject(request.error||new Error("讀取故事存檔失敗"));
+    });
+  }
+  async function putLineStorySaveSlot(record){
+    const db=await openLineStorySaveDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("saves","readwrite");
+      tx.objectStore("saves").put(record);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error("故事存檔寫入失敗"));
+      tx.onabort=()=>reject(tx.error||new Error("故事存檔寫入中止"));
+    });
+  }
+  async function removeLineStorySaveSlot(id){
+    const db=await openLineStorySaveDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("saves","readwrite");
+      tx.objectStore("saves").delete(id);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error("刪除故事存檔失敗"));
+    });
+  }
+  function lineStorySaveCurrentStoryId(){return LINE_STORY_SAVE_IS_1206?lineActiveStoryId:"main"}
+  function lineStorySaveCurrentStoryName(){
+    return LINE_STORY_SAVE_IS_1206?(lineCurrentStory()?.name||"未命名故事"):(lineStorySettingsSummary()||"原本的故事");
+  }
+  function lineStorySaveCurrentSettings(){
+    return LINE_STORY_SAVE_IS_1206?lineCurrentStorySettings():normalizeLineStorySettings(lineStore.storySettings);
+  }
+  function lineStorySaveLocalKeyAllowed(key,storyId){
+    if(!key)return false;
+    if(key===LINE_SOCIAL_STORAGE_KEY||key===PLAYER_API_STORAGE_KEY||key===PHONE_RECENTS_KEY||key.includes("creator_session")||key.startsWith(LINE_STORY_SAVE_APP+"-wallpaper-"))return false;
+    if(/(^|[-_])(?:notes?|clock|calendar)(?:[-_]|$)/i.test(key))return false;
+    if(LINE_STORY_SAVE_IS_1206){
+      if(key===LINE_STORY_INDEX_KEY||key===LINE_ACTIVE_STORY_KEY)return false;
+      const suffix="::story::"+storyId;
+      const bases=[LINE_STORAGE_KEY,LINE_LEGACY_STORAGE_KEY,LINE_PLAYLIST_STORAGE_KEY,LINE_TIMELINE_STORAGE_KEY,LINE_GROUP_STORAGE_KEY];
+      if(storyId==="default"&&bases.includes(key))return true;
+      if(storyId!=="default"&&bases.some(base=>key===base+suffix))return true;
+      if(key===LINE_WALLET_STORAGE_KEY)return true;
+      if(key.endsWith(suffix)||key.includes(suffix+":"))return true;
+      if(key==="1206ashin_mayday_group_history::"+storyId)return true;
+      if(key===LINE_CALL_HISTORY_STORAGE_KEY+"::"+lineCallHistoryStorageId())return true;
+      return false;
+    }
+    return key.startsWith(LINE_STORY_SAVE_APP+"_")||key.startsWith(LINE_STORY_SAVE_APP+"-")||key.startsWith("role")||key.startsWith("date");
+  }
+  async function lineStorySaveReadAllFromDb(db,storeName){
+    if(!db||!db.objectStoreNames.contains(storeName))return [];
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(storeName,"readonly"),request=tx.objectStore(storeName).getAll();
+      request.onsuccess=()=>resolve(Array.isArray(request.result)?request.result:[]);
+      request.onerror=()=>reject(request.error||new Error("讀取故事資料失敗"));
+    });
+  }
+  async function lineStorySaveReplaceRecords(db,storeName,records,shouldReplace){
+    if(!db||!db.objectStoreNames.contains(storeName))return;
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(storeName,"readwrite"),store=tx.objectStore(storeName),request=store.getAll();
+      request.onsuccess=()=>{
+        try{
+          const keep=(request.result||[]).filter(item=>!shouldReplace(item));
+          store.clear();
+          keep.forEach(item=>store.put(item));
+          (Array.isArray(records)?records:[]).forEach(item=>store.put(item));
+        }catch(error){try{tx.abort()}catch(_){}reject(error)}
+      };
+      request.onerror=()=>{try{tx.abort()}catch(_){}reject(request.error||new Error("整理故事資料失敗"))};
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error("還原故事資料失敗"));
+      tx.onabort=()=>reject(tx.error||new Error("還原故事資料中止"));
+    });
+  }
+  async function lineStorySavePackVoomPosts(posts){
+    const output=[];
+    for(const post of Array.isArray(posts)?posts:[]){
+      const copy={...post},images=[];
+      for(const item of Array.isArray(post.images)?post.images:[]){
+        if(item&&item.blob&&typeof item.blob.arrayBuffer==="function"){
+          const {blob,...rest}=item;
+          images.push({...rest,data:await blob.arrayBuffer(),type:item.type||blob.type||"image/jpeg"});
+        }else if(item&&item.data){
+          const data=item.data instanceof ArrayBuffer?item.data.slice(0):item.data;
+          images.push({...item,data});
+        }else if(item)images.push({...item});
+      }
+      copy.images=images;
+      output.push(copy);
+    }
+    return output;
+  }
+  async function lineStorySaveCollectSnapshot(name,existingId,auto){
+    if(lineSending||lineGroupSending||lineCallActive)throw new Error("等目前的訊息或通話結束後再存檔喔");
+    if(typeof saveLineState==="function"&&!await saveLineState())throw new Error("LINE 私聊記錄尚未成功保存，這次沒有建立存檔");
+    if(typeof saveLineGroupHistory==="function")await saveLineGroupHistory();
+    if(typeof saveLineCallHistory==="function"&&lineCallHistoryLoaded)await saveLineCallHistory();
+    if(typeof saveLineWallet==="function")saveLineWallet();
+    if(typeof saveLinePlaylistSongs==="function")saveLinePlaylistSongs();
+    if(typeof saveLineTimelineEvents==="function")saveLineTimelineEvents();
+
+    const storyId=lineStorySaveCurrentStoryId(),storyName=lineStorySaveCurrentStoryName(),storySettings=lineStorySaveCurrentSettings();
+    const localStorageEntries=[];
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(lineStorySaveLocalKeyAllowed(key,storyId))localStorageEntries.push([key,localStorage.getItem(key)]);
+    }
+
+    const historyDb=await openLineHistoryDB();
+    const allHistory=await lineStorySaveReadAllFromDb(historyDb,"chats");
+    const historyRecords=allHistory.filter(item=>{
+      if(!LINE_STORY_SAVE_IS_1206)return true;
+      const id=String(item.id||"");
+      return storyId==="default"?!id.includes("::story::"):id.includes("::story::"+storyId);
+    });
+
+    const voomDb=await openLineVoomDB(LINE_STORY_SAVE_IS_1206);
+    const voomPosts=await lineStorySavePackVoomPosts(await lineStorySaveReadAllFromDb(voomDb,"posts"));
+
+    const callDb=await openLineCallHistoryDB();
+    const callId=lineCallHistoryStorageId();
+    const callRecords=(await lineStorySaveReadAllFromDb(callDb,"calls")).filter(item=>item.id===callId);
+
+    const docsDb=await openLineStoryDocumentsDB(LINE_STORY_SAVE_IS_1206);
+    const allDocs=await lineStorySaveReadAllFromDb(docsDb,"documents");
+    const storyDocs=LINE_STORY_SAVE_IS_1206?allDocs.filter(item=>item.storyId===storyId||(storyId==="default"&&!item.storyId)):allDocs;
+
+    const photoDb=await openWallpaperDB();
+    const allPhotos=await lineStorySaveReadAllFromDb(photoDb,"photos");
+    const sharedPhotos=allPhotos.filter(item=>item.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(item.storyId||"default")===storyId));
+
+    const chatCount=historyRecords.reduce((sum,item)=>sum+(Array.isArray(item.messages)?item.messages.length:0),0);
+    return {
+      id:existingId||("save-"+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,""):Date.now().toString(36)+Math.random().toString(36).slice(2,8))),
+      name:String(name||"未命名存檔").trim().slice(0,60),
+      auto:auto===true,
+      app:LINE_STORY_SAVE_APP,
+      version:1,
+      sourceStoryId:storyId,
+      sourceStoryName:storyName,
+      storySettings:storySettings,
+      localStorageEntries,
+      historyRecords,
+      voomPosts,
+      callRecords,
+      storyDocs,
+      sharedPhotos,
+      stats:{chats:chatCount,voom:voomPosts.length,calls:callRecords.reduce((sum,item)=>sum+(Array.isArray(item.records)?item.records.length:0),0),photos:sharedPhotos.length,documents:storyDocs.length},
+      createdAt:Date.now(),
+      updatedAt:Date.now()
+    };
+  }
+  async function lineStorySaveCaptureRecord(name,existingId,auto){
+    const current=await readLineStorySaveSlots();
+    if(auto){
+      const automatic=current.filter(item=>item.auto).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+      while(automatic.length>=5){const old=automatic.shift();await removeLineStorySaveSlot(old.id)}
+    }else if(!existingId&&current.filter(item=>!item.auto).length>=30){
+      throw new Error("最多可以保存 30 個手動存檔，請先刪除不需要的存檔");
+    }
+    const existing=existingId?current.find(item=>item.id===existingId):null;
+    const record=await lineStorySaveCollectSnapshot(name||existing?.name||"未命名存檔",existingId,auto);
+    if(existing)record.createdAt=existing.createdAt||record.createdAt;
+    await putLineStorySaveSlot(record);
+    lineStorySaveSlots=await readLineStorySaveSlots();
+    return record;
+  }
+  async function saveLineStorySnapshot(name,existingId){
+    if(lineStorySaveBusy)return;
+    const clean=String(name||"").trim().slice(0,60);
+    if(!clean){showToast("先替這個存檔取個名字喔");return}
+    lineStorySaveBusy=true;
+    try{
+      const record=await lineStorySaveCaptureRecord(clean,existingId||null,false);
+      showToast(existingId?"已覆蓋存檔「"+record.name+"」":"已保存「"+record.name+"」");
+    }catch(error){showToast(error.message||"存檔失敗，請確認手機儲存空間")}
+    finally{lineStorySaveBusy=false;lineStorySaveSlots=await readLineStorySaveSlots().catch(()=>lineStorySaveSlots);if(lineView==="story-saves")renderLine()}
+  }
+  async function lineStorySaveApplySnapshot(record){
+    if(!record||record.app!==LINE_STORY_SAVE_APP||record.version!==1)throw new Error("這個存檔格式不相容，無法讀取");
+    const targetId=LINE_STORY_SAVE_IS_1206?(record.sourceStoryId||"default"):"main";
+    if(LINE_STORY_SAVE_IS_1206){
+      let profile=lineStoryProfiles.find(item=>item.id===targetId);
+      if(!profile){
+        if(lineStoryProfiles.length>=20)throw new Error("故事數量已達上限，請先刪除一個故事再讀檔");
+        profile={id:targetId,name:record.sourceStoryName||record.name||"讀取的故事",createdAt:record.createdAt||Date.now(),updatedAt:Date.now(),storySettings:record.storySettings||{}};
+        lineStoryProfiles.push(profile);
+        if(!saveLineStoryProfiles())throw new Error("無法建立故事設定，請確認儲存空間");
+      }
+      if(lineActiveStoryId!==targetId)await switchLineStory(targetId);
+      profile=lineStoryProfiles.find(item=>item.id===targetId);
+      if(profile){profile.storySettings=record.storySettings||profile.storySettings||{};profile.updatedAt=Date.now();saveLineStoryProfiles()}
+    }
+
+    for(let i=localStorage.length-1;i>=0;i--){
+      const key=localStorage.key(i);
+      if(lineStorySaveLocalKeyAllowed(key,targetId))localStorage.removeItem(key);
+    }
+    for(const entry of Array.isArray(record.localStorageEntries)?record.localStorageEntries:[]){
+      if(Array.isArray(entry)&&typeof entry[0]==="string"&&typeof entry[1]==="string")localStorage.setItem(entry[0],entry[1]);
+    }
+
+    const historyDb=await openLineHistoryDB(true);
+    await lineStorySaveReplaceRecords(historyDb,"chats",record.historyRecords||[],item=>{
+      if(!LINE_STORY_SAVE_IS_1206)return true;
+      const id=String(item.id||"");
+      return targetId==="default"?!id.includes("::story::"):id.includes("::story::"+targetId);
+    });
+
+    const voomDb=await openLineVoomDB(LINE_STORY_SAVE_IS_1206);
+    await lineStorySaveReplaceRecords(voomDb,"posts",record.voomPosts||[],()=>true);
+
+    const callDb=await openLineCallHistoryDB();
+    const callId=lineCallHistoryStorageId();
+    const callRecords=(record.callRecords||[]).map(item=>({...item,id:callId}));
+    await lineStorySaveReplaceRecords(callDb,"calls",callRecords,item=>item.id===callId);
+
+    const docsDb=await openLineStoryDocumentsDB(LINE_STORY_SAVE_IS_1206);
+    const docs=(record.storyDocs||[]).map(item=>LINE_STORY_SAVE_IS_1206?{...item,storyId:targetId}:item);
+    await lineStorySaveReplaceRecords(docsDb,"documents",docs,item=>!LINE_STORY_SAVE_IS_1206||item.storyId===targetId||(targetId==="default"&&!item.storyId));
+
+    const photoDb=await openWallpaperDB();
+    const photos=(record.sharedPhotos||[]).map(item=>LINE_STORY_SAVE_IS_1206?{...item,storyId:targetId}:item);
+    await lineStorySaveReplaceRecords(photoDb,"photos",photos,item=>item.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(item.storyId||"default")===targetId));
+
+    lineStore=loadLineStore();
+    lineActiveCharacterId=LINE_STORY_SAVE_IS_1206?"chen":"monster";
+    lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
+    lineGroupMessages=[];
+    lineHistoryLoaded=false;lineHistoryLoading=null;lineHistoryFallback=false;
+    lineVoomLoaded=false;lineVoomLoading=null;lineVoomContextLoaded=false;lineVoomPosts=[];
+    lineCallHistoryLoaded=false;lineCallHistoryLoading=null;lineCallHistory=[];
+    if(LINE_STORY_SAVE_IS_1206){
+      closeLineVoomDBConnection();
+      lineGroupLoadedStoryId="";
+      lineCallHistoryLoadedId="";
+      lineStoryDocuments=[];lineStoryDocumentsStoryId="";
+    }else{
+      lineStoryDocumentsLoaded=false;lineStoryDocumentsLoading=null;lineStoryDocuments=[];
+    }
+    linePlaylistSongs=loadLinePlaylistSongs();
+    lineTimelineEvents=loadLineTimelineEvents();
+    lineWallet=loadLineWallet();
+    await hydrateLineHistories();
+    if(LINE_STORY_SAVE_IS_1206)await hydrateLineGroupHistory();
+    if(typeof hydrateLineCallHistory==="function")await hydrateLineCallHistory();
+    if(typeof saveLineMetadata==="function")saveLineMetadata();
+    lineScrollPositions={};
+    lineView="tabs";activeLineTab="chat";lineStickerPanelOpen=false;linePhotoPickerOpen=false;
+    renderLine();
+    scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages();
+  }
+  async function loadLineStorySnapshot(id){
+    if(lineStorySaveBusy)return;
+    const record=lineStorySaveSlots.find(item=>item.id===id)||(await readLineStorySaveSlots()).find(item=>item.id===id);
+    if(!record){showToast("找不到這個存檔");return}
+    if(!window.confirm("確定讀取「"+record.name+"」嗎？讀檔前會先自動保存目前進度，API Key、玩家帳號和手機桌布不會改變。"))return;
+    lineStorySaveBusy=true;
+    try{
+      const stamp=new Date().toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+      await lineStorySaveCaptureRecord("讀檔前自動備份 · "+stamp,null,true);
+      await lineStorySaveApplySnapshot(record);
+      lineStorySaveSlots=await readLineStorySaveSlots();
+      showToast("已讀取「"+record.name+"」，故事回到存檔當時的進度");
+    }catch(error){showToast((error.message||"讀檔失敗")+"；讀檔前的進度已另外保存在自動備份中")}
+    finally{lineStorySaveBusy=false;lineStorySaveSlots=await readLineStorySaveSlots().catch(()=>lineStorySaveSlots);if(lineView==="story-saves")renderLine()}
+  }
+  async function deleteLineStorySnapshot(id){
+    if(lineStorySaveBusy)return;
+    const record=lineStorySaveSlots.find(item=>item.id===id);
+    if(!record)return;
+    if(!window.confirm("確定刪除存檔「"+record.name+"」嗎？這不會刪除目前正在玩的故事。"))return;
+    lineStorySaveBusy=true;
+    try{await removeLineStorySaveSlot(id);lineStorySaveSlots=await readLineStorySaveSlots();showToast("存檔已刪除")}
+    catch(error){showToast(error.message||"刪除失敗")}
+    finally{lineStorySaveBusy=false;if(lineView==="story-saves")renderLine()}
+  }
+  async function openLineStorySaves(){
+    lineStorySavePreviousView=lineView;
+    lineView="story-saves";lineStorySaveLoading=true;renderLine();
+    try{lineStorySaveSlots=await readLineStorySaveSlots()}
+    catch(error){showToast(error.message||"故事存檔讀取失敗")}
+    finally{lineStorySaveLoading=false;if(lineView==="story-saves")renderLine()}
+  }
+  function lineStorySavePage(){
+    const currentName=lineStorySaveCurrentStoryName();
+    const cards=lineStorySaveSlots.map(item=>{
+      const date=new Date(item.updatedAt||item.createdAt||Date.now()).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+      const stats=item.stats||{};
+      const detail=(Number(stats.chats)||0)+" 則聊天 · "+(Number(stats.voom)||0)+" 則 VOOM · "+(Number(stats.calls)||0)+" 通話 · "+(Number(stats.photos)||0)+" 張共同照片";
+      return '<article class="line-story-save-card"><div class="line-story-save-card-top"><div><strong>'+lineEscape(item.name||"未命名存檔")+'</strong><small>'+lineEscape(item.sourceStoryName||"故事")+" · "+lineEscape(date)+'</small></div>'+(item.auto?'<span class="line-story-save-auto">自動備份</span>':"")+'</div><div class="line-story-save-detail">'+lineEscape(detail)+'</div><div class="line-story-save-actions"><button type="button" class="line-story-save-load" data-line-save-action="load" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>讀取</button><button type="button" class="line-story-save-overwrite" data-line-save-action="overwrite" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>覆蓋</button><button type="button" class="line-story-save-delete" data-line-save-action="delete" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>刪除</button></div></article>';
+    }).join("");
+    return '<div class="line-chat-header"><button type="button" data-line-save-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">故事存檔／讀檔</span></div><div class="line-story-page line-story-save-page"><div class="line-story-save-intro"><strong>把故事留在這裡，想回到哪一天都可以</strong><p>目前故事：'+lineEscape(currentName)+'。存檔會保存聊天、群聊、共同記憶、VOOM、通話、約會與共同相簿等劇情資料；讀檔前會自動備份現在的進度。</p></div><div class="line-story-save-form"><label for="lineStorySaveName">替目前進度取個名字</label><input id="lineStorySaveName" maxlength="60" placeholder="例如：重逢前一晚、第一次旅行、平行世界 A 線"><button type="button" data-line-save-action="save" '+(lineStorySaveBusy?"disabled":"")+'>保存目前進度</button><small>每個專案最多 30 個手動存檔，另保留最近 5 次讀檔前自動備份</small></div><div class="line-story-save-list-title">已保存的進度 <span>'+lineStorySaveSlots.length+' 個</span></div>'+(lineStorySaveLoading?'<div class="line-story-save-empty">正在讀取存檔…</div>':cards||'<div class="line-story-save-empty">還沒有存檔，先把現在的故事保存下來吧 ♡</div>')+'<div class="line-story-save-footnote">存檔保存在目前裝置的瀏覽器中，不會上傳到雲端。請勿在清除網站資料前刪除這些存檔。</div></div>';
+  }
+  async function handleLineStorySaveAction(button){
+    const action=button.dataset.lineSaveAction,id=button.dataset.saveId||"";
+    if(action==="back"){lineView=lineStorySavePreviousView||"friend-profile";renderLine();return}
+    if(action==="save"){await saveLineStorySnapshot(document.getElementById("lineStorySaveName")?.value||"");return}
+    if(action==="load"){await loadLineStorySnapshot(id);return}
+    if(action==="overwrite"){
+      const record=lineStorySaveSlots.find(item=>item.id===id);
+      if(record)await saveLineStorySnapshot(record.name,id);
+      return;
+    }
+    if(action==="delete"){await deleteLineStorySnapshot(id);return}
+  }
+
   lineSocialRegisterServiceWorker();
   hydrateLineHistories().then(()=>migrate1206LegacyChat());
 
@@ -14313,6 +14672,7 @@ function bshopProductCard(id,item){
     const proactiveEntry=memberId&&lineMaydayIsContact(memberId)?'<button class="line-memory-open" type="button" data-line-action="open-proactive-settings" data-character-id="'+lineEscape(character.id)+'"><span class="line-memory-open-icon">✉</span><span class="line-memory-open-copy"><strong>主動訊息設定</strong><small>只在有相關話題時主動私訊 · 每位團員分開設定</small></span><span class="line-memory-open-arrow">›</span></button>':"";
     const features=character.id==="chen"?[
       ["open-story-manager","✦","故事與關係設定",lineStoryProfiles.length+" 個獨立故事存檔 · 目前："+(lineCurrentStory().name||"原本的故事")],
+      ["open-story-saves","◷","故事存檔／讀檔","保存目前進度 · 隨時讀取其他故事線"],
       ["open-timeline","♡","共同紀念日",lineTimelineEvents.length+" 件收藏"],
       ["open-memories","✦","共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
       ["open-shared-album","▧","共同相簿","收藏照片，只保存在這台手機"],
@@ -14872,6 +15232,7 @@ function linePageHtml(){
     if(lineView==="social-group-info")return lineSocialGroupInfoPage();
     if(lineView==="profile")return lineProfilePage();
     if(lineView==="friend-profile")return lineFriendProfilePage();
+    if(lineView==="story-saves")return lineStorySavePage();
     if(lineView==="story-manager")return lineStoryManagerPage();
     if(lineView==="story-editor")return lineStoryEditorPage();
     if(lineView==="memories")return lineMemoriesPage();
