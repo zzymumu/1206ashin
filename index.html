@@ -2507,6 +2507,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .dg-ai-guess-row input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #e9e4f1;border-radius:12px;background:#faf9fc;color:#383449;font-size:13px;outline:none}
 .dg-ai-guess-row .dg-primary{width:auto;min-width:70px;min-height:42px;margin:0;padding:0 14px}
 .dg-ai-attempts{display:block;margin-top:8px;color:#aaa4b5;font-size:9px;text-align:center}
+.dg-ai-hint-card{margin:11px 0 2px;padding:11px 12px;border:1px solid #ece7f5;border-radius:14px;background:linear-gradient(120deg,#faf8ff,#fff)}
+.dg-ai-hint-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.dg-ai-hint-meta strong{color:#7463c3;font-size:11px;font-weight:850}
+.dg-ai-hint-meta span{color:#a49bae;font-size:9px;text-align:right}
+.dg-ai-hint-card p{margin:0;color:#514b61;font-size:12px;line-height:1.65}
+.dg-ai-hint-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.dg-ai-hint-actions small{color:#aaa4b5;font-size:9px}
+.dg-ai-hint-btn{min-height:31px;padding:0 11px;border:1px solid #ded7f0;border-radius:10px;background:#f6f2ff;color:#6d5bb9;font-size:10px;font-weight:800}
+.dg-ai-hint-done{color:#9a91a8;font-size:9px}
 .dg-danmaku-card{margin:0 0 12px;padding:9px 10px 10px;border:1px solid #ece7f5;border-radius:15px;background:linear-gradient(120deg,#fff,#faf8ff);box-shadow:0 3px 12px rgba(56,45,89,.035)}
 .dg-danmaku-heading{display:flex;align-items:center;gap:6px;margin-bottom:7px}
 .dg-danmaku-heading strong{color:#7463c3;font-size:10px;font-weight:850}
@@ -13110,10 +13119,11 @@ function bshopProductCard(id,item){
     {word:"唱片",category:"音樂",level:"困難",aliases:["黑膠","黑胶","唱片"]},
     {word:"節拍器",category:"音樂",level:"困難",aliases:["节拍器"]}
   ];
+  const DRAW_GAME_HINTS={"貓咪":["牠是很常出現在人家家裡的動物","牠喜歡曬太陽，也常追著小東西跑","牠會喵喵叫，臉旁邊有明顯的鬍鬚"],"兔子":["牠是常見的小型動物，也有人當寵物養","牠的耳朵很長，常被畫成抱著紅蘿蔔","牠會用兩隻後腳跳來跳去"],"狗狗":["牠是很常陪伴人類的動物","牠看到熟人時常會搖尾巴","牠會汪汪叫，也很喜歡玩球"],"企鵝":["牠是住在寒冷地區的鳥類","牠不太會飛，卻很會在水裡活動","牠身上常見黑白兩色，走路搖搖晃晃"],"長頸鹿":["牠生活在草原一帶，是很高的陸生動物","牠常伸長身體吃樹上的葉子","牠有細長的四肢，身上布滿斑紋"],"章魚":["牠生活在海裡，身體柔軟","牠遇到危險時可能會噴出墨汁","牠有八條腕足，吸盤會排在上面"],"貓頭鷹":["牠是一種鳥，常在夜晚活動","牠的眼睛很大，轉頭時特別顯眼","牠常停在樹枝上，會發出咕咕聲"],"河馬":["牠是生活在非洲水域附近的大型動物","牠常泡在水裡，身體圓圓的","牠的嘴巴可以張得非常大"],"恐龍":["牠曾經生活在很久很久以前","有些種類體型巨大，也有些會吃植物","牠已經滅絕，常出現在化石和博物館裡"],"蝸牛":["牠移動得非常慢","下雨後常能在潮濕的地方看到牠","牠背上背著一個螺旋形的小殼"],"香蕉":["這是一種很常見的水果","它成熟時通常是黃色，形狀彎彎的","吃之前要先剝開外皮"],"蛋糕":["這是一種常在慶祝場合出現的甜點","上面常有奶油、水果或裝飾","生日聚會時，大家會在上面插蠟燭"],"冰淇淋":["這是一種冰涼的甜點","常裝在杯子或甜筒裡，也有很多口味","天氣熱時吃起來特別消暑"],"漢堡":["這是一種常見的速食","通常會搭配生菜、起司或肉排","兩片圓麵包把餡料夾在中間"],"珍珠奶茶":["這是台灣很受歡迎的飲料","通常會用粗吸管喝，裡面有配料","杯子裡有Q彈的小圓珠，常搭配奶茶"],"火鍋":["這是一種很適合多人一起吃的料理","大家會把肉片、蔬菜和其他食材放進湯裡","桌上通常有一個正在滾煮的鍋子"],"壽司":["這是一種常見的日本料理","常以米飯搭配海鮮或其他配料","有些會用海苔把醋飯和餡料捲起來"],"鳳梨酥":["這是台灣很常見的伴手禮","外層是酥香的餅皮，裡面包著甜餡","切開後會看到金黃色的內餡"],"棉花糖":["這是一種口感很軟的甜食","外觀看起來蓬鬆，像一小團雲","常見白色或粉紅色，也能串起來烤"],"雨傘":["這是遇到天氣變化時會拿出來的物品","打開後會變大，收起來又能變得很細長","它有傘面和傘骨，最常用來遮雨"],"眼鏡":["這是常戴在臉上的日常用品","它通常有兩片鏡片和兩側的鏡腳","會架在鼻樑上，幫助看清楚東西"],"吉他":["這是一種常見的弦樂器","演奏時通常抱在身前，用手撥弦","琴身通常有音孔，琴頸上有一格一格的品格"],"相機":["這是用來記錄生活畫面的工具","使用時常會對準想拍的東西","它有鏡頭和快門，按下去就能拍照"],"鬧鐘":["這是很多人早上會用到的物品","可以先設定時間，到了時間就會提醒","它會在指定時間發出鈴聲或提示音"],"行李箱":["這是出門旅行時常帶著的物品","裡面可以裝衣服和日用品","它通常有拉桿和輪子，可以拖著走"],"望遠鏡":["這是用來觀察遠處景物的工具","透過鏡片能讓遠方的東西看起來更近","常有人拿它觀察月亮、星星或遠方風景"],"自動販賣機":["這種機器常出現在車站或公共場所","選好商品並完成付款後，就能從取物口拿到東西","它通常有一排商品展示窗和按鈕"],"跳舞":["這是一種跟音樂很有關係的活動","會配合節奏做出連續的身體動作","常在舞台、舞池或表演時出現"],"游泳":["這是一種在水中進行的運動","需要手腳配合，讓身體在水裡前進","常在游泳池或海裡進行"],"打鼓":["這是樂團表演時常見的動作","會用手或鼓棒敲擊不同的鼓面","節奏通常由一整套鼓組帶出來"],"溜冰":["這是一種很考驗平衡感的運動","腳上要穿能滑行的鞋子","可以在冰面或平滑場地上滑動"],"放風箏":["這是一種常在戶外進行的活動","需要拿著一條長線，讓東西隨風升高","天空中會有一個帶著尾巴、被線牽住的造型"],"打哈欠":["這是人累了或想睡時常出現的動作","通常會不自覺地張大嘴巴","做這個動作時，常會伴隨眼睛微微閉起來"],"麥克風":["這是唱歌或發言時常用的器材","拿在手上或架在支架上都可以","它能收進聲音，再透過音響放大"],"鋼琴":["這是一種有鍵盤的樂器","演奏時會用手指按下不同的琴鍵","黑色和白色的琴鍵排列在一起"],"演唱會":["這是歌手或樂團面對觀眾的現場表演","現場通常有舞台、燈光和音響","觀眾會在台下跟著唱、揮手或歡呼"],"唱片":["這是以前很常見的音樂載體","播放時需要放在唱盤上旋轉","它通常是黑色圓盤，表面有一圈圈細紋"],"節拍器":["這是音樂練習時會用到的工具","它會固定速度，規律地發出聲響或擺動","常用來幫助演奏者抓準拍子"]};
   let drawGameSelectedIds=[],drawGameCategory="隨機",drawGameDifficulty="簡單",drawGameState="lobby";
   let drawGameRound=1,drawGameSecret=null,drawGameParticipants=[],drawGameReplies=[],drawGameScores={},drawGameStreaks={};
   let drawGameLastImage="",drawGameTimer=0,drawGameTimerId=null,drawGameBusy=false;
-  let drawGameMode="player",drawGameAiArtist=null,drawGameAiAttempts=0,drawGameAiFeedback="",drawGameAiCorrect=false,drawGameAiBusy=false,drawGameAiRequest=0,drawGameAiDrawingTimerId=null,drawGameAiDrawingToken=0,drawGameAiDrawingIndex=0,drawGameDanmakuPending=false;
+  let drawGameMode="player",drawGameAiArtist=null,drawGameAiAttempts=0,drawGameAiHintLevel=1,drawGameAiFeedback="",drawGameAiCorrect=false,drawGameAiBusy=false,drawGameAiRequest=0,drawGameAiDrawingTimerId=null,drawGameAiDrawingToken=0,drawGameAiDrawingIndex=0,drawGameDanmakuPending=false;
   let drawGameDanmaku=[],drawGameDanmakuTimerId=null,drawGameDanmakuKickoffId=null,drawGameDanmakuBusy=false,drawGameDanmakuRequest=0;
   let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
 
@@ -13137,6 +13147,22 @@ function bshopProductCard(id,item){
     if(!choices.length)choices=DRAW_GAME_WORDS.filter(item=>item.level===drawGameDifficulty);
     if(!choices.length)choices=DRAW_GAME_WORDS;
     return choices[Math.floor(Math.random()*choices.length)]||DRAW_GAME_WORDS[0];
+  }
+  function drawGameAiHintLines(){
+    const word=drawGameSecret?.word||"";
+    return DRAW_GAME_HINTS[word]||["先從畫作的外形和題目分類觀察","想想它通常會在哪裡出現，或有什麼用途","留意畫面裡最明顯的特徵，再試著聯想看看"];
+  }
+  function drawGameAiCurrentHint(){
+    const hints=drawGameAiHintLines();
+    return hints[Math.max(0,Math.min(hints.length-1,drawGameAiHintLevel-1))]||hints[0]||"再看看畫作的主要特徵";
+  }
+  function drawGameRevealAiHint(){
+    const hints=drawGameAiHintLines();
+    if(drawGameAiHintLevel>=hints.length){showToast("提示都解鎖了，再觀察看看喔");return;}
+    drawGameAiHintLevel=Math.min(hints.length,drawGameAiHintLevel+1);
+    drawGameAiFeedback="好啦，再給妳一點線索 ♡";
+    drawGameRender();
+    drawGameRedrawCanvas();
   }
   function drawGameNormalize(value){return String(value||"").toLowerCase().replace(/[\s，。！？、,.!?「」『』"'（）()：:]/g,"")}
   function drawGameReplyCorrect(value,word){
@@ -13321,9 +13347,12 @@ function bshopProductCard(id,item){
       '<button type="button" class="dg-secondary" data-dg-action="finish">先回大廳</button></div>';
     appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
   }
-  function drawGameRenderAiGuessing(){
+    function drawGameRenderAiGuessing(){
     const artist=drawGameAiArtist;
-    const body='<div class="drawguess-root dg-play-root" id="drawGuessRoot"><div class="dg-game-top"><button type="button" class="dg-back" data-dg-action="back" aria-label="返回">‹</button><div class="dg-round-label"><span>CHARACTER DRAWING</span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的畫作</strong></div><div class="dg-timer">妳來猜</div></div><section class="dg-danmaku-card"><div class="dg-danmaku-heading"><span class="dg-live-dot"></span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的作品</strong><small>不能偷看答案喔</small></div><div class="dg-player-chip">'+roleAvatar(artist,"dg-mini-avatar")+'<span>這是他親自畫的</span></div></section><section class="dg-canvas-card"><canvas id="dgCanvas" width="900" height="520" aria-label="角色畫作"></canvas><div class="dg-ai-feedback">'+lineEscape(drawGameAiFeedback||"妳覺得這是什麼？")+'</div><div class="dg-ai-guess-row"><input id="dgAiGuessInput" type="text" maxlength="40" placeholder="輸入妳猜的答案" autocomplete="off"><button type="button" class="dg-primary" data-dg-action="ai-guess">送出</button></div><small class="dg-ai-attempts">已猜 '+drawGameAiAttempts+' 次 · 猜中或三次後揭曉</small></section></div>';
+    const hintLines=drawGameAiHintLines();
+    const hintLevel=Math.max(1,Math.min(hintLines.length,drawGameAiHintLevel));
+    const hintButton=hintLevel<hintLines.length?'<button type="button" class="dg-ai-hint-btn" data-dg-action="ai-hint">再給我一點提示</button>':'<span class="dg-ai-hint-done">線索已全部解鎖</span>';
+    const body='<div class="drawguess-root dg-play-root" id="drawGuessRoot"><div class="dg-game-top"><button type="button" class="dg-back" data-dg-action="back" aria-label="返回">‹</button><div class="dg-round-label"><span>CHARACTER DRAWING</span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的畫作</strong></div><div class="dg-timer">妳來猜</div></div><section class="dg-danmaku-card"><div class="dg-danmaku-heading"><span class="dg-live-dot"></span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的作品</strong><small>不能偷看答案喔</small></div><div class="dg-player-chip">'+roleAvatar(artist,"dg-mini-avatar")+'<span>這是他親自畫的</span></div></section><section class="dg-canvas-card"><canvas id="dgCanvas" width="900" height="520" aria-label="角色畫作"></canvas><div class="dg-ai-hint-card"><div class="dg-ai-hint-meta"><strong>給妳一點線索</strong><span>'+lineEscape(drawGameSecret?.category||"隨機")+' · '+lineEscape(drawGameSecret?.level||drawGameDifficulty||"普通")+' · 線索 '+hintLevel+'/'+hintLines.length+'</span></div><p>'+lineEscape(drawGameAiCurrentHint())+'</p><div class="dg-ai-hint-actions">'+hintButton+'<small>提示不會扣除猜題次數</small></div></div><div class="dg-ai-feedback">'+lineEscape(drawGameAiFeedback||"妳覺得這是什麼？")+'</div><div class="dg-ai-guess-row"><input id="dgAiGuessInput" type="text" maxlength="40" placeholder="輸入妳猜的答案" autocomplete="off"><button type="button" class="dg-primary" data-dg-action="ai-guess">送出</button></div><small class="dg-ai-attempts">已猜 '+drawGameAiAttempts+' 次 · 最多三次，提示可以隨時查看</small></section></div>';
     appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
   }
   function drawGameRenderAiResult(){
@@ -13386,7 +13415,7 @@ function bshopProductCard(id,item){
     const artist=drawGameAiArtist;if(!artist)return;
     drawGameStopAiDrawingAnimation();
     const requestId=++drawGameAiRequest;
-    drawGameAiBusy=true;drawGameAiDrawingIndex=0;drawGameStrokes=[];drawGameState="ai-loading";drawGameRender();drawGameStartDanmaku();
+    drawGameAiBusy=true;drawGameAiHintLevel=1;drawGameAiDrawingIndex=0;drawGameStrokes=[];drawGameState="ai-loading";drawGameRender();drawGameStartDanmaku();
     try{
       const context=await lineApiRequestContext();
       if(requestId!==drawGameAiRequest||drawGameState!=="ai-loading")return;
@@ -13413,11 +13442,11 @@ function bshopProductCard(id,item){
     function drawGameBeginAiRound(){
     drawGameStopTimer();drawGameStopAiDrawingAnimation();drawGameStopDanmaku();drawGameDanmaku=[];
     drawGameSecret=drawGamePickWord();drawGameStrokes=[];drawGameCurrentStroke=null;drawGameReplies=[];drawGameLastImage="";
-    drawGameAiAttempts=0;drawGameAiFeedback="";drawGameAiCorrect=false;drawGameAiBusy=false;drawGameAiDrawingIndex=0;
+    drawGameAiAttempts=0;drawGameAiHintLevel=1;drawGameAiFeedback="";drawGameAiCorrect=false;drawGameAiBusy=false;drawGameAiDrawingIndex=0;
     drawGameAiArtist=drawGameParticipants[(drawGameRound-1)%drawGameParticipants.length]||drawGameParticipants[0]||null;
     drawGameGenerateCharacterDrawing();
   }
-  function drawGameSubmitAiGuess(){
+    function drawGameSubmitAiGuess(){
     const input=document.getElementById("dgAiGuessInput");
     const guess=String(input?.value||"").trim();
     if(!guess){showToast("先寫下妳的答案嘛");input?.focus();return}
@@ -13425,11 +13454,11 @@ function bshopProductCard(id,item){
       drawGameAiCorrect=true;drawGameAiFeedback="答對了！妳真的很懂他畫的東西";drawGameState="ai-result";drawGameRender();drawGameRedrawCanvas();return;
     }
     drawGameAiAttempts+=1;
+    drawGameAiHintLevel=Math.min(drawGameAiHintLines().length,Math.max(drawGameAiHintLevel,drawGameAiAttempts+1));
     if(drawGameAiAttempts>=3){drawGameAiCorrect=false;drawGameState="ai-result";drawGameRender();drawGameRedrawCanvas();return}
-    drawGameAiFeedback=drawGameAiAttempts===1?"不對喔，再仔細看看線條～":"還差一點點，再猜一次！";
+    drawGameAiFeedback=drawGameAiAttempts===1?"這次不對喔，我再給妳一條線索～":"還差一點點，這次把更明顯的線索也給妳了！";
     drawGameRender();drawGameRedrawCanvas();
   }
-
   function drawGameRenderDrawing(){
     const players=drawGameParticipants.map(person=>'<span class="dg-player-chip">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+'</span></span>').join("");
     const colors=["#25243a","#f05b65","#f59e42","#f4c84b","#43a77a","#4c8ed9","#8767cf","#ed8cbd"];
@@ -13540,6 +13569,7 @@ function bshopProductCard(id,item){
     if(action==="clear"){drawGameStrokes=[];drawGameCurrentStroke=null;drawGameRedrawCanvas();return}
     if(action==="eraser"){drawGameEraser=!drawGameEraser;drawGameColor=drawGameEraser?"#ffffff":"#25243a";drawGameBrushSize=drawGameEraser?24:8;drawGameRender();return}
     if(action==="submit"){drawGameSubmit();return}
+    if(action==="ai-hint"){drawGameRevealAiHint();return}
     if(action==="ai-guess"){drawGameSubmitAiGuess();return}
     if(action==="ai-next"){drawGameRound+=1;drawGameBeginAiRound();return}
     if(action==="ai-retry"){drawGameGenerateCharacterDrawing();return}
