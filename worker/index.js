@@ -3322,6 +3322,7 @@ async function roleFriendReplies(body,apiConfig){
     "你在 LINE 與玩家聊天。依據在場人物的人設與關係，以繁體中文自然接話。每則一個短氣泡，別替玩家說話。群聊可讓角色互相接話，回應被點名的人，只能由在場的角色發言。任何同名人物都以 id 區分。",
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,20000),
     "在場的人物："+JSON.stringify(members),
+    typeof body.memory==="string"?body.memory.slice(0,5200):"",
     docs.length?"玩家上傳的模擬器設定優先於其他人設："+buildRelevantDocumentsPrompt(docs):"",
     '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}，一到六則。'
   ].join("\n");
