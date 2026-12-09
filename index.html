@@ -5834,7 +5834,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
               const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
               const content=m.text||m.content;
               if(typeof content!=="string"||!content.trim())continue;
-              lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\\s+/g," ").slice(0,220));
+              lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\s+/g," ").slice(0,220));
               time=Math.max(time,messageTime);
             }
             if(!lines.length)continue;
