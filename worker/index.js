@@ -3673,6 +3673,10 @@ export default {
       }
       const uploadedDocumentsPrompt = buildRelevantDocumentsPrompt(uploadedDocuments);
       console.info("[1206 simulator override]", { active: hasUploadedSimulator, documentCount: uploadedDocuments.length, documentCharacters: uploadedDocuments.reduce((sum, item) => sum + item.text.length, 0), characterId: characterId, groupMode: groupMode, channelMode: body.channelMode || "chat" });
+      const voiceReplyMode = body.voiceReplyMode === true;
+      const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
+      const voiceRequested = characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
+      const storyMode = !groupMode && !body.channelMode && !gamePaymentTurn && !body.requestSongRecommendation && !voiceRequested && body.storySettings?.interactionMode === "story";
       const systemPrompt = hasUploadedSimulator
         ? [
             buildUploadedSimulatorModePrompt(characterId, groupMode, body),
@@ -3688,7 +3692,8 @@ export default {
           : characterId === "chen"
             ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
-      const finalSystemPrompt = systemPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
+      const storyWritingPrompt = storyMode ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
+      const finalSystemPrompt = systemPrompt + storyWritingPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
       if (groupMode) {
         console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
@@ -3796,7 +3801,7 @@ export default {
       const cleanModelReply = parsedLineTransfer.text;
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = characterId === "chen"
+      const reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(cleanModelReply), normalized.messages)
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
       if (!reply) {
@@ -3815,10 +3820,7 @@ export default {
         }, 502);
       }
 
-      const voiceReplyMode = body.voiceReplyMode === true;
-      const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
       // Server-side intent detection is a safety net if a client misses a voice request.
-      const voiceRequested = characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
       let lineTransfer = characterId === "chen" && !voiceRequested ? parsedLineTransfer.transfer : null;
       if (lineTransfer) {
         const spokenAmount = parseLineTransferAmountFromText(cleanModelReply);
@@ -3849,6 +3851,7 @@ export default {
 
       return jsonResponse(request, {
         reply: reply,
+        storyMode,
         voiceRequested: voiceRequested,
         voiceMessages: voiceMessages,
         voiceError: voiceError,
