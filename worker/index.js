@@ -844,7 +844,7 @@ function readDatePassage(raw) {
       lines.push("「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
     } else return "";
   }
-  return proseCount >= 1 && proseCount <= 3 && proseLength >= 60 && proseLength >= 2 * dialogueLength && proseLength + dialogueLength <= 180 ? lines.join("\n\n") : "";
+  return proseCount >= 1 && proseCount <= 3 && proseLength + dialogueLength <= 180 ? lines.join("\n\n") : "";
 }
 
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
@@ -3733,11 +3733,11 @@ export default {
       const datePrompt = body.channelMode === "date" && storyMode ? [
       "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
         "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若文件另定姓名，以文件為準。旁白用角色名，稱玩家為妳。玩家輸入的我是妳；角色台詞裡的我是角色。由妳決定妳接下來說什麼、做什麼。",
-      "寫的是同一章小說的下一小段。開場把讀者放進一件已在發生的事裡；續寫時，先弄清上一段留下什麼尚未完成，以及妳剛說的話讓它有了什麼不同。直接寫後果，不重播前文。前情是事實參考，文風可以比前文更成熟。",
-      "這是讓妳置身其中的夢女小說。把旁白放在妳所在的位置，寫妳眼前實際發生的一小段互動：角色的動作從哪裡起，遇到妳剛才的動作或周遭的阻礙，又如何完成或改變。用一處可見、可聽或可觸的細節帶出兩人的距離。選這個場合和這位角色才有的細節，無須每回都碰觸、對視或放慢動作。親密程度、語氣與習慣依生效人設和上傳文件。",
-      "把筆墨留給行動和當下的場景，不寫內心獨白，不解說曖昧，不代替妳臉紅、靠近或開口。把動作寫連貫，不逐項列出手、眼、嘴角的反應。言語自然落在行動之中，說出口的話另段；需要安靜時，讓動作自己收尾。"
+      "先接妳這句話：妳是在逗他、提醒他、認真問，還是在等他做件事？用當前這個人的脾氣決定他怎麼接。他可以當場回嘴、聽漏半句、爽快答應、繼續忙手上的事；遇到認真的話也可以收起玩笑。別輪流套用這些反應。",
+      "上傳文件中的人設與關係優先。以本輪選定角色自己的設定及私聊為依據，留意他何時接話、怎麼稱呼妳、被拆穿時會怎麼收場。只在情境對得上時用舊梗。不要把別人的口吻借來，也不靠每輪重複同一句口頭禪辨認角色。",
+      "寫妳當下看得見的一件事，讓細節露出他的性格。接話快的時候，讓對白先落下，旁白跟上手邊正在發生的事；值得停留的動作才展開。長短句交錯，讀到下一句已經知道會發生什麼就收住。不解說笑點，不逐項寫眼神、嘴角、手指，不替妳做反應。" 
     ].join("\n") : "";
-    const dateFormat = '通常 95 至 155 字，最多 180 字。旁白約佔三分之二以上，一至三個短敘述段，台詞視情境另段；順序自由。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
+    const dateFormat = '一般一兩個短段就好，情境需要才展開，整輪最多 180 字。至少留一段具體敘事，台詞另段；讓互動決定各自篇幅，收得住就不用湊字。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
@@ -3813,7 +3813,7 @@ export default {
             { role: "system", content: finalSystemPrompt },
             ...generationMessages,
             { role: "assistant", content: modelReply.slice(0, 5000) },
-            { role: "user", content: "重寫同一幕，保留人物、地點與妳剛才的行動。用角色名和「妳」，把角色的動作及其造成的變化連著寫，不補內心獨白。" + dateFormat + " 旁白至少 60 字，長度至少為台詞兩倍。" }
+            { role: "user", content: "重寫同一幕，保留人物、地點與妳剛才的行動。用角色名和「妳」，選一個屬於這個人的反應，寫清動作，保留說話節奏。" + dateFormat }
           ];
           const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens});
           if (revised.ok) {
