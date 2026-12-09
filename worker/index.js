@@ -3675,8 +3675,8 @@ export default {
       console.info("[1206 simulator override]", { active: hasUploadedSimulator, documentCount: uploadedDocuments.length, documentCharacters: uploadedDocuments.reduce((sum, item) => sum + item.text.length, 0), characterId: characterId, groupMode: groupMode, channelMode: body.channelMode || "chat" });
       const voiceReplyMode = body.voiceReplyMode === true;
       const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
-      const voiceRequested = characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
-      const storyMode = !groupMode && !body.channelMode && !gamePaymentTurn && !body.requestSongRecommendation && !voiceRequested && body.storySettings?.interactionMode === "story";
+      const voiceRequested = body.channelMode !== "date" && characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
+      const storyMode = !groupMode && (!body.channelMode || body.channelMode === "date") && !gamePaymentTurn && !body.requestSongRecommendation && !voiceRequested && body.storySettings?.interactionMode === "story";
       const systemPrompt = hasUploadedSimulator
         ? [
             buildUploadedSimulatorModePrompt(characterId, groupMode, body),
@@ -3693,7 +3693,8 @@ export default {
             ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
       const storyWritingPrompt = storyMode ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
-      const finalSystemPrompt = systemPrompt + storyWritingPrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
+      const datePrompt = body.channelMode === "date" && storyMode ? "\n【當面約會】目的地：" + String(body.datePlace || "").slice(0,80) + "。角色和玩家此刻在同一個場景。依故事年份與既有關係自然相處，赴約本身不代表升級關係。承接這位角色知道的對話與約定，直接回應玩家剛寫的動作和台詞。一次只寫一個有進展的片刻。旅行從一站寫起，等玩家一起決定下一站。只輸出小說正文，不傳 LINE 卡片、語音或標記。" : "";
+    const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
       if (groupMode) {
         console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
