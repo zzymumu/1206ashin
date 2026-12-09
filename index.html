@@ -2525,6 +2525,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .dg-user-danmaku-avatar{background:#e8e1ff;color:#6f5cc5;font-weight:850}
 .dg-ai-live-root{display:flex;flex-direction:column;gap:11px}
 .dg-ai-live-root .dg-result-hero{margin-bottom:0}
+.dg-ai-canvas-wrap{position:relative;overflow:hidden;border-radius:13px}
+.dg-ai-canvas-wrap #dgCanvas{position:relative;z-index:0}
+.dg-ai-canvas-danmaku{position:absolute;z-index:2;top:7px;left:5px;right:5px;height:58px;background:transparent;pointer-events:none}
+.dg-ai-canvas-danmaku .dg-danmaku-item{background:rgba(255,255,255,.94);box-shadow:0 3px 10px rgba(45,36,75,.12)}
 .dg-ai-progress-track{height:6px;margin-top:10px;overflow:hidden;border-radius:999px;background:#eeeaf5}
 .dg-ai-progress-track>span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7c6bd0,#d99bbd);transition:width .16s ease}
 .dg-ai-live-foot{display:flex;align-items:center;gap:7px;margin-top:8px;color:#9b93a8;font-size:9px}
@@ -13306,14 +13310,14 @@ function bshopProductCard(id,item){
     appWindow.classList.add("drawguess-window");
   }
 
-    function drawGameRenderAiLoading(){
+      function drawGameRenderAiLoading(){
     const artist=drawGameAiArtist;
     const name=roleLabel(artist)||artist?.name||"好友";
     const status=drawGameState==="ai-loading"?"正在構思畫面，第一筆馬上來…":"正在把線條一筆一筆畫出來";
     const body='<div class="drawguess-root dg-result-root dg-ai-live-root" id="drawGuessRoot">'+
       '<div class="dg-result-hero"><span>LIVE DRAWING ROOM</span><h3>'+lineEscape(name)+' 正在畫畫</h3><p>妳可以看著他慢慢完成，也可以隨時發彈幕跟大家聊天</p></div>'+
-      '<section class="dg-canvas-card"><div class="dg-canvas-heading"><strong>即時畫布</strong><span id="dgAiProgressLabel">'+lineEscape(status)+'</span></div><canvas id="dgCanvas" width="900" height="520" aria-label="角色即時作畫過程"></canvas><div class="dg-ai-progress-track"><span id="dgAiProgressFill"></span></div><div class="dg-ai-live-foot"><span class="dg-live-dot"></span><span id="dgAiProgressDetail">畫家正在準備畫筆…</span></div></section>'+
-      '<section class="dg-danmaku-card"><div class="dg-danmaku-heading"><span class="dg-live-dot"></span><strong>直播彈幕</strong><small>妳說的話，角色也看得到</small></div><div class="dg-danmaku-stage" id="dgDanmaku">'+drawGameDanmakuMarkup()+'</div><div class="dg-ai-danmaku-compose"><input id="dgAiDanmakuInput" type="text" maxlength="80" placeholder="想對他說什麼？發一則彈幕吧" autocomplete="off"><button type="button" data-dg-action="ai-danmaku">發送</button></div><small class="dg-ai-live-tip">角色會依照各自的人設回應妳，不會直接把題目答案說出來</small></section>'+
+      '<section class="dg-canvas-card"><div class="dg-canvas-heading"><strong>即時畫布</strong><span id="dgAiProgressLabel">'+lineEscape(status)+'</span></div><div class="dg-ai-canvas-wrap"><canvas id="dgCanvas" width="900" height="520" aria-label="角色即時作畫過程"></canvas><div class="dg-danmaku-stage dg-ai-canvas-danmaku" id="dgDanmaku">'+drawGameDanmakuMarkup()+'</div></div><div class="dg-ai-progress-track"><span id="dgAiProgressFill"></span></div><div class="dg-ai-live-foot"><span class="dg-live-dot"></span><span id="dgAiProgressDetail">畫家正在準備畫筆…</span></div></section>'+
+      '<section class="dg-danmaku-card"><div class="dg-danmaku-heading"><span class="dg-live-dot"></span><strong>直播彈幕</strong><small>彈幕會飄過畫布上方</small></div><div class="dg-ai-danmaku-compose"><input id="dgAiDanmakuInput" type="text" maxlength="80" placeholder="想對他說什麼？發一則彈幕吧" autocomplete="off"><button type="button" data-dg-action="ai-danmaku">發送</button></div><small class="dg-ai-live-tip">角色看得到妳的留言，會依照各自的人設自然回應，也不會直接洩漏題目答案</small></section>'+
       '<button type="button" class="dg-secondary" data-dg-action="finish">先回大廳</button></div>';
     appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
   }
