@@ -2411,6 +2411,33 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .role-field input,.role-field textarea{appearance:none;box-sizing:border-box;width:100%;min-width:0;margin:0;border:1px solid #dce5df;background:#f7f9f8;border-radius:12px;padding:12px 14px;color:#1c2b22;font:400 16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
 .role-field textarea{min-height:136px;resize:vertical}.role-field :focus{outline:2px solid #28845b;outline-offset:1px}
 .role-save{min-height:46px;border:0;border-radius:13px;background:#00864f;color:white;font-size:16px;font-weight:650;cursor:pointer}
+
+/* LINE-style role chat settings */
+.role-settings-page{padding:25px 18px 34px;background:#f5f6f7;box-sizing:border-box}
+.role-settings-heading{margin:3px 3px 27px}
+.role-settings-kicker{display:block;color:#9aa3a9;font-size:9px;font-weight:800;letter-spacing:1.55px}
+.role-settings-heading strong{display:block;margin-top:8px;color:#20272c;font-size:21px;font-weight:780;letter-spacing:-.45px}
+.role-settings-heading p{margin:7px 0 0;color:#8b949b;font-size:12px;line-height:1.65}
+.role-settings-section{margin-top:21px}
+.role-settings-section-label{margin:0 4px 10px;color:#78828a;font-size:12px;font-weight:750;letter-spacing:.2px}
+.role-settings-page .role-settings-card{display:block;margin:0;overflow:hidden;border:1px solid rgba(29,43,35,.055);border-radius:17px;background:#fff;box-shadow:0 5px 18px rgba(27,40,32,.045)}
+.role-settings-page .role-settings-row{display:flex;align-items:center;gap:13px;width:100%;min-height:82px;margin:0;padding:14px 15px;border:0;border-radius:0;background:#fff;color:#20272c;text-align:left;appearance:none;-webkit-appearance:none;cursor:pointer;transition:background .16s ease}
+.role-settings-page .role-settings-row:active{background:#f6faf7}
+.role-settings-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#eaf7ef;color:#159b55}
+.role-settings-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.role-settings-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.role-settings-copy strong{color:#252c31;font-size:14px;font-weight:720;line-height:1.25}
+.role-settings-copy small{color:#929ba1;font-size:11px;font-weight:450;line-height:1.45}
+.role-settings-arrow{flex:0 0 auto;margin-left:5px;color:#b3bbc0;font-size:27px;font-weight:300;line-height:1}
+.role-settings-danger-section{margin-top:28px}
+.role-settings-page .role-settings-row.danger:active{background:#fff8f7}
+.role-settings-row.danger .role-settings-icon{background:#fff0ef;color:#df6260}
+.role-settings-row.danger .role-settings-copy strong{color:#d85b59}
+.role-settings-row.danger .role-settings-copy small{color:#a99a99}
+.role-settings-row:disabled{cursor:default;opacity:.58}
+.role-settings-note{margin:10px 5px 0;color:#a0a7ac;font-size:10px;line-height:1.6}
+@media(max-width:380px){.role-settings-page{padding:22px 15px 30px}.role-settings-page .role-settings-row{padding:13px 12px;gap:11px}}
+
 </style>
 </head>
 <body>
@@ -5648,7 +5675,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!room)return header("找不到這段對話");
     const key=roleHistoryKey(room.id),history=roleRead(key,[]), busy=rolePending.has(key);
     const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving;
-    if(lineView==="role-options")return header("聊天室設定")+'<div class="line-social-page"><div class="line-social-card"><button data-role-action="background">聊天背景</button>'+(room.members&&!closed?'<button data-role-action="dissolve" '+(busy||ending?'disabled':'')+'>解散群組</button>':'')+'</div></div>';
+    if(lineView==="role-options")return header("聊天室設定")+
+      '<div class="line-social-page role-settings-page">'+
+        '<div class="role-settings-heading"><span class="role-settings-kicker">CHAT SETTINGS</span><strong>聊天室管理</strong><p>管理「'+lineEscape(room.name||"這個聊天室")+'」的外觀與設定</p></div>'+
+        '<section class="role-settings-section"><div class="role-settings-section-label">外觀</div><div class="role-settings-card"><button type="button" class="role-settings-row" data-role-action="background"><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m20.5 15-5-5L5 20"></path></svg></span><span class="role-settings-copy"><strong>聊天背景</strong><small>只變更這個聊天室，不影響其他對話</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div></section>'+
+        (room.members&&!closed?'<section class="role-settings-section role-settings-danger-section"><div class="role-settings-section-label">群組管理</div><div class="role-settings-card"><button type="button" class="role-settings-row danger" data-role-action="dissolve" '+(busy||ending?'disabled':'')+'><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"></path></svg></span><span class="role-settings-copy"><strong>解散群組</strong><small>解散後，成員將無法繼續在這裡聊天</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div><p class="role-settings-note">解散前會再次確認，既有聊天記錄仍可查看</p></section>':'')+
+      '</div>';
     const retry=(history.at(-1)?.speaker==="user"||history.at(-1)?.joined||ending)&&!busy;
     const bubbles=history.map(m=>{
       if(m.closed||m.dissolving)return '<div class="role-join-notice">'+(m.closed?"群組已解散":"妳決定解散群組")+'</div>';
