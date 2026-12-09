@@ -13023,7 +13023,7 @@ function bshopProductCard(id,item){
     finally{if(datePending===scene)datePending=null;if(dateScene===scene)renderDateApp()}
   }
 
-  const DRAW_GAME_STORAGE_KEY="draw_guess_records_v1";
+  const DRAW_GAME_STORAGE_KEY="1206ashin_draw_guess_records_v1";
   const DRAW_GAME_WORDS=[
     {word:"貓咪",category:"動物",level:"簡單",aliases:["貓","猫","小貓","猫咪"]},
     {word:"兔子",category:"動物",level:"簡單",aliases:["兔","小兔"]},
@@ -13069,7 +13069,7 @@ function bshopProductCard(id,item){
   let drawGameLastImage="",drawGameTimer=60,drawGameTimerId=null,drawGameBusy=false;
   let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
 
-  function drawGameStorageKey(){return "1128hbd_draw_guess_records_v1:"+lineCallHistoryStorageId()}
+  function drawGameStorageKey(){return DRAW_GAME_STORAGE_KEY+":"+lineCallHistoryStorageId()}
   function drawGameRoster(){
     const roster=roleRoster(roleCatalog());
     return Object.entries(roster||{}).map(([id,person])=>({...person,id:person.id||id})).filter(person=>person.id&&person.id!=="user");
