@@ -5617,7 +5617,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           }
           if(!lines.length)continue;
           const block=lines.join("\n");
-          excerpts.push({roomId,end,time,witness,score:crossSurfaceRecallScore(block,query),text:"【"+title+"｜知情角色："+display(witness)+" ("+witness+")】\n"+block});
+          excerpts.push({roomId,title,end,time,witness,score:crossSurfaceRecallScore(block,query),block});
         }
       }
     }
@@ -5633,11 +5633,19 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }
       if([...wanted].some(id=>band.has(id)))collect("mayday","五月天群聊",[...band.keys()],lineGroupMessages||[]);
     }
-    excerpts.sort((a,b)=>b.score-a.score||b.time-a.time||b.end-a.end);
+    const mergedMap=new Map();
+    for(const e of excerpts){
+      const key=e.roomId+"|"+e.end+"|"+e.block;
+      let item=mergedMap.get(key);
+      if(!item){item={roomId:e.roomId,title:e.title,end:e.end,time:e.time,score:e.score,block:e.block,witnesses:[]};mergedMap.set(key,item);}
+      if(!item.witnesses.includes(e.witness))item.witnesses.push(e.witness);
+    }
+    const merged=[...mergedMap.values()].map(e=>({...e,text:"【"+e.title+"｜知情角色："+e.witnesses.map(id=>display(id)+" ("+id+")").join("、")+"】\n"+e.block}));
+    merged.sort((a,b)=>b.score-a.score||b.time-a.time||b.end-a.end);
     const chosen=[],counts=new Map();
     const perRoomLimit=maxChars?2:3, totalLimit=maxChars?6:10;
-    for(const e of excerpts){
-      const key=e.witness+"|"+e.roomId,count=counts.get(key)||0;
+    for(const e of merged){
+      const key=e.roomId+"|"+e.witnesses.join(","),count=counts.get(key)||0;
       if(count>=perRoomLimit)continue;
       counts.set(key,count+1);chosen.push(e.text);
       if(chosen.length===totalLimit)break;
