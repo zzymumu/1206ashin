@@ -4953,7 +4953,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     const deleteAttributes=Number.isInteger(index)&&lineMessageCanBeCopied(message)?' data-line-message-scope="group" data-line-message-index="'+index+'"':"";
     const bubble='<div class="line-group-message-bubble'+bubbleClass+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
-    const status=mine&&message.deliveryStatus==="failed"?"未送達　":"";
+    const status=mine&&message.deliveryStatus==="failed"?"未送達　":mine&&message.deliveryStatus==="reply-failed"?"回覆失敗　":"";
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
@@ -5085,7 +5085,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages:apiMessages,currentTime:getLineDeviceDateTime(),storySettings:lineCurrentStorySettings(),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:await lineVoomContextForPrompt()})
       });
       let data={};try{data=await response.json()}catch(_){}
-      if(!response.ok)throw new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");
+      if(!response.ok){const requestError=new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");if(data.finishReason)requestError.groupReplyFailed=true;throw requestError}
       const allowed=new Set(LINE_GROUP_MEMBERS.map(item=>item.id));
       const replies=(Array.isArray(data.groupMessages)?data.groupMessages:[]).filter(item=>item&&allowed.has(item.speaker)&&typeof item.text==="string"&&item.text.trim()).slice(0,4);
       if(!replies.length)throw new Error("大家這次沒有整理好訊息，再傳一次看看吧");
@@ -5106,7 +5106,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       if(activeApp==="line")renderLine();
     }catch(error){
-      pending.deliveryStatus="failed";lineGroupPendingMessage=null;
+      pending.deliveryStatus=error&&error.groupReplyFailed?"reply-failed":"failed";lineGroupPendingMessage=null;
       try{await saveLineGroupHistory()}catch(_){}
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       if(activeApp==="line")renderLine();
