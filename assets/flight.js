@@ -32,7 +32,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
     const session = game = {};
     let turn=0, die=0, choices=[], done=false, busy=false, queued=false, moves=0;
     const live = () => game===session && root.isConnected && visible();
-    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log" aria-label="同桌彈幕"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
+    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div><div class="ft-stream" aria-hidden="true"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log" aria-label="同桌彈幕"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
     const q = s=>root.querySelector(s);
     function event(message) {
       events.push(message); if(events.length>8) events.shift();
@@ -46,6 +46,15 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       const atEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<8;
       feed.append(row); if(feed.children.length>25) feed.firstChild.remove();
       if(atEnd||speaker==='user')feed.scrollTop=feed.scrollHeight;
+      const stream=q('.ft-stream');
+      const bubble=document.createElement('span');
+      bubble.textContent=row.textContent;
+      const lane=Number(stream.dataset.lane||0);
+      stream.dataset.lane=(lane+1)%3;
+      bubble.style.top=(5+11*lane)+'%';
+      if(stream.children.length>=3)stream.firstChild.remove();
+      stream.append(bubble);
+      setTimeout(()=>bubble.remove(),6300);
     }
     async function chat(force=false) {
       if(!live()) return;

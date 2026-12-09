@@ -17,3 +17,8 @@
 .ft-turn{display:flex;align-items:center;gap:8px;margin-top:5px}.ft-die{display:grid;place-items:center;flex:0 0 38px;height:38px;color:#253749;background:white;border:1px solid #c5c9c4;border-radius:9px;box-shadow:0 2px 0 #aab4b1;font:36px/1 system-ui}.ft-controls{flex:1}
 .ft-status{min-height:2.8em;line-height:1.4;display:flex;align-items:center}
 .ft-comments:empty::before{content:"還沒有彈幕";color:#68726d}
+
+.ft-stream{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.ft-stream span{position:absolute;left:100%;white-space:nowrap;background:#1f343de6;color:white;padding:3px 9px;border-radius:15px;font-size:13px;animation:ft-cross 6s linear forwards}
+@keyframes ft-cross{to{left:0;transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.ft-stream{display:none}}
