@@ -5080,7 +5080,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
-    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true)].filter(Boolean).join("\n\n").slice(-7000);
+    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-7000);
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
@@ -7519,7 +7519,7 @@ function linePageHtml(){
     const historyRecallContext=[
       buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineDisplayNameFor(lineActiveCharacterId)),
       buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員"),
-      buildLineCrossSurfaceMemoryContext(lineActiveCharacterId,false)
+      buildLineCrossSurfaceMemoryContext(lineActiveCharacterId,false,pending.content)
     ].filter(Boolean).join("\n\n").slice(-7000);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
@@ -12324,19 +12324,32 @@ function bshopProductCard(id,item){
     const transcript=turns.map(turn=>(turn.role==="user"?"妳：":"約會現場：")+String(turn.content||"").replace(/\s+/g," ").slice(0,700)).join("\n").slice(-1500);
     return [notes?"本次重要經歷："+notes:"",transcript?"互動紀錄："+transcript:""].filter(Boolean).join("\n").slice(0,Number(maxChars)||2200);
   }
-  function buildDateMemoryRecallContext(characterId,groupMode){
+
+  function crossSurfaceRecallScore(value,query){
+    const source=String(value||"").toLocaleLowerCase(),target=String(query||"").toLocaleLowerCase();
+    if(!target.trim())return 0;
+    let score=0;
+    for(const word of target.match(/[a-z0-9]{3,}/g)||[])if(source.includes(word))score+=3;
+    for(const run of target.match(/[\u3400-\u9fff]{2,}/g)||[]){
+      for(let i=0;i<run.length-1;i++)if(source.includes(run.slice(i,i+2)))score++;
+    }
+    if(/記得|上次|之前|那天|那次|答應|約好|說過|提過|回憶|通話|電話|約會/.test(target))score++;
+    return score;
+  }
+
+  function buildDateMemoryRecallContext(characterId,groupMode,query){
     const allIds=LINE_CHARACTERS.map(character=>character.id);
     const records=readDateHistoryRecords().filter(record=>{
       const ids=dateRecordParticipantIds(record);
       return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
-    }).slice(0,3);
+    }).map((record,index)=>({record,index,score:crossSurfaceRecallScore(dateRecordMemoryText(record,4000),query)})).sort((a,b)=>b.score-a.score||Number(b.record.endedAt||b.record.createdAt||0)-Number(a.record.endedAt||a.record.createdAt||0)).slice(0,3).map(item=>item.record);
     return records.map(record=>{
       const cast=dateRecordParticipantIds(record).map(id=>lineDisplayNameFor(id)).join("、");
       return "【約會共同回憶｜"+dateRecordTimeLabel(record)+"｜"+String(record.place||"未記錄地點").slice(0,60)+"｜同行："+cast+"】\n"+dateRecordMemoryText(record,1500);
     }).join("\n\n").slice(-4200);
   }
-  function buildLineCallMemoryContext(characterId){
-    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).sort((a,b)=>Number(b.time||0)-Number(a.time||0)).slice(0,5);
+  function buildLineCallMemoryContext(characterId,query){
+    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
     return records.map(record=>{
       const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineDisplayNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
       const duration=Math.max(0,Number(record.callDurationSeconds)||0);
@@ -12344,9 +12357,9 @@ function bshopProductCard(id,item){
       return "【LINE 語音通話回憶｜"+dateRecordTimeLabel({endedAt:record.time})+"｜通話 "+durationText+"】\n"+turns;
     }).join("\n\n").slice(-3800);
   }
-  function buildLineCrossSurfaceMemoryContext(characterId,groupMode){
-    const dateMemory=buildDateMemoryRecallContext(characterId,groupMode===true);
-    const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId);
+  function buildLineCrossSurfaceMemoryContext(characterId,groupMode,query){
+    const dateMemory=buildDateMemoryRecallContext(characterId,groupMode===true,query);
+    const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId,query);
     return [dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200);
   }
   function archiveDateScene(scene){
@@ -12540,7 +12553,7 @@ function bshopProductCard(id,item){
         const direct=(lineStore.chats[participantId]?.messages||[]).filter(m=>!m.type||m.type==="text").filter(m=>!["failed","pending","sending"].includes(m.deliveryStatus)).slice(-14);
         const lines=direct.map(m=>(m.role==="user"?"妳":lineDisplayNameFor(participantId))+"："+String(m.content||"").slice(-360));
         const privateContext=lines.length?"【"+lineDisplayNameFor(participantId)+"與妳的一對一私人互動參考｜僅此角色知情】\n"+lines.join("\n"):"";
-        return [privateContext,buildLineCrossSurfaceMemoryContext(participantId,false)].filter(Boolean).join("\n\n");
+        return [privateContext,buildLineCrossSurfaceMemoryContext(participantId,false,entry)].filter(Boolean).join("\n\n");
       }).filter(Boolean);
       if(participantIds.includes("chen")){
         const memories=lineChenMemoriesForPrompt().map(item=>item&&item.text?String(item.text).slice(0,260):"").filter(Boolean).slice(0,20);
