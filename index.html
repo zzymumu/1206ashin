@@ -2785,6 +2785,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   const apps=[
     {id:"date",name:"約會",icon:"date"},
+    {id:"encore",name:"練團室大逃脫",icon:"encore"},
     {id:"flight",name:"飛行棋",icon:"flight"},
     {id:"drawguess",name:"你畫我猜",icon:"drawguess"},
     {id:"settings",name:"设置",icon:"settings"},
@@ -2810,7 +2811,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function iconWrap(app,dock){
     // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=app.id==="flight"?'<span style="display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#70c9a3,#216957);font-size:34px;color:white">✈</span>':app.id==="drawguess"
+    const iconMarkup=app.id==="encore"?'<span style="display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#483b61,#a06473);color:#ffdc92;font-size:34px">♫</span>':app.id==="flight"?'<span style="display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#70c9a3,#216957);font-size:34px;color:white">✈</span>':app.id==="drawguess"
       ? drawGuessIconSvg
       : app.id==="line"
       ? iconSvg.line
@@ -13672,6 +13673,13 @@ function bshopProductCard(id,item){
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes")}
+    if(id==="encore"){
+      appWindow.innerHTML=appShell("練團室大逃脫",'<iframe title="練團室大逃脫" style="display:block;width:100%;height:100%;border:0"></iframe>');
+      const partners=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.id}));
+      const frame=appWindow.querySelector("iframe");
+      frame.src="./encore-run.html#"+encodeURIComponent(JSON.stringify(partners));
+      return;
+    }
     if(id==="flight"){
       appWindow.innerHTML=appShell("飛行棋",'<section class="ft-table"></section>');
       window.openFlightTable(appWindow.querySelector(".ft-table"),drawGameRoster(),roleLabel,p=>roleAvatar(p,"ft-avatar"),flightChat,()=>activeApp==="flight");
