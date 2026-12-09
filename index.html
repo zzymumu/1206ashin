@@ -24,6 +24,54 @@
   window.addEventListener("pageshow",apply);
 })();
 </script>
+<script>
+/* iOS keyboard viewport recovery: keep the app inside Safari's visible viewport. */
+(function(){
+  const root=document.documentElement;
+  let pendingFrame=0;
+  function isEditable(element){
+    return !!element && (
+      element.matches?.('input,textarea,select') ||
+      element.isContentEditable
+    );
+  }
+  function syncKeyboardViewport(){
+    if(pendingFrame)cancelAnimationFrame(pendingFrame);
+    pendingFrame=requestAnimationFrame(()=>{
+      pendingFrame=0;
+      const viewport=window.visualViewport;
+      const focused=isEditable(document.activeElement);
+      const keyboardOpen=!!(
+        focused &&
+        viewport &&
+        viewport.scale<=1.05 &&
+        (
+          screen.height-viewport.height>150 ||
+          window.innerHeight-viewport.height>120
+        )
+      );
+      if(keyboardOpen){
+        root.classList.add('keyboard-open');
+        root.style.setProperty('--keyboard-viewport-height',Math.round(viewport.height)+'px');
+        root.style.setProperty('--keyboard-viewport-offset-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
+      }else{
+        root.classList.remove('keyboard-open');
+        root.style.removeProperty('--keyboard-viewport-height');
+        root.style.removeProperty('--keyboard-viewport-offset-top');
+      }
+    });
+  }
+  document.addEventListener('focusin',syncKeyboardViewport,true);
+  document.addEventListener('focusout',()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(syncKeyboardViewport));
+  },true);
+  window.addEventListener('resize',syncKeyboardViewport,{passive:true});
+  window.visualViewport?.addEventListener('resize',syncKeyboardViewport,{passive:true});
+  window.visualViewport?.addEventListener('scroll',syncKeyboardViewport,{passive:true});
+  window.addEventListener('pageshow',syncKeyboardViewport);
+  syncKeyboardViewport();
+})();
+</script>
 <title>1206 · Chen Phone</title>
 <!-- 1206ashin home-screen polish v2 -->
 <style>
@@ -456,7 +504,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-chat-composer{min-height:56px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eceef0}
 .line-chat-composer button{background:transparent;color:#7c858d;display:grid;place-items:center;flex:0 0 27px;height:34px}
 .line-chat-composer button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.line-chat-input{height:38px;min-width:0;flex:1;border:0;outline:0;border-radius:19px;background:#f1f2f4;padding:0 13px;font-size:14px;color:#222}
+.line-chat-input{height:38px;min-width:0;flex:1;border:0;outline:0;border-radius:19px;background:#f1f2f4;padding:0 13px;font-size:16px;color:#222}
 .line-chat-send{flex:0 0 48px!important;width:48px;min-width:48px;height:36px!important;padding:0 10px!important;border:0;border-radius:18px;background:#06c755!important;color:#fff!important;font-weight:700;font-size:13px;line-height:1;white-space:nowrap;writing-mode:horizontal-tb;letter-spacing:0;display:flex!important;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.08);-webkit-appearance:none;appearance:none}.line-chat-send:active{transform:scale(.96);filter:brightness(.94)}.line-chat-send:disabled{background:#d7eadf!important;color:#fff!important;opacity:1!important;box-shadow:none;transform:none}
 .line-chat-send:disabled,.line-chat-composer input:disabled{opacity:.4}
 .line-chat-limit{padding:11px 15px;background:#fff;color:#9299a0;text-align:center;font-size:11px}
@@ -2264,6 +2312,43 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .market-item-photo{display:block;width:100%;height:100%;object-fit:cover}
 .market-feature{display:flex;width:calc(100% - 24px);margin:12px;align-items:stretch;padding:0;overflow:hidden;text-align:left;border:0;border-radius:14px;background:var(--bshop-soft);color:#242424}.market-hungrypanda .bshop-shelf .bshop-store-card{display:block;width:100%}.market-hungrypanda .bshop-shelf .bshop-store-image{display:block;width:100%;height:108px}.market-hungrypanda .bshop-shelf .bshop-store-copy{display:grid;padding:8px}.market-feature img{width:48%;height:132px}.market-feature span{display:grid;align-content:center;gap:8px;padding:12px}.market-feature strong{font-size:17px}.market-feature small{font-size:11px}.bshop-app .bshop-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .line-story-paragraph{margin:0;line-height:1.7}.line-story-paragraph+.line-story-paragraph{margin-top:.8em}
+
+/* iOS LINE keyboard fix: 16px prevents Safari focus zoom on chat inputs. */
+.line-chat-input{font-size:16px!important}
+@media(max-width:520px){
+  html.keyboard-open .stage,
+  html.keyboard-open #stage{
+    position:fixed!important;
+    top:var(--keyboard-viewport-offset-top,0px)!important;
+    left:0!important;
+    right:0!important;
+    width:100vw!important;
+    height:var(--keyboard-viewport-height)!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:0!important;
+    overflow:hidden!important;
+    place-items:stretch center!important;
+  }
+  html.keyboard-open .device,
+  html.keyboard-open .phone{
+    width:min(390px,100vw)!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  html.keyboard-open .device .screen,
+  html.keyboard-open .phone .screen{
+    width:100%!important;
+    height:100%!important;
+    border-radius:0!important;
+  }
+}
 </style>
 </head>
 <body>
