@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>練團室大逃脫</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font:600 15px system-ui,sans-serif;color:#fff3df;background:#202039}main{height:100%;display:flex;flex-direction:column;max-width:900px;margin:auto}header,footer,aside{padding:10px 14px}header{display:flex;justify-content:space-between;color:#ffc38e;font-size:13px;letter-spacing:.08em}#scene{position:relative;flex:1;min-height:100px;overflow:hidden;background:#292b49}canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#stream{position:absolute;inset:5% 0 auto;height:20%;pointer-events:none}#stream b{position:absolute;left:100%;white-space:nowrap;text-shadow:0 1px 3px #151228;background:#211d369e;border-radius:20px;padding:3px 12px;font-size:14px;animation:fly 5s linear forwards}@keyframes fly{to{transform:translateX(calc(-100vw - 100%))}}aside{min-height:40px;color:#ffe2b7;font-size:14px}footer{background:#302a43;display:grid;gap:9px;padding-bottom:max(10px,env(safe-area-inset-bottom))}.row{display:flex;gap:8px;align-items:center}button,select,input{font:inherit;border:0;border-radius:12px;padding:9px;color:inherit;background:#514459}button{touch-action:none;cursor:pointer}button:active{filter:brightness(1.35)}.move{width:54px;height:48px;background:#5c5069;user-select:none;-webkit-user-select:none}.jump,#start{background:#ffbb85;color:#332334;font-weight:800}.jump{margin-left:auto;width:80px;height:49px}input{min-width:0;flex:1;font-size:16px}input::placeholder{color:#e3cddd}#overlay{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:18px;background:linear-gradient(#171c372e,#17172cee)}#overlay[hidden]{display:none}h1{font-size:clamp(24px,8vw,44px);margin:0;color:#ffdda2;text-shadow:3px 3px #50384b}#overlay p{max-width:260px;text-align:center;line-height:1.5;margin:10px 0}select,#start{margin:4px;padding:9px 20px}#count{color:#9de3c6}footer[hidden]{display:none}@media(max-height:390px){footer{padding:4px 10px;display:flex;flex-wrap:wrap}.row{flex:1}.move,.jump{height:38px}aside,header{padding:4px 10px;min-height:0}}
-</style></head><body><main><header><span id="area">後台入口</span><span id="count">♪ 0 / 3</span></header><div id="scene"><canvas aria-label="雙人橫向跳台遊戲"></canvas><div id="stream"></div><section id="overlay"><h1>練團室大逃脫</h1><p id="intro">開演前，兩個人得把散落後台的音符帶回舞台。選好搭檔就出發！</p><select id="partner" aria-label="選擇搭檔"></select><button id="start">牽好，出發！</button></section></div><aside id="hint" aria-live="polite">左右移動 · 跳過空隙 · 兩人一起抵達舞台</aside><footer hidden><div class="row"><button class="move" id="left" aria-label="向左">◀</button><button class="move" id="right" aria-label="向右">▶</button><button id="order">等我啦</button><button class="jump" id="jump">跳 ↑</button></div><form class="row"><input maxlength="48" placeholder="發一條彈幕…" aria-label="彈幕"><button>送出</button></form></footer></main>
+</style></head><body><main><header><span id="area">後台入口</span><span id="clock">00:00</span><span id="count">♪ 0 / 3</span></header><div id="scene"><canvas aria-label="雙人橫向跳台遊戲"></canvas><div id="stream"></div><section id="overlay"><h1>練團室大逃脫</h1><p id="intro">搭檔走上層燈架，妳走下層音箱。接通琴鍵橋、閃過巡場器材車，最後一起啟動舞台！</p><select id="partner" aria-label="選擇搭檔"></select><button id="start">牽好，出發！</button></section></div><aside id="hint" aria-live="polite">左右移動 · 跳過空隙 · 兩人一起抵達舞台</aside><footer hidden><div class="row"><button class="move" id="left" aria-label="向左">◀</button><button class="move" id="right" aria-label="向右">▶</button><button id="order">等我啦</button><button class="jump" id="jump">跳 ↑</button></div><form class="row"><input maxlength="48" placeholder="發一條彈幕…" aria-label="彈幕"><button>送出</button></form></footer></main>
 <script>
 const $=s=>document.querySelector(s), c=$('canvas'),ctx=c.getContext('2d'), pick=$('#partner');
 let names=[];try{names=JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch{}
@@ -19,58 +19,106 @@ function voice(event){
  ['走囉，第一顆在音箱上面','琴鍵亮了，換妳過橋','有聽到，我在妳旁邊'];
  return lines[event]
 }
-const ground=190,sections=[[0,280,190],[314,414,173],[448,677,190],[805,1025,190],[1060,1140,169],[1172,1420,190]];
+const ground=190,sections=[[0,280,190],[314,414,173],[448,677,190],[805,1025,190],[1060,1140,169],[1172,1420,190],[1646,1820,190]];
 const pedal=638,bridge=[677,805,190],notes=[[355,143],[846,168],[1100,140]];
+// The overhead catwalk belongs to the crew route. Its takeoff markers leave
+// enough horizontal distance for each landing at the partner's running speed.
+const catwalk=[[174,254,156],[264,352,125],[376,672,112],[815,965,136],[986,1152,125],[1170,1320,145],[1350,1810,160]];
+const leaps=[130,218,320,936,1128,1302];
+let elapsed,falls,gateOpen,mateMoving,liftPhase,liftDocked;
+function liftX(){return 1529-119*Math.cos(liftPhase)}
+function stamp(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function cart(){return 920+Math.sin(elapsed*2.05)*47}
 let hero,mate,running=false,held=false,locked=false,got,checkpoint,cam,time=0,last=0,jumpBuffer=0,reply=0;
 const keys=new Set(), actor=x=>({x,y:ground,vy:0,floor:true,grace:.08,face:1});
-function reset(){hero=actor(60);mate=actor(30);held=locked=false;got=new Set;checkpoint=60;cam=0;jumpBuffer=0;keys.clear();$('#order').textContent='等我啦';$('#stream').replaceChildren();$('#count').textContent='♪ 0 / 3';$('#area').textContent='後台入口';}
+function reset(){hero=actor(60);mate=actor(30);held=locked=false;elapsed=falls=liftPhase=0;liftDocked=false;gateOpen=mateMoving=false;got=new Set;checkpoint=60;cam=0;jumpBuffer=0;keys.clear();$('#order').textContent='等我啦';$('#stream').replaceChildren();$('#count').textContent='♪ 0 / 3';$('#area').textContent='後台入口';}
 reset();
 function say(who,msg){const el=document.createElement('b');el.textContent=who+'　'+msg;el.style.top=($('#stream').children.length%2)*24+'px';$('#stream').append(el);el.onanimationend=()=>el.remove()}
-function order(stop){held=stop;$('#order').textContent=held?'跟上來':'等我啦';say(pick.value,held?'好，我站這裡，妳先走':'來了，留個位置給我')}
-$('#order').onclick=()=>{say('妳',held?'跟上來':'等我啦');order(!held)};
-$('form').onsubmit=e=>{e.preventDefault();const input=$('input'),v=input.value.trim();if(!v)return;say('妳',v);input.value='';input.blur();if(/等我|等等|踩住/.test(v))order(true);else if(/跟上|過來|过来/.test(v))order(false);else if(time>=reply){say(pick.value,voice(2));reply=time+5}};
+function order(stop){held=stop;$('#order').textContent=held?'繼續跑':'等我啦';say(pick.value,held?'好，我站這裡，妳先走':'收到，我去下一個機關')}
+$('#order').onclick=()=>{say('妳',held?'繼續跑':'等我啦');order(!held)};
+$('form').onsubmit=e=>{e.preventDefault();const input=$('input'),v=input.value.trim();if(!v)return;say('妳',v);input.value='';input.blur();if(/等我|等等|踩住/.test(v))order(true);else if(/跟上|繼續|继续|先跑|過來|过来/.test(v))order(false);else if(time>=reply){say(pick.value,voice(2));reply=time+5}};
 $('#start').onclick=()=>{reset();running=true;reply=0;$('#overlay').hidden=true;$('footer').hidden=false;say(pick.value,voice(0));last=0};
 for(const id of ['left','right','jump']){const b=$('#'+id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(id);if(id==='jump')jumpBuffer=.15};b.onlostpointercapture=()=>keys.delete(id)}
 const codes={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',Space:'jump'};
 onkeydown=e=>{const k=codes[e.code];if(!running||!k||e.target.matches('input,select'))return;e.preventDefault();if(k==='jump'&&!e.repeat)jumpBuffer=.15;keys.add(k)};
 onkeyup=e=>keys.delete(codes[e.code]);onblur=()=>keys.clear();
-function onPad(a){return a.floor&&Math.abs(a.x-pedal)<28}
-function openBridge(){return locked||onPad(mate)||onPad(hero)}
+function onPad(a){return a===mate&&a.floor&&a.y===112&&Math.abs(a.x-pedal)<18}
+function openBridge(){return locked||onPad(mate)}
 function move(a,dir,jump,dt,speed){
- const platforms=openBridge()?[...sections,bridge]:sections;
+ const platforms=a===mate?[...catwalk,...sections]:sections.slice();
+ if(a===hero&&gateOpen)platforms.push([liftX()-22,liftX()+22,183]);
+ if(openBridge())platforms.push(a===mate?[672,815,112]:bridge);
  if(jump&&a.grace>0){a.vy=-250;a.grace=0;a.floor=false}
- const old=a.y;a.x=Math.max(9,Math.min(1406,a.x+dir*speed*dt));if(dir)a.face=Math.sign(dir);
+ const old=a.y;a.x=Math.max(9,Math.min(1806,a.x+dir*speed*dt));if(dir)a.face=Math.sign(dir);
  a.vy+=690*dt;a.y+=a.vy*dt;a.floor=false;
  for(const [l,r,y] of platforms)if(a.x+4>=l&&a.x-4<=r&&old<=y+.02&&a.y>=y&&a.vy>=0){a.y=y;a.floor=true;a.vy=0;break}
  a.grace=a.floor?.09:Math.max(0,a.grace-dt);
 }
 function update(dt){
+ const previousLift=liftX();
+ if(gateOpen&&mate.x>=1375)liftPhase+=dt*1.55;
+ if(hero.floor&&hero.y===183&&Math.abs(hero.x-previousLift)<=26)hero.x+=liftX()-previousLift;
  const dir=Number(keys.has('right'))-Number(keys.has('left'));move(hero,dir,jumpBuffer>0,dt,144);jumpBuffer=Math.max(0,jumpBuffer-dt);
- const target=held?mate.x:(!locked&&hero.x>590&&hero.x<820?pedal:hero.x-18);
- const delta=target-mate.x,d=Math.abs(delta)>2?Math.sign(delta):0;
- const edge=sections.some(([l,r,y])=>mate.y===y&&(d>0?mate.x>r-12&&mate.x<=r+4:mate.x<l+12&&mate.x>=l-4));
- const wasOnPad=onPad(mate);move(mate,d,!!d&&edge&&Math.abs(delta)>15,dt,157);
+ elapsed+=dt;
+ const target=held?mate.x:!locked?pedal:!gateOpen?1284:!liftDocked?1380:1770;
+ const d=target-mate.x>1?1:0;
+ const takeoff=mate.floor&&leaps.some(x=>mate.x>=x&&mate.x<x+5);
+ const wasOnPad=onPad(mate);
+ move(mate,d,d&&takeoff,dt,157);mateMoving=!!d;
  if(!locked&&!wasOnPad&&onPad(mate))say(pick.value,voice(1));
- if(!locked&&hero.floor&&hero.x>=812){locked=true;checkpoint=825;say(pick.value,'燈亮了！我也能過去囉')}
- if(hero.y>240){const rescue=mate.floor&&Math.abs(mate.x-hero.x)<80;hero=actor(rescue?mate.x:checkpoint);hero.y=rescue?mate.y:ground;say(pick.value,rescue?'抓到了，慢慢來':'再來一次，我陪妳')}
- if(mate.y>240)mate=actor(checkpoint);
+ if(!locked&&hero.floor&&hero.x>=813){locked=true;checkpoint=827;say(pick.value,'換我過了！前面有器材車，小心腳下')}
+ if(mate.y>244){mate=actor(locked?829:30);if(locked)mate.y=136}
+ const nearCart=Math.abs(hero.x-cart())<17&&hero.y>170&&hero.y<204;
+ if(hero.y>244||nearCart){
+   falls++;hero=actor(checkpoint);jumpBuffer=0;
+   say(pick.value,nearCart?'等車靠近再跳，我幫妳看著':'再來，從亮燈的地方出發')
+ }
+ if(locked&&hero.floor&&hero.x>=1184&&checkpoint<1184)checkpoint=1184;
+ const ready=mate.floor&&Math.abs(mate.x-1284)<6&&mate.y===145;
+ const atConsole=hero.floor&&Math.abs(hero.x-1250)<19;
+ if(!gateOpen&&ready&&atConsole){gateOpen=true;say(pick.value,'兩盞都亮了！門開啦')}
+ if(gateOpen&&hero.floor&&hero.x>=1650&&hero.y===190&&!liftDocked){liftDocked=true;checkpoint=1660;say(pick.value,'收到！我從燈架下去，舞台見')}
+ if(gateOpen&&hero.floor&&hero.x>=1360&&checkpoint<1360)checkpoint=1360;
+ if(!gateOpen&&hero.x>1298)hero.x=1298;
+ $('#clock').textContent=stamp(elapsed);
  notes.forEach(([x,y],i)=>{if(!got.has(i)&&Math.abs(hero.x-x)<18&&Math.abs(hero.y-16-y)<30){got.add(i);$('#count').textContent='♪ '+got.size+' / 3'}});
- const zone=hero.x<520?'音箱走廊':hero.x<900?'延音踏板':'安可舞台';
+ const zone=hero.x<520?'音箱走廊':hero.x<900?'延音踏板':!gateOpen?'雙人控制台':!liftDocked?'吊台轉運區':'安可舞台';
  $('#area').textContent=zone;
- $('#hint').textContent=held?'隊友正在等妳，點「跟上來」就會回到妳身邊':hero.x<515?'往右走，跳上音箱收集金色音符':!locked?'靠近綠色踏板，等搭檔踩亮琴鍵再過橋':hero.x<1300?'穿過最後一排音箱，舞台就在前面':'在麥克風前等搭檔一起謝幕';
- if(hero.x>1340&&mate.x>1310){running=false;keys.clear();$('#overlay').hidden=false;$('footer').hidden=true;$('#overlay h1').textContent='趕上安可了！';$('#intro').textContent='妳和'+pick.value+'一起登台，帶回了 '+got.size+' / 3 顆音符';$('#start').textContent='再玩一次'}
+ $('#hint').textContent=held?'搭檔已停下 · 點「繼續跑」讓他去操作機關':hero.x<515?'搭檔從上層開路，妳走下層跳上音箱':!locked?'等上層踏板亮綠燈，穿過琴鍵橋':hero.x<1025?'巡場車會來回移動，抓準距離跳過去':!gateOpen?'站上地面的橘色開關，和搭檔同時點亮控制台':!liftDocked?'搭檔操作吊台，等它靠岸再跳上去，搭到對岸再下車':'舞台就在前面！到麥克風前會合';
+ if(liftDocked&&hero.x>1750&&mate.x>1740){running=false;keys.clear();$('#overlay').hidden=false;$('footer').hidden=true;$('#overlay h1').textContent='趕上安可了！';$('#intro').textContent='妳和'+pick.value+'一起登台，帶回了 '+got.size+' / 3 顆音符 · '+stamp(elapsed)+' · 重試 '+falls+' 次'+(got.size===3&&!falls?'　★ 完美安可':'');$('#start').textContent='再玩一次'}
 }
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function circle(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-function sprite(a,isHero){const x=Math.round(a.x-cam),y=Math.round(a.y),step=running&&a.floor&&(isHero?keys.has('left')||keys.has('right'):!held&&Math.abs(hero.x-mate.x)>24)?Math.round(Math.sin(time*16)*2):0;
+function sprite(a,isHero){const x=Math.round(a.x-cam),y=Math.round(a.y),step=running&&a.floor&&(isHero?keys.has('left')||keys.has('right'):mateMoving)?Math.round(Math.sin(time*16)*2):0;
  rect(x-8,y-29,15,12,'#242134');rect(x-6,y-25,12,9,'#ffd0a7');rect(x-8,y-29,15,5,isHero?'#673d46':'#302539');rect(x+(a.face>0?3:-4),y-23,2,2,'#332031');if(isHero)rect(x-10,y-25,4,8,'#673d46');rect(x-7,y-16,14,10,isHero?'#e88780':'#79c2b5');rect(x-9,y-13,3,7,'#f2b697');rect(x-6,y-6,5,6+step,'#303451');rect(x+1,y-6,5,6-step,'#303451');ctx.fillStyle='#fff0da';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText(isHero?'妳':pick.value.slice(0,7),x,y-35)}
 function draw(){const w=Math.max(220,Math.min(650,Math.round(244*c.clientWidth/Math.max(1,c.clientHeight))));if(c.width!==w||c.height!==244){c.width=w;c.height=244}
- cam=Math.max(0,Math.min(1420-w,hero.x-w*.36));const bg=ctx.createLinearGradient(0,0,0,244);bg.addColorStop(0,'#393655');bg.addColorStop(.6,'#a87579');bg.addColorStop(1,'#363149');ctx.fillStyle=bg;ctx.fillRect(0,0,w,244);
+ cam=Math.max(0,Math.min(1820-w,hero.x-w*.36));const bg=ctx.createLinearGradient(0,0,0,244);bg.addColorStop(0,'#393655');bg.addColorStop(.6,'#a87579');bg.addColorStop(1,'#363149');ctx.fillStyle=bg;ctx.fillRect(0,0,w,244);
  for(let i=-1;i<10;i++){const x=i*96-(cam*.28%96);rect(x,26,73,87,'#453c59');rect(x+4,30,65,77,'#7d7086');circle(x+47,58,14,'#f2bf99');rect(x+31,29,3,79,'#504759');rect(x+3,76,67,3,'#504759');rect(x+8,145,52,45,'#62516b');for(let n=0;n<4;n++)rect(x+12+n*10,152,3,31,'#75627a')}
  for(const [l,r,y] of sections){rect(l-cam,y,r-l,60,'#352f47');rect(l-cam,y,r-l,5,'#e6ad87');rect(l-cam,y+5,r-l,4,'#986e75');for(let x=l+16;x<r-10;x+=48){rect(x-cam,y+17,30,15,'#494057');rect(x+3-cam,y+21,24,2,'#66566a')}}
- rect(pedal-20-cam,185,40,5,openBridge()?'#a5f1bf':'#68ac9f');
+ for(const [l,r,y] of catwalk){
+   rect(l-cam,y,r-l,3,'#8cd0ca');rect(l-cam,y+3,r-l,6,'#394758');
+   for(let x=l+4;x<r-6;x+=14)rect(x-cam,y+4,5,3,'#648a90')
+ }
+ if(locked){rect(672-cam,112,143,4,'#92bbb0')}
+ rect(pedal-16-cam,108,32,4,openBridge()?'#c4ff95':'#568d84');
+ for(const [x,y,lit] of [[1250,190,gateOpen||Math.abs(hero.x-1250)<19],[1284,145,gateOpen||Math.abs(mate.x-1284)<6]]){
+   rect(x-16-cam,y-4,32,4,lit?'#b4f5a5':'#ffaf70');circle(x-cam,y-10,3,lit?'#c7ff99':'#ffc391')
+ }
+ rect(1308-cam,108,4,82,'#766373');if(!gateOpen){for(let y=119;y<190;y+=12)rect(1306-cam,y,9,7,'#ff8f78')}
+ const cx=cart()-cam;rect(cx-12,169,24,16,'#49364b');rect(cx-11,171,22,3,'#ffac70');circle(cx-7,186,4,'#27243b');circle(cx+7,186,4,'#27243b');circle(cx,165,3,'#ffe4a1');
  for(let i=0;i<8;i++){const y=openBridge()?190:222;rect(677+i*16-cam,y,15,7,openBridge()?'#fff0c8':'#79677b');rect(687+i*16-cam,y,5,4,'#42384c')}
  for(const [i,[x,y]] of notes.entries())if(!got.has(i)){const b=Math.sin(time*3+i)*2;circle(x-2-cam,y+b,4,'#ffd379');rect(x+1-cam,y-12+b,2,12,'#ffd379');rect(x+2-cam,y-12+b,6,3,'#ffd379')}
- rect(1374-cam,150,3,40,'#a4bec1');rect(1368-cam,147,14,6,'#f2d5ac');sprite(mate,false);sprite(hero,true)}
+ if(gateOpen){
+   const x=liftX()-cam;rect(1390-cam,52,280,3,'#536779');
+   rect(x-15,53,2,130,'#7c9097');rect(x+14,53,2,130,'#7c9097');
+   rect(x-22,183,44,6,'#ffcd81');rect(x-20,189,40,5,'#574959');
+   for(let i=0;i<5;i++)rect(x-18+i*8,184,3,3,'#836851')
+ }
+ rect(1774-cam,150,3,40,'#a4bec1');rect(1768-cam,147,14,6,'#f2d5ac');sprite(mate,false);sprite(hero,true);
+ if(running&&(mate.x-cam>w-14||mate.x<cam+14)){
+   const ahead=mate.x-cam>w-14,x=ahead?w-4:4;
+   ctx.textAlign=ahead?'right':'left';ctx.fillStyle='#daffea';ctx.font='bold 10px sans-serif';
+   ctx.fillText((held?'等妳':onPad(mate)?'踩住踏板':!gateOpen&&mate.x>1275?'控制台就位':'搭檔')+(ahead?' ▸':' ◂'),x,22)
+ }}
 function frame(t){let dt=last?Math.min((t-last)/1000,.05):0;last=t;time+=dt;while(running&&dt>.00001){const step=Math.min(dt,1/120);update(step);dt-=step}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 </script></body></html>
