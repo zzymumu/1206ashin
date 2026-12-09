@@ -1173,24 +1173,61 @@ function parseLineTransferAmountFromText(value) {
 
 function parseGroupChatMessages(value) {
   const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
-  const aliases = {"怪獸":"monster","溫尚翊":"monster","温尚翊":"monster","阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin","瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa","石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone","冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"};
-  const raw = String(value || "").trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
+  const aliases = {
+    "怪獸":"monster","怪兽":"monster","溫尚翊":"monster","温尚翊":"monster",
+    "阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin",
+    "瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa",
+    "石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone",
+    "冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"
+  };
+  const raw = String(value || "").trim();
+  if (!raw) return [];
+  const fenced = raw.match(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i);
+  const cleaned = raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
+  const candidates = [cleaned];
+  if (fenced && fenced[1]) candidates.push(fenced[1].trim());
   let payload = null;
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if(start>=0&&end>start){try{payload=JSON.parse(raw.slice(start,end+1))}catch(_){}}
-  const items = Array.isArray(payload?.messages) ? payload.messages : Array.isArray(payload) ? payload : [];
-  const result=[];
-  for(const item of items.slice(0,4)){
-    if(!item||typeof item!=="object"||typeof item.text!=="string")continue;
-    const rawSpeaker=String(item.speaker||"").trim();
-    const speaker=allowed.has(rawSpeaker)?rawSpeaker:aliases[rawSpeaker];
-    if(!speaker)continue;
-    const text=toTraditionalTaiwan(item.text)
-      .replace(/^(?:怪獸|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*/,"")
+  for (const candidate of candidates) {
+    try { payload = JSON.parse(candidate); break; } catch (_) {}
+    const objectStart = candidate.indexOf("{");
+    const objectEnd = candidate.lastIndexOf("}");
+    if (objectStart >= 0 && objectEnd > objectStart) {
+      try { payload = JSON.parse(candidate.slice(objectStart, objectEnd + 1)); break; } catch (_) {}
+    }
+    const arrayStart = candidate.indexOf("[");
+    const arrayEnd = candidate.lastIndexOf("]");
+    if (arrayStart >= 0 && arrayEnd > arrayStart) {
+      try { payload = JSON.parse(candidate.slice(arrayStart, arrayEnd + 1)); break; } catch (_) {}
+    }
+  }
+  let items = Array.isArray(payload) ? payload
+    : Array.isArray(payload?.messages) ? payload.messages
+    : Array.isArray(payload?.groupMessages) ? payload.groupMessages
+    : Array.isArray(payload?.replies) ? payload.replies
+    : payload && typeof payload === "object" ? [payload] : [];
+  if (!items.length) {
+    const speakerLine = /^(monster|ashin|masa|stone|guanyou|怪獸|怪兽|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*(.+)$/i;
+    items = cleaned.split(/\r?\n/).map(line => {
+      const match = line.trim().match(speakerLine);
+      return match ? { speaker: match[1], text: match[2] } : null;
+    }).filter(Boolean);
+  }
+  const result = [];
+  for (const item of items.slice(0,4)) {
+    if (!item || typeof item !== "object") continue;
+    const rawSpeaker = String(item.speaker ?? item.speakerId ?? item.characterId ?? item.character ?? item.speakerName ?? item.name ?? "").trim();
+    const normalizedSpeaker = rawSpeaker.toLowerCase();
+    const speaker = allowed.has(normalizedSpeaker) ? normalizedSpeaker : aliases[rawSpeaker];
+    const rawText = typeof item.text === "string" ? item.text
+      : typeof item.content === "string" ? item.content
+      : typeof item.message === "string" ? item.message : "";
+    if (!speaker || !rawText.trim()) continue;
+    const text = toTraditionalTaiwan(rawText)
+      .replace(/^(?:怪獸|怪兽|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*/,"")
       .replace(/^[（(].*[）)]$/u,"")
       .replace(/[。．.]+$/u,"")
       .trim().slice(0,180);
-    if(text)result.push({speaker,text});
+    if (text) result.push({speaker,text});
   }
   return result;
 }
@@ -1343,6 +1380,10 @@ async function callPlayerApi(config, messages, options = {}) {
   };
   if (config.provider === "openai") requestBody.max_completion_tokens = tokenLimit;
   else requestBody.max_tokens = tokenLimit;
+  // Built-in OpenAI and DeepSeek endpoints support JSON mode; custom-compatible providers may not.
+  if (options.jsonMode === true && (config.provider === "openai" || config.provider === "deepseek")) {
+    requestBody.response_format = { type: "json_object" };
+  }
   if (config.provider === "deepseek" && options.enableThinking === true) {
     requestBody.thinking = { type: "enabled" };
     requestBody.reasoning_effort = "high";
@@ -3905,7 +3946,7 @@ export default {
       const upstream = await callPlayerApi(apiConfig, [
           { role: "system", content: finalSystemPrompt },
         ...generationMessages
-      ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens });
+      ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens, jsonMode: groupMode });
       console.info("1206 AI provider response", {
         characterId: characterId,
         groupMode: groupMode,
@@ -3998,7 +4039,37 @@ export default {
       });
       if (groupMode) {
         failureStage = "parse_group_response";
-        const groupMessages = parseGroupChatMessages(modelReply);
+        let groupMessages = parseGroupChatMessages(modelReply);
+        // Retry once when a compatible provider ignores the required group-message JSON shape.
+        if (!groupMessages.length && !["length","content_filter","aborted","insufficient_system_resource"].includes(finishReason)) {
+          try {
+            const repairPrompt = finalSystemPrompt + "\n\n【群聊 JSON 格式校正｜本輪最高優先】請只輸出一個可直接 JSON.parse 的 JSON 物件，格式必須是：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只能是 monster、ashin、masa、stone、guanyou。只輸出 1 至 3 則自然短訊息，不要 Markdown、程式碼框、前言、結尾或任何額外文字。";
+            const retryUpstream = await callPlayerApi(apiConfig, [
+              { role: "system", content: repairPrompt },
+              ...generationMessages
+            ], { model: model, enableThinking: enableThinking, maxTokens: Math.min(maxTokens, 1100), jsonMode: true });
+            if (retryUpstream.ok) {
+              const retryResult = await retryUpstream.json();
+              const retryContent = retryResult?.choices?.[0]?.message?.content;
+              const retryReply = typeof retryContent === "string"
+                ? retryContent.trim()
+                : Array.isArray(retryContent)
+                  ? retryContent.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
+                  : "";
+              const retryFinishReason = retryResult?.choices?.[0]?.finish_reason || "unknown";
+              groupMessages = parseGroupChatMessages(retryReply);
+              console.info("1206 group format retry completed", {
+                model: model,
+                finishReason: retryFinishReason,
+                parsedMessageCount: groupMessages.length
+              });
+            } else {
+              console.warn("1206 group format retry returned HTTP", retryUpstream.status);
+            }
+          } catch (retryError) {
+            console.warn("1206 group format retry failed", retryError && retryError.message ? retryError.message : retryError);
+          }
+        }
         if (!groupMessages.length) {
           console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
           const groupError = finishReason === "length"
