@@ -833,7 +833,7 @@ function readDatePassage(raw) {
       lines.push("「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
     } else return "";
   }
-  return proseCount >= 2 && proseLength >= 100 && proseLength >= 2 * dialogueLength ? lines.join("\n\n") : "";
+  return proseCount >= 1 && proseCount <= 2 && proseLength >= dialogueLength && proseLength + dialogueLength <= 150 ? lines.join("\n\n") : "";
 }
 
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
@@ -3721,11 +3721,11 @@ export default {
       const storyWritingPrompt = storyMode ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
       const datePrompt = body.channelMode === "date" && storyMode ? [
         "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
-        "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若上傳文件為他另定名字，一律用文件中的名字。每段首次寫到角色的動作、感知或神情時，用角色名字作主詞；同一段連續動作可自然省略主詞。引號外的旁白固定第三人稱，不用『我』指角色。角色親口說的台詞另起一段用「」括起來，可以自然自稱『我』。玩家寫的『我』指玩家，不要借用她的視角或替她接話。",
+        "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若上傳文件為他另定名字，一律用文件中的名字。角色首次出場用名字，接續的動作自然省略主詞。引號外的旁白固定第三人稱，不用『我』指角色。角色親口說的台詞另起一段用「」括起來，可以自然自稱『我』。玩家寫的『我』指玩家，不要借用她的視角或替她接話。",
         "直接從玩家上一個動作造成的小變化接寫。把重要的一瞬寫慢：人物本來正做什麼，她的話讓那個動作在哪裡停住、改變，或若無其事地繼續？挑此人當下才會留意的一個細節，讓觸感、距離或聲響隨動作改變。寫到讀者自己看得出那份心思就收筆，不必補一句解釋情緒。這些是可選筆法，每輪依情境換切入點與長短，不要依序套用。",
         "台詞的用字、停頓、親疏分寸跟隨生效的人設、年份與兩人的私聊。上傳模擬器設定優先。對方若曾提過一件此刻用得上的小事，讓角色記得它怎麼影響眼下的選擇。不要編造共同往事，也不要讓所有人用同款曖昧動作。一次推進一個片刻；環島旅行從一站寫起。停在玩家有事情可以做或說的地方，不必固定用問句收尾。只輸出小說正文。",
       ].join("\n") : "";
-    const dateFormat = '當面約會優先採用場景敘事。通常寫約 200 至 350 個中文字，至少兩個有實質進展的敘述段，敘述篇幅至少是對白兩倍。先抓住玩家最後留下的細節，把反應展開：視線落在哪個具體地方，手邊的事情怎麼受影響，那一下遲疑如何改變接下來的行動。環境寫進正在發生的事裡。給角色一句有他個性的話就夠了，也可以安靜。角色用名字，別替玩家做決定。輸出一個 JSON 物件，paragraphs 是依閱讀順序排列的陣列，每段有 kind（narration 或 dialogue）與 text；對白由介面加引號，敘述段只放敘述。';
+    const dateFormat = '約會正文是寫給玩家看的短篇片段。玩家在輸入裡自稱「我」；你寫旁白時用角色名字寫他的動作，提及玩家用第二人稱「妳」，角色對玩家說話也用「妳」。不要用她、你、女主或玩家指這位讀者。台詞中的我仍然指說話的角色。通常 60 至 120 字，最多 150 字，一兩個敘述段就夠。只選妳剛才的動作引起的一個小變化：手勢如何改了方向，或一句原本要說的話怎麼換了說法。選適合角色的一筆寫準就停；不逐項描寫、不重述玩家輸入、不在結尾解釋心情。可留一句短台詞，亦可完全無對白。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
@@ -3800,7 +3800,7 @@ export default {
             { role: "system", content: finalSystemPrompt },
             ...normalized.messages,
             { role: "assistant", content: modelReply.slice(0, 5000) },
-            { role: "user", content: "重寫剛才同一幕。保留玩家的動作與角色性格，把對話間發生的事寫成至少兩段細膩的第三人稱敘述，台詞只留必要的一句。按照 paragraphs JSON 格式輸出。" }
+            { role: "user", content: "把同一幕收成 60 至 120 字，最多 150 字，只留一個準確的動作或細節。旁白以角色名字寫他，以「妳」指玩家；台詞對玩家也用「妳」。用一兩段敘述，可加一句對白，按 paragraphs JSON 格式輸出。" }
           ];
           const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens});
           if (revised.ok) {
