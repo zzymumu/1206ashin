@@ -3391,7 +3391,7 @@ async function roleFriendReplies(body,apiConfig){
   if(body.uploadedSimulatorMode&&!docs.length)throw Error("請重新載入故事設定文件");
   const memberMemorySource=body.memberMemories&&typeof body.memberMemories==="object"&&!Array.isArray(body.memberMemories)?body.memberMemories:{};
   const memberMemoryPrompt=members.map(m=>{
-    const memory=cleanText(memberMemorySource[m.id]||"",1200);
+    const memory=cleanText(memberMemorySource[m.id]||"",2600);
     return memory?"【"+m.name+"｜角色 ID："+m.id+" 的個人記憶】\n"+memory:"";
   }).filter(Boolean).join("\n\n");
   const legacyMemory=memberMemoryPrompt?"":typeof body.memory==="string"?body.memory.slice(0,5200):"";
