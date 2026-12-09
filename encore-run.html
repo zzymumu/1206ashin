@@ -37,27 +37,56 @@ const overheadBridge=[672,815,112],liftRail=[1420,1646,160];
 const leaps=[130,218,320,936,1128,1302];
 let elapsed,falls,gateOpen,mateMoving,liftPhase,liftDocked;
 function liftX(){return 1529-119*Math.cos(liftPhase)}
-function liftY(){return 183+7*Math.max(0,1-(liftX()-1410)/28)}
+function liftY(){return 190-7*Math.min(1,Math.max(0,(liftX()-1419)/19))}
 function stamp(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function cart(){return 920+Math.sin(elapsed*2.05)*47}
 let hero,mate,running=false,held=false,locked=false,got,checkpoint,cam,time=0,last=0,jumpBuffer=0,reply=0;
-const keys=new Set(), actor=x=>({x,y:ground,vy:0,floor:true,grace:.08,face:1});
-function reset(){hero=actor(60);mate=actor(30);held=locked=false;elapsed=falls=liftPhase=0;liftDocked=false;gateOpen=mateMoving=false;got=new Set;checkpoint=60;cam=0;jumpBuffer=0;keys.clear();$('#order').textContent='等我啦';$('#stream').replaceChildren();$('#count').textContent='♪ 0 / 3';$('#area').textContent='後台入口';}
+const pointers=new Map(),keyboard=new Set(),keys=new Set();
+function syncControls(){
+ keys.clear();
+ for(const action of pointers.values())keys.add(action);
+ for(const code of keyboard)keys.add(codes[code])
+}
+function releaseControls(){pointers.clear();keyboard.clear();keys.clear();jumpBuffer=0}
+const actor=x=>({x,y:ground,vy:0,floor:true,grace:.08,face:1});
+function reset(){hero=actor(60);mate=actor(30);held=locked=false;elapsed=falls=liftPhase=0;liftDocked=false;gateOpen=mateMoving=false;got=new Set;checkpoint=60;cam=0;releaseControls();$('#order').textContent='等我啦';$('#stream').replaceChildren();$('#count').textContent='♪ 0 / 3';$('#area').textContent='後台入口';}
 reset();
 function say(who,msg){const el=document.createElement('b');el.textContent=who+'　'+msg;el.style.top=($('#stream').children.length%2)*24+'px';$('#stream').append(el);el.onanimationend=()=>el.remove()}
 function order(stop){held=stop;$('#order').textContent=held?'繼續跑':'等我啦';say(pick.value,held?'好，我站這裡，妳先走':'收到，我去下一個機關')}
 $('#order').onclick=()=>{say('妳',held?'繼續跑':'等我啦');order(!held)};
 $('form').onsubmit=e=>{e.preventDefault();const input=$('input'),v=input.value.trim();if(!v)return;say('妳',v);input.value='';input.blur();if(/等我|等等|踩住/.test(v))order(true);else if(/跟上|繼續|继续|先跑|過來|过来/.test(v))order(false);else if(time>=reply){say(pick.value,voice(2));reply=time+5}};
 $('#start').onclick=()=>{reset();running=true;reply=0;$('#overlay').hidden=true;$('footer').hidden=false;say(pick.value,voice(0));last=0};
-for(const id of ['left','right','jump']){const b=$('#'+id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(id);if(id==='jump')jumpBuffer=.15};b.onlostpointercapture=()=>keys.delete(id)}
+function endPointer(e){
+ if(pointers.delete(e.pointerId))syncControls()
+}
+for(const id of ['left','right','jump']){
+ const button=$('#'+id);
+ button.onpointerdown=e=>{
+   if(!running||e.button!==0)return;
+   e.preventDefault();button.setPointerCapture(e.pointerId);pointers.set(e.pointerId,id);syncControls();
+   if(id==='jump')jumpBuffer=.15
+ };
+ button.onlostpointercapture=endPointer;
+ button.onpointermove=e=>{
+   if(!pointers.has(e.pointerId))return;
+   const bounds=button.getBoundingClientRect();
+   if(!e.buttons||e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)endPointer(e)
+ }
+}
+window.addEventListener('pointerup',endPointer,true);
+window.addEventListener('pointercancel',endPointer,true);
+window.addEventListener('blur',releaseControls);
+window.addEventListener('pagehide',releaseControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls()});
+$('input').onfocus=releaseControls;
 function dropDown(){
  if(!running||!hero.floor||![...catwalk,overheadBridge,liftRail].some(([l,r,y])=>hero.x>=l-4&&hero.x<=r+4&&hero.y===y))return;
  hero.dropY=hero.y;hero.y+=1;hero.floor=false;hero.grace=0;hero.vy=35;jumpBuffer=0
 }
 $('#drop').onpointerdown=e=>{e.preventDefault();dropDown()};
 const codes={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',Space:'jump'};
-onkeydown=e=>{if(e.code==="ArrowDown"&&running&&!e.target.matches("input,select")){e.preventDefault();dropDown();return}const k=codes[e.code];if(!running||!k||e.target.matches('input,select'))return;e.preventDefault();if(k==='jump'&&!e.repeat)jumpBuffer=.15;keys.add(k)};
-onkeyup=e=>keys.delete(codes[e.code]);onblur=()=>keys.clear();
+onkeydown=e=>{if(e.code==="ArrowDown"&&running&&!e.target.matches("input,select")){e.preventDefault();dropDown();return}const k=codes[e.code];if(!running||!k||e.target.matches('input,select'))return;e.preventDefault();if(e.repeat&&!keyboard.has(e.code))return;if(k==='jump'&&!e.repeat)jumpBuffer=.15;keyboard.add(e.code);syncControls()};
+onkeyup=e=>{if(keyboard.delete(e.code))syncControls()};
 function onPad(a){return a===mate&&a.floor&&a.y===112&&Math.abs(a.x-pedal)<18}
 function openBridge(){return locked||onPad(mate)}
 function move(a,dir,jump,dt,speed){
@@ -65,19 +94,21 @@ function move(a,dir,jump,dt,speed){
  if(a!==hero||a.dropY==null)platforms.push(...catwalk);
  if(locked&&(a!==hero||a.dropY==null))platforms.push(overheadBridge);
  if(liftDocked&&(a!==hero||a.dropY==null))platforms.push(liftRail);
- if(a===hero&&gateOpen)platforms.unshift([liftX()-22,liftX()+22,liftY()]);
+ const lift=[liftX()-22,liftX()+22,liftY()];
+ if(a===hero&&gateOpen&&(a.onLift||dir||!a.floor))platforms.unshift(lift);
  if(openBridge())platforms.push(bridge);
  if(jump&&a.grace>0){a.vy=a===hero?-275:-250;a.grace=0;a.floor=false}
  const old=a.y;a.x=Math.max(9,Math.min(1806,a.x+dir*speed*dt));if(dir)a.face=Math.sign(dir);
  a.vy+=690*dt;a.y+=a.vy*dt;a.floor=false;
- for(const [l,r,y] of platforms)if(a.x+4>=l&&a.x-4<=r&&old<=y+.02&&a.y>=y&&a.vy>=0){a.y=y;a.floor=true;a.vy=0;break}
+ a.onLift=false;
+ for(const surface of platforms){const [l,r,y]=surface;if(a.x+4>=l&&a.x-4<=r&&old<=y+.02&&a.y>=y&&a.vy>=0){a.y=y;a.floor=true;a.onLift=surface===lift;a.vy=0;break}}
  if(a.floor||a.y>a.dropY+12)a.dropY=null;
  a.grace=a.floor?.105:Math.max(0,a.grace-dt);
 }
 function update(dt){
- const previousLift=liftX(),previousHeight=liftY();
+ const previousLift=liftX();
  if(gateOpen&&mate.x>=1375)liftPhase+=dt*1.55;
- if(gateOpen&&hero.floor&&hero.y===previousHeight&&Math.abs(hero.x-previousLift)<=26){
+ if(hero.onLift){
    hero.x+=liftX()-previousLift;hero.y=liftY()
  }
  const dir=Number(keys.has('right'))-Number(keys.has('left'));move(hero,dir,jumpBuffer>0,dt,144);jumpBuffer=Math.max(0,jumpBuffer-dt);
@@ -107,7 +138,7 @@ function update(dt){
  const zone=hero.x<520?'音箱走廊':hero.x<900?'延音踏板':!gateOpen?'雙人控制台':!liftDocked?'吊台轉運區':'安可舞台';
  $('#area').textContent=zone;
  $('#hint').textContent=held?'搭檔已停下 · 點「繼續跑」讓他去操作機關':hero.x<515?'靠近第一段薄荷綠燈架，往右跳上去':!locked?'等上層踏板亮綠燈，穿過琴鍵橋':hero.x<1025?'巡場車會來回移動，抓準距離跳過去':!gateOpen?'站上地面橘色開關；在燈架上可按 ↓ 落下':!liftDocked?'搭檔操作吊台，等它靠岸再走上去，搭到對岸再下車':'舞台就在前面！到麥克風前會合';
- if(liftDocked&&hero.x>1750&&mate.x>1740){running=false;keys.clear();$('#overlay').hidden=false;$('footer').hidden=true;$('#overlay h1').textContent='趕上安可了！';$('#intro').textContent='妳和'+pick.value+'一起登台，帶回了 '+got.size+' / 3 顆音符 · '+stamp(elapsed)+' · 重試 '+falls+' 次'+(got.size===3&&!falls?'　★ 完美安可':'');$('#start').textContent='再玩一次'}
+ if(liftDocked&&hero.x>1750&&mate.x>1740){running=false;releaseControls();$('#overlay').hidden=false;$('footer').hidden=true;$('#overlay h1').textContent='趕上安可了！';$('#intro').textContent='妳和'+pick.value+'一起登台，帶回了 '+got.size+' / 3 顆音符 · '+stamp(elapsed)+' · 重試 '+falls+' 次'+(got.size===3&&!falls?'　★ 完美安可':'');$('#start').textContent='再玩一次'}
 }
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function circle(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
