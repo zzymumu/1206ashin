@@ -3693,7 +3693,12 @@ export default {
             ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
       const storyWritingPrompt = storyMode ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
-      const datePrompt = body.channelMode === "date" && storyMode ? "\n【當面約會】目的地：" + String(body.datePlace || "").slice(0,80) + "。角色和玩家此刻在同一個場景。依故事年份與既有關係自然相處，赴約本身不代表升級關係。先讀本輪對象在生效人設中的說話習慣、他和玩家的關係，以及兩人近期私聊。上傳模擬器對人物的設定優先。讓這些線索決定他先注意什麼、敢靠近多少、怎麼接她的話；有合適的舊梗或約定才自然接回。不要把人物特質解說給玩家，也不要為了呼應記憶而杜撰往事。接住她剛做的具體動作或話意，寫出人物當下的一個選擇及其可見結果。可從被打斷的半句話、手邊物件、聲響或兩人的距離切入，感官細節要和眼前互動有關。依人物當下的節奏交錯長短句；對白能獨自成立時就讓它獨立一段。避開上一輪已用的開頭、動作和收尾，別把每個人都寫成先低笑、再靠近、最後反問。一次只寫一個有進展的片刻。旅行從一站寫起，等玩家一起決定下一站。只輸出小說正文，不傳 LINE 卡片、語音或標記。" : "";
+      const datePrompt = body.channelMode === "date" && storyMode ? [
+        "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
+        "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若上傳文件為他另定名字，一律用文件中的名字。每段首次寫到角色的動作、感知或神情時，用角色名字作主詞；同一段連續動作可自然省略主詞。引號外的旁白固定第三人稱，不用『我』指角色。角色親口說的台詞另起一段用「」括起來，可以自然自稱『我』。玩家寫的『我』指玩家，不要借用她的視角或替她接話。",
+        "直接從玩家上一個動作造成的小變化接寫。把重要的一瞬寫慢：人物本來正做什麼，她的話讓那個動作在哪裡停住、改變，或若無其事地繼續？挑此人當下才會留意的一個細節，讓觸感、距離或聲響隨動作改變。寫到讀者自己看得出那份心思就收筆，不必補一句解釋情緒。這些是可選筆法，每輪依情境換切入點與長短，不要依序套用。",
+        "台詞的用字、停頓、親疏分寸跟隨生效的人設、年份與兩人的私聊。上傳模擬器設定優先。對方若曾提過一件此刻用得上的小事，讓角色記得它怎麼影響眼下的選擇。不要編造共同往事，也不要讓所有人用同款曖昧動作。一次推進一個片刻；環島旅行從一站寫起。停在玩家有事情可以做或說的地方，不必固定用問句收尾。只輸出小說正文。",
+      ].join("\n") : "";
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
       if (groupMode) {
         console.info("1206 group prompt prepared", {
