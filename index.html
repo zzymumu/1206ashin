@@ -2340,18 +2340,29 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .date-ticket input:checked+span{background:var(--ink);color:#fffaf0;border-color:var(--ink)}
 .date-person input:focus-visible+span,.date-ticket input:focus-visible+span{outline:3px solid #9c593e;outline-offset:2px}
 .date-page [hidden]{display:none!important}
-.date-history-open{width:100%;margin:0 0 18px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d8cdbd!important;background:#fffdf7!important;color:var(--ink)!important;border-radius:10px!important;font-size:13px!important}
-.date-history-list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
-.date-history-card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #d8d1c2;border-radius:13px;background:#fffdf7}
+.date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 23px;padding-bottom:12px;border-bottom:1px solid #e3dacb}
+.date-toolbar-kicker{font:600 10px/1.4 Georgia,serif;letter-spacing:.2em;color:#a18b78}
+.date-history-open{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:34px!important;padding:5px 11px!important;border:1px solid #e1d5c5!important;border-radius:999px!important;background:rgba(255,253,247,.82)!important;color:#765e52!important;font-size:12px!important;box-shadow:0 2px 7px #5743320a}
+.date-history-open svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}
+.date-history-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#f0e6dc;color:#8d6557;font-size:10px;font-variant-numeric:tabular-nums}
+.date-archive-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:2px 0 7px}
+.date-archive-heading h3{margin:0 0 7px}
+.date-archive-kicker{display:block;margin-bottom:8px;color:#a18b78;font:600 10px/1.4 Georgia,serif;letter-spacing:.2em}
+.date-history-back{flex:0 0 auto;width:36px;height:36px;min-height:36px!important;padding:0!important;display:grid;place-items:center;border:1px solid #e1d5c5!important;border-radius:50%!important;background:#fffdf7!important;color:#765e52!important;font-size:20px!important;line-height:1}
+.date-archive-intro{margin:0;color:#918777;font-size:12px;line-height:1.7}
+.date-history-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+.date-history-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 14px;border:1px solid #e6ddcf;border-radius:15px;background:linear-gradient(145deg,#fffefa,#faf5eb);box-shadow:0 4px 14px #57433209}
+.date-history-mark{flex:0 0 42px;width:42px;height:48px;display:grid;place-items:center;border-radius:12px;background:#f1e8dc;color:#a77b68;font:24px/1 Georgia,serif}
 .date-history-copy{flex:1;min-width:0}
-.date-history-copy small{display:block;color:#8a887e;font-size:11px;margin-bottom:6px}
-.date-history-copy strong{display:block;font-size:16px;line-height:1.4;color:var(--ink)}
-.date-history-copy p{margin:6px 0 0;color:#777466;font-size:12px;line-height:1.6}
-.date-history-card button{flex:0 0 auto;min-height:36px;padding:7px 12px!important;border-radius:9px!important;background:var(--ink)!important;color:#fff!important;font-size:12px!important}
-.date-history-empty{padding:32px 18px;border:1px dashed #cfc7b7;border-radius:13px;text-align:center;color:#8a887e;font-size:13px;line-height:1.7;background:#fffdf7}
+.date-history-copy small{display:block;color:#a08f7e;font-size:10px;letter-spacing:.035em;margin-bottom:6px;line-height:1.5}
+.date-history-copy strong{display:block;font:600 16px/1.4 "Songti TC","Noto Serif TC",serif;color:var(--ink)}
+.date-history-copy p{margin:5px 0 0;color:#827b70;font-size:11px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.date-history-card button{flex:0 0 auto;min-height:32px!important;padding:6px 10px!important;border:1px solid #d8cbbb!important;border-radius:999px!important;background:#fffdf8!important;color:#765e52!important;font-size:11px!important}
+.date-history-empty{padding:38px 18px;border:1px dashed #d8cbbb;border-radius:16px;text-align:center;color:#948979;font-size:12px;line-height:1.8;background:rgba(255,253,247,.72)}
 .date-replay-head{border-block:1px solid #adb8a6;padding:16px 0 12px;margin-bottom:16px}
 .date-replay-meta{font-size:11px;color:#777466;margin-top:8px;line-height:1.6}
 .date-replay-back{width:100%;margin:12px 0 0;background:#eaf0e5!important;color:var(--ink)!important;border:1px solid #d5ddcf!important}
+@media(max-width:380px){.date-history-card{gap:9px;padding:12px 10px}.date-history-mark{flex-basis:36px;width:36px;height:42px}.date-history-card button{padding:5px 8px!important}}
 
 .date-page textarea,.date-page input[name=custom]{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font-size:16px;border:1px solid #c4bbaa;border-radius:8px;background:#fffdf8;color:var(--ink)}
 .date-page textarea{min-height:86px;resize:vertical}
@@ -12457,9 +12468,9 @@ function bshopProductCard(id,item){
       const records=readDateHistoryRecords();
       const cards=records.map(record=>{
         const cast=dateRecordParticipantIds(record).map(id=>lineDisplayNameFor(id)).join("、");
-        return '<article class="date-history-card"><div class="date-history-copy"><small>'+lineEscape(dateRecordTimeLabel(record))+' · '+lineEscape(cast)+'</small><strong>'+lineEscape(record.place||"未記錄地點")+'</strong><p>'+lineEscape(dateRecordSummary(record))+'</p></div><button type="button" data-date-replay="'+lineEscape(record.archiveId)+'">重溫</button></article>';
+        return '<article class="date-history-card"><div class="date-history-mark" aria-hidden="true">♡</div><div class="date-history-copy"><small>'+lineEscape(dateRecordTimeLabel(record))+' · '+lineEscape(cast)+'</small><strong>'+lineEscape(record.place||"未記錄地點")+'</strong><p>'+lineEscape(dateRecordSummary(record))+'</p></div><button type="button" data-date-replay="'+lineEscape(record.archiveId)+'">重溫　›</button></article>';
       }).join("");
-      appWindow.innerHTML=appShell("約會紀錄",'<main class="date-page"><button type="button" class="date-history-open" id="dateHistoryBack">‹　返回約會</button><h3>把一起度過的日子收好</h3><p class="date-selection-note">每次結束的約會都會保存在這裡，可以隨時重新翻閱完整過程</p>'+(cards?'<div class="date-history-list">'+cards+'</div>':'<div class="date-history-empty">還沒有約會紀錄<br>等第一次約會結束後，這裡就會留下你們的故事</div>')+'</main>');
+      appWindow.innerHTML=appShell("約會紀錄",'<main class="date-page"><div class="date-archive-heading"><div><span class="date-archive-kicker">OUR LITTLE MOMENTS</span><h3>把一起度過的日子收好</h3></div><button type="button" class="date-history-back" id="dateHistoryBack" aria-label="返回約會">‹</button></div><p class="date-archive-intro">每一次相遇，都值得好好收藏</p>'+(cards?'<div class="date-history-list">'+cards+'</div>':'<div class="date-history-empty">還沒有約會紀錄<br>等第一次約會結束後，這裡就會留下你們的故事</div>')+'</main>');
       $("#dateHistoryBack").onclick=()=>{dateHistoryView="plan";renderDateApp()};
       appWindow.querySelectorAll("[data-date-replay]").forEach(button=>button.onclick=()=>{
         dateReplayRecord=records.find(record=>record.archiveId===button.getAttribute("data-date-replay"))||null;
@@ -12487,7 +12498,7 @@ function bshopProductCard(id,item){
       const regions=["臺北 · 士林","臺北 · 松山","電影散場前","東海岸","恆春半島","沿途停靠","自訂行程"];
       const places=[...datePlaces,""].map((p,i)=>'<label class="date-ticket"><input type="radio" name="place" value="'+lineEscape(p)+'" '+(i===0?'checked':'')+'><span><small>'+regions[i]+'</small><b>'+(p||"自己選地方")+'</b></span></label>').join("");
       const modes='<label class="date-mode"><input type="radio" name="dateMode" value="rivalry" checked><span><b>修羅場模式</b><small>微妙較勁、吃醋、搶妳注意力，依每個人的個性自然發生</small></span></label><label class="date-mode"><input type="radio" name="dateMode" value="outing"><span><b>輕鬆同行</b><small>像一群熟人一起出門，保留各自互動，不刻意製造競爭</small></span></label>';
-      appWindow.innerHTML=appShell("約會",'<main class="date-page"><button type="button" class="date-history-open" id="dateHistoryOpen">♡　約會紀錄（'+records.length+'）</button><form id="datePlan"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">已選 1 位 · 可以選一位專屬約會，也可以邀請更多人一起出門</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></main>');
+      appWindow.innerHTML=appShell("約會",'<main class="date-page"><div class="date-toolbar"><span class="date-toolbar-kicker">A LITTLE MEMORY</span><button type="button" class="date-history-open" id="dateHistoryOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v16l-7-4.5-7 4.5z"/></svg><span>回憶</span><span class="date-history-count">'+records.length+'</span></button></div><form id="datePlan"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">已選 1 位 · 可以選一位專屬約會，也可以邀請更多人一起出門</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></main>');
       $("#dateHistoryOpen").onclick=()=>{dateHistoryView="list";renderDateApp()};
       const form=$("#datePlan"),custom=form.elements.custom,modeFieldset=$("#dateModeFieldset"),selectionNote=$("#dateSelectionNote");
       const updateDateSelection=()=>{
