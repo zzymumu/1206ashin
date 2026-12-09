@@ -5818,9 +5818,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const witnesses=participants.filter(id=>wanted.has(id));
         if(!witnesses.length||!Array.isArray(messages)||!messages.length)return;
         // The current room's newest 48 messages are already sent as the live transcript.
-        // Keep older context from that room, and recent context from every other room.
+        // Search the remaining full history in every room so older promises and shared events remain recallable.
         const limit=roomId===currentRoom?Math.max(0,messages.length-48):messages.length;
-        const source=(roomId===currentRoom?messages.slice(0,limit):messages).slice(-(roomId===currentRoom?16:32));
+        const source=roomId===currentRoom?messages.slice(0,limit):messages;
         for(let start=0;start<source.length;start+=4){
           const chunk=source.slice(start,start+4);
           for(const witness of witnesses){
