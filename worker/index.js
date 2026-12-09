@@ -3316,6 +3316,7 @@ async function roleFriendReplies(body,apiConfig){
   const transcript=(Array.isArray(body.transcript)?body.transcript:[]).slice(-48).map(m=>({speaker:String(m?.speaker||"").slice(0,64),text:String(m?.text||"").slice(0,2000),visibleTo:Array.isArray(m?.visibleTo)?members.filter(p=>m.visibleTo.includes(p.id)).map(p=>p.id):undefined}));
   const invited=new Set((Array.isArray(body.invitation)?body.invitation:[]).filter(id=>members.some(m=>m.id===id)));
   const disband=body.disband===true;
+  const drawingLive=body.gameMode==="draw-guess-live";
   if(disband)for(const p of members)invited.add(p.id);
   const joining=invited.size>0;
   const image=typeof body.image==="string"&&body.image.length<1800000&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(body.image)?body.image:"";
@@ -3331,13 +3332,14 @@ async function roleFriendReplies(body,apiConfig){
   const system=[
     members.some(m=>["monster","ashin","masa","stone","guanyou"].includes(m.id))&&!docs.length?buildGroupCharacterPersonaPrompt():"",
     "你在 LINE 與玩家聊天。依據在場人物的人設與關係，以繁體中文自然接話。每則一個短氣泡，別替玩家說話。群聊可讓角色互相接話，回應被點名的人，只能由在場的角色發言。任何同名人物都以 id 區分。歷史訊息若附 visibleTo，只有其中的角色當時在場看過。",
+    drawingLive?"【你畫我猜｜即時陪畫彈幕】玩家正在作畫，這是中途圍觀聊天，不是猜題環節。只評論當下看得到的筆畫、形狀、作畫節奏，或彼此打趣、鼓勵；嚴禁猜答案、說出或暗示題目名稱、使用「我猜是」或揭露任何具體物件。每次只挑一至兩位角色各說一句短訊息，依人設自然接話，避免重複或全員輪流報到。": "",
     "【角色個別記憶與隱私】每位成員只能使用自己角色 ID 對應的個人記憶。若一段記憶標示知情角色，只有列出的角色親身記得；沒有參與的人不能假裝在場、不能把別人的私人對話當成自己的回憶。若多位成員都出現在同一段群聊記憶中，他們可以各自記得那段共同經歷。不要把一位角色的私人記憶轉述給其他角色，除非對話中有人當場告訴他們。",
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,20000),
     "在場的人物："+JSON.stringify(members),
     memberMemoryPrompt||legacyMemory,
     docs.length?"玩家上傳的模擬器設定優先於其他人設："+buildRelevantDocumentsPrompt(docs):"",
     disband?"玩家決定解散這個群組「"+String(body.roomTitle||"").slice(0,32)+"」。每一位成員各回一句自己的反應，可以意外、捨不得、平靜或開玩笑，按各自人設、彼此關係和共同回憶接話。避免每人用同一句道別，也別替玩家發言。":joining?"玩家剛邀請角色加入 LINE 群組「"+String(body.roomTitle||"").slice(0,32)+"」。只讓這次受邀的每一位各回一個短氣泡。根據各自的性格、彼此關係、在場的人與群名寫第一反應。可以接上一人的話，避免逐一報到、自我介紹或換名字重複同一句。邀請是系統事件，玩家沒有開口。受邀 id："+JSON.stringify([...invited]):"",
-    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}'+(joining?"，每位受邀者一則。":"，一到六則。")
+    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}'+(joining?"，每位受邀者一則。":drawingLive?"，一到兩則短彈幕，優先選不同角色並自然接話。":"，一到六則。")
   ].join("\n");
   const contextText=JSON.stringify(transcript);
   const content=image?[{type:"text",text:contextText},{type:"image_url",image_url:{url:image}}]:contextText;
