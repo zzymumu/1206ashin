@@ -4698,7 +4698,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
       if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
-      if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size){showToast("目前仍有訊息、通話或 VOOM 互動進行中，請完成後再初始化");return}
+      if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("目前仍有訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
       const currentStory=lineCurrentStory();
       if(!currentStory)throw new Error("找不到目前使用的故事存檔");
       markLineStoryMemoryReset();
@@ -4845,7 +4845,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
             await writeLineHistory(lineStoryHistoryId(character.id),normalized);
           }
         }
-        await migrateLegacyChenMessagesFromMonster();
+        if(!resetAt)await migrateLegacyChenMessagesFromMonster();
         lineHistoryLoaded=true;
         saveLineMetadata();
         scheduleLineIncomingCall();
