@@ -14424,6 +14424,8 @@ function bshopProductCard(id,item){
   }
   async function lineStorySaveCollectSnapshot(name,existingId,auto){
     if(lineSending||lineGroupSending||lineCallActive||(typeof lineVoomPosting!=="undefined"&&lineVoomPosting)||(typeof rolePending!=="undefined"&&rolePending.size>0))throw new Error("等目前的訊息、動態或通話結束後再存檔喔");
+    if(!lineHistoryLoaded&&typeof hydrateLineHistories==="function")await hydrateLineHistories();
+    if(LINE_STORY_SAVE_IS_1206&&typeof hydrateLineGroupHistory==="function")await hydrateLineGroupHistory();
     if(typeof saveLineState==="function"&&!await saveLineState())throw new Error("LINE 私聊記錄尚未成功保存，這次沒有建立存檔");
     if(typeof saveLineGroupHistory==="function")await saveLineGroupHistory();
     if(typeof saveLineCallHistory==="function"&&lineCallHistoryLoaded)await saveLineCallHistory();
