@@ -13065,7 +13065,7 @@ function bshopProductCard(id,item){
     {word:"節拍器",category:"音樂",level:"困難",aliases:["节拍器"]}
   ];
   let drawGameSelectedIds=[],drawGameCategory="隨機",drawGameDifficulty="簡單",drawGameState="lobby";
-  let drawGameRound=1,drawGameSecret=null,drawGameParticipants=[],drawGameReplies=[],drawGameScores={};
+  let drawGameRound=1,drawGameSecret=null,drawGameParticipants=[],drawGameReplies=[],drawGameScores={},drawGameStreaks={};
   let drawGameLastImage="",drawGameTimer=60,drawGameTimerId=null,drawGameBusy=false;
   let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
 
@@ -13078,7 +13078,7 @@ function bshopProductCard(id,item){
     try{const records=JSON.parse(localStorage.getItem(drawGameStorageKey())||"[]");return Array.isArray(records)?records.slice(0,8):[]}catch(_){return []}
   }
   function drawGameSaveRecord(){
-    const record={id:roleId(),date:Date.now(),word:drawGameSecret?.word||"",image:drawGameLastImage,participants:drawGameParticipants.map(person=>({id:person.id,name:roleLabel(person)||person.name||"角色"})),replies:drawGameReplies,correctCount:drawGameReplies.filter(reply=>reply.correct).length};
+    const record={id:roleId(),date:Date.now(),round:drawGameRound,word:drawGameSecret?.word||"",image:drawGameLastImage,participants:drawGameParticipants.map(person=>({id:person.id,name:roleLabel(person)||person.name||"角色"})),replies:drawGameReplies,scores:{...drawGameScores},streaks:{...drawGameStreaks},correctCount:drawGameReplies.filter(reply=>reply.correct).length};
     try{const records=drawGameReadRecords();records.unshift(record);localStorage.setItem(drawGameStorageKey(),JSON.stringify(records.slice(0,8)))}catch(_){showToast("遊戲紀錄儲存空間不足")}
   }
   function drawGameDateLabel(value){
@@ -13168,7 +13168,7 @@ function bshopProductCard(id,item){
       const correct=!!reply?.correct;
       return '<div class="dg-answer-row">'+roleAvatar(person,"dg-avatar")+'<div class="dg-answer-copy"><strong>'+lineEscape(roleLabel(person)||person.name||"角色")+'</strong><p>'+lineEscape(reply?.text||"這輪還沒搶到回答")+'</p></div><span class="dg-answer-status '+(correct?"correct":"miss")+'">'+(correct?"猜中了！":"再接再厲")+'</span></div>';
     }).join("");
-    const scores=drawGameParticipants.slice().sort((a,b)=>(drawGameScores[b.id]||0)-(drawGameScores[a.id]||0)).map(person=>'<div class="dg-score-row">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+'</span><strong>'+(drawGameScores[person.id]||0)+' 分</strong></div>').join("");
+    const scores=drawGameParticipants.slice().sort((a,b)=>(drawGameScores[b.id]||0)-(drawGameScores[a.id]||0)).map(person=>'<div class="dg-score-row">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+(drawGameStreaks[person.id]>=2?' <em>🔥連勝 '+drawGameStreaks[person.id]+' 局</em>':"")+'</span><strong>'+(drawGameScores[person.id]||0)+' 分</strong></div>').join("");
     const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>ROUND '+drawGameRound+' · ANSWERS</span><h3>'+correctCount+' 位好友猜中了！</h3><p>妳畫的是「'+lineEscape(drawGameSecret?.word||"")+'」</p></div>'+
       (drawGameLastImage?'<img class="dg-result-image" src="'+lineEscape(drawGameLastImage)+'" alt="妳的畫作">':'')+
       '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">THE GUESSES</span><h4>大家的答案</h4></div></div><div class="dg-answer-list">'+rows+'</div></section>'+
@@ -13194,7 +13194,7 @@ function bshopProductCard(id,item){
     const roster=drawGameRoster();
     drawGameParticipants=drawGameSelectedIds.map(id=>roster.find(person=>person.id===id)).filter(Boolean).slice(0,5);
     if(!drawGameParticipants.length){showToast("先選一位角色一起玩吧");return}
-    drawGameScores=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));
+    drawGameScores=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));drawGameStreaks=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));
     drawGameRound=1;
     drawGameBeginRound();
   }
@@ -13298,7 +13298,7 @@ function bshopProductCard(id,item){
         if(!reply)return{speaker:person.id,text:"這輪還沒搶到回答",correct:false,missing:true};
         const text=String(reply.text||"").trim().slice(0,500);
         const correct=drawGameReplyCorrect(text,drawGameSecret);
-        if(correct)drawGameScores[person.id]=(drawGameScores[person.id]||0)+1;
+        if(correct){drawGameStreaks[person.id]=(drawGameStreaks[person.id]||0)+1;drawGameScores[person.id]=(drawGameScores[person.id]||0)+(drawGameStreaks[person.id]>=2?2:1)}else drawGameStreaks[person.id]=0;
         return{speaker:person.id,text,correct};
       });
       drawGameState="results";drawGameBusy=false;drawGameSaveRecord();drawGameRender();
