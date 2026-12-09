@@ -1,6 +1,6 @@
 /* A position is measured from each seat's launch square. */
 window.openFlightTable = function (root, roster, label, avatar, reply, visible) {
-  const colors = ['#bd423b','#26774c','#276bac','#a36609'];
+  const colors = ['#db4359','#11845e','#307bd1','#d68c19'];
   const escape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const selected = new Set(roster.slice(0,1).map(p=>p.id));
   let game;
@@ -32,7 +32,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
     const session = game = {};
     let turn=0, die=0, choices=[], done=false, busy=false, queued=false, moves=0;
     const live = () => game===session && root.isConnected && visible();
-    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><canvas width="640" height="640" aria-label="飛行棋盤"></canvas><div class="ft-stream" aria-hidden="true"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-controls"></div><div class="ft-comments" role="log"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
+    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div><div class="ft-stream" aria-hidden="true"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
     const q = s=>root.querySelector(s);
     function event(message) {
       events.push(message); if(events.length>8) events.shift();
@@ -76,26 +76,30 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       e.preventDefault(); const input=q('input'), value=input.value.trim();
       if(value){say('user','妳',value);input.value='';chat(true);}
     };
-    const end=53;
-    const square=(p,n)=>(seats[p]*12+n)%48;
-    const tileColor=n=>(Math.floor(n/12)+n%4)%4;
+    const end=58;
+    const square=(p,n)=>(seats[p]*13+n)%52;
+    const tileColor=n=>n%4;
     function destination(pos){
       if(pos<0)return 0;
       let n=pos+die;
-      if(n<48 && tileColor(square(turn,n))===seats[turn]) n=Math.min(n+4,48);
+      if(n<52 && tileColor(square(turn,n))===seats[turn]) n=Math.min(n+4,52);
       return n>end?2*end-n:n;
     }
     function roll(){
       if(done||die||!live())return;
       die=1+Math.floor(Math.random()*6);
+      const face=q('.ft-die');
+      face.textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][die-1];
+      if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+        face.animate?.([{transform:'rotate(-24deg) scale(.8)'},{transform:'rotate(12deg) scale(1.08)'},{transform:'none'}],{duration:300});
       choices=pieces[turn].map((v,i)=>v<end&&(v>=0||die===6)?i:-1).filter(i=>i>=0);
-      event(names[turn]+'擲出 '+die+' 點'+(choices.length?'':'，飛機還在等起飛'));
+      event(names[turn]+'擲出 '+die+' 點'+(choices.length?(turn?'':'，點一架發亮的紅飛機'):'，飛機還在等起飛'));
       render();
       if(!choices.length) later(next,950);
       else if(turn) later(()=>{
         const score=i=>{
           const n=destination(pieces[turn][i]);
-          const hit=n<48&&pieces.some((group,p)=>p!==turn&&group.some(v=>v>=0&&v<48&&square(p,v)===square(turn,n)));
+          const hit=n<52&&pieces.some((group,p)=>p!==turn&&group.some(v=>v>=0&&v<52&&square(p,v)===square(turn,n)));
           return (n===end?150:0)+(hit?85:0)+(pieces[turn][i]<0?55:0)+n;
         };
         move(choices.slice().sort((a,b)=>score(b)-score(a))[0]);
@@ -104,44 +108,116 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
     function move(i){
       if(!choices.includes(i)||!live())return;
       const old=pieces[turn][i], n=destination(old);
-      choices=[];pieces[turn][i]=n;
+      choices=[];
+      const steps=[];
+      if(old<0)steps.push(0);
+      else {
+        for(let k=1;k<=die;k++){
+          const raw=old+k;
+          steps.push(raw>end?2*end-raw:raw);
+        }
+        if(steps.at(-1)!==n)steps.push(n);
+      }
+      render();
+      function advance(){
+        pieces[turn][i]=steps.shift();
+        if(steps.length){board();later(advance,145);return;}
+        finishMove();
+      }
+      later(advance,110);
+      function finishMove(){
       const hits=[];
-      if(n<48)pieces.forEach((group,p)=>{
+      if(n<52)pieces.forEach((group,p)=>{
         if(p===turn)return;
-        group.forEach((v,j)=>{if(v>=0&&v<48&&square(p,v)===square(turn,n)){group[j]=-1;hits.push(names[p]+'的 '+(j+1)+' 號機');}});
+        group.forEach((v,j)=>{if(v>=0&&v<52&&square(p,v)===square(turn,n)){group[j]=-1;hits.push(names[p]+'的 '+(j+1)+' 號機');}});
       });
       event(names[turn]+'的 '+(i+1)+' 號機'+(old<0?'起飛了':n===end?'抵達終點':n>old+die?'跳了四格':'前進了')+(hits.length?'，撞回'+hits.join('、'):''));
       if(pieces[turn].every(v=>v===end)){done=true;event(names[turn]+'的四架飛機都到齊了，拿下第一名！');}
       if(++moves===1||moves%7===0||done) chat();
       render();if(!done)later(next,950);
+      }
     }
     function later(fn,ms){setTimeout(()=>{if(live())fn();},ms);}
     function next(){if(die!==6)turn=(turn+1)%names.length;die=0;choices=[];render();if(turn)later(roll,800);}
-    function rotate(x,y,k){while(k--){[x,y]=[12-y,x];}return [x,y];}
-    function track(n){const t=n%12;return rotate(t<=6?6+t:12,t<=6?0:t-6,Math.floor(n/12));}
-    function board(){
-      const ctx=q('canvas').getContext('2d');ctx.setTransform(640/14,0,0,640/14,0,0);
-      ctx.clearRect(0,0,14,14);
-      function tile(x,y,color,t,size=.44){
-        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x+1,y+1,size,0,Math.PI*2);ctx.fill();
-        if(t){ctx.fillStyle='white';ctx.font='bold .42px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x+1,y+1);}
+    const side = 15;
+    const quarter = [[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6]];
+    const tails = ['#a92b40','#087152','#1657aa','#985a06'];
+    const lights = ['#ff8192','#56d5a7','#82baff','#ffd171'];
+    const namesOfColors = ['紅','綠','藍','黃'];
+    const planeNodes = [];
+    function rotate(x,y,k){
+      while(k--){[x,y]=[14-y,x];}
+      return [x,y];
+    }
+    function track(n){return rotate(...quarter[n%13],Math.floor(n/13));}
+    function position(p,i,v){
+      const seat=seats[p];
+      if(v<0)return rotate(1.25+(i%2)*2.1,1.55+Math.floor(i/2)*2.05,seat);
+      if(v<52)return track(square(p,v));
+      return rotate(7,v-51,seat);
+    }
+    function planeArt(seat,i){
+      const outline='M32 3 C35 3 37 8 37 14 L38 24 L57 38 Q60 40 59 45 L38 38 L37 49 L45 56 L45 60 L32 56 L19 60 L19 56 L27 49 L26 38 L5 45 Q4 40 7 38 L26 24 L27 14 Q28 3 32 3Z';
+      return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="'+outline+'" fill="'+tails[seat]+'" stroke="white" stroke-width="5" stroke-linejoin="round"/><path d="'+outline+'" fill="'+colors[seat]+'"/><path d="M32 5 Q36 8 35 25 L34 47 L32 52 L30 47 L29 25 Q28 10 32 5Z" fill="'+lights[seat]+'"/><path d="M29 15 Q32 11 35 15 L35 19 Q32 17 29 19Z" fill="#19324e"/><path d="M8 39 L26 28 L26 32 L8 42Z M56 39 L38 28 L38 32 L56 42Z" fill="#fff" opacity=".75"/></svg><small>'+(i+1)+'</small>';
+    }
+    function buildBoard(){
+      const base='#fffcf2';
+      let art='<svg viewBox="-.5 -.5 15 15" aria-hidden="true"><rect x="-.5" y="-.5" width="15" height="15" fill="'+base+'"/>';
+      for(let s=0;s<4;s++){
+        const p=seats.indexOf(s),ink=colors[s];
+        const caption=p<0?'空機棚':(p===0?'妳的':namesOfColors[s]+'隊')+'機棚';
+        art+='<g transform="rotate('+s*90+' 7 7)"><rect x="-.33" y="-.33" width="5.33" height="5.55" rx=".58" fill="'+ink+'"/><rect x="-.12" y="-.12" width="4.91" height="5.13" rx=".44" fill="none" stroke="white" stroke-opacity=".55" stroke-width=".045"/>';
+        for(let i=0;i<4;i++){
+          art+='<circle cx="'+(1.25+(i%2)*2.1)+'" cy="'+(1.55+Math.floor(i/2)*2.05)+'" r=".78" fill="white" fill-opacity=".8" stroke="white" stroke-width=".08"/>';
+        }
+        art+='</g>';
+        const [tx,ty]=rotate(2.3,.38,s);
+        art+='<g transform="translate('+tx+' '+ty+') rotate('+([0,90,0,-90][s])+')"><text fill="white" font-size=".48" text-anchor="middle" dominant-baseline="central" font-weight="700">'+caption+'</text></g>';
+        for(let k=1;k<=6;k++){
+          const [x,y]=rotate(7,k,s);
+          art+='<rect x="'+(x-.46)+'" y="'+(y-.46)+'" width=".92" height=".92" rx=".16" fill="'+lights[s]+'"/><path transform="translate('+x+' '+y+') rotate('+s*90+')" d="M-.2 -.09 L0 .1 L.2 -.09" fill="none" stroke="'+tails[s]+'" stroke-width=".08"/>';
+        }
       }
-      for(let n=0;n<48;n++)tile(...track(n),colors[tileColor(n)],n%12===0?['→','↓','←','↑'][Math.floor(n/12)]:'',.43);
-      seats.forEach((s,p)=>{
-        for(let k=1;k<=5;k++)tile(...rotate(6,k,s),colors[s],'·',.35);
-        for(let i=0;i<4;i++)tile(...rotate(2+i%2,2+Math.floor(i/2),s),'#cbd4d5','',.46);
+      for(let n=0;n<52;n++){
+        const [x,y]=track(n), ink=colors[tileColor(n)], start=n%13===0;
+        art+='<rect x="'+(x-.47)+'" y="'+(y-.47)+'" width=".94" height=".94" rx=".17" fill="'+ink+'" fill-opacity="'+(start?'1':'.24')+'" stroke="'+ink+'" stroke-width=".045"/>';
+        if(start||n%13===7){
+          const [nx,ny]=track((n+1)%52);
+          const angle=Math.atan2(ny-y,nx-x)*180/Math.PI;
+          art+='<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M-.22 0 H.22 M.04 -.18 L.22 0 L.04 .18" fill="none" stroke="'+(start?'white':ink)+'" stroke-width=".085"/>';
+        }
+      }
+      art+='<rect x="6.48" y="6.48" width="1.04" height="1.04" rx=".24" fill="#23374d"/><text x="7" y="7.19" text-anchor="middle" font-size=".65" fill="white">★</text></svg>';
+      q('.ft-map').innerHTML=art;
+      names.forEach((name,p)=>{
+        planeNodes[p]=pieces[p].map((_,i)=>{
+          const b=document.createElement('button');
+          b.type='button';b.className='ft-plane';b.innerHTML=planeArt(seats[p],i);
+          b.setAttribute('aria-label',name+'的'+namesOfColors[seats[p]]+'色 '+(i+1)+' 號機');
+          b.onclick=()=>{if(turn===0&&p===0)move(i);};
+          q('.ft-pieces').append(b);return b;
+        });
       });
-      tile(6,6,'#334955','★',.65);
+    }
+    function board(){
       const groups=new Map();
       pieces.forEach((group,p)=>group.forEach((v,i)=>{
-        if(v===end)return;
-        const s=seats[p], xy=v<0?rotate(2+i%2,2+Math.floor(i/2),s):v<48?track(square(p,v)):rotate(6,v-47,s);
-        const key=xy.join();if(!groups.has(key))groups.set(key,[]);groups.get(key).push({xy,p,i});
+        const b=planeNodes[p][i];b.hidden=v===end;
+        if(b.hidden)return;
+        const xy=position(p,i,v),key=xy.join();
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push({p,i,v,xy,b});
       }));
-      for(const stack of groups.values())stack.forEach(({xy,p,i},j)=>{
-        const [x,y]=xy, small=stack.length>1;
-        const dx=small?(j%2-.5)*.46:0,dy=small?(Math.floor(j/2)-.5)*.46:0;
-        tile(x+dx,y+dy,'white','',small?.32:.49);tile(x+dx,y+dy,colors[seats[p]],String(i+1),small?.28:.43);
+      for(const stack of groups.values())stack.forEach(({p,i,v,xy,b},j)=>{
+        const compact=stack.length>1;
+        const x=xy[0]+(compact?((j%2)-.5)*.54:0),y=xy[1]+(compact?(Math.floor(j/2)-.5)*.54:0);
+        b.style.left=((x+.5)/side*100)+'%';b.style.top=((y+.5)/side*100)+'%';
+        b.style.width=(v<0?11:compact?6:8.6)+'%';
+        const next=position(p,i,Math.min(v+1,end));
+        const angle=v<0?45+seats[p]*90:Math.atan2(next[1]-xy[1],next[0]-xy[0])*180/Math.PI+90;
+        b.style.setProperty('--heading',angle+'deg');
+        b.disabled=turn!==0||p!==0||!choices.includes(i);
+        b.classList.toggle('pick',!b.disabled);
       });
     }
     function button(area,text,fn){
@@ -155,7 +231,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       else if(!turn && choices.length)for(const i of choices)button(area,'走 '+(i+1)+' 號機',()=>move(i));
       else area.textContent=turn?names[turn]+'的回合':'準備換手…';
     }
-    event('妳先開始，擲個六讓飛機起飛吧');render();
+    buildBoard();event('妳是紅隊，擲個六讓第一架飛機起飛吧');render();
   }
   lobby();
 };
