@@ -14370,12 +14370,13 @@ function bshopProductCard(id,item){
       if(storyId==="default"&&bases.includes(key))return true;
       if(storyId!=="default"&&bases.some(base=>key===base+suffix))return true;
       if(key===LINE_WALLET_STORAGE_KEY)return true;
+      if(key.startsWith(LINE_STORY_SAVE_APP+":role-friends:")&&(storyId==="default"||key.includes(suffix)))return true;
       if(key.endsWith(suffix)||key.includes(suffix+":"))return true;
       if(key==="1206ashin_mayday_group_history::"+storyId)return true;
       if(key===LINE_CALL_HISTORY_STORAGE_KEY+"::"+lineCallHistoryStorageId())return true;
       return false;
     }
-    return key.startsWith(LINE_STORY_SAVE_APP+"_")||key.startsWith(LINE_STORY_SAVE_APP+"-")||key.startsWith("role")||key.startsWith("date");
+    return key.startsWith(LINE_STORY_SAVE_APP+"_")||key.startsWith(LINE_STORY_SAVE_APP+"-")||key.startsWith(LINE_STORY_SAVE_APP+":role-friends:");
   }
   async function lineStorySaveReadAllFromDb(db,storeName){
     if(!db||!db.objectStoreNames.contains(storeName))return [];
@@ -14422,13 +14423,13 @@ function bshopProductCard(id,item){
     return output;
   }
   async function lineStorySaveCollectSnapshot(name,existingId,auto){
-    if(lineSending||lineGroupSending||lineCallActive)throw new Error("等目前的訊息或通話結束後再存檔喔");
+    if(lineSending||lineGroupSending||lineCallActive||(typeof lineVoomPosting!=="undefined"&&lineVoomPosting)||(typeof rolePending!=="undefined"&&rolePending.size>0))throw new Error("等目前的訊息、動態或通話結束後再存檔喔");
     if(typeof saveLineState==="function"&&!await saveLineState())throw new Error("LINE 私聊記錄尚未成功保存，這次沒有建立存檔");
     if(typeof saveLineGroupHistory==="function")await saveLineGroupHistory();
     if(typeof saveLineCallHistory==="function"&&lineCallHistoryLoaded)await saveLineCallHistory();
-    if(typeof saveLineWallet==="function")saveLineWallet();
-    if(typeof saveLinePlaylistSongs==="function")saveLinePlaylistSongs();
-    if(typeof saveLineTimelineEvents==="function")saveLineTimelineEvents();
+    if(typeof saveLineWallet==="function"&&saveLineWallet()===false)throw new Error("LINE 錢包沒有成功保存，這次沒有建立存檔");
+    if(typeof saveLinePlaylistSongs==="function"&&saveLinePlaylistSongs()===false)throw new Error("共同歌單沒有成功保存，這次沒有建立存檔");
+    if(typeof saveLineTimelineEvents==="function"&&saveLineTimelineEvents()===false)throw new Error("共同時間軸沒有成功保存，這次沒有建立存檔");
 
     const storyId=lineStorySaveCurrentStoryId(),storyName=lineStorySaveCurrentStoryName(),storySettings=lineStorySaveCurrentSettings();
     const localStorageEntries=[];
