@@ -3327,7 +3327,7 @@ async function roleFriendDrawCanvas(body,apiConfig){
   const activePersona=docs.length?"":artist.persona;
   const activeMemory=docs.length?"":memory;
   const ashinDrawingSkill=!docs.length&&artist.id==="ashin"?"【阿信專屬繪畫能力｜必須遵守】陳信宏是美術科班出身，畫畫能力很好，受過完整的美術訓練，絕不是不會畫畫的初學者。請呈現穩定而有控制力的線條、準確比例、完整構圖、清楚的主次關係、細節與適度色彩；他會先觀察和構思，再有把握地落筆。作品可以比其他角色更細緻、有設計感和完成度，不要刻意畫得笨拙、幼稚或像完全沒有美術基礎。仍須保留你畫我猜的可辨識性，不可寫出答案文字。":"";
-  const strokeGuidance=!docs.length&&artist.id==="ashin"?"阿信請輸出 10 至 20 條有層次的筆畫，每筆 2 至 24 個點，善用輪廓、比例、明暗或少量配色，畫出細緻但一眼可辨識的作品。":"一般角色請輸出 4 至 18 條筆畫，每筆 2 至 18 個點，保持圖案清楚、好辨識，畫風依照各自人設。";
+  const strokeGuidance=!docs.length&&artist.id==="ashin"?"阿信請輸出 10 至 20 條有層次的筆畫，每筆 2 至 24 個點，善用輪廓、比例、明暗或少量配色，畫出細緻但一眼可辨識的作品。":"請依照角色人設與繪畫熟練度輸出 4 至 20 條筆畫，每筆 2 至 24 個點；若設定指出角色受過美術訓練或擅長繪畫，必須在構圖、線條和細節上體現，不得刻意畫差。";
   const system=[
     builtInPersona,
     ashinDrawingSkill,
@@ -3351,7 +3351,7 @@ async function roleFriendDrawCanvas(body,apiConfig){
   const upstream=await callPlayerApi(apiConfig,[
     {role:"system",content:system},
     {role:"user",content:user}
-  ],{maxTokens:2200,timeoutMs:60000,temperature:0.62,jsonMode:true});
+  ],{maxTokens:artist.id==="ashin"||docs.length?3600:2200,timeoutMs:60000,temperature:0.62,jsonMode:true});
   if(!upstream.ok)throw Error("角色作畫失敗（HTTP "+upstream.status+"）");
   const result=await upstream.json();
   const raw=gameCatalogExtractText(result.choices?.[0]?.message?.content);
