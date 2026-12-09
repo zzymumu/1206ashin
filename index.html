@@ -5810,68 +5810,89 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }).join("");
   }
   function roleMemoryContext(ids,query,currentRoom,includeBandChats,maxChars){
-    const catalog=roleCatalog(), wanted=new Set(ids.map(id=>id==="chen"?"ashin":id));
-    const band=new Map(LINE_GROUP_MEMBERS.map(p=>[p.id,p.nickname]));
-    const display=id=>id==="user"?linePlayerDisplayName():catalog.friends[id]?.name||band.get(id)||"角色";
-    const excerpts=[];
-    function collect(roomId,title,participants,messages){
-      const witnesses=participants.filter(id=>wanted.has(id));
-      if(!witnesses.length||!Array.isArray(messages)||!messages.length)return;
-      const limit=roomId===currentRoom?Math.max(0,messages.length-48):messages.length;
-      for(let end=limit;end>0;end-=4){
-        const chunk=messages.slice(Math.max(0,end-4),end);
-        for(const witness of witnesses){
-          const joinedAt=Number(catalog.groups[roomId]?.joinedAt?.[witness])||0;
-          const lines=[];
-          let time=0;
-          for(const m of chunk){
-            if(!m||m.joined||["pending","sending","failed"].includes(m.deliveryStatus))continue;
-            const messageTime=Number(m.time)||0;
-            if(joinedAt&&messageTime&&messageTime<joinedAt)continue;
-            const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
-            const content=m.text||m.content;
-            if(typeof content!=="string"||!content.trim())continue;
-            lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\s+/g," ").slice(0,220));
-            time=Math.max(time,messageTime);
+      const catalog=roleCatalog(),wanted=new Set((Array.isArray(ids)?ids:[]).map(id=>id==="chen"?"ashin":id));
+      const band=new Map(LINE_GROUP_MEMBERS.map(p=>[p.id,p.nickname]));
+      const display=id=>id==="user"?linePlayerDisplayName():catalog.friends[id]?.name||band.get(id)||"角色";
+      const excerpts=[];
+      function collect(roomId,title,participants,messages,kind){
+        const witnesses=participants.filter(id=>wanted.has(id));
+        if(!witnesses.length||!Array.isArray(messages)||!messages.length)return;
+        // The current room's newest 48 messages are already sent as the live transcript.
+        // Keep older context from that room, and recent context from every other room.
+        const limit=roomId===currentRoom?Math.max(0,messages.length-48):messages.length;
+        const source=(roomId===currentRoom?messages.slice(0,limit):messages).slice(-(roomId===currentRoom?16:32));
+        for(let start=0;start<source.length;start+=4){
+          const chunk=source.slice(start,start+4);
+          for(const witness of witnesses){
+            const joinedAt=Number(catalog.groups[roomId]?.joinedAt?.[witness])||0;
+            const lines=[];
+            let time=0;
+            for(const m of chunk){
+              if(!m||m.joined||["pending","sending","failed"].includes(m.deliveryStatus))continue;
+              const messageTime=Number(m.time)||0;
+              if(joinedAt&&messageTime&&messageTime<joinedAt)continue;
+              const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
+              const content=m.text||m.content;
+              if(typeof content!=="string"||!content.trim())continue;
+              lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\\s+/g," ").slice(0,220));
+              time=Math.max(time,messageTime);
+            }
+            if(!lines.length)continue;
+            const block=lines.join("\n");
+            excerpts.push({roomId,title,kind,time,witness,score:crossSurfaceRecallScore(block,query),block});
           }
-          if(!lines.length)continue;
-          const block=lines.join("\n");
-          excerpts.push({roomId,title,end,time,witness,score:crossSurfaceRecallScore(block,query),block});
         }
       }
-    }
-    for(const room of [...Object.values(catalog.groups),...Object.values(catalog.friends)]){
-      const participants=room.members||[room.id];
-      if(participants.some(id=>wanted.has(id)))collect(room.id,room.members?"群聊・"+room.name:"與"+room.name+"的私聊",participants,roleRead(roleHistoryKey(room.id),[]));
-    }
-    if(includeBandChats){
-      for(const id of wanted){
-        if(!band.has(id))continue;
-        const chatId=lineMaydayCharacterId(id);
-        collect("direct/"+id,"與"+display(id)+"的私聊",[id],lineStore.chats[chatId]?.messages||[]);
+      for(const room of [...Object.values(catalog.friends||{}),...Object.values(catalog.groups||{})]){
+        if(!room||!room.id)continue;
+        const isGroup=Array.isArray(room.members);
+        const participants=isGroup?room.members:[room.id];
+        if(participants.some(id=>wanted.has(id))){
+          collect(room.id,isGroup?"群聊・"+room.name:"與"+room.name+"的私聊",participants,roleRead(roleHistoryKey(room.id),[]),isGroup?"group":"private");
+        }
       }
-      if([...wanted].some(id=>band.has(id)))collect("mayday","五月天群聊",[...band.keys()],lineGroupMessages||[]);
+      if(includeBandChats){
+        for(const id of wanted){
+          if(!band.has(id))continue;
+          const chatId=lineMaydayCharacterId(id);
+          collect("direct/"+id,"與"+display(id)+"的 LINE 私聊",[id],lineStore.chats[chatId]?.messages||[],"band-private");
+        }
+        if([...wanted].some(id=>band.has(id)))collect("mayday","五月天群聊",[...band.keys()],lineGroupMessages||[],"band-group");
+      }
+      const byRoom=new Map();
+      for(const item of excerpts){
+        if(!byRoom.has(item.roomId))byRoom.set(item.roomId,[]);
+        byRoom.get(item.roomId).push(item);
+      }
+      const buckets=[...byRoom.entries()].map(([roomId,items])=>{
+        items.sort((a,b)=>b.time-a.time||b.score-a.score);
+        const latest=items[0];
+        const relevant=items.slice().sort((a,b)=>b.score-a.score||b.time-a.time)[0];
+        return {roomId,kind:latest.kind,latest,relevant};
+      });
+      // Always reserve space for each character's own private room first, then
+      // the most recent groups they actually belonged to. This prevents one
+      // high-scoring room from hiding all cross-room context.
+      const privateBuckets=buckets.filter(b=>b.kind==="private"||b.kind==="band-private").sort((a,b)=>b.latest.time-a.latest.time);
+      const groupBuckets=buckets.filter(b=>b.kind==="group"||b.kind==="band-group").sort((a,b)=>b.latest.time-a.latest.time);
+      const otherBuckets=buckets.filter(b=>!privateBuckets.includes(b)&&!groupBuckets.includes(b)).sort((a,b)=>b.latest.time-a.latest.time);
+      const totalLimit=maxChars?12:18,perRoomLimit=maxChars?2:3;
+      const chosen=[],counts=new Map(),seen=new Set();
+      const add=item=>{
+        if(!item||chosen.length>=totalLimit)return;
+        const key=item.roomId+"|"+item.witness+"|"+item.block;
+        if(seen.has(key))return;
+        const count=counts.get(item.roomId)||0;
+        if(count>=perRoomLimit)return;
+        seen.add(key);counts.set(item.roomId,count+1);
+        chosen.push("【"+item.title+"｜知情角色："+display(item.witness)+" ("+item.witness+")】\n"+item.block);
+      };
+      for(const bucket of [...privateBuckets,...groupBuckets,...otherBuckets])add(bucket.latest);
+      const extras=buckets.flatMap(bucket=>bucket.relevant===bucket.latest?[]:[bucket.relevant]).sort((a,b)=>b.score-a.score||b.time-a.time);
+      for(const item of extras)add(item);
+      const limitChars=Math.max(600,Math.min(4800,Number(maxChars)||4800));
+      return chosen.length?"以下是角色親歷的跨聊天室 LINE 對話節錄。每段只屬於標示的知情角色；同一角色在自己的私聊與曾參與的群聊中都能延續記憶。只有標示的角色記得該段內容，其他角色不能把別人的私人對話當成自己的回憶。\n"+chosen.join("\n\n").slice(0,limitChars):"";
     }
-    const mergedMap=new Map();
-    for(const e of excerpts){
-      const key=e.roomId+"|"+e.end+"|"+e.block;
-      let item=mergedMap.get(key);
-      if(!item){item={roomId:e.roomId,title:e.title,end:e.end,time:e.time,score:e.score,block:e.block,witnesses:[]};mergedMap.set(key,item);}
-      if(!item.witnesses.includes(e.witness))item.witnesses.push(e.witness);
-    }
-    const merged=[...mergedMap.values()].map(e=>({...e,text:"【"+e.title+"｜知情角色："+e.witnesses.map(id=>display(id)+" ("+id+")").join("、")+"】\n"+e.block}));
-    merged.sort((a,b)=>b.score-a.score||b.time-a.time||b.end-a.end);
-    const chosen=[],counts=new Map();
-    const perRoomLimit=maxChars?2:3, totalLimit=maxChars?6:10;
-    for(const e of merged){
-      const key=e.roomId+"|"+e.witnesses.join(","),count=counts.get(key)||0;
-      if(count>=perRoomLimit)continue;
-      counts.set(key,count+1);chosen.push(e.text);
-      if(chosen.length===totalLimit)break;
-    }
-    const limitChars=Math.max(500,Math.min(4800,Number(maxChars)||4800));
-    return chosen.length?"以下是角色親歷的 LINE 對話節錄；每段只屬於標示的知情角色。只有標示的角色記得該段對話，其他人須等有人在場提起才能接話。\n"+chosen.join("\n\n").slice(0,limitChars):"";
-  }
   document.addEventListener("change",async event=>{
     const input=event.target;
     if(!input.matches?.('#roleEditor input[name="photo"]')||!input.files.length)return;
@@ -5975,7 +5996,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       roleRefresh(key);
       const storySettings=lineCurrentStorySettings();
-      const memberMemories=Object.fromEntries(members.map(p=>[p.id,roleMemoryContext([p.id],history.at(-1).text,room.id,true,1000)]).filter(([,memory])=>!!memory));
+      const memoryBudget=Math.max(900,Math.min(2400,Math.floor(12000/Math.max(1,members.length))));
+      const memberMemories=Object.fromEntries(members.map(p=>[p.id,roleMemoryContext([p.id],history.at(-1).text,room.id,true,memoryBudget)]).filter(([,memory])=>!!memory));
       const context=await lineApiRequestContext();
       let image="";
       if(history.at(-1).photoId){
