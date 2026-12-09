@@ -2340,6 +2340,19 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .date-ticket input:checked+span{background:var(--ink);color:#fffaf0;border-color:var(--ink)}
 .date-person input:focus-visible+span,.date-ticket input:focus-visible+span{outline:3px solid #9c593e;outline-offset:2px}
 .date-page [hidden]{display:none!important}
+.date-history-open{width:100%;margin:0 0 18px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d8cdbd!important;background:#fffdf7!important;color:var(--ink)!important;border-radius:10px!important;font-size:13px!important}
+.date-history-list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.date-history-card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #d8d1c2;border-radius:13px;background:#fffdf7}
+.date-history-copy{flex:1;min-width:0}
+.date-history-copy small{display:block;color:#8a887e;font-size:11px;margin-bottom:6px}
+.date-history-copy strong{display:block;font-size:16px;line-height:1.4;color:var(--ink)}
+.date-history-copy p{margin:6px 0 0;color:#777466;font-size:12px;line-height:1.6}
+.date-history-card button{flex:0 0 auto;min-height:36px;padding:7px 12px!important;border-radius:9px!important;background:var(--ink)!important;color:#fff!important;font-size:12px!important}
+.date-history-empty{padding:32px 18px;border:1px dashed #cfc7b7;border-radius:13px;text-align:center;color:#8a887e;font-size:13px;line-height:1.7;background:#fffdf7}
+.date-replay-head{border-block:1px solid #adb8a6;padding:16px 0 12px;margin-bottom:16px}
+.date-replay-meta{font-size:11px;color:#777466;margin-top:8px;line-height:1.6}
+.date-replay-back{width:100%;margin:12px 0 0;background:#eaf0e5!important;color:var(--ink)!important;border:1px solid #d5ddcf!important}
+
 .date-page textarea,.date-page input[name=custom]{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font-size:16px;border:1px solid #c4bbaa;border-radius:8px;background:#fffdf8;color:var(--ink)}
 .date-page textarea{min-height:86px;resize:vertical}
 .date-page button{min-height:44px;border:0;padding:10px 24px;border-radius:8px;background:var(--rust);color:white;font-size:16px}
@@ -5067,7 +5080,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
-    const historyRecallContext=buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員");
+    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true)].filter(Boolean).join("\n\n").slice(-7000);
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
@@ -7496,6 +7509,7 @@ function linePageHtml(){
     lineSending=true;
     try{if(!lineHistoryLoaded)await hydrateLineHistories();await hydrateLineGroupHistory()}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"聊天記錄暫時無法載入");return}
+    try{await hydrateLineCallHistory()}catch(error){console.warn("LINE call memory history could not load:",error)}
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
@@ -7504,7 +7518,8 @@ function linePageHtml(){
     const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
     const historyRecallContext=[
       buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineDisplayNameFor(lineActiveCharacterId)),
-      buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員")
+      buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員"),
+      buildLineCrossSurfaceMemoryContext(lineActiveCharacterId,false)
     ].filter(Boolean).join("\n\n").slice(-7000);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
@@ -12254,6 +12269,7 @@ function bshopProductCard(id,item){
   const datePlaces=["士林夜市","饒河街夜市","電影院","花蓮","墾丁","環島旅行"];
   let dateScene=null;
   let datePending=null;
+  let dateHistoryView="plan",dateReplayRecord=null;
   function dateStorageKey(){return lineStoryStorageKey("1206ashin-date-v1")}
   function openDateApp(){
     const key=dateStorageKey();
@@ -12268,12 +12284,86 @@ function bshopProductCard(id,item){
         }
       }catch(_){}
     }
+    dateHistoryView=dateScene?"scene":"plan";
+    dateReplayRecord=null;
     renderDateApp();
   }
   function persistDate(scene){
     try{localStorage.setItem(scene.key,JSON.stringify(scene))}
     catch(_){showToast("手機空間不足，這次約會只能暫存在目前頁面")}
   }
+
+  function dateHistoryStorageKey(){return dateStorageKey()+":history-v1"}
+  function readDateHistoryRecords(){
+    try{
+      const value=JSON.parse(localStorage.getItem(dateHistoryStorageKey())||"[]");
+      return Array.isArray(value)?value.filter(item=>item&&typeof item==="object"&&typeof item.archiveId==="string"&&Array.isArray(item.turns)).sort((a,b)=>Number(b.endedAt||b.createdAt||0)-Number(a.endedAt||a.createdAt||0)).slice(0,60):[];
+    }catch(_){return []}
+  }
+  function saveDateHistoryRecords(records){
+    try{localStorage.setItem(dateHistoryStorageKey(),JSON.stringify((Array.isArray(records)?records:[]).slice(0,60)));return true}
+    catch(_){showToast("約會紀錄暫時無法保存，請確認手機儲存空間");return false}
+  }
+  function dateRecordParticipantIds(record){
+    const raw=Array.isArray(record?.ids)?record.ids:[record?.id];
+    return [...new Set(raw.filter(id=>LINE_CHARACTERS.some(character=>character.id===id)))].slice(0,5);
+  }
+  function dateRecordTimeLabel(record){
+    const stamp=Number(record?.endedAt||record?.createdAt)||Date.now();
+    return new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(stamp));
+  }
+  function dateRecordSummary(record){
+    const notes=Array.isArray(record?.memoryNotes)?record.memoryNotes.filter(Boolean):[];
+    if(notes.length)return notes.slice(-2).join("・").slice(0,150);
+    const last=(Array.isArray(record?.turns)?record.turns:[]).filter(turn=>turn&&turn.role==="assistant").slice(-1)[0];
+    return String(last?.content||"這次約會的完整互動已保存").replace(/\s+/g," ").slice(0,150);
+  }
+  function dateRecordMemoryText(record,maxChars){
+    const notes=Array.isArray(record?.memoryNotes)?record.memoryNotes.filter(Boolean).slice(-8).join("；"):"";
+    const turns=(Array.isArray(record?.turns)?record.turns:[]).slice(-8);
+    const transcript=turns.map(turn=>(turn.role==="user"?"妳：":"約會現場：")+String(turn.content||"").replace(/\s+/g," ").slice(0,700)).join("\n").slice(-1500);
+    return [notes?"本次重要經歷："+notes:"",transcript?"互動紀錄："+transcript:""].filter(Boolean).join("\n").slice(0,Number(maxChars)||2200);
+  }
+  function buildDateMemoryRecallContext(characterId,groupMode){
+    const allIds=LINE_CHARACTERS.map(character=>character.id);
+    const records=readDateHistoryRecords().filter(record=>{
+      const ids=dateRecordParticipantIds(record);
+      return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
+    }).slice(0,3);
+    return records.map(record=>{
+      const cast=dateRecordParticipantIds(record).map(id=>lineDisplayNameFor(id)).join("、");
+      return "【約會共同回憶｜"+dateRecordTimeLabel(record)+"｜"+String(record.place||"未記錄地點").slice(0,60)+"｜同行："+cast+"】\n"+dateRecordMemoryText(record,1500);
+    }).join("\n\n").slice(-4200);
+  }
+  function buildLineCallMemoryContext(characterId){
+    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).sort((a,b)=>Number(b.time||0)-Number(a.time||0)).slice(0,5);
+    return records.map(record=>{
+      const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineDisplayNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
+      const duration=Math.max(0,Number(record.callDurationSeconds)||0);
+      const durationText=String(Math.floor(duration/60)).padStart(2,"0")+":"+String(duration%60).padStart(2,"0");
+      return "【LINE 語音通話回憶｜"+dateRecordTimeLabel({endedAt:record.time})+"｜通話 "+durationText+"】\n"+turns;
+    }).join("\n\n").slice(-3800);
+  }
+  function buildLineCrossSurfaceMemoryContext(characterId,groupMode){
+    const dateMemory=buildDateMemoryRecallContext(characterId,groupMode===true);
+    const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId);
+    return [dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200);
+  }
+  function archiveDateScene(scene){
+    if(!scene||!Array.isArray(scene.turns)||!scene.turns.length)return null;
+    const now=Date.now();
+    const archiveId=String(scene.archiveId||("date-"+String(scene.createdAt||now)+"-"+Math.random().toString(36).slice(2,8)));
+    const record={
+      archiveId:archiveId,createdAt:Number(scene.createdAt)||now,endedAt:now,key:scene.key,
+      id:scene.id,ids:dateRecordParticipantIds(scene),mode:scene.mode==="outing"?"outing":scene.mode==="rivalry"?"rivalry":"solo",
+      place:String(scene.place||"").slice(0,80),
+      turns:scene.turns.map(turn=>({role:turn&&turn.role==="user"?"user":"assistant",content:String(turn&&turn.content||"").slice(0,3000)})),
+      memoryNotes:Array.isArray(scene.memoryNotes)?scene.memoryNotes.slice(-16):[]
+    };
+    const records=[record,...readDateHistoryRecords().filter(item=>item.archiveId!==archiveId)].slice(0,60);
+    return saveDateHistoryRecords(records)?record:null;
+  }
+
   function dateRelationshipMemoryKey(sceneKey){return String(sceneKey||dateStorageKey())+":relationship-memory-v1"}
   function readDateRelationshipMemory(sceneKey){
     try{
@@ -12330,6 +12420,12 @@ function bshopProductCard(id,item){
       state.updatedAt=stamp;
     }
     const sceneSummary=clean(updates.sceneSummary,180);
+    const memoryNotes=[sceneSummary,...(Array.isArray(updates.characters)?updates.characters.flatMap(item=>[clean(item?.notableMemory,160),clean(item?.nextTime,120)]):[]),...(Array.isArray(updates.dynamics)?updates.dynamics.map(item=>clean(item?.event||item?.summary,160)):[])].filter(Boolean);
+    if(memoryNotes.length){
+      scene.memoryNotes=Array.isArray(scene.memoryNotes)?scene.memoryNotes:[];
+      for(const note of memoryNotes)if(scene.memoryNotes[scene.memoryNotes.length-1]!==note)scene.memoryNotes.push(note);
+      scene.memoryNotes=scene.memoryNotes.slice(-16);
+    }
     if(sceneSummary){
       memory.events=Array.isArray(memory.events)?memory.events:[];
       if(memory.events[memory.events.length-1]?.summary!==sceneSummary)memory.events.push({summary:sceneSummary,place:clean(scene.place,60),participants:ids,at:stamp});
@@ -12339,15 +12435,46 @@ function bshopProductCard(id,item){
     try{localStorage.setItem(dateRelationshipMemoryKey(scene.key),JSON.stringify(memory))}
     catch(_){showToast("這次約會已完成，但手機空間不足，無法保存感情延續記憶")}
   }
+
   function renderDateApp(){
     if(activeApp!=="date")return;
     const scene=dateScene;
+    if(!scene&&dateHistoryView==="list"){
+      const records=readDateHistoryRecords();
+      const cards=records.map(record=>{
+        const cast=dateRecordParticipantIds(record).map(id=>lineDisplayNameFor(id)).join("、");
+        return '<article class="date-history-card"><div class="date-history-copy"><small>'+lineEscape(dateRecordTimeLabel(record))+' · '+lineEscape(cast)+'</small><strong>'+lineEscape(record.place||"未記錄地點")+'</strong><p>'+lineEscape(dateRecordSummary(record))+'</p></div><button type="button" data-date-replay="'+lineEscape(record.archiveId)+'">重溫</button></article>';
+      }).join("");
+      appWindow.innerHTML=appShell("約會紀錄",'<main class="date-page"><button type="button" class="date-history-open" id="dateHistoryBack">‹　返回約會</button><h3>把一起度過的日子收好</h3><p class="date-selection-note">每次結束的約會都會保存在這裡，可以隨時重新翻閱完整過程</p>'+(cards?'<div class="date-history-list">'+cards+'</div>':'<div class="date-history-empty">還沒有約會紀錄<br>等第一次約會結束後，這裡就會留下你們的故事</div>')+'</main>');
+      $("#dateHistoryBack").onclick=()=>{dateHistoryView="plan";renderDateApp()};
+      appWindow.querySelectorAll("[data-date-replay]").forEach(button=>button.onclick=()=>{
+        dateReplayRecord=records.find(record=>record.archiveId===button.getAttribute("data-date-replay"))||null;
+        dateHistoryView=dateReplayRecord?"replay":"list";
+        renderDateApp();
+      });
+      return;
+    }
+    if(!scene&&dateHistoryView==="replay"&&dateReplayRecord){
+      const record=dateReplayRecord;
+      const ids=dateRecordParticipantIds(record);
+      const cast=ids.map(id=>'<span class="date-cast-item"><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(id))+'"><b>'+lineEscape(lineDisplayNameFor(id))+'</b></span>').join("");
+      const paragraphs=(Array.isArray(record.turns)?record.turns:[]).map(turn=>{
+        if(turn.role==="user")return '<div class="date-player">'+lineEscape(turn.content)+'</div>';
+        const prose=String(turn.content||"").split(/\n+/).map(p=>p.trim()).filter(Boolean).map(p=>'<p'+(/(?:^|：)「/.test(p)?' class="date-speech"':'')+'>'+lineEscape(p)+'</p>').join("");
+        return '<section class="date-prose">'+prose+'</section>';
+      }).join("");
+      appWindow.innerHTML=appShell("約會回放",'<main class="date-page"><header class="date-replay-head"><div class="date-cast">'+cast+'</div><div class="date-replay-meta">'+lineEscape(dateRecordTimeLabel(record))+' · '+(record.mode==="rivalry"?"修羅場模式":record.mode==="outing"?"輕鬆同行":"專屬約會")+'</div><h3>'+lineEscape(record.place||"約會回憶")+'</h3></header><article>'+paragraphs+'</article><button type="button" class="date-replay-back" id="dateReplayBack">返回約會紀錄</button></main>');
+      $("#dateReplayBack").onclick=()=>{dateHistoryView="list";dateReplayRecord=null;renderDateApp()};
+      return;
+    }
     if(!scene){
+      const records=readDateHistoryRecords();
       const people=LINE_CHARACTERS.map((c,i)=>'<label class="date-person"><input type="checkbox" name="person" value="'+lineEscape(c.id)+'" '+(i===0?'checked':'')+'><span><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(c.id))+'"><b>'+lineEscape(lineDisplayNameFor(c.id))+'</b></span></label>').join("");
       const regions=["臺北 · 士林","臺北 · 松山","電影散場前","東海岸","恆春半島","沿途停靠","自訂行程"];
       const places=[...datePlaces,""].map((p,i)=>'<label class="date-ticket"><input type="radio" name="place" value="'+lineEscape(p)+'" '+(i===0?'checked':'')+'><span><small>'+regions[i]+'</small><b>'+(p||"自己選地方")+'</b></span></label>').join("");
       const modes='<label class="date-mode"><input type="radio" name="dateMode" value="rivalry" checked><span><b>修羅場模式</b><small>微妙較勁、吃醋、搶妳注意力，依每個人的個性自然發生</small></span></label><label class="date-mode"><input type="radio" name="dateMode" value="outing"><span><b>輕鬆同行</b><small>像一群熟人一起出門，保留各自互動，不刻意製造競爭</small></span></label>';
-      appWindow.innerHTML=appShell("約會",'<form id="datePlan" class="date-page"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">已選 1 位 · 可以選一位專屬約會，也可以邀請更多人一起出門</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form>');
+      appWindow.innerHTML=appShell("約會",'<main class="date-page"><button type="button" class="date-history-open" id="dateHistoryOpen">♡　約會紀錄（'+records.length+'）</button><form id="datePlan"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">已選 1 位 · 可以選一位專屬約會，也可以邀請更多人一起出門</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></main>');
+      $("#dateHistoryOpen").onclick=()=>{dateHistoryView="list";renderDateApp()};
       const form=$("#datePlan"),custom=form.elements.custom,modeFieldset=$("#dateModeFieldset"),selectionNote=$("#dateSelectionNote");
       const updateDateSelection=()=>{
         const count=form.querySelectorAll('input[name="person"]:checked').length;
@@ -12365,7 +12492,8 @@ function bshopProductCard(id,item){
         const ids=[...form.querySelectorAll('input[name="person"]:checked')].map(input=>input.value);
         if(!ids.length){showToast("至少選一位想同行的人喔");return}
         const place=form.elements.place.value||custom.value.trim();if(!place)return;
-        dateScene={key:dateStorageKey(),id:ids[0],ids,mode:ids.length>1?(form.elements.dateMode.value||"rivalry"):"solo",place,turns:[],draft:""};
+        dateScene={key:dateStorageKey(),id:ids[0],ids,mode:ids.length>1?(form.elements.dateMode.value||"rivalry"):"solo",place,turns:[],draft:"",createdAt:Date.now(),memoryNotes:[]};
+        dateHistoryView="scene";dateReplayRecord=null;
         persistDate(dateScene);sendDateTurn(dateScene,"");
       };return;
     }
@@ -12380,7 +12508,15 @@ function bshopProductCard(id,item){
     }).join("");
     const controls=scene.turns.length?'<textarea aria-label="妳的動作或台詞" maxlength="1400" placeholder="寫下妳的動作，或想對他們說的話">'+lineEscape(scene.draft||"")+'</textarea><button>接著寫</button>':'<button>寫下開場</button>';
     appWindow.innerHTML=appShell("約會",'<main class="date-page"><header><div class="date-cast">'+cast+'</div>'+modeTag+'<h3>'+lineEscape(scene.place)+'</h3></header><article>'+paragraphs+'</article><form id="dateTurn">'+(busy?'<p role="status">正在續寫⋯</p>':controls)+'</form></main>','<button class="nav-action" id="dateEnd">結束約會</button>');
-    $("#dateEnd").onclick=()=>{if(!window.confirm("結束這次約會並重新選擇行程？"))return;localStorage.removeItem(scene.key);dateScene=null;renderDateApp()};
+    $("#dateEnd").onclick=()=>{
+      if(!window.confirm("結束這次約會並保存到約會紀錄，之後可以隨時回放嗎？"))return;
+      const archived=archiveDateScene(scene);
+      if(scene.turns.length&&!archived)return;
+      localStorage.removeItem(scene.key);
+      dateScene=null;datePending=null;dateHistoryView="list";dateReplayRecord=null;
+      renderDateApp();
+      if(archived)showToast("這次約會已保存，回憶也同步到 LINE 了");
+    };
     const form=$("#dateTurn"),input=form.querySelector("textarea");
     if(input)input.oninput=()=>{scene.draft=input.value;persistDate(scene)};
     form.onsubmit=e=>{e.preventDefault();if(!busy&&(!input||input.value.trim()))sendDateTurn(scene,input?input.value.trim():"")};
@@ -12389,19 +12525,22 @@ function bshopProductCard(id,item){
     if(latest&&scene.turns.length>1&&!busy)scroller.scrollTop+=latest.getBoundingClientRect().top-scroller.getBoundingClientRect().top-12;
     else if(busy)scroller.scrollTop=scroller.scrollHeight;
   }
+
   async function sendDateTurn(scene,entry){
     if(datePending===scene)return;
     datePending=scene;renderDateApp();
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
       const context=await lineApiRequestContext();
+      try{await hydrateLineCallHistory()}catch(error){console.warn("LINE call memory history could not load:",error)}
       if(dateScene!==scene||dateStorageKey()!==scene.key)return;
       const participantIds=[...new Set((Array.isArray(scene.ids)&&scene.ids.length?scene.ids:[scene.id]).filter(id=>LINE_CHARACTERS.some(c=>c.id===id)))].slice(0,5);
       const id=participantIds[0]||scene.id;
       const participantContext=participantIds.map(participantId=>{
         const direct=(lineStore.chats[participantId]?.messages||[]).filter(m=>!m.type||m.type==="text").filter(m=>!["failed","pending","sending"].includes(m.deliveryStatus)).slice(-14);
         const lines=direct.map(m=>(m.role==="user"?"妳":lineDisplayNameFor(participantId))+"："+String(m.content||"").slice(-360));
-        return lines.length?"【"+lineDisplayNameFor(participantId)+"與妳的一對一私人互動參考｜僅此角色知情】\n"+lines.join("\n"):"";
+        const privateContext=lines.length?"【"+lineDisplayNameFor(participantId)+"與妳的一對一私人互動參考｜僅此角色知情】\n"+lines.join("\n"):"";
+        return [privateContext,buildLineCrossSurfaceMemoryContext(participantId,false)].filter(Boolean).join("\n\n");
       }).filter(Boolean);
       if(participantIds.includes("chen")){
         const memories=lineChenMemoriesForPrompt().map(item=>item&&item.text?String(item.text).slice(0,260):"").filter(Boolean).slice(0,20);
