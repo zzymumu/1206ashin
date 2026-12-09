@@ -2595,6 +2595,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 @media(max-width:370px){.drawguess-root{padding-left:11px;padding-right:11px}.dg-character-grid{gap:7px}.dg-character-card{gap:7px;padding:8px 7px}.dg-avatar{width:34px;height:34px;flex-basis:34px}.dg-character-copy strong{font-size:10px}.dg-tool-actions button{padding:6px 6px;font-size:8px}#dgCanvas{height:195px}}
 
 </style>
+<link rel="stylesheet" href="./assets/flight.css">
+<script defer src="./assets/flight.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -2783,6 +2785,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   const apps=[
     {id:"date",name:"約會",icon:"date"},
+    {id:"flight",name:"飛行棋",icon:"flight"},
     {id:"drawguess",name:"你畫我猜",icon:"drawguess"},
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
@@ -2807,7 +2810,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function iconWrap(app,dock){
     // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=app.id==="drawguess"
+    const iconMarkup=app.id==="flight"?'<span style="display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#70c9a3,#216957);font-size:34px;color:white">✈</span>':app.id==="drawguess"
       ? drawGuessIconSvg
       : app.id==="line"
       ? iconSvg.line
@@ -13128,6 +13131,19 @@ function bshopProductCard(id,item){
   let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
 
   function drawGameStorageKey(){return DRAW_GAME_STORAGE_KEY+":"+lineCallHistoryStorageId()}
+  async function flightChat(people,events,recent){
+    const prompt="大家正一起玩飛行棋。依自己的設定、關係和記憶，用繁體中文接最近的彈幕或棋步，讓一、兩位同桌的人各說一句短話。別替玩家說話。最近棋步："+events.join("／");
+    const members=people.map(p=>({id:p.id,name:roleLabel(p),persona:p.persona||""}));
+    const memberMemories=Object.fromEntries(people.map(p=>[p.id,roleMemoryContext([p.id],prompt,"flight",true,900)||""]));
+    const context=await lineApiRequestContext();
+    const storySettings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():lineStorySettingsForApi();
+    const body={...context,roleFriendChat:true,gameMode:"flight",roomTitle:"飛行棋",members,memberMemories,storySettings,transcript:[...recent,{speaker:"user",text:prompt}]};
+    const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
+    const headers=typeof lineAiHeaders==="function"?lineAiHeaders({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
+    const response=await (typeof lineAiFetch==="function"?lineAiFetch:fetch)(url,{method:"POST",headers,body:JSON.stringify(body)});
+    if(!response.ok)throw Error("flight chat");
+    return (await response.json()).roleReplies||[];
+  }
   function drawGameRoster(){
     const roster=roleRoster(roleCatalog());
     return Object.entries(roster||{}).map(([id,person])=>({...person,id:person.id||id})).filter(person=>person.id&&person.id!=="user");
@@ -13656,6 +13672,11 @@ function bshopProductCard(id,item){
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes")}
+    if(id==="flight"){
+      appWindow.innerHTML=appShell("飛行棋",'<section class="ft-table"></section>');
+      window.openFlightTable(appWindow.querySelector(".ft-table"),drawGameRoster(),roleLabel,p=>roleAvatar(p,"ft-avatar"),flightChat,()=>activeApp==="flight");
+      return;
+    }
     if(id==="drawguess"){drawGameRender();return}
     if(id==="date"){openDateApp();return}
     if(BRAND_COMMERCE_APP_IDS.includes(id)){bshopOpen(id);return;}
