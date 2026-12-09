@@ -1,6 +1,6 @@
 /* A position is measured from each seat's launch square. */
 window.openFlightTable = function (root, roster, label, avatar, reply, visible) {
-  const colors = ['#db4359','#11845e','#307bd1','#d68c19'];
+  const colors = ['#b24b52','#46816d','#4979a3','#ae7a32'];
   const escape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const selected = new Set(roster.slice(0,1).map(p=>p.id));
   let game;
@@ -32,7 +32,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
     const session = game = {};
     let turn=0, die=0, choices=[], done=false, busy=false, queued=false, moves=0;
     const live = () => game===session && root.isConnected && visible();
-    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div><div class="ft-stream" aria-hidden="true"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
+    root.innerHTML = '<div class="ft-seats"></div><div class="ft-board"><div class="ft-map"></div><div class="ft-pieces" role="group" aria-label="飛機棋子"></div></div><strong class="ft-status" aria-live="polite"></strong><div class="ft-turn"><span class="ft-die" aria-hidden="true">⚀</span><div class="ft-controls"></div></div><div class="ft-comments" role="log" aria-label="同桌彈幕"></div><form><input aria-label="彈幕" maxlength="100" placeholder="跟同桌說句話…" autocomplete="off"><button>送出</button></form><details><summary>玩法</summary><p>每人四架飛機，擲六起飛並再擲一次。順時針前進，落在自己的顏色跳四格；停在對手的位置會把對方撞回機棚。繞一圈後進入專屬跑道，超過終點的步數要退回。四架全到終點就獲勝</p></details>';
     const q = s=>root.querySelector(s);
     function event(message) {
       events.push(message); if(events.length>8) events.shift();
@@ -43,16 +43,9 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       const row=document.createElement('div');
       row.textContent=name+'　'+message;
       const feed=q('.ft-comments');
+      const atEnd=feed.scrollHeight-feed.scrollTop-feed.clientHeight<8;
       feed.append(row); if(feed.children.length>25) feed.firstChild.remove();
-      feed.scrollTop=feed.scrollHeight;
-      const bubble=document.createElement('span');
-      bubble.textContent=row.textContent;
-      const stream=q('.ft-stream');
-      if(stream.children.length>=3) stream.firstChild.remove();
-      const lane=Number(stream.dataset.lane||0);
-      stream.dataset.lane=(lane+1)%3;
-      bubble.style.top=(5+lane*11)+'%';
-      stream.append(bubble); setTimeout(()=>bubble.remove(),6300);
+      if(atEnd||speaker==='user')feed.scrollTop=feed.scrollHeight;
     }
     async function chat(force=false) {
       if(!live()) return;
@@ -90,10 +83,8 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       die=1+Math.floor(Math.random()*6);
       const face=q('.ft-die');
       face.textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][die-1];
-      if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-        face.animate?.([{transform:'rotate(-24deg) scale(.8)'},{transform:'rotate(12deg) scale(1.08)'},{transform:'none'}],{duration:300});
       choices=pieces[turn].map((v,i)=>v<end&&(v>=0||die===6)?i:-1).filter(i=>i>=0);
-      event(names[turn]+'擲出 '+die+' 點'+(choices.length?(turn?'':'，點一架發亮的紅飛機'):'，飛機還在等起飛'));
+      event(names[turn]+'擲出 '+die+' 點'+(choices.length?(turn?'':'，點一架有紅圈的飛機'):'，飛機還在等起飛'));
       render();
       if(!choices.length) later(next,950);
       else if(turn) later(()=>{
@@ -110,7 +101,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       const old=pieces[turn][i], n=destination(old);
       choices=[];
       const steps=[];
-      if(old<0)steps.push(0);
+      if(old<0||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)steps.push(n);
       else {
         for(let k=1;k<=die;k++){
           const raw=old+k;
@@ -150,9 +141,13 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       return [x,y];
     }
     function track(n){return rotate(...quarter[n%13],Math.floor(n/13));}
+    function parking(seat,i){
+      const [cx,cy]=rotate(2.2,2.2,seat);
+      return [cx+(i%2-.5)*2.05,cy+(Math.floor(i/2)-.5)*1.93+.4];
+    }
     function position(p,i,v){
       const seat=seats[p];
-      if(v<0)return rotate(1.25+(i%2)*2.1,1.55+Math.floor(i/2)*2.05,seat);
+      if(v<0)return parking(seat,i);
       if(v<52)return track(square(p,v));
       return rotate(7,v-51,seat);
     }
@@ -161,33 +156,37 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
       return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="'+outline+'" fill="'+tails[seat]+'" stroke="white" stroke-width="5" stroke-linejoin="round"/><path d="'+outline+'" fill="'+colors[seat]+'"/><path d="M32 5 Q36 8 35 25 L34 47 L32 52 L30 47 L29 25 Q28 10 32 5Z" fill="'+lights[seat]+'"/><path d="M29 15 Q32 11 35 15 L35 19 Q32 17 29 19Z" fill="#19324e"/><path d="M8 39 L26 28 L26 32 L8 42Z M56 39 L38 28 L38 32 L56 42Z" fill="#fff" opacity=".75"/></svg><small>'+(i+1)+'</small>';
     }
     function buildBoard(){
-      const base='#fffcf2';
-      let art='<svg viewBox="-.5 -.5 15 15" aria-hidden="true"><rect x="-.5" y="-.5" width="15" height="15" fill="'+base+'"/>';
+      const paper='#fcfbf7';
+      let art='<svg viewBox="-.5 -.5 15 15" aria-hidden="true"><rect x="-.5" y="-.5" width="15" height="15" fill="'+paper+'"/>';
       for(let s=0;s<4;s++){
         const p=seats.indexOf(s),ink=colors[s];
-        const caption=p<0?'空機棚':(p===0?'妳的':namesOfColors[s]+'隊')+'機棚';
-        art+='<g transform="rotate('+s*90+' 7 7)"><rect x="-.33" y="-.33" width="5.33" height="5.55" rx=".58" fill="'+ink+'"/><rect x="-.12" y="-.12" width="4.91" height="5.13" rx=".44" fill="none" stroke="white" stroke-opacity=".55" stroke-width=".045"/>';
-        for(let i=0;i<4;i++){
-          art+='<circle cx="'+(1.25+(i%2)*2.1)+'" cy="'+(1.55+Math.floor(i/2)*2.05)+'" r=".78" fill="white" fill-opacity=".8" stroke="white" stroke-width=".08"/>';
+        const [cx,cy]=rotate(2.2,2.2,s);
+        art+='<rect x="'+(cx-2.5)+'" y="'+(cy-2.5)+'" width="5" height="5" rx=".58" fill="'+(p<0?'#b9b9ad':ink)+'" fill-opacity=".075"/>';
+        if(p>=0){
+          art+='<text x="'+cx+'" y="'+(cy-1.57)+'" fill="#4c5150" font-size=".48" text-anchor="middle" font-weight="600">'+(p===0?'妳的機棚':namesOfColors[s]+'隊機棚')+'</text>';
+          for(let i=0;i<4;i++){
+            const [x,y]=parking(s,i);
+            art+='<circle cx="'+x+'" cy="'+y+'" r=".76" fill="'+paper+'"/>';
+          }
         }
-        art+='</g>';
-        const [tx,ty]=rotate(2.3,.38,s);
-        art+='<g transform="translate('+tx+' '+ty+') rotate('+([0,90,0,-90][s])+')"><text fill="white" font-size=".48" text-anchor="middle" dominant-baseline="central" font-weight="700">'+caption+'</text></g>';
         for(let k=1;k<=6;k++){
           const [x,y]=rotate(7,k,s);
-          art+='<rect x="'+(x-.46)+'" y="'+(y-.46)+'" width=".92" height=".92" rx=".16" fill="'+lights[s]+'"/><path transform="translate('+x+' '+y+') rotate('+s*90+')" d="M-.2 -.09 L0 .1 L.2 -.09" fill="none" stroke="'+tails[s]+'" stroke-width=".08"/>';
+          art+='<rect x="'+(x-.43)+'" y="'+(y-.43)+'" width=".86" height=".86" rx=".18" fill="'+ink+'" fill-opacity="'+(p<0?'.08':'.2')+'"/>';
+          if(k===4)art+='<path transform="translate('+x+' '+y+') rotate('+s*90+')" d="M-.16 -.08 L0 .08 L.16 -.08" fill="none" stroke="'+ink+'" stroke-width=".07"/>';
         }
       }
       for(let n=0;n<52;n++){
-        const [x,y]=track(n), ink=colors[tileColor(n)], start=n%13===0;
-        art+='<rect x="'+(x-.47)+'" y="'+(y-.47)+'" width=".94" height=".94" rx=".17" fill="'+ink+'" fill-opacity="'+(start?'1':'.24')+'" stroke="'+ink+'" stroke-width=".045"/>';
-        if(start||n%13===7){
+        const [x,y]=track(n),ink=colors[tileColor(n)],start=n%13===0;
+        art+='<rect x="'+(x-.46)+'" y="'+(y-.46)+'" width=".92" height=".92" rx=".18" fill="'+(start?ink:'#f2f1eb')+'"/>';
+        if(start){
           const [nx,ny]=track((n+1)%52);
           const angle=Math.atan2(ny-y,nx-x)*180/Math.PI;
-          art+='<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M-.22 0 H.22 M.04 -.18 L.22 0 L.04 .18" fill="none" stroke="'+(start?'white':ink)+'" stroke-width=".085"/>';
+          art+='<path transform="translate('+x+' '+y+') rotate('+angle+')" d="M-.22 0 H.22 M.04 -.18 L.22 0 L.04 .18" fill="none" stroke="white" stroke-width=".085"/>';
+        }else{
+          art+='<circle cx="'+x+'" cy="'+y+'" r=".14" fill="'+ink+'"/>';
         }
       }
-      art+='<rect x="6.48" y="6.48" width="1.04" height="1.04" rx=".24" fill="#23374d"/><text x="7" y="7.19" text-anchor="middle" font-size=".65" fill="white">★</text></svg>';
+      art+='<circle cx="7" cy="7" r=".52" fill="#40544c"/><text x="7" y="7.19" text-anchor="middle" font-size=".59" fill="white">★</text></svg>';
       q('.ft-map').innerHTML=art;
       names.forEach((name,p)=>{
         planeNodes[p]=pieces[p].map((_,i)=>{
@@ -214,7 +213,7 @@ window.openFlightTable = function (root, roster, label, avatar, reply, visible) 
         b.style.left=((x+.5)/side*100)+'%';b.style.top=((y+.5)/side*100)+'%';
         b.style.width=(v<0?11:compact?6:8.6)+'%';
         const next=position(p,i,Math.min(v+1,end));
-        const angle=v<0?45+seats[p]*90:Math.atan2(next[1]-xy[1],next[0]-xy[0])*180/Math.PI+90;
+        const angle=v<0?24:Math.atan2(next[1]-xy[1],next[0]-xy[0])*180/Math.PI+90;
         b.style.setProperty('--heading',angle+'deg');
         b.disabled=turn!==0||p!==0||!choices.includes(i);
         b.classList.toggle('pick',!b.disabled);
