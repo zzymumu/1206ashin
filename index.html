@@ -2320,7 +2320,36 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     display:none!important;
   }
 }
-.date-icon{display:grid;width:100%;height:100%;place-items:center;color:white;background:linear-gradient(145deg,#f7b3a2,#b74964);font: bold 38px Georgia}.date-page{max-width:600px;margin:auto;padding:22px 20px 38px;color:#472f37;background:#fffaf5;min-height:100%;box-sizing:border-box}.date-page h3{font:600 27px Georgia,serif;margin:6px 0 24px}.date-page small{color:#915766}.date-page label{display:block;margin:14px 0}.date-page select,.date-page input,.date-page textarea{display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:6px;background:white;border:1px solid #d8c4c2;border-radius:10px;color:inherit;font-size:16px}.date-page [hidden]{display:none}.date-page textarea{min-height:80px}.date-page button{padding:10px 22px;margin-top:12px;background:#944557;border:0;border-radius:24px;color:white;font-size:16px}.date-prose,.date-player{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.85 Georgia,serif;margin:1em 0}.date-player{color:#81465a;border-left:2px solid #dab9bf;padding-left:12px}
+.date-icon{display:grid;width:100%;height:100%;place-items:center;color:white;background:linear-gradient(145deg,#f7b3a2,#b74964);font: bold 38px Georgia}.date-page{--ink:#29463c;--rust:#964734;--paper:#fffaf0;max-width:640px;min-height:100%;box-sizing:border-box;margin:auto;padding:24px 18px 38px;background:var(--paper);color:var(--ink);font-family:"PingFang TC",sans-serif}
+.date-page h3{margin:0 0 24px;font:650 clamp(26px,7vw,36px)/1.3 "Songti TC","Noto Serif TC",serif;letter-spacing:.035em}
+.date-page fieldset{min-width:0;margin:0 0 22px;padding:0;border:0}
+.date-page legend{padding:0;margin:0 0 12px;font-weight:650;font-size:14px}
+.date-people{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.date-person,.date-ticket{position:relative;cursor:pointer}
+.date-person input,.date-ticket input{position:absolute;opacity:0;width:1px;height:1px}
+.date-person span{display:grid;text-align:center;justify-items:center;gap:6px}
+.date-person img{width:min(100%,48px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-sizing:border-box;border:3px solid var(--paper)}
+.date-person b{max-width:100%;overflow-wrap:anywhere;font-size:12px;color:#575b53}
+.date-person input:checked+span img{outline:2px solid var(--rust)}
+.date-person input:checked+span b{color:var(--rust)}
+.date-tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.date-ticket span{display:grid;gap:5px;padding:10px 14px;border:1px solid #c6c6b4;border-radius:5px;background:#f6efdf}
+.date-ticket:nth-child(4n+2) span,.date-ticket:nth-child(4n+3) span{background:#eaf0e5}
+.date-ticket small{font-size:11px;letter-spacing:.08em}
+.date-ticket b{font:600 18px/1.3 "Songti TC",serif}
+.date-ticket input:checked+span{background:var(--ink);color:#fffaf0;border-color:var(--ink)}
+.date-person input:focus-visible+span,.date-ticket input:focus-visible+span{outline:3px solid #9c593e;outline-offset:2px}
+.date-page [hidden]{display:none!important}
+.date-page textarea,.date-page input[name=custom]{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font-size:16px;border:1px solid #c4bbaa;border-radius:8px;background:#fffdf8;color:var(--ink)}
+.date-page textarea{min-height:86px;resize:vertical}
+.date-page button{min-height:44px;border:0;padding:10px 24px;border-radius:8px;background:var(--rust);color:white;font-size:16px}
+.date-go{width:100%;display:flex;justify-content:space-between;align-items:center}
+.date-page header{border-block:1px solid #adb8a6;padding:18px 0 12px}.date-page header small{display:flex;align-items:center;gap:9px;color:#536657}.date-page header img{width:30px;height:30px;border-radius:50%;object-fit:cover}.date-page header h3{margin:12px 0 3px}
+.date-prose,.date-player{overflow-wrap:anywhere;font:17px/1.95 "Songti TC","Noto Serif TC",serif;margin:1.3em 0;color:#38382f}
+.date-prose p{margin:.7em 0;white-space:pre-wrap}.date-prose .date-speech{color:#24533f}
+.date-player{white-space:pre-wrap;color:#834933;border-left:2px solid #bb8263;padding-left:13px}
+#dateTurn{border-top:1px dashed #bdbba9;padding-top:8px}#dateTurn button{margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -12223,11 +12252,12 @@ function bshopProductCard(id,item){
     if(activeApp!=="date")return;
     const scene=dateScene;
     if(!scene){
-      const people=LINE_CHARACTERS.map(c=>'<option value="'+lineEscape(c.id)+'">'+lineEscape(lineDisplayNameFor(c.id))+'</option>').join("");
-      const places=datePlaces.map(p=>'<option>'+p+'</option>').join("");
-      appWindow.innerHTML=appShell("約會",'<form id="datePlan" class="date-page"><h3>一起去哪裡？</h3><label>約會對象<select name="person">'+people+'</select></label><label>目的地<select name="place">'+places+'<option value="">自己選地方</option></select></label><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden><button>出發</button></form>');
+      const people=LINE_CHARACTERS.map((c,i)=>'<label class="date-person"><input type="radio" name="person" value="'+lineEscape(c.id)+'" '+(i===0?'checked':'')+'><span><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(c.id))+'"><b>'+lineEscape(lineDisplayNameFor(c.id))+'</b></span></label>').join("");
+      const regions=["臺北 · 士林","臺北 · 松山","電影散場前","東海岸","恆春半島","沿途停靠","自訂行程"];
+      const places=[...datePlaces,""].map((p,i)=>'<label class="date-ticket"><input type="radio" name="place" value="'+lineEscape(p)+'" '+(i===0?'checked':'')+'><span><small>'+regions[i]+'</small><b>'+(p||"自己選地方")+'</b></span></label>').join("");
+      appWindow.innerHTML=appShell("約會",'<form id="datePlan" class="date-page"><h3>一起去哪裡？</h3><fieldset><legend>約誰出門</legend><div class="date-people">'+people+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <span aria-hidden="true">↗</span></button></form>');
       const form=$("#datePlan"),custom=form.elements.custom;
-      form.elements.place.onchange=()=>{custom.hidden=!!form.elements.place.value;custom.required=!custom.hidden;if(!custom.hidden)custom.focus()};
+      form.onchange=e=>{if(e.target.name!=="place")return;custom.hidden=!!form.elements.place.value;custom.required=!custom.hidden;if(!custom.hidden)custom.focus()};
       form.onsubmit=e=>{
         e.preventDefault();
         const place=form.elements.place.value||custom.value.trim();if(!place)return;
@@ -12236,14 +12266,21 @@ function bshopProductCard(id,item){
       };return;
     }
     const busy=datePending===scene;
-    const paragraphs=scene.turns.map(turn=>'<div class="date-'+(turn.role==="user"?"player":"prose")+'">'+lineEscape(turn.content)+'</div>').join("");
+    const paragraphs=scene.turns.map(turn=>{
+      if(turn.role==="user")return '<div class="date-player">'+lineEscape(turn.content)+'</div>';
+      const prose=turn.content.split(/\n+/).map(p=>p.trim()).filter(Boolean).map(p=>'<p'+(p.startsWith("「")?' class="date-speech"':'')+'>'+lineEscape(p)+'</p>').join("");
+      return '<section class="date-prose">'+prose+'</section>';
+    }).join("");
     const controls=scene.turns.length?'<textarea aria-label="妳的動作或台詞" maxlength="1400" placeholder="寫下妳的動作，或想對他說的話">'+lineEscape(scene.draft||"")+'</textarea><button>接著寫</button>':'<button>寫下開場</button>';
-    appWindow.innerHTML=appShell("約會",'<main class="date-page"><header><small>'+lineEscape(lineDisplayNameFor(scene.id))+'</small><h3>'+lineEscape(scene.place)+'</h3></header><article>'+paragraphs+'</article><form id="dateTurn">'+(busy?'<p role="status">正在續寫⋯</p>':controls)+'</form></main>','<button class="nav-action" id="dateEnd">結束約會</button>');
+    appWindow.innerHTML=appShell("約會",'<main class="date-page"><header><small><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(scene.id))+'">'+lineEscape(lineDisplayNameFor(scene.id))+'</small><h3>'+lineEscape(scene.place)+'</h3></header><article>'+paragraphs+'</article><form id="dateTurn">'+(busy?'<p role="status">正在續寫⋯</p>':controls)+'</form></main>','<button class="nav-action" id="dateEnd">結束約會</button>');
     $("#dateEnd").onclick=()=>{if(!window.confirm("結束這次約會並重新選擇行程？"))return;localStorage.removeItem(scene.key);dateScene=null;renderDateApp()};
     const form=$("#dateTurn"),input=form.querySelector("textarea");
     if(input)input.oninput=()=>{scene.draft=input.value;persistDate(scene)};
     form.onsubmit=e=>{e.preventDefault();if(!busy&&(!input||input.value.trim()))sendDateTurn(scene,input?input.value.trim():"")};
-    const scroller=appWindow.querySelector(".app-content");scroller.scrollTop=scroller.scrollHeight;
+    const scroller=appWindow.querySelector(".app-content");
+    const latest=appWindow.querySelector(".date-prose:last-child");
+    if(latest&&scene.turns.length>1&&!busy)scroller.scrollTop+=latest.getBoundingClientRect().top-scroller.getBoundingClientRect().top-12;
+    else if(busy)scroller.scrollTop=scroller.scrollHeight;
   }
   async function sendDateTurn(scene,entry){
     if(datePending===scene)return;
