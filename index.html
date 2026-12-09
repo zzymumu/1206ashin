@@ -12339,7 +12339,7 @@ function bshopProductCard(id,item){
 
   function buildDateMemoryRecallContext(characterId,groupMode,query){
     const allIds=LINE_CHARACTERS.map(character=>character.id);
-    const sourceRecords=readDateHistoryRecords().concat(dateScene&&Array.isArray(dateScene.turns)&&dateScene.turns.length?[dateScene]:[]);
+    const sourceRecords=readDateHistoryRecords().concat(dateScene&&dateScene.key===dateStorageKey()&&Array.isArray(dateScene.turns)&&dateScene.turns.length?[dateScene]:[]);
     const records=sourceRecords.filter(record=>{
       const ids=dateRecordParticipantIds(record);
       return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
