@@ -823,19 +823,22 @@ function dateManuscriptMessages(history) {
 
 function readDatePassage(raw) {
   const source = String(raw || "").trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
-  let paragraphs;
+  let scene;
   try {
-    paragraphs = JSON.parse(source).paragraphs;
+    scene = JSON.parse(source);
   } catch {
     return "";
   }
+  const paragraphs = scene?.paragraphs;
   if (!Array.isArray(paragraphs) || !paragraphs.length) return "";
   const lines = [];
+  const narration = [];
   let proseLength = 0, dialogueLength = 0, proseCount = 0;
   for (const part of paragraphs) {
     const text = typeof part?.text === "string" ? part.text.trim() : "";
     if (!text) return "";
     if (part.kind === "narration" && !/[「」“”"]/.test(text)) {
+      narration.push(text);
       proseLength += text.length;
       proseCount++;
       lines.push(text);
@@ -844,6 +847,10 @@ function readDatePassage(raw) {
       lines.push("「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
     } else return "";
   }
+  const excerpts = [scene.actionText, scene.expressionText];
+  if (scene.actionText === scene.expressionText || !excerpts.every(excerpt =>
+    typeof excerpt === "string" && excerpt.trim().length >= 2 && narration.some(text => text.includes(excerpt.trim()))
+  )) return "";
   return proseCount >= 1 && proseCount <= 3 && proseLength + dialogueLength <= 180 ? lines.join("\n\n") : "";
 }
 
@@ -3735,9 +3742,9 @@ export default {
         "本輪敘事主角：" + ({ monster:"溫尚翊", chen:"陳信宏", masa:"瑪莎", stone:"石頭", guanyou:"冠佑" }[characterId] || "目前選定的角色") + "。若文件另定姓名，以文件為準。旁白用角色名，稱玩家為妳。玩家輸入的我是妳；角色台詞裡的我是角色。由妳決定妳接下來說什麼、做什麼。",
       "先接妳這句話：妳是在逗他、提醒他、認真問，還是在等他做件事？用當前這個人的脾氣決定他怎麼接。他可以當場回嘴、聽漏半句、爽快答應、繼續忙手上的事；遇到認真的話也可以收起玩笑。別輪流套用這些反應。",
       "上傳文件中的人設與關係優先。以本輪選定角色自己的設定及私聊為依據，留意他何時接話、怎麼稱呼妳、被拆穿時會怎麼收場。只在情境對得上時用舊梗。不要把別人的口吻借來，也不靠每輪重複同一句口頭禪辨認角色。",
-      "寫妳當下看得見的一件事，讓細節露出他的性格。接話快的時候，讓對白先落下，旁白跟上手邊正在發生的事；值得停留的動作才展開。長短句交錯，讀到下一句已經知道會發生什麼就收住。不解說笑點，不逐項寫眼神、嘴角、手指，不替妳做反應。" 
+      "每輪都寫所選角色的一個具體動作和一個看得見的神態。兩者要從他聽到妳這句話之後的同一個反應長出來，讓神態透露他怎麼理解妳，動作則帶出他接下來怎麼辦。先依上傳文件、當前人設、彼此關係與這位角色自己的對話來決定反應，再落筆。換個角色若仍能原封照搬，就重選更屬於他的反應。別拿微微一笑或眼神溫柔當通用收尾，不替妳做反應。"
     ].join("\n") : "";
-    const dateFormat = '一般一兩個短段就好，情境需要才展開，整輪最多 180 字。至少留一段具體敘事，台詞另段；讓互動決定各自篇幅，收得住就不用湊字。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。';
+    const dateFormat = '一般一兩個短段就好，情境需要才展開，整輪最多 180 字。至少留一段具體敘事，台詞另段；讓互動決定各自篇幅，收得住就不用湊字。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。物件另含 actionText 和 expressionText，分別逐字摘錄旁白中描寫該角色動作、神態的兩個不同短語。可以來自同一句，也可在不同段；只在正文寫一次。';
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
