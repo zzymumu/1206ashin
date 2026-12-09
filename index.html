@@ -2438,6 +2438,107 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .role-settings-note{margin:10px 5px 0;color:#a0a7ac;font-size:10px;line-height:1.6}
 @media(max-width:380px){.role-settings-page{padding:22px 15px 30px}.role-settings-page .role-settings-row{padding:13px 12px;gap:11px}}
 
+
+.drawguess-window .app-content{padding:0!important;background:#f7f5fb;overflow-y:auto}
+.drawguess-window .app-nav{background:rgba(255,255,255,.94);border-bottom:1px solid #eeeaf3}
+.drawguess-window .app-nav h2{color:#29263a}
+.drawguess-root{min-height:100%;box-sizing:border-box;padding:16px 15px 28px;background:#f7f5fb;color:#28263a;font-family:inherit}
+.dg-hero{position:relative;overflow:hidden;padding:22px 20px 20px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#655bd1 0%,#9a78dc 55%,#e9a3bf 100%);box-shadow:0 12px 28px rgba(104,85,190,.18)}
+.dg-hero:after{content:"✦";position:absolute;right:20px;top:13px;font-size:66px;line-height:1;color:rgba(255,255,255,.15);transform:rotate(12deg)}
+.dg-hero-kicker,.dg-result-hero>span{display:block;font-size:9px;font-weight:800;letter-spacing:1.8px;opacity:.78}
+.dg-hero h3,.dg-result-hero h3{position:relative;z-index:1;margin:10px 0 5px;font-size:25px;line-height:1.2;font-weight:850;letter-spacing:.2px}
+.dg-hero p,.dg-result-hero p{position:relative;z-index:1;margin:0;font-size:12px;line-height:1.65;color:rgba(255,255,255,.88)}
+.dg-hero-tags{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
+.dg-hero-tags span{padding:6px 9px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(255,255,255,.13);font-size:10px;color:#fff}
+.dg-section{margin-top:20px}
+.dg-section-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 11px}
+.dg-section-kicker{display:block;margin-bottom:4px;color:#a29bb6;font-size:8px;font-weight:850;letter-spacing:1.5px}
+.dg-section-heading h4{margin:0;color:#2e2a40;font-size:15px;font-weight:800}
+.dg-count{min-width:35px;padding:5px 9px;border-radius:999px;background:#ece8fa;color:#7567bd;font-size:11px;font-weight:800;text-align:center}
+.dg-character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dg-character-card{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 9px;border:1px solid #ece9f2;border-radius:15px;background:#fff;color:#373347;text-align:left;box-shadow:0 3px 10px rgba(44,35,74,.035);transition:border-color .16s,background .16s,transform .16s}
+.dg-character-card.selected{border-color:#9b8be0;background:#f2efff;box-shadow:0 4px 12px rgba(119,99,194,.10)}
+.dg-avatar{width:39px;height:39px;flex:0 0 39px;object-fit:cover;border-radius:50%;background:#e9e5f0}
+.dg-character-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.dg-character-copy strong{overflow:hidden;color:#353146;font-size:11px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.dg-character-copy small{color:#aaa4b5;font-size:9px}
+.dg-character-check{display:grid;width:19px;height:19px;flex:0 0 19px;place-items:center;border-radius:50%;background:#f0edf5;color:#aaa3b5;font-size:11px;font-weight:900}
+.dg-character-card.selected .dg-character-check{background:#7968ca;color:#fff}
+.dg-hint{margin:9px 3px 0;color:#aaa4b5;font-size:10px;line-height:1.55}
+.dg-settings-card{padding:15px 13px 14px;border:1px solid #eeeaf4;border-radius:20px;background:#fff;box-shadow:0 5px 18px rgba(44,35,74,.035)}
+.dg-sparkle{color:#d6a2be;font-size:23px}
+.dg-select-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dg-select-row label{display:flex;flex-direction:column;gap:6px;color:#8f899e;font-size:10px;font-weight:700}
+.dg-select-row select{width:100%;height:39px;padding:0 10px;border:1px solid #eeeaf4;border-radius:11px;background:#faf9fc;color:#383449;font-size:12px;outline:none}
+.dg-primary,.dg-secondary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:46px;margin-top:14px;padding:0 16px;border:0;border-radius:14px;font-size:13px;font-weight:800;cursor:pointer}
+.dg-primary{background:linear-gradient(110deg,#7164cf,#a47edc);color:#fff;box-shadow:0 7px 16px rgba(115,97,200,.20)}
+.dg-primary span{font-size:18px;font-weight:500}
+.dg-primary:disabled{opacity:.45;box-shadow:none}
+.dg-secondary{border:1px solid #e8e3f1;background:#fff;color:#7268a4}
+.dg-history-list{display:flex;flex-direction:column;gap:8px}
+.dg-history-row{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid #efecf4;border-radius:14px;background:#fff}
+.dg-history-row img,.dg-history-placeholder{width:45px;height:45px;flex:0 0 45px;object-fit:cover;border-radius:10px;background:#f1eef7}
+.dg-history-placeholder{display:grid;place-items:center;color:#9588d1;font-size:23px}
+.dg-history-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.dg-history-copy strong{color:#3a354b;font-size:12px}
+.dg-history-copy small{color:#aaa4b5;font-size:9px}
+.dg-history-mark{color:#c4bdcf;font-size:20px}
+.dg-history-empty{padding:16px 12px;border:1px dashed #e5dfef;border-radius:14px;background:rgba(255,255,255,.65);color:#aaa4b5;font-size:11px;text-align:center;line-height:1.6}
+.dg-play-root{padding-top:12px}
+.dg-game-top{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+.dg-back{width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:#7268a4;font-size:26px;line-height:1}
+.dg-round-label{display:flex;flex:1;flex-direction:column;gap:2px}
+.dg-round-label span{color:#aaa4b5;font-size:8px;font-weight:800;letter-spacing:1.3px}
+.dg-round-label strong{color:#373248;font-size:14px}
+.dg-timer{min-width:61px;padding:8px 11px;border-radius:12px;background:#fff0f1;color:#e46e7b;font-size:16px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.dg-word-card{display:flex;flex-direction:column;align-items:center;padding:15px 12px;margin-bottom:12px;border:1px solid #eeeaf4;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(44,35,74,.035)}
+.dg-word-card span{color:#aaa4b5;font-size:10px}
+.dg-word-card strong{margin:5px 0;color:#6e5fc2;font-size:24px;font-weight:900;letter-spacing:1px}
+.dg-word-card small{color:#b4adbd;font-size:9px}
+.dg-canvas-card{padding:12px;border:1px solid #eeeaf4;border-radius:19px;background:#fff;box-shadow:0 5px 18px rgba(44,35,74,.045)}
+.dg-canvas-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.dg-canvas-heading strong{color:#39344a;font-size:13px}
+.dg-canvas-heading span{color:#aaa4b5;font-size:9px}
+#dgCanvas{display:block;width:100%;height:220px;border:1px solid #eeeaf4;border-radius:13px;background:#fff;touch-action:none;cursor:crosshair}
+.dg-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+.dg-color-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dg-swatch{width:19px;height:19px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #e5e0eb}
+.dg-swatch.active{box-shadow:0 0 0 2px #8d7ad2}
+.dg-tool-actions{display:flex;gap:5px}
+.dg-tool-actions button,.dg-brush-row button{padding:6px 8px;border:1px solid #eeeaf4;border-radius:9px;background:#faf9fc;color:#827b91;font-size:9px}
+.dg-tool-actions button.active,.dg-brush-row button.active{border-color:#a99be2;background:#f1edff;color:#7162bd}
+.dg-brush-row{display:flex;align-items:center;gap:6px;margin-top:10px}
+.dg-brush-row span{flex:1;color:#aaa4b5;font-size:9px}
+.dg-playing-with{margin:15px 2px 0}
+.dg-playing-with>span{display:block;margin-bottom:8px;color:#aaa4b5;font-size:9px}
+.dg-playing-with>div{display:flex;flex-wrap:wrap;gap:8px}
+.dg-player-chip{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 5px;border-radius:999px;background:#fff;color:#746d84;font-size:10px}
+.dg-mini-avatar{width:22px;height:22px;flex:0 0 22px;object-fit:cover;border-radius:50%;background:#e9e5f0}
+.dg-result-root{padding-top:16px}
+.dg-result-hero{padding:21px 18px;border-radius:22px;background:linear-gradient(135deg,#655bd1,#a47fdc 60%,#e9a3bf);color:#fff;text-align:center}
+.dg-result-image{display:block;width:100%;max-height:190px;margin:13px auto 0;object-fit:contain;border:1px solid #eeeaf4;border-radius:16px;background:#fff}
+.dg-thinking{display:flex;align-items:center;flex-direction:column;gap:7px;padding:30px 10px;color:#777087}
+.dg-thinking strong{font-size:13px}
+.dg-thinking small{color:#aaa4b5;font-size:10px}
+.dg-spinner{width:25px;height:25px;border:3px solid #e7e1f2;border-top-color:#8874d2;border-radius:50%;animation:dgSpin .8s linear infinite}
+@keyframes dgSpin{to{transform:rotate(360deg)}}
+.dg-answer-list{display:flex;flex-direction:column;gap:8px}
+.dg-answer-row{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #eeeaf4;border-radius:14px;background:#fff}
+.dg-answer-copy{flex:1;min-width:0}
+.dg-answer-copy strong{color:#383348;font-size:11px}
+.dg-answer-copy p{margin:4px 0 0;color:#827b90;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.dg-answer-status{flex:0 0 auto;padding:5px 7px;border-radius:999px;font-size:9px;font-weight:800}
+.dg-answer-status.correct{background:#e7f6ee;color:#319b68}
+.dg-answer-status.miss{background:#f2eff7;color:#968da6}
+.dg-score-card{padding:14px;border:1px solid #eeeaf4;border-radius:17px;background:#fff}
+.dg-score-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3f0f6;color:#6f687f;font-size:10px}
+.dg-score-row:last-child{border-bottom:0}
+.dg-score-row span{flex:1}
+.dg-score-row strong{color:#7564c1;font-size:11px}
+.dg-result-actions{display:flex;gap:9px;margin-top:18px}
+.dg-result-actions .dg-primary,.dg-result-actions .dg-secondary{flex:1;margin-top:0;padding:0 10px;font-size:11px}
+@media(max-width:370px){.drawguess-root{padding-left:11px;padding-right:11px}.dg-character-grid{gap:7px}.dg-character-card{gap:7px;padding:8px 7px}.dg-avatar{width:34px;height:34px;flex-basis:34px}.dg-character-copy strong{font-size:10px}.dg-tool-actions button{padding:6px 6px;font-size:8px}#dgCanvas{height:195px}}
+
 </style>
 </head>
 <body>
@@ -2627,6 +2728,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   const apps=[
     {id:"date",name:"約會",icon:"date"},
+    {id:"drawguess",name:"你畫我猜",icon:"drawguess"},
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
@@ -2646,10 +2748,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
+  const drawGuessIconSvg="<svg viewBox=\"0 0 60 60\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"drawGuessBg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#665bd0\"/><stop offset=\".58\" stop-color=\"#a27cdd\"/><stop offset=\"1\" stop-color=\"#efa6c1\"/></linearGradient></defs><rect width=\"60\" height=\"60\" rx=\"16\" fill=\"url(#drawGuessBg)\"/><path d=\"M12 15.5a5.5 5.5 0 0 1 5.5-5.5h25A5.5 5.5 0 0 1 48 15.5v19a5.5 5.5 0 0 1-5.5 5.5H27l-9.5 8v-8.4a5.5 5.5 0 0 1-5.5-5.1z\" fill=\"#fff\" opacity=\".96\"/><path d=\"m21 31 12.7-12.7a3.2 3.2 0 0 1 4.5 4.5L25.5 35.5 19 37z\" fill=\"#8c75d4\"/><path d=\"m19 37 1.5-6 6 6z\" fill=\"#f4b75f\"/><circle cx=\"43.5\" cy=\"44.5\" r=\"7.5\" fill=\"#ffe18b\"/><path d=\"M43.5 40.5v8M39.5 44.5h8\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
   function iconWrap(app,dock){
     // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=app.id==="line"
+    const iconMarkup=app.id==="drawguess"
+      ? drawGuessIconSvg
+      : app.id==="line"
       ? iconSvg.line
       : ["date","hungrypanda","meituan","shopee","taobao"].includes(app.id)
         ? iconSvg[app.id]
@@ -12917,12 +13022,300 @@ function bshopProductCard(id,item){
     }catch(error){if(dateScene===scene)showToast(error.message||"約會暫時無法續寫，請再試一次")}
     finally{if(datePending===scene)datePending=null;if(dateScene===scene)renderDateApp()}
   }
+
+  const DRAW_GAME_STORAGE_KEY="draw_guess_records_v1";
+  const DRAW_GAME_WORDS=[
+    {word:"貓咪",category:"動物",level:"簡單",aliases:["貓","猫","小貓","猫咪"]},
+    {word:"兔子",category:"動物",level:"簡單",aliases:["兔","小兔"]},
+    {word:"狗狗",category:"動物",level:"簡單",aliases:["狗","小狗"]},
+    {word:"企鵝",category:"動物",level:"簡單",aliases:["企鹅"]},
+    {word:"長頸鹿",category:"動物",level:"普通",aliases:["长颈鹿"]},
+    {word:"章魚",category:"動物",level:"普通",aliases:["章鱼","八爪魚","八爪鱼"]},
+    {word:"貓頭鷹",category:"動物",level:"普通",aliases:["猫头鹰"]},
+    {word:"河馬",category:"動物",level:"普通",aliases:["河马"]},
+    {word:"恐龍",category:"動物",level:"困難",aliases:["龙","恐龙"]},
+    {word:"蝸牛",category:"動物",level:"困難",aliases:["蜗牛"]},
+    {word:"香蕉",category:"食物",level:"簡單",aliases:["香蕉"]},
+    {word:"蛋糕",category:"食物",level:"簡單",aliases:["生日蛋糕"]},
+    {word:"冰淇淋",category:"食物",level:"簡單",aliases:["冰激凌","雪糕"]},
+    {word:"漢堡",category:"食物",level:"簡單",aliases:["汉堡"]},
+    {word:"珍珠奶茶",category:"食物",level:"普通",aliases:["奶茶","珍奶"]},
+    {word:"火鍋",category:"食物",level:"普通",aliases:["火锅"]},
+    {word:"壽司",category:"食物",level:"普通",aliases:["寿司"]},
+    {word:"鳳梨酥",category:"食物",level:"困難",aliases:["凤梨酥"]},
+    {word:"棉花糖",category:"食物",level:"困難",aliases:["棉花糖"]},
+    {word:"雨傘",category:"日常物品",level:"簡單",aliases:["伞","雨伞"]},
+    {word:"眼鏡",category:"日常物品",level:"簡單",aliases:["眼镜"]},
+    {word:"吉他",category:"日常物品",level:"簡單",aliases:["吉他"]},
+    {word:"相機",category:"日常物品",level:"普通",aliases:["相机","照相機","照相机"]},
+    {word:"鬧鐘",category:"日常物品",level:"普通",aliases:["闹钟","時鐘","时钟"]},
+    {word:"行李箱",category:"日常物品",level:"普通",aliases:["旅行箱","行李"]},
+    {word:"望遠鏡",category:"日常物品",level:"困難",aliases:["望远镜"]},
+    {word:"自動販賣機",category:"日常物品",level:"困難",aliases:["販賣機","贩卖机"]},
+    {word:"跳舞",category:"動作",level:"簡單",aliases:["跳舞"]},
+    {word:"游泳",category:"動作",level:"簡單",aliases:["游泳"]},
+    {word:"打鼓",category:"動作",level:"普通",aliases:["敲鼓","打鼓"]},
+    {word:"溜冰",category:"動作",level:"普通",aliases:["滑冰"]},
+    {word:"放風箏",category:"動作",level:"困難",aliases:["放风筝"]},
+    {word:"打哈欠",category:"動作",level:"困難",aliases:["哈欠"]},
+    {word:"麥克風",category:"音樂",level:"簡單",aliases:["麦克风","話筒","话筒"]},
+    {word:"鋼琴",category:"音樂",level:"普通",aliases:["钢琴"]},
+    {word:"演唱會",category:"音樂",level:"普通",aliases:["演唱会","concert"]},
+    {word:"唱片",category:"音樂",level:"困難",aliases:["黑膠","黑胶","唱片"]},
+    {word:"節拍器",category:"音樂",level:"困難",aliases:["节拍器"]}
+  ];
+  let drawGameSelectedIds=[],drawGameCategory="隨機",drawGameDifficulty="簡單",drawGameState="lobby";
+  let drawGameRound=1,drawGameSecret=null,drawGameParticipants=[],drawGameReplies=[],drawGameScores={};
+  let drawGameLastImage="",drawGameTimer=60,drawGameTimerId=null,drawGameBusy=false;
+  let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
+
+  function drawGameStorageKey(){return "1128hbd_draw_guess_records_v1:"+lineCallHistoryStorageId()}
+  function drawGameRoster(){
+    const roster=roleRoster(roleCatalog());
+    return Object.entries(roster||{}).map(([id,person])=>({...person,id:person.id||id})).filter(person=>person.id&&person.id!=="user");
+  }
+  function drawGameReadRecords(){
+    try{const records=JSON.parse(localStorage.getItem(drawGameStorageKey())||"[]");return Array.isArray(records)?records.slice(0,8):[]}catch(_){return []}
+  }
+  function drawGameSaveRecord(){
+    const record={id:roleId(),date:Date.now(),word:drawGameSecret?.word||"",image:drawGameLastImage,participants:drawGameParticipants.map(person=>({id:person.id,name:roleLabel(person)||person.name||"角色"})),replies:drawGameReplies,correctCount:drawGameReplies.filter(reply=>reply.correct).length};
+    try{const records=drawGameReadRecords();records.unshift(record);localStorage.setItem(drawGameStorageKey(),JSON.stringify(records.slice(0,8)))}catch(_){showToast("遊戲紀錄儲存空間不足")}
+  }
+  function drawGameDateLabel(value){
+    try{return new Date(Number(value)||Date.now()).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}catch(_){return ""}
+  }
+  function drawGamePickWord(){
+    let choices=DRAW_GAME_WORDS.filter(item=>(drawGameCategory==="隨機"||item.category===drawGameCategory)&&item.level===drawGameDifficulty);
+    if(!choices.length)choices=DRAW_GAME_WORDS.filter(item=>item.level===drawGameDifficulty);
+    if(!choices.length)choices=DRAW_GAME_WORDS;
+    return choices[Math.floor(Math.random()*choices.length)]||DRAW_GAME_WORDS[0];
+  }
+  function drawGameNormalize(value){return String(value||"").toLowerCase().replace(/[\s，。！？、,.!?「」『』"'（）()：:]/g,"")}
+  function drawGameReplyCorrect(value,word){
+    const text=drawGameNormalize(value),targets=[word?.word,...(word?.aliases||[])].map(drawGameNormalize).filter(Boolean);
+    return targets.some(target=>text.includes(target));
+  }
+  function drawGameStopTimer(){if(drawGameTimerId!==null)clearInterval(drawGameTimerId);drawGameTimerId=null}
+  function drawGameTimerLabel(){const seconds=Math.max(0,Number(drawGameTimer)||0);return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")}
+  function drawGameStartTimer(){
+    drawGameStopTimer();
+    const timerNode=document.getElementById("dgTimer");
+    if(timerNode)timerNode.textContent=drawGameTimerLabel();
+    if(drawGameTimer<=0)return;
+    drawGameTimerId=setInterval(()=>{
+      if(drawGameState!=="drawing"){drawGameStopTimer();return}
+      drawGameTimer=Math.max(0,drawGameTimer-1);
+      const node=document.getElementById("dgTimer");if(node)node.textContent=drawGameTimerLabel();
+      if(drawGameTimer<=0){drawGameStopTimer();drawGameSubmit()}
+    },1000);
+  }
+  function drawGameRenderRecent(){
+    const records=drawGameReadRecords().slice(0,3);
+    if(!records.length)return '<div class="dg-history-empty">還沒有遊戲紀錄，先邀請好友開一局吧 ♡</div>';
+    return records.map(record=>{
+      const image=typeof record.image==="string"&&record.image.startsWith("data:image/")?record.image:"";
+      const correct=Number(record.correctCount)||0,total=Array.isArray(record.participants)?record.participants.length:0;
+      return '<div class="dg-history-row">'+(image?'<img src="'+lineEscape(image)+'" alt="上次畫作">':'<span class="dg-history-placeholder">✎</span>')+'<span class="dg-history-copy"><strong>'+lineEscape(record.word||"你畫我猜")+'</strong><small>'+drawGameDateLabel(record.date)+' · '+correct+'/'+total+' 位猜中</small></span><span class="dg-history-mark">›</span></div>';
+    }).join("");
+  }
+  function drawGameRenderLobby(){
+    const roster=drawGameRoster();
+    drawGameSelectedIds=drawGameSelectedIds.filter(id=>roster.some(person=>person.id===id)).slice(0,5);
+    if(!drawGameSelectedIds.length&&roster.length)drawGameSelectedIds=[roster[0].id];
+    const selected=new Set(drawGameSelectedIds);
+    const cards=roster.map(person=>{
+      const isSelected=selected.has(person.id);
+      return '<button type="button" class="dg-character-card'+(isSelected?" selected":"")+'" data-dg-character="'+lineEscape(person.id)+'" aria-pressed="'+isSelected+'">'+roleAvatar(person,"dg-avatar")+'<span class="dg-character-copy"><strong>'+lineEscape(roleLabel(person)||person.name||"角色")+'</strong><small>'+(person.builtin?"LINE 好友":"自創角色")+'</small></span><span class="dg-character-check">'+(isSelected?"✓":"＋")+'</span></button>';
+    }).join("");
+    const body='<div class="drawguess-root" id="drawGuessRoot">'+
+      '<section class="dg-hero"><span class="dg-hero-kicker">DRAW & GUESS · PARTY TIME</span><h3>畫出妳的腦洞</h3><p>看看誰最懂妳，猜錯也沒關係，重點是一起玩</p><div class="dg-hero-tags"><span>✎ 自由作畫</span><span>⏱ 60 秒</span><span>♡ 最多 5 位好友</span></div></section>'+
+      '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">YOUR TEAM</span><h4>邀請一起玩的角色</h4></div><span class="dg-count">'+drawGameSelectedIds.length+'/5</span></div>'+
+      (cards?'<div class="dg-character-grid">'+cards+'</div>':'<div class="dg-history-empty">還沒有可邀請的角色，先到 LINE 新增角色好友或加入五月天好友吧</div>')+
+      '<p class="dg-hint">直接使用 LINE 好友的人設、暱稱與各自的聊天記憶</p></section>'+
+      '<section class="dg-section dg-settings-card"><div class="dg-section-heading"><div><span class="dg-section-kicker">ROUND SETTINGS</span><h4>這局想畫什麼？</h4></div><span class="dg-sparkle">✦</span></div>'+
+      '<div class="dg-select-row"><label>題目分類<select id="dgCategory"><option value="隨機" '+(drawGameCategory==="隨機"?"selected":"")+'>全部隨機</option><option value="動物" '+(drawGameCategory==="動物"?"selected":"")+'>動物</option><option value="食物" '+(drawGameCategory==="食物"?"selected":"")+'>美食</option><option value="日常物品" '+(drawGameCategory==="日常物品"?"selected":"")+'>日常物品</option><option value="動作" '+(drawGameCategory==="動作"?"selected":"")+'>動作</option><option value="音樂" '+(drawGameCategory==="音樂"?"selected":"")+'>音樂</option></select></label>'+
+      '<label>難度<select id="dgDifficulty"><option value="簡單" '+(drawGameDifficulty==="簡單"?"selected":"")+'>簡單</option><option value="普通" '+(drawGameDifficulty==="普通"?"selected":"")+'>普通</option><option value="困難" '+(drawGameDifficulty==="困難"?"selected":"")+'>困難</option></select></label></div>'+
+      '<button type="button" class="dg-primary" data-dg-action="start" '+(!roster.length?"disabled":"")+'>開始遊戲 <span>→</span></button></section>'+
+      '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">MEMORIES</span><h4>最近玩過</h4></div></div><div class="dg-history-list">'+drawGameRenderRecent()+'</div></section>'+
+      '</div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);
+    appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderDrawing(){
+    const players=drawGameParticipants.map(person=>'<span class="dg-player-chip">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+'</span></span>').join("");
+    const colors=["#25243a","#f05b65","#f59e42","#f4c84b","#43a77a","#4c8ed9","#8767cf","#ed8cbd"];
+    const colorButtons=colors.map(color=>'<button type="button" class="dg-swatch'+(!drawGameEraser&&drawGameColor===color?" active":"")+'" data-dg-color="'+color+'" style="--swatch:'+color+'" aria-label="選擇顏色"></button>').join("");
+    const body='<div class="drawguess-root dg-play-root" id="drawGuessRoot">'+
+      '<div class="dg-game-top"><button type="button" class="dg-back" data-dg-action="back" aria-label="返回">‹</button><div class="dg-round-label"><span>DRAWING ROUND</span><strong>第 '+drawGameRound+' 局</strong></div><div class="dg-timer" id="dgTimer">'+drawGameTimerLabel()+'</div></div>'+
+      '<section class="dg-word-card"><span>這題畫給大家看</span><strong>'+lineEscape(drawGameSecret?.word||"")+'</strong><small>題目只有妳看得到，別把答案寫在畫裡喔</small></section>'+
+      '<section class="dg-canvas-card"><div class="dg-canvas-heading"><strong>開始作畫</strong><span>放開手指就能畫線</span></div><canvas id="dgCanvas" width="900" height="520" aria-label="你畫我猜畫布"></canvas>'+
+      '<div class="dg-tools"><div class="dg-color-row">'+colorButtons+'</div><div class="dg-tool-actions"><button type="button" data-dg-action="undo">↶ 復原</button><button type="button" data-dg-action="eraser" class="'+(drawGameEraser?"active":"")+'">橡皮擦</button><button type="button" data-dg-action="clear">清空</button></div></div>'+
+      '<div class="dg-brush-row"><span>筆畫粗細</span><button type="button" data-dg-size="5" class="'+(drawGameBrushSize===5?"active":"")+'">細</button><button type="button" data-dg-size="9" class="'+(drawGameBrushSize===9?"active":"")+'">中</button><button type="button" data-dg-size="15" class="'+(drawGameBrushSize===15?"active":"")+'">粗</button></div>'+
+      '<button type="button" class="dg-primary" data-dg-action="submit">畫好了！讓大家猜 <span>→</span></button></section>'+
+      '<div class="dg-playing-with"><span>正在等答案的好友</span><div>'+players+'</div></div></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);
+    appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderSubmitting(){
+    const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>GUESSING TIME</span><h3>大家正在看妳的畫！</h3><p>每個人都會用自己的方式猜答案</p></div>'+(drawGameLastImage?'<img class="dg-result-image" src="'+lineEscape(drawGameLastImage)+'" alt="妳的畫作">':'')+'<div class="dg-thinking"><span class="dg-spinner"></span><strong>正在收集大家的答案…</strong><small>稍等一下，讓每個人都看清楚</small></div></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);
+    appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderResults(){
+    const correctCount=drawGameReplies.filter(reply=>reply.correct).length;
+    const rows=drawGameParticipants.map(person=>{
+      const reply=drawGameReplies.find(item=>item.speaker===person.id);
+      const correct=!!reply?.correct;
+      return '<div class="dg-answer-row">'+roleAvatar(person,"dg-avatar")+'<div class="dg-answer-copy"><strong>'+lineEscape(roleLabel(person)||person.name||"角色")+'</strong><p>'+lineEscape(reply?.text||"這輪還沒搶到回答")+'</p></div><span class="dg-answer-status '+(correct?"correct":"miss")+'">'+(correct?"猜中了！":"再接再厲")+'</span></div>';
+    }).join("");
+    const scores=drawGameParticipants.slice().sort((a,b)=>(drawGameScores[b.id]||0)-(drawGameScores[a.id]||0)).map(person=>'<div class="dg-score-row">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+'</span><strong>'+(drawGameScores[person.id]||0)+' 分</strong></div>').join("");
+    const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>ROUND '+drawGameRound+' · ANSWERS</span><h3>'+correctCount+' 位好友猜中了！</h3><p>妳畫的是「'+lineEscape(drawGameSecret?.word||"")+'」</p></div>'+
+      (drawGameLastImage?'<img class="dg-result-image" src="'+lineEscape(drawGameLastImage)+'" alt="妳的畫作">':'')+
+      '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">THE GUESSES</span><h4>大家的答案</h4></div></div><div class="dg-answer-list">'+rows+'</div></section>'+
+      '<section class="dg-section dg-score-card"><div class="dg-section-heading"><div><span class="dg-section-kicker">SCORE BOARD</span><h4>本局積分</h4></div></div>'+scores+'</section>'+
+      '<div class="dg-result-actions"><button type="button" class="dg-secondary" data-dg-action="finish">回到大廳</button><button type="button" class="dg-primary" data-dg-action="next">再玩一題 <span>→</span></button></div></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);
+    appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRender(){
+    if(activeApp!=="drawguess")return;
+    if(drawGameState==="drawing")drawGameRenderDrawing();
+    else if(drawGameState==="submitting")drawGameRenderSubmitting();
+    else if(drawGameState==="results")drawGameRenderResults();
+    else drawGameRenderLobby();
+    const root=appWindow.querySelector("#drawGuessRoot");
+    if(root){root.addEventListener("click",drawGameHandleClick);root.addEventListener("change",drawGameHandleChange)}
+    if(drawGameState==="drawing")drawGameBindCanvas();
+  }
+  function drawGameStart(){
+    const root=appWindow.querySelector("#drawGuessRoot");
+    drawGameCategory=root?.querySelector("#dgCategory")?.value||drawGameCategory;
+    drawGameDifficulty=root?.querySelector("#dgDifficulty")?.value||drawGameDifficulty;
+    const roster=drawGameRoster();
+    drawGameParticipants=drawGameSelectedIds.map(id=>roster.find(person=>person.id===id)).filter(Boolean).slice(0,5);
+    if(!drawGameParticipants.length){showToast("先選一位角色一起玩吧");return}
+    drawGameScores=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));
+    drawGameRound=1;
+    drawGameBeginRound();
+  }
+  function drawGameBeginRound(){
+    drawGameStopTimer();
+    drawGameSecret=drawGamePickWord();
+    drawGameStrokes=[];drawGameCurrentStroke=null;drawGameReplies=[];drawGameLastImage="";
+    drawGameTimer=60;drawGameBusy=false;drawGameState="drawing";
+    drawGameColor="#25243a";drawGameBrushSize=8;drawGameEraser=false;
+    drawGameRender();drawGameStartTimer();
+  }
+  function drawGameFinish(){drawGameStopTimer();drawGameState="lobby";drawGameBusy=false;drawGameRender()}
+  function drawGameHandleChange(event){
+    if(event.target.id==="dgCategory")drawGameCategory=event.target.value;
+    if(event.target.id==="dgDifficulty")drawGameDifficulty=event.target.value;
+  }
+  function drawGameHandleClick(event){
+    const character=event.target.closest("[data-dg-character]");
+    if(character){
+      const id=character.dataset.dgCharacter;
+      if(drawGameSelectedIds.includes(id))drawGameSelectedIds=drawGameSelectedIds.filter(value=>value!==id);
+      else if(drawGameSelectedIds.length>=5){showToast("一局最多邀請 5 位角色喔")}
+      else drawGameSelectedIds.push(id);
+      drawGameRender();return;
+    }
+    const color=event.target.closest("[data-dg-color]");
+    if(color){drawGameColor=color.dataset.dgColor;drawGameEraser=false;drawGameRender();return}
+    const size=event.target.closest("[data-dg-size]");
+    if(size){drawGameBrushSize=Number(size.dataset.dgSize)||8;drawGameEraser=false;drawGameRender();return}
+    const button=event.target.closest("[data-dg-action]");
+    if(!button)return;
+    const action=button.dataset.dgAction;
+    if(action==="start"){drawGameStart();return}
+    if(action==="back"){drawGameFinish();return}
+    if(action==="undo"){drawGameStrokes.pop();drawGameRedrawCanvas();return}
+    if(action==="clear"){drawGameStrokes=[];drawGameCurrentStroke=null;drawGameRedrawCanvas();return}
+    if(action==="eraser"){drawGameEraser=!drawGameEraser;drawGameColor=drawGameEraser?"#ffffff":"#25243a";drawGameBrushSize=drawGameEraser?24:8;drawGameRender();return}
+    if(action==="submit"){drawGameSubmit();return}
+    if(action==="next"){drawGameRound+=1;drawGameBeginRound();return}
+    if(action==="finish"){drawGameFinish();return}
+  }
+  function drawGamePaintStroke(ctx,stroke){
+    if(!stroke||!Array.isArray(stroke.points)||!stroke.points.length)return;
+    ctx.save();ctx.strokeStyle=stroke.color;ctx.fillStyle=stroke.color;ctx.lineWidth=stroke.size;ctx.lineCap="round";ctx.lineJoin="round";
+    if(stroke.points.length===1){ctx.beginPath();ctx.arc(stroke.points[0].x,stroke.points[0].y,stroke.size/2,0,Math.PI*2);ctx.fill()}
+    else{ctx.beginPath();ctx.moveTo(stroke.points[0].x,stroke.points[0].y);for(let i=1;i<stroke.points.length;i++)ctx.lineTo(stroke.points[i].x,stroke.points[i].y);ctx.stroke()}
+    ctx.restore();
+  }
+  function drawGameRedrawCanvas(){
+    const canvas=document.getElementById("dgCanvas");if(!canvas)return;
+    const ctx=canvas.getContext("2d");if(!ctx)return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    drawGameStrokes.forEach(stroke=>drawGamePaintStroke(ctx,stroke));
+  }
+  function drawGameBindCanvas(){
+    const canvas=document.getElementById("dgCanvas");if(!canvas)return;
+    const ctx=canvas.getContext("2d");if(!ctx)return;
+    drawGameRedrawCanvas();
+    const point=event=>{const rect=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(canvas.width,(event.clientX-rect.left)/rect.width*canvas.width)),y:Math.max(0,Math.min(canvas.height,(event.clientY-rect.top)/rect.height*canvas.height))}};
+    canvas.addEventListener("pointerdown",event=>{
+      if(drawGameState!=="drawing"||drawGameBusy)return;
+      event.preventDefault();try{canvas.setPointerCapture(event.pointerId)}catch(_){}
+      const p=point(event);drawGameCurrentStroke={color:drawGameEraser?"#ffffff":drawGameColor,size:drawGameBrushSize,points:[p]};
+    });
+    canvas.addEventListener("pointermove",event=>{
+      if(!drawGameCurrentStroke)return;
+      event.preventDefault();const p=point(event),points=drawGameCurrentStroke.points,last=points[points.length-1];
+      points.push(p);ctx.save();ctx.strokeStyle=drawGameCurrentStroke.color;ctx.lineWidth=drawGameCurrentStroke.size;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
+    });
+    const finish=()=>{
+      if(!drawGameCurrentStroke)return;
+      drawGamePaintStroke(ctx,drawGameCurrentStroke);drawGameStrokes.push(drawGameCurrentStroke);drawGameCurrentStroke=null;
+    };
+    canvas.addEventListener("pointerup",finish);
+    canvas.addEventListener("pointercancel",finish);
+    canvas.addEventListener("lostpointercapture",finish);
+  }
+  async function drawGameSubmit(){
+    if(drawGameBusy||drawGameState!=="drawing")return;
+    const canvas=document.getElementById("dgCanvas");if(!canvas)return;
+    drawGameLastImage=canvas.toDataURL("image/jpeg",0.68);
+    drawGameStopTimer();drawGameBusy=true;drawGameState="submitting";drawGameRender();
+    try{
+      const participants=drawGameParticipants.slice();
+      const prompt="【你畫我猜｜第 "+drawGameRound+" 局】妳們正在玩你畫我猜。玩家剛傳來一張自己畫的圖，請仔細觀察圖片，獨立猜出畫面最可能代表的物件或概念。每一位在場角色都必須各猜一次，不能漏掉任何人；每個人只提出一個最可能的答案，答案用繁體中文，直接自然地說出「我猜是……」，可以帶一點符合自己人設的語氣，但保持短訊息。不要要求提示，不要假裝已經知道題目，不要分析作畫技巧，也不要讓所有人猜一樣的答案。";
+      const context=await lineApiRequestContext();
+      const memberMemories={};
+      participants.forEach(person=>{memberMemories[person.id]=roleMemoryContext([person.id],prompt,"drawguess",true,1000)||""});
+      const members=participants.map(person=>({id:person.id,name:roleLabel(person)||person.name||"角色",persona:String(person.persona||"").slice(0,4000)}));
+      const settings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():(typeof lineStorySettingsForApi==="function"?lineStorySettingsForApi():{});
+      const body={...context,roleFriendChat:true,gameMode:"draw-guess",image:drawGameLastImage,roomTitle:"你畫我猜",memberMemories,storySettings:settings,members,transcript:[{speaker:"user",text:prompt}]};
+      const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
+      const headers=typeof lineAiHeaders==="function"?lineAiHeaders({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
+      const options={method:"POST",headers,body:JSON.stringify(body)};
+      const response=typeof lineAiFetch==="function"?await lineAiFetch(url,options):await fetch(url,options);
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!Array.isArray(data.roleReplies)||!data.roleReplies.length)throw new Error(data.error||"角色暫時看不清楚這張畫，請再試一次");
+      const replyMap=new Map(data.roleReplies.map(reply=>[reply.speaker,reply]));
+      drawGameReplies=participants.map(person=>{
+        const reply=replyMap.get(person.id);
+        if(!reply)return{speaker:person.id,text:"這輪還沒搶到回答",correct:false,missing:true};
+        const text=String(reply.text||"").trim().slice(0,500);
+        const correct=drawGameReplyCorrect(text,drawGameSecret);
+        if(correct)drawGameScores[person.id]=(drawGameScores[person.id]||0)+1;
+        return{speaker:person.id,text,correct};
+      });
+      drawGameState="results";drawGameBusy=false;drawGameSaveRecord();drawGameRender();
+    }catch(error){
+      drawGameBusy=false;drawGameState="drawing";drawGameRender();
+      if(drawGameTimer>0)drawGameStartTimer();
+      showToast(error.message||"角色猜題失敗，請再試一次");
+    }
+  }
+
   function renderApp(id){
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes")}
+    if(id==="drawguess"){drawGameRender();return}
     if(id==="date"){openDateApp();return}
     if(BRAND_COMMERCE_APP_IDS.includes(id)){bshopOpen(id);return;}
     if(id==="commerce"){renderCommerceApp();return;}
