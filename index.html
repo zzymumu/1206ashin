@@ -5590,32 +5590,35 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<button class="line-friend-row" data-role-action="open" data-id="'+p.id+'">'+roleAvatar(p,"line-social-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(roleLabel(p))+'</span><span class="line-friend-sub">'+lineEscape(last?.closed?"群組已解散":last?.joined?"妳已邀請好友加入群組":last?.text|| (p.members?"角色群組":"角色好友"))+'</span></span></button>';
     }).join("");
   }
-  function roleMemoryContext(ids,query,currentRoom,includeBandChats){
+  function roleMemoryContext(ids,query,currentRoom,includeBandChats,maxChars){
     const catalog=roleCatalog(), wanted=new Set(ids.map(id=>id==="chen"?"ashin":id));
     const band=new Map(LINE_GROUP_MEMBERS.map(p=>[p.id,p.nickname]));
     const display=id=>id==="user"?linePlayerDisplayName():catalog.friends[id]?.name||band.get(id)||"角色";
     const excerpts=[];
     function collect(roomId,title,participants,messages){
       const witnesses=participants.filter(id=>wanted.has(id));
-      if(!witnesses.length)return;
+      if(!witnesses.length||!Array.isArray(messages)||!messages.length)return;
       const limit=roomId===currentRoom?Math.max(0,messages.length-48):messages.length;
       for(let end=limit;end>0;end-=4){
-        const lines=[];
-        let time=0;
-        for(const m of messages.slice(Math.max(0,end-4),end)){
-          if(m.joined||["pending","sending","failed"].includes(m.deliveryStatus))continue;
-          const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
-          const content=m.text||m.content;
-          if(typeof content!=="string"||!content.trim())continue;
-          lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\s+/g," ").slice(0,220));
-          time=Math.max(time,Number(m.time)||0);
+        const chunk=messages.slice(Math.max(0,end-4),end);
+        for(const witness of witnesses){
+          const joinedAt=Number(catalog.groups[roomId]?.joinedAt?.[witness])||0;
+          const lines=[];
+          let time=0;
+          for(const m of chunk){
+            if(!m||m.joined||["pending","sending","failed"].includes(m.deliveryStatus))continue;
+            const messageTime=Number(m.time)||0;
+            if(joinedAt&&messageTime&&messageTime<joinedAt)continue;
+            const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
+            const content=m.text||m.content;
+            if(typeof content!=="string"||!content.trim())continue;
+            lines.push((m.closed||m.dissolving?"群組通知":display(speaker))+"："+content.trim().replace(/\s+/g," ").slice(0,220));
+            time=Math.max(time,messageTime);
+          }
+          if(!lines.length)continue;
+          const block=lines.join("\n");
+          excerpts.push({roomId,end,time,witness,score:crossSurfaceRecallScore(block,query),text:"【"+title+"｜知情角色："+display(witness)+" ("+witness+")】\n"+block});
         }
-        if(!lines.length)continue;
-        const block=lines.join("\n");
-        const firstTime=Number(messages[Math.max(0,end-4)]?.time)||0;
-        const present=witnesses.filter(id=>!(catalog.groups[roomId]?.joinedAt?.[id]>firstTime));
-        if(!present.length)continue;
-        excerpts.push({roomId,end,time,score:crossSurfaceRecallScore(block,query),text:"【"+title+"｜知情角色："+present.map(id=>display(id)+" ("+id+")").join("、")+"】\n"+block});
       }
     }
     for(const room of [...Object.values(catalog.groups),...Object.values(catalog.friends)]){
@@ -5632,13 +5635,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     excerpts.sort((a,b)=>b.score-a.score||b.time-a.time||b.end-a.end);
     const chosen=[],counts=new Map();
+    const perRoomLimit=maxChars?2:3, totalLimit=maxChars?6:10;
     for(const e of excerpts){
-      const count=counts.get(e.roomId)||0;
-      if(count>=3)continue;
-      counts.set(e.roomId,count+1);chosen.push(e.text);
-      if(chosen.length===10)break;
+      const key=e.witness+"|"+e.roomId,count=counts.get(key)||0;
+      if(count>=perRoomLimit)continue;
+      counts.set(key,count+1);chosen.push(e.text);
+      if(chosen.length===totalLimit)break;
     }
-    return chosen.length?"以下是角色親歷的 LINE 對話節錄；只有標為知情的角色記得該段對話，其他人須等有人在場提起才能接話。\n"+chosen.join("\n\n").slice(0,4800):"";
+    const limitChars=Math.max(500,Math.min(4800,Number(maxChars)||4800));
+    return chosen.length?"以下是角色親歷的 LINE 對話節錄；每段只屬於標示的知情角色。只有標示的角色記得該段對話，其他人須等有人在場提起才能接話。\n"+chosen.join("\n\n").slice(0,limitChars):"";
   }
   document.addEventListener("change",async event=>{
     const input=event.target;
@@ -5743,7 +5748,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       roleRefresh(key);
       const storySettings=lineCurrentStorySettings();
-      const memory=roleMemoryContext(members.map(p=>p.id),history.at(-1).text,room.id,true);
+      const memberMemories=Object.fromEntries(members.map(p=>[p.id,roleMemoryContext([p.id],history.at(-1).text,room.id,true,1000)]).filter(([,memory])=>!!memory));
       const context=await lineApiRequestContext();
       let image="";
       if(history.at(-1).photoId){
@@ -5751,7 +5756,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(!photo?.data)throw Error("無法讀取這張照片");
         image=await blobToDataUrl(new Blob([photo.data],{type:photo.type}));
       }
-      const body={...context,roleFriendChat:true,disband,image,invitation,roomTitle:room.name,memory,storySettings,members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),transcript:history.filter(m=>!m.joined).slice(-48).map(m=>({speaker:m.speaker,text:m.text,visibleTo:room.members?.filter(id=>!(room.joinedAt?.[id]>(m.time||0)))}))};
+      const body={...context,roleFriendChat:true,disband,image,invitation,roomTitle:room.name,memberMemories,storySettings,members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),transcript:history.filter(m=>!m.joined).slice(-48).map(m=>({speaker:m.speaker,text:m.text,visibleTo:room.members?.filter(id=>!(room.joinedAt?.[id]>(m.time||0)))}))};
       const res=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const data=await res.json();
       if(!res.ok||!data.roleReplies?.length)throw Error(data.error||"暫時無法取得角色回覆");
