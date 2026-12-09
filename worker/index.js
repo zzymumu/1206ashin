@@ -3693,7 +3693,7 @@ export default {
             ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
       const storyWritingPrompt = storyMode ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
-      const datePrompt = body.channelMode === "date" && storyMode ? "\n【當面約會】目的地：" + String(body.datePlace || "").slice(0,80) + "。角色和玩家此刻在同一個場景。依故事年份與既有關係自然相處，赴約本身不代表升級關係。承接這位角色知道的對話與約定，直接回應玩家剛寫的動作和台詞。一次只寫一個有進展的片刻。旅行從一站寫起，等玩家一起決定下一站。只輸出小說正文，不傳 LINE 卡片、語音或標記。" : "";
+      const datePrompt = body.channelMode === "date" && storyMode ? "\n【當面約會】目的地：" + String(body.datePlace || "").slice(0,80) + "。角色和玩家此刻在同一個場景。依故事年份與既有關係自然相處，赴約本身不代表升級關係。先讀本輪對象在生效人設中的說話習慣、他和玩家的關係，以及兩人近期私聊。上傳模擬器對人物的設定優先。讓這些線索決定他先注意什麼、敢靠近多少、怎麼接她的話；有合適的舊梗或約定才自然接回。不要把人物特質解說給玩家，也不要為了呼應記憶而杜撰往事。接住她剛做的具體動作或話意，寫出人物當下的一個選擇及其可見結果。可從被打斷的半句話、手邊物件、聲響或兩人的距離切入，感官細節要和眼前互動有關。依人物當下的節奏交錯長短句；對白能獨自成立時就讓它獨立一段。避開上一輪已用的開頭、動作和收尾，別把每個人都寫成先低笑、再靠近、最後反問。一次只寫一個有進展的片刻。旅行從一站寫起，等玩家一起決定下一站。只輸出小說正文，不傳 LINE 卡片、語音或標記。" : "";
     const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
       if (groupMode) {
         console.info("1206 group prompt prepared", {
