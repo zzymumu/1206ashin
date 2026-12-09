@@ -810,6 +810,32 @@ function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
   ].join("\n");
 }
 
+function readDatePassage(raw) {
+  const source = String(raw || "").trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
+  let paragraphs;
+  try {
+    paragraphs = JSON.parse(source).paragraphs;
+  } catch {
+    return "";
+  }
+  if (!Array.isArray(paragraphs) || !paragraphs.length) return "";
+  const lines = [];
+  let proseLength = 0, dialogueLength = 0, proseCount = 0;
+  for (const part of paragraphs) {
+    const text = typeof part?.text === "string" ? part.text.trim() : "";
+    if (!text) return "";
+    if (part.kind === "narration" && !/[「」“”"]/.test(text)) {
+      proseLength += text.length;
+      proseCount++;
+      lines.push(text);
+    } else if (part.kind === "dialogue") {
+      dialogueLength += text.length;
+      lines.push("「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
+    } else return "";
+  }
+  return proseCount >= 2 && proseLength >= 100 && proseLength >= 2 * dialogueLength ? lines.join("\n\n") : "";
+}
+
 function buildInteractionSurfacePrompt(channelMode, groupMode) {
   if (groupMode || channelMode !== "voom") return "";
   return [
@@ -3699,7 +3725,8 @@ export default {
         "直接從玩家上一個動作造成的小變化接寫。把重要的一瞬寫慢：人物本來正做什麼，她的話讓那個動作在哪裡停住、改變，或若無其事地繼續？挑此人當下才會留意的一個細節，讓觸感、距離或聲響隨動作改變。寫到讀者自己看得出那份心思就收筆，不必補一句解釋情緒。這些是可選筆法，每輪依情境換切入點與長短，不要依序套用。",
         "台詞的用字、停頓、親疏分寸跟隨生效的人設、年份與兩人的私聊。上傳模擬器設定優先。對方若曾提過一件此刻用得上的小事，讓角色記得它怎麼影響眼下的選擇。不要編造共同往事，也不要讓所有人用同款曖昧動作。一次推進一個片刻；環島旅行從一站寫起。停在玩家有事情可以做或說的地方，不必固定用問句收尾。只輸出小說正文。",
       ].join("\n") : "";
-    const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt;
+    const dateFormat = '當面約會優先採用場景敘事。通常寫約 200 至 350 個中文字，至少兩個有實質進展的敘述段，敘述篇幅至少是對白兩倍。先抓住玩家最後留下的細節，把反應展開：視線落在哪個具體地方，手邊的事情怎麼受影響，那一下遲疑如何改變接下來的行動。環境寫進正在發生的事裡。給角色一句有他個性的話就夠了，也可以安靜。角色用名字，別替玩家做決定。輸出一個 JSON 物件，paragraphs 是依閱讀順序排列的陣列，每段有 kind（narration 或 dialogue）與 text；對白由介面加引號，敘述段只放敘述。';
+    const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
@@ -3766,6 +3793,24 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      if (datePrompt) {
+        let passage = readDatePassage(modelReply);
+        if (!passage && modelReply?.trim()) {
+          const revision = [
+            { role: "system", content: finalSystemPrompt },
+            ...normalized.messages,
+            { role: "assistant", content: modelReply.slice(0, 5000) },
+            { role: "user", content: "重寫剛才同一幕。保留玩家的動作與角色性格，把對話間發生的事寫成至少兩段細膩的第三人稱敘述，台詞只留必要的一句。按照 paragraphs JSON 格式輸出。" }
+          ];
+          const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens});
+          if (revised.ok) {
+            const value = (await revised.json()).choices?.[0]?.message?.content;
+            passage = readDatePassage(Array.isArray(value) ? value.map(part=>part.text || "").join("") : value);
+          }
+        }
+        if (!passage) return jsonResponse(request, {error:"這一段未能完成小說敘述，請再試一次"}, 502);
+        return jsonResponse(request, {reply:toTraditionalTaiwan(passage), storyMode:true}, 200);
+      }
       if (gamePaymentTurn) {
         const decision = gamePaymentDecision(modelReply);
         if (!decision.reply) return jsonResponse(request, {error:"這則訊息沒有成功送達，請再試一次"}, 502);
