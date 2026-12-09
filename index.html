@@ -2492,12 +2492,21 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .dg-round-label{display:flex;flex:1;flex-direction:column;gap:2px}
 .dg-round-label span{color:#aaa4b5;font-size:8px;font-weight:800;letter-spacing:1.3px}
 .dg-round-label strong{color:#373248;font-size:14px}
-.dg-timer{min-width:61px;padding:8px 11px;border-radius:12px;background:#fff0f1;color:#e46e7b;font-size:16px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.dg-timer{min-width:61px;padding:8px 11px;border-radius:12px;background:#f0edfa;color:#786ac1;font-size:12px;font-weight:850;text-align:center;font-variant-numeric:tabular-nums}
 .dg-word-card{display:flex;flex-direction:column;align-items:center;padding:15px 12px;margin-bottom:12px;border:1px solid #eeeaf4;border-radius:18px;background:#fff;box-shadow:0 4px 14px rgba(44,35,74,.035)}
 .dg-word-card span{color:#aaa4b5;font-size:10px}
 .dg-word-card strong{margin:5px 0;color:#6e5fc2;font-size:24px;font-weight:900;letter-spacing:1px}
 .dg-word-card small{color:#b4adbd;font-size:9px}
 
+
+.dg-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;border:1px solid #ece7f5;border-radius:15px;background:#f6f3fb}
+.dg-mode-switch button{min-height:42px;padding:8px 7px;border:0;border-radius:11px;background:transparent;color:#928ba1;font-size:11px;font-weight:800}
+.dg-mode-switch button.active{background:#fff;color:#7162bd;box-shadow:0 3px 10px rgba(56,45,89,.08)}
+.dg-ai-feedback{margin:10px 0;color:#7668b8;font-size:11px;font-weight:750;text-align:center}
+.dg-ai-guess-row{display:flex;gap:8px;align-items:center}
+.dg-ai-guess-row input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #e9e4f1;border-radius:12px;background:#faf9fc;color:#383449;font-size:13px;outline:none}
+.dg-ai-guess-row .dg-primary{width:auto;min-width:70px;min-height:42px;margin:0;padding:0 14px}
+.dg-ai-attempts{display:block;margin-top:8px;color:#aaa4b5;font-size:9px;text-align:center}
 .dg-danmaku-card{margin:0 0 12px;padding:9px 10px 10px;border:1px solid #ece7f5;border-radius:15px;background:linear-gradient(120deg,#fff,#faf8ff);box-shadow:0 3px 12px rgba(56,45,89,.035)}
 .dg-danmaku-heading{display:flex;align-items:center;gap:6px;margin-bottom:7px}
 .dg-danmaku-heading strong{color:#7463c3;font-size:10px;font-weight:850}
@@ -13086,7 +13095,8 @@ function bshopProductCard(id,item){
   ];
   let drawGameSelectedIds=[],drawGameCategory="隨機",drawGameDifficulty="簡單",drawGameState="lobby";
   let drawGameRound=1,drawGameSecret=null,drawGameParticipants=[],drawGameReplies=[],drawGameScores={},drawGameStreaks={};
-  let drawGameLastImage="",drawGameTimer=60,drawGameTimerId=null,drawGameBusy=false;
+  let drawGameLastImage="",drawGameTimer=0,drawGameTimerId=null,drawGameBusy=false;
+  let drawGameMode="player",drawGameAiArtist=null,drawGameAiAttempts=0,drawGameAiFeedback="",drawGameAiCorrect=false,drawGameAiBusy=false,drawGameAiRequest=0;
   let drawGameDanmaku=[],drawGameDanmakuTimerId=null,drawGameDanmakuKickoffId=null,drawGameDanmakuBusy=false,drawGameDanmakuRequest=0;
   let drawGameStrokes=[],drawGameCurrentStroke=null,drawGameColor="#25243a",drawGameBrushSize=8,drawGameEraser=false;
 
@@ -13115,6 +13125,38 @@ function bshopProductCard(id,item){
   function drawGameReplyCorrect(value,word){
     const text=drawGameNormalize(value),targets=[word?.word,...(word?.aliases||[])].map(drawGameNormalize).filter(Boolean);
     return targets.some(target=>text.includes(target));
+  }
+
+  function drawGameWrongGuess(person){
+    const category=drawGameSecret?.category||drawGameCategory||"隨機";
+    const pools={
+      "動物":["貓","狗","兔子","企鵝","熊","狐狸","海豚","長頸鹿","松鼠"],
+      "食物":["蛋糕","披薩","漢堡","壽司","冰淇淋","飯糰","珍珠奶茶","甜甜圈"],
+      "日常物品":["雨傘","水杯","手機","鬧鐘","背包","耳機","相機","眼鏡"],
+      "動作":["跳舞","跑步","游泳","睡覺","唱歌","騎車","打球"],
+      "音樂":["吉他","鋼琴","鼓","麥克風","小提琴","耳機","唱片"]
+    };
+    const targets=[drawGameSecret?.word,...(drawGameSecret?.aliases||[])].map(drawGameNormalize);
+    const options=(pools[category]||Object.values(pools).flat()).filter(value=>!targets.some(target=>target&&drawGameNormalize(value)===target));
+    const guess=options[Math.floor(Math.random()*Math.max(1,options.length))]||"一個奇怪的東西";
+    const lines={
+      monster:"我第一眼以為是「"+guess+"」，但好像哪裡怪怪的欸",
+      ashin:"嗯……我本來想猜「"+guess+"」，可是又有點不確定喔",
+      masa:"我先亂猜一個好了，「"+guess+"」？",
+      stone:"看起來有點像「"+guess+"」，是我看錯了嗎？",
+      guanyou:"我猜是「"+guess+"」吧，欸等一下",
+      custom:"我覺得有點像「"+guess+"」，但不太確定"
+    };
+    return lines[person?.id]||lines.custom;
+  }
+  function drawGameCalibrateGuess(person,text){
+    const correct=drawGameReplyCorrect(text,drawGameSecret);
+    if(!correct)return{text,correct:false};
+    const base=drawGameDifficulty==="簡單"?0.68:drawGameDifficulty==="普通"?0.46:0.28;
+    const skill={monster:0.08,ashin:0.02,masa:-0.08,stone:0.06,guanyou:0.01};
+    const chance=Math.max(0.15,Math.min(0.82,base+(skill[person?.id]||0)));
+    if(Math.random()<=chance)return{text,correct:true};
+    return{text:drawGameWrongGuess(person),correct:false};
   }
   function drawGameStopTimer(){if(drawGameTimerId!==null)clearInterval(drawGameTimerId);drawGameTimerId=null}
 
@@ -13191,19 +13233,8 @@ function bshopProductCard(id,item){
       if(requestId===drawGameDanmakuRequest)drawGameDanmakuBusy=false;
     }
   }
-  function drawGameTimerLabel(){const seconds=Math.max(0,Number(drawGameTimer)||0);return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")}
-  function drawGameStartTimer(){
-    drawGameStopTimer();
-    const timerNode=document.getElementById("dgTimer");
-    if(timerNode)timerNode.textContent=drawGameTimerLabel();
-    if(drawGameTimer<=0)return;
-    drawGameTimerId=setInterval(()=>{
-      if(drawGameState!=="drawing"){drawGameStopTimer();return}
-      drawGameTimer=Math.max(0,drawGameTimer-1);
-      const node=document.getElementById("dgTimer");if(node)node.textContent=drawGameTimerLabel();
-      if(drawGameTimer<=0){drawGameStopTimer();drawGameSubmit()}
-    },1000);
-  }
+  function drawGameTimerLabel(){return "不限時"}
+  function drawGameStartTimer(){drawGameStopTimer();const timerNode=document.getElementById("dgTimer");if(timerNode)timerNode.textContent="不限時"}
   function drawGameRenderRecent(){
     const records=drawGameReadRecords().slice(0,3);
     if(!records.length)return '<div class="dg-history-empty">還沒有遊戲紀錄，先邀請好友開一局吧 ♡</div>';
@@ -13223,10 +13254,11 @@ function bshopProductCard(id,item){
       return '<button type="button" class="dg-character-card'+(isSelected?" selected":"")+'" data-dg-character="'+lineEscape(person.id)+'" aria-pressed="'+isSelected+'">'+roleAvatar(person,"dg-avatar")+'<span class="dg-character-copy"><strong>'+lineEscape(roleLabel(person)||person.name||"角色")+'</strong><small>'+(person.builtin?"LINE 好友":"自創角色")+'</small></span><span class="dg-character-check">'+(isSelected?"✓":"＋")+'</span></button>';
     }).join("");
     const body='<div class="drawguess-root" id="drawGuessRoot">'+
-      '<section class="dg-hero"><span class="dg-hero-kicker">DRAW & GUESS · PARTY TIME</span><h3>畫出妳的腦洞</h3><p>看看誰最懂妳，猜錯也沒關係，重點是一起玩</p><div class="dg-hero-tags"><span>✎ 自由作畫</span><span>⏱ 60 秒</span><span>♡ 最多 5 位好友</span></div></section>'+
+      '<section class="dg-hero"><span class="dg-hero-kicker">DRAW & GUESS · PARTY TIME</span><h3>畫出妳的腦洞</h3><p>看看誰最懂妳，猜錯也沒關係，重點是一起玩</p><div class="dg-hero-tags"><span>✎ 自由作畫</span><span>∞ 不限時</span><span>♡ 最多 5 位好友</span></div></section>'+
       '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">YOUR TEAM</span><h4>邀請一起玩的角色</h4></div><span class="dg-count">'+drawGameSelectedIds.length+'/5</span></div>'+
       (cards?'<div class="dg-character-grid">'+cards+'</div>':'<div class="dg-history-empty">還沒有可邀請的角色，先到 LINE 新增角色好友或加入五月天好友吧</div>')+
       '<p class="dg-hint">直接使用 LINE 好友的人設、暱稱與各自的聊天記憶</p></section>'+
+      '<section class="dg-section"><div class="dg-section-heading"><div><span class="dg-section-kicker">WHO DRAWS?</span><h4>這一局誰來畫？</h4></div></div><div class="dg-mode-switch"><button type="button" data-dg-mode="player" class="'+(drawGameMode==="player"?"active":"")+'">我來畫，大家猜</button><button type="button" data-dg-mode="character" class="'+(drawGameMode==="character"?"active":"")+'">角色畫給我猜</button></div></section>'+
       '<section class="dg-section dg-settings-card"><div class="dg-section-heading"><div><span class="dg-section-kicker">ROUND SETTINGS</span><h4>這局想畫什麼？</h4></div><span class="dg-sparkle">✦</span></div>'+
       '<div class="dg-select-row"><label>題目分類<select id="dgCategory"><option value="隨機" '+(drawGameCategory==="隨機"?"selected":"")+'>全部隨機</option><option value="動物" '+(drawGameCategory==="動物"?"selected":"")+'>動物</option><option value="食物" '+(drawGameCategory==="食物"?"selected":"")+'>美食</option><option value="日常物品" '+(drawGameCategory==="日常物品"?"selected":"")+'>日常物品</option><option value="動作" '+(drawGameCategory==="動作"?"selected":"")+'>動作</option><option value="音樂" '+(drawGameCategory==="音樂"?"selected":"")+'>音樂</option></select></label>'+
       '<label>難度<select id="dgDifficulty"><option value="簡單" '+(drawGameDifficulty==="簡單"?"selected":"")+'>簡單</option><option value="普通" '+(drawGameDifficulty==="普通"?"selected":"")+'>普通</option><option value="困難" '+(drawGameDifficulty==="困難"?"selected":"")+'>困難</option></select></label></div>'+
@@ -13236,6 +13268,74 @@ function bshopProductCard(id,item){
     appWindow.innerHTML=appShell("你畫我猜",body);
     appWindow.classList.add("drawguess-window");
   }
+
+  function drawGameRenderAiLoading(){
+    const artist=drawGameAiArtist;
+    const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>YOUR TURN TO GUESS</span><h3>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 正在畫畫</h3><p>讓他好好畫，妳等一下來猜猜看</p></div><div class="dg-thinking"><span class="dg-spinner"></span><strong>正在畫一張只有他自己知道答案的圖…</strong><small>每個角色的畫風都會不一樣</small></div><button type="button" class="dg-secondary" data-dg-action="finish">先回大廳</button></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderAiGuessing(){
+    const artist=drawGameAiArtist;
+    const body='<div class="drawguess-root dg-play-root" id="drawGuessRoot"><div class="dg-game-top"><button type="button" class="dg-back" data-dg-action="back" aria-label="返回">‹</button><div class="dg-round-label"><span>CHARACTER DRAWING</span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的畫作</strong></div><div class="dg-timer">妳來猜</div></div><section class="dg-danmaku-card"><div class="dg-danmaku-heading"><span class="dg-live-dot"></span><strong>'+lineEscape(roleLabel(artist)||artist?.name||"好友")+' 的作品</strong><small>不能偷看答案喔</small></div><div class="dg-player-chip">'+roleAvatar(artist,"dg-mini-avatar")+'<span>這是他親自畫的</span></div></section><section class="dg-canvas-card"><canvas id="dgCanvas" width="900" height="520" aria-label="角色畫作"></canvas><div class="dg-ai-feedback">'+lineEscape(drawGameAiFeedback||"妳覺得這是什麼？")+'</div><div class="dg-ai-guess-row"><input id="dgAiGuessInput" type="text" maxlength="40" placeholder="輸入妳猜的答案" autocomplete="off"><button type="button" class="dg-primary" data-dg-action="ai-guess">送出</button></div><small class="dg-ai-attempts">已猜 '+drawGameAiAttempts+' 次 · 猜中或三次後揭曉</small></section></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderAiResult(){
+    const artist=drawGameAiArtist;
+    const title=drawGameAiCorrect?"妳猜中了！":"答案揭曉";
+    const message=drawGameAiCorrect?(roleLabel(artist)||artist?.name||"他")+" 的畫被妳看懂了 ♡":"答案是「"+lineEscape(drawGameSecret?.word||"")+"」";
+    const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>CHARACTER DRAWING · RESULT</span><h3>'+title+'</h3><p>'+message+'</p></div><section class="dg-canvas-card"><canvas id="dgCanvas" width="900" height="520" aria-label="角色畫作結果"></canvas></section><div class="dg-result-actions"><button type="button" class="dg-secondary" data-dg-action="finish">回到大廳</button><button type="button" class="dg-primary" data-dg-action="ai-next">下一位角色畫 <span>→</span></button></div></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
+  }
+  function drawGameRenderAiError(){
+    const body='<div class="drawguess-root dg-result-root" id="drawGuessRoot"><div class="dg-result-hero"><span>OOPS</span><h3>這位畫家今天有點卡住</h3><p>'+lineEscape(drawGameAiFeedback||"畫作沒有順利生成，再試一次吧")+'</p></div><button type="button" class="dg-primary" data-dg-action="ai-retry">再畫一次</button><button type="button" class="dg-secondary" data-dg-action="finish">回到大廳</button></div>';
+    appWindow.innerHTML=appShell("你畫我猜",body);appWindow.classList.add("drawguess-window");
+  }
+  async function drawGameGenerateCharacterDrawing(){
+    const artist=drawGameAiArtist;if(!artist)return;
+    const requestId=++drawGameAiRequest;drawGameAiBusy=true;drawGameState="ai-loading";drawGameRender();
+    try{
+      const context=await lineApiRequestContext();
+      if(requestId!==drawGameAiRequest||drawGameState!=="ai-loading")return;
+      const prompt="【你畫我猜｜角色作畫】請由「"+(roleLabel(artist)||artist.name)+"」依照自己的個性、繪畫習慣和人設，親自畫出題目，不要把答案文字寫在圖上。";
+      const memberMemories={[artist.id]:roleMemoryContext([artist.id],prompt,"drawguess",true,1500)||""};
+      const settings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():(typeof lineStorySettingsForApi==="function"?lineStorySettingsForApi():{});
+      const body={...context,roleFriendChat:true,gameMode:"draw-guess-ai-draw",artistId:artist.id,word:drawGameSecret?.word||"",category:drawGameSecret?.category||drawGameCategory,difficulty:drawGameDifficulty,roomTitle:"你畫我猜・角色作畫",memberMemories,storySettings:settings,members:[{id:artist.id,name:roleLabel(artist)||artist.name||"角色",persona:String(artist.persona||"").slice(0,4000)}]};
+      const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
+      const headers=typeof lineAiHeaders==="function"?lineAiHeaders({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
+      const options={method:"POST",headers,body:JSON.stringify(body)};
+      const response=typeof lineAiFetch==="function"?await lineAiFetch(url,options):await fetch(url,options);
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!Array.isArray(data.drawing?.strokes)||data.drawing.strokes.length<3)throw new Error(data.error||"角色沒有畫出完整圖案");
+      if(requestId!==drawGameAiRequest||drawGameState!=="ai-loading")return;
+      drawGameStrokes=data.drawing.strokes;drawGameAiAttempts=0;drawGameAiCorrect=false;drawGameAiFeedback=(roleLabel(artist)||artist.name)+" 畫好了，換妳猜猜看！";
+      drawGameState="ai-guessing";drawGameRender();drawGameRedrawCanvas();
+    }catch(error){
+      if(requestId!==drawGameAiRequest)return;
+      drawGameAiBusy=false;drawGameAiFeedback=error?.message||"角色作畫失敗";drawGameState="ai-error";drawGameRender();
+    }finally{
+      if(requestId===drawGameAiRequest)drawGameAiBusy=false;
+    }
+  }
+  function drawGameBeginAiRound(){
+    drawGameStopTimer();drawGameStopDanmaku();drawGameDanmaku=[];
+    drawGameSecret=drawGamePickWord();drawGameStrokes=[];drawGameCurrentStroke=null;drawGameReplies=[];drawGameLastImage="";
+    drawGameAiAttempts=0;drawGameAiFeedback="";drawGameAiCorrect=false;drawGameAiBusy=false;
+    drawGameAiArtist=drawGameParticipants[(drawGameRound-1)%drawGameParticipants.length]||drawGameParticipants[0]||null;
+    drawGameGenerateCharacterDrawing();
+  }
+  function drawGameSubmitAiGuess(){
+    const input=document.getElementById("dgAiGuessInput");
+    const guess=String(input?.value||"").trim();
+    if(!guess){showToast("先寫下妳的答案嘛");input?.focus();return}
+    if(drawGameReplyCorrect(guess,drawGameSecret)){
+      drawGameAiCorrect=true;drawGameAiFeedback="答對了！妳真的很懂他畫的東西";drawGameState="ai-result";drawGameRender();drawGameRedrawCanvas();return;
+    }
+    drawGameAiAttempts+=1;
+    if(drawGameAiAttempts>=3){drawGameAiCorrect=false;drawGameState="ai-result";drawGameRender();drawGameRedrawCanvas();return}
+    drawGameAiFeedback=drawGameAiAttempts===1?"不對喔，再仔細看看線條～":"還差一點點，再猜一次！";
+    drawGameRender();drawGameRedrawCanvas();
+  }
+
   function drawGameRenderDrawing(){
     const players=drawGameParticipants.map(person=>'<span class="dg-player-chip">'+roleAvatar(person,"dg-mini-avatar")+'<span>'+lineEscape(roleLabel(person)||person.name||"角色")+'</span></span>').join("");
     const colors=["#25243a","#f05b65","#f59e42","#f4c84b","#43a77a","#4c8ed9","#8767cf","#ed8cbd"];
@@ -13278,10 +13378,15 @@ function bshopProductCard(id,item){
     if(drawGameState==="drawing")drawGameRenderDrawing();
     else if(drawGameState==="submitting")drawGameRenderSubmitting();
     else if(drawGameState==="results")drawGameRenderResults();
+    else if(drawGameState==="ai-loading")drawGameRenderAiLoading();
+    else if(drawGameState==="ai-guessing")drawGameRenderAiGuessing();
+    else if(drawGameState==="ai-result")drawGameRenderAiResult();
+    else if(drawGameState==="ai-error")drawGameRenderAiError();
     else drawGameRenderLobby();
     const root=appWindow.querySelector("#drawGuessRoot");
     if(root){root.addEventListener("click",drawGameHandleClick);root.addEventListener("change",drawGameHandleChange)}
     if(drawGameState==="drawing")drawGameBindCanvas();
+    else if(drawGameState==="ai-guessing"||drawGameState==="ai-result")drawGameRedrawCanvas();
   }
   function drawGameStart(){
     const root=appWindow.querySelector("#drawGuessRoot");
@@ -13292,23 +13397,25 @@ function bshopProductCard(id,item){
     if(!drawGameParticipants.length){showToast("先選一位角色一起玩吧");return}
     drawGameScores=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));drawGameStreaks=Object.fromEntries(drawGameParticipants.map(person=>[person.id,0]));
     drawGameRound=1;
-    drawGameBeginRound();
+    if(drawGameMode==="character")drawGameBeginAiRound();else drawGameBeginRound();
   }
   function drawGameBeginRound(){
     drawGameStopTimer();
     drawGameStopDanmaku();drawGameDanmaku=[];
     drawGameSecret=drawGamePickWord();
     drawGameStrokes=[];drawGameCurrentStroke=null;drawGameReplies=[];drawGameLastImage="";
-    drawGameTimer=60;drawGameBusy=false;drawGameState="drawing";
+    drawGameTimer=0;drawGameBusy=false;drawGameState="drawing";
     drawGameColor="#25243a";drawGameBrushSize=8;drawGameEraser=false;
     drawGameRender();drawGameStartTimer();drawGameStartDanmaku();
   }
-  function drawGameFinish(){drawGameStopTimer();drawGameStopDanmaku();drawGameState="lobby";drawGameBusy=false;drawGameRender()}
+  function drawGameFinish(){drawGameStopTimer();drawGameStopDanmaku();drawGameAiRequest+=1;drawGameState="lobby";drawGameBusy=false;drawGameAiBusy=false;drawGameRender()}
   function drawGameHandleChange(event){
     if(event.target.id==="dgCategory")drawGameCategory=event.target.value;
     if(event.target.id==="dgDifficulty")drawGameDifficulty=event.target.value;
   }
   function drawGameHandleClick(event){
+    const mode=event.target.closest("[data-dg-mode]");
+    if(mode){drawGameMode=mode.dataset.dgMode==="character"?"character":"player";drawGameRender();return}
     const character=event.target.closest("[data-dg-character]");
     if(character){
       const id=character.dataset.dgCharacter;
@@ -13330,7 +13437,10 @@ function bshopProductCard(id,item){
     if(action==="clear"){drawGameStrokes=[];drawGameCurrentStroke=null;drawGameRedrawCanvas();return}
     if(action==="eraser"){drawGameEraser=!drawGameEraser;drawGameColor=drawGameEraser?"#ffffff":"#25243a";drawGameBrushSize=drawGameEraser?24:8;drawGameRender();return}
     if(action==="submit"){drawGameSubmit();return}
-    if(action==="next"){drawGameRound+=1;drawGameBeginRound();return}
+    if(action==="ai-guess"){drawGameSubmitAiGuess();return}
+    if(action==="ai-next"){drawGameRound+=1;drawGameBeginAiRound();return}
+    if(action==="ai-retry"){drawGameGenerateCharacterDrawing();return}
+    if(action==="next"){drawGameRound+=1;if(drawGameMode==="character")drawGameBeginAiRound();else drawGameBeginRound();return}
     if(action==="finish"){drawGameFinish();return}
   }
   function drawGamePaintStroke(ctx,stroke){
@@ -13377,13 +13487,13 @@ function bshopProductCard(id,item){
     drawGameStopTimer();drawGameBusy=true;drawGameState="submitting";drawGameRender();
     try{
       const participants=drawGameParticipants.slice();
-      const prompt="【你畫我猜｜第 "+drawGameRound+" 局】妳們正在玩你畫我猜。玩家剛傳來一張自己畫的圖，請仔細觀察圖片，獨立猜出畫面最可能代表的物件或概念。每一位在場角色都必須各猜一次，不能漏掉任何人；每個人只提出一個最可能的答案，答案用繁體中文，直接自然地說出「我猜是……」，可以帶一點符合自己人設的語氣，但保持短訊息。不要要求提示，不要假裝已經知道題目，不要分析作畫技巧，也不要讓所有人猜一樣的答案。";
+      const prompt="【你畫我猜｜第 "+drawGameRound+" 局】玩家傳來自己畫的圖。請只依照畫面實際可見的線條和形狀猜測，不知道答案就可以猶豫或猜錯，不要像讀心術一樣每次都答對。難度："+drawGameDifficulty+"；分類："+drawGameCategory+"。每位角色各自提出一個短猜測，依照自己的觀察力和個性決定信心；畫面不清楚時請提出合理但可能錯誤的猜測，不要所有人都答同一個答案，也不要假裝看見畫面沒有的細節。不要詢問提示，不要分析作畫技巧。";
       const context=await lineApiRequestContext();
       const memberMemories={};
       participants.forEach(person=>{memberMemories[person.id]=roleMemoryContext([person.id],prompt,"drawguess",true,1000)||""});
       const members=participants.map(person=>({id:person.id,name:roleLabel(person)||person.name||"角色",persona:String(person.persona||"").slice(0,4000)}));
       const settings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():(typeof lineStorySettingsForApi==="function"?lineStorySettingsForApi():{});
-      const body={...context,roleFriendChat:true,gameMode:"draw-guess",image:drawGameLastImage,roomTitle:"你畫我猜",memberMemories,storySettings:settings,members,transcript:[{speaker:"user",text:prompt}]};
+      const body={...context,roleFriendChat:true,gameMode:"draw-guess",gameDifficulty:drawGameDifficulty,gameCategory:drawGameCategory,image:drawGameLastImage,roomTitle:"你畫我猜",memberMemories,storySettings:settings,members,transcript:[{speaker:"user",text:prompt}]};
       const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
       const headers=typeof lineAiHeaders==="function"?lineAiHeaders({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
       const options={method:"POST",headers,body:JSON.stringify(body)};
@@ -13394,15 +13504,15 @@ function bshopProductCard(id,item){
       drawGameReplies=participants.map(person=>{
         const reply=replyMap.get(person.id);
         if(!reply){drawGameStreaks[person.id]=0;return{speaker:person.id,text:"這輪還沒搶到回答",correct:false,missing:true}};
-        const text=String(reply.text||"").trim().slice(0,500);
-        const correct=drawGameReplyCorrect(text,drawGameSecret);
+        const rawText=String(reply.text||"").trim().slice(0,500);
+        const calibrated=drawGameCalibrateGuess(person,rawText),text=calibrated.text,correct=calibrated.correct;
         if(correct){drawGameStreaks[person.id]=(drawGameStreaks[person.id]||0)+1;drawGameScores[person.id]=(drawGameScores[person.id]||0)+(drawGameStreaks[person.id]>=2?2:1)}else drawGameStreaks[person.id]=0;
         return{speaker:person.id,text,correct};
       });
       drawGameState="results";drawGameBusy=false;drawGameSaveRecord();drawGameRender();
     }catch(error){
       drawGameBusy=false;drawGameState="drawing";drawGameRender();
-      if(drawGameTimer>0){drawGameStartTimer();drawGameStartDanmaku()}
+      drawGameStartDanmaku()
       showToast(error.message||"角色猜題失敗，請再試一次");
     }
   }
