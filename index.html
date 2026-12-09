@@ -3321,6 +3321,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineAdminConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
   function lineStoryStorageKey(base){return base+"::story::"+lineActiveStoryId}
   function lineStoryHistoryId(characterId){return lineActiveStoryId==="default"?characterId:characterId+"::story::"+lineActiveStoryId}
+  function lineStoryMemoryResetKey(){return lineStoryStorageKey("1206ashin-story-memory-reset-at-v1")}
+  function lineStoryMemoryResetAt(){try{return Math.max(0,Number(localStorage.getItem(lineStoryMemoryResetKey()))||0)}catch(_){return 0}}
+  function markLineStoryMemoryReset(){const stamp=Date.now();try{localStorage.setItem(lineStoryMemoryResetKey(),String(stamp));return stamp}catch(_){throw new Error("故事記憶重置標記無法保存，請檢查手機儲存空間")}}
   function lineCurrentStory(){return lineStoryProfiles.find(item=>item.id===lineActiveStoryId)||lineStoryProfiles[0]}
   function lineCurrentStorySettings(){const story=lineCurrentStory();return story&&story.storySettings&&typeof story.storySettings==="object"?story.storySettings:{}}
   function saveLineStoryProfiles(){
@@ -4688,16 +4691,17 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     showToast("已刪除這則訊息");
   }
   async function initialize1206StoryProgress(){
-    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size){showToast("訊息、通話或 VOOM 互動進行中，請完成後再初始化");return}
+    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空目前故事的五月天群組聊天記錄、五位團員的一對一 LINE 聊天記錄、VOOM 動態與圖片、全部留言／回覆／按讚紀錄、角色長期記憶（全部分類），以及非紀念日的共同時間軸與目前的約會篇章，並將世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式恢復預設。\n\n會完整保留你的玩家身份、各角色關係設定與人設補充、好友狀態、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空目前故事的五月天群組聊天記錄、五位團員的一對一 LINE 聊天記錄、VOOM 動態與圖片、全部留言／回覆／按讚紀錄、角色長期記憶（全部分類），以及非紀念日的共同時間軸與目前的約會篇章；重置前的約會與通話不再提供給 AI 作為記憶，但仍保留在回放紀錄中。世界背景、故事前提、時間線、目前場景、劇情推進、故事風格和互動方式也會恢復預設。\n\n會完整保留你的玩家身份、各角色關係設定與人設補充、已上傳的模擬器文件、好友狀態、故事存檔名稱，以及 API／語音設定、頭像、壁紙、紀念日、相簿、歌單和其他故事存檔。若模擬器文件或手動關係設定本身寫有過去經歷，角色仍會依照那些設定演繹。此操作無法復原。"))return;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
       if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
       if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size){showToast("目前仍有訊息、通話或 VOOM 互動進行中，請完成後再初始化");return}
       const currentStory=lineCurrentStory();
       if(!currentStory)throw new Error("找不到目前使用的故事存檔");
+      markLineStoryMemoryReset();
       const previousStorySettings=currentStory.storySettings;
       const settings=currentStory.storySettings&&typeof currentStory.storySettings==="object"?currentStory.storySettings:{};
       currentStory.storySettings={
@@ -4727,14 +4731,17 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       clearTimeout(lineCallTimer);clearTimeout(lineCallAttemptTimer);clearTimeout(lineIncomingCallRingTimer);
       lineIncomingCallTimer=null;lineNoteTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
       lineCallConversation=[];lineCallLastReply="";lineCallPhase="idle";lineCallRoundCount=0;lineCallOutcome="";
-      if(!lineHistoryFallback){
-        for(const character of LINE_CHARACTERS)await writeLineHistory(lineStoryHistoryId(character.id),[]);
-      }
+      let historyStoreCleared=true;
       LINE_CHARACTERS.forEach(character=>{
         const chat=lineStore.chats[character.id]||{remark:"",messages:[]};
         chat.messages=[];
         lineStore.chats[character.id]=chat;
       });
+      for(const character of LINE_CHARACTERS){
+        try{await writeLineHistory(lineStoryHistoryId(character.id),[])}
+        catch(error){historyStoreCleared=false;console.warn("1206 history reset will use the reset marker on next load:",error)}
+      }
+      lineHistoryFallback=!historyStoreCleared;
       const roleContacts=roleCatalog();
       for(const id of [...Object.keys(roleContacts.friends),...Object.keys(roleContacts.groups)]){
         const history=roleRead(roleHistoryKey(id),[]);
@@ -4743,12 +4750,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         localStorage.removeItem(roleHistoryKey(id));
       }
       localStorage.setItem(roleKey(),JSON.stringify(roleContacts));
-      dateScene=null;localStorage.removeItem(dateStorageKey());
+      const resetDateKey=dateStorageKey();
+      dateScene=null;localStorage.removeItem(resetDateKey);
+      try{localStorage.removeItem(dateRelationshipMemoryKey(resetDateKey))}catch(_){}
       lineGroupMessages=[];
       lineGroupLoadedStoryId=lineActiveStoryId;
       lineGroupPendingMessage=null;
       lineGroupScrollPosition=0;
-      await saveLineGroupHistory();
+      try{await writeLineHistory(lineStoryHistoryId("mayday-group"),[]);try{localStorage.removeItem("1206ashin_mayday_group_history::"+lineActiveStoryId)}catch(_){}}
+      catch(error){lineHistoryFallback=true;try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){throw new Error("五月天群組聊天記錄無法清除，請確認瀏覽器儲存空間")}}
       lineStore.memories=[];
       lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
       lineScrollPositions={};
@@ -4818,10 +4828,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(lineHistoryLoading)return lineHistoryLoading;
     lineHistoryLoading=(async()=>{
       try{
+        const resetAt=lineStoryMemoryResetAt();
         for(const character of LINE_CHARACTERS){
           const stored=await readLineHistory(lineStoryHistoryId(character.id));
           const legacyMessages=lineStore.chats[character.id].messages;
-          if(stored&&Array.isArray(stored.messages)){
+          if(resetAt&&(!stored||Number(stored.updatedAt||0)<resetAt)){
+            lineStore.chats[character.id].messages=[];
+            await writeLineHistory(lineStoryHistoryId(character.id),[]);
+          }else if(stored&&Array.isArray(stored.messages)){
             const normalized=normalizeLineMessages(stored.messages);
             lineStore.chats[character.id].messages=normalized;
             if(JSON.stringify(normalized)!==JSON.stringify(stored.messages))await writeLineHistory(lineStoryHistoryId(character.id),normalized);
@@ -4843,6 +4857,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }catch(error){
         lineHistoryFallback=true;
         lineHistoryLoaded=true;
+        if(lineStoryMemoryResetAt()){
+          LINE_CHARACTERS.forEach(character=>{const chat=lineStore.chats[character.id];if(chat)chat.messages=[]});
+          lineGroupMessages=[];
+          try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){}
+        }
         saveLineMetadata();
         showToast("聊天記錄儲存空間暫時無法開啟，請先不要清除網站資料");
       }
@@ -5139,16 +5158,25 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   async function hydrateLineGroupHistory(){
     if(lineGroupLoadedStoryId===lineActiveStoryId)return;
-    const historyId=lineStoryHistoryId("mayday-group");
+    const historyId=lineStoryHistoryId("mayday-group"),resetAt=lineStoryMemoryResetAt();
     let messages=[];
     try{
       const stored=await readLineHistory(historyId);
-      if(stored&&Array.isArray(stored.messages))messages=stored.messages;
-      else{
+      if(resetAt&&(!stored||Number(stored.updatedAt||0)<resetAt)){
+        messages=[];
+        await writeLineHistory(historyId,[]);
+        try{localStorage.removeItem("1206ashin_mayday_group_history::"+lineActiveStoryId)}catch(_){}
+      }else if(stored&&Array.isArray(stored.messages))messages=stored.messages;
+      else if(!resetAt){
         try{const fallback=JSON.parse(localStorage.getItem("1206ashin_mayday_group_history::"+lineActiveStoryId)||"[]");messages=Array.isArray(fallback)?fallback:[]}catch(_){}
       }
     }catch(error){
-      try{const fallback=JSON.parse(localStorage.getItem("1206ashin_mayday_group_history::"+lineActiveStoryId)||"[]");messages=Array.isArray(fallback)?fallback:[]}catch(_){}
+      if(resetAt){
+        messages=[];
+        try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){}
+      }else{
+        try{const fallback=JSON.parse(localStorage.getItem("1206ashin_mayday_group_history::"+lineActiveStoryId)||"[]");messages=Array.isArray(fallback)?fallback:[]}catch(_){}
+      }
     }
     lineGroupMessages=normalizeLineGroupMessages(messages);
     lineGroupLoadedStoryId=lineActiveStoryId;
@@ -12870,8 +12898,8 @@ function bshopProductCard(id,item){
   }
 
   function buildDateMemoryRecallContext(characterId,groupMode,query,includeCurrentDate){
-    const allIds=LINE_CHARACTERS.map(character=>character.id);
-    const sourceRecords=readDateHistoryRecords().concat(includeCurrentDate!==false&&dateScene&&dateScene.key===dateStorageKey()&&Array.isArray(dateScene.turns)&&dateScene.turns.length?[dateScene]:[]);
+    const allIds=LINE_CHARACTERS.map(character=>character.id),resetAt=lineStoryMemoryResetAt();
+    const sourceRecords=readDateHistoryRecords().concat(includeCurrentDate!==false&&dateScene&&dateScene.key===dateStorageKey()&&Array.isArray(dateScene.turns)&&dateScene.turns.length?[dateScene]:[]).filter(record=>!resetAt||Number(record.endedAt||record.createdAt||0)>=resetAt);
     const records=sourceRecords.filter(record=>{
       const ids=dateRecordParticipantIds(record);
       return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
@@ -12882,7 +12910,8 @@ function bshopProductCard(id,item){
     }).join("\n\n").slice(-4200);
   }
   function buildLineCallMemoryContext(characterId,query){
-    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
+    const resetAt=lineStoryMemoryResetAt();
+    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&(!resetAt||Number(record.time||0)>=resetAt)&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
     return records.map(record=>{
       const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineDisplayNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
       const duration=Math.max(0,Number(record.callDurationSeconds)||0);
