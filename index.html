@@ -12300,7 +12300,7 @@ function bshopProductCard(id,item){
     const ids=[...new Set((Array.isArray(scene.ids)&&scene.ids.length?scene.ids:[scene.id]).filter(id=>LINE_CHARACTERS.some(c=>c.id===id)))];
     const allowed=new Set(ids),memory=readDateRelationshipMemory(scene.key),now=getLineDeviceDateTime();
     const stamp=[now?.date,now?.time].filter(Boolean).join(" ")||new Date().toISOString();
-    const clean=(value,max=180)=>typeof value==="string"?value.replace(/[\\u0000-\\u001f]/g," ").replace(/\\s+/g," ").trim().slice(0,max):"";
+    const clean=(value,max=180)=>typeof value==="string"?value.replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
     for(const update of Array.isArray(updates.characters)?updates.characters:[]){
       if(!update||!allowed.has(update.characterId))continue;
       const id=update.characterId,state=memory.characters[id]&&typeof memory.characters[id]==="object"?memory.characters[id]:{memories:[]};
