@@ -1174,10 +1174,15 @@ function parseLineTransferAmountFromText(value) {
 function parseGroupChatMessages(value) {
   const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
   const aliases = {
-    "怪獸":"monster","怪兽":"monster","溫尚翊":"monster","温尚翊":"monster",
+    "monster":"monster","怪獸":"monster","怪兽":"monster","溫尚翊":"monster","温尚翊":"monster",
+    "wen shangyi":"monster","wenshangyi":"monster",
+    "ashin":"ashin","chen":"ashin","chen xinhong":"ashin","chenxinhong":"ashin",
     "阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin",
+    "masa":"masa","masha":"masa","cai shengyan":"masa","caishengyan":"masa",
     "瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa",
+    "stone":"stone","shi jinhang":"stone","shijinhang":"stone",
     "石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone",
+    "guanyou":"guanyou","liu guanyou":"guanyou","liuguanyou":"guanyou",
     "冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"
   };
   const raw = String(value || "").trim();
@@ -1215,9 +1220,12 @@ function parseGroupChatMessages(value) {
   const result = [];
   for (const item of items.slice(0,4)) {
     if (!item || typeof item !== "object") continue;
-    const rawSpeaker = String(item.speaker ?? item.speakerId ?? item.characterId ?? item.character ?? item.speakerName ?? item.name ?? "").trim();
-    const normalizedSpeaker = rawSpeaker.toLowerCase();
-    const speaker = allowed.has(normalizedSpeaker) ? normalizedSpeaker : aliases[rawSpeaker];
+    const rawSpeaker = String(item.speaker ?? item.speakerId ?? item.speaker_id ?? item.characterId ?? item.character_id ?? item.character ?? item.speakerName ?? item.speaker_name ?? item.name ?? item.id ?? item.role ?? "").trim();
+    const normalizedSpeaker = rawSpeaker.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+    const compactSpeaker = normalizedSpeaker.replace(/[\s.（）()【】「」『』]/g, "");
+    const speaker = allowed.has(compactSpeaker) ? compactSpeaker
+      : aliases[normalizedSpeaker] || aliases[compactSpeaker] ||
+        Object.entries(aliases).find(([alias]) => alias.length >= 2 && compactSpeaker.includes(alias.replace(/[\s.（）()【】「」『』]/g, "")))?.[1];
     const rawText = typeof item.text === "string" ? item.text
       : typeof item.content === "string" ? item.content
       : typeof item.message === "string" ? item.message : "";
@@ -4047,7 +4055,7 @@ export default {
             const retryUpstream = await callPlayerApi(apiConfig, [
               { role: "system", content: repairPrompt },
               ...generationMessages
-            ], { model: model, enableThinking: enableThinking, maxTokens: Math.min(maxTokens, 1100), jsonMode: true });
+            ], { model: model, enableThinking: false, maxTokens: Math.min(maxTokens, 1400), jsonMode: true });
             if (retryUpstream.ok) {
               const retryResult = await retryUpstream.json();
               const retryContent = retryResult?.choices?.[0]?.message?.content;
