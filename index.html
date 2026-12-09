@@ -12339,7 +12339,8 @@ function bshopProductCard(id,item){
 
   function buildDateMemoryRecallContext(characterId,groupMode,query){
     const allIds=LINE_CHARACTERS.map(character=>character.id);
-    const records=readDateHistoryRecords().filter(record=>{
+    const sourceRecords=readDateHistoryRecords().concat(dateScene&&Array.isArray(dateScene.turns)&&dateScene.turns.length?[dateScene]:[]);
+    const records=sourceRecords.filter(record=>{
       const ids=dateRecordParticipantIds(record);
       return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
     }).map((record,index)=>({record,index,score:crossSurfaceRecallScore(dateRecordMemoryText(record,4000),query)})).sort((a,b)=>b.score-a.score||Number(b.record.endedAt||b.record.createdAt||0)-Number(a.record.endedAt||a.record.createdAt||0)).slice(0,3).map(item=>item.record);
