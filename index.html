@@ -13304,10 +13304,9 @@ function bshopProductCard(id,item){
   function buildLineCrossSurfaceMemoryContext(characterId,groupMode,query,includeCurrentDate){
     const dateMemory=buildDateMemoryRecallContext(characterId,groupMode===true,query,includeCurrentDate);
     const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId,query);
-    const roleMemory=groupMode
-      ? LINE_GROUP_MEMBERS.map(member=>roleMemoryContext([member.id],query,"mayday",true,720)).filter(Boolean).join("\n\n")
-      : roleMemoryContext([characterId],query,null,false,2400);
-    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),groupMode&&roleMemory?"團員私下知道的事，只供本人理解當下話題；玩家尚未公開的私事請留在私聊。":"",roleMemory].filter(Boolean).join("\n\n");
+    // A group generation call is shared by every speaker. Never place any member's private DM memory in that shared prompt.
+    const roleMemory=groupMode?"":roleMemoryContext([characterId],query,null,false,2400);
+    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),roleMemory].filter(Boolean).join("\n\n");
   }
   function archiveDateScene(scene){
     if(!scene||!Array.isArray(scene.turns)||!scene.turns.length)return null;
