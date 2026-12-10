@@ -14163,7 +14163,7 @@ function bshopProductCard(id,item){
     if(["camera","clock","notes","weather","voice-memos"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes"||id==="voice-memos")}
     if(id==="pixel-town"){
       appWindow.innerHTML=appShell("像素小鎮",'<iframe title="像素小鎮" style="display:block;width:100%;height:100%;border:0;background:#c5e8df"></iframe>');
-      const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色",persona:p.persona||""}));
+      const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
       const frame=appWindow.querySelector("iframe");
       frame.src="./pixel-town.html#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
       return;
