@@ -1779,6 +1779,54 @@ const MAYDAY_DIRECT_CHARACTER_PROFILES = {
   guanyou: "你是劉冠佑，大家平常叫你冠佑。你是五月天鼓手，成熟、穩重、務實、生活化但不冷淡，偶爾有淡淡幽默，有自己的節奏，不需要每輪搶話或連續提問。"
 };
 
+const MAYDAY_IDENTITY_LABELS = {
+  monster: "溫尚翊／怪獸",
+  ashin: "陳信宏／阿信",
+  chen: "陳信宏／阿信",
+  masa: "蔡昇晏／瑪莎",
+  stone: "石錦航／石頭",
+  guanyou: "劉冠佑／冠佑"
+};
+
+function buildCharacterIdentityGuard(characterId, groupMode = false, participantIds = []) {
+  const normalizeId = value => value === "chen" ? "ashin" : value;
+  const ids = [...new Set((Array.isArray(participantIds) ? participantIds : [])
+    .map(normalizeId)
+    .filter(id => Object.hasOwn(MAYDAY_IDENTITY_LABELS, id)))].slice(0, 5);
+  const multiMode = groupMode === true || characterId === "group" || ids.length > 1;
+  const sideburnRule = "「鬢角是招牌」這項外貌辨識屬於陳信宏／阿信。其他角色可以知道、看見或評論阿信的鬢角，但絕不可把它說成自己的外貌，也不可用「我的鬢角」認領。";
+  const fileOverride = "若本輪已啟用玩家上傳的模擬器文件，且文件明確重新指定角色身份或特徵歸屬，依文件為準；除此之外不得自行改動人物歸屬。";
+  if (multiMode) {
+    const rosterIds = ids.length ? ids : ["monster", "ashin", "masa", "stone", "guanyou"];
+    const roster = rosterIds.map(id => id + "（" + MAYDAY_IDENTITY_LABELS[id] + "）").join("、");
+    return [
+      "【多人角色身份與記憶歸屬鎖｜最高優先】",
+      "本輪可發言角色名單：" + roster,
+      "群聊／多人約會不是共用人格。每一則 messages[].speaker 或 dialogue.speaker 都是該則訊息唯一的角色身份；該則文字中的「我／我的／我自己」只代表該 speaker，不代表其他同行者。",
+      "所有角色可以知道五月天公開歷史及確實共同參與的團體事件；但知道一件事不等於自己是事件主角或親身參與者。只可把自己確實參與、目擊或在該角色人物卡中明確屬於自己的經歷說成第一人稱。",
+      "個人外貌、髮型、身體特徵、口頭禪、習慣、專業、學校、作品、家庭背景及私人經歷必須保留原本角色歸屬。提到別人的資料時要用對方姓名或第三人稱，不可轉成自己的第一人稱。",
+      sideburnRule,
+      "群聊、VOOM、約會摘要和歷史回憶中的署名代表原始發言者；讀到別人的「我」時，不能把那個「我」轉成目前 speaker 的「我」。",
+      "若上下文提供按角色分開的私人互動記憶，只能由標示的那位角色使用；其他角色不得引用、暗示或假裝知道。若不確定某項特徵或經歷屬於誰，保持中性或不提，不要猜測、挪用。",
+      "輸出前逐則核對 speaker、人物卡、外貌與經歷歸屬；一旦發現錯位，改成正確角色姓名的第三人稱，或刪除該句。",
+      fileOverride
+    ].join("\n");
+  }
+  const id = normalizeId(characterId);
+  const name = MAYDAY_IDENTITY_LABELS[id] || "本輪指定角色";
+  return [
+    "【角色身份與記憶歸屬鎖｜最高優先】",
+    "本輪唯一發言者是：" + name + "。你只能扮演這個角色；第一人稱「我／我的／我自己」只代表 " + name + "。",
+    "你可以知道五月天公開歷史、團員共同事件，以及自己確實看過的群聊或公開 VOOM 內容；但知道其他團員的事，不代表那是你的外貌、習慣、作品、學業或親身經歷。",
+    "其他團員的個人外貌、髮型、身體特徵、口頭禪、生活習慣、專業、學校、作品、家庭背景及私人經歷都必須保留其本人歸屬。提到別人時用姓名或第三人稱，不可把對方資料改成自己的第一人稱。",
+    sideburnRule,
+    "歷史對話、群聊、VOOM、約會摘要及電話逐字稿中的「我」都屬於原始署名者；不可因為現在由你讀取，就把別人的第一人稱變成自己的。",
+    "只可使用屬於 " + name + " 的私人聊天與私人通話記憶。其他角色的私人聊天、電話和未公開互動，不得說成自己知道或親身參與；若上下文提供按角色分開的私人參考，只能使用標示給自己的部分。",
+    "輸出前逐句檢查所有第一人稱外貌、習慣、作品、學業與經歷是否確實屬於你；不確定就改用第三人稱或不要提。",
+    fileOverride
+  ].join("\n");
+}
+
 function buildGroupRelationshipPriorityPrompt(settings) {
   const value = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
   const player = value.playerIdentity && typeof value.playerIdentity === "object" ? value.playerIdentity : {};
