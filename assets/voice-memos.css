@@ -1,6 +1,6 @@
 .voice-memos-window{display:flex;flex-direction:column;background:#fff!important;color:#1c1c1e!important}
 .voice-memos-window>.app-status-spacer{flex:0 0 48px;height:48px;background:#fff}
-.voice-memos-window>.app-homebar{flex:0 0 44px;height:44px;min-height:44px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:22;position:relative;border:0;margin:0;padding:0;appearance:none;-webkit-appearance:none;touch-action:none;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.voice-memos-window>.app-homebar{flex:0 0 44px;height:44px;min-height:44px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:22;position:relative;border:0;margin:0;padding:0;appearance:none;-webkit-appearance:none;touch-action:manipulation;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none}
 .voice-memos-window>.app-homebar:after{content:"";display:block;width:134px;height:5px;border-radius:999px;background:#111;pointer-events:none}
 .voice-memos-window .vm-root{position:relative;inset:auto;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:#1c1c1e;padding:0 0 18px;-webkit-overflow-scrolling:touch}
 .voice-memos-window .vm-header{display:flex;align-items:flex-end;justify-content:space-between;padding:10px 22px 13px}
@@ -50,7 +50,7 @@
 @media(max-width:520px){
   html.ios-browser #screen:has(#appWindow.voice-memos-window.visible)>#status{display:flex!important;z-index:40!important}
   html.ios-browser #screen:has(#appWindow.voice-memos-window.visible)>.dynamic-island{display:none!important}
-  html:is(.ios-browser,.ios-home-launch) #appWindow.voice-memos-window>.app-status-spacer{height:calc(env(safe-area-inset-top) + 8px);flex-basis:calc(env(safe-area-inset-top) + 8px)}
+  html:is(.ios-browser,.ios-home-launch) #appWindow.voice-memos-window>.app-status-spacer{height:calc(env(safe-area-inset-top) + 48px);flex-basis:calc(env(safe-area-inset-top) + 48px)}
   .voice-memos-window>.app-homebar{height:calc(44px + env(safe-area-inset-bottom));min-height:calc(44px + env(safe-area-inset-bottom));flex-basis:calc(44px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
   .voice-memos-window .vm-header{padding:9px 20px 12px}
   .voice-memos-window .vm-header h1{font-size:34px}
