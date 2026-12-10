@@ -2646,8 +2646,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   position:absolute;
   left:50%;
   transform:translateX(-50%);
-  width:calc(100% - 210px);
-  max-width:calc(100% - 210px);
+  width:calc(100% - 250px);
+  max-width:calc(100% - 250px);
   min-width:0;
   flex:none;
   display:block;
@@ -2658,6 +2658,32 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   z-index:1;
 }
 .line-friend-profile-name{text-align:center;max-width:100%;overflow-wrap:anywhere}
+
+/* Keep chat controls grouped at the far right; the name stays truly centered. */
+.line-chat-header .line-chat-actions{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  flex:0 0 auto;
+  position:relative;
+  z-index:2;
+  white-space:nowrap;
+}
+.line-chat-header .line-chat-actions button{
+  flex:0 0 auto;
+}
+.line-chat-header .line-chat-actions .line-chat-call-button{
+  width:32px;
+  height:34px;
+  padding:5px;
+  color:#252a30;
+}
+.line-chat-header .line-chat-actions .line-chat-call-button svg{
+  width:22px;
+  height:22px;
+}
 </style>
 </head>
 <body>
@@ -7873,7 +7899,7 @@ function lineChatPage(){
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="'+lineEscape(record.name||"自訂貼圖")+'"><small>'+lineEscape(record.name||"自訂貼圖")+'</small></button><button type="button" class="line-custom-sticker-remove" data-line-custom-sticker-delete="'+lineEscape(record.id)+'" aria-label="刪除貼圖">×</button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel"><div class="line-sticker-panel-head"><span class="line-sticker-panel-title">選擇一張貼圖</span><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+LINE_STICKERS.map(sticker=>'<button type="button" class="line-sticker-choice" data-line-sticker="'+sticker.id+'"><span>'+sticker.emoji+'</span><small>'+sticker.label+'</small></button>').join("")+'</div>'+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><button data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(lineVoiceRecording?"錄音中，點紅色按鈕結束":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions"><button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(lineVoiceRecording?"錄音中，點紅色按鈕結束":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
