@@ -6702,7 +6702,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(hasMemberInteractions&&item.likedByMonster===true)likedByMembers.monster=true;
     const chenInteraction=memberInteractions.ashin||{},monsterInteraction=memberInteractions.monster||{};
     return {
-      id:item.id,author:"you",
+      id:item.id,author:allowed.has(item.author)?item.author:"you",
       text:typeof item.text==="string"?item.text.replace(/[\u0000-\u0008\u000B\u000C-\u001F]/g," ").trim().slice(0,800):"",
       images,comments,likedByYou:item.likedByYou===true,likedByMembers,
       likedByChen:likedByMembers.ashin===true,likedByMonster:likedByMembers.monster===true,memberInteractions,
@@ -6802,7 +6802,49 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }catch(error){reject(error)}
     });
   }
+  let voomAuthorBusy=false,voomNextCheck=0,voomResetGeneration=0;
+  function voomAuthorScope(){return LINE_VOOM_DB_NAME+":"+lineActiveStoryId+"|"+lineStoryMemoryResetAt()+"|"+voomResetGeneration}
+  async function maybePublishMemberVoom(){
+    if(document.hidden||voomAuthorBusy||Date.now()<voomNextCheck||!hasPlayerApiSettings()||!lineVoomAcceptedMemberIds().length)return;
+    const scope=voomAuthorScope();
+    voomAuthorBusy=true;
+    voomNextCheck=Date.now()+300000;
+    async function publishIfDue(){
+      const records=await readLineVoomPosts();
+      const latest=records.filter(post=>post.id.startsWith("voom-member-")).sort((a,b)=>b.createdAt-a.createdAt)[0];
+      const due=(latest?.createdAt||0)+4*3600000;
+      if(Date.now()<due){voomNextCheck=due;return}
+      const friends=lineVoomAcceptedMemberIds();
+      const pool=friends.filter(id=>id!==latest?.author);
+      const candidates=pool.length?pool:friends;
+      const author=candidates[Math.floor(Math.random()*candidates.length)];
+      if(!author||scope!==voomAuthorScope())return;
+      const prompt="你是"+lineGroupMemberDisplayName(author)+"，想在自己的 VOOM 發一則公開近況。依當前故事年份、人設和時間，挑一件自己剛做、看到或想到的小事，用平常打字的口吻分享。不用跟玩家打招呼或回留言，不公開私聊、他人行蹤或未公開關係。只輸出可直接發布的繁體中文貼文，通常一至三句。";
+      const raw=await requestLineVoomAI(author,prompt,[],true);
+      const text=splitAssistantReply(raw).join("\n").trim().slice(0,320);
+      if(!text||scope!==voomAuthorScope()||!lineVoomAcceptedMemberIds().includes(author))return;
+      const now=Date.now(),post=normalizeLineVoomPost({id:"voom-member-"+Math.floor(now/(4*3600000)),author,text,createdAt:now,memberInteractions:{}});
+      const db=await openLineVoomDB();
+      if(scope!==voomAuthorScope())return;
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction("posts","readwrite");
+        tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+        tx.objectStore("posts").add(post);
+      });
+      if(scope!==voomAuthorScope())return;
+      voomNextCheck=now+4*3600000;
+      lineVoomPosts=[post,...lineVoomPosts.filter(item=>item.id!==post.id)];
+      if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom"&&!lineVoomComposerOpen&&!appWindow.querySelector("input:focus,textarea:focus"))renderLine();
+    }
+    try{
+      if(navigator.locks)await navigator.locks.request("voom-publish-"+scope,{ifAvailable:true},lock=>lock&&publishIfDue());
+      else await publishIfDue();
+    }catch(error){console.warn("VOOM 主動發文暫緩",error?.name)}
+    finally{voomAuthorBusy=false}
+  }
+  setInterval(()=>{if(activeApp)maybePublishMemberVoom()},60000);
   function resetLineVoomRuntimeState(){
+    voomResetGeneration++;voomNextCheck=0;
     revokeLineVoomObjectUrls();
     lineVoomPosts=[];
     lineVoomLoaded=true;
@@ -6910,7 +6952,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }else if(lineVoomLoading){
       try{await lineVoomLoading}catch(_){}
     }
-    const posts=lineVoomPosts.filter(post=>Array.isArray(post.comments)&&post.comments.length).slice().sort((a,b)=>a.createdAt-b.createdAt).slice(-6);
+    const posts=lineVoomPosts.filter(post=>post.author!=="you"||post.comments?.length).slice().sort((a,b)=>a.createdAt-b.createdAt).slice(-6);
     if(!posts.length)return "";
     const blocks=posts.map(post=>{
       const comments=(post.comments||[]).slice(-12).map(comment=>{
@@ -6919,9 +6961,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const parentName=parent?(parent.author==="you"?linePlayerDisplayName():lineGroupMemberDisplayName(parent.author)):"";
         return "- "+author+(parentName?"（回覆 @"+parentName+"）":"")+"："+String(comment.text||"").slice(0,120);
       });
-      return "動態（"+lineVoomDateLabel(post.createdAt)+"）：「"+String(post.text||"照片動態").slice(0,140)+"」\n"+comments.join("\n");
+      return (post.author==="you"?linePlayerDisplayName():lineGroupMemberDisplayName(post.author))+"的動態（"+lineVoomDateLabel(post.createdAt)+"）：「"+String(post.text||"照片動態").slice(0,140)+"」\n"+comments.join("\n");
     }).join("\n\n").slice(-2400);
-    return "【近期 VOOM 公開動態與留言串】\n以下是玩家在 VOOM 發布的公開動態及公開留言，已加入好友的團員都能看到；這不是任何人的一對一私訊。只在話題相關時自然延續，不要把公開留言誤認成私聊，也不可補造未記載的細節。\n"+blocks;
+    return "【近期 VOOM 公開動態與留言串】\n以下是每位署名作者在 VOOM 發布的公開動態及公開留言，已加入好友的團員都能看到；這不是任何人的一對一私訊。只在話題相關時自然延續，不要把公開留言誤認成私聊，也不可補造未記載的細節。\n"+blocks;
   }
 
   function lineVoomComposerHtml(){
@@ -6944,7 +6986,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+lineEscape(name)+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div>'+replyLabel+'<p>'+lineEscape(comment.text)+'</p><div class="line-voom-comment-actions"><button type="button" class="line-voom-comment-reply-button" data-voom-action="reply-comment" data-post-id="'+lineEscape(postId)+'" data-comment-id="'+lineEscape(comment.id)+'">回覆</button></div></div></div>';
   }
   function lineVoomPostHtml(post){
-    const avatar=linePlayerAvatar("line-voom-post-avatar");
+    const avatar=post.author==="you"?linePlayerAvatar("line-voom-post-avatar"):lineGroupMemberAvatarHtml(post.author,"line-voom-post-avatar");
     const images=(post.images||[]).map((image,index)=>{
       const url=lineVoomObjectUrl(image.blob);
       return '<div class="line-voom-image"><img src="'+url+'" alt="動態照片 '+(index+1)+'"></div>';
@@ -6953,9 +6995,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const comments=lineVoomCommentsHtml(post.comments||[],post.id);
     const likeCount=(post.likedByYou?1:0)+Object.values(post.likedByMembers||{}).filter(Boolean).length;
     const status=lineVoomInteractionStatusHtml(post),commentStatus=lineVoomCommentReplyStatusHtml(post);
-    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+commentStatus+lineVoomReplyComposerHtml(post.id)+'</article>';
+    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>'+lineEscape(post.author==="you"?"我":lineGroupMemberDisplayName(post.author))+'</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+commentStatus+lineVoomReplyComposerHtml(post.id)+'</article>';
   }
   function lineVoomPage(){
+    if(lineVoomLoaded)queueMicrotask(maybePublishMemberVoom);
     const feed=lineVoomPosts.slice().sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
     const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div>♡</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。<br>已加入好友的團員看到後，可能會來留言，也可能直接私訊妳。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
     const loading=!lineVoomLoaded?'<div class="line-voom-empty"><strong>正在載入 VOOM⋯</strong></div>':"";
@@ -7053,13 +7096,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }else history.push({role:"user",content:extra});
     return history;
   }
-  async function requestLineVoomAI(memberId,prompt,images){
+  async function requestLineVoomAI(memberId,prompt,images,originalPost=false){
     if(!lineVoomAcceptedMemberIds().includes(memberId))throw new Error("只有已加入好友的團員才能回覆這則動態");
     const characterId=lineMaydayCharacterId(memberId);
     await hydrateLineHistories();
     await hydrateLineGroupHistory();
     const memberChat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
-    const history=buildLineApiHistory(memberChat.messages,28,8000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
+    const history=originalPost?[]:buildLineApiHistory(memberChat.messages,28,8000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
     const imageParts=[];
     for(const image of (Array.isArray(images)?images:[]).slice(0,2)){
       if(!image||!image.blob)continue;
@@ -7071,10 +7114,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const response=await lineAiFetch(lineAiEndpoint("chat"),{
       method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
       body:JSON.stringify({
-        ...requestContext,characterId,channelMode:"voom",messages:history,currentTime:getLineDeviceDateTime(),
+        ...requestContext,characterId,channelMode:"voom",voomOriginalPost:originalPost,messages:history,currentTime:getLineDeviceDateTime(),
         storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
-        memories:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
-        groupContext:buildLineGroupSharedContext(),
+        memories:originalPost?[]:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
+        groupContext:originalPost?"":buildLineGroupSharedContext(),
         voomContext:await lineVoomContextForPrompt(),
         proactiveVoiceEligible:false,requestSongRecommendation:false
       })
@@ -7247,7 +7290,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const accepted=lineVoomAcceptedMemberIds();
     const responders=parent
       ? parent.author==="you"?accepted:accepted.includes(parent.author)?[parent.author]:[]
-      : accepted;
+      : post.author==="you"?accepted:accepted.filter(id=>id===post.author);
     const replyStates=Object.fromEntries(responders.map(memberId=>[memberId,{state:"pending",repliedAt:0}]));
     const comment={
       id:"voom-comment-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),
@@ -7300,7 +7343,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       const prompt=[
         "你是五月天團員「"+(member.nickname||name)+"」，正在和玩家進行 LINE VOOM 留言互動。請依照你自己的角色設定、你們目前的熟悉程度和一對一相處歷史自然回應。",
         "這是 VOOM 公開留言串，不是私訊；你只能使用自己的一對一聊天歷史、五月天群聊共同內容，以及下方實際可見的公開留言。不可讀取或假裝知道其他團員與她的一對一私人聊天內容。",
-        "她的動態文字："+(currentPost.text||"（照片動態）"),
+        "發文者："+(currentPost.author==="you"?"玩家":lineGroupMemberDisplayName(currentPost.author))+"；動態文字："+(currentPost.text||"（照片動態）"),
         "這串留言脈絡：\n"+(threadContext||"（目前只有這一則留言）"),
         "她剛剛回覆的留言作者："+targetName,
         "她這次留言："+comment.text,
@@ -15356,13 +15399,14 @@ function bshopProductCard(id,item){
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同歌單</span><button data-line-action="add-playlist-song" aria-label="新增歌曲" style="font-size:24px;line-height:1">＋</button></div><div class="line-shared-playlist-page"><div class="line-shared-playlist-intro"><strong>把喜歡的歌收藏在一起</strong><p>支援網易雲、QQ、酷狗、酷我、汽水、咪咕、Apple Music、Spotify、YouTube Music 等平台。貼上原始分享連結即可自動識別。</p><div class="line-shared-playlist-actions"><button data-line-action="add-playlist-song">＋ 收藏一首歌</button></div></div>'+form+'<div class="line-playlist-list-title"><span>已收藏的歌曲</span><small>'+songs.length+' / 100 首</small></div>'+(cards||empty)+'</div>';
   }
   function lineVoomPage(){
+    if(lineVoomLoaded)queueMicrotask(maybePublishMemberVoom);
     const feed=lineVoomPosts.slice().sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
     const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div>♡</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
     const loading=!lineVoomLoaded?'<div class="line-voom-empty"><strong>正在載入 VOOM⋯</strong></div>':"";
     return lineTop("VOOM",'<button type="button" data-voom-action="open-composer" aria-label="發布動態">'+lineIcons.add+'</button>')+'<div class="line-voom-page">'+lineVoomComposerHtml()+loading+empty+feed+'</div>'+lineTabsHtml();
   }
   function lineVoomPostHtml(post){
-    const avatar=linePlayerAvatar("line-voom-post-avatar");
+    const avatar=post.author==="you"?linePlayerAvatar("line-voom-post-avatar"):lineGroupMemberAvatarHtml(post.author,"line-voom-post-avatar");
     const images=(post.images||[]).map((image,index)=>{
       const url=lineVoomObjectUrl(image.blob);
       return '<div class="line-voom-image"><img src="'+url+'" alt="動態照片 '+(index+1)+'"></div>';
@@ -15371,7 +15415,7 @@ function bshopProductCard(id,item){
     const comments=lineVoomCommentsHtml(post.comments||[],post.id);
     const likeCount=(post.likedByYou?1:0)+Object.values(post.likedByMembers||{}).filter(Boolean).length;
     const status=lineVoomInteractionStatusHtml(post),commentStatus=lineVoomCommentReplyStatusHtml(post);
-    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>我</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+commentStatus+lineVoomReplyComposerHtml(post.id)+'</article>';
+    return '<article class="line-voom-post" data-voom-post="'+lineEscape(post.id)+'"><div class="line-voom-post-head">'+avatar+'<div class="line-voom-post-author"><strong>'+lineEscape(post.author==="you"?"我":lineGroupMemberDisplayName(post.author))+'</strong><span>'+lineVoomDateLabel(post.createdAt)+'</span></div><button type="button" class="line-voom-more" data-voom-action="delete-post" data-post-id="'+lineEscape(post.id)+'" aria-label="刪除動態">•••</button></div>'+(post.text?'<div class="line-voom-post-text">'+lineEscape(post.text)+'</div>':"")+(images?'<div class="line-voom-image-grid '+imageClass+'">'+images+'</div>':"")+'<div class="line-voom-post-actions"><button type="button" class="'+(post.likedByYou?"liked":"")+'" data-voom-action="toggle-like" data-post-id="'+lineEscape(post.id)+'">'+(post.likedByYou?"♥":"♡")+' 喜歡</button><span>♡ '+likeCount+'</span><span>留言 '+(post.comments||[]).length+'</span></div>'+status+(comments?'<div class="line-voom-comments">'+comments+'</div>':"")+commentStatus+lineVoomReplyComposerHtml(post.id)+'</article>';
   }
   function lineVoomCommentHtml(comment,postId,parentComment){
     const isMember=LINE_GROUP_MEMBERS.some(member=>member.id===comment.author);
@@ -15759,6 +15803,7 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
 
