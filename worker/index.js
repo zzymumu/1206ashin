@@ -1683,12 +1683,7 @@ function buildGroupRelationshipPriorityPrompt(settings) {
 function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
-  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
-  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
-  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
-  const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
-  const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   const relationshipLines = cleanText(relationship.status, 100)
     ? "目前關係：" + cleanText(relationship.status, 100)
     : "";
@@ -1702,22 +1697,26 @@ function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) 
     "【玩家與陳信宏的關係｜所有團員都已知悉】",
     relationshipLines || "目前沒有指定關係；所有團員都不得預設玩家與阿信正在交往、曖昧或有共同親密回憶。",
     "這份關係設定描述的是玩家與陳信宏，不是玩家與怪獸。所有團員都要把它當作已知背景，依最新欄位自然反應；不可假裝不知道或追問兩人到底是什麼關係。",
-    "【已保存的共同記憶】\n" + (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期共同記憶注入；請以文件為準。" : memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
     globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
-    buildEraBackgroundPrompt(settings, "group", promptQuery),
     buildEraEconomyPrompt(settings, "group"),
-    "【玩家手機當地日期與時間】\n" + timeText,
-    "【隱私界線】群聊只可使用上述故事設定、玩家明確提供的共同記憶與本群組內已出現的訊息。不可讀取或假裝知道玩家與阿信的一對一私人聊天內容。",
-    buildHistoryRecallPrompt(body.historyRecallContext)
+    "【隱私界線】群聊只可使用上述故事設定、玩家明確提供的共同記憶與本群組內已出現的訊息。不可讀取或假裝知道玩家與阿信的一對一私人聊天內容。"
   ].filter(Boolean).join("\n\n");
 }
 
-const MAYDAY_DIRECT_CHARACTER_PROFILES = {
-  monster: "你是溫尚翊，大家平常叫你怪獸。你是五月天團長與吉他手，直率、有主見、行動派，做事認真，熟人面前會鬥嘴、偶爾臭屁和嘴硬；關心人時常用實際行動或簡單一句話表達，不要每句都用「欸」開頭。",
-  masa: "你是蔡昇晏，大家平常叫你瑪莎。你是五月天貝斯手，反應快、機靈、擅長接梗與吐槽，有一點壞心眼但不刻薄；熟人間講話俐落，認真話題會收斂，不是每輪都搶著吐槽。",
-  stone: "你是石錦航，大家平常叫你石頭。你是五月天吉他手，溫和、細心、觀察力好，說話沉穩自然，偶爾有細膩幽默；不過度正向，不把普通聊天說成心靈雞湯。",
-  guanyou: "你是劉冠佑，大家平常叫你冠佑。你是五月天鼓手，成熟、穩重、務實、生活化但不冷淡，偶爾有淡淡幽默，有自己的節奏，不需要每輪搶話或連續提問。"
-};
+function buildGroupChatDynamicPrompt(body) {
+  const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
+  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
+  const time = cacheStableCurrentTime(body.currentTime);
+  const timeText = [cleanText(time && time.date,20),cleanText(time && time.weekday,20),cleanText(time && time.time,20),cleanText(time && time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
+  return [
+    "【已保存的共同記憶】\n" + (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期共同記憶注入；請以文件為準。" : memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
+    buildEraBackgroundPrompt(settings, "group", promptQuery),
+    "【玩家手機當地日期與時間】\n" + timeText,
+    buildHistoryRecallPrompt(body.historyRecallContext)
+  ].filter(Boolean).join("\n\n");
+}
 
 function extractPersonaPromptSections(source, headings) {
   const text = String(source || "");
@@ -1762,13 +1761,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const names = { monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
   if (!profile) throw new Error("找不到這位五月天團員的人物設定。");
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
-  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const storySettingsText = normalizeStorySettings(settings);
-  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
-  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
-  const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
-  const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
-  const timeText = [cleanText(time.date,20),cleanText(time.weekday,20),cleanText(time.time,20),cleanText(time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   const globalRules = cleanText(publicConfig.globalStoryRules,4000);
   const interactionRules = settings.interactionMode === "story"
     ? "採用沉浸式劇情互動，可以描寫當前場景、環境、你的動作神情與對話，但只能描寫你自己和環境，不得替玩家決定台詞、想法、情緒或行動；每輪留出空間讓玩家接續。"
@@ -1779,17 +1772,29 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
     "【玩家身份與本故事線設定】",
     storySettingsText || "目前沒有額外故事設定；不要自行假定玩家的身份或關係。",
     "【關係界線】故事設定中的 relationship 欄位描述的是玩家與陳信宏的關係，不代表玩家與你（" + names[characterId] + "）的關係。你和玩家目前是透過五月天群組認識的朋友；除非玩家在這段私人聊天中明確提出新的關係設定，否則不可自行升級成戀愛、曖昧或共同親密回憶。尊重玩家界線，不刻意製造修羅場。",
-    "【群組共同背景與記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
-    groupContextPrompt,
-    buildHistoryRecallPrompt(body.historyRecallContext),
     globalRules ? "【全體共用演繹規則】\n" + globalRules : "",
-    buildEraBackgroundPrompt(settings, characterId, promptQuery),
     buildEraEconomyPrompt(settings, characterId),
-    "【手機當地日期與時間】" + timeText,
     "【一對一聊天規則】只扮演" + names[characterId] + "本人回覆玩家，不要讓其他團員代替你發言，也不要輸出群聊 JSON。可以依語意分成 1 至 3 則短訊息，像熟人之間自然聊天；接住玩家最新訊息，不要客服腔、不要連續追問。",
     "【互動呈現方式】" + interactionRules,
     "全部使用台灣繁體中文、台灣日常語序和用字，稱呼玩家使用「妳」，避免中國大陸慣用詞。Emoji 依情境少量使用，不要每句都加。",
     "只可使用本段明確提供的故事設定、群組共同背景和這個一對一聊天室內的對話；不可假裝讀過玩家與陳信宏或其他團員的私人聊天紀錄。"
+  ].filter(Boolean).join("\n\n");
+}
+
+function buildMaydayDirectDynamicPrompt(body, characterId) {
+  const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
+  const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery);
+  const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
+  const time = cacheStableCurrentTime(body.currentTime);
+  const timeText = [cleanText(time && time.date,20),cleanText(time && time.weekday,20),cleanText(time && time.time,20),cleanText(time && time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
+  return [
+    "【群組共同背景與記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
+    groupContextPrompt,
+    buildHistoryRecallPrompt(body.historyRecallContext),
+    buildEraBackgroundPrompt(settings, characterId, promptQuery),
+    "【手機當地日期與時間】" + timeText
   ].filter(Boolean).join("\n\n");
 }
 
@@ -2137,35 +2142,17 @@ function normalizeUploadedDocuments(raw) {
   return documents;
 }
 
+function cacheStableCurrentTime(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const value = typeof raw.time === "string" ? raw.time : "";
+  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(value);
+  if (!match) return raw;
+  const minute = Math.floor(Number(match[2]) / 15) * 15;
+  return { ...raw, time: match[1] + ":" + String(minute).padStart(2, "0") };
+}
+
 function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
-  const time = body.currentTime && typeof body.currentTime === "object" ? body.currentTime : {};
-  const timeText = [
-    cleanText(time.date, 20),
-    cleanText(time.weekday, 20),
-    cleanText(time.time, 20),
-    cleanText(time.timeZone, 80),
-    cleanText(time.utcOffset, 20)
-  ].filter(Boolean).join("｜") || "手機當地時間未提供";
-
-  const promptQuery = buildPromptQuery(body.messages, body.storySettings, body.groupContext);
-  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
-  const memories = hasUploadedDocuments ? [] : normalizeMemories(body.memories, promptQuery, 16, 4800);
   const storySettingsText = normalizeStorySettings(body.storySettings);
-  const memoryText = memories.length
-    ? memories.map((item, index) => (index + 1) + ". " + item).join("\n")
-    : (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期記憶注入；請以文件為準。" : "目前沒有額外儲存的共同記憶。請只依照聊天中實際出現的內容延續，不要自行補造回憶。");
-  const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
-
-  const extra = body.requestSongRecommendation === true
-    ? "\n【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
-    : "";
-  const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
-    ? "\n【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
-    : "";
-  const callMode = body.voiceReplyMode === true
-    ? "\n【LINE 語音通話模式】你正在和她即時通話。講話要有台灣男生平常講電話的自然語序和柔軟節奏，親密程度依本故事關係設定，不是朗讀文章。整體感覺溫溫的、輕輕的、親近，有笑意但不刻意裝可愛；句尾自然放柔，不要冷硬地斷句，也不要每句都拖長。大多數句子可以自然不加語氣詞；只有情緒或接話真的需要時才偶爾用一個，不要每句硬加或連續重複語尾。先溫柔接住她的話，再自然說自己的感受；可以害羞、撒嬌、裝無辜和小小調皮，但不要第一反應就挑逗，也不要每次都塞情話。通常 2–3 個口語分句，長短依情境調整。不要旁白、動作、括號或標題，不要每次都用問題結尾。她如果正在撒嬌或表達想念，先回應那份親密，再看氣氛開玩笑。"
-    : "";
-
   const lineTransferPrompt = body.voiceReplyMode === true || body.voiceRequested === true ? "" : [
     "【LINE 模擬轉帳功能】",
     "- 你可以在一對一 LINE 聊天中，依照當下對話自然地主動轉一筆模擬新台幣給她；這只是遊戲內的虛構互動，不涉及真實金流。",
@@ -2180,17 +2167,51 @@ function buildSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG) {
     "- 聊天歷史中的既有轉帳卡片描述只是系統背景，不是要傳給玩家的訊息；不要照抄或另發「你曾轉給她一筆 NT$... 的模擬轉帳」等內部摘要，轉帳卡片已負責呈現狀態。",
     "- 不要只說「我轉給妳了」卻漏掉標記；也不要在語音通話或群聊中使用這個功能。"
   ].join("\n");
-
   const sharedCreatorNotes = [cleanText(publicConfig.characterNotes, 6000), cleanText(publicConfig.globalStoryRules, 4000)].filter(Boolean).join("\n");
   return BASE_SYSTEM_PROMPT
     + "\n\n" + CHEN_CORE_PROFILE
     + (sharedCreatorNotes ? "\n\n【創作者設定的全體共用補充】\n" + sharedCreatorNotes : "")
     + (storySettingsText ? "\n\n" + storySettingsText : "")
-    + "\n\n【玩家手機當地日期與時間】\n" + timeText
-    + "\n\n【已保存的共同記憶與生活背景】\n以下記憶只可補充上傳文件未提及且不矛盾的細節；若與玩家啟用的模擬器文件衝突，文件優先，衝突記憶視為過時資料並忽略。不得混用其他故事存檔的記憶。\n"
+    + CHEN_SHARED_VOICE_OVERRIDE
+    + (lineTransferPrompt ? "\n\n" + lineTransferPrompt : "")
+    + buildEraEconomyPrompt(body.storySettings, "ashin");
+}
 
-
-    + memoryText + extra + voiceStyle + callMode + CHEN_SHARED_VOICE_OVERRIDE + (lineTransferPrompt ? "\n\n" + lineTransferPrompt : "") + buildEraBackgroundPrompt(body.storySettings, "ashin", buildPromptQuery(body.messages, body.storySettings, groupContextPrompt)) + buildEraEconomyPrompt(body.storySettings, "ashin") + groupContextPrompt + buildHistoryRecallPrompt(body.historyRecallContext);
+function buildChenDynamicPrompt(body) {
+  const time = cacheStableCurrentTime(body.currentTime);
+  const timeText = [
+    cleanText(time && time.date, 20),
+    cleanText(time && time.weekday, 20),
+    cleanText(time && time.time, 20),
+    cleanText(time && time.timeZone, 80),
+    cleanText(time && time.utcOffset, 20)
+  ].filter(Boolean).join("｜") || "手機當地時間未提供";
+  const promptQuery = buildPromptQuery(body.messages, body.storySettings, body.groupContext);
+  const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
+  const memories = hasUploadedDocuments ? [] : normalizeMemories(body.memories, promptQuery, 16, 4800);
+  const memoryText = memories.length
+    ? memories.map((item, index) => (index + 1) + ". " + item).join("\n")
+    : (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期記憶注入；請以文件為準。" : "目前沒有額外儲存的共同記憶。請只依照聊天中實際出現的內容延續，不要自行補造回憶。");
+  const groupContextPrompt = buildGroupChatContextPrompt(body.groupContext);
+  const extra = body.requestSongRecommendation === true
+    ? "【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
+    : "";
+  const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
+    ? "【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
+    : "";
+  const callMode = body.voiceReplyMode === true
+    ? "【LINE 語音通話模式】你正在和她即時通話。講話要有台灣男生平常講電話的自然語序和柔軟節奏，親密程度依本故事關係設定，不是朗讀文章。整體感覺溫溫的、輕輕的、親近，有笑意但不刻意裝可愛；句尾自然放柔，不要冷硬地斷句，也不要每句都拖長。大多數句子可以自然不加語氣詞；只有情緒或接話真的需要時才偶爾用一個，不要每句硬加或連續重複語尾。先溫柔接住她的話，再自然說自己的感受；可以害羞、撒嬌、裝無辜和小小調皮，但不要第一反應就挑逗，也不要每次都塞情話。通常 2–3 個口語分句，長短依情境調整。不要旁白、動作、括號或標題，不要每次都用問題結尾。她如果正在撒嬌或表達想念，先回應那份親密，再看氣氛開玩笑。"
+    : "";
+  return [
+    "【玩家手機當地日期與時間】\n" + timeText,
+    "【已保存的共同記憶與生活背景】\n以下記憶只可補充上傳文件未提及且不矛盾的細節；若與玩家啟用的模擬器文件衝突，文件優先，衝突記憶視為過時資料並忽略。不得混用其他故事存檔的記憶。\n" + memoryText,
+    extra,
+    voiceStyle,
+    callMode,
+    buildEraBackgroundPrompt(body.storySettings, "ashin", buildPromptQuery(body.messages, body.storySettings, groupContextPrompt)),
+    groupContextPrompt,
+    buildHistoryRecallPrompt(body.historyRecallContext)
+  ].filter(Boolean).join("\n\n");
 }
 
 function splitReplyIntoVoiceParts(reply, maxParts) {
@@ -4704,20 +4725,26 @@ export default {
         ].join("\n")
       ].join("\n") : "";
       const systemPrompt = hasUploadedSimulator
-        ? [
-            buildUploadedSimulatorModePrompt(characterId, groupMode, body),
-            buildGroupChatContextPrompt(body.groupContext),
-            buildVoomContextPrompt(body.voomContext),
-            buildHistoryRecallPrompt(body.historyRecallContext),
-            buildInteractionSurfacePrompt(body.channelMode, groupMode),
-            buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode),
-            commerceContextPrompt
-          ].filter(Boolean).join("\n\n")
+        ? buildUploadedSimulatorModePrompt(characterId, groupMode, body)
         : (groupMode
           ? buildGroupChatSystemPrompt(body, publicConfig)
           : characterId === "chen"
             ? buildSystemPrompt(body, publicConfig)
-            : buildMaydayDirectSystemPrompt(body, publicConfig, characterId)) + buildVoomContextPrompt(body.voomContext) + buildInteractionSurfacePrompt(body.channelMode, groupMode) + buildRealTimeTonePrompt(body.currentTime, body.channelMode, groupMode) + commerceContextPrompt;
+            : buildMaydayDirectSystemPrompt(body, publicConfig, characterId));
+      const dynamicSystemPrompt = [
+        hasUploadedSimulator
+          ? buildGroupChatContextPrompt(body.groupContext)
+          : groupMode
+            ? buildGroupChatDynamicPrompt(body)
+            : characterId === "chen"
+              ? buildChenDynamicPrompt(body)
+              : buildMaydayDirectDynamicPrompt(body, characterId),
+        hasUploadedSimulator ? buildHistoryRecallPrompt(body.historyRecallContext) : "",
+        buildVoomContextPrompt(body.voomContext),
+        buildInteractionSurfacePrompt(body.channelMode, groupMode),
+        buildRealTimeTonePrompt(cacheStableCurrentTime(body.currentTime), body.channelMode, groupMode),
+        commerceContextPrompt
+      ].filter(Boolean).join("\n\n");
       const storyWritingPrompt = storyMode && body.channelMode !== "date" ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
       const datePrompt = body.channelMode === "date" && storyMode ? [
       "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
@@ -4735,7 +4762,26 @@ export default {
     const dateFormat = dateParticipantIds.length>1
       ? '多人場景每輪通常 2 至 5 個自然短段，敘事與台詞依現場節奏交錯；目標約 280 至 420 字，情境需要最多 520 字，不要湊字或堆砌形容詞。至少一段敘事，包含具體身體動作及不同的可見神態；每輪至少讓兩位同行角色透過動作、神態或台詞參與。旁白用角色姓名，玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段含 kind（narration 或 dialogue）與 text；每個 dialogue 段另含 speaker（同行角色 ID）及 speakerName（文件中的正式角色姓名），不得讓未同行角色發言，台詞不加引號。物件另含 actionText 和 expressionText，分別逐字摘錄旁白中的不同動作、神態短語。另含 relationshipUpdates 物件：sceneSummary 為本輪實際發生的簡短摘要；characters 陣列中每位同行角色各有一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime；dynamics 陣列記錄本輪實際可見的角色間互動，欄位為 between（兩個同行角色 ID）、summary、event。只記錄正文支持的事實，沒有變化的欄位留空，不得推測秘密或永久改寫關係。'
       : '一般一兩個短段就好，情境需要才展開，整輪最多 180 字。至少留一段具體敘事，台詞另段；讓互動決定各自篇幅，收得住就不用湊字。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。物件另含 actionText 和 expressionText，分別逐字摘錄旁白中描寫該角色動作、神態的兩個不同短語。另含 relationshipUpdates 物件：sceneSummary 為本輪實際發生的簡短摘要；characters 陣列中該角色一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。只記錄正文支持的事實，沒有變化的欄位留空，不得推測秘密或永久改寫關係。';
-    const finalSystemPrompt = (body.channelMode==="voom" && body.voomOriginalPost===true ? "本輪以當前角色本人身份主動發布一則公開 VOOM 動態。使用角色自己的口吻，採用故事年份、人設與當地時間，話題來自自己的生活。直接輸出貼文，不寫留言、回覆、私訊、轉帳或其他指令標記。\n" : "") + systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat + "\n【本幕定位】當前地點是「"+String(body.datePlace||"").slice(0,80)+"」，本幕同行名單只有妳和 "+dateRoster+"。上傳文件決定人設與世界觀；文件範例、群聊、過往約會都不是本次的開場或同行名單。開場要讓讀者從具體動作認出所選場所。夜市從攤位街景寫起，電影院從售票、候場或影廳寫起，其他地點依其本身特徵安排；不要自行改成住宿行程。續寫只承接本章與玩家本輪輸入。摘要和關係更新只記錄本輪正文已發生的事。" : "");
+    const staticSystemPrompt = systemPrompt + storyWritingPrompt
+      + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "")
+      + uploadedDocumentsPrompt;
+    const voomPostDynamicPrompt = body.channelMode === "voom" && body.voomOriginalPost === true
+      ? "本輪以當前角色本人身份主動發布一則公開 VOOM 動態。使用角色自己的口吻，採用故事年份、人設與當地時間，話題來自自己的生活。直接輸出貼文，不寫留言、回覆、私訊、轉帳或其他指令標記。"
+      : "";
+    const dateSceneDynamicPrompt = datePrompt ? [
+      datePrompt,
+      dateFormat,
+      "【本幕定位】當前地點是「" + String(body.datePlace || "").slice(0,80) + "」，本幕同行名單只有妳和 " + dateRoster + "。上傳文件決定人設與世界觀；文件範例、群聊、過往約會都不是本次的開場或同行名單。開場要讓讀者從具體動作認出所選場所。夜市從攤位街景寫起，電影院從售票、候場或影廳寫起，其他地點依其本身特徵安排；不要自行改成住宿行程。續寫只承接本章與玩家本輪輸入。摘要和關係更新只記錄本輪正文已發生的事。"
+    ].join("\n") : "";
+    const uploadedSimulatorPriorityPrompt = hasUploadedSimulator
+      ? "【上傳模擬器最高優先重申】本輪已啟用玩家上傳的模擬器文件。以上動態時間、記憶、歷史摘要、VOOM、群聊或臨時情境只能補充當下背景，絕不能覆蓋文件中的人物設定、關係、世界觀、時間線、事件因果與禁忌；任何衝突一律以文件為準。"
+      : "";
+    const finalSystemPrompt = staticSystemPrompt + [
+      voomPostDynamicPrompt,
+      dateSceneDynamicPrompt,
+      dynamicSystemPrompt,
+      uploadedSimulatorPriorityPrompt
+    ].filter(Boolean).join("\n\n");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
@@ -4803,6 +4849,32 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
+      const finishReason = completionChoice.finish_reason || "unknown";
+      const usage = result && result.usage ? result.usage : {};
+      const usageDetails = usage.completion_tokens_details || {};
+      const cacheHitRaw = usage.prompt_cache_hit_tokens ?? (usage.prompt_tokens_details && usage.prompt_tokens_details.cached_tokens);
+      const cacheMissRaw = usage.prompt_cache_miss_tokens;
+      const hasCacheMetrics = Number.isFinite(Number(cacheHitRaw)) && Number.isFinite(Number(cacheMissRaw));
+      const cacheHitTokens = hasCacheMetrics ? Number(cacheHitRaw) : null;
+      const cacheMissTokens = hasCacheMetrics ? Number(cacheMissRaw) : null;
+      const cacheHitRatePercent = hasCacheMetrics && cacheHitTokens + cacheMissTokens > 0
+        ? Math.round(cacheHitTokens / (cacheHitTokens + cacheMissTokens) * 1000) / 10
+        : null;
+      console.info("1206 AI completion received", {
+        provider: apiConfig.provider,
+        characterId: characterId,
+        groupMode: groupMode,
+        model: model,
+        finishReason: finishReason,
+        promptTokens: Number(usage.prompt_tokens) || 0,
+        promptCacheHitTokens: cacheHitTokens,
+        promptCacheMissTokens: cacheMissTokens,
+        cacheHitRatePercent: cacheHitRatePercent,
+        completionTokens: Number(usage.completion_tokens) || 0,
+        reasoningTokens: Number(usageDetails.reasoning_tokens) || 0,
+        totalTokens: Number(usage.total_tokens) || 0
+      });
       if (datePrompt) {
         let passage = readDatePassage(modelReply,dateParticipantIds);
         let relationshipUpdates = readDateRelationshipUpdates(modelReply,dateParticipantIds);
@@ -4833,19 +4905,6 @@ export default {
         if (!visible) return jsonResponse(request, {error:"這則訊息沒有成功送達，請再試一次"}, 502);
         return jsonResponse(request, {...decision, reply:visible}, 200);
       }
-      const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
-      const finishReason = completionChoice.finish_reason || "unknown";
-      const usage = result && result.usage ? result.usage : {};
-      const usageDetails = usage.completion_tokens_details || {};
-      console.info("1206 AI completion received", {
-        characterId: characterId,
-        groupMode: groupMode,
-        model: model,
-        finishReason: finishReason,
-        promptTokens: Number(usage.prompt_tokens) || 0,
-        completionTokens: Number(usage.completion_tokens) || 0,
-        reasoningTokens: Number(usageDetails.reasoning_tokens) || 0
-      });
       if (groupMode) {
         failureStage = "parse_group_response";
         let groupMessages = parseGroupChatMessages(modelReply);
