@@ -2834,12 +2834,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
-  const drawGuessIconSvg="<svg viewBox=\"0 0 60 60\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"drawGuessBg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#665bd0\"/><stop offset=\".58\" stop-color=\"#a27cdd\"/><stop offset=\"1\" stop-color=\"#efa6c1\"/></linearGradient></defs><rect width=\"60\" height=\"60\" rx=\"16\" fill=\"url(#drawGuessBg)\"/><path d=\"M12 15.5a5.5 5.5 0 0 1 5.5-5.5h25A5.5 5.5 0 0 1 48 15.5v19a5.5 5.5 0 0 1-5.5 5.5H27l-9.5 8v-8.4a5.5 5.5 0 0 1-5.5-5.1z\" fill=\"#fff\" opacity=\".96\"/><path d=\"m21 31 12.7-12.7a3.2 3.2 0 0 1 4.5 4.5L25.5 35.5 19 37z\" fill=\"#8c75d4\"/><path d=\"m19 37 1.5-6 6 6z\" fill=\"#f4b75f\"/><circle cx=\"43.5\" cy=\"44.5\" r=\"7.5\" fill=\"#ffe18b\"/><path d=\"M43.5 40.5v8M39.5 44.5h8\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
   function iconWrap(app,dock){
     // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
     // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=app.id==="encore"?'<img class="app-icon-image" src="assets/game-icons/encore.webp?v=20261209" alt="" draggable="false" decoding="async">':app.id==="flight"?'<span style="display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#70c9a3,#216957);font-size:34px;color:white">✈</span>':app.id==="drawguess"
-      ? drawGuessIconSvg
+    const iconMarkup=["encore","flight","drawguess"].includes(app.id)
+      ? '<img class="app-icon-image" src="assets/game-icons/'+app.id+'-toy.webp" alt="" draggable="false" decoding="async">'
       : app.id==="line"
       ? iconSvg.line
       : ["date","hungrypanda","meituan","shopee","taobao"].includes(app.id)
