@@ -4845,6 +4845,32 @@ export default {
         : Array.isArray(content)
           ? content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
           : "";
+      const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
+      const finishReason = completionChoice.finish_reason || "unknown";
+      const usage = result && result.usage ? result.usage : {};
+      const usageDetails = usage.completion_tokens_details || {};
+      const cacheHitRaw = usage.prompt_cache_hit_tokens ?? (usage.prompt_tokens_details && usage.prompt_tokens_details.cached_tokens);
+      const cacheMissRaw = usage.prompt_cache_miss_tokens;
+      const hasCacheMetrics = Number.isFinite(Number(cacheHitRaw)) && Number.isFinite(Number(cacheMissRaw));
+      const cacheHitTokens = hasCacheMetrics ? Number(cacheHitRaw) : null;
+      const cacheMissTokens = hasCacheMetrics ? Number(cacheMissRaw) : null;
+      const cacheHitRatePercent = hasCacheMetrics && cacheHitTokens + cacheMissTokens > 0
+        ? Math.round(cacheHitTokens / (cacheHitTokens + cacheMissTokens) * 1000) / 10
+        : null;
+      console.info("1206 AI completion received", {
+        provider: apiConfig.provider,
+        characterId: characterId,
+        groupMode: groupMode,
+        model: model,
+        finishReason: finishReason,
+        promptTokens: Number(usage.prompt_tokens) || 0,
+        promptCacheHitTokens: cacheHitTokens,
+        promptCacheMissTokens: cacheMissTokens,
+        cacheHitRatePercent: cacheHitRatePercent,
+        completionTokens: Number(usage.completion_tokens) || 0,
+        reasoningTokens: Number(usageDetails.reasoning_tokens) || 0,
+        totalTokens: Number(usage.total_tokens) || 0
+      });
       if (datePrompt) {
         let passage = readDatePassage(modelReply,dateParticipantIds);
         let relationshipUpdates = readDateRelationshipUpdates(modelReply,dateParticipantIds);
@@ -4875,32 +4901,6 @@ export default {
         if (!visible) return jsonResponse(request, {error:"這則訊息沒有成功送達，請再試一次"}, 502);
         return jsonResponse(request, {...decision, reply:visible}, 200);
       }
-      const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
-      const finishReason = completionChoice.finish_reason || "unknown";
-      const usage = result && result.usage ? result.usage : {};
-      const usageDetails = usage.completion_tokens_details || {};
-      const cacheHitRaw = usage.prompt_cache_hit_tokens ?? (usage.prompt_tokens_details && usage.prompt_tokens_details.cached_tokens);
-      const cacheMissRaw = usage.prompt_cache_miss_tokens;
-      const hasCacheMetrics = Number.isFinite(Number(cacheHitRaw)) && Number.isFinite(Number(cacheMissRaw));
-      const cacheHitTokens = hasCacheMetrics ? Number(cacheHitRaw) : null;
-      const cacheMissTokens = hasCacheMetrics ? Number(cacheMissRaw) : null;
-      const cacheHitRatePercent = hasCacheMetrics && cacheHitTokens + cacheMissTokens > 0
-        ? Math.round(cacheHitTokens / (cacheHitTokens + cacheMissTokens) * 1000) / 10
-        : null;
-      console.info("1206 AI completion received", {
-        provider: apiConfig.provider,
-        characterId: characterId,
-        groupMode: groupMode,
-        model: model,
-        finishReason: finishReason,
-        promptTokens: Number(usage.prompt_tokens) || 0,
-        promptCacheHitTokens: cacheHitTokens,
-        promptCacheMissTokens: cacheMissTokens,
-        cacheHitRatePercent: cacheHitRatePercent,
-        completionTokens: Number(usage.completion_tokens) || 0,
-        reasoningTokens: Number(usageDetails.reasoning_tokens) || 0,
-        totalTokens: Number(usage.total_tokens) || 0
-      });
       if (groupMode) {
         failureStage = "parse_group_response";
         let groupMessages = parseGroupChatMessages(modelReply);
