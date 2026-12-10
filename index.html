@@ -12960,6 +12960,7 @@ function bshopProductCard(id,item){
     return new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(stamp));
   }
   function dateRecordSummary(record){
+    if(record.previewText)return record.previewText;
     const notes=Array.isArray(record?.memoryNotes)?record.memoryNotes.filter(Boolean):[];
     if(notes.length)return notes.slice(-2).join("・").slice(0,150);
     const last=(Array.isArray(record?.turns)?record.turns:[]).filter(turn=>turn&&turn.role==="assistant").slice(-1)[0];
@@ -13017,6 +13018,7 @@ function bshopProductCard(id,item){
     const now=Date.now();
     const archiveId=String(scene.archiveId||("date-"+String(scene.createdAt||now)+"-"+Math.random().toString(36).slice(2,8)));
     const record={
+      previewText:String(scene.turns.find(turn=>turn.role==="assistant")?.content||"").replace(/\s+/g," ").slice(0,150),
       archiveId:archiveId,createdAt:Number(scene.createdAt)||now,endedAt:now,key:scene.key,
       id:scene.id,ids:dateRecordParticipantIds(scene),mode:scene.mode==="outing"?"outing":scene.mode==="rivalry"?"rivalry":"solo",
       place:String(scene.place||"").slice(0,80),
@@ -13132,16 +13134,18 @@ function bshopProductCard(id,item){
     }
     if(!scene){
       const records=readDateHistoryRecords();
-      const people=LINE_CHARACTERS.map((c,i)=>'<label class="date-person"><input type="checkbox" name="person" value="'+lineEscape(c.id)+'" '+(i===0?'checked':'')+'><span><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(c.id))+'"><b>'+lineEscape(lineDisplayNameFor(c.id))+'</b></span></label>').join("");
+      const people=LINE_CHARACTERS.map(c=>'<label class="date-person"><input type="checkbox" name="person" value="'+lineEscape(c.id)+'"><span><img alt="" src="'+lineEscape(lineCharacterAvatarSrc(c.id))+'"><b>'+lineEscape(lineDisplayNameFor(c.id))+'</b></span></label>').join("");
       const regions=["臺北 · 士林","臺北 · 松山","電影散場前","東海岸","恆春半島","沿途停靠","自訂行程"];
       const places=[...datePlaces,""].map((p,i)=>'<label class="date-ticket"><input type="radio" name="place" value="'+lineEscape(p)+'" '+(i===0?'checked':'')+'><span><small>'+regions[i]+'</small><b>'+(p||"自己選地方")+'</b></span></label>').join("");
       const modes='<label class="date-mode"><input type="radio" name="dateMode" value="rivalry" checked><span><b>修羅場模式</b><small>微妙較勁、吃醋、搶妳注意力，依每個人的個性自然發生</small></span></label><label class="date-mode"><input type="radio" name="dateMode" value="outing"><span><b>輕鬆同行</b><small>像一群熟人一起出門，保留各自互動，不刻意製造競爭</small></span></label>';
-      appWindow.innerHTML=appShell("約會",'<main class="date-page"><div class="date-toolbar"><span class="date-toolbar-kicker">A LITTLE MEMORY</span><button type="button" class="date-history-open" id="dateHistoryOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v16l-7-4.5-7 4.5z"/></svg><span>回憶</span><span class="date-history-count">'+records.length+'</span></button></div><form id="datePlan"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">已選 1 位 · 可以選一位專屬約會，也可以邀請更多人一起出門</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></main>');
+      appWindow.innerHTML=appShell("約會",'<main class="date-page"><div class="date-toolbar"><span class="date-toolbar-kicker">A LITTLE MEMORY</span><button type="button" class="date-history-open" id="dateHistoryOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v16l-7-4.5-7 4.5z"/></svg><span>回憶</span><span class="date-history-count">'+records.length+'</span></button></div><form id="datePlan"><h3>今天想和誰一起？</h3><fieldset><legend>選擇同行的人</legend><div class="date-people">'+people+'</div></fieldset><p class="date-selection-note" id="dateSelectionNote">請選擇同行的人</p><fieldset id="dateModeFieldset" hidden><legend>這次的相處氛圍</legend><div class="date-modes">'+modes+'</div></fieldset><fieldset><legend>挑個目的地</legend><div class="date-tickets">'+places+'</div><input name="custom" aria-label="自訂地點" placeholder="寫下想去的地方" maxlength="80" hidden></fieldset><button class="date-go">出發 <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></main>');
       $("#dateHistoryOpen").onclick=()=>{dateHistoryView="list";renderDateApp()};
       const form=$("#datePlan"),custom=form.elements.custom,modeFieldset=$("#dateModeFieldset"),selectionNote=$("#dateSelectionNote");
       const updateDateSelection=()=>{
-        const count=form.querySelectorAll('input[name="person"]:checked').length;
-        selectionNote.textContent="已選 "+count+" 位 · "+(count===1?"專屬約會，只有妳和他":"多人同行，"+(count===5?"五月天全員到齊":"還可以繼續選擇同行成員"));
+        const selected=Array.from(form.querySelectorAll('input[name="person"]:checked'),input=>lineDisplayNameFor(input.value));
+        const count=selected.length;
+        selectionNote.textContent=count?"同行："+selected.join("、")+(count===1?" · 專屬約會":" · 多人約會"):"請選擇同行的人";
+        form.querySelector(".date-go").disabled=!count;
         modeFieldset.hidden=count<2;
         if(count>1&&!form.querySelector('input[name="dateMode"]:checked'))form.querySelector('input[name="dateMode"][value="rivalry"]').checked=true;
       };
@@ -13189,6 +13193,20 @@ function bshopProductCard(id,item){
     else if(busy)scroller.scrollTop=scroller.scrollHeight;
   }
 
+  function dateOpeningMismatch(place,ids,text,uploaded){
+    const settings={
+      "士林夜市":/夜市|士林|攤|蚵仔|雞排|炸物|油鍋|叫賣|烤腸|人潮/,
+      "饒河街夜市":/夜市|饒河|攤|胡椒餅|藥燉|油鍋|叫賣|人潮/,
+      "電影院":/電影|影城|影廳|戲院|爆米花|票口|票根|銀幕|放映|場次|座位|預告片/
+    };
+    if(settings[place]&&(!settings[place].test(text)||/民宿|飯店房門|旅館大廳|辦理入住/.test(text)))return true;
+    if((place==="士林夜市"&&text.includes("饒河街夜市"))||(place==="饒河街夜市"&&text.includes("士林夜市")))return true;
+    if(uploaded)return false;
+    const aliases={monster:["溫尚翊","怪獸"],ashin:["陳信宏","阿信"],chen:["陳信宏","阿信"],masa:["蔡昇晏","瑪莎"],stone:["石錦航","石頭"],guanyou:["劉冠佑","冠佑"]};
+    const narration=text.replace(/「[^」]*」/g,"");
+    return LINE_CHARACTERS.some(c=>!ids.includes(c.id)&&(aliases[c.id]||[]).some(name=>
+      new RegExp(name+"(?:：|[，、]?\\s*(?:說|喊|問|笑|伸手|走|站|靠|拍|拉|拿|下車|扛|把|也跟|先進))|(?:叫|示意|拉著|招呼)"+name+"(?:去|過來|先|跟上)").test(narration)));
+  }
   async function sendDateTurn(scene,entry){
     if(datePending===scene)return;
     datePending=scene;renderDateApp();
@@ -13212,13 +13230,21 @@ function bshopProductCard(id,item){
       const dateParticipantContext=participantContext.join("\n\n").slice(-9000);
       const recent=scene.turns.slice(-12).map(turn=>({...turn,content:turn.content.slice(-2400)}));
       if(recent[0]?.role==="assistant")recent.unshift({role:"user",content:"接續這段約會。"});
-      const messages=recent.concat({role:"user",content:entry||"從抵達目的地的第一刻寫起，留給我回應。"});
+      const roster=participantIds.map(pid=>lineDisplayNameFor(pid)+"（"+pid+"）").join("、");
+      const staging="【本次約會】地點："+scene.place+"；同行者只有妳和"+roster+"。上傳文件決定角色設定，過往行程與群聊只作背景。";
+      const messages=recent.concat({role:"user",content:staging+"\n"+(entry||"這是全新的一幕。直接在所選地點開場，用一個當地的具體細節帶出同行者的動作，不承接上次約會。")});
       const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds);
-      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,dateRelationshipMemory,channelMode:"date",datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineCurrentStorySettings(),interactionMode:"story"},groupContext:buildLineGroupSharedContext(),historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify(body)});
-      const data=await response.json();
-      if(!response.ok||typeof data.reply!=="string"||!data.reply.trim())throw new Error(data.error||"這一段沒有寫完，請再試一次");
-      if(dateScene!==scene||dateStorageKey()!==scene.key)return;
+      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,dateRelationshipMemory,channelMode:"date",datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineCurrentStorySettings(),interactionMode:"story"},groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
+      let data;
+      for(let attempt=0;attempt<2;attempt++){
+        const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+        data=await response.json();
+        if(dateScene!==scene||dateStorageKey()!==scene.key)return;
+        if(!response.ok||!data.reply?.trim())throw new Error(data.error||"這一段沒有寫完，請再試一次");
+        if(scene.turns.length||!dateOpeningMismatch(scene.place,participantIds,data.reply,context.uploadedSimulatorMode))break;
+        if(attempt)throw new Error("開場與妳選的地點或同行者不符，請點「寫下開場」重試");
+        messages[messages.length-1].content+="\n上一次草稿偏離選擇。請重新開場，明確寫出"+scene.place+"的現場，以及妳選的"+roster+"；未選成員沒有到場。";
+      }
       if(entry)scene.turns.push({role:"user",content:entry});
       scene.turns.push({role:"assistant",content:data.reply.trim()});saveDateRelationshipUpdates(scene,data.relationshipUpdates);scene.draft="";persistDate(scene);
     }catch(error){if(dateScene===scene)showToast(error.message||"約會暫時無法續寫，請再試一次")}
@@ -15653,5 +15679,6 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
