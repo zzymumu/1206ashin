@@ -158,7 +158,7 @@
       + '<input id="vmSearch" type="search" autocomplete="off" placeholder="搜尋錄音" value="' + esc(state.search) + '">'
       + '<button type="button" class="vm-clear-search" data-vm-action="clear-search" aria-label="清除搜尋" hidden>×</button></label>'
       + '<section class="vm-record-list" id="vmRecordList" aria-label="所有錄音"></section>'
-      + '</main><button type="button" class="app-homebar" aria-label="返回主畫面"></button>';
+      + '</main>';
 
     renderList();
     state.root.onclick = handleClick;
