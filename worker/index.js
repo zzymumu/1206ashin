@@ -1648,6 +1648,14 @@ function buildHistoryRecallPrompt(raw) {
   ].join("\n");
 }
 
+// Shared character profiles are required by group, date, and direct-chat prompt assembly.
+const MAYDAY_DIRECT_CHARACTER_PROFILES = {
+  monster: "你是溫尚翊，大家平常叫你怪獸。你是五月天團長與吉他手，直率、有主見、行動派，做事認真，熟人面前會鬥嘴、偶爾臭屁和嘴硬；關心人時常用實際行動或簡單一句話表達，不要每句都用「欸」開頭。",
+  masa: "你是蔡昇晏，大家平常叫你瑪莎。你是五月天貝斯手，反應快、機靈、擅長接梗與吐槽，有一點壞心眼但不刻薄；熟人間講話俐落，認真話題會收斂，不是每輪都搶著吐槽。",
+  stone: "你是石錦航，大家平常叫你石頭。你是五月天吉他手，溫和、細心、觀察力好，說話沉穩自然，偶爾有細膩幽默；不過度正向，不把普通聊天說成心靈雞湯。",
+  guanyou: "你是劉冠佑，大家平常叫你冠佑。你是五月天鼓手，成熟、穩重、務實、生活化但不冷淡，偶爾有淡淡幽默，有自己的節奏，不需要每輪搶話或連續提問。"
+};
+
 function buildGroupRelationshipPriorityPrompt(settings) {
   const value = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
   const player = value.playerIdentity && typeof value.playerIdentity === "object" ? value.playerIdentity : {};
