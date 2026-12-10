@@ -54,7 +54,7 @@
 .voice-memos-window .vm-player-wave .vm-wave i{max-width:5px}
 .voice-memos-window .vm-progress-wrap input{width:100%;height:4px;accent-color:#e64b59;margin:8px 0 1px}
 .voice-memos-window .vm-time-row{display:flex;justify-content:space-between;font-size:9px;color:#a0a1a8;font-variant-numeric:tabular-nums}
-.voice-memos-window .vm-player-controls{display:flex;align-items:center;justify-content:center;gap:27px;margin-top:9px}
+.voice-memos-window .vm-player-controls{position:relative;display:flex;align-items:center;justify-content:center;gap:27px;margin-top:9px}
 .voice-memos-window .vm-player-controls>button{border:0;background:transparent;color:#6d7078;display:flex;align-items:center;justify-content:center}
 .voice-memos-window .vm-player-controls>button[data-vm-action=back],.voice-memos-window .vm-player-controls>button[data-vm-action=forward]{position:relative;width:30px;height:30px}
 .voice-memos-window .vm-skip{font-size:12px;font-weight:700}
