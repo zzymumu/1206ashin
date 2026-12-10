@@ -5152,8 +5152,8 @@ export default {
       const reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(cleanModelReply), normalized.messages)
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
-      if (!reply) {
-        console.error("DeepSeek returned an empty visible reply:", {
+      if (!reply.trim() || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(reply)) {
+        console.error("DeepSeek returned an empty or punctuation-only visible reply:", {
           finishReason: finishReason,
           model: model,
           hasReasoningContent: Boolean(result && result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.reasoning_content)
