@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#c5e8df">
+<title>海風小鎮</title>
+<style>
+:root{color-scheme:light;--ink:#43534d;--cream:#fff9e9;--mint:#dff3e8;--pink:#f7c8c2;--shadow:0 8px 24px #385c4a22}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c5e8df;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--ink);overscroll-behavior:none}
+button,input{font:inherit}
+button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(#dff4ec,#c5e8df)}
+.topbar{z-index:3;display:flex;align-items:center;gap:10px;padding:10px 12px 9px;background:linear-gradient(180deg,#fffdf4f2,#fff8e8ed);border-bottom:2px solid #a9cdbb;box-shadow:0 3px 12px #446c5120}
+.town-mark{width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:#7ec7a4;display:grid;place-items:center;box-shadow:inset 0 -4px 0 #5ba982;color:#fff;font-size:22px}
+.town-title{min-width:0;flex:1}
+.town-title strong{display:block;font-size:15px;letter-spacing:.04em}
+.town-title small{display:block;font-size:10px;color:#789084;margin-top:2px}
+.hud-pill{flex:0 0 auto;border:1px solid #c4d9c9;background:#fffdf6;border-radius:999px;padding:6px 9px;font-size:11px;font-weight:700;color:#557566;white-space:nowrap}
+#back{background:#fff;border:1px solid #d5e1d4;color:#577264;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 5px #385c4a12}
+#scene{position:relative;min-height:0;overflow:hidden;background:#a7d8b0}
+#townCanvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+.scene-caption{position:absolute;left:12px;top:12px;pointer-events:none;padding:6px 10px;border:1px solid #ffffffaa;border-radius:12px;background:#fffaf0df;color:#607c6d;font-size:11px;font-weight:750;box-shadow:0 3px 9px #315b4318}
+.scene-caption span{color:#a27c64;margin-left:5px}
+#toast{position:absolute;z-index:5;left:50%;top:54px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;max-width:88%;padding:9px 13px;border:1px solid #e1e8d9;border-radius:14px;background:#fffdf2;color:#536d5d;font-size:12px;font-weight:700;box-shadow:var(--shadow);transition:.22s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.bottom-bar{z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(9px + env(safe-area-inset-bottom));background:#fff9e9;border-top:2px solid #a9cdbb}
+.inventory{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.inv{background:#edf5e9;border:1px solid #d2e3d1;border-radius:10px;padding:6px 8px;font-size:10px;font-weight:750;color:#5e7968;white-space:nowrap}
+.controls{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+#runBtn,#actionBtn{border-radius:14px;padding:10px 13px;font-size:12px;font-weight:800;box-shadow:0 3px 0 #d2bca0}
+#runBtn{background:#f3e4c8;color:#856b4b}
+#runBtn.active{background:#f5c9bd;color:#965e56}
+#actionBtn{background:#83cba5;color:#fff;min-width:78px;box-shadow:0 3px 0 #5ca77f}
+.joystick{position:absolute;z-index:2;left:15px;bottom:16px;width:112px;height:112px;border-radius:50%;background:#fff8e5a8;border:2px solid #ffffffd9;box-shadow:0 4px 18px #3d745020;touch-action:none;display:none}
+.joy-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:#f5c9bd;border:3px solid #fff;box-shadow:0 3px 8px #714d3a30}
+@media(pointer:coarse){.joystick{display:block}.bottom-bar{padding-left:138px}.inventory{max-width:calc(100% - 150px)}}
+.dialogue{position:absolute;z-index:6;left:10px;right:10px;bottom:10px;display:none;max-height:58%;padding:12px;border:2px solid #c6dcc8;border-radius:18px;background:#fffaf0f5;box-shadow:0 12px 32px #315b4330;backdrop-filter:blur(8px)}
+.dialogue.show{display:flex;flex-direction:column;gap:8px}
+.dialogue-head{display:flex;align-items:center;gap:8px}
+.npc-dot{width:30px;height:30px;border-radius:10px;background:#f4d5bd;display:grid;place-items:center;font-size:15px}
+.dialogue-head strong{font-size:13px;flex:1}
+.dialogue-head button{background:#edf3e9;color:#66816e;border-radius:9px;padding:5px 9px;font-size:11px}
+.chat-log{overflow:auto;min-height:48px;max-height:180px;display:flex;flex-direction:column;gap:7px;padding:2px 1px}
+.chat-line{max-width:90%;padding:8px 10px;border-radius:12px;background:#f0f4e9;color:#566d5d;font-size:12px;line-height:1.55;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-line.me{align-self:flex-end;background:#f9e3dc;color:#825e57}
+.chat-line.wait{opacity:.7}
+.chat-compose{display:flex;gap:7px}
+.chat-compose input{min-width:0;flex:1;border:1px solid #d8e4d4;border-radius:12px;background:#fff;padding:10px 11px;outline:none;color:#43534d;font-size:12px}
+.chat-compose button{border-radius:12px;padding:0 14px;background:#80c7a0;color:white;font-size:12px;font-weight:800}
+.room-tip{font-size:10px;color:#829889;text-align:center}
+@media(max-width:380px){.hud-pill{padding:5px 7px;font-size:10px}.town-title strong{font-size:13px}.town-title small{font-size:9px}.inv{padding:5px 6px}.bottom-bar{gap:5px}.controls{gap:5px}#runBtn,#actionBtn{padding:9px 10px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <header class="topbar">
+    <div class="town-mark">✿</div>
+    <div class="town-title"><strong>海風小鎮</strong><small>今天也一起慢慢生活吧</small></div>
+    <div class="hud-pill" id="clock">上午 08:00</div>
+    <div class="hud-pill" id="weather">☀ 晴朗</div>
+    <button id="back" type="button">回桌面</button>
+  </header>
+  <main id="scene">
+    <canvas id="townCanvas" aria-label="海風小鎮地圖"></canvas>
+    <div class="scene-caption" id="placeCaption">小鎮廣場 <span>✦ 慢慢散步</span></div>
+    <div id="toast"></div>
+    <div class="joystick" id="joystick"><div class="joy-knob" id="joyKnob"></div></div>
+    <section class="dialogue" id="dialogue">
+      <div class="dialogue-head"><div class="npc-dot">☻</div><strong id="dialogueName">角色</strong><button id="closeDialogue" type="button">收起</button></div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-compose"><input id="chatInput" maxlength="180" placeholder="跟他說點什麼…" autocomplete="off"><button id="sendChat" type="button">傳送</button></div>
+      <div class="room-tip">小鎮裡的對話會保存在這個專案的本機紀錄</div>
+    </section>
+  </main>
+  <footer class="bottom-bar">
+    <div class="inventory">
+      <div class="inv" id="shellCount">🐚 貝殼 0</div>
+      <div class="inv" id="coffeeCount">☕ 咖啡 0</div>
+      <div class="inv" id="recordCount">💿 唱片 0</div>
+    </div>
+    <div class="controls"><button id="runBtn" type="button">慢走</button><button id="actionBtn" type="button">互動</button></div>
+  </footer>
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let payload={project:"town",residents:[]};
+try{payload=Object.assign(payload,JSON.parse(decodeURIComponent(location.hash.slice(1)||"%7B%7D")))}catch(_){}
+const project=String(payload.project||"town");
+const residents=(Array.isArray(payload.residents)?payload.residents:[]).filter(p=>p&&p.id).map((p,i)=>({id:String(p.id),name:String(p.name||"小鎮居民"),persona:String(p.persona||""),index:i}));
+if(!residents.length){
+  residents.push({id:"resident-a",name:"小鎮居民",index:0},{id:"resident-b",name:"散步的人",index:1});
+}
+const saveKey="seabreeze-town-v1:"+project;
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(saveKey)||"{}")||{}}catch(_){}
+const canvas=$("townCanvas"),ctx=canvas.getContext("2d");
+let viewW=360,viewH=560,dpr=1,scale=1,cameraX=0,cameraY=0,lastFrame=0,toastTimer=0;
+const WORLD={w:1280,h:1000};
+const buildings=[
+  {id:"cafe",name:"海鹽咖啡",x:170,y:340,w:210,h:145,doorX:275,doorY:505,kind:"cafe",index:0},
+  {id:"records",name:"月光唱片行",x:900,y:340,w:210,h:145,doorX:1005,doorY:505,kind:"records",index:1},
+  {id:"home-a",name:"海風小屋",x:170,y:720,w:185,h:132,doorX:260,doorY:870,kind:"home",index:2},
+  {id:"home-b",name:"樹影小屋",x:925,y:720,w:185,h:132,doorX:1015,doorY:870,kind:"home",index:3}
+];
+const shells=[{x:350,y:260},{x:760,y:270},{x:1115,y:290},{x:530,y:285},{x:900,y:260}];
+const anchors=[
+  {x:260,y:570,place:"咖啡廳"},{x:1000,y:570,place:"唱片行"},{x:220,y:290,place:"海邊"},
+  {x:1080,y:290,place:"海邊"},{x:640,y:620,place:"小鎮廣場"},{x:270,y:900,place:"住宅區"},
+  {x:1010,y:900,place:"住宅區"},{x:640,y:430,place:"林蔭小路"}
+];
+const palette=["#d77d69","#6b9cbd","#d6a64d","#9a83b9","#6d9c78","#c17f9d"];
+const hair=["#5a453d","#3b3b40","#9a6848","#473c36","#77594a"];
+const npcList=residents.map((r,i)=>{
+  const a=anchors[(i*2+1)%anchors.length];
+  return Object.assign({},r,{x:a.x+(i%2)*20,y:a.y+(i%3)*12,tx:a.x,ty:a.y,speed:27+(i%3)*4,color:palette[i%palette.length],hair:hair[i%hair.length],nextPlan:performance.now()+1200+i*800,chatterUntil:0,chatter:""});
+});
+const player={x:Number(saved.x)||640,y:Number(saved.y)||630,dir:"down",walk:0,autoRun:false};
+let inside=null,roomPlayer={x:470,y:430},roomNpc=null,activeNpc=null,dialogueHistory=[],dialogueBusy=false;
+let inventory=Object.assign({shells:0,coffee:0,records:0,collected:[]},saved.inventory||{});
+let runMode=false,joy={active:false,x:0,y:0,id:null},keys={};
+let rainDrops=Array.from({length:90},(_,i)=>({x:(i*83)%1280,y:(i*47)%1000,s:2+(i%3)}));
+let decorations=[];
+(function seedDecor(){
+  let seed=1729;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  for(let i=0;i<150;i++){
+    const x=40+rnd()*1200,y=300+rnd()*650;
+    if((y>490&&y<575)||(x>145&&x<405&&y>320&&y<500)||(x>870&&x<1135&&y>320&&y<500)||(y>700&&x<370)||(y>700&&x>900))continue;
+    decorations.push({x,y,type:rnd()>.7?"flower":"grass",tone:Math.floor(rnd()*4)});
+  }
+})();
+function save(){
+  try{localStorage.setItem(saveKey,JSON.stringify({x:player.x,y:player.y,inventory:inventory,savedAt:Date.now()}))}catch(_){}
+}
+function resize(){
+  const r=canvas.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);
+  viewW=Math.max(1,r.width);viewH=Math.max(1,r.height);
+  canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);
+  scale=Math.max(.68,Math.min(1.42,Math.min(viewW/440,viewH/560)));
+  ctx.imageSmoothingEnabled=false;
+}
+window.addEventListener("resize",resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe($("scene"));
+resize();
+function rr(c,x,y,w,h,r,fill,stroke){
+  c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+  if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.stroke()}
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function placeName(){
+  if(inside==="cafe")return "海鹽咖啡";
+  if(inside==="records")return "月光唱片行";
+  if(inside==="home-a"||inside==="home-b")return "住宅區";
+  if(player.y<330)return "海邊";
+  if(player.x<430&&player.y<610)return "咖啡廳附近";
+  if(player.x>850&&player.y<610)return "唱片行附近";
+  if(player.y>680)return "住宅區";
+  return "小鎮廣場";
+}
+function toast(message){
+  $("toast").textContent=message;$("toast").classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);
+}
+function blocked(x,y){
+  if(x<28||y<165||x>WORLD.w-28||y>WORLD.h-28)return true;
+  if(y<245&&!(x>1010&&x<1110&&y>100))return true;
+  for(const b of buildings){if(x>b.x-10&&x<b.x+b.w+10&&y>b.y-10&&y<b.y+b.h+12)return true}
+  return false;
+}
+function movePlayer(dx,dy,dt){
+  const speed=(runMode?178:112)*dt;
+  const nx=player.x+dx*speed,ny=player.y+dy*speed;
+  if(!blocked(nx,player.y))player.x=nx;
+  if(!blocked(player.x,ny))player.y=ny;
+  if(Math.abs(dx)+Math.abs(dy)>.02){player.walk+=dt*9;player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")}
+}
+function currentMinutes(){
+  return Math.floor((Date.now()/10000)%1440);
+}
+function clockLabel(){
+  const m=currentMinutes(),h=Math.floor(m/60),mm=String(m%60).padStart(2,"0");
+  return (h<12?"上午 ":"下午 ")+String(h%12||12).padStart(2,"0")+":"+mm;
+}
+function weatherNow(){
+  const n=Math.floor(Date.now()/3600000)%5;
+  return n===0?"☀ 晴朗":n===1?"☁ 多雲":n===2?"☀ 微風":n===3?"🌦 陣雨":"☁ 陰天";
+}
+function destinationFor(npc){
+  const h=Math.floor(currentMinutes()/60);
+  let choices;
+  if(h>=6&&h<11)choices=[anchors[0],anchors[4],anchors[7],anchors[2]];
+  else if(h>=11&&h<16)choices=[anchors[1],anchors[0],anchors[4],anchors[3]];
+  else if(h>=16&&h<20)choices=[anchors[2],anchors[3],anchors[4],anchors[7]];
+  else choices=[anchors[5],anchors[6],anchors[4]];
+  return choices[(npc.index+Math.floor(Math.random()*choices.length))%choices.length];
+}
+function updateNpcs(dt,now){
+  for(const npc of npcList){
+    if(now>npc.nextPlan){
+      const t=destinationFor(npc);npc.tx=t.x+(Math.random()-.5)*90;npc.ty=t.y+(Math.random()-.5)*55;
+      npc.nextPlan=now+6500+Math.random()*9000;
+    }
+    const dx=npc.tx-npc.x,dy=npc.ty-npc.y,d=Math.hypot(dx,dy);
+    if(d>4){
+      const step=Math.min(d,npc.speed*dt),nx=npc.x+dx/d*step,ny=npc.y+dy/d*step;
+      if(!blocked(nx,ny)){npc.x=nx;npc.y=ny}else{npc.nextPlan=0}
+    }
+    if(Math.random()<.0008){npc.chatter=["今天的風很舒服","等一下想去海邊走走","那家店的音樂好聽","晚點再去買杯咖啡"][Math.floor(Math.random()*4)];npc.chatterUntil=now+2200}
+  }
+  for(let i=0;i<npcList.length;i++)for(let j=i+1;j<npcList.length;j++){
+    const a=npcList[i],b=npcList[j];
+    if(distance(a,b)<38&&now>a.chatterUntil&&now>b.chatterUntil&&Math.random()<.002){
+      a.chatter="欸，剛好遇到你";a.chatterUntil=now+1900;b.chatter="要不要一起走？";b.chatterUntil=now+1900;
+    }
+  }
+}
+function drawTree(x,y,size){
+  ctx.fillStyle="#6f9e71";ctx.fillRect(x-size*.17,y-size*.05,size*.34,size*.75);
+  ctx.fillStyle="#5c8d64";ctx.fillRect(x-size*.12,y+size*.38,size*.24,size*.38);
+  ctx.fillStyle="#80b97e";ctx.fillRect(x-size*.52,y-size*.68,size*1.04,size*.78);
+  ctx.fillStyle="#6eaa75";ctx.fillRect(x-size*.4,y-size*.82,size*.8,size*.36);
+  ctx.fillStyle="#9acb88";ctx.fillRect(x-size*.18,y-size*.72,size*.34,size*.16);
+  ctx.fillStyle="#5e986b";ctx.fillRect(x-size*.55,y-size*.14,size*.2,size*.22);
+}
+function drawBuilding(b){
+  ctx.fillStyle="#6c8b6c44";ctx.fillRect(b.x-8,b.y+b.h-2,b.w+18,18);
+  ctx.fillStyle=b.kind==="records"?"#d7a77d":b.kind==="cafe"?"#f2c9a6":"#e9d8b6";
+  ctx.fillRect(b.x,b.y+42,b.w,b.h-42);
+  ctx.fillStyle=b.kind==="records"?"#9d6d62":b.kind==="cafe"?"#c77e75":"#c28f6b";
+  ctx.fillRect(b.x-8,b.y+18,b.w+16,38);
+  ctx.fillStyle=b.kind==="records"?"#b77b6b":b.kind==="cafe"?"#e7a08a":"#d6a37c";
+  ctx.fillRect(b.x+8,b.y+4,b.w-16,25);
+  ctx.fillStyle="#fff0d8";ctx.fillRect(b.x+17,b.y+57,47,40);ctx.fillRect(b.x+b.w-64,b.y+57,47,40);
+  ctx.fillStyle="#93c9c3";ctx.fillRect(b.x+21,b.y+61,39,32);ctx.fillRect(b.x+b.w-60,b.y+61,39,32);
+  ctx.fillStyle="#fff5df";ctx.fillRect(b.x+b.w/2-18,b.y+b.h-48,36,48);
+  ctx.fillStyle="#8d6651";ctx.fillRect(b.x+b.w/2-3,b.y+b.h-26,5,5);
+  ctx.fillStyle="#fff9eb";ctx.fillRect(b.x+b.w/2-47,b.y-14,94,24);
+  ctx.fillStyle="#6c7660";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(b.name,b.x+b.w/2,b.y+2);
+  if(b.kind==="cafe"){
+    ctx.fillStyle="#fff6e8";ctx.fillRect(b.x+82,b.y+67,46,28);ctx.fillStyle="#c98b75";ctx.fillRect(b.x+89,b.y+73,32,4);
+  }else if(b.kind==="records"){
+    ctx.fillStyle="#765c4c";ctx.fillRect(b.x+79,b.y+67,50,30);ctx.fillStyle="#f5d18b";ctx.fillRect(b.x+86,b.y+72,8,20);ctx.fillStyle="#a4c7a6";ctx.fillRect(b.x+99,b.y+72,8,20);ctx.fillStyle="#d88f83";ctx.fillRect(b.x+112,b.y+72,8,20);
+  }
+}
+function drawWorld(){
+  ctx.fillStyle="#a7d49c";ctx.fillRect(0,0,WORLD.w,WORLD.h);
+  ctx.fillStyle="#6ec1ce";ctx.fillRect(0,0,WORLD.w,180);
+  for(let y=20;y<180;y+=32)for(let x=0;x<WORLD.w;x+=72){
+    ctx.fillStyle="#b5e5db";ctx.fillRect(x+((y/32)%2)*18,y,28,3);
+    ctx.fillStyle="#58b3c5";ctx.fillRect(x+12,y+12,18,2);
+  }
+  ctx.fillStyle="#ead39a";ctx.fillRect(0,180,WORLD.w,120);
+  ctx.fillStyle="#f1dda9";ctx.fillRect(0,180,WORLD.w,8);
+  ctx.fillStyle="#8acb91";ctx.fillRect(0,300,WORLD.w,WORLD.h-300);
+  ctx.fillStyle="#d5c69a";ctx.fillRect(0,510,WORLD.w,58);ctx.fillRect(610,300,60,620);
+  ctx.fillStyle="#ead9b2";ctx.fillRect(0,510,WORLD.w,4);ctx.fillRect(0,564,WORLD.w,4);
+  ctx.fillStyle="#c4b68e";for(let x=18;x<WORLD.w;x+=64)ctx.fillRect(x,537,25,2);
+  ctx.fillStyle="#d8c69a";ctx.fillRect(260,475,30,65);ctx.fillRect(990,475,30,65);
+  for(const d of decorations){
+    if(d.type==="flower"){
+      const colors=["#f6a7a2","#fff0b0","#f3e7ef","#c5a6df"];
+      ctx.fillStyle="#609d6d";ctx.fillRect(d.x,d.y,3,8);
+      ctx.fillStyle=colors[d.tone];ctx.fillRect(d.x-3,d.y-4,4,4);ctx.fillRect(d.x+2,d.y-4,4,4);ctx.fillRect(d.x-1,d.y-7,4,4);
+    }else{
+      ctx.fillStyle=d.tone%2?"#76b77c":"#6eac72";ctx.fillRect(d.x,d.y,3,3);ctx.fillRect(d.x+5,d.y-2,2,3);
+    }
+  }
+  [[80,390,38],[470,360,34],[800,390,38],[1190,390,40],[80,660,40],[450,820,36],[790,800,38],[1190,650,42],[520,690,30],[740,910,34]].forEach(t=>drawTree(t[0],t[1],t[2]));
+  for(const b of buildings)drawBuilding(b);
+  // 木棧道與海邊長椅
+  ctx.fillStyle="#b98761";ctx.fillRect(1030,110,54,155);ctx.fillRect(1004,105,106,24);
+  ctx.fillStyle="#d9b38a";for(let y=118;y<260;y+=18)ctx.fillRect(1034,y,46,3);
+  ctx.fillStyle="#8c6650";ctx.fillRect(170,270,72,8);ctx.fillRect(176,278,6,14);ctx.fillRect(230,278,6,14);
+  ctx.fillStyle="#f2d9a5";ctx.fillRect(175,262,64,8);
+  for(let i=0;i<shells.length;i++){
+    if(inventory.collected.indexOf(i)>=0)continue;
+    const s=shells[i];ctx.fillStyle="#f7e9d0";ctx.fillRect(s.x-5,s.y-4,10,8);ctx.fillStyle="#d99b91";ctx.fillRect(s.x-2,s.y-5,4,9);ctx.fillStyle="#fff";ctx.fillRect(s.x+3,s.y-3,2,2);
+  }
+  // 區域木牌
+  sign(500,350,"海邊");sign(400,610,"小鎮廣場");sign(90,600,"咖啡廳");sign(1130,600,"唱片行");sign(630,910,"住宅區");
+}
+function sign(x,y,label){
+  ctx.fillStyle="#8b654c";ctx.fillRect(x-2,y,4,22);ctx.fillStyle="#f7e7c8";ctx.fillRect(x-28,y-17,56,20);ctx.strokeStyle="#b38c65";ctx.strokeRect(x-28,y-17,56,20);ctx.fillStyle="#6f7760";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.fillText(label,x,y-4);
+}
+function drawPerson(person,isPlayer){
+  const x=person.x,y=person.y,step=Math.sin(person.walk||0)>0?2:0;
+  ctx.fillStyle="#54795b55";ctx.beginPath();ctx.ellipse(x,y+8,13,5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#6d574b";ctx.fillRect(x-7,y-4+step,5,10);ctx.fillRect(x+2,y-4+(step?0:2),5,10);
+  ctx.fillStyle=isPlayer?"#f1b3a5":person.color;ctx.fillRect(x-10,y-19,20,18);ctx.fillStyle="#fff2d9";ctx.fillRect(x-3,y-15,6,5);
+  ctx.fillStyle="#f4c8a8";ctx.fillRect(x-8,y-33,16,15);
+  ctx.fillStyle=isPlayer?"#65483f":person.hair;ctx.fillRect(x-9,y-35,18,7);ctx.fillRect(x-9,y-29,4,7);ctx.fillRect(x+5,y-29,4,7);
+  ctx.fillStyle="#53453d";ctx.fillRect(x-4,y-26,2,2);ctx.fillRect(x+3,y-26,2,2);
+  if(!isPlayer){
+    rr(ctx,x-31,y-58,62,17,7,"#fff9e9","#d8e5cf");
+    ctx.fillStyle="#637967";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText(person.name.length>8?person.name.slice(0,7)+"…":person.name,x,y-47);
+    if(person.chatterUntil>performance.now()){
+      rr(ctx,x+15,y-76,90,18,7,"#fffdf1","#e4d7b9");
+      ctx.fillStyle="#826e5c";ctx.font="9px sans-serif";ctx.textAlign="center";ctx.fillText(person.chatter,x+60,y-64);
+    }
+  }else{
+    ctx.fillStyle="#fff8e9";ctx.fillRect(x-10,y-49,20,5);
+  }
+}
+function drawInterior(){
+  const w=viewW/scale,h=viewH/scale;
+  ctx.fillStyle="#f3e6c9";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#e4d1ad";ctx.fillRect(0,0,w,42);
+  ctx.fillStyle="#c5a47c";ctx.fillRect(0,40,w,8);
+  for(let x=0;x<w;x+=54){ctx.fillStyle="#ead9b8";ctx.fillRect(x,48,2,h-48)}
+  for(let y=70;y<h;y+=52){ctx.fillStyle="#ead9b8";ctx.fillRect(0,y,w,2)}
+  ctx.fillStyle="#fff6e4";ctx.fillRect(28,68,w-56,14);
+  ctx.fillStyle="#b68c6c";ctx.fillRect(28,82,w-56,4);
+  if(inside==="cafe"){
+    ctx.fillStyle="#c68a70";ctx.fillRect(70,130,180,68);ctx.fillStyle="#f3d5b1";ctx.fillRect(82,140,156,44);
+    ctx.fillStyle="#7d604f";ctx.fillRect(92,245,82,8);ctx.fillRect(108,253,8,22);ctx.fillRect(150,253,8,22);
+    ctx.fillStyle="#a8cbb2";ctx.fillRect(w-180,145,115,58);ctx.fillStyle="#fff0d7";ctx.fillRect(w-172,152,99,44);
+    ctx.fillStyle="#f5c8a6";ctx.fillRect(w/2-10,120,20,14);
+    roomLabel("海鹽咖啡 · 今日供應手沖與奶茶");
+  }else if(inside==="records"){
+    ctx.fillStyle="#9c705e";ctx.fillRect(55,112,105,145);ctx.fillRect(180,112,105,145);
+    for(let i=0;i<5;i++){ctx.fillStyle=["#e4a17e","#e6ce8d","#8fb7a3","#a59bc7","#d58f9b"][i];ctx.fillRect(66+i*18,125,13,118);ctx.fillRect(191+i*18,125,13,118)}
+    ctx.fillStyle="#765b4b";ctx.fillRect(w-190,145,120,65);ctx.fillStyle="#d5b47c";ctx.fillRect(w-178,154,96,45);
+    ctx.fillStyle="#f5e5bd";ctx.fillRect(w/2-45,300,90,38);ctx.fillStyle="#c99c74";ctx.fillRect(w/2-40,305,80,28);
+    roomLabel("月光唱片行 · 翻翻今天的唱片");
+  }else{
+    ctx.fillStyle="#a7c5aa";ctx.fillRect(60,120,150,105);ctx.fillStyle="#fff4df";ctx.fillRect(70,130,130,85);
+    ctx.fillStyle="#c78e76";ctx.fillRect(w-220,150,150,70);ctx.fillStyle="#f5d9b6";ctx.fillRect(w-212,158,134,54);
+    ctx.fillStyle="#8d705d";ctx.fillRect(w/2-50,290,100,55);ctx.fillStyle="#e8c9a3";ctx.fillRect(w/2-42,296,84,38);
+    roomLabel("回到小屋休息一下");
+  }
+  // 房間出入口
+  ctx.fillStyle="#a77759";ctx.fillRect(w/2-25,h-60,50,60);ctx.fillStyle="#f5e5c6";ctx.fillRect(w/2-18,h-54,36,54);
+  if(roomNpc){const p={x:w*.72,y:h*.58,walk:Math.sin(performance.now()/260)*.8,color:roomNpc.color,hair:roomNpc.hair,name:roomNpc.name};drawPerson(p,false)}
+  const p={x:roomPlayer.x,y:roomPlayer.y,walk:Math.sin(performance.now()/170)*.8};drawPerson(p,true);
+  ctx.fillStyle="#7a8a6e";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText("靠近門口後按「離開」返回小鎮",w/2,h-16);
+}
+function roomLabel(text){
+  const w=viewW/scale;ctx.fillStyle="#7b6554";ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText(text,w/2,92);
+}
+function render(now){
+  const dt=Math.min(.035,(now-lastFrame)/1000||.016);lastFrame=now;
+  const moveX=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+(joy.x||0);
+  const moveY=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+(joy.y||0);
+  if(!dialogueBusy&&!$("dialogue").classList.contains("show")){
+    const mag=Math.hypot(moveX,moveY);if(mag>.05){
+      if(inside){const sp=(runMode?165:105)*dt;roomPlayer.x=Math.max(75,Math.min(viewW/scale-75,roomPlayer.x+moveX/mag*sp));roomPlayer.y=Math.max(125,Math.min(viewH/scale-65,roomPlayer.y+moveY/mag*sp))}
+      else movePlayer(moveX/mag,moveY/mag,dt);
+    }
+  }
+  if(!inside)updateNpcs(dt,now);
+  const target=inside?{x:player.x,y:player.y}:{x:player.x,y:player.y};
+  const vw=viewW/scale,vh=viewH/scale;
+  cameraX=Math.max(0,Math.min(WORLD.w-vw,target.x-vw/2));
+  cameraY=Math.max(0,Math.min(WORLD.h-vh,target.y-vh/2));
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,viewW,viewH);
+  ctx.save();ctx.scale(scale,scale);
+  if(inside){drawInterior()}
+  else{
+    ctx.translate(-cameraX,-cameraY);drawWorld();
+    for(const npc of npcList)drawPerson(npc,false);
+    drawPerson(player,true);
+  }
+  ctx.restore();
+  // 昼夜色溫與天氣
+  const hour=Math.floor(currentMinutes()/60);
+  const night=hour>=19||hour<6;
+  if(night){ctx.fillStyle="rgba(39,55,87,.25)";ctx.fillRect(0,0,viewW,viewH)}
+  if(weatherNow().includes("雨")){
+    ctx.strokeStyle="#e8f5f4a8";ctx.lineWidth=1;
+    for(let i=0;i<rainDrops.length;i++){const d=rainDrops[i];d.x=(d.x+2.5)%viewW;d.y=(d.y+7+d.s)%viewH;ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y+8);ctx.stroke()}
+  }
+  $("clock").textContent=clockLabel();$("weather").textContent=weatherNow();
+  $("placeCaption").innerHTML=placeName()+" <span>✦ "+(inside?"室內慢慢逛":"散步中")+"</span>";
+  updateActionLabel();
+  requestAnimationFrame(render);
+}
+function nearestNpc(){
+  if(inside){if(roomNpc&&distance(roomPlayer,{x:viewW/scale*.72,y:viewH/scale*.58})<105)return roomNpc;return null}
+  let best=null,dist=82;
+  for(const npc of npcList){const d=distance(player,npc);if(d<dist){dist=d;best=npc}}
+  return best;
+}
+function nearestBuilding(){
+  if(inside)return null;
+  let best=null,dist=86;
+  for(const b of buildings){const d=distance(player,{x:b.doorX,y:b.doorY});if(d<dist){dist=d;best=b}}
+  return best;
+}
+function nearestShell(){
+  if(inside)return -1;
+  for(let i=0;i<shells.length;i++)if(inventory.collected.indexOf(i)<0&&distance(player,shells[i])<48)return i;
+  return -1;
+}
+function updateActionLabel(){
+  const btn=$("actionBtn");
+  if(inside){
+    const door=Math.abs(roomPlayer.x-viewW/scale/2)<60&&roomPlayer.y>viewH/scale-115;
+    btn.textContent=door?"離開":(nearestNpc()?"聊天":inside==="cafe"?"點咖啡":inside==="records"?"收藏唱片":"休息");
+  }else if(nearestNpc())btn.textContent="聊天";
+  else if(nearestShell()>=0)btn.textContent="撿貝殼";
+  else if(nearestBuilding())btn.textContent="進入";
+  else btn.textContent=player.y<340?"看海":"互動";
+}
+function openBuilding(b){
+  inside=b.id;roomPlayer={x:viewW/scale/2,y:viewH/scale-105};
+  roomNpc=npcList.length?npcList[(b.index+1)%npcList.length]:null;
+  toast("走進了"+b.name);
+}
+function getHistory(id){
+  try{const h=JSON.parse(localStorage.getItem(saveKey+":chat:"+id)||"[]");return Array.isArray(h)?h:[]}catch(_){return []}
+}
+function putHistory(id,h){try{localStorage.setItem(saveKey+":chat:"+id,JSON.stringify(h.slice(-24)))}catch(_){}}
+function openDialogue(npc){
+  activeNpc=npc;dialogueHistory=getHistory(npc.id);
+  $("dialogueName").textContent=npc.name;$("dialogue").classList.add("show");
+  renderChat();
+  if(!dialogueHistory.length)sendNpcMessage("（妳走近了，向他打聲招呼）",true);
+  setTimeout(()=>$("chatInput").focus({preventScroll:true}),80);
+}
+function renderChat(){
+  const log=$("chatLog");log.innerHTML="";
+  dialogueHistory.slice(-8).forEach(item=>{
+    const div=document.createElement("div");div.className="chat-line"+(item.speaker==="user"?" me":"");div.textContent=item.text;log.appendChild(div);
+  });
+  log.scrollTop=log.scrollHeight;
+}
+function fallbackReply(npc){
+  const options=["今天的小鎮好像比平常熱鬧一點","剛剛在海邊吹風，差點不想回來了","妳來得正好，我正想找人說說話","等一下要不要一起去咖啡廳坐坐？","唱片行今天好像有新東西，可以去看看"];
+  return options[(Date.now()+npc.index*3)%options.length];
+}
+async function sendNpcMessage(text,isGreeting){
+  if(!activeNpc||dialogueBusy)return;
+  dialogueBusy=true;
+  const userText=String(text||"").trim();if(!userText){dialogueBusy=false;return}
+  if(!isGreeting)dialogueHistory.push({speaker:"user",text:userText,at:Date.now()});
+  else dialogueHistory.push({speaker:"user",text:userText,at:Date.now()});
+  renderChat();putHistory(activeNpc.id,dialogueHistory);
+  const wait=document.createElement("div");wait.className="chat-line wait";wait.textContent="正在想怎麼回妳…";$("chatLog").appendChild(wait);$("chatLog").scrollTop=$("chatLog").scrollHeight;
+  try{
+    let reply="";
+    if(window.parent&&window.parent!==window&&typeof window.parent.__pixelTownTalk==="function"){
+      const result=await window.parent.__pixelTownTalk(activeNpc.id,placeName(),dialogueHistory.slice(-10).map(m=>({speaker:m.speaker==="user"?"user":activeNpc.id,text:m.text})));
+      reply=String(result&&result.text||"").trim();
+    }
+    if(!reply)reply=fallbackReply(activeNpc);
+    wait.remove();dialogueHistory.push({speaker:activeNpc.id,text:reply,at:Date.now()});putHistory(activeNpc.id,dialogueHistory);renderChat();
+  }catch(error){
+    wait.remove();const reply=fallbackReply(activeNpc);dialogueHistory.push({speaker:activeNpc.id,text:reply,at:Date.now()});putHistory(activeNpc.id,dialogueHistory);renderChat();
+    toast("先聊點輕鬆的，AI 暫時沒有接上");
+  }finally{dialogueBusy=false}
+}
+function closeDialogue(){$("dialogue").classList.remove("show");activeNpc=null;dialogueBusy=false}
+function interact(){
+  if($("dialogue").classList.contains("show"))return;
+  if(inside){
+    const w=viewW/scale,h=viewH/scale;
+    if(Math.abs(roomPlayer.x-w/2)<65&&roomPlayer.y>h-120){inside=null;roomNpc=null;toast("回到小鎮街道");return}
+    const npc=nearestNpc();if(npc){openDialogue(npc);return}
+    if(inside==="cafe"){inventory.coffee++;$("coffeeCount").textContent="☕ 咖啡 "+inventory.coffee;toast("點了一杯海鹽奶蓋咖啡 ☕")}
+    else if(inside==="records"){inventory.records++;$("recordCount").textContent="💿 唱片 "+inventory.records;toast("收藏了一張小鎮限定唱片 💿")}
+    else{toast("在小屋裡休息了一會兒，精神好多了")}
+    save();return;
+  }
+  const npc=nearestNpc();if(npc){openDialogue(npc);return}
+  const shell=nearestShell();if(shell>=0){inventory.collected.push(shell);inventory.shells++;$("shellCount").textContent="🐚 貝殼 "+inventory.shells;toast("撿到一枚漂亮的海邊貝殼！");save();return}
+  const b=nearestBuilding();if(b){openBuilding(b);return}
+  if(player.y<340)toast("海風吹過來，今天也很適合散步");
+  else toast("慢慢逛逛吧，說不定會遇見誰");
+}
+$("actionBtn").addEventListener("click",interact);
+$("runBtn").addEventListener("click",()=>{runMode=!runMode;$("runBtn").classList.toggle("active",runMode);$("runBtn").textContent=runMode?"跑步":"慢走"});
+$("back").addEventListener("click",()=>{try{if(window.parent&&window.parent!==window&&window.parent.__phoneGoHome)window.parent.__phoneGoHome();else history.back()}catch(_){history.back()}});
+$("closeDialogue").addEventListener("click",closeDialogue);
+$("sendChat").addEventListener("click",()=>{const input=$("chatInput");const value=input.value.trim();if(value){input.value="";sendNpcMessage(value,false)}});
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendChat").click()});
+window.addEventListener("keydown",e=>{
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+  if(e.key==="Escape"){if($("dialogue").classList.contains("show"))closeDialogue();else if(inside){inside=null;roomNpc=null}return}
+  if(e.key==="e"||e.key==="E"||e.key===" "){if(!e.repeat)interact();return}
+  keys[e.key]=true;
+});
+window.addEventListener("keyup",e=>{keys[e.key]=false});
+const joystick=$("joystick"),knob=$("joyKnob");
+function joyMove(e){
+  if(!joy.active||e.pointerId!==joy.id)return;
+  const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const max=34,mag=Math.hypot(dx,dy);
+  if(mag>max){dx=dx/mag*max;dy=dy/mag*max}
+  joy.x=dx/max;joy.y=dy/max;knob.style.left="calc(50% + "+dx+"px)";knob.style.top="calc(50% + "+dy+"px)";
+}
+joystick.addEventListener("pointerdown",e=>{joy.active=true;joy.id=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});
+joystick.addEventListener("pointermove",joyMove);
+function joyEnd(e){if(joy.active&&e.pointerId===joy.id){joy.active=false;joy.id=null;joy.x=0;joy.y=0;knob.style.left="50%";knob.style.top="50%"}}
+joystick.addEventListener("pointerup",joyEnd);joystick.addEventListener("pointercancel",joyEnd);joystick.addEventListener("lostpointercapture",joyEnd);
+function updateInventory(){
+  $("shellCount").textContent="🐚 貝殼 "+inventory.shells;
+  $("coffeeCount").textContent="☕ 咖啡 "+inventory.coffee;
+  $("recordCount").textContent="💿 唱片 "+inventory.records;
+}
+updateInventory();
+setInterval(save,12000);
+window.addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
