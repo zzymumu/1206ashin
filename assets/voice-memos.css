@@ -62,32 +62,6 @@
 .voice-memos-window .vm-main-play{width:43px;height:43px;border-radius:50%!important;background:#e64b59!important;color:#fff!important;box-shadow:0 3px 9px #e64b5938}
 .voice-memos-window .vm-main-play svg{width:20px;height:20px}
 .voice-memos-window .vm-speed{font-size:10px!important;font-weight:750;color:#e64b59!important;position:absolute;right:17px}
-.voice-memos-window .vm-admin-overlay{position:absolute;inset:0;z-index:40;background:#18191f72;display:flex;align-items:flex-end;justify-content:center;padding:12px 10px 26px}
-.voice-memos-window .vm-admin-overlay[hidden],.voice-memos-window .vm-player-panel[hidden]{display:none}
-.voice-memos-window .vm-admin-sheet{width:100%;max-height:88%;overflow:auto;background:#fff;border-radius:20px;padding:18px 16px 16px;box-shadow:0 12px 42px #0003}
-.voice-memos-window .vm-admin-heading{display:flex;justify-content:space-between;align-items:center}
-.voice-memos-window .vm-admin-heading>div{display:flex;flex-direction:column;gap:3px}
-.voice-memos-window .vm-admin-heading span{font-size:9px;letter-spacing:1.3px;color:#e45a66;font-weight:800}
-.voice-memos-window .vm-admin-heading strong{font-size:19px}
-.voice-memos-window .vm-admin-heading button{border:0;border-radius:50%;width:29px;height:29px;background:#f1f1f4;color:#777;font-size:19px}
-.voice-memos-window .vm-admin-note{font-size:11px;color:#888b94;line-height:1.55;margin:10px 0 14px}
-.voice-memos-window .vm-admin-sheet label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:650;color:#5c5f68;margin-bottom:12px}
-.voice-memos-window .vm-admin-sheet input:not([type=file]),.voice-memos-window .vm-admin-sheet select{width:100%;height:39px;border:1px solid #e5e5e9;border-radius:10px;background:#fafafd;padding:0 10px;font-size:13px;color:#282a30;outline:0}
-.voice-memos-window .vm-admin-grid,.voice-memos-window .vm-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.voice-memos-window .vm-file-pick{border:1px dashed #e5b5ba;border-radius:12px;padding:12px;background:#fffafa}
-.voice-memos-window .vm-file-pick input{font-size:11px;max-width:100%}
-.voice-memos-window .vm-file-pick span{font-size:10px;color:#a1a2a8;font-weight:400}
-.voice-memos-window .vm-admin-primary{width:100%;height:42px;border:0;border-radius:11px;background:#e64b59;color:#fff;font-size:13px;font-weight:750;margin-top:4px}
-.voice-memos-window .vm-admin-primary:disabled{opacity:.55}
-.voice-memos-window .vm-admin-status{min-height:17px;color:#e05a66;font-size:10px;margin-top:8px}
-.voice-memos-window .vm-admin-list-title{display:flex;justify-content:space-between;font-size:12px;font-weight:750;margin-top:14px;padding-top:12px;border-top:1px solid #f0f0f2}
-.voice-memos-window .vm-admin-list-title span{color:#a1a2a8;font-weight:500}
-.voice-memos-window .vm-admin-record{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f1f3}
-.voice-memos-window .vm-admin-record>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.voice-memos-window .vm-admin-record strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.voice-memos-window .vm-admin-record small{font-size:9px;color:#a0a1a8}
-.voice-memos-window .vm-admin-record button{border:0;background:#fff0f1;color:#dc5964;border-radius:8px;padding:5px 9px;font-size:10px}
-.voice-memos-window .vm-admin-empty{font-size:10px;color:#a0a1a8}
-.voice-memos-window .vm-admin-logout{border:0;background:transparent;color:#9a9ba2;font-size:11px;padding:12px 0 2px}
+.voice-memos-window .vm-playback-error{font-size:10px;color:#c95c66;text-align:center;margin:8px 0 0}
 @media(min-width:521px){.voice-memos-window .vm-root{padding-left:24px;padding-right:24px}.voice-memos-window .vm-header h1{font-size:32px}}
 @media(max-height:700px){.voice-memos-window .vm-root{padding-top:4px}.voice-memos-window .vm-header{padding-bottom:10px}.voice-memos-window .vm-header h1{font-size:25px;margin-top:8px}.voice-memos-window .vm-section-heading{margin-top:16px}.voice-memos-window .vm-record{min-height:70px;padding:9px 10px}.voice-memos-window .vm-wave{height:23px}.voice-memos-window .vm-player-controls{margin-top:4px}}
