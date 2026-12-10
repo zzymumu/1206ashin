@@ -2603,6 +2603,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .dg-result-actions .dg-primary,.dg-result-actions .dg-secondary{flex:1;margin-top:0;padding:0 10px;font-size:11px}
 @media(max-width:370px){.drawguess-root{padding-left:11px;padding-right:11px}.dg-character-grid{gap:7px}.dg-character-card{gap:7px;padding:8px 7px}.dg-avatar{width:34px;height:34px;flex-basis:34px}.dg-character-copy strong{font-size:10px}.dg-tool-actions button{padding:6px 6px;font-size:8px}#dgCanvas{height:195px}}
 
+
+.shop-pay{box-sizing:border-box;min-height:100%;padding:20px 18px 32px;background:#f3f6f5;color:#182720;font-family:-apple-system,"PingFang TC",sans-serif}.shop-pay header,.shop-pay article,.shop-pay button,.shop-pay p{max-width:440px;margin-inline:auto}.shop-pay header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.shop-pay header b{font-size:23px;color:#087b49}.shop-pay header span,.shop-pay .pay-detail span{color:#57655e;font-size:13px}.shop-pay article{box-sizing:border-box;background:white;padding:24px 18px 14px;border-radius:18px}.shop-pay h3,.shop-pay .pay-amount{text-align:center;margin:0}.shop-pay h3{font-size:16px}.shop-pay .pay-amount{font-size:34px;font-weight:750;margin:8px 0 22px}.pay-detail{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid #e8edea;align-items:baseline}.pay-detail strong{max-width:68%;text-align:right;overflow-wrap:anywhere;font-size:13px}.shop-pay button{display:block;width:100%;min-height:46px;margin-top:14px;border:0;border-radius:12px;background:#087b49;color:white;font-size:16px;font-weight:650}.shop-pay button.pay-secondary{background:white;color:#364c40}.shop-pay button:disabled{opacity:.5}.shop-pay .pay-check{margin:0 auto 12px;width:44px;height:44px;display:grid;place-items:center;background:#e1f7e9;border-radius:50%;color:#087b49;font-size:25px}.shop-pay p{font-size:14px;color:#914722}
 </style>
 <link rel="stylesheet" href="./assets/flight.css">
 <script defer src="./assets/flight.js"></script>
@@ -7903,6 +7905,7 @@ function linePageHtml(){
     return turns>=6;
   }
   function renderLine(){
+    if(lineView==="shop-pay"&&lineShopPayment){renderShopPayment();return}
     if(lineSocialSession?.token&&!lineSocialAutoLoadAttempted){lineSocialAutoLoadAttempted=true;const viewAtLoad=lineView;lineSocialRefresh().then(()=>{if(activeApp==="line"&&lineView===viewAtLoad)renderLine()})}
     revokeLineVoomObjectUrls();
     if(!lineChenAvatarLoaded&&!lineChenAvatarLoading)hydrateLineChenAvatar();
@@ -12388,7 +12391,7 @@ function bshopProductCard(id,item){
     const cfg=BRAND_COMMERCE_CONFIG[id],subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0),fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0]&&state.cart[0].deliveryFee)||0)):2.5;
     const amount=shopWalletAmount(id,subtotal+fee),balance=loadLineWallet().balance;
     const rate=cfg.currency==="TWD"?"":" · 遊戲匯率 1 "+cfg.currency+" ＝ NT$ "+shopWalletRates[cfg.currency];
-    return '<div class="bshop-section"><div class="bshop-section-title"><strong>確認訂單</strong><span>請確認收件資料</span></div><form id="bshop-checkout-form" class="bshop-form"><label class="bshop-field">收件人<input name="recipient" maxlength="40" placeholder="收件人姓名" required></label><label class="bshop-field">聯絡電話<input name="phone" type="tel" maxlength="30" placeholder="聯絡電話" required></label><label class="bshop-field">備註<textarea name="note" maxlength="240" placeholder="給商家或外送員的備註（選填）"></textarea></label><label class="bshop-field">付款方式<select name="payment"><option value="wallet">LINE 錢包</option><option value="cod">貨到付款（模擬）</option></select></label><div class="bshop-summary-row"><span>商品小計</span><span>'+bshopMoney(id,subtotal)+'</span></div><div class="bshop-summary-row"><span>配送費</span><span>'+bshopMoney(id,fee)+'</span></div><div class="bshop-summary-row total"><span>應付金額</span><strong>'+bshopMoney(id,subtotal+fee)+'</strong></div><p class="bshop-note">LINE 錢包付款金額 NT$ '+lineFormatTWD(amount)+' · 餘額 NT$ '+lineFormatTWD(balance)+rate+'</p><button class="bshop-primary bshop-full" type="submit">確認下單</button></form></div><p class="bshop-note">這是遊戲內模擬結帳，不會真的向 HungryPanda、美團、Shopee 或淘寶付款</p>';
+    return '<div class="bshop-section"><div class="bshop-section-title"><strong>確認訂單</strong><span>請確認收件資料</span></div><form id="bshop-checkout-form" class="bshop-form"><label class="bshop-field">收件人<input name="recipient" maxlength="40" placeholder="收件人姓名" required></label><label class="bshop-field">聯絡電話<input name="phone" type="tel" maxlength="30" placeholder="聯絡電話" required></label><label class="bshop-field">備註<textarea name="note" maxlength="240" placeholder="給商家或外送員的備註（選填）"></textarea></label><label class="bshop-field">付款方式<select name="payment"><option value="wallet">LINE Pay（LINE 錢包）</option><option value="cod">貨到付款（模擬）</option></select></label><div class="bshop-summary-row"><span>商品小計</span><span>'+bshopMoney(id,subtotal)+'</span></div><div class="bshop-summary-row"><span>配送費</span><span>'+bshopMoney(id,fee)+'</span></div><div class="bshop-summary-row total"><span>應付金額</span><strong>'+bshopMoney(id,subtotal+fee)+'</strong></div><p class="bshop-note">LINE 錢包付款金額 NT$ '+lineFormatTWD(amount)+' · 餘額 NT$ '+lineFormatTWD(balance)+rate+'。選用 LINE Pay 將前往 LINE 確認付款</p><button class="bshop-primary bshop-full" type="submit">確認下單</button></form></div><p class="bshop-note">這是遊戲內模擬結帳，不會真的向 HungryPanda、美團、Shopee 或淘寶付款</p>';
   }
   function bshopStatus(id,status){const food=BRAND_COMMERCE_CONFIG[id].mode==="food",map=food?{pending:"待付款",preparing:"商家備餐中",shipping:"騎手配送中",completed:"已送達",cancelled:"已取消"}:{pending:"待付款",preparing:"待出貨",shipping:"運送中",completed:"已完成",cancelled:"已取消"};return map[status]||"處理中"}
   function bshopOrdersPage(id,state){const receipts=loadLineWallet().shopReceipts;state={...state,orders:[...state.orders.map(order=>order.status==="pending"&&receipts[order.id]?{...order,status:"preparing"}:order),...gameShopOrders(id)].sort((a,b)=>a.createdAt-b.createdAt)};if(!state.orders.length)return '<div class="bshop-empty"><div style="font-size:42px">📦</div><strong>目前還沒有訂單</strong><p>完成一次模擬結帳後，訂單就會出現在這裡</p></div>';return '<div class="bshop-section"><div class="bshop-section-title"><strong>我的訂單</strong><span>僅保存在此 App</span></div>'+state.orders.slice().reverse().map(order=>'<article class="bshop-order" data-order-ref="'+bshopEscape(order.id)+'"><div class="bshop-order-head"><strong>訂單 '+bshopEscape(order.paidBy?order.paidBy+' 已代付':order.id)+'</strong><span>'+bshopStatus(id,order.status)+'</span></div>'+order.items.map(item=>'<div class="bshop-order-line"><span class="bshop-order-item"><span class="bshop-order-thumb">'+bshopProductImage(item)+'</span><span>'+bshopEscape(item.name)+(item.variant?' · '+bshopEscape(item.variant):'')+' × '+item.quantity+'</span></span><span>'+bshopMoney(id,item.price*item.quantity)+'</span></div>').join("")+'<div class="bshop-order-line"><strong>訂單總額</strong><strong>'+bshopMoney(id,order.total)+'</strong></div><small style="display:block;margin-top:7px;color:#9aa1a7;font-size:9px">'+bshopEscape(new Date(order.createdAt).toLocaleString())+(receipts[order.id]?' · LINE 錢包已付 NT$ '+lineFormatTWD(receipts[order.id]):' · 模擬訂單')+'</small><div class="bshop-order-actions">'+(order.status==="pending"?'<button class="bshop-primary" data-bshop-action="order-pay" data-order-id="'+bshopEscape(order.id)+'">LINE 錢包付款 NT$ '+lineFormatTWD(shopWalletAmount(id,order.total))+'</button>':"")+(["preparing","shipping"].includes(order.status)?'<button class="bshop-secondary" data-bshop-action="order-next" data-order-id="'+bshopEscape(order.id)+'">'+(order.status==="preparing"?"模擬開始配送":"確認送達")+'</button>':"")+(order.status==="pending"?'<button class="bshop-secondary" data-bshop-action="order-cancel" data-order-id="'+bshopEscape(order.id)+'">取消訂單</button>':"")+'</div></article>').join("")+'</div><p class="bshop-note">訂單進度由玩家手動模擬，不會同步到官方平台</p>'}
@@ -12446,7 +12449,8 @@ function bshopProductCard(id,item){
   function updateShopOrder(id,orderId,action){const state=bshopState(id),saved=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id);if(saved){state.orders=saved.orders||[];state.cart=saved.cart||[]}const key=gameShopKey(id,"paid",orderId),paid=gameShopRead(key),order=paid||state.orders.find(item=>item.id===orderId);if(!order)return;const receipt=loadLineWallet().shopReceipts[orderId];
     if(receipt&&order.status==="pending")order.status="preparing";
     if(action==="pay"){
-      if(order.status==="pending"&&!shopWalletCharge(id,order))return;
+      if(order.status==="pending"||receipt)renderApp("line",{shop:id,orderId});
+      return;
     }else if(action==="next"&&["preparing","shipping"].includes(order.status)){order.status=order.status==="preparing"?"shipping":"completed"}
     else if(action==="cancel"&&order.status==="pending"){order.status="cancelled"}
     else return;if(paid)localStorage.setItem(key,JSON.stringify(order));else bshopSave(id);bshopRender(id)}
@@ -12461,6 +12465,47 @@ function bshopProductCard(id,item){
     }
     if(action==="nav"){state.page=element.dataset.page||"home";if(state.page==="pickup")state.fulfillment="pickup";if(state.page==="category")state.category="全部"}else if(action==="category"){state.category=element.dataset.category||"全部";state.page="category";bshopRender(id);return}else if(action==="store"){state.selectedStoreId=element.dataset.id;state.storeTab="menu";state.page="merchant"}else if(action==="product"){state.selectedId=element.dataset.id;state.selectedStoreId=element.dataset.store||"";const item=bshopFindProduct(id,state.selectedId,state.selectedStoreId);state.selectedVariant=item?.drinkOptions?"正常甜／少冰／原配料":item?.variants?.[0]||"";state.quantity=1;state.page="detail"}else if(action==="back"){state.page=BRAND_COMMERCE_CONFIG[id].mode==="food"&&state.selectedStoreId?"merchant":"home"}else if(action==="store-tab"){state.storeTab=element.dataset.tab||"menu"}else if(action==="fulfillment"){state.fulfillment=element.dataset.value==="pickup"?"pickup":"delivery"}else if(action==="home-back"){state.selectedStoreId="";state.page="home"}else if(action==="drink"){const choices=(state.selectedVariant||"正常甜／少冰／原配料").split("／");choices[Number(element.dataset.group)]=element.dataset.variant;state.selectedVariant=choices.join("／");bshopRender(id);return}else if(action==="variant"){state.selectedVariant=element.dataset.variant||""}else if(action==="detail-plus"){state.quantity=Math.min(99,state.quantity+1)}else if(action==="detail-minus"){state.quantity=Math.max(1,state.quantity-1)}else if(action==="add-cart"||action==="buy-now"){bshopAddToCart(id,bshopFindProduct(id,state.selectedId,state.selectedStoreId),action==="buy-now");return}else if(action==="cart-plus"||action==="cart-minus"){const item=state.cart.find(entry=>entry.cartId===element.dataset.cartId);if(item)item.quantity=Math.max(1,Math.min(99,item.quantity+(action==="cart-plus"?1:-1)));bshopSave(id)}else if(action==="remove"){state.cart=state.cart.filter(entry=>entry.cartId!==element.dataset.cartId);bshopSave(id)}else if(action==="checkout"){if(!state.cart.length){showToast("購物車還是空的");return}state.page="checkout"}else if(action==="order-pay"){bshopChangeOrder(id,element.dataset.orderId,"pay");return}else if(action==="order-next"){bshopChangeOrder(id,element.dataset.orderId,"next");return}else if(action==="order-cancel"){bshopChangeOrder(id,element.dataset.orderId,"cancel");return}else if(action==="official"){bshopOpenOfficial(id);return}else return;bshopRender(id)}
   function bshopHandleClick(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const element=event.target.closest("[data-bshop-action]");if(!element)return false;event.preventDefault();bshopHandleAction(element);return true}
+  let lineShopPayment=null;
+  function returnToShopOrders(payment){
+    const state=bshopState(payment.shop),saved=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+payment.shop);
+    if(saved){state.orders=saved.orders||[];state.cart=saved.cart||[]}
+    state.page="orders";
+    renderApp(payment.shop);
+  }
+  function renderShopPayment(){
+    const payment=lineShopPayment,id=payment.shop;
+    const order=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id)?.orders?.find(item=>item.id===payment.orderId);
+    const wallet=loadLineWallet(),paid=wallet.shopReceipts[payment.orderId];
+    if(!order||(!paid&&order.status!=="pending")){returnToShopOrders(payment);showToast("這筆訂單已無法付款");return}
+    const amount=paid||shopWalletAmount(id,order.total),cfg=BRAND_COMMERCE_CONFIG[id];
+    const insufficient=amount>wallet.balance;
+    const row=(label,value)=>'<div class="pay-detail"><span>'+label+'</span><strong>'+bshopEscape(String(value))+'</strong></div>';
+    const details=row("商家",cfg.label)+row("訂單金額",bshopMoney(id,order.total))+
+      (cfg.currency!=="TWD"?row("遊戲匯率","1 "+cfg.currency+" ＝ NT$ "+shopWalletRates[cfg.currency]):"")+
+      row("付款方式","LINE 錢包")+row("錢包餘額","NT$ "+lineFormatTWD(wallet.balance))+row("訂單編號",order.id);
+    const body='<section class="shop-pay"><header><b>LINE Pay</b><span>遊戲內支付</span></header><article>'+
+      (paid?'<div class="pay-check" aria-hidden="true">✓</div>':'')+'<h3>'+(paid?"付款成功":"確認付款")+'</h3><div class="pay-amount">NT$ '+lineFormatTWD(amount)+'</div>'+
+      details+'</article>'+(paid?'':insufficient?'<p role="status">錢包餘額不足，這筆訂單仍待付款</p>':'')+
+      (paid?'':'<button id="shopPayConfirm" '+(payment.busy||insufficient||!amount?'disabled':'')+'>'+(payment.busy?"付款處理中…":"確認支付 NT$ "+lineFormatTWD(amount))+'</button>')+
+      '<button id="shopPayReturn" class="'+(paid?'':'pay-secondary')+'" '+(payment.busy?'disabled':'')+'>'+(paid?"返回商家查看訂單":"取消付款，返回商家")+'</button></section>';
+    appWindow.innerHTML=appShell("LINE Pay",body);
+    $("#shopPayReturn").onclick=()=>returnToShopOrders(payment);
+    const confirm=$("#shopPayConfirm");
+    if(confirm)confirm.onclick=async()=>{
+      if(payment.busy)return;
+      payment.busy=true;renderShopPayment();
+      try{
+        await withGameWalletLock(()=>{
+          if(activeApp!=="line"||lineShopPayment!==payment||lineView!=="shop-pay")return;
+          const latest=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id)?.orders?.find(item=>item.id===payment.orderId);
+          if(latest?.status==="pending"&&latest.total===order.total)shopWalletCharge(id,latest);
+        });
+      }finally{
+        payment.busy=false;
+        if(activeApp==="line"&&lineShopPayment===payment&&lineView==="shop-pay")renderShopPayment();
+      }
+    };
+  }
   function bshopPlaceOrder(id,form){
     return withGameWalletLock(()=>submitShopOrder(id,form));
   }
@@ -12477,7 +12522,7 @@ function bshopProductCard(id,item){
     const subtotal=state.cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.quantity,0);
     const fee=cfg.mode==="food"?(id==="hungrypanda"&&state.fulfillment==="pickup"?0:(Number(state.cart[0].deliveryFee)||0)):2.5;
     const total=Math.round((subtotal+fee)*100)/100,amount=shopWalletAmount(id,total);
-    if(payment==="wallet"&&(!amount||amount>loadLineWallet().balance)){showToast(amount?"LINE 錢包餘額不足，請調整購物車或更換付款方式":"訂單金額有誤");return}
+    if(payment==="wallet"&&!amount){showToast("訂單金額有誤");return}
     const saved=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id);
     if(!saved||JSON.stringify(saved.cart)!==JSON.stringify(state.cart)){showToast("購物車已更新，請重新整理後確認");return}
     const order={id:id.toUpperCase()+"-"+crypto.randomUUID(),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};
@@ -12485,10 +12530,8 @@ function bshopProductCard(id,item){
     state.orders=[...(saved.orders||[]),order];state.cart=[];
     if(!bshopSave(id)){state.orders.pop();state.cart=cart;return}
     state.page="orders";
-    const paid=payment==="wallet"&&shopWalletCharge(id,order);
-    bshopRender(id);
-    if(paid)showToast("LINE 錢包已付款 NT$ "+lineFormatTWD(amount));
-    else if(payment==="cod")showToast("貨到付款訂單已建立");
+    if(payment==="wallet"){renderApp("line",{shop:id,orderId:order.id});return}
+    bshopRender(id);showToast("貨到付款訂單已建立");
   }
   async function bshopImportLink(id,form){
   const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id],url=lineSafeCommerceUrl(form.querySelector("#bshop-link-input").value);
@@ -13836,7 +13879,8 @@ function bshopProductCard(id,item){
     }
   }
 
-  function renderApp(id){
+  function renderApp(id,payment=null){
+    lineShopPayment=payment;
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -13859,6 +13903,7 @@ function bshopProductCard(id,item){
     if(BRAND_COMMERCE_APP_IDS.includes(id)){bshopOpen(id);return;}
     if(id==="commerce"){renderCommerceApp();return;}
     if(id==="line"){
+      if(payment){lineView="shop-pay";renderShopPayment();return}
       activeLineTab="home";lineView="tabs";
       appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root" style="align-items:center;justify-content:center;color:#8b9099;font-size:13px">正在載入完整聊天記錄⋯</div><div class="app-homebar"></div>';
       hydrateLineHistories().then(async()=>{await migrate1206LegacyChat();if(activeApp==="line")renderLine();scheduleLineProactiveMessages()});
@@ -15679,6 +15724,7 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
 
