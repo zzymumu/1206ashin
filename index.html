@@ -4829,7 +4829,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineCallRecordPlaybackAudio=null;revokePhotoUrls(lineCallRecordPlaybackUrls);
       lineCallRecordPlaybackId=0;lineCallRecordPlaybackIndex=0;lineCallRecordPlaybackMessageIndex=-1;lineCallRecordPlaybackState="idle";
       phoneRecents=[];
-      try{localStorage.removeItem(PHONE_RECENTS_KEY)}catch(_){}
+      try{localStorage.removeItem(phoneRecentsStorageKey())}catch(_){}
       linePlaylistSongs=[];
       if(!saveLinePlaylistSongs())throw new Error("共同歌單無法清空，請確認手機儲存空間");
       linePlaylistEditingId=null;linePlaylistFormOpen=false;linePlaylistReturnOnBack=false;
@@ -10369,8 +10369,20 @@ function linePageHtml(){
   const PHONE_CALL_MAX_ROUNDS=5;
   const PHONE_CALL_ACTIVE_TURNS=PHONE_CALL_TURNS.slice(0,PHONE_CALL_MAX_ROUNDS);
   const PHONE_RECENTS_KEY="1206ashin_phone_recents_v1";
-  let phoneRecents=[];
-  try{phoneRecents=JSON.parse(localStorage.getItem(PHONE_RECENTS_KEY)||"[]");if(!Array.isArray(phoneRecents))phoneRecents=[];}catch{phoneRecents=[];}
+  function phoneRecentsStorageKey(){return lineStoryStorageKey(PHONE_RECENTS_KEY)}
+  function loadPhoneRecents(){
+    try{
+      const scoped=localStorage.getItem(phoneRecentsStorageKey());
+      const legacy=lineActiveStoryId==="default"?localStorage.getItem(PHONE_RECENTS_KEY):null;
+      const parsed=JSON.parse(scoped!==null?scoped:legacy||"[]");
+      if(scoped===null&&legacy!==null){
+        localStorage.setItem(phoneRecentsStorageKey(),JSON.stringify(Array.isArray(parsed)?parsed:[]));
+        localStorage.removeItem(PHONE_RECENTS_KEY);
+      }
+      return Array.isArray(parsed)?parsed:[];
+    }catch(_){return []}
+  }
+  let phoneRecents=loadPhoneRecents();
   const phoneAudioCache={};
   async function preparePhoneCallFiles(callId){
     if(Object.prototype.hasOwnProperty.call(phoneAudioCache,callId))return phoneAudioCache[callId];
@@ -10533,7 +10545,7 @@ function linePageHtml(){
   function savePhoneRecent(direction){
     if(phoneCallRecorded)return;phoneCallRecorded=true;
     phoneRecents.unshift({direction:direction,time:Date.now(),callId:phoneCurrentCallId});phoneRecents=phoneRecents.slice(0,30);
-    try{localStorage.setItem(PHONE_RECENTS_KEY,JSON.stringify(phoneRecents));}catch{}
+    try{localStorage.setItem(phoneRecentsStorageKey(),JSON.stringify(phoneRecents));}catch{}
   }
   function finishPhoneCall(direction,endNote){
     clearPhoneCallAttempt();
@@ -14966,6 +14978,7 @@ function bshopProductCard(id,item){
     await lineStorySaveReplaceRecords(photoDb,"photos",photos,item=>item.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(item.storyId||"default")===targetId));
 
     lineStore=loadLineStore();
+    if(LINE_STORY_SAVE_IS_1206)phoneRecents=loadPhoneRecents();
     lineActiveCharacterId=LINE_STORY_SAVE_IS_1206?"chen":"monster";
     lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
     lineGroupMessages=[];
@@ -15437,6 +15450,7 @@ function bshopProductCard(id,item){
     lineActiveStoryId=storyId;
     lineGroupLoadedStoryId="";lineGroupMessages=[];
     if(!lineStoryProfiles.some(item=>item.id===storyId)){lineActiveStoryId="default"}
+    phoneRecents=loadPhoneRecents();
     saveLineStoryProfiles();
     lineStore=loadLineStore();
     lineActiveCharacterId="chen";
