@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./asset/lock-default.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/voice-memos.js?v=5"></script>
+<script src="assets/voice-memos.js?v=6"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -2701,7 +2701,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 }
 .ios-home-launch #status.dark{color:#fff}
 </style>
-  <link rel="stylesheet" href="assets/voice-memos.css?v=7">
+  <link rel="stylesheet" href="assets/voice-memos.css?v=8">
 </head>
 <body>
 <div id="stage">
@@ -14199,6 +14199,7 @@ function bshopProductCard(id,item){
     }
   }
   function goHome(){if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");activeApp=null;$("#status").classList.add("show-time");homeScreen.classList.add("visible");updateStatusForWallpaper("home")}
+  window.__phoneGoHome=()=>goHome();
   function lockPhone(){if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
