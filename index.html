@@ -2605,6 +2605,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
 
 .shop-pay{box-sizing:border-box;min-height:100%;padding:20px 18px 32px;background:#f3f6f5;color:#182720;font-family:-apple-system,"PingFang TC",sans-serif}.shop-pay header,.shop-pay article,.shop-pay button,.shop-pay p{max-width:440px;margin-inline:auto}.shop-pay header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.shop-pay header b{font-size:23px;color:#087b49}.shop-pay header span,.shop-pay .pay-detail span{color:#57655e;font-size:13px}.shop-pay article{box-sizing:border-box;background:white;padding:24px 18px 14px;border-radius:18px}.shop-pay h3,.shop-pay .pay-amount{text-align:center;margin:0}.shop-pay h3{font-size:16px}.shop-pay .pay-amount{font-size:34px;font-weight:750;margin:8px 0 22px}.pay-detail{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid #e8edea;align-items:baseline}.pay-detail strong{max-width:68%;text-align:right;overflow-wrap:anywhere;font-size:13px}.shop-pay button{display:block;width:100%;min-height:46px;margin-top:14px;border:0;border-radius:12px;background:#087b49;color:white;font-size:16px;font-weight:650}.shop-pay button.pay-secondary{background:white;color:#364c40}.shop-pay button:disabled{opacity:.5}.shop-pay .pay-check{margin:0 auto 12px;width:44px;height:44px;display:grid;place-items:center;background:#e1f7e9;border-radius:50%;color:#087b49;font-size:25px}.shop-pay p{font-size:14px;color:#914722}
+.pay-launch-shade{position:absolute;inset:0;z-index:100;display:grid;place-items:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.34)}
+.pay-launch-alert{width:min(270px,100%);overflow:hidden;border-radius:15px;color:#161618;background:rgba(248,248,250,.96);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);text-align:center;font-family:-apple-system,"PingFang TC",sans-serif;box-shadow:0 12px 40px #0002}
+.pay-launch-alert h3{font-size:17px;line-height:1.35;margin:19px 14px 5px;font-weight:650}.pay-launch-alert p{font-size:13px;line-height:1.45;margin:0 16px 18px}.pay-launch-alert>div{display:flex;border-top:1px solid #c8c8cc}.pay-launch-alert button{appearance:none;flex:1;min-height:44px;background:transparent;border:0;color:#0066cb;font:inherit;font-size:17px;cursor:pointer}.pay-launch-alert button+button{border-left:1px solid #c8c8cc;font-weight:600}.pay-launch-alert button:active{background:#0001}.pay-launch-alert button:focus-visible{outline:2px solid #0066cb;outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){.pay-launch-alert{animation:pay-launch-in .16s ease-out}@keyframes pay-launch-in{from{transform:scale(1.05);opacity:.65}to{transform:scale(1);opacity:1}}}
 </style>
 <link rel="stylesheet" href="./assets/flight.css">
 <script defer src="./assets/flight.js"></script>
@@ -12449,7 +12453,7 @@ function bshopProductCard(id,item){
   function updateShopOrder(id,orderId,action){const state=bshopState(id),saved=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id);if(saved){state.orders=saved.orders||[];state.cart=saved.cart||[]}const key=gameShopKey(id,"paid",orderId),paid=gameShopRead(key),order=paid||state.orders.find(item=>item.id===orderId);if(!order)return;const receipt=loadLineWallet().shopReceipts[orderId];
     if(receipt&&order.status==="pending")order.status="preparing";
     if(action==="pay"){
-      if(order.status==="pending"||receipt)renderApp("line",{shop:id,orderId});
+      if(order.status==="pending"||receipt)askToOpenShopPayment(id,orderId);
       return;
     }else if(action==="next"&&["preparing","shipping"].includes(order.status)){order.status=order.status==="preparing"?"shipping":"completed"}
     else if(action==="cancel"&&order.status==="pending"){order.status="cancelled"}
@@ -12471,6 +12475,37 @@ function bshopProductCard(id,item){
     if(saved){state.orders=saved.orders||[];state.cart=saved.cart||[]}
     state.page="orders";
     renderApp(payment.shop);
+  }
+  function askToOpenShopPayment(shop,orderId){
+    if(activeApp!==shop||appWindow.querySelector(".pay-launch-shade"))return;
+    const previousFocus=document.activeElement;
+    const shade=document.createElement("div");
+    shade.className="pay-launch-shade";
+    shade.innerHTML='<section class="pay-launch-alert" role="alertdialog" aria-modal="true" aria-labelledby="payLaunchTitle" aria-describedby="payLaunchDetail"><h3 id="payLaunchTitle">在「LINE」中打開？</h3><p id="payLaunchDetail"></p><div><button type="button" data-choice="cancel">取消</button><button type="button" data-choice="open">打開</button></div></section>';
+    shade.querySelector("p").textContent=BRAND_COMMERCE_CONFIG[shop].label+" 想打開 LINE Pay 以繼續付款";
+    const [cancel,open]=shade.querySelectorAll("button");
+    const covered=Array.from(appWindow.children).filter(node=>!node.inert);
+    covered.forEach(node=>{node.inert=true});
+    appWindow.append(shade);
+    const close=()=>{
+      covered.forEach(node=>{node.inert=false});
+      shade.remove();
+    };
+    cancel.onclick=()=>{
+      close();
+      if(previousFocus?.isConnected&&previousFocus!==document.body)previousFocus.focus();
+      else appWindow.querySelector('[data-bshop-action="order-pay"]')?.focus();
+    };
+    open.onclick=()=>{
+      if(!shade.isConnected||activeApp!==shop)return;
+      close();
+      renderApp("line",{shop,orderId});
+    };
+    shade.onkeydown=event=>{
+      if(event.key==="Escape"){event.preventDefault();cancel.click()}
+      if(event.key==="Tab"){event.preventDefault();(document.activeElement===open?cancel:open).focus()}
+    };
+    cancel.focus({preventScroll:true});
   }
   function renderShopPayment(){
     const payment=lineShopPayment,id=payment.shop;
@@ -12530,7 +12565,7 @@ function bshopProductCard(id,item){
     state.orders=[...(saved.orders||[]),order];state.cart=[];
     if(!bshopSave(id)){state.orders.pop();state.cart=cart;return}
     state.page="orders";
-    if(payment==="wallet"){renderApp("line",{shop:id,orderId:order.id});return}
+    if(payment==="wallet"){bshopRender(id);askToOpenShopPayment(id,order.id);return}
     bshopRender(id);showToast("貨到付款訂單已建立");
   }
   async function bshopImportLink(id,form){
@@ -15724,6 +15759,7 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
 
