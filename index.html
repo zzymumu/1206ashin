@@ -2267,13 +2267,19 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 
 /* Use the installed window as the viewport, including the display cutout area. */
 html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
-.home-launch :is(.stage,#stage){display:block;position:fixed;inset:0;width:auto;height:auto;min-height:0;max-height:none;padding:0}
+.home-launch #stage{display:block;position:absolute;inset:0;width:100%;height:100%;height:100lvh;min-height:100%;max-height:none;padding:0}
+.home-launch #phone,.home-launch #screen{position:absolute;inset:0;box-sizing:border-box;margin:0}
 .home-launch :is(.device,#phone){position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;max-width:none;aspect-ratio:auto;border:0;padding:0;border-radius:0;box-shadow:none}
 .home-launch .screen{height:100%;width:100%;border-radius:0}
 .home-launch .side-button,.home-launch .device::before{display:none}
 .ios-home-launch :is(#status,.dynamic-island){display:none!important}
-.ios-home-launch #homeIndicator{background:transparent;bottom:0;height:max(16px,env(safe-area-inset-bottom));box-shadow:none}
-.ios-home-launch .app-homebar:after{opacity:0}
+.ios-home-launch #homeIndicator{display:grid;place-items:center;background:transparent;bottom:0;height:max(28px,env(safe-area-inset-bottom));width:148px;box-shadow:none;touch-action:none}
+.ios-home-launch #homeIndicator::after{content:"";width:134px;height:5px;border-radius:4px;background:white;box-shadow:0 0 3px #0005}
+.ios-home-launch #appWindow.visible~#homeIndicator{display:none}
+.ios-home-launch .app-homebar{flex:0 0 max(32px,env(safe-area-inset-bottom));height:max(32px,env(safe-area-inset-bottom));touch-action:none;cursor:pointer}
+.ios-home-launch .app-homebar:after{opacity:1}
+.ios-home-launch #appWindow .app-status-spacer{height:max(24px,env(safe-area-inset-top));flex-basis:max(24px,env(safe-area-inset-top));background:#151820}
+.ios-home-launch .dock{bottom:max(24px,env(safe-area-inset-bottom))}
 #lockScreen .lock-face{position:absolute;top:max(11%,calc(env(safe-area-inset-top) + 20px));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
 #lockScreen .lock-face :is(.lock-date,#lockTime.lock-time,.lock-note,.weather-pill){position:static!important;inset:auto!important;transform:none!important;margin:0!important}
 #lockScreen .lock-face .lock-date{font-size:clamp(16px,4.8vw,20px)!important;line-height:1.25!important;font-weight:600!important}
@@ -14577,7 +14583,7 @@ function bshopProductCard(id,item){
   appWindow.addEventListener("click",e=>{if(e.target.closest(".app-homebar"))goHome()});
   let utilitySwipeY=null;
   appWindow.addEventListener("pointerdown",e=>{
-    if(["camera","clock","notes","weather"].includes(activeApp)&&e.target.closest(".app-homebar")){
+    if((document.documentElement.classList.contains("ios-home-launch")||["camera","clock","notes","weather"].includes(activeApp))&&e.target.closest(".app-homebar")){
       utilitySwipeY=e.clientY;e.target.setPointerCapture?.(e.pointerId);
     }
   });
@@ -15825,6 +15831,7 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
 
