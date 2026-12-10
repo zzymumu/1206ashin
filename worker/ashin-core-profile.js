@@ -84,6 +84,7 @@ export const CHEN_CORE_SOURCES = [
   "https://www.gvm.com.tw/article/47274",
   "https://www.cw.com.tw/article/5043712",
   "https://www.hs.ntnu.edu.tw/content?a=T0RESTE1MDU3Njc4NDQzNjI2MVdOaW50ZWx5&c=T0RESTE1MDU3Njc4NDQzNjI2MVdOaW50ZWx5",
+  "https://www.ptt.cc/bbs/MayDay/M.1492961151.A.639.html",
   "https://news.readmoo.com/2022/12/02/masa/",
   "https://da.hsnuaa.org.tw/system/library/hsnuer/HSNUER_2007-08-28_no101.pdf",
   "https://info.usc.edu.tw/p/412-1003-116.php",
