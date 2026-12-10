@@ -4266,6 +4266,10 @@ async function roleFriendReplies(body,apiConfig){
   const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)&&m.id!=="user").map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
   const transcript=(Array.isArray(body.transcript)?body.transcript:[]).slice(-48).map(m=>({speaker:String(m?.speaker||"").slice(0,64),text:String(m?.text||"").slice(0,2000),visibleTo:Array.isArray(m?.visibleTo)?members.filter(p=>m.visibleTo.includes(p.id)).map(p=>p.id):undefined}));
   const invited=new Set((Array.isArray(body.invitation)?body.invitation:[]).filter(id=>members.some(m=>m.id===id)));
+  const kickTargetId=typeof body.kickTarget==="string"?body.kickTarget.slice(0,64):"";
+  const kickTarget=members.find(m=>m.id===kickTargetId)||null;
+  const kicking=!!kickTarget;
+  if(kickTargetId&&!kickTarget)throw Error("找不到要移出的群組成員");
   const disband=body.disband===true;
   const drawingAiLive=body.gameMode==="draw-guess-ai-live";
   const drawingLive=body.gameMode==="draw-guess-live"||drawingAiLive;
@@ -4273,7 +4277,7 @@ async function roleFriendReplies(body,apiConfig){
   if(disband)for(const p of members)invited.add(p.id);
   const joining=invited.size>0;
   const image=typeof body.image==="string"&&body.image.length<1800000&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(body.image)?body.image:"";
-  if(!members.length||(!joining&&transcript.at(-1)?.speaker!=="user"))throw Error("缺少聊天成員或訊息");
+  if(!members.length||(!joining&&!kicking&&transcript.at(-1)?.speaker!=="user"))throw Error("缺少聊天成員或訊息");
   const docs=normalizeUploadedDocuments(body.uploadedDocuments);
   if(body.uploadedSimulatorMode&&!docs.length)throw Error("請重新載入故事設定文件");
   const memberMemorySource=body.memberMemories&&typeof body.memberMemories==="object"&&!Array.isArray(body.memberMemories)?body.memberMemories:{};
@@ -4293,8 +4297,8 @@ async function roleFriendReplies(body,apiConfig){
     "在場的人物："+JSON.stringify(members),
     memberMemoryPrompt||legacyMemory,
     docs.length?"玩家上傳的模擬器設定優先於其他人設："+buildRelevantDocumentsPrompt(docs):"",
-    disband?"玩家決定解散這個群組「"+String(body.roomTitle||"").slice(0,32)+"」。每一位成員各回一句自己的反應，可以意外、捨不得、平靜或開玩笑，按各自人設、彼此關係和共同回憶接話。避免每人用同一句道別，也別替玩家發言。":joining?"玩家剛邀請角色加入 LINE 群組「"+String(body.roomTitle||"").slice(0,32)+"」。只讓這次受邀的每一位各回一個短氣泡。根據各自的性格、彼此關係、在場的人與群名寫第一反應。可以接上一人的話，避免逐一報到、自我介紹或換名字重複同一句。邀請是系統事件，玩家沒有開口。受邀 id："+JSON.stringify([...invited]):"",
-    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}'+(joining?"，每位受邀者一則。":drawingLive?"，一到兩則短彈幕，優先選不同角色並自然接話。":"，一到六則。")
+    disband?"玩家決定解散這個群組「"+String(body.roomTitle||"").slice(0,32)+"」。每一位成員各回一句自己的反應，可以意外、捨不得、平靜或開玩笑，按各自人設、彼此關係和共同回憶接話。避免每人用同一句道別，也別替玩家發言。":kicking?"玩家在 LINE 群組「"+String(body.roomTitle||"").slice(0,32)+"」中剛將「"+kickTarget.name+"」移出群組。這是對方離開前的最後一刻：先由被移除的角色本人說一則短氣泡，必須依照他自己的性格、人設、與玩家的關係、群聊前文和共同回憶作出真實反應；可以錯愕、受傷、嘴硬、沉默、裝沒事、直接問原因或用玩笑掩飾，但絕對不要套用固定句型。若玩家沒有說明原因，不可擅自替玩家編造踢人的理由。接著只讓一至三位仍留在群組的成員自然接話，依各自人設決定要驚訝、緩和、吐槽、挽留、尷尬或支持，不要全員輪流發言。被移除者只在這次說最後一句，不能替玩家說話，也不能在其他成員的回覆中再次發言。":joining?"玩家剛邀請角色加入 LINE 群組「"+String(body.roomTitle||"").slice(0,32)+"」。只讓這次受邀的每一位各回一個短氣泡。根據各自的性格、彼此關係、在場的人與群名寫第一反應。可以接上一人的話，避免逐一報到、自我介紹或換名字重複同一句。邀請是系統事件，玩家沒有開口。受邀 id："+JSON.stringify([...invited]):"",
+    '只輸出 JSON {"replies":[{"speaker":"在場人物的完整 id","text":"一句訊息"}]}'+(joining?"，每位受邀者一則。":kicking?"，先由被移除者本人回一則，再由一至三位留下的成員自然接話；若沒有其他成員則只回被移除者一則。":drawingLive?"，一到兩則短彈幕，優先選不同角色並自然接話。":"，一到六則。")
   ].join("\n");
   const contextText=JSON.stringify(transcript);
   const content=image?[{type:"text",text:contextText},{type:"image_url",image_url:{url:image}}]:contextText;
@@ -4308,7 +4312,14 @@ async function roleFriendReplies(body,apiConfig){
   try{data=JSON.parse(raw.slice(start,end+1))}catch{throw Error("角色回覆格式不完整，請再試一次")}
   const ids=new Set(members.map(m=>m.id));
   const seen=new Set();
-  const replies=(Array.isArray(data?.replies)?data.replies:[]).filter(m=>ids.has(m?.speaker)&&(!joining||invited.has(m.speaker))&&typeof m.text==="string"&&m.text.trim()).filter(m=>!joining||(!seen.has(m.speaker)&&seen.add(m.speaker))).slice(0,joining?invited.size:6).map(m=>({speaker:m.speaker,text:m.text.trim().slice(0,2000)}));
+  const replies=(Array.isArray(data?.replies)?data.replies:[]).filter(m=>ids.has(m?.speaker)&&(!joining||invited.has(m.speaker))&&typeof m.text==="string"&&m.text.trim()).filter(m=>!joining||(!seen.has(m.speaker)&&seen.add(m.speaker))).slice(0,joining?invited.size:kicking?4:6).map(m=>({speaker:m.speaker,text:m.text.trim().slice(0,2000)}));
+  if(kicking){
+    const unique=new Set();
+    const uniqueReplies=replies.filter(m=>{if(unique.has(m.speaker))return false;unique.add(m.speaker);return true;});
+    const targetReply=uniqueReplies.find(m=>m.speaker===kickTargetId);
+    if(!targetReply)throw Error("被移除的角色尚未回應，請再試一次");
+    replies.splice(0,replies.length,targetReply,...uniqueReplies.filter(m=>m.speaker!==kickTargetId).slice(0,3));
+  }
   if(disband&&new Set(replies.map(m=>m.text.trim())).size!==replies.length)throw Error("有成員的道別重複了，請再試一次");
   if(joining&&seen.size!==invited.size)throw Error(disband?"成員道別尚未完整，請再試一次":"入群回覆尚未完整，請再試一次");
   if(!replies.length)throw Error("沒有收到在場角色的回覆，請再試一次");
