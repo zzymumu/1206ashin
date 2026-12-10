@@ -2702,7 +2702,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .ios-home-launch #status.dark{color:#fff}
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
- <link rel="stylesheet" href="./assets/apple-music.css?v=1">
 </head>
 <body>
 <div id="stage">
@@ -7892,7 +7891,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const link=lineExtractMusicUrl(message.link);
     const provider=lineMusicProviderLabel(message.provider||lineMusicProviderFromUrl(link));
     const cover=artwork?'<img src="'+lineEscape(artwork)+'" alt="'+lineEscape(message.albumName||message.title||"歌曲")+' 封面">':"♫";
-    const openLabel=provider==="Apple Music"?"在遊戲內播放 ▶":message.linkMode==="search"?"在 Apple Music 搜尋 ↗":link?"打開音樂 App ↗":"歌曲分享";
+    const openLabel=message.linkMode==="search"?"在 Apple Music 搜尋 ↗":link?"打開音樂 App ↗":"歌曲分享";
     const inner='<div class="line-music-card-cover">'+cover+'</div><div class="line-music-card-info"><span class="line-music-card-provider"><i></i>'+lineEscape(provider)+'</span><strong class="line-music-card-title">'+lineEscape(message.title||"未命名歌曲")+'</strong><span class="line-music-card-artist">'+lineEscape(message.artist||"歌手尚未填寫")+'</span>'+(message.albumName?'<span class="line-music-card-album">'+lineEscape(message.albumName)+'</span>':"")+'<span class="line-music-card-open">'+openLabel+'</span></div>';
     const card=link?'<a class="line-music-card" href="'+lineEscape(link)+'" rel="noopener noreferrer">'+inner+'</a>':'<div class="line-music-card">'+inner+'</div>';
     return card+(message.note?'<div class="line-music-card-note">'+lineEscape(message.note)+'</div>':"");
@@ -14237,16 +14236,10 @@ function bshopProductCard(id,item){
       appWindow.innerHTML=appShell("App Store",body);return;
     }
     if(id==="music"){
-      const body='<div class="apple-music-root" data-apple-music-root></div>';
-      appWindow.innerHTML=appShell("音樂",body);
-      window.AppleMusicPlayer?.mount(appWindow.querySelector("[data-apple-music-root]"));
-      return;
+      const body='<div style="padding:30px 22px;text-align:center"><div style="width:170px;height:170px;margin:35px auto 22px;border-radius:15px;background:linear-gradient(145deg,#ff7a8e,#aa276e);display:grid;place-items:center;color:#fff;font-size:68px">♫</div><strong>尚未播放</strong><p style="color:#969ba2;font-size:13px">選擇歌曲開始播放</p></div>';
+      appWindow.innerHTML=appShell("音樂",body);return;
     }
-  }
-  window.__openAppleMusicSong=function(song){
-    renderApp("music");
-    window.AppleMusicPlayer?.openSharedSong(song);
-  };
+  } 
   function goHome(){
     // Voice Memos must always be dismissible, even if a stale call flag exists.
     if(activeApp==="voice-memos"){
@@ -16109,9 +16102,7 @@ function refreshLocalWeather(){
   refreshLocalWeather();
 
   })();
-</script>
-<script src="./assets/apple-music.js?v=1"></script>
-</body>
+</script></body>
 </html>
 
 
