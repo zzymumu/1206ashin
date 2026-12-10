@@ -67,4 +67,21 @@
   .voice-memos-window .vm-expanded{padding-bottom:11px}
   .voice-memos-window .vm-controls{margin-top:5px}
 }
-#screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{display:none!important}
+/* Use the phone's shared Home indicator for Voice Memos. */
+#screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{
+  display:block!important;position:absolute!important;z-index:80!important;
+  left:50%!important;bottom:8px!important;transform:translateX(-50%)!important;
+  width:135px!important;height:5px!important;min-height:5px!important;
+  border:0!important;border-radius:999px!important;background:#111!important;
+  pointer-events:auto!important;cursor:pointer!important;
+}
+html.ios-home-launch #screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{
+  display:grid!important;place-items:center!important;
+  left:50%!important;bottom:0!important;transform:translateX(-50%)!important;
+  width:148px!important;height:max(28px,env(safe-area-inset-bottom))!important;
+  min-height:28px!important;background:transparent!important;
+}
+html.ios-home-launch #screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator::after{
+  content:"";display:block;width:134px;height:5px;border-radius:999px;
+  background:#111;box-shadow:none;pointer-events:none;
+}
