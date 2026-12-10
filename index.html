@@ -6804,6 +6804,16 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   let voomAuthorBusy=false,voomNextCheck=0,voomResetGeneration=0;
   function voomAuthorScope(){return LINE_VOOM_DB_NAME+":"+lineActiveStoryId+"|"+lineStoryMemoryResetAt()+"|"+voomResetGeneration}
+  function voomPeerInteractions(author){
+    const candidates=lineVoomAcceptedMemberIds().filter(id=>id!==author);
+    const count=Math.min(candidates.length,Math.random()<0.5?1:2);
+    const interactions={};
+    for(let i=0;i<count;i++){
+      const [id]=candidates.splice(Math.floor(Math.random()*candidates.length),1);
+      interactions[id]={state:"pending",interactionAt:0,dmSentAt:0};
+    }
+    return interactions;
+  }
   async function maybePublishMemberVoom(){
     if(document.hidden||voomAuthorBusy||Date.now()<voomNextCheck||!hasPlayerApiSettings()||!lineVoomAcceptedMemberIds().length)return;
     const scope=voomAuthorScope();
@@ -6823,7 +6833,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const raw=await requestLineVoomAI(author,prompt,[],true);
       const text=splitAssistantReply(raw).join("\n").trim().slice(0,320);
       if(!text||scope!==voomAuthorScope()||!lineVoomAcceptedMemberIds().includes(author))return;
-      const now=Date.now(),post=normalizeLineVoomPost({id:"voom-member-"+Math.floor(now/(4*3600000)),author,text,createdAt:now,memberInteractions:{}});
+      const now=Date.now(),post=normalizeLineVoomPost({id:"voom-member-"+Math.floor(now/(4*3600000)),author,text,createdAt:now,memberInteractions:voomPeerInteractions(author)});
       const db=await openLineVoomDB();
       if(scope!==voomAuthorScope())return;
       await new Promise((resolve,reject)=>{
@@ -6834,6 +6844,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(scope!==voomAuthorScope())return;
       voomNextCheck=now+4*3600000;
       lineVoomPosts=[post,...lineVoomPosts.filter(item=>item.id!==post.id)];
+      void triggerLineVoomReactions(post,{silent:true});
       if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom"&&!lineVoomComposerOpen&&!appWindow.querySelector("input:focus,textarea:focus"))renderLine();
     }
     try{
@@ -7096,13 +7107,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }else history.push({role:"user",content:extra});
     return history;
   }
-  async function requestLineVoomAI(memberId,prompt,images,originalPost=false){
+  async function requestLineVoomAI(memberId,prompt,images,originalPost=false,peerComment=false){
     if(!lineVoomAcceptedMemberIds().includes(memberId))throw new Error("只有已加入好友的團員才能回覆這則動態");
     const characterId=lineMaydayCharacterId(memberId);
     await hydrateLineHistories();
     await hydrateLineGroupHistory();
     const memberChat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
-    const history=originalPost?[]:buildLineApiHistory(memberChat.messages,28,8000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
+    const history=originalPost||peerComment?[]:buildLineApiHistory(memberChat.messages,28,8000).map(item=>({role:item.role,content:Array.isArray(item.content)?item.content.slice():item.content}));
     const imageParts=[];
     for(const image of (Array.isArray(images)?images:[]).slice(0,2)){
       if(!image||!image.blob)continue;
@@ -7116,7 +7127,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       body:JSON.stringify({
         ...requestContext,characterId,channelMode:"voom",voomOriginalPost:originalPost,messages:history,currentTime:getLineDeviceDateTime(),
         storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
-        memories:originalPost?[]:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
+        memories:originalPost||peerComment?[]:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
         groupContext:originalPost?"":buildLineGroupSharedContext(),
         voomContext:await lineVoomContextForPrompt(),
         proactiveVoiceEligible:false,requestSongRecommendation:false
@@ -7176,7 +7187,8 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     return {comment:cleaned.replace(/^["「]|["」]$/g,"").trim().slice(0,180),privateMessage:"",replyToCommentId:""};
   }
   async function triggerLineVoomMemberReaction(post,memberId,options){
-    if(!post||!LINE_GROUP_MEMBERS.some(member=>member.id===memberId)||!lineVoomAcceptedMemberIds().includes(memberId))return;
+    if(!post||post.author===memberId||!LINE_GROUP_MEMBERS.some(member=>member.id===memberId)||!lineVoomAcceptedMemberIds().includes(memberId))return;
+    const scope=voomAuthorScope();
     const storyIdAtStart=typeof lineActiveStoryId==="string"?lineActiveStoryId:"";
     const processingKey=post.id+":"+memberId;
     if(lineVoomProcessingPostIds.has(processingKey))return;
@@ -7207,7 +7219,14 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
         const parentName=parent?(parent.author==="you"?"妳":lineGroupMemberDisplayName(parent.author)):"";
         return "- commentId="+item.id+"｜"+author+(parentName?"（回覆 @"+parentName+"）":"")+"："+item.text;
       }).join("\n");
-      const prompt=[
+      const peerPost=current.author!=="you";
+      const prompt=peerPost?[
+        "你是"+(member.nickname||name)+"，看到團員「"+lineGroupMemberDisplayName(current.author)+"」自己在 VOOM 發的公開動態，直接在他的貼文底下留一句。",
+        "貼文："+current.text,
+        "已經有人留言："+(existingComments||"尚無"),
+        "用符合你們兩人交情的繁體口語，接住貼文裡一個具體細節。別重複別人的留言，不提玩家私訊，不用署名。",
+        '只輸出 JSON：{"comment":"給發文者的公開留言","privateMessage":"","replyToCommentId":""}'
+      ].join("\n"):[
         "你是五月天團員「"+(member.nickname||name)+"」。請依照你自己的角色設定、玩家身份、目前故事設定和你與她的熟悉程度自然回應，不要套用其他團員的私人關係。",
         "你可以延續自己與玩家的一對一 LINE 聊天歷史，以及所有團員共同參與的五月天群聊歷史；不可讀取或假裝知道其他團員與玩家的一對一私人聊天內容。",
         "她剛剛在 LINE VOOM 發布了一則自己的動態。請理解文字和附上的照片，不要臆測照片裡看不清楚的事。",
@@ -7218,8 +7237,10 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
         "公開留言最多 40 個中文字；私訊最多 55 個中文字。不要提到 AI、系統、提示或通知。",
         "只輸出合法 JSON，不要 Markdown，格式：{\"comment\":\"公開留言\",\"privateMessage\":\"私訊內容或空字串\",\"replyToCommentId\":\"要回覆的留言 commentId，或空字串\"}。"
       ].join("\n");
-      const raw=await requestLineVoomAI(memberId,prompt,current.images);
+      const raw=await requestLineVoomAI(memberId,prompt,current.images,false,peerPost);
+      if(scope!==voomAuthorScope()||!lineVoomAcceptedMemberIds().includes(memberId))return;
       const reaction=parseLineVoomReaction(raw);
+      if(peerPost){reaction.privateMessage="";reaction.replyToCommentId=""}
       if(!reaction.comment&&!reaction.privateMessage)throw new Error(name+"這次沒有留下回應");
       const latest=lineVoomPosts.find(item=>item.id===current.id);
       if(!latest)return;
@@ -7257,6 +7278,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom")renderLine();
       if(!(options&&options.silent))showToast(dmDelivered?name+"在 VOOM 留言，也私訊妳了":name+"在 VOOM 留言了");
     }catch(error){
+      if(scope!==voomAuthorScope())return;
       if(!interactionCommitted){
         const latest=lineVoomPosts.find(item=>item.id===current.id);
         if(latest){
@@ -15803,6 +15825,7 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
 
 
 
