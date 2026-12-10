@@ -108,8 +108,6 @@ function cleanText(value, max = 4000) {
 function normalizeChenReplyText(value) {
   return toTraditionalTaiwan(String(value || ""))
     .replace(/你/g, "妳")
-    .replace(/那就好。/g, "那就好啦。")
-    .replace(/怎麼了(?=[，。！？!?])/g, "怎麼啦")
     .replace(/躺平/g, "躺在床上")
     // Ellipses are never used as pauses or dialogue separators; a new line becomes a new LINE bubble.
     .replace(/(?:\.{2,}|…{1,}|⋯{1,})[ \t]*[，,、。．.]?[ \t]*/gu, "\n")
