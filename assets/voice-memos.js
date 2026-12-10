@@ -8,7 +8,8 @@
     error: "",
     search: "",
     expandedId: "",
-    currentId: ""
+    currentId: "",
+    homePointerCleanup: null
   };
 
   const audio = new Audio();
@@ -151,6 +152,10 @@
 
   function renderUI() {
     if (!state.root) return;
+    if (state.homePointerCleanup) {
+      state.homePointerCleanup();
+      state.homePointerCleanup = null;
+    }
     state.root.innerHTML = '<div class="app-status-spacer"></div>'
       + '<main class="vm-root">'
       + '<header class="vm-header"><h1>所有錄音</h1><span class="vm-count" id="vmCount">' + state.records.length + ' 段</span></header>'
@@ -166,7 +171,8 @@
 
     const homeButton = state.root.querySelector("[data-vm-home]");
     if (homeButton) {
-      let pointerId = null;
+      let pointer = null;
+      let touch = null;
       let lastActivation = 0;
       const activateHome = (event) => {
         if (event) {
@@ -174,24 +180,61 @@
           event.stopPropagation();
         }
         const now = Date.now();
-        if (now - lastActivation < 450) return;
+        if (now - lastActivation < 500) return;
         lastActivation = now;
-        if (typeof window.__phoneGoHome === "function") window.__phoneGoHome();
+        const goHome = window.__phoneGoHome;
+        if (typeof goHome === "function") goHome();
       };
-      homeButton.addEventListener("pointerdown", (event) => {
-        pointerId = event.pointerId;
-        try { homeButton.setPointerCapture(event.pointerId); } catch (_) {}
-      });
-      homeButton.addEventListener("pointerup", (event) => {
-        if (pointerId !== event.pointerId) return;
-        pointerId = null;
-        activateHome(event);
-      }, { passive: false });
-      homeButton.addEventListener("pointercancel", () => { pointerId = null; });
+      const onPointerDown = (event) => {
+        if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+        pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      };
+      const onPointerUp = (event) => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        const dx = event.clientX - pointer.x;
+        const dy = event.clientY - pointer.y;
+        pointer = null;
+        const tap = Math.abs(dx) <= 26 && Math.abs(dy) <= 26;
+        const swipeUp = dy <= -18 && Math.abs(dx) <= 56;
+        if (tap || swipeUp) activateHome(event);
+      };
+      const onPointerCancel = (event) => {
+        if (!pointer || !event || pointer.id === event.pointerId) pointer = null;
+      };
+      homeButton.addEventListener("pointerdown", onPointerDown, { passive: true });
+      window.addEventListener("pointerup", onPointerUp, true);
+      window.addEventListener("pointercancel", onPointerCancel, true);
       homeButton.addEventListener("click", activateHome);
+
+      let onTouchStart = null;
+      let onTouchEnd = null;
       if (!("PointerEvent" in window)) {
-        homeButton.addEventListener("touchend", activateHome, { passive: false });
+        onTouchStart = (event) => {
+          const point = event.changedTouches && event.changedTouches[0];
+          if (point) touch = { x: point.clientX, y: point.clientY };
+        };
+        onTouchEnd = (event) => {
+          if (!touch) return;
+          const point = event.changedTouches && event.changedTouches[0];
+          if (!point) { touch = null; return; }
+          const dx = point.clientX - touch.x;
+          const dy = point.clientY - touch.y;
+          touch = null;
+          const tap = Math.abs(dx) <= 26 && Math.abs(dy) <= 26;
+          const swipeUp = dy <= -18 && Math.abs(dx) <= 56;
+          if (tap || swipeUp) activateHome(event);
+        };
+        homeButton.addEventListener("touchstart", onTouchStart, { passive: true });
+        homeButton.addEventListener("touchend", onTouchEnd, { passive: false });
       }
+      state.homePointerCleanup = () => {
+        homeButton.removeEventListener("pointerdown", onPointerDown);
+        window.removeEventListener("pointerup", onPointerUp, true);
+        window.removeEventListener("pointercancel", onPointerCancel, true);
+        homeButton.removeEventListener("click", activateHome);
+        if (onTouchStart) homeButton.removeEventListener("touchstart", onTouchStart);
+        if (onTouchEnd) homeButton.removeEventListener("touchend", onTouchEnd);
+      };
     }
   }
 
@@ -379,6 +422,10 @@
   }
 
   function stop() {
+    if (state.homePointerCleanup) {
+      state.homePointerCleanup();
+      state.homePointerCleanup = null;
+    }
     if (!audio.paused) audio.pause();
   }
 
