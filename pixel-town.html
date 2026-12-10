@@ -6,66 +6,114 @@
 <meta name="theme-color" content="#c5e8df">
 <title>海風小鎮</title>
 <style>
-:root{color-scheme:light;--ink:#43534d;--cream:#fff9e9;--mint:#dff3e8;--pink:#f7c8c2;--shadow:0 8px 24px #385c4a22}
+:root{color-scheme:light;--ink:#4e6256;--deep:#385b49;--cream:#fff8e8;--paper:#fffdf5;--mint:#d9eddf;--leaf:#80b88b;--coral:#e9a99d;--wood:#b98762;--line:#d8e4cf;--shadow:0 8px 24px #3b604a24}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c5e8df;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--ink);overscroll-behavior:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b8d9c5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--ink);overscroll-behavior:none}
 button,input{font:inherit}
 button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#game{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(#dff4ec,#c5e8df)}
-.topbar{z-index:3;display:flex;align-items:center;gap:10px;padding:10px 12px 9px;background:linear-gradient(180deg,#fffdf4f2,#fff8e8ed);border-bottom:2px solid #a9cdbb;box-shadow:0 3px 12px #446c5120}
-.town-mark{width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:#7ec7a4;display:grid;place-items:center;box-shadow:inset 0 -4px 0 #5ba982;color:#fff;font-size:22px}
-.town-title{min-width:0;flex:1}
-.town-title strong{display:block;font-size:15px;letter-spacing:.04em}
-.town-title small{display:block;font-size:10px;color:#789084;margin-top:2px}
-.hud-pill{flex:0 0 auto;border:1px solid #c4d9c9;background:#fffdf6;border-radius:999px;padding:6px 9px;font-size:11px;font-weight:700;color:#557566;white-space:nowrap}
-#back{background:#fff;border:1px solid #d5e1d4;color:#577264;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:700;box-shadow:0 2px 5px #385c4a12}
-#scene{position:relative;min-height:0;overflow:hidden;background:#a7d8b0}
-#townCanvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
-.scene-caption{position:absolute;left:12px;top:12px;pointer-events:none;padding:6px 10px;border:1px solid #ffffffaa;border-radius:12px;background:#fffaf0df;color:#607c6d;font-size:11px;font-weight:750;box-shadow:0 3px 9px #315b4318}
-.scene-caption span{color:#a27c64;margin-left:5px}
-#toast{position:absolute;z-index:5;left:50%;top:54px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;max-width:88%;padding:9px 13px;border:1px solid #e1e8d9;border-radius:14px;background:#fffdf2;color:#536d5d;font-size:12px;font-weight:700;box-shadow:var(--shadow);transition:.22s}
+#game{position:fixed;inset:0;overflow:hidden;background:#b8d9c5}
+#scene{position:absolute;inset:0;overflow:hidden;background:#9fcf9c}
+#townCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+.topbar{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.town-brand{display:flex;align-items:center;gap:9px;min-width:0;padding:7px 12px 7px 7px;border:2px solid #fffdf0;border-radius:17px;background:linear-gradient(180deg,#fffef8f5,#fff4dff2);box-shadow:0 4px 0 #d5c5a4,0 7px 18px #315c4522;pointer-events:auto}
+.town-mark{width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:linear-gradient(145deg,#a8d7a8,#6eaf86);display:grid;place-items:center;box-shadow:inset 0 -4px 0 #589a70;color:#fff;font-size:23px;text-shadow:0 2px 0 #4c936c}
+.town-title{min-width:0}
+.town-title strong{display:block;font-size:14px;letter-spacing:.06em;color:#536c59;line-height:1.25}
+.town-title small{display:block;font-size:8px;letter-spacing:.13em;color:#a18d6e;margin-top:3px;font-weight:800}
+.hud-right{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.hud-pill{flex:0 0 auto;border:2px solid #fffdf0;background:#fff9eaf2;border-radius:13px;padding:8px 10px;font-size:11px;font-weight:850;color:#617a67;white-space:nowrap;box-shadow:0 3px 0 #d5c5a4,0 5px 12px #315c4519}
+#weather{background:#eff8e8f2;color:#73916d}
+#back{width:38px;height:38px;display:grid;place-items:center;background:linear-gradient(180deg,#fffdf4,#f4e5c9);border:2px solid #fffdf0;border-radius:13px;color:#8a7656;font-size:20px;font-weight:900;box-shadow:0 3px 0 #c9b18e,0 5px 12px #315c4519}
+.scene-caption{position:absolute;z-index:2;left:13px;top:68px;pointer-events:none;padding:7px 11px;border:2px solid #fffdf0;border-radius:12px;background:#fff9e9ed;color:#607b65;font-size:11px;font-weight:850;box-shadow:0 3px 0 #d7c8a8,0 5px 12px #315c4518}
+.scene-caption span{color:#bd9470;margin-left:5px;font-size:9px}
+.mini-map{position:absolute;z-index:2;right:12px;top:67px;width:116px;padding:6px 7px 7px;border:2px solid #fffdf0;border-radius:14px;background:#fff9e9ed;box-shadow:0 3px 0 #d7c8a8,0 5px 12px #315c4518;pointer-events:none}
+.mini-map-title{font-size:9px;font-weight:900;letter-spacing:.08em;color:#7c8d6c;text-align:center;margin-bottom:4px}
+#miniMap{display:block;width:100%;height:auto;border-radius:7px;border:1px solid #d8d9b7;image-rendering:pixelated}
+.mini-map-legend{display:flex;justify-content:center;gap:8px;margin-top:4px;font-size:8px;color:#87947b}
+.mini-map-legend span{white-space:nowrap}
+#toast{position:absolute;z-index:8;left:50%;top:126px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;max-width:86%;padding:10px 15px;border:2px solid #fffdf0;border-radius:14px;background:#fff9e9;color:#5d765f;font-size:12px;font-weight:850;box-shadow:0 4px 0 #d7c8a8,0 8px 20px #315b4330;transition:.22s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-.bottom-bar{z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(9px + env(safe-area-inset-bottom));background:#fff9e9;border-top:2px solid #a9cdbb}
-.inventory{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
-.inv{background:#edf5e9;border:1px solid #d2e3d1;border-radius:10px;padding:6px 8px;font-size:10px;font-weight:750;color:#5e7968;white-space:nowrap}
-.controls{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-#runBtn,#actionBtn{border-radius:14px;padding:10px 13px;font-size:12px;font-weight:800;box-shadow:0 3px 0 #d2bca0}
-#runBtn{background:#f3e4c8;color:#856b4b}
-#runBtn.active{background:#f5c9bd;color:#965e56}
-#actionBtn{background:#83cba5;color:#fff;min-width:78px;box-shadow:0 3px 0 #5ca77f}
-.joystick{position:absolute;z-index:2;left:15px;bottom:16px;width:112px;height:112px;border-radius:50%;background:#fff8e5a8;border:2px solid #ffffffd9;box-shadow:0 4px 18px #3d745020;touch-action:none;display:none}
-.joy-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:#f5c9bd;border:3px solid #fff;box-shadow:0 3px 8px #714d3a30}
-@media(pointer:coarse){.joystick{display:block}.bottom-bar{padding-left:138px}.inventory{max-width:calc(100% - 150px)}}
-.dialogue{position:absolute;z-index:6;left:10px;right:10px;bottom:10px;display:none;max-height:58%;padding:12px;border:2px solid #c6dcc8;border-radius:18px;background:#fffaf0f5;box-shadow:0 12px 32px #315b4330;backdrop-filter:blur(8px)}
+.bottom-bar{position:absolute;z-index:3;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0;background:transparent;border:0;pointer-events:none}
+.inventory{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0;padding:8px 9px;border:2px solid #fffdf0;border-radius:16px;background:#fff9e9ed;box-shadow:0 4px 0 #d7c8a8,0 7px 18px #315c4520;pointer-events:auto}
+.inv{display:flex;align-items:center;gap:4px;background:#eff5e8;border:1px solid #d6e4cf;border-radius:10px;padding:7px 8px;font-size:10px;font-weight:800;color:#68816a;white-space:nowrap}
+.controls{display:flex;align-items:flex-end;gap:8px;flex:0 0 auto;pointer-events:auto}
+#runBtn,#actionBtn{display:flex;align-items:center;justify-content:center;gap:5px;border:2px solid #fffdf0;border-radius:16px;padding:11px 14px;font-size:12px;font-weight:900;box-shadow:0 4px 0 #c9b18e,0 7px 15px #315c4520;transition:transform .12s,filter .12s}
+#runBtn:active,#actionBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c9b18e}
+#runBtn{background:linear-gradient(180deg,#fff4d9,#ead7b4);color:#947650}
+#runBtn.active{background:linear-gradient(180deg,#f8d5c9,#e9aaa0);color:#955f55}
+#actionBtn{min-width:94px;background:linear-gradient(180deg,#a6d9ad,#72b98e);color:#fff;text-shadow:0 1px 0 #56936e;box-shadow:0 4px 0 #579b72,0 7px 15px #315c4520}
+.joystick{position:absolute;z-index:3;left:17px;bottom:100px;width:104px;height:104px;border-radius:50%;background:#fff8e5a0;border:3px solid #fffdf0d9;box-shadow:0 5px 16px #315c4528,inset 0 0 0 5px #e9dfc580;touch-action:none;display:none}
+.joy-knob{position:absolute;left:50%;top:50%;width:43px;height:43px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#f6d2c5,#e9a99d);border:3px solid #fffdf5;box-shadow:0 3px 0 #c88d80,0 4px 8px #714d3a35}
+@media(pointer:coarse){.joystick{display:block}}
+.dialogue{position:absolute;z-index:7;left:12px;right:12px;bottom:88px;display:none;max-height:48%;padding:12px;border:3px solid #fffdf0;border-radius:20px;background:linear-gradient(180deg,#fffdf5f7,#fff3dfF5);box-shadow:0 5px 0 #d7c8a8,0 14px 34px #315b4338;backdrop-filter:blur(9px)}
 .dialogue.show{display:flex;flex-direction:column;gap:8px}
-.dialogue-head{display:flex;align-items:center;gap:8px}
-.npc-dot{width:30px;height:30px;border-radius:10px;background:#f4d5bd;display:grid;place-items:center;font-size:15px}
-.dialogue-head strong{font-size:13px;flex:1}
-.dialogue-head button{background:#edf3e9;color:#66816e;border-radius:9px;padding:5px 9px;font-size:11px}
+.dialogue-head{display:flex;align-items:center;gap:9px;padding-bottom:7px;border-bottom:1px dashed #ddceb0}
+.npc-dot{width:36px;height:36px;border:2px solid #fff;border-radius:13px;background:linear-gradient(145deg,#f6d8bd,#edb8a7);display:grid;place-items:center;font-size:19px;box-shadow:0 2px 0 #d5b49a}
+.dialogue-head strong{font-size:14px;flex:1;color:#5c725e}
+.dialogue-head button{background:#edf3e7;border:1px solid #d6e4d0;color:#71886c;border-radius:10px;padding:6px 10px;font-size:11px;font-weight:800}
 .chat-log{overflow:auto;min-height:48px;max-height:180px;display:flex;flex-direction:column;gap:7px;padding:2px 1px}
-.chat-line{max-width:90%;padding:8px 10px;border-radius:12px;background:#f0f4e9;color:#566d5d;font-size:12px;line-height:1.55;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.chat-line.me{align-self:flex-end;background:#f9e3dc;color:#825e57}
+.chat-line{max-width:90%;padding:9px 12px;border:1px solid #e1e7d7;border-radius:14px 14px 14px 5px;background:#f0f5e9;color:#586e5c;font-size:12px;line-height:1.6;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-line.me{align-self:flex-end;border-color:#f0d7cc;border-radius:14px 14px 5px 14px;background:#fbe8df;color:#89645b}
 .chat-line.wait{opacity:.7}
 .chat-compose{display:flex;gap:7px}
-.chat-compose input{min-width:0;flex:1;border:1px solid #d8e4d4;border-radius:12px;background:#fff;padding:10px 11px;outline:none;color:#43534d;font-size:12px}
-.chat-compose button{border-radius:12px;padding:0 14px;background:#80c7a0;color:white;font-size:12px;font-weight:800}
-.room-tip{font-size:10px;color:#829889;text-align:center}
-@media(max-width:380px){.hud-pill{padding:5px 7px;font-size:10px}.town-title strong{font-size:13px}.town-title small{font-size:9px}.inv{padding:5px 6px}.bottom-bar{gap:5px}.controls{gap:5px}#runBtn,#actionBtn{padding:9px 10px}}
+.chat-compose input{min-width:0;flex:1;border:2px solid #e2e8d9;border-radius:13px;background:#fffefa;padding:10px 11px;outline:none;color:#43534d;font-size:12px}
+.chat-compose input:focus{border-color:#a9cda9}
+.chat-compose button{border:2px solid #fff;border-radius:13px;padding:0 15px;background:linear-gradient(180deg,#a6d9ad,#72b98e);color:white;font-size:12px;font-weight:900;box-shadow:0 2px 0 #589d74}
+.room-tip{font-size:9px;color:#9a9c81;text-align:center}
+@media(max-width:520px){
+ .topbar{left:9px;right:9px;gap:5px}
+ .town-brand{gap:7px;padding:6px 9px 6px 6px;border-radius:15px}
+ .town-mark{width:34px;height:34px;font-size:20px}
+ .town-title strong{font-size:12px}.town-title small{font-size:7px}
+ .hud-right{gap:4px}
+ .hud-pill{padding:7px 7px;font-size:10px;border-radius:11px}
+ #back{width:34px;height:34px;border-radius:11px}
+ .scene-caption{left:9px;top:61px;padding:6px 8px;font-size:10px}
+ .mini-map{right:9px;top:61px;width:94px;padding:5px}
+ .mini-map-title{font-size:8px}.mini-map-legend{font-size:7px;gap:5px}
+ .bottom-bar{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:5px}
+ .inventory{gap:4px;padding:6px;border-radius:14px}
+ .inv{gap:3px;padding:6px 6px;font-size:9px}
+ .controls{gap:5px}
+ #runBtn,#actionBtn{padding:10px 10px;font-size:11px;border-radius:14px}
+ #actionBtn{min-width:78px}
+ .joystick{left:12px;bottom:91px;width:94px;height:94px}
+ .joy-knob{width:40px;height:40px}
+ .dialogue{left:8px;right:8px;bottom:82px;max-height:52%;padding:10px}
+ #toast{top:112px}
+}
+@media(max-width:370px){
+ .town-title small{display:none}
+ .hud-pill{font-size:9px;padding:6px}
+ .mini-map{width:82px}
+ .inv{font-size:8px;padding:5px}
+ #runBtn,#actionBtn{padding:9px 8px}
+ #actionBtn{min-width:70px}
+}
 </style>
 </head>
 <body>
 <div id="game">
   <header class="topbar">
-    <div class="town-mark">✿</div>
-    <div class="town-title"><strong>海風小鎮</strong><small>今天也一起慢慢生活吧</small></div>
-    <div class="hud-pill" id="clock">上午 08:00</div>
-    <div class="hud-pill" id="weather">☀ 晴朗</div>
-    <button id="back" type="button">回桌面</button>
+    <div class="town-brand">
+      <div class="town-mark">✿</div>
+      <div class="town-title"><strong>海風小鎮</strong><small>SEABREEZE · LITTLE ISLAND</small></div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-pill" id="clock">上午 08:00</div>
+      <div class="hud-pill" id="weather">☀ 晴朗</div>
+      <button id="back" type="button" aria-label="回到桌面">⌂</button>
+    </div>
   </header>
   <main id="scene">
     <canvas id="townCanvas" aria-label="海風小鎮地圖"></canvas>
     <div class="scene-caption" id="placeCaption">小鎮廣場 <span>✦ 慢慢散步</span></div>
     <div id="toast"></div>
+    <div class="mini-map" aria-label="小鎮地圖">
+      <div class="mini-map-title">✦ 島上地圖 ✦</div>
+      <canvas id="miniMap" width="132" height="92"></canvas>
+      <div class="mini-map-legend"><span>● 妳的位置</span><span>✿ 花園</span></div>
+    </div>
     <div class="joystick" id="joystick"><div class="joy-knob" id="joyKnob"></div></div>
     <section class="dialogue" id="dialogue">
       <div class="dialogue-head"><div class="npc-dot">☻</div><strong id="dialogueName">角色</strong><button id="closeDialogue" type="button">收起</button></div>
@@ -80,7 +128,7 @@ button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
       <div class="inv" id="coffeeCount">☕ 咖啡 0</div>
       <div class="inv" id="recordCount">💿 唱片 0</div>
     </div>
-    <div class="controls"><button id="runBtn" type="button">慢走</button><button id="actionBtn" type="button">互動</button></div>
+    <div class="controls"><button id="runBtn" type="button">↗ 慢走</button><button id="actionBtn" type="button">✧ 互動</button></div>
   </footer>
 </div>
 <script>
@@ -98,6 +146,7 @@ const saveKey="seabreeze-town-v1:"+project;
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(saveKey)||"{}")||{}}catch(_){}
 const canvas=$("townCanvas"),ctx=canvas.getContext("2d");
+const miniCanvas=$("miniMap"),miniCtx=miniCanvas.getContext("2d");
 let viewW=360,viewH=560,dpr=1,scale=1,cameraX=0,cameraY=0,lastFrame=0,toastTimer=0;
 const WORLD={w:1280,h:1000};
 const buildings=[
@@ -205,6 +254,7 @@ function updateNpcs(dt,now){
     }
     const dx=npc.tx-npc.x,dy=npc.ty-npc.y,d=Math.hypot(dx,dy);
     if(d>4){
+      npc.walk=(npc.walk||0)+dt*8;
       const step=Math.min(d,npc.speed*dt),nx=npc.x+dx/d*step,ny=npc.y+dy/d*step;
       if(!blocked(nx,ny)){npc.x=nx;npc.y=ny}else{npc.nextPlan=0}
     }
@@ -218,68 +268,165 @@ function updateNpcs(dt,now){
   }
 }
 function drawTree(x,y,size){
-  ctx.fillStyle="#6f9e71";ctx.fillRect(x-size*.17,y-size*.05,size*.34,size*.75);
-  ctx.fillStyle="#5c8d64";ctx.fillRect(x-size*.12,y+size*.38,size*.24,size*.38);
-  ctx.fillStyle="#80b97e";ctx.fillRect(x-size*.52,y-size*.68,size*1.04,size*.78);
-  ctx.fillStyle="#6eaa75";ctx.fillRect(x-size*.4,y-size*.82,size*.8,size*.36);
-  ctx.fillStyle="#9acb88";ctx.fillRect(x-size*.18,y-size*.72,size*.34,size*.16);
-  ctx.fillStyle="#5e986b";ctx.fillRect(x-size*.55,y-size*.14,size*.2,size*.22);
+  // 樹冠用多層像素色塊堆疊，保留柔和的掌機遊戲質感
+  ctx.fillStyle="#628d66";ctx.fillRect(x-size*.13,y-size*.02,size*.26,size*.78);
+  ctx.fillStyle="#a87956";ctx.fillRect(x-size*.12,y+size*.42,size*.24,size*.32);
+  ctx.fillStyle="#5d986a";ctx.fillRect(x-size*.47,y-size*.48,size*.94,size*.68);
+  ctx.fillStyle="#75ad78";ctx.fillRect(x-size*.35,y-size*.72,size*.70,size*.48);
+  ctx.fillStyle="#8fc584";ctx.fillRect(x-size*.18,y-size*.84,size*.36,size*.30);
+  ctx.fillStyle="#a5d38d";ctx.fillRect(x-size*.08,y-size*.73,size*.18,size*.12);
+  ctx.fillStyle="#4f8a61";ctx.fillRect(x-size*.54,y-size*.10,size*.18,size*.22);
+  ctx.fillStyle="#6eaa72";ctx.fillRect(x+size*.36,y-size*.18,size*.18,size*.22);
+  ctx.fillStyle="#c5dca0";ctx.fillRect(x-size*.32,y-size*.45,size*.12,size*.12);
+}
+function drawLamp(x,y){
+  ctx.fillStyle="#7d765e";ctx.fillRect(x-2,y-32,4,34);
+  ctx.fillStyle="#f7e6b4";ctx.fillRect(x-8,y-42,16,12);
+  ctx.fillStyle="#fff8d7";ctx.fillRect(x-5,y-39,10,7);
+  ctx.fillStyle="#b18a5e";ctx.fillRect(x-10,y-44,20,3);
+  ctx.fillStyle="#7d765e";ctx.fillRect(x-6,y+1,12,3);
+}
+function drawBench(x,y){
+  ctx.fillStyle="#8d654b";ctx.fillRect(x-27,y-9,54,7);ctx.fillRect(x-24,y-17,48,7);
+  ctx.fillStyle="#c89565";ctx.fillRect(x-25,y-16,50,6);
+  ctx.fillStyle="#77573f";ctx.fillRect(x-21,y-2,5,12);ctx.fillRect(x+16,y-2,5,12);
+}
+function drawOutdoorTable(x,y){
+  ctx.fillStyle="#6d8c69";ctx.fillRect(x-22,y+8,44,5);
+  ctx.fillStyle="#b98762";ctx.fillRect(x-20,y-3,40,9);ctx.fillRect(x-16,y+6,4,12);ctx.fillRect(x+12,y+6,4,12);
+  ctx.fillStyle="#fff0d7";ctx.fillRect(x-4,y-9,8,7);
+  ctx.fillStyle="#c67d70";ctx.fillRect(x-2,y-7,4,3);
+}
+function drawFlowerBed(x,y){
+  ctx.fillStyle="#6f9b69";ctx.fillRect(x-26,y-5,52,14);
+  const cols=["#f3a3a0","#f8e9a8","#e8d3ee","#fff5dc"];
+  for(let i=0;i<6;i++){
+    const px=x-20+i*8,py=y-7-(i%2)*4;
+    ctx.fillStyle="#4f9563";ctx.fillRect(px,py+3,2,8);
+    ctx.fillStyle=cols[i%cols.length];ctx.fillRect(px-3,py,4,4);ctx.fillRect(px+2,py,4,4);ctx.fillRect(px,py-3,4,4);
+  }
+}
+function drawFence(x,y,w){
+  ctx.fillStyle="#f3e4c6";ctx.fillRect(x,y,w,4);
+  for(let px=x;px<=x+w;px+=18){ctx.fillStyle="#fff1d5";ctx.fillRect(px,y-8,5,15);ctx.fillStyle="#c99d70";ctx.fillRect(px,y-8,5,3)}
 }
 function drawBuilding(b){
-  ctx.fillStyle="#6c8b6c44";ctx.fillRect(b.x-8,b.y+b.h-2,b.w+18,18);
-  ctx.fillStyle=b.kind==="records"?"#d7a77d":b.kind==="cafe"?"#f2c9a6":"#e9d8b6";
-  ctx.fillRect(b.x,b.y+42,b.w,b.h-42);
-  ctx.fillStyle=b.kind==="records"?"#9d6d62":b.kind==="cafe"?"#c77e75":"#c28f6b";
-  ctx.fillRect(b.x-8,b.y+18,b.w+16,38);
-  ctx.fillStyle=b.kind==="records"?"#b77b6b":b.kind==="cafe"?"#e7a08a":"#d6a37c";
-  ctx.fillRect(b.x+8,b.y+4,b.w-16,25);
-  ctx.fillStyle="#fff0d8";ctx.fillRect(b.x+17,b.y+57,47,40);ctx.fillRect(b.x+b.w-64,b.y+57,47,40);
-  ctx.fillStyle="#93c9c3";ctx.fillRect(b.x+21,b.y+61,39,32);ctx.fillRect(b.x+b.w-60,b.y+61,39,32);
-  ctx.fillStyle="#fff5df";ctx.fillRect(b.x+b.w/2-18,b.y+b.h-48,36,48);
-  ctx.fillStyle="#8d6651";ctx.fillRect(b.x+b.w/2-3,b.y+b.h-26,5,5);
-  ctx.fillStyle="#fff9eb";ctx.fillRect(b.x+b.w/2-47,b.y-14,94,24);
-  ctx.fillStyle="#6c7660";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(b.name,b.x+b.w/2,b.y+2);
-  if(b.kind==="cafe"){
-    ctx.fillStyle="#fff6e8";ctx.fillRect(b.x+82,b.y+67,46,28);ctx.fillStyle="#c98b75";ctx.fillRect(b.x+89,b.y+73,32,4);
-  }else if(b.kind==="records"){
-    ctx.fillStyle="#765c4c";ctx.fillRect(b.x+79,b.y+67,50,30);ctx.fillStyle="#f5d18b";ctx.fillRect(b.x+86,b.y+72,8,20);ctx.fillStyle="#a4c7a6";ctx.fillRect(b.x+99,b.y+72,8,20);ctx.fillStyle="#d88f83";ctx.fillRect(b.x+112,b.y+72,8,20);
+  const cafe=b.kind==="cafe",records=b.kind==="records",home=b.kind==="home";
+  ctx.fillStyle="#557d5b35";ctx.fillRect(b.x-10,b.y+b.h-1,b.w+20,17);
+  // 牆身與側面陰影
+  ctx.fillStyle=home?"#f1dfb9":records?"#e9c59c":"#f4d7b6";
+  ctx.fillRect(b.x,b.y+40,b.w,b.h-40);
+  ctx.fillStyle=home?"#d9bd93":records?"#c99b78":"#d9a68c";
+  ctx.fillRect(b.x+b.w-12,b.y+44,12,b.h-46);
+  // 屋頂
+  ctx.fillStyle=home?"#9b8068":records?"#a96f68":"#c77f77";
+  ctx.beginPath();ctx.moveTo(b.x-13,b.y+45);ctx.lineTo(b.x+b.w/2,b.y-19);ctx.lineTo(b.x+b.w+13,b.y+45);ctx.closePath();ctx.fill();
+  ctx.fillStyle=home?"#b59676":records?"#bd8879":"#e29b8b";
+  ctx.beginPath();ctx.moveTo(b.x+10,b.y+39);ctx.lineTo(b.x+b.w/2,b.y-8);ctx.lineTo(b.x+b.w-10,b.y+39);ctx.closePath();ctx.fill();
+  // 屋頂亮面與簷口
+  ctx.fillStyle="#fff0d5";ctx.fillRect(b.x+10,b.y+38,b.w-20,5);
+  ctx.fillStyle=home?"#d4b68e":records?"#d7a181":"#eab29b";ctx.fillRect(b.x-5,b.y+40,b.w+10,7);
+  // 門窗
+  ctx.fillStyle="#fff2d9";ctx.fillRect(b.x+17,b.y+57,48,42);ctx.fillRect(b.x+b.w-65,b.y+57,48,42);
+  ctx.fillStyle="#8fc3bd";ctx.fillRect(b.x+21,b.y+61,40,34);ctx.fillRect(b.x+b.w-61,b.y+61,40,34);
+  ctx.fillStyle="#d4eee0";ctx.fillRect(b.x+24,b.y+64,13,3);ctx.fillRect(b.x+b.w-58,b.y+64,13,3);
+  ctx.fillStyle="#fff5df";ctx.fillRect(b.x+b.w/2-18,b.y+b.h-49,36,49);
+  ctx.fillStyle="#b88461";ctx.fillRect(b.x+b.w/2-13,b.y+b.h-44,26,43);
+  ctx.fillStyle="#f5dcae";ctx.fillRect(b.x+b.w/2+7,b.y+b.h-25,3,3);
+  // 招牌
+  ctx.fillStyle="#fff8e8";ctx.fillRect(b.x+b.w/2-55,b.y+7,110,25);
+  ctx.strokeStyle="#d6b98d";ctx.lineWidth=2;ctx.strokeRect(b.x+b.w/2-55,b.y+7,110,25);
+  ctx.fillStyle="#62765e";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(b.name,b.x+b.w/2,b.y+24);
+  if(cafe){
+    // 條紋遮陽篷
+    for(let i=0;i<10;i++){ctx.fillStyle=i%2?"#fff0d8":"#e99e8d";ctx.fillRect(b.x+12+i*19,b.y+42,19,12)}
+    ctx.fillStyle="#fff8e8";ctx.fillRect(b.x+83,b.y+65,44,27);ctx.fillStyle="#b67c63";ctx.fillRect(b.x+88,b.y+70,34,4);
+    ctx.fillStyle="#e8a58d";ctx.fillRect(b.x+95,b.y+79,18,9);
+    ctx.fillStyle="#fff3dc";ctx.fillRect(b.x+21,b.y+103,35,5);
+  }else if(records){
+    ctx.fillStyle="#fff0d7";ctx.fillRect(b.x+78,b.y+63,55,34);
+    for(let i=0;i<4;i++){ctx.fillStyle=["#e59a87","#e4c77d","#85b7a0","#a59ac4"][i];ctx.fillRect(b.x+84+i*12,b.y+68,9,24)}
+    ctx.fillStyle="#f8e6c4";ctx.fillRect(b.x+24,b.y+107,42,5);
+  }else{
+    ctx.fillStyle="#f7e9d0";ctx.fillRect(b.x+82,b.y+65,45,26);
+    ctx.fillStyle="#a5c9a4";ctx.fillRect(b.x+88,b.y+70,33,16);
   }
+  // 花盆
+  ctx.fillStyle="#c58b69";ctx.fillRect(b.x+7,b.y+b.h-19,15,12);ctx.fillRect(b.x+b.w-22,b.y+b.h-19,15,12);
+  ctx.fillStyle="#79a875";ctx.fillRect(b.x+11,b.y+b.h-27,3,9);ctx.fillRect(b.x+16,b.y+b.h-25,3,7);
+  ctx.fillRect(b.x+b.w-18,b.y+b.h-28,3,9);ctx.fillRect(b.x+b.w-13,b.y+b.h-25,3,7);
 }
 function drawWorld(){
-  ctx.fillStyle="#a7d49c";ctx.fillRect(0,0,WORLD.w,WORLD.h);
-  ctx.fillStyle="#6ec1ce";ctx.fillRect(0,0,WORLD.w,180);
-  for(let y=20;y<180;y+=32)for(let x=0;x<WORLD.w;x+=72){
-    ctx.fillStyle="#b5e5db";ctx.fillRect(x+((y/32)%2)*18,y,28,3);
-    ctx.fillStyle="#58b3c5";ctx.fillRect(x+12,y+12,18,2);
+  const t=Date.now()/650;
+  // 草地底色與細緻色塊
+  ctx.fillStyle="#91c88f";ctx.fillRect(0,0,WORLD.w,WORLD.h);
+  for(let y=310;y<WORLD.h;y+=54)for(let x=0;x<WORLD.w;x+=58){
+    const k=((x*7+y*13)%5);
+    ctx.fillStyle=k===0?"#9bd095":k===1?"#86bf85":"#95ca91";
+    ctx.fillRect(x+((y/54)%2)*12,y,26,15);
   }
-  ctx.fillStyle="#ead39a";ctx.fillRect(0,180,WORLD.w,120);
-  ctx.fillStyle="#f1dda9";ctx.fillRect(0,180,WORLD.w,8);
-  ctx.fillStyle="#8acb91";ctx.fillRect(0,300,WORLD.w,WORLD.h-300);
-  ctx.fillStyle="#d5c69a";ctx.fillRect(0,510,WORLD.w,58);ctx.fillRect(610,300,60,620);
-  ctx.fillStyle="#ead9b2";ctx.fillRect(0,510,WORLD.w,4);ctx.fillRect(0,564,WORLD.w,4);
-  ctx.fillStyle="#c4b68e";for(let x=18;x<WORLD.w;x+=64)ctx.fillRect(x,537,25,2);
-  ctx.fillStyle="#d8c69a";ctx.fillRect(260,475,30,65);ctx.fillRect(990,475,30,65);
+  // 海水、浪花與沙灘
+  ctx.fillStyle="#72c3cf";ctx.fillRect(0,0,WORLD.w,180);
+  ctx.fillStyle="#8ed2d4";ctx.fillRect(0,18,WORLD.w,5);
+  for(let y=28;y<166;y+=31)for(let x=-30;x<WORLD.w;x+=84){
+    const waveX=x+Math.sin(t+y*.05+x*.01)*9;
+    ctx.fillStyle="#b9e8df";ctx.fillRect(waveX,y,34,3);ctx.fillRect(waveX+12,y+7,17,2);
+    ctx.fillStyle="#5ab4c4";ctx.fillRect(waveX+48,y+14,19,2);
+  }
+  ctx.fillStyle="#f0dba9";ctx.fillRect(0,180,WORLD.w,120);
+  ctx.fillStyle="#f8e7bd";ctx.fillRect(0,180,WORLD.w,8);
+  for(let x=15;x<WORLD.w;x+=45){ctx.fillStyle="#e5c98e";ctx.fillRect(x,204+(x%3)*5,17,3);ctx.fillRect(x+18,247-(x%4)*3,8,2)}
+  // 草地區域與道路
+  ctx.fillStyle="#8fca91";ctx.fillRect(0,300,WORLD.w,WORLD.h-300);
+  ctx.fillStyle="#c7b78e";ctx.fillRect(0,508,WORLD.w,64);ctx.fillRect(608,300,64,640);
+  ctx.fillStyle="#e6d3a7";ctx.fillRect(0,508,WORLD.w,5);ctx.fillRect(0,567,WORLD.w,5);ctx.fillRect(608,300,5,640);ctx.fillRect(667,300,5,640);
+  ctx.fillStyle="#b8a77f";
+  for(let x=16;x<WORLD.w;x+=58){ctx.fillRect(x,538,25,2)}
+  for(let y=316;y<940;y+=58){ctx.fillRect(638,y,3,25)}
+  // 小鎮中央圓形廣場
+  ctx.fillStyle="#d6c79f";ctx.beginPath();ctx.ellipse(640,640,112,76,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#e9d9b5";ctx.beginPath();ctx.ellipse(640,640,96,62,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#c3b48f";ctx.fillRect(632,588,16,105);
+  ctx.fillStyle="#f5e6c6";ctx.fillRect(590,632,100,16);
+  // 花草點綴
   for(const d of decorations){
     if(d.type==="flower"){
-      const colors=["#f6a7a2","#fff0b0","#f3e7ef","#c5a6df"];
-      ctx.fillStyle="#609d6d";ctx.fillRect(d.x,d.y,3,8);
+      const colors=["#f3a3a0","#f8e9a8","#e8d3ee","#fff5dc"];
+      ctx.fillStyle="#5c9a6b";ctx.fillRect(d.x,d.y,3,8);
       ctx.fillStyle=colors[d.tone];ctx.fillRect(d.x-3,d.y-4,4,4);ctx.fillRect(d.x+2,d.y-4,4,4);ctx.fillRect(d.x-1,d.y-7,4,4);
+      ctx.fillStyle="#fff6d6";ctx.fillRect(d.x,d.y-3,2,2);
     }else{
-      ctx.fillStyle=d.tone%2?"#76b77c":"#6eac72";ctx.fillRect(d.x,d.y,3,3);ctx.fillRect(d.x+5,d.y-2,2,3);
+      ctx.fillStyle=d.tone%2?"#77b67a":"#6ba96f";ctx.fillRect(d.x,d.y,3,3);ctx.fillRect(d.x+5,d.y-2,2,3);
     }
   }
-  [[80,390,38],[470,360,34],[800,390,38],[1190,390,40],[80,660,40],[450,820,36],[790,800,38],[1190,650,42],[520,690,30],[740,910,34]].forEach(t=>drawTree(t[0],t[1],t[2]));
+  // 海邊設施
+  ctx.fillStyle="#a97956";ctx.fillRect(1030,112,54,155);ctx.fillRect(1002,105,110,17);
+  ctx.fillStyle="#d9b38a";for(let y=122;y<260;y+=18)ctx.fillRect(1034,y,46,3);
+  drawBench(205,278);drawBench(790,274);
+  // 沙灘遮陽傘與浴巾
+  ctx.fillStyle="#e89d8e";ctx.fillRect(390,218,4,42);ctx.fillStyle="#fff0d5";ctx.fillRect(366,209,52,8);ctx.fillStyle="#e89d8e";ctx.fillRect(380,201,24,8);
+  ctx.fillStyle="#f5dcae";ctx.fillRect(440,262,55,22);ctx.fillStyle="#e8a99b";ctx.fillRect(440,262,18,22);
+  ctx.fillStyle="#8fc8c7";ctx.fillRect(700,225,58,22);ctx.fillStyle="#fff2d4";ctx.fillRect(707,230,44,4);
+  // 樹木與路燈
+  [[80,390,38],[470,360,34],[800,390,38],[1190,390,40],[80,660,40],[450,820,36],[790,800,38],[1190,650,42],[520,690,30],[740,910,34],[555,405,26],[720,420,28]].forEach(t=>drawTree(t[0],t[1],t[2]));
+  [[565,480],[720,480],[480,750],[830,700],[1150,520]].forEach(p=>drawLamp(p[0],p[1]));
+  // 建築與戶外家具
   for(const b of buildings)drawBuilding(b);
-  // 木棧道與海邊長椅
-  ctx.fillStyle="#b98761";ctx.fillRect(1030,110,54,155);ctx.fillRect(1004,105,106,24);
-  ctx.fillStyle="#d9b38a";for(let y=118;y<260;y+=18)ctx.fillRect(1034,y,46,3);
-  ctx.fillStyle="#8c6650";ctx.fillRect(170,270,72,8);ctx.fillRect(176,278,6,14);ctx.fillRect(230,278,6,14);
-  ctx.fillStyle="#f2d9a5";ctx.fillRect(175,262,64,8);
+  drawOutdoorTable(420,468);drawOutdoorTable(455,468);
+  ctx.fillStyle="#9b7357";ctx.fillRect(852,447,54,32);ctx.fillStyle="#e4c99d";ctx.fillRect(857,452,44,22);
+  for(let i=0;i<4;i++){ctx.fillStyle=["#d68b83","#83a98e","#d6b46d","#9a8bb6"][i];ctx.fillRect(862+i*10,456,8,15)}
+  drawFence(135,704,245);drawFence(890,704,265);
+  drawFlowerBed(132,685);drawFlowerBed(1150,685);drawFlowerBed(540,755);drawFlowerBed(742,755);
+  // 貝殼拾取點
   for(let i=0;i<shells.length;i++){
     if(inventory.collected.indexOf(i)>=0)continue;
-    const s=shells[i];ctx.fillStyle="#f7e9d0";ctx.fillRect(s.x-5,s.y-4,10,8);ctx.fillStyle="#d99b91";ctx.fillRect(s.x-2,s.y-5,4,9);ctx.fillStyle="#fff";ctx.fillRect(s.x+3,s.y-3,2,2);
+    const s=shells[i],bob=Math.sin(t+i)*2;
+    ctx.fillStyle="#d6a39a";ctx.fillRect(s.x-6,s.y-3+bob,12,7);
+    ctx.fillStyle="#fff0d9";ctx.fillRect(s.x-4,s.y-6+bob,8,7);
+    ctx.fillStyle="#e8b9aa";ctx.fillRect(s.x-1,s.y-5+bob,3,5);
+    ctx.fillStyle="#fff";ctx.fillRect(s.x+3,s.y-4+bob,2,2);
   }
-  // 區域木牌
+  // 木製方向牌
   sign(500,350,"海邊");sign(400,610,"小鎮廣場");sign(90,600,"咖啡廳");sign(1130,600,"唱片行");sign(630,910,"住宅區");
 }
 function sign(x,y,label){
@@ -287,58 +434,116 @@ function sign(x,y,label){
 }
 function drawPerson(person,isPlayer){
   const x=person.x,y=person.y,step=Math.sin(person.walk||0)>0?2:0;
-  ctx.fillStyle="#54795b55";ctx.beginPath();ctx.ellipse(x,y+8,13,5,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#6d574b";ctx.fillRect(x-7,y-4+step,5,10);ctx.fillRect(x+2,y-4+(step?0:2),5,10);
-  ctx.fillStyle=isPlayer?"#f1b3a5":person.color;ctx.fillRect(x-10,y-19,20,18);ctx.fillStyle="#fff2d9";ctx.fillRect(x-3,y-15,6,5);
-  ctx.fillStyle="#f4c8a8";ctx.fillRect(x-8,y-33,16,15);
-  ctx.fillStyle=isPlayer?"#65483f":person.hair;ctx.fillRect(x-9,y-35,18,7);ctx.fillRect(x-9,y-29,4,7);ctx.fillRect(x+5,y-29,4,7);
-  ctx.fillStyle="#53453d";ctx.fillRect(x-4,y-26,2,2);ctx.fillRect(x+3,y-26,2,2);
-  if(!isPlayer){
-    rr(ctx,x-31,y-58,62,17,7,"#fff9e9","#d8e5cf");
-    ctx.fillStyle="#637967";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText(person.name.length>8?person.name.slice(0,7)+"…":person.name,x,y-47);
-    if(person.chatterUntil>performance.now()){
-      rr(ctx,x+15,y-76,90,18,7,"#fffdf1","#e4d7b9");
-      ctx.fillStyle="#826e5c";ctx.font="9px sans-serif";ctx.textAlign="center";ctx.fillText(person.chatter,x+60,y-64);
-    }
+  // 柔和落影
+  ctx.fillStyle="#426b4b48";ctx.beginPath();ctx.ellipse(x,y+8,14,5,0,0,Math.PI*2);ctx.fill();
+  // 小鞋與腿
+  ctx.fillStyle="#6e5748";ctx.fillRect(x-7,y-4+step,5,9);ctx.fillRect(x+2,y-4+(step?0:2),5,9);
+  ctx.fillStyle="#f5e7d1";ctx.fillRect(x-8,y+3+step,6,3);ctx.fillRect(x+2,y+3+(step?0:2),6,3);
+  // 身體與袖子
+  const shirt=isPlayer?"#e89d98":person.color||"#86b69a";
+  ctx.fillStyle=shirt;ctx.fillRect(x-10,y-20,20,18);ctx.fillRect(x-13,y-17,4,11);ctx.fillRect(x+9,y-17,4,11);
+  ctx.fillStyle="#fff0dc";ctx.fillRect(x-3,y-17,6,8);
+  ctx.fillStyle="#d28d82";ctx.fillRect(x-2,y-11,4,3);
+  // 頭部、瀏海、五官
+  ctx.fillStyle="#f2c5a6";ctx.fillRect(x-8,y-35,16,16);ctx.fillRect(x-10,y-30,3,7);ctx.fillRect(x+7,y-30,3,7);
+  ctx.fillStyle=isPlayer?"#65483f":person.hair||"#51453f";
+  ctx.fillRect(x-10,y-38,20,8);ctx.fillRect(x-10,y-33,4,9);ctx.fillRect(x+6,y-34,4,8);
+  ctx.fillRect(x-7,y-31,5,3);
+  ctx.fillStyle="#51443c";ctx.fillRect(x-4,y-27,2,3);ctx.fillRect(x+3,y-27,2,3);
+  ctx.fillStyle="#e99b91";ctx.fillRect(x-7,y-23,3,2);ctx.fillRect(x+5,y-23,3,2);
+  if(isPlayer){
+    ctx.fillStyle="#f5d98f";ctx.fillRect(x+5,y-40,6,5);
   }else{
-    ctx.fillStyle="#fff8e9";ctx.fillRect(x-10,y-49,20,5);
+    // 每位居民用小配件做出辨識差異
+    if(person.index%3===0){ctx.fillStyle="#f3d58d";ctx.fillRect(x-8,y-41,16,4);ctx.fillRect(x-5,y-44,10,4)}
+    if(person.index%3===1){ctx.fillStyle="#a6c8bd";ctx.fillRect(x+6,y-35,5,5)}
+    if(person.index%3===2){ctx.fillStyle="#e8a39a";ctx.fillRect(x-12,y-31,4,5)}
+    rr(ctx,x-35,y-59,70,18,7,"#fff9e9","#d8e5cf");
+    ctx.fillStyle="#637967";ctx.font="bold 9px sans-serif";ctx.textAlign="center";
+    ctx.fillText(person.name.length>9?person.name.slice(0,8)+"…":person.name,x,y-47);
+    if(person.chatterUntil>performance.now()){
+      rr(ctx,x+13,y-81,98,19,7,"#fffdf1","#e4d7b9");
+      ctx.fillStyle="#826e5c";ctx.font="9px sans-serif";ctx.textAlign="center";ctx.fillText(person.chatter,x+62,y-68);
+    }
   }
 }
 function drawInterior(){
   const w=viewW/scale,h=viewH/scale;
-  ctx.fillStyle="#f3e6c9";ctx.fillRect(0,0,w,h);
-  ctx.fillStyle="#e4d1ad";ctx.fillRect(0,0,w,42);
-  ctx.fillStyle="#c5a47c";ctx.fillRect(0,40,w,8);
-  for(let x=0;x<w;x+=54){ctx.fillStyle="#ead9b8";ctx.fillRect(x,48,2,h-48)}
-  for(let y=70;y<h;y+=52){ctx.fillStyle="#ead9b8";ctx.fillRect(0,y,w,2)}
-  ctx.fillStyle="#fff6e4";ctx.fillRect(28,68,w-56,14);
-  ctx.fillStyle="#b68c6c";ctx.fillRect(28,82,w-56,4);
+  // 溫暖的室內木地板
+  ctx.fillStyle="#f4e8cd";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#ead7b4";ctx.fillRect(0,0,w,48);
+  ctx.fillStyle="#b98b68";ctx.fillRect(0,44,w,7);
+  for(let y=55;y<h;y+=38){
+    ctx.fillStyle=y%2?"#e8d4ae":"#efdfbf";ctx.fillRect(0,y,w,36);
+    ctx.fillStyle="#d9c39d";ctx.fillRect(0,y+35,w,2);
+    for(let x=(y%3)*22;x<w;x+=112){ctx.fillStyle="#dfc9a4";ctx.fillRect(x,y,2,35)}
+  }
+  // 牆上窗戶與掛畫
+  ctx.fillStyle="#fff4dc";ctx.fillRect(24,63,75,54);ctx.fillStyle="#a5d1ca";ctx.fillRect(30,69,63,42);
+  ctx.fillStyle="#fff0d4";ctx.fillRect(60,69,3,42);ctx.fillRect(30,88,63,3);
+  ctx.fillStyle="#c98f79";ctx.fillRect(22,59,79,5);
+  ctx.fillStyle="#f8f0d9";ctx.fillRect(w-105,68,65,48);ctx.fillStyle="#d8a28d";ctx.fillRect(w-99,74,53,36);
+  ctx.fillStyle="#f6e4b7";ctx.fillRect(w-91,80,37,24);
   if(inside==="cafe"){
-    ctx.fillStyle="#c68a70";ctx.fillRect(70,130,180,68);ctx.fillStyle="#f3d5b1";ctx.fillRect(82,140,156,44);
-    ctx.fillStyle="#7d604f";ctx.fillRect(92,245,82,8);ctx.fillRect(108,253,8,22);ctx.fillRect(150,253,8,22);
-    ctx.fillStyle="#a8cbb2";ctx.fillRect(w-180,145,115,58);ctx.fillStyle="#fff0d7";ctx.fillRect(w-172,152,99,44);
-    ctx.fillStyle="#f5c8a6";ctx.fillRect(w/2-10,120,20,14);
+    // 吧台與咖啡機
+    ctx.fillStyle="#9a6e54";ctx.fillRect(30,150,w-60,38);ctx.fillStyle="#c99570";ctx.fillRect(30,145,w-60,9);
+    ctx.fillStyle="#f6e8cd";ctx.fillRect(w/2-30,119,60,27);ctx.fillStyle="#8b6b55";ctx.fillRect(w/2-23,124,46,17);
+    ctx.fillStyle="#a5c8b1";ctx.fillRect(w/2-17,128,34,8);
+    ctx.fillStyle="#f7e8c9";ctx.fillRect(54,226,86,10);ctx.fillRect(59,236,7,24);ctx.fillRect(128,236,7,24);
+    ctx.fillStyle="#c58b69";ctx.fillRect(49,218,96,9);
+    ctx.fillStyle="#f7e8c9";ctx.fillRect(w-155,225,86,10);ctx.fillRect(w-150,235,7,24);ctx.fillRect(w-81,235,7,24);
+    ctx.fillStyle="#c58b69";ctx.fillRect(w-160,217,96,9);
+    ctx.fillStyle="#f5d8a9";ctx.fillRect(75,210,16,7);ctx.fillStyle="#fff";ctx.fillRect(78,204,10,7);
     roomLabel("海鹽咖啡 · 今日供應手沖與奶茶");
   }else if(inside==="records"){
-    ctx.fillStyle="#9c705e";ctx.fillRect(55,112,105,145);ctx.fillRect(180,112,105,145);
-    for(let i=0;i<5;i++){ctx.fillStyle=["#e4a17e","#e6ce8d","#8fb7a3","#a59bc7","#d58f9b"][i];ctx.fillRect(66+i*18,125,13,118);ctx.fillRect(191+i*18,125,13,118)}
-    ctx.fillStyle="#765b4b";ctx.fillRect(w-190,145,120,65);ctx.fillStyle="#d5b47c";ctx.fillRect(w-178,154,96,45);
-    ctx.fillStyle="#f5e5bd";ctx.fillRect(w/2-45,300,90,38);ctx.fillStyle="#c99c74";ctx.fillRect(w/2-40,305,80,28);
+    // 唱片牆、展示櫃與試聽區
+    ctx.fillStyle="#8f6958";ctx.fillRect(25,130,105,145);ctx.fillRect(150,130,105,145);
+    for(let i=0;i<5;i++){
+      const colors=["#e4a17e","#e6ce8d","#8fb7a3","#a59bc7","#d58f9b"];
+      ctx.fillStyle=colors[i];ctx.fillRect(34+i*18,143,13,118);ctx.fillRect(159+i*18,143,13,118);
+      ctx.fillStyle="#f8e9c8";ctx.fillRect(37+i*18,151,7,7);ctx.fillRect(162+i*18,151,7,7);
+    }
+    ctx.fillStyle="#b88b67";ctx.fillRect(w-175,148,130,62);ctx.fillStyle="#f6e6c7";ctx.fillRect(w-168,155,116,48);
+    ctx.fillStyle="#7a5a4b";ctx.fillRect(w-150,225,82,8);ctx.fillRect(w-143,233,7,24);ctx.fillRect(w-82,233,7,24);
+    ctx.fillStyle="#d3a36f";ctx.fillRect(w/2-45,300,90,38);ctx.fillStyle="#f5e5bd";ctx.fillRect(w/2-39,305,78,28);
+    ctx.fillStyle="#8e6d5a";ctx.beginPath();ctx.arc(w/2,319,12,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f5d7a5";ctx.beginPath();ctx.arc(w/2,319,3,0,Math.PI*2);ctx.fill();
     roomLabel("月光唱片行 · 翻翻今天的唱片");
   }else{
-    ctx.fillStyle="#a7c5aa";ctx.fillRect(60,120,150,105);ctx.fillStyle="#fff4df";ctx.fillRect(70,130,130,85);
-    ctx.fillStyle="#c78e76";ctx.fillRect(w-220,150,150,70);ctx.fillStyle="#f5d9b6";ctx.fillRect(w-212,158,134,54);
-    ctx.fillStyle="#8d705d";ctx.fillRect(w/2-50,290,100,55);ctx.fillStyle="#e8c9a3";ctx.fillRect(w/2-42,296,84,38);
+    // 小屋的床、地毯與書架
+    ctx.fillStyle="#d7a69a";ctx.fillRect(40,150,130,80);ctx.fillStyle="#fff3dc";ctx.fillRect(48,157,114,66);
+    ctx.fillStyle="#a8c6b0";ctx.fillRect(55,164,42,25);ctx.fillStyle="#e5b6a5";ctx.fillRect(102,164,54,25);
+    ctx.fillStyle="#a67d5f";ctx.fillRect(w-165,140,110,90);ctx.fillStyle="#e9d4ad";ctx.fillRect(w-157,148,94,74);
+    for(let i=0;i<4;i++){ctx.fillStyle=["#d98f83","#a8c6a5","#e4c77d","#a79bc5"][i];ctx.fillRect(w-151,155+i*16,80,11)}
+    ctx.fillStyle="#d8b58e";ctx.fillRect(w/2-65,285,130,64);ctx.fillStyle="#f7e9d0";ctx.fillRect(w/2-58,291,116,52);
+    ctx.fillStyle="#d99e91";ctx.fillRect(w/2-45,298,36,20);
     roomLabel("回到小屋休息一下");
   }
-  // 房間出入口
-  ctx.fillStyle="#a77759";ctx.fillRect(w/2-25,h-60,50,60);ctx.fillStyle="#f5e5c6";ctx.fillRect(w/2-18,h-54,36,54);
-  if(roomNpc){const p={x:w*.72,y:h*.58,walk:Math.sin(performance.now()/260)*.8,color:roomNpc.color,hair:roomNpc.hair,name:roomNpc.name};drawPerson(p,false)}
+  // 門口與室內地毯
+  ctx.fillStyle="#d8b58e";ctx.fillRect(w/2-32,h-63,64,63);
+  ctx.fillStyle="#f4e6c8";ctx.fillRect(w/2-25,h-57,50,57);
+  ctx.fillStyle="#b78663";ctx.fillRect(w/2-22,h-54,44,3);
+  if(roomNpc){const p={x:w*.72,y:h*.58,walk:Math.sin(performance.now()/260)*.8,color:roomNpc.color,hair:roomNpc.hair,name:roomNpc.name,index:roomNpc.index};drawPerson(p,false)}
   const p={x:roomPlayer.x,y:roomPlayer.y,walk:Math.sin(performance.now()/170)*.8};drawPerson(p,true);
-  ctx.fillStyle="#7a8a6e";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText("靠近門口後按「離開」返回小鎮",w/2,h-16);
+  ctx.fillStyle="#8a846a";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("走到門邊，按「離開」回到小鎮",w/2,h-16);
 }
 function roomLabel(text){
   const w=viewW/scale;ctx.fillStyle="#7b6554";ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText(text,w/2,92);
+}
+function drawMiniMap(){
+  const c=miniCtx,w=miniCanvas.width,h=miniCanvas.height,sx=w/WORLD.w,sy=h/WORLD.h;
+  c.clearRect(0,0,w,h);
+  c.fillStyle="#8fc68e";c.fillRect(0,0,w,h);
+  c.fillStyle="#70c3cf";c.fillRect(0,0,w,17);
+  c.fillStyle="#f0dba9";c.fillRect(0,17,w,11);
+  c.fillStyle="#c8b88f";c.fillRect(0,47,w,7);c.fillRect(63,28,7,64);
+  c.fillStyle="#e5d4ad";c.fillRect(62,48,9,7);
+  c.fillStyle="#c88f79";c.fillRect(17,33,22,15);c.fillStyle="#b77c70";c.fillRect(90,33,22,15);
+  c.fillStyle="#e7d1ac";c.fillRect(17,67,20,13);c.fillRect(94,67,20,13);
+  for(const b of buildings){c.fillStyle=b.kind==="cafe"?"#eaa38f":b.kind==="records"?"#ba8877":"#e4d1ad";c.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy)}
+  for(const d of decorations){if(d.type==="flower"){c.fillStyle="#f3a3a0";c.fillRect(d.x*sx,d.y*sy,1.5,1.5)}}
+  for(const npc of npcList){c.fillStyle="#fff4d5";c.fillRect(npc.x*sx-1,npc.y*sy-1,3,3)}
+  c.fillStyle="#fff";c.beginPath();c.arc(player.x*sx,player.y*sy,4,0,Math.PI*2);c.fill();
+  c.strokeStyle="#e58f86";c.lineWidth=2;c.stroke();
 }
 function render(now){
   const dt=Math.min(.035,(now-lastFrame)/1000||.016);lastFrame=now;
@@ -374,6 +579,7 @@ function render(now){
   }
   $("clock").textContent=clockLabel();$("weather").textContent=weatherNow();
   $("placeCaption").innerHTML=placeName()+" <span>✦ "+(inside?"室內慢慢逛":"散步中")+"</span>";
+  drawMiniMap();
   updateActionLabel();
   requestAnimationFrame(render);
 }
