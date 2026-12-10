@@ -3985,7 +3985,7 @@ export default {
       const requestedDateIds = Array.isArray(body.dateParticipants) ? body.dateParticipants : [];
       const dateParticipantIds = [...new Set(requestedDateIds.filter(id=>validDateCharacterIds.has(id)))].slice(0,5);
       if (!dateParticipantIds.length) dateParticipantIds.push(validDateCharacterIds.has(characterId)?characterId:"chen");
-      if (validDateCharacterIds.has(characterId) && !dateParticipantIds.includes(characterId)) dateParticipantIds.unshift(characterId);
+
       dateParticipantIds.splice(5);
       const dateMode = dateParticipantIds.length>1 && body.dateMode==="rivalry" ? "rivalry" : dateParticipantIds.length>1 ? "outing" : "solo";
       const dateCharacterLabels = {chen:"陳信宏",monster:"溫尚翊",masa:"瑪莎",stone:"石錦航",guanyou:"劉冠佑"};
@@ -4055,7 +4055,7 @@ export default {
     const dateFormat = dateParticipantIds.length>1
       ? '多人場景每輪通常 2 至 5 個自然短段，敘事與台詞依現場節奏交錯；目標約 280 至 420 字，情境需要最多 520 字，不要湊字或堆砌形容詞。至少一段敘事，包含具體身體動作及不同的可見神態；每輪至少讓兩位同行角色透過動作、神態或台詞參與。旁白用角色姓名，玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段含 kind（narration 或 dialogue）與 text；每個 dialogue 段另含 speaker（同行角色 ID）及 speakerName（文件中的正式角色姓名），不得讓未同行角色發言，台詞不加引號。物件另含 actionText 和 expressionText，分別逐字摘錄旁白中的不同動作、神態短語。另含 relationshipUpdates 物件：sceneSummary 為本輪實際發生的簡短摘要；characters 陣列中每位同行角色各有一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime；dynamics 陣列記錄本輪實際可見的角色間互動，欄位為 between（兩個同行角色 ID）、summary、event。只記錄正文支持的事實，沒有變化的欄位留空，不得推測秘密或永久改寫關係。'
       : '一般一兩個短段就好，情境需要才展開，整輪最多 180 字。至少留一段具體敘事，台詞另段；讓互動決定各自篇幅，收得住就不用湊字。對玩家用「妳」。輸出 JSON 物件，paragraphs 陣列依閱讀順序，每段有 kind（narration 或 dialogue）與 text，台詞不加引號。物件另含 actionText 和 expressionText，分別逐字摘錄旁白中描寫該角色動作、神態的兩個不同短語。另含 relationshipUpdates 物件：sceneSummary 為本輪實際發生的簡短摘要；characters 陣列中該角色一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。只記錄正文支持的事實，沒有變化的欄位留空，不得推測秘密或永久改寫關係。';
-    const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat : "");
+    const finalSystemPrompt = systemPrompt + storyWritingPrompt + datePrompt + (commerceContextPrompt ? "\n" + COMMERCE_PERSONA_PRIORITY_PROMPT : "") + uploadedDocumentsPrompt + (datePrompt ? "\n" + dateFormat + "\n【本幕定位】當前地點是「"+String(body.datePlace||"").slice(0,80)+"」，本幕同行名單只有妳和 "+dateRoster+"。上傳文件決定人設與世界觀；文件範例、群聊、過往約會都不是本次的開場或同行名單。開場要讓讀者從具體動作認出所選場所。夜市從攤位街景寫起，電影院從售票、候場或影廳寫起，其他地點依其本身特徵安排；不要自行改成住宿行程。續寫只承接本章與玩家本輪輸入。摘要和關係更新只記錄本輪正文已發生的事。" : "");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
@@ -4138,7 +4138,7 @@ export default {
             const value = (await revised.json()).choices?.[0]?.message?.content;
             const revisedText = Array.isArray(value) ? value.map(part=>part.text || "").join("") : value;
             passage = readDatePassage(revisedText,dateParticipantIds);
-            if (!relationshipUpdates) relationshipUpdates = readDateRelationshipUpdates(revisedText,dateParticipantIds);
+            relationshipUpdates = readDateRelationshipUpdates(revisedText,dateParticipantIds);
           }
         }
         if (!passage) return jsonResponse(request, {error:"這一段未能完成小說敘述，請再試一次"}, 502);
@@ -4298,3 +4298,4 @@ export default {
     }
   }
 };
+
