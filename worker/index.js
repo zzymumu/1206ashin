@@ -1579,9 +1579,10 @@ function buildVoomContextPrompt(raw) {
   return [
     "",
     "【VOOM 公開留言記憶】",
-    "- 以下是各署名作者在 VOOM 發布的公開動態與留言串，只有已加入好友的團員可視為看過；這是公開社群互動，不是任何人的一對一私訊。",
-    "- 你可以在目前角色的私聊或五月天群聊中自然延續相關內容，但不可把公開留言誤認成私聊，也不可假裝知道未提供的內容。",
-    "- VOOM 作者與留言者的署名是內容主體；讀者可以知道內容，但不得把作者的外貌、習慣或個人經歷認領成自己的。",
+    "- 以下只包含玩家本人發布的動態，或玩家本人已在該串留言／回覆的公開留言；這代表玩家實際參與過的公開互動，不是私人訊息。",
+    "- 其他人的貼文、角色自己的留言、單純出現在動態牆、被瀏覽或按讚，都不代表玩家看過或參與；不得在私聊或主動訊息中主動提起，除非玩家在當前對話親自提起或分享。",
+    "- 玩家替你設定的 LINE 聯絡人備註只在她自己的手機上顯示，不是你的公開名字或你能看到的資料；不得引用、猜測或承認該備註。",
+    "- VOOM 作者與留言者的署名是內容主體；不可把別人的留言、經歷或私聊認領成自己的。",
     context
   ].join("\n");
 }
@@ -4919,6 +4920,7 @@ export default {
             ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId));
       const dynamicSystemPrompt = [
+        "【LINE 本機備註隱私】玩家替角色設定的聯絡人備註只存在玩家自己的 LINE 介面；它不是角色的公開暱稱，也不是玩家告知角色的資訊。不得引用、猜測、承認或暗示自己看得到備註；只有玩家在對話中明確告訴你的稱呼，才可自然使用。",
         hasUploadedSimulator
           ? buildGroupChatContextPrompt(body.groupContext)
           : groupMode
