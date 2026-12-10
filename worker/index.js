@@ -1332,6 +1332,23 @@ function buildCampusLifeBackgroundPrompt(rawYear, characterId, query) {
   return lines.join("\n");
 }
 
+function buildCharacterAgePrompt(settings) {
+  const year = inferStoryEconomyYear(settings);
+  const birthdays = [
+    ["怪獸", 1976, 11, 28], ["阿信", 1975, 12, 6], ["瑪莎", 1977, 4, 25],
+    ["石頭", 1975, 12, 11], ["冠佑", 1973, 7, 28]
+  ];
+  const ages = birthdays.map(([name, born, month, day]) =>
+    name + "（" + born + "/" + month + "/" + day + " 生）今年生日滿 " + (year - born) + " 歲"
+  );
+  return [
+    "【故事中的實歲】目前故事年份 " + year + " 年。" + ages.join("；"),
+    "依劇情當下的月日判斷：生日當天起是上述足歲，生日前少一歲。只知道年份時可以說「今年生日滿幾歲」。手機月日只在故事明確跟隨現實日期時使用。",
+    "每位角色都以自己在當時的年紀說話。換年份後重新算；舊對話報過的歲數屬於當時。有人問才自然提起。",
+    "上傳模擬器或自訂人設若另訂出生日期、年齡或世界曆法，以該設定為準。自建角色依自己的生日或已知某年幾歲換算；只寫開局年齡就以故事起始年為基準。資料不足時別套用團員生日或編出確切年齡。"
+  ].join("\n");
+}
+
 function buildEraBackgroundPrompt(settings, characterId, query) {
   if (!settings || settings.historyMode === false) return "";
   const year = inferStoryEconomyYear(settings);
@@ -4154,6 +4171,7 @@ async function roleFriendDrawCanvas(body,apiConfig){
     "作畫角色："+artist.name+"（角色 ID："+artist.id+"）",
     "角色人設："+activePersona,
     "個人記憶："+activeMemory,
+    buildCharacterAgePrompt(body.storySettings),
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,9000),
     simulatorPrompt?"玩家上傳的模擬器文件（最高優先，角色設定以文件為準）："+simulatorPrompt:"",
     "題目分類："+cleanText(body.category||"隨機",30),
@@ -4214,6 +4232,7 @@ async function roleFriendReplies(body,apiConfig){
     drawingAiLive?"【你畫我猜｜角色作畫直播彈幕】現在由角色本人正在畫畫，玩家與其他角色在旁邊觀看。玩家發出的彈幕是現場留言，角色看得到並可以自然回應。每次只挑一至兩位角色各說一句短訊息，可以接話、吐槽、鼓勵或評論目前看得到的線條和作畫節奏；必須貼合各自人設與彼此關係。不要猜答案、不要說出或暗示題目名稱、不要洩漏具體物件，也不要全員輪流報到或重複發言。":drawingLive?"【你畫我猜｜即時陪畫彈幕】玩家正在作畫，這是中途圍觀聊天，不是猜題環節。只評論當下看得到的筆畫、形狀、作畫節奏，或彼此打趣、鼓勵；嚴禁猜答案、說出或暗示題目名稱、使用「我猜是」或揭露任何具體物件。每次只挑一至兩位角色各說一句短訊息，依人設自然接話，避免重複或全員輪流報到。": "",
     drawingGuess?"【你畫我猜｜角色猜測規則】你只能看玩家提供的圖，不能知道遊戲內部答案，也不能讀取玩家畫畫時看到的題目。每位角色依自己觀察和個性猜測，不必每次都猜對；畫面模糊、抽象或線索不足時，應提出合理但可能錯誤的猜測，或表達不確定。不同角色觀察力不同，不要全員都像辨識模型一樣精準，不要把答案當成已知事實。": "",
     "【角色個別記憶與隱私】每位成員只能使用自己角色 ID 對應的個人記憶。若一段記憶標示知情角色，只有列出的角色親身記得；沒有參與的人不能假裝在場、不能把別人的私人對話當成自己的回憶。若多位成員都出現在同一段群聊記憶中，他們可以各自記得那段共同經歷。不要把一位角色的私人記憶轉述給其他角色，除非對話中有人當場告訴他們。",
+    buildCharacterAgePrompt(body.storySettings),
     "故事設定："+JSON.stringify(body.storySettings||{}).slice(0,20000),
     "在場的人物："+JSON.stringify(members),
     memberMemoryPrompt||legacyMemory,
@@ -4889,6 +4908,7 @@ export default {
       ? "【上傳模擬器最高優先重申】本輪已啟用玩家上傳的模擬器文件。以上動態時間、記憶、歷史摘要、VOOM、群聊或臨時情境只能補充當下背景，絕不能覆蓋文件中的人物設定、關係、世界觀、時間線、事件因果與禁忌；任何衝突一律以文件為準。"
       : "";
     const finalSystemPrompt = staticSystemPrompt + [
+      buildCharacterAgePrompt(body.storySettings),
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
       dynamicSystemPrompt,
