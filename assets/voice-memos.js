@@ -417,6 +417,8 @@
     state.loading = true;
     state.error = "";
     root.classList.add("voice-memos-window");
+    const phoneScreen = document.getElementById("screen");
+    if (phoneScreen) phoneScreen.classList.add("voice-memos-active");
     renderUI();
     loadRecords();
   }
@@ -427,6 +429,8 @@
       state.homePointerCleanup = null;
     }
     if (!audio.paused) audio.pause();
+    const phoneScreen = document.getElementById("screen");
+    if (phoneScreen) phoneScreen.classList.remove("voice-memos-active");
   }
 
   audio.addEventListener("timeupdate", updatePlayback);
