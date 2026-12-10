@@ -5100,7 +5100,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const message=older[index];
       const content=messageText(message);
       if(!content)continue;
-      const speaker=message.role==="user"?"妳":(message.speakerId&&typeof lineGroupMemberDisplayName==="function"?lineGroupMemberDisplayName(message.speakerId):(fallbackSpeaker||"角色"));
+      const speaker=message.role==="user"?"妳":(message.speakerId&&typeof lineGroupMemberDisplayName==="function"?lineCanonicalGroupMemberName(message.speakerId):(fallbackSpeaker||"角色"));
       const stamp=Number(message.time)>0?new Date(Number(message.time)).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"";
       const line=(stamp?"["+stamp+"] ":"")+speaker+"："+content;
       if(used+line.length>4200)continue;
@@ -5211,6 +5211,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const characterId=lineMaydayCharacterId(memberId);
     const state=lineStore.chats[characterId]||{remark:""};
     return String(state.remark||"").trim()||member.nickname;
+  }
+  function lineCanonicalCharacterNameFor(characterId){
+    const resolvedId=typeof lineMaydayCharacterId==="function"?lineMaydayCharacterId(characterId):characterId;
+    const character=getLineCharacter(resolvedId);
+    return String((character&&character.name)||(character&&character.nickname)||resolvedId||"角色").trim();
+  }
+  function lineCanonicalGroupMemberName(memberId){
+    const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId);
+    return String((member&&member.nickname)||(member&&member.name)||lineCanonicalCharacterNameFor(memberId)).trim();
   }
   function lineGroupMemberAvatarHtml(characterId,className){
     const member=lineGroupMember(characterId);
@@ -5355,7 +5364,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function buildLineGroupSharedContext(){
     const source=lineGroupMessages.filter(message=>message&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending");
     const lines=source.map(message=>{
-      const speaker=message.role==="user"?"妳":lineGroupMemberDisplayName(message.speakerId);
+      const speaker=message.role==="user"?"妳":lineCanonicalGroupMemberName(message.speakerId);
       let content=String(message.content||"").trim();
       if(message.type==="image")content="分享了一張照片"+(content?"，補充說："+content:"");
       else if(message.type==="sticker")content="傳送了一張貼圖"+(message.stickerLabel?"（"+String(message.stickerLabel).slice(0,80)+"）":"")+(content?"，訊息："+content:"");
@@ -7091,12 +7100,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     const rows=chain.map(comment=>{
       const parent=comment.parentId?byId.get(comment.parentId):null;
-      const author=comment.author==="you"?"玩家":lineGroupMemberDisplayName(comment.author);
-      const parentName=parent?(parent.author==="you"?"玩家":lineGroupMemberDisplayName(parent.author)):"";
+      const author=comment.author==="you"?"玩家":lineCanonicalGroupMemberName(comment.author);
+      const parentName=parent?(parent.author==="you"?"玩家":lineCanonicalGroupMemberName(parent.author)):"";
       return author+(parentName?"（回覆 @"+parentName+"）":"")+"："+String(comment.text||"").slice(0,180);
     });
     list.filter(comment=>comment.parentId===target.id).slice(-5).forEach(comment=>{
-      const author=comment.author==="you"?"玩家":lineGroupMemberDisplayName(comment.author);
+      const author=comment.author==="you"?"玩家":lineCanonicalGroupMemberName(comment.author);
       rows.push(author+"："+String(comment.text||"").slice(0,180));
     });
     return rows.join("\n").slice(-1200);
@@ -7111,18 +7120,18 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }else if(lineVoomLoading){
       try{await lineVoomLoading}catch(_){}
     }
-    const posts=lineVoomPosts.filter(post=>post.author!=="you"||post.comments?.length).slice().sort((a,b)=>a.createdAt-b.createdAt).slice(-6);
+    const posts=lineVoomPosts.filter(post=>post.author==="you"||(Array.isArray(post.comments)&&post.comments.some(comment=>comment&&comment.author==="you"))).slice().sort((a,b)=>a.createdAt-b.createdAt).slice(-6);
     if(!posts.length)return "";
     const blocks=posts.map(post=>{
       const comments=(post.comments||[]).slice(-12).map(comment=>{
         const parent=(post.comments||[]).find(item=>item.id===comment.parentId);
-        const author=comment.author==="you"?linePlayerDisplayName():lineGroupMemberDisplayName(comment.author);
-        const parentName=parent?(parent.author==="you"?linePlayerDisplayName():lineGroupMemberDisplayName(parent.author)):"";
+        const author=comment.author==="you"?linePlayerDisplayName():lineCanonicalGroupMemberName(comment.author);
+        const parentName=parent?(parent.author==="you"?linePlayerDisplayName():lineCanonicalGroupMemberName(parent.author)):"";
         return "- "+author+(parentName?"（回覆 @"+parentName+"）":"")+"："+String(comment.text||"").slice(0,120);
       });
-      return (post.author==="you"?linePlayerDisplayName():lineGroupMemberDisplayName(post.author))+"的動態（"+lineVoomDateLabel(post.createdAt)+"）：「"+String(post.text||"照片動態").slice(0,140)+"」\n"+comments.join("\n");
+      return (post.author==="you"?linePlayerDisplayName():lineCanonicalGroupMemberName(post.author))+"的動態（"+lineVoomDateLabel(post.createdAt)+"）：「"+String(post.text||"照片動態").slice(0,140)+"」\n"+comments.join("\n");
     }).join("\n\n").slice(-2400);
-    return "【近期 VOOM 公開動態與留言串】\n以下是每位署名作者在 VOOM 發布的公開動態及公開留言，已加入好友的團員都能看到；這不是任何人的一對一私訊。只在話題相關時自然延續，不要把公開留言誤認成私聊，也不可補造未記載的細節。\n"+blocks;
+    return "【玩家已參與的 VOOM 公開動態與留言串】\n以下只包含玩家本人發布的動態，或玩家本人已在該串留言／回覆的內容。其他人的貼文、角色自己的留言、單純出現在動態牆、被瀏覽或按讚，都不代表玩家看過或參與；不得在私聊或群聊中主動提起未經玩家參與的動態。這是公開留言，不是私訊；不可把公開留言誤認成私聊，也不可補造未記載的細節。\n"+blocks;
   }
 
   function lineVoomComposerHtml(){
@@ -7286,7 +7295,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       })
     });
     let data={};try{data=await response.json()}catch(_){}
-    const name=lineGroupMemberDisplayName(memberId);
+    const name=lineCanonicalGroupMemberName(memberId);
     if(!response.ok)throw new Error(data.error||name+"暫時沒有連上 VOOM");
     if(typeof data.reply!=="string"||!data.reply.trim())throw new Error(name+"這次沒有留下回應");
     return data.reply.trim();
@@ -7363,17 +7372,17 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
         interactionCommitted=true;
         return;
       }
-      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId)||{nickname:lineGroupMemberDisplayName(memberId)};
-      const name=lineGroupMemberDisplayName(memberId);
+      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId)||{nickname:lineCanonicalGroupMemberName(memberId)};
+      const name=lineCanonicalGroupMemberName(memberId);
       const existingComments=(current.comments||[]).slice(-12).map(item=>{
         const parent=(current.comments||[]).find(row=>row.id===item.parentId);
-        const author=item.author==="you"?"妳":lineGroupMemberDisplayName(item.author);
-        const parentName=parent?(parent.author==="you"?"妳":lineGroupMemberDisplayName(parent.author)):"";
+        const author=item.author==="you"?"妳":lineCanonicalGroupMemberName(item.author);
+        const parentName=parent?(parent.author==="you"?"妳":lineCanonicalGroupMemberName(parent.author)):"";
         return "- commentId="+item.id+"｜"+author+(parentName?"（回覆 @"+parentName+"）":"")+"："+item.text;
       }).join("\n");
       const peerPost=current.author!=="you";
       const prompt=peerPost?[
-        "你是"+(member.nickname||name)+"，看到團員「"+lineGroupMemberDisplayName(current.author)+"」自己在 VOOM 發的公開動態，直接在他的貼文底下留一句。",
+        "你是"+(member.nickname||name)+"，看到團員「"+lineCanonicalGroupMemberName(current.author)+"」自己在 VOOM 發的公開動態，直接在他的貼文底下留一句。",
         "貼文："+current.text,
         "已經有人留言："+(existingComments||"尚無"),
         "用符合你們兩人交情的繁體口語，接住貼文裡一個具體細節。別重複別人的留言，不提玩家私訊，不用署名。",
@@ -7510,14 +7519,14 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
         if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="voom")renderLine();
         return;
       }
-      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId)||{nickname:lineGroupMemberDisplayName(memberId)};
-      const name=lineGroupMemberDisplayName(memberId);
+      const member=LINE_GROUP_MEMBERS.find(item=>item.id===memberId)||{nickname:lineCanonicalGroupMemberName(memberId)};
+      const name=lineCanonicalGroupMemberName(memberId);
       const threadContext=lineVoomThreadContext(currentPost.comments,comment);
-      const targetName=comment.author==="you"?"妳":lineGroupMemberDisplayName(comment.author);
+      const targetName=comment.author==="you"?"妳":lineCanonicalGroupMemberName(comment.author);
       const prompt=[
         "你是五月天團員「"+(member.nickname||name)+"」，正在和玩家進行 LINE VOOM 留言互動。請依照你自己的角色設定、你們目前的熟悉程度和一對一相處歷史自然回應。",
         "這是 VOOM 公開留言串，不是私訊；你只能使用自己的一對一聊天歷史、五月天群聊共同內容，以及下方實際可見的公開留言。不可讀取或假裝知道其他團員與她的一對一私人聊天內容。",
-        "發文者："+(currentPost.author==="you"?"玩家":lineGroupMemberDisplayName(currentPost.author))+"；動態文字："+(currentPost.text||"（照片動態）"),
+        "發文者："+(currentPost.author==="you"?"玩家":lineCanonicalGroupMemberName(currentPost.author))+"；動態文字："+(currentPost.text||"（照片動態）"),
         "這串留言脈絡：\n"+(threadContext||"（目前只有這一則留言）"),
         "她剛剛回覆的留言作者："+targetName,
         "她這次留言："+comment.text,
@@ -8337,7 +8346,7 @@ function linePageHtml(){
     if(lastHistoryMessage&&lastHistoryMessage.role==="user")lastHistoryMessage.content=mergeLineApiContent(lastHistoryMessage.content,currentUserContent);
     else messages.push({role:"user",content:currentUserContent});
     const historyRecallContext=[
-      buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineDisplayNameFor(lineActiveCharacterId)),
+      buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineCanonicalCharacterNameFor(lineActiveCharacterId)),
       buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員"),
       buildLineCrossSurfaceMemoryContext(lineActiveCharacterId,false,pending.content)
     ].filter(Boolean).join("\n\n").slice(-7000);
@@ -9117,14 +9126,14 @@ function linePageHtml(){
     let voomContext="";
     try{
       const memberId=lineMaydayMemberIdForCharacter(id),voomRecords=await readLineVoomPosts();
-      const voomPosts=voomRecords.map(normalizeLineVoomPost).filter(Boolean).filter(post=>Date.now()-Number(post.createdAt||0)<30*86400000).sort((a,b)=>b.createdAt-a.createdAt).slice(0,4);
+      const voomPosts=voomRecords.map(normalizeLineVoomPost).filter(Boolean).filter(post=>Date.now()-Number(post.createdAt||0)<30*86400000&&(post.author==="you"||(Array.isArray(post.comments)&&post.comments.some(comment=>comment&&comment.author==="you")))).sort((a,b)=>b.createdAt-a.createdAt).slice(0,4);
       voomContext=voomPosts.map(post=>{
         const postText=String(post.text||"").trim()||(post.images&&post.images.length?"（圖片動態，未讀取圖片內容）":"");
-        const comments=(post.comments||[]).filter(comment=>comment.author==="you"||comment.author===memberId).slice(-3).map(comment=>(comment.author==="you"?"玩家":lineDisplayNameFor(lineMaydayCharacterId(comment.author)))+"："+comment.text).join("；");
+        const comments=(post.comments||[]).filter(comment=>comment.author==="you"||comment.author===memberId).slice(-3).map(comment=>(comment.author==="you"?"玩家":lineCanonicalGroupMemberName(comment.author))+"："+comment.text).join("；");
         return [postText,comments?"留言："+comments:""].filter(Boolean).join("；");
       }).filter(Boolean).join("\n").slice(0,1800);
     }catch(_){}
-    const prompt="【主動私訊判斷】你現在要以"+lineDisplayNameFor(id)+"的身份，判斷是否值得主動私訊玩家。這不是對剛收到的新訊息作即時回覆。請參考最近私聊、你能看到的五月天群聊、可共享記憶與目前故事設定。只有存在具體、仍然有效、而且你有權知道的上下文時才傳訊息，例如玩家明確提過稍後要做的事、正在等的結果、尚未完成的約定或決定，或群聊中與玩家直接相關且值得私下接續的內容。若本故事關係是破鏡重圓／分手後重新聯絡，阿信主動挽回本身也是有效的聯絡動機：可以自然關心、提出見面、延續共同回憶或兌現承諾，不必只等未完成事項；但不能泛泛問候、編造玩家現實生活或連續轟炸。不要把其他角色的私人聊天當成你知道的事，不要猜測玩家現實生活，不要編造她今天做過什麼，不要泛泛問候、制式早安晚安，也不要重複已得到答案的問題。若沒有明確值得接續的事，請只輸出 [[NO_PROACTIVE_MESSAGE]]。若有，請只輸出一則 1–2 句、短而自然的繁體中文 LINE 訊息，符合你本人的性格和目前關係，不加旁白、不加標題、不提排程或系統。"+(voomContext?"\n【近期 VOOM 動態與你可見的留言】\n"+voomContext:"");
+    const prompt="【主動私訊判斷】你現在要以"+lineCanonicalCharacterNameFor(id)+"的身份，判斷是否值得主動私訊玩家。這不是對剛收到的新訊息作即時回覆。請參考最近私聊、你能看到的五月天群聊、可共享記憶與目前故事設定。只有存在具體、仍然有效、而且你有權知道的上下文時才傳訊息，例如玩家明確提過稍後要做的事、正在等的結果、尚未完成的約定或決定，或群聊中與玩家直接相關且值得私下接續的內容。若本故事關係是破鏡重圓／分手後重新聯絡，阿信主動挽回本身也是有效的聯絡動機：可以自然關心、提出見面、延續共同回憶或兌現承諾，不必只等未完成事項；但不能泛泛問候、編造玩家現實生活或連續轟炸。不要把其他角色的私人聊天當成你知道的事，不要猜測玩家現實生活，不要編造她今天做過什麼，不要泛泛問候、制式早安晚安，也不要重複已得到答案的問題。若沒有明確值得接續的事，請只輸出 [[NO_PROACTIVE_MESSAGE]]。若有，請只輸出一則 1–2 句、短而自然的繁體中文 LINE 訊息，符合你本人的性格和目前關係，不加旁白、不加標題、不提排程或系統。"+(voomContext?"\n【近期 VOOM 動態與你可見的留言】\n"+voomContext:"");
     const history=buildLineApiHistory(chat.messages,32,9000).concat([{role:"user",content:prompt}]);
     lineProactiveSending=true;lineProactiveSendingCharacterId=id;if(!isTest){settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata()}
     try{
@@ -13302,7 +13311,7 @@ function bshopProductCard(id,item){
       return groupMode?ids.length>1&&allIds.length>0&&allIds.every(id=>ids.includes(id)):ids.includes(characterId);
     }).map((record,index)=>({record,index,score:crossSurfaceRecallScore(dateRecordMemoryText(record,4000),query)})).sort((a,b)=>b.score-a.score||Number(b.record.endedAt||b.record.createdAt||0)-Number(a.record.endedAt||a.record.createdAt||0)).slice(0,3).map(item=>item.record);
     return records.map(record=>{
-      const cast=dateRecordParticipantIds(record).map(id=>lineDisplayNameFor(id)).join("、");
+      const cast=dateRecordParticipantIds(record).map(id=>lineCanonicalCharacterNameFor(id)).join("、");
       return "【約會共同回憶｜"+dateRecordTimeLabel(record)+"｜"+String(record.place||"未記錄地點").slice(0,60)+"｜同行："+cast+"】\n"+dateRecordMemoryText(record,1500);
     }).join("\n\n").slice(-4200);
   }
@@ -13310,7 +13319,7 @@ function bshopProductCard(id,item){
     const resetAt=lineStoryMemoryResetAt();
     const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&(!resetAt||Number(record.time||0)>=resetAt)&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
     return records.map(record=>{
-      const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineDisplayNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
+      const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineCanonicalCharacterNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
       const duration=Math.max(0,Number(record.callDurationSeconds)||0);
       const durationText=String(Math.floor(duration/60)).padStart(2,"0")+":"+String(duration%60).padStart(2,"0");
       return "【LINE 語音通話回憶｜"+dateRecordTimeLabel({endedAt:record.time})+"｜通話 "+durationText+"】\n"+turns;
@@ -13530,8 +13539,8 @@ function bshopProductCard(id,item){
       const id=participantIds[0]||scene.id;
       const participantContext=participantIds.map(participantId=>{
         const direct=(lineStore.chats[participantId]?.messages||[]).filter(m=>!m.type||m.type==="text").filter(m=>!["failed","pending","sending"].includes(m.deliveryStatus)).slice(-14);
-        const lines=direct.map(m=>(m.role==="user"?"妳":lineDisplayNameFor(participantId))+"："+String(m.content||"").slice(-360));
-        const privateContext=lines.length?"【"+lineDisplayNameFor(participantId)+"與妳的一對一私人互動參考｜僅此角色知情】\n"+lines.join("\n"):"";
+        const lines=direct.map(m=>(m.role==="user"?"妳":lineCanonicalCharacterNameFor(participantId))+"："+String(m.content||"").slice(-360));
+        const privateContext=lines.length?"【"+lineCanonicalCharacterNameFor(participantId)+"與妳的一對一私人互動參考｜僅此角色知情】\n"+lines.join("\n"):"";
         return [privateContext,buildLineCrossSurfaceMemoryContext(participantId,false,entry,false)].filter(Boolean).join("\n\n");
       }).filter(Boolean);
       if(participantIds.includes("chen")){
@@ -13541,7 +13550,7 @@ function bshopProductCard(id,item){
       const dateParticipantContext=participantContext.join("\n\n").slice(-9000);
       const recent=scene.turns.slice(-12).map(turn=>({...turn,content:turn.content.slice(-2400)}));
       if(recent[0]?.role==="assistant")recent.unshift({role:"user",content:"接續這段約會。"});
-      const roster=participantIds.map(pid=>lineDisplayNameFor(pid)+"（"+pid+"）").join("、");
+      const roster=participantIds.map(pid=>lineCanonicalCharacterNameFor(pid)+"（"+pid+"）").join("、");
       const staging="【本次約會】地點："+scene.place+"；同行者只有妳和"+roster+"。上傳文件決定角色設定，過往行程與群聊只作背景。";
       const messages=recent.concat({role:"user",content:staging+"\n"+(entry||"這是全新的一幕。直接在所選地點開場，用一個當地的具體細節帶出同行者的動作，不承接上次約會。")});
       const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds);
