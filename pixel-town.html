@@ -405,7 +405,7 @@ function updateActionLabel(){
   else btn.textContent=player.y<340?"看海":"互動";
 }
 function openBuilding(b){
-  inside=b.id;roomPlayer={x:viewW/scale/2,y:viewH/scale-105};
+  inside=b.id;roomPlayer={x:viewW/scale/2,y:viewH/scale-180};
   roomNpc=npcList.length?npcList[(b.index+1)%npcList.length]:null;
   toast("走進了"+b.name);
 }
