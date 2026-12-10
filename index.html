@@ -5973,12 +5973,25 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<button class="line-friend-row" data-role-action="open" data-id="'+p.id+'">'+roleAvatar(p,"line-social-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(roleLabel(p))+'</span><span class="line-friend-sub">'+lineEscape(last?.closed?"群組已解散":last?.joined?"妳已邀請好友加入群組":last?.text|| (p.members?"角色群組":"角色好友"))+'</span></span></button>';
     }).join("");
   }
+  function roleMemberPresentAt(room,memberId,messageTime){
+    const time=Number(messageTime)||0;
+    const periods=room?.memberPeriods?.[memberId];
+    if(Array.isArray(periods)&&periods.length){
+      return periods.some(period=>{
+        const joinedAt=Number(period?.joinedAt)||0,leftAt=Number(period?.leftAt)||0;
+        return (!joinedAt||!time||time>=joinedAt)&&(!leftAt||!time||time<=leftAt);
+      });
+    }
+    const joinedAt=Number(room?.joinedAt?.[memberId])||0,leftAt=Number(room?.leftAt?.[memberId])||0;
+    return (!joinedAt||!time||time>=joinedAt)&&(!leftAt||!time||time<=leftAt);
+  }
   function roleMemoryContext(ids,query,currentRoom,includeBandChats,maxChars){
       const catalog=roleCatalog(),wanted=new Set((Array.isArray(ids)?ids:[]).map(id=>id==="chen"?"ashin":id));
       const band=new Map(LINE_GROUP_MEMBERS.map(p=>[p.id,p.nickname]));
       const display=id=>id==="user"?linePlayerDisplayName():catalog.friends[id]?.name||band.get(id)||"角色";
       const excerpts=[];
       function collect(roomId,title,participants,messages,kind){
+        const groupRoom=catalog.groups?.[roomId];
         const witnesses=participants.filter(id=>wanted.has(id));
         if(!witnesses.length||!Array.isArray(messages)||!messages.length)return;
         // The current room's newest 48 messages are already sent as the live transcript.
@@ -5995,6 +6008,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
               if(!m||m.joined||["pending","sending","failed"].includes(m.deliveryStatus))continue;
               const messageTime=Number(m.time)||0;
               if(joinedAt&&messageTime&&messageTime<joinedAt)continue;
+              if(groupRoom&&messageTime&&!roleMemberPresentAt(groupRoom,witness,messageTime))continue;
               const speaker=m.speaker||(m.role==="user"?"user":m.speakerId||participants[0]);
               const content=m.text||m.content;
               if(typeof content!=="string"||!content.trim())continue;
@@ -6010,7 +6024,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       for(const room of [...Object.values(catalog.friends||{}),...Object.values(catalog.groups||{})]){
         if(!room||!room.id)continue;
         const isGroup=Array.isArray(room.members);
-        const participants=isGroup?room.members:[room.id];
+        const participants=isGroup?[...new Set([...room.members,...Object.keys(room.leftAt||{}),...Object.keys(room.memberPeriods||{})])]:[room.id];
         if(participants.some(id=>wanted.has(id))){
           collect(room.id,isGroup?"群聊・"+room.name:"與"+room.name+"的私聊",participants,roleRead(roleHistoryKey(room.id),[]),isGroup?"group":"private");
         }
@@ -6094,22 +6108,29 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     if(!room)return header("找不到這段對話");
     const key=roleHistoryKey(room.id),history=roleRead(key,[]), busy=rolePending.has(key);
-    const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving;
-    if(lineView==="role-options")return header("聊天室設定")+
-      '<div class="line-social-page role-settings-page">'+
-        '<div class="role-settings-heading"><span class="role-settings-kicker">CHAT SETTINGS</span><strong>聊天室管理</strong><p>管理「'+lineEscape(room.name||"這個聊天室")+'」的外觀與設定</p></div>'+
-        '<section class="role-settings-section"><div class="role-settings-section-label">外觀</div><div class="role-settings-card"><button type="button" class="role-settings-row" data-role-action="background"><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m20.5 15-5-5L5 20"></path></svg></span><span class="role-settings-copy"><strong>聊天背景</strong><small>只變更這個聊天室，不影響其他對話</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div></section>'+
-        (room.members&&!closed?'<section class="role-settings-section role-settings-danger-section"><div class="role-settings-section-label">群組管理</div><div class="role-settings-card"><button type="button" class="role-settings-row danger" data-role-action="dissolve" '+(busy||ending?'disabled':'')+'><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"></path></svg></span><span class="role-settings-copy"><strong>解散群組</strong><small>解散後，成員將無法繼續在這裡聊天</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div><p class="role-settings-note">解散前會再次確認，既有聊天記錄仍可查看</p></section>':'')+
-      '</div>';
-    const retry=(history.at(-1)?.speaker==="user"||history.at(-1)?.joined||ending)&&!busy;
+    const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving,pendingKick=!!last?.kickPending;
+    if(lineView==="role-options"){
+      const isGroup=Array.isArray(room.members);
+      const memberRows=isGroup?room.members.map(id=>{
+        const person=roster[id]||{id,name:lineGroupMemberDisplayName(id),builtin:true};
+        return '<div class="line-social-person-row">'+roleAvatar(person,"line-social-avatar")+'<span class="line-social-person-copy"><strong>'+lineEscape(roleLabel(person))+'</strong><small>群組成員</small></span><button type="button" class="line-social-remove" data-role-action="kick" data-member-id="'+lineEscape(id)+'" '+(busy||ending||pendingKick?'disabled':'')+'>移出</button></div>';
+      }).join(""):"";
+      return header("聊天室設定")+
+        '<div class="line-social-page role-settings-page">'+
+          '<div class="role-settings-heading"><span class="role-settings-kicker">CHAT SETTINGS</span><strong>聊天室管理</strong><p>管理「'+lineEscape(room.name||"這個聊天室")+'」的外觀與設定</p></div>'+
+          '<section class="role-settings-section"><div class="role-settings-section-label">外觀</div><div class="role-settings-card"><button type="button" class="role-settings-row" data-role-action="background"><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m20.5 15-5-5L5 20"></path></svg></span><span class="role-settings-copy"><strong>聊天背景</strong><small>只變更這個聊天室，不影響其他對話</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div></section>'+
+          (isGroup&&!closed?'<section class="role-settings-section"><div class="role-settings-section-label">群組成員 <span>'+room.members.length+'</span></div><div class="role-settings-card">'+(memberRows||'<div class="line-social-empty-small">目前沒有成員</div>')+'</div></section><section class="role-settings-section role-settings-danger-section"><div class="role-settings-section-label">群組管理</div><div class="role-settings-card"><button type="button" class="role-settings-row danger" data-role-action="dissolve" '+(busy||ending||pendingKick?'disabled':'')+'><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"></path></svg></span><span class="role-settings-copy"><strong>解散群組</strong><small>解散後，成員將無法繼續在這裡聊天</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div><p class="role-settings-note">解散前會再次確認，既有聊天記錄仍可查看</p></section>':'')+
+        '</div>';
+    }
+    const retry=(history.at(-1)?.speaker==="user"||history.at(-1)?.joined||ending||pendingKick)&&!busy;
     const bubbles=history.map(m=>{
       if(m.closed||m.dissolving)return '<div class="role-join-notice">'+(m.closed?"群組已解散":"妳決定解散群組")+'</div>';
       if(m.joined)return '<div class="role-join-notice">妳已邀請 '+m.joined.map(id=>lineEscape(roleLabel(roster[id]||{name:"好友"}))).join("、")+' 加入群組</div>';
       const mine=m.speaker==="user", p=roster[m.speaker]||{name:m.name};
       return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":roleAvatar(p,"line-social-message-avatar"))+'<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="line-social-message-bubble">'+(m.photoId?'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">':'')+lineEscape(m.text==="[照片]"&&m.photoId?"":m.text)+'</div></div></div>';
     }).join("");
-    const actions=(closed?"":room.members?'<button data-role-action="invite" '+(ending||busy?'disabled':'')+'>邀請</button>':'<button data-role-action="edit">編輯</button>')+'<button data-role-action="options" aria-label="聊天室設定">☰</button>';
-    const composer=closed||ending?"":'<form id="roleComposer" class="line-social-composer"><label class="role-photo-tool" aria-label="傳送照片">照片<input type="file" id="roleImageInput" accept="image/*" '+(busy?'disabled':'')+'></label><input name="message" maxlength="2000" required autocomplete="off" placeholder="傳送訊息…" '+(busy?'disabled':'')+'><button '+(busy?'disabled':'')+'>'+(busy?"回覆中":"送出")+'</button></form>';
+    const actions=(closed?"":room.members?'<button data-role-action="invite" '+(ending||busy||pendingKick?'disabled':'')+'>邀請</button>':'<button data-role-action="edit">編輯</button>')+'<button data-role-action="options" aria-label="聊天室設定">☰</button>';
+    const composer=closed||ending||pendingKick?"":'<form id="roleComposer" class="line-social-composer"><label class="role-photo-tool" aria-label="傳送照片">照片<input type="file" id="roleImageInput" accept="image/*" '+(busy?'disabled':'')+'></label><input name="message" maxlength="2000" required autocomplete="off" placeholder="傳送訊息…" '+(busy?'disabled':'')+'><button '+(busy?'disabled':'')+'>'+(busy?"回覆中":"送出")+'</button></form>';
     return header(roleLabel(room),actions)+'<div class="line-social-chat-page"><div class="line-social-message-list" id="roleHistory">'+bubbles+(retry?'<button data-role-action="retry">重新取得回覆</button>':'')+(ending&&!busy?'<button data-role-action="cancel-dissolve">取消解散</button>':'')+'</div>'+composer+'</div>';
   }
   async function hydrateRolePhotos(list){
@@ -6142,7 +6163,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function roleRefresh(key){
     if(activeApp==="line"&&lineView==="role-chat"&&roleHistoryKey(roleRoomId)===key)renderLine();
   }
-  async function roleReply(text,joined,photoId,dissolve=false){
+  async function roleReply(text,joined,photoId,dissolve=false,kickTargetId=""){
     const key=roleHistoryKey(roleRoomId);
     if(rolePending.has(key))return;
     const catalog=roleCatalog(), room=catalog.groups[roleRoomId]||catalog.friends[roleRoomId];
@@ -6150,13 +6171,19 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const members=(room.members||[room.id]).map(id=>roster[id]||{id,name:lineGroupMemberDisplayName(id),builtin:true});
     const history=roleRead(key,[]);
     const previous=history.at(-1);
-    if(previous?.closed||(previous?.dissolving&&(text||joined||dissolve)))return;
+    if(!kickTargetId&&!text&&!joined&&!dissolve&&previous?.kickPending)kickTargetId=previous.kickTarget;
+    const kicking=!!kickTargetId&&Array.isArray(room.members)&&room.members.includes(kickTargetId);
+    if(kickTargetId&&!kicking)return;
+    if(previous?.kickPending&&(!kicking||previous.kickTarget!==kickTargetId))return;
+    if(previous?.closed||(previous?.dissolving&&(text||joined||dissolve||kicking)))return;
     if(dissolve&&room.members)history.push({dissolving:true,text:"玩家決定解散群組",id:roleId(),time:Date.now()});
     if(joined?.length)history.push({joined,id:roleId(),time:Date.now()});
     if(text)history.push({speaker:"user",text,photoId,id:roleId(),time:Date.now()});
+    if(kicking&&!previous?.kickPending)history.push({speaker:"user",text:"妳將「"+roleLabel(roster[kickTargetId]||{name:"成員"})+"」移出群組",kickTarget:kickTargetId,kickPending:true,id:roleId(),time:Date.now()});
     const invitation=history.at(-1)?.joined;
     const disband=!!history.at(-1)?.dissolving;
-    if(!disband&&!invitation&&history.at(-1)?.speaker!=="user")return;
+    const kick=history.at(-1)?.kickPending?history.at(-1).kickTarget:"";
+    if(!disband&&!invitation&&!kick&&history.at(-1)?.speaker!=="user")return;
     const turn=history.at(-1).id;
     localStorage.setItem(key,JSON.stringify(history));
     rolePending.add(key);
@@ -6173,17 +6200,48 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(!photo?.data)throw Error("無法讀取這張照片");
         image=await blobToDataUrl(new Blob([photo.data],{type:photo.type}));
       }
-      const body={...context,roleFriendChat:true,disband,image,invitation,roomTitle:room.name,memberMemories,storySettings,members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),transcript:history.filter(m=>!m.joined).slice(-48).map(m=>({speaker:m.speaker,text:m.text,visibleTo:room.members?.filter(id=>!(room.joinedAt?.[id]>(m.time||0)))}))};
+      const body={...context,roleFriendChat:true,disband,image,invitation,kickTarget:kick,roomTitle:room.name,memberMemories,storySettings,members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),transcript:history.filter(m=>!m.joined).slice(-48).map(m=>({speaker:m.speaker,text:m.text,visibleTo:Array.isArray(room.members)?[...new Set([...room.members,...Object.keys(room.leftAt||{}),...Object.keys(room.memberPeriods||{})])].filter(id=>roleMemberPresentAt(room,id,m.time||0)):undefined}))};
       const res=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const data=await res.json();
       if(!res.ok||!data.roleReplies?.length)throw Error(data.error||"暫時無法取得角色回覆");
       const current=roleRead(key,[]);
       if(current.at(-1)?.id===turn){
-        const updates=data.roleReplies.map(m=>({...m,name:members.find(p=>p.id===m.speaker)?.name||"角色",time:Date.now()}));
-        if(disband)updates.push({closed:true,text:"群組已解散",time:Date.now()});
+        const responseTime=Date.now();
+        const updates=data.roleReplies.map(m=>({...m,name:members.find(p=>p.id===m.speaker)?.name||"角色",time:responseTime}));
+        if(disband)updates.push({closed:true,text:"群組已解散",time:responseTime});
+        if(kicking){
+          const kickEvent=current.find(m=>m.id===turn);
+          if(kickEvent){kickEvent.kickPending=false;kickEvent.kicked=true;}
+          room.memberPeriods||={};
+          const periods=Array.isArray(room.memberPeriods[kickTargetId])?room.memberPeriods[kickTargetId].slice():[];
+          if(!periods.length)periods.push({joinedAt:Number(room.joinedAt?.[kickTargetId])||0,leftAt:0});
+          const activePeriod=periods[periods.length-1];
+          if(activePeriod&&!Number(activePeriod.leftAt))activePeriod.leftAt=responseTime;
+          room.memberPeriods[kickTargetId]=periods;
+          room.leftAt||={};
+          room.leftAt[kickTargetId]=responseTime;
+          room.members=room.members.filter(id=>id!==kickTargetId);
+          localStorage.setItem(roleKey(),JSON.stringify(catalog));
+        }
         localStorage.setItem(key,JSON.stringify(current.concat(updates)));
       }
     }finally{rolePending.delete(key);roleRefresh(key)}
+  }
+  async function roleKickMember(memberId){
+    const catalog=roleCatalog(),room=catalog.groups[roleRoomId];
+    if(!room||!Array.isArray(room.members)||!room.members.includes(memberId)){showToast("找不到這位群組成員");return}
+    const key=roleHistoryKey(room.id),history=roleRead(key,[]);
+    if(rolePending.has(key)){showToast("請等目前的回覆送達");return}
+    if(history.at(-1)?.kickPending){showToast("請先完成上一位成員的移除");return}
+    const person=roleRoster(catalog)[memberId]||{id:memberId,name:"這位成員"};
+    const name=roleLabel(person);
+    if(!window.confirm("確定要將「"+name+"」移出「"+room.name+"」嗎？"))return;
+    lineView="role-chat";renderLine();
+    try{
+      await roleReply("",null,null,false,memberId);
+      const updated=roleCatalog().groups[room.id];
+      if(updated&&!updated.members.includes(memberId))showToast("已將「"+name+"」移出群組");
+    }catch(error){showToast(error.message||"移除成員失敗")}
   }
   document.addEventListener("click",event=>{
     const button=event.target.closest("[data-role-action]");
@@ -6191,6 +6249,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const a=button.dataset.roleAction;
     lineSocialAddMenuOpen=false;
     if(a==="options")lineView="role-options";
+    if(a==="kick"){roleKickMember(button.dataset.memberId);return}
     if(a==="background"){lineView="role-chat";openLineChatBackground();return}
     if(a==="dissolve"){
       if(!window.confirm("解散這個群組？成員道別後，聊天記錄仍可查看。"))return;
@@ -6221,8 +6280,16 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(!joined.length)throw Error("請先選擇好友");
         if(room.members.length+joined.length>20)throw Error("群組最多可加入 20 位角色");
         if(rolePending.has(roleHistoryKey(room.id)))throw Error("請等目前的回覆送達");
-        room.joinedAt||={};
-        for(const id of joined)room.joinedAt[id]=Date.now();
+        room.joinedAt||={};room.memberPeriods||={};
+        for(const id of joined){
+          const joinedAt=Date.now();
+          const periods=Array.isArray(room.memberPeriods[id])?room.memberPeriods[id].slice():[];
+          if(!periods.length&&(room.joinedAt[id]||room.leftAt?.[id]))periods.push({joinedAt:Number(room.joinedAt[id])||0,leftAt:Number(room.leftAt?.[id])||0});
+          periods.push({joinedAt,leftAt:0});
+          room.memberPeriods[id]=periods;
+          if(!room.joinedAt[id])room.joinedAt[id]=joinedAt;
+          if(room.leftAt)delete room.leftAt[id];
+        }
         room.members.push(...joined);
         localStorage.setItem(roleKey(),JSON.stringify(catalog));
         lineView="role-chat";await roleReply("",joined);return;
