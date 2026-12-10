@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "worker/index.js"
+      - "worker/apple-music.js"
       - "worker/ashin-core-profile.js"
       - "migrations/**"
       - "wrangler.toml"
