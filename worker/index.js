@@ -4739,6 +4739,7 @@ export default {
             : characterId === "chen"
               ? buildChenDynamicPrompt(body)
               : buildMaydayDirectDynamicPrompt(body, characterId),
+        hasUploadedSimulator ? buildHistoryRecallPrompt(body.historyRecallContext) : "",
         buildVoomContextPrompt(body.voomContext),
         buildInteractionSurfacePrompt(body.channelMode, groupMode),
         buildRealTimeTonePrompt(cacheStableCurrentTime(body.currentTime), body.channelMode, groupMode),
