@@ -1239,7 +1239,7 @@ function buildCampusLifeBackgroundPrompt(rawYear, characterId, query) {
   const year = Number(rawYear);
   if (!Number.isInteger(year) || year < 1991 || year > 2026) return "";
   const q = String(query || "");
-  const schoolTopic = /師大附中|附中|高中|吉他社|制服|班聯會|校園|社團|作息|課表|學生生活|大學生活/.test(q);
+  const schoolTopic = /師大附中|附中|高中|吉他社|制服|班聯會|高中時|附中生活/.test(q);
   const universityTopic = /大學|校園|科系|課程|作息|課表|社團|學生生活|大學生活/.test(q);
   const ids = characterId === "group"
     ? ["monster", "ashin", "masa", "stone"]
