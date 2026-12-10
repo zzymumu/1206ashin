@@ -82,6 +82,7 @@ function corsHeaders(request) {
     "Access-Control-Allow-Origin": allowed ? origin : "https://zzymumu.github.io",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Expose-Headers": "Accept-Ranges, Content-Range, Content-Length",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -4575,6 +4576,108 @@ function gamePaymentDecision(text) {
   };
 }
 
+
+const VOICE_MEMO_CATALOG_KEY = "voice-memos:catalog:v1";
+const VOICE_MEMO_AUDIO_PREFIX = "voice-memos:audio:";
+const VOICE_MEMO_MAX_BYTES = 12 * 1024 * 1024;
+
+function voiceMemoSafeId(value) {
+  const id = String(value || "").trim();
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : "";
+}
+
+async function voiceMemoReadCatalog(kv) {
+  try {
+    const value = await kv.get(VOICE_MEMO_CATALOG_KEY, "json");
+    return Array.isArray(value) ? value.filter(item => item && voiceMemoSafeId(item.id)) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function voiceMemoAudioHeaders(request, record, length, extra = {}) {
+  return {
+    ...corsHeaders(request),
+    "Content-Type": record.mimeType || "audio/mpeg",
+    "Content-Length": String(length),
+    "Accept-Ranges": "bytes",
+    "Access-Control-Expose-Headers": "Accept-Ranges, Content-Range, Content-Length",
+    "Content-Disposition": "inline",
+    "Cache-Control": "public, max-age=3600, immutable",
+    "X-Content-Type-Options": "nosniff",
+    ...extra
+  };
+}
+
+async function voiceMemoAudioResponse(request, env, id) {
+  if (!env.STORY_KV || typeof env.STORY_KV.get !== "function") return jsonResponse(request, { error: "語音備忘錄儲存空間尚未設定" }, 503);
+  const catalog = await voiceMemoReadCatalog(env.STORY_KV);
+  const record = catalog.find(item => item.id === id);
+  if (!record) return jsonResponse(request, { error: "找不到這段錄音" }, 404);
+  const bytes = await env.STORY_KV.get(VOICE_MEMO_AUDIO_PREFIX + id, "arrayBuffer");
+  if (!bytes) return jsonResponse(request, { error: "錄音檔案不存在" }, 404);
+  const size = bytes.byteLength;
+  const range = request.headers.get("Range") || "";
+  if (!range) return new Response(bytes, { status: 200, headers: voiceMemoAudioHeaders(request, record, size) });
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!match || (!match[1] && !match[2])) {
+    return new Response(null, { status: 416, headers: voiceMemoAudioHeaders(request, record, 0, { "Content-Range": "bytes */" + size }) });
+  }
+  let start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  let end = match[2] && match[1] ? Math.min(Number(match[2]), size - 1) : match[1] ? size - 1 : size - 1;
+  if (!match[1] && match[2]) end = size - 1;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= size || end < start) {
+    return new Response(null, { status: 416, headers: voiceMemoAudioHeaders(request, record, 0, { "Content-Range": "bytes */" + size }) });
+  }
+  const chunk = bytes.slice(start, end + 1);
+  return new Response(chunk, {
+    status: 206,
+    headers: voiceMemoAudioHeaders(request, record, chunk.byteLength, { "Content-Range": "bytes " + start + "-" + end + "/" + size })
+  });
+}
+
+async function voiceMemoUpload(request, env) {
+  if (!env.STORY_KV || typeof env.STORY_KV.put !== "function") return jsonResponse(request, { error: "語音備忘錄儲存空間尚未設定" }, 503);
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > VOICE_MEMO_MAX_BYTES + 256 * 1024) return jsonResponse(request, { error: "單檔不能超過 12 MB" }, 413);
+  let form;
+  try { form = await request.formData(); }
+  catch (_) { return jsonResponse(request, { error: "音訊上傳格式不正確" }, 400); }
+  const file = form.get("audio");
+  if (!file || typeof file.arrayBuffer !== "function" || typeof file.size !== "number") return jsonResponse(request, { error: "請選擇音訊檔案" }, 400);
+  if (!file.size || file.size > VOICE_MEMO_MAX_BYTES) return jsonResponse(request, { error: "音訊檔案必須大於 0，且不能超過 12 MB" }, 413);
+  const fileName = cleanText(file.name || "voice-memo", 120).replace(/[\\/\u0000-\u001f]/g, "_");
+  const extension = (fileName.split(".").pop() || "").toLowerCase();
+  const mimeByExtension = { mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", wav: "audio/wav" };
+  const mimeType = mimeByExtension[extension] || "";
+  if (!mimeType) return jsonResponse(request, { error: "目前只支援 MP3、M4A、AAC、WAV" }, 415);
+  const catalog = await voiceMemoReadCatalog(env.STORY_KV);
+  if (catalog.length >= 500) return jsonResponse(request, { error: "錄音數量已達上限" }, 413);
+  const id = crypto.randomUUID();
+  const bytes = await file.arrayBuffer();
+  const now = Date.now();
+  const submittedDate = String(form.get("recordedAt") || "").trim();
+  const parsedDate = submittedDate ? new Date(submittedDate).getTime() : now;
+  const duration = Number(form.get("duration") || 0);
+  const title = cleanText(form.get("title") || fileName.replace(/\.[^.]+$/, ""), 80) || "未命名錄音";
+  const category = cleanText(form.get("category") || "一般", 32) || "一般";
+  const record = {
+    id,
+    title,
+    category,
+    fileName,
+    mimeType,
+    size: file.size,
+    duration: Number.isFinite(duration) ? Math.max(0, Math.min(duration, 86400)) : 0,
+    recordedAt: new Date(Number.isFinite(parsedDate) ? parsedDate : now).toISOString(),
+    createdAt: now
+  };
+  await env.STORY_KV.put(VOICE_MEMO_AUDIO_PREFIX + id, bytes);
+  catalog.unshift(record);
+  await env.STORY_KV.put(VOICE_MEMO_CATALOG_KEY, JSON.stringify(catalog));
+  return jsonResponse(request, { ok: true, recording: record });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -4648,6 +4751,17 @@ export default {
       });
     }
 
+    if (url.pathname === "/voice-memos" && request.method === "GET") {
+      if (!env.STORY_KV || typeof env.STORY_KV.get !== "function") return jsonResponse(request, { error: "語音備忘錄尚未設定" }, 503);
+      return jsonResponse(request, { ok: true, recordings: await voiceMemoReadCatalog(env.STORY_KV) });
+    }
+
+    if (url.pathname.startsWith("/voice-memos/audio/") && request.method === "GET") {
+      const id = voiceMemoSafeId(url.pathname.slice("/voice-memos/audio/".length));
+      if (!id) return jsonResponse(request, { error: "錄音識別碼不正確" }, 400);
+      return await voiceMemoAudioResponse(request, env, id);
+    }
+
     if (url.pathname === "/public/config" && request.method === "GET") {
       const config = await readPublicConfig(env);
       return jsonResponse(request, { characterNotes: config.characterNotes, globalStoryRules: config.globalStoryRules, storyTemplates: config.storyTemplates, updatedAt: config.updatedAt });
@@ -4682,6 +4796,38 @@ export default {
       config.updatedAt = Date.now();
       await env.STORY_KV.put("public:creator-config", JSON.stringify(config));
       return jsonResponse(request, { ok: true, config: config });
+    }
+
+    if (url.pathname === "/admin/voice-memos" && (request.method === "GET" || request.method === "POST")) {
+      if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
+        return jsonResponse(request, { error: "創作者登入已失效，請重新登入" }, 401);
+      }
+      if (!env.STORY_KV || typeof env.STORY_KV.get !== "function" || typeof env.STORY_KV.put !== "function") {
+        return jsonResponse(request, { error: "語音備忘錄儲存空間尚未設定" }, 503);
+      }
+      if (request.method === "GET") return jsonResponse(request, { ok: true, recordings: await voiceMemoReadCatalog(env.STORY_KV) });
+      try { return await voiceMemoUpload(request, env); }
+      catch (error) { return jsonResponse(request, { error: error && error.message ? error.message : "音訊上傳失敗" }, 500); }
+    }
+
+    if (url.pathname === "/admin/voice-memos/delete" && request.method === "POST") {
+      if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
+        return jsonResponse(request, { error: "創作者登入已失效，請重新登入" }, 401);
+      }
+      if (!env.STORY_KV || typeof env.STORY_KV.get !== "function" || typeof env.STORY_KV.put !== "function" || typeof env.STORY_KV.delete !== "function") {
+        return jsonResponse(request, { error: "語音備忘錄儲存空間尚未設定" }, 503);
+      }
+      let body;
+      try { body = await readJsonBody(request, 3000); }
+      catch (_) { return jsonResponse(request, { error: "刪除資料格式不正確" }, 400); }
+      const id = voiceMemoSafeId(body && body.id);
+      if (!id) return jsonResponse(request, { error: "錄音識別碼不正確" }, 400);
+      const catalog = await voiceMemoReadCatalog(env.STORY_KV);
+      if (!catalog.some(item => item.id === id)) return jsonResponse(request, { error: "找不到這段錄音" }, 404);
+      await env.STORY_KV.delete(VOICE_MEMO_AUDIO_PREFIX + id);
+      const next = catalog.filter(item => item.id !== id);
+      await env.STORY_KV.put(VOICE_MEMO_CATALOG_KEY, JSON.stringify(next));
+      return jsonResponse(request, { ok: true, recordings: next });
     }
 
     if ((url.pathname === "/test-api" || isOwnerTestApi) && request.method === "POST") {
