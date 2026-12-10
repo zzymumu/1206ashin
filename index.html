@@ -2701,7 +2701,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 }
 .ios-home-launch #status.dark{color:#fff}
 </style>
-  <link rel="stylesheet" href="assets/voice-memos.css?v=11">
+  <link rel="stylesheet" href="assets/voice-memos.css?v=12">
 </head>
 <body>
 <div id="stage">
@@ -14198,7 +14198,26 @@ function bshopProductCard(id,item){
       appWindow.innerHTML=appShell("音樂",body);return;
     }
   }
-  function goHome(){if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");activeApp=null;$("#status").classList.add("show-time");homeScreen.classList.add("visible");updateStatusForWallpaper("home")}
+  function goHome(){
+    // Voice Memos must always be dismissible, even if a stale call flag exists.
+    if(activeApp==="voice-memos"){
+      try{window.VoiceMemoApp?.stop()}catch(error){console.warn("Voice Memos stop skipped:",error)}
+      appWindow.classList.remove("visible");
+      activeApp=null;
+      $("#status").classList.add("show-time");
+      homeScreen.classList.add("visible");
+      updateStatusForWallpaper("home");
+      return;
+    }
+    if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
+    if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
+    releasePhoneCamera?.();
+    appWindow.classList.remove("visible");
+    activeApp=null;
+    $("#status").classList.add("show-time");
+    homeScreen.classList.add("visible");
+    updateStatusForWallpaper("home");
+  }
   window.__phoneGoHome=()=>goHome();
   function lockPhone(){if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
@@ -14709,33 +14728,63 @@ function bshopProductCard(id,item){
       if(e.key==="Enter"&&first){e.preventDefault();lineMentionSelect("social",first.dataset.mentionToken);return}
     }
   });
+  // Voice Memos Home: capture the bottom gesture zone at document level.
+  // This still works if an app layer or Safari overlay becomes the event target.
   let voiceMemoHomePointer=null;
-  let suppressVoiceMemoHomeClickUntil=0;
-  const voiceMemoHomeIndicator=$("#homeIndicator");
-  voiceMemoHomeIndicator.addEventListener("pointerdown",e=>{
+  const voiceMemoHomeZoneContains=(x,y)=>{
+    const screenRect=phoneScreen.getBoundingClientRect();
+    return x>=screenRect.left&&x<=screenRect.right
+      &&y>=screenRect.bottom-96&&y<=screenRect.bottom;
+  };
+  document.addEventListener("pointerdown",e=>{
     if(activeApp!=="voice-memos"||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
-    voiceMemoHomePointer={id:e.pointerId,x:e.clientX,y:e.clientY};
-    try{voiceMemoHomeIndicator.setPointerCapture(e.pointerId)}catch(_){}
+    if(voiceMemoHomeZoneContains(e.clientX,e.clientY)){
+      voiceMemoHomePointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+    }
   },true);
-  voiceMemoHomeIndicator.addEventListener("pointerup",e=>{
+  document.addEventListener("pointerup",e=>{
     if(activeApp!=="voice-memos"||!voiceMemoHomePointer||voiceMemoHomePointer.id!==e.pointerId)return;
     const dx=e.clientX-voiceMemoHomePointer.x;
     const dy=e.clientY-voiceMemoHomePointer.y;
+    const startedInHomeZone=voiceMemoHomeZoneContains(voiceMemoHomePointer.x,voiceMemoHomePointer.y);
     voiceMemoHomePointer=null;
-    if(dy<=-18&&Math.abs(dx)<=56){
+    if(startedInHomeZone&&Math.abs(dx)<=72&&(Math.abs(dy)<=48||dy<=-12)){
       e.preventDefault();
       e.stopImmediatePropagation();
-      suppressVoiceMemoHomeClickUntil=Date.now()+650;
       goHome();
     }
   },true);
-  voiceMemoHomeIndicator.addEventListener("pointercancel",()=>{voiceMemoHomePointer=null},true);
-  voiceMemoHomeIndicator.addEventListener("click",e=>{
-    if(Date.now()<suppressVoiceMemoHomeClickUntil){
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
+  document.addEventListener("pointercancel",()=>{voiceMemoHomePointer=null},true);
+  document.addEventListener("click",e=>{
+    if(activeApp!=="voice-memos"||!voiceMemoHomeZoneContains(e.clientX,e.clientY))return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    goHome();
   },true);
+  if(!("PointerEvent" in window)){
+    let voiceMemoHomeTouch=null;
+    document.addEventListener("touchstart",e=>{
+      if(activeApp!=="voice-memos")return;
+      const touch=e.changedTouches&&e.changedTouches[0];
+      if(touch&&voiceMemoHomeZoneContains(touch.clientX,touch.clientY)){
+        voiceMemoHomeTouch={x:touch.clientX,y:touch.clientY};
+      }
+    },{capture:true,passive:true});
+    document.addEventListener("touchend",e=>{
+      if(activeApp!=="voice-memos"||!voiceMemoHomeTouch)return;
+      const touch=e.changedTouches&&e.changedTouches[0];
+      const start=voiceMemoHomeTouch;
+      voiceMemoHomeTouch=null;
+      if(!touch)return;
+      const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+      if(Math.abs(dx)<=72&&(Math.abs(dy)<=48||dy<=-12)){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        goHome();
+      }
+    },{capture:true,passive:false});
+    document.addEventListener("touchcancel",()=>{voiceMemoHomeTouch=null},true);
+  }
   $("#homeIndicator").addEventListener("click",e=>{
     if(activeApp==="voice-memos"){
       e.preventDefault();
