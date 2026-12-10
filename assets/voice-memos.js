@@ -431,6 +431,12 @@
     if (!audio.paused) audio.pause();
     const phoneScreen = document.getElementById("screen");
     if (phoneScreen) phoneScreen.classList.remove("voice-memos-active");
+    if (state.root) {
+      state.root.onclick = null;
+      state.root.oninput = null;
+      state.root.classList.remove("voice-memos-window");
+    }
+    state.root = null;
   }
 
   audio.addEventListener("timeupdate", updatePlayback);
