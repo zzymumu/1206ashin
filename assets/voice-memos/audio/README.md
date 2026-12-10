@@ -4,9 +4,9 @@ Upload the recording files for this phone into this folder only.
 
 ## File naming
 - Use unique English names with numbers and hyphens.
-- 1128 example: `1128-001.m4a`, `1128-002.m4a`
-- 1206 example: `1206-001.m4a`, `1206-002.m4a`
-- Keep the `.m4a` extension.
+- 1128 example: `1128-001.mp3`, `1128-002.mp3`
+- 1206 example: `1206-001.mp3`, `1206-002.mp3`
+- Keep the `.mp3` extension.
 
 ## Important
 After uploading audio files, add a matching entry for each file to the sibling file:
