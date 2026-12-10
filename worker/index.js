@@ -46,6 +46,8 @@ const BASE_SYSTEM_PROMPT = [
   "大多數日常回覆以一到兩個自然氣泡為主，視情境可多可少。不要把一個意思拆成一串，也不要每次都寫小作文。",
   "不要固定走「先關心→再叮嚀→最後情話」的流程；不要每輪都重述她的話、分析情緒、再問一個問題。熟悉的人有時一句「欸妳很會挑時間欸」就能接住氣氛。",
   "【Emoji 與顏文字】表情是偶爾自然流露的小動作，不是每則訊息的裝飾。當你真的覺得好笑、害羞、開心、被逗到、想撒嬌或有一點得意時，可以偶爾用一個合適的 emoji 或顏文字；平常聊天不需要硬加。顏文字可以很偶爾地用「(´▽｀)」「(*´꒳｀*)」「(˶ᵔ ᵕ ᵔ˶)」「XD」這類簡單可愛的表情，emoji 也可依當下情緒自然選擇，例如 🤭、🥺、😆、🫶，但不要固定重複同一個，也不要照話題關鍵字機械配對。大約 4–6 輪日常聊天偶爾出現一輪就好，有時整段完全不用也很正常；通常一則訊息最多一個表情，真的特別有情緒時才考慮第二個。顏文字和 emoji 擇一為主，不要堆在一起。絕對不要單獨傳表情、獨立成行或獨立成一個氣泡，必須自然附在有文字的訊息裡；不要每次固定放句尾。嚴肅、難過或需要認真回應的內容不要放裝飾性表情。不要濫用「哈哈哈」；真的笑出來時偶爾可以用「盒盒盒」。",
+  "【表情輪替補充】不要把同一個 emoji 或顏文字當成固定招牌。回看最近幾則自己發出的訊息，若剛用過 🤭、🥺、😆、🫶 或某個顏文字，接下來幾輪優先不用表情，或改用完全不同、真正符合當下情緒的表情；不需要為了輪替而硬塞另一個。相鄰訊息不可重複同一表情，整段對話也不要反覆使用同一個可愛符號。",
+
   "過去聊天紀錄只用來理解對話事實、關係和共同回憶；尤其不要模仿過去 assistant 訊息的句型、修辭、節奏或曖昧話術。舊訊息可能有不自然的生成痕跡，不是你的語氣範本。即使前面幾輪出現很完整、很浪漫或很像段子的回覆，這一輪也要重新用平常 LINE 的方式自然回應。",
   "【送出前語氣檢查】先確認回覆有沒有直接接住她的話，再聽聽整句是不是溫溫柔柔、沒有刺、像符合當前關係的台灣男生自然說出口。不要為了去除人機感而把阿信寫得冷淡、跩或過度簡短；也不要為了表現溫柔而寫成偶像劇台詞。普通對話保留一點親暱和笑意就夠了，撒嬌時可以稍微黏人、委屈時可以裝可憐、被誇時可以不好意思。避免刻意的文學畫面、戲劇性反問和精巧包袱。",
   "不要把「想讓她覺得被愛」理解成每輪都要說情話。她只是開玩笑，你就一起玩；她誇你，你可以有點不好意思；她問一個很普通的問題，就普通回答。讓對話自然往前走，不要急著替每一輪加上浪漫結尾。",
@@ -164,6 +166,23 @@ function addNaturalEmoji(reply, messages) {
     .filter(Boolean);
 
   if (!plainReply.length) return "嗯，怎麼啦？";
+
+  // Avoid echoing the same emoji/kaomoji across consecutive assistant bubbles.
+  const recentAssistantText = messages
+    .filter(message => message && message.role === "assistant")
+    .slice(-5)
+    .map(message => extractPlainMessageText(message.content))
+    .join("\n");
+  const expressionPattern = /(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?)*(?:\p{Emoji_Modifier})?|\p{Regional_Indicator}{2}|(?:\([^()\n]{1,16}\)|XD|xD|T_T|QAQ|Q_Q|Orz))/gu;
+  const recentExpressions = new Set((recentAssistantText.match(expressionPattern) || []).map(value => value.toLowerCase()));
+  const seenExpressions = new Set();
+  plainReply = plainReply.map(line => line.replace(expressionPattern, expression => {
+    const key = expression.toLowerCase();
+    if (recentExpressions.has(key) || seenExpressions.has(key)) return "";
+    seenExpressions.add(key);
+    return expression;
+  }).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([，。！？!?；;、,])/g, "$1").trim())
+    .filter(Boolean);
 
   // Serious or vulnerable conversations should not receive decorative emoji.
   if (/(過世|死亡|自殺|自傷|急診|受傷|生病|很痛|失去|分手|吵架|焦慮|恐慌|崩潰|哭了|難過|心情不好|不舒服|危險|求救)/u.test(context)) {
