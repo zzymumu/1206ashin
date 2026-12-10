@@ -8345,7 +8345,7 @@ function linePageHtml(){
     try{
       lineState.messages.push(pending);
       const memoryCaptured=lineActiveCharacterId==="chen"&&(payload.type==="text"||payload.type==="commerce")?captureExplicitMemoryFromText(payload.content):false;
-      if(!await saveLineState())throw new Error("聊天記錄沒有成功保存，訊息暫時沒有送出，請稍後再試");
+      await saveLineState();
       advanceLineStoryYear(pending.content);
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
