@@ -5443,7 +5443,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"群組聊天記錄暫時無法載入");return}
     }
     let requestContext;
-    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
+    try{await hydrateLineHistories();requestContext=await lineApiRequestContext(lineActiveStoryId)}
     catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
     let pending={...payload,id:lineGroupNewMessageId(),type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
@@ -5913,8 +5913,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         // Search the remaining full history in every room so older promises and shared events remain recallable.
         const limit=roomId===currentRoom?Math.max(0,messages.length-48):messages.length;
         const source=roomId===currentRoom?messages.slice(0,limit):messages;
-        for(let start=0;start<source.length;start+=4){
-          const chunk=source.slice(start,start+4);
+        for(let end=source.length;end>0;end-=4){
+          const chunk=source.slice(Math.max(0,end-4),end);
           for(const witness of witnesses){
             const joinedAt=Number(catalog.groups[roomId]?.joinedAt?.[witness])||0;
             const lines=[];
@@ -5949,7 +5949,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           const chatId=lineMaydayCharacterId(id);
           collect("direct/"+id,"與"+display(id)+"的 LINE 私聊",[id],lineStore.chats[chatId]?.messages||[],"band-private");
         }
-        if([...wanted].some(id=>band.has(id)))collect("mayday","五月天群聊",[...band.keys()],lineGroupMessages||[],"band-group");
+        if(currentRoom!=="mayday"&&[...wanted].some(id=>band.has(id)))collect("mayday","五月天群聊",[...band.keys()],lineGroupMessages||[],"band-group");
       }
       const byRoom=new Map();
       for(const item of excerpts){
@@ -5979,7 +5979,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         seen.add(key);counts.set(item.roomId,count+1);
         chosen.push("【"+item.title+"｜知情角色："+display(item.witness)+" ("+item.witness+")】\n"+item.block);
       };
-      for(const bucket of [...privateBuckets,...groupBuckets,...otherBuckets])add(bucket.latest);
+      const ordered=[...privateBuckets,...groupBuckets,...otherBuckets];
+      const ranked=ordered.slice().sort((a,b)=>b.relevant.score-a.relevant.score||b.latest.time-a.latest.time);
+      if(ranked.length&&ranked[0].relevant.score>0)add(ranked[0].relevant);
+      for(const bucket of ordered.slice().sort((a,b)=>b.latest.time-a.latest.time))add(bucket.latest);
       const extras=buckets.flatMap(bucket=>bucket.relevant===bucket.latest?[]:[bucket.relevant]).sort((a,b)=>b.score-a.score||b.time-a.time);
       for(const item of extras)add(item);
       const limitChars=Math.max(600,Math.min(4800,Number(maxChars)||4800));
@@ -6088,6 +6091,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       roleRefresh(key);
       const storySettings=lineCurrentStorySettings();
+      await hydrateLineHistories();
       const memoryBudget=Math.max(900,Math.min(2400,Math.floor(12000/Math.max(1,members.length))));
       const memberMemories=Object.fromEntries(members.map(p=>[p.id,roleMemoryContext([p.id],history.at(-1).text,room.id,true,memoryBudget)]).filter(([,memory])=>!!memory));
       const context=await lineApiRequestContext();
@@ -6902,7 +6906,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const candidates=pool.length?pool:friends;
       const author=candidates[Math.floor(Math.random()*candidates.length)];
       if(!author||scope!==voomAuthorScope())return;
-      const prompt="你是"+lineGroupMemberDisplayName(author)+"，想在自己的 VOOM 發一則公開近況。依當前故事年份、人設和時間，挑一件自己剛做、看到或想到的小事，用平常打字的口吻分享。不用跟玩家打招呼或回留言，不公開私聊、他人行蹤或未公開關係。只輸出可直接發布的繁體中文貼文，通常一至三句。";
+      const member=lineGroupMember(author);
+      const voice={
+        monster:"話短而直接，常從手上正在弄的東西說起，偶爾順手虧自己一下",
+        ashin:"會留意一個別人忽略的小地方，想到好玩的雙關才接一句，語氣輕，偶爾有點壞心眼",
+        masa:"留意事情哪裡荒謬，吐槽有具體對象，點到就收",
+        stone:"從自己動手做或仔細觀察的小事說起，語氣踏實，笑點淡淡的",
+        guanyou:"對時間、數量或生活小麻煩很在意，認真說完偶爾反而有笑點"
+      }[author];
+      const prompt="用"+member.name+"（"+member.nickname+"）本人的身分，寫一則發給朋友們看的 VOOM 近況。以目前生效的人設和上傳模擬器為準；相容時才參考這個口吻："+voice+"。選一個符合故事年份的小瞬間，用自己會打的繁體短句寫，寫完就停。別把私聊內容或關係公開，也別向玩家搭話。只輸出貼文正文";
       const raw=await requestLineVoomAI(author,prompt,[],true);
       const text=splitAssistantReply(raw).join("\n").trim().slice(0,320);
       if(!text||scope!==voomAuthorScope()||!lineVoomAcceptedMemberIds().includes(author))return;
@@ -7180,6 +7192,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }else history.push({role:"user",content:extra});
     return history;
   }
+  function recordsForVoomAuthor(memberId){
+    return lineVoomPosts.filter(post=>post.author===memberId&&post.text).slice(0,3)
+      .map(post=>"本人以前的公開貼文（避開重複話題）："+post.text.slice(0,160)).join("\n");
+  }
   async function requestLineVoomAI(memberId,prompt,images,originalPost=false,peerComment=false){
     if(!lineVoomAcceptedMemberIds().includes(memberId))throw new Error("只有已加入好友的團員才能回覆這則動態");
     const characterId=lineMaydayCharacterId(memberId);
@@ -7202,7 +7218,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         storySettings:{...lineCurrentStorySettings(),interactionMode:"line"},
         memories:originalPost||peerComment?[]:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
         groupContext:originalPost?"":buildLineGroupSharedContext(),
-        voomContext:await lineVoomContextForPrompt(),
+        voomContext:originalPost?recordsForVoomAuthor(memberId):await lineVoomContextForPrompt(),
         proactiveVoiceEligible:false,requestSongRecommendation:false
       })
     });
@@ -13221,8 +13237,10 @@ function bshopProductCard(id,item){
   function buildLineCrossSurfaceMemoryContext(characterId,groupMode,query,includeCurrentDate){
     const dateMemory=buildDateMemoryRecallContext(characterId,groupMode===true,query,includeCurrentDate);
     const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId,query);
-    const roleMemory=roleMemoryContext(groupMode?LINE_GROUP_MEMBERS.map(p=>p.id):[characterId],query,null,false);
-    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),roleMemory.slice(0,2400)].filter(Boolean).join("\n\n");
+    const roleMemory=groupMode
+      ? LINE_GROUP_MEMBERS.map(member=>roleMemoryContext([member.id],query,"mayday",true,720)).filter(Boolean).join("\n\n")
+      : roleMemoryContext([characterId],query,null,false,2400);
+    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),groupMode&&roleMemory?"團員私下知道的事，只供本人理解當下話題；玩家尚未公開的私事請留在私聊。":"",roleMemory].filter(Boolean).join("\n\n");
   }
   function archiveDateScene(scene){
     if(!scene||!Array.isArray(scene.turns)||!scene.turns.length)return null;
