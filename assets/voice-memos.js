@@ -143,7 +143,7 @@
       + '<button type="button" class="vm-speed" data-vm-action="speed">' + state.speed.toFixed(2).replace(/0+$/, "").replace(/\.$/, "") + "×</button></div>";
   }
 
-  function render() {
+  function renderUI() {
     if (!state.root) return;
     const categories = ["全部"].concat(Array.from(new Set(state.records.map((record) => String(record.category || "一般")))).sort());
 
@@ -196,7 +196,7 @@
       state.records = [];
     }
     state.loading = false;
-    render();
+    renderUI();
   }
 
   async function playRecord(id) {
@@ -296,11 +296,10 @@
     if (name === "reload") {
       await loadRecords();
     } else if (name === "close-player") {
+      audio.pause();
+      audio.removeAttribute("src");
+      state.currentId = "";
       state.selectedId = "";
-      if (state.currentId && audio.paused) {
-        state.currentId = "";
-        audio.removeAttribute("src");
-      }
       renderPlayer();
     } else if (name === "toggle-play") {
       if (state.currentId) await playRecord(state.currentId);
@@ -338,7 +337,7 @@
     state.loading = true;
     state.error = "";
     root.classList.add("voice-memos-window");
-    render();
+    renderUI();
     loadRecords();
   }
 
