@@ -4773,10 +4773,14 @@ export default {
       dateFormat,
       "【本幕定位】當前地點是「" + String(body.datePlace || "").slice(0,80) + "」，本幕同行名單只有妳和 " + dateRoster + "。上傳文件決定人設與世界觀；文件範例、群聊、過往約會都不是本次的開場或同行名單。開場要讓讀者從具體動作認出所選場所。夜市從攤位街景寫起，電影院從售票、候場或影廳寫起，其他地點依其本身特徵安排；不要自行改成住宿行程。續寫只承接本章與玩家本輪輸入。摘要和關係更新只記錄本輪正文已發生的事。"
     ].join("\n") : "";
+    const uploadedSimulatorPriorityPrompt = hasUploadedSimulator
+      ? "【上傳模擬器最高優先重申】本輪已啟用玩家上傳的模擬器文件。以上動態時間、記憶、歷史摘要、VOOM、群聊或臨時情境只能補充當下背景，絕不能覆蓋文件中的人物設定、關係、世界觀、時間線、事件因果與禁忌；任何衝突一律以文件為準。"
+      : "";
     const finalSystemPrompt = staticSystemPrompt + [
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
-      dynamicSystemPrompt
+      dynamicSystemPrompt,
+      uploadedSimulatorPriorityPrompt
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
