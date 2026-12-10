@@ -3493,16 +3493,20 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const LINE_CHEN_AVATAR_RECORD_ID="1206ashin-line-avatar-chen";
    const LINE_CHEN_AVATAR_LEGACY_RECORD_ID="line-avatar-monster";
   let lineChenAvatarUrl="",lineChenAvatarObjectUrl=null,lineChenAvatarLoaded=false,lineChenAvatarLoading=null;
+  function isLineMeaningfulReplyPart(value){
+    const text=String(value??"").trim();
+    return !!text&&/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(text);
+  }
   function splitAssistantReply(value){
-    return String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(Boolean);
+    return String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
   }
   function splitAssistantReplyForBubbles(value){
-    const lines=String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(Boolean);
+    const lines=String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
     const output=[];
     let pendingEmoji="";
     const isEmojiOnly=part=>/\p{Extended_Pictographic}/u.test(part)&&!/[^\s\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}，。！？!?；;、,.]/u.test(part);
     for(const line of lines){
-      const sentences=(line.match(/[^。！？!?；;]+[。！？!?；;]?/gu)||[line]).map(part=>part.trim()).filter(Boolean);
+      const sentences=(line.match(/[^。！？!?；;]+[。！？!?；;]?/gu)||[line]).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
       for(const rawSentence of sentences){
         const sentence=rawSentence.trim();
         if(!sentence)continue;
@@ -3514,7 +3518,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const combined=pendingEmoji?(pendingEmoji+" "+sentence):sentence;
         pendingEmoji="";
         if(combined.length<=30){output.push(combined);continue;}
-        const clauses=(combined.match(/[^，,、]+[，,、]?/gu)||[combined]).map(part=>part.trim()).filter(Boolean);
+        const clauses=(combined.match(/[^，,、]+[，,、]?/gu)||[combined]).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
         let current="";
         for(const clause of clauses){
           if(current&&current.length+clause.length>24){output.push(current);current=clause;}
@@ -3545,7 +3549,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }
       return message;
     });
-    return migrated.filter(message=>message&&!isLineVoiceScaffoldMessage(message)&&["user","assistant"].includes(message.role)&&typeof message.content==="string"&&(message.type!=="image"||typeof message.imageData==="string"))
+    return migrated.filter(message=>message&&!isLineVoiceScaffoldMessage(message)&&["user","assistant"].includes(message.role)&&typeof message.content==="string"&&(message.type!=="image"||typeof message.imageData==="string")&&!(message.role==="assistant"&&(!message.type||message.type==="text")&&!isLineMeaningfulReplyPart(message.content)))
       .map(message=>{
         const reactions=Array.isArray(message.reactions)?message.reactions.filter(item=>LINE_REACTION_OPTIONS.includes(item)).slice(0,3):[];
         const replyTo=message.replyTo&&typeof message.replyTo==="object"?{
