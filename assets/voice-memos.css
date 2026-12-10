@@ -67,3 +67,4 @@
   .voice-memos-window .vm-expanded{padding-bottom:11px}
   .voice-memos-window .vm-controls{margin-top:5px}
 }
+#screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{display:none!important}
