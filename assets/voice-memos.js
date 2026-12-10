@@ -158,11 +158,41 @@
       + '<input id="vmSearch" type="search" autocomplete="off" placeholder="搜尋錄音" value="' + esc(state.search) + '">'
       + '<button type="button" class="vm-clear-search" data-vm-action="clear-search" aria-label="清除搜尋" hidden>×</button></label>'
       + '<section class="vm-record-list" id="vmRecordList" aria-label="所有錄音"></section>'
-      + '</main>';
+      + '</main><button type="button" class="app-homebar" data-vm-home aria-label="返回主畫面"></button>';
 
     renderList();
     state.root.onclick = handleClick;
     state.root.oninput = handleInput;
+
+    const homeButton = state.root.querySelector("[data-vm-home]");
+    if (homeButton) {
+      let pointerId = null;
+      let lastActivation = 0;
+      const activateHome = (event) => {
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        const now = Date.now();
+        if (now - lastActivation < 450) return;
+        lastActivation = now;
+        if (typeof window.__phoneGoHome === "function") window.__phoneGoHome();
+      };
+      homeButton.addEventListener("pointerdown", (event) => {
+        pointerId = event.pointerId;
+        try { homeButton.setPointerCapture(event.pointerId); } catch (_) {}
+      });
+      homeButton.addEventListener("pointerup", (event) => {
+        if (pointerId !== event.pointerId) return;
+        pointerId = null;
+        activateHome(event);
+      }, { passive: false });
+      homeButton.addEventListener("pointercancel", () => { pointerId = null; });
+      homeButton.addEventListener("click", activateHome);
+      if (!("PointerEvent" in window)) {
+        homeButton.addEventListener("touchend", activateHome, { passive: false });
+      }
+    }
   }
 
   async function loadRecords() {
