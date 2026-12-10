@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "recordings": []
+  "recordings": [
+    {
+      "id": "1206-001",
+      "title": "2026年12月10日",
+      "category": "一般",
+      "recordedAt": "2026-12-10T19:44:00+08:00",
+      "duration": 164.545,
+      "src": "assets/voice-memos/audio/1206-001.mp3"
+    }
+  ]
 }
