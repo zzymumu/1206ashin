@@ -67,21 +67,23 @@
   .voice-memos-window .vm-expanded{padding-bottom:11px}
   .voice-memos-window .vm-controls{margin-top:5px}
 }
-/* Use the phone's shared Home indicator for Voice Memos. */
-#screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{
-  display:block!important;position:absolute!important;z-index:80!important;
-  left:50%!important;bottom:8px!important;transform:translateX(-50%)!important;
-  width:135px!important;height:5px!important;min-height:5px!important;
-  border:0!important;border-radius:999px!important;background:#111!important;
-  pointer-events:auto!important;cursor:pointer!important;
+
+/* Voice Memos uses its own native button so Home remains tappable in Safari and PWA. */
+#screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{display:none!important}
+.voice-memos-window>.app-homebar{
+  flex:0 0 calc(44px + env(safe-area-inset-bottom));
+  height:calc(44px + env(safe-area-inset-bottom));
+  min-height:calc(44px + env(safe-area-inset-bottom));
+  width:100%;position:relative;z-index:999;
+  display:flex;align-items:center;justify-content:center;
+  margin:0;padding:0 0 env(safe-area-inset-bottom);
+  border:0;border-radius:0;background:#fff;
+  appearance:none;-webkit-appearance:none;
+  pointer-events:auto;touch-action:manipulation;
+  cursor:pointer;user-select:none;-webkit-user-select:none;
 }
-html.ios-home-launch #screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator{
-  display:grid!important;place-items:center!important;
-  left:50%!important;bottom:0!important;transform:translateX(-50%)!important;
-  width:148px!important;height:max(28px,env(safe-area-inset-bottom))!important;
-  min-height:28px!important;background:transparent!important;
+.voice-memos-window>.app-homebar:after{
+  content:"";display:block;width:134px;height:5px;
+  border-radius:999px;background:#111;pointer-events:none;
 }
-html.ios-home-launch #screen:has(#appWindow.voice-memos-window.visible)>#homeIndicator::after{
-  content:"";display:block;width:134px;height:5px;border-radius:999px;
-  background:#111;box-shadow:none;pointer-events:none;
-}
+html.ios-home-launch .voice-memos-window>.app-homebar:after{opacity:1!important}
