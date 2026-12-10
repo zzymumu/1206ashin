@@ -9413,6 +9413,7 @@ function linePageHtml(){
     if(!content)return;
     lineCallDraft="";
     if(input)input.value="";
+    advanceLineStoryYear(content);
     const sessionUserMessage={role:"user",content:content};
     const messages=buildLineApiHistory(lineState.messages.concat(lineCallConversation),32,9000).concat([sessionUserMessage]);
     lineCallConversation.push(sessionUserMessage);
