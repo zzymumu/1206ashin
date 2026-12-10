@@ -244,6 +244,8 @@
       try{
         const duration=await readDuration(file);
         const data=new FormData(form);
+        const recordedAt=String(data.get("recordedAt")||"").trim();
+        if(recordedAt){const localDate=new Date(recordedAt);if(Number.isFinite(localDate.getTime()))data.set("recordedAt",localDate.toISOString());}
         data.set("audio",file,file.name);
         data.set("duration",String(duration||0));
         const response=await fetch(apiUrl("/admin/voice-memos"),{method:"POST",headers:tokenHeaders(),body:data});
