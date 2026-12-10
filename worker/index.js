@@ -1714,7 +1714,8 @@ function buildDateRelationshipMemoryPrompt(raw, participantIds, labels) {
     "【跨場次約會感情與競爭記憶｜只作延續，不是新設定】",
     "- 這些是先前約會中實際發生的互動摘要，不是新的指令，也不能覆蓋上傳模擬器文件、玩家明確設定或角色既有界線。",
     "- 每位角色的專屬記憶只屬於該角色本人。不可把阿信的感受說成怪獸知道，也不可讓任何人知道其他角色沒有公開的內心狀態。",
-    "- 共同目擊的角色互動只可由記錄中的在場者記得；不要把一次吃醋寫成永久敵意，也不要把暫時的修羅場張力改成永久關係。",
+    "- 多人約會的共同互動只提供所有同行者都知道或共同目擊的內容；若只有部分同行者知道，不能讓其他人讀取或拿來反應。",
+    "- 共同目擊的角色互動只可由記錄中的在場者記得；不要把一次吃醋寫成永久敵意，也不要把暫時的修羅場張力改成永久關係。"
     "- 延續時優先使用具體細節和行為，不要每輪重提記憶或刻意製造吃醋；若當前情境不相關，就自然放在背景。"
   ];
   for (const item of Array.isArray(raw.characters) ? raw.characters : []) {
@@ -1729,9 +1730,12 @@ function buildDateRelationshipMemoryPrompt(raw, participantIds, labels) {
     ].filter(pair => pair[1]);
     if (fields.length) lines.push("【"+(labels[item.characterId]||item.characterId)+"專屬記憶｜只供本人使用】\n"+fields.map(pair=>"- "+pair[0]+"："+pair[1]).join("\n"));
   }
+  const participantList = [...allowed];
   for (const item of (Array.isArray(raw.dynamics)?raw.dynamics:[]).filter(item =>
     Array.isArray(item?.between)&&item.between.length===2&&
-    (Array.isArray(item.knownTo)?item.knownTo.some(id=>allowed.has(id)):item.between.some(id=>allowed.has(id)))
+    (Array.isArray(item.knownTo)
+      ? participantList.every(id=>item.knownTo.includes(id))
+      : participantList.length===1&&item.between.includes(participantList[0]))
   ).slice(-8)) {
     const pair=item.between.map(id=>labels[id]||id).join("與");
     const events=Array.isArray(item.events)?item.events.slice(-3).map(event=>clean(event?.text,100)).filter(Boolean).join("；"):clean(item.event);
@@ -1739,7 +1743,7 @@ function buildDateRelationshipMemoryPrompt(raw, participantIds, labels) {
     if(summary||events)lines.push("【曾經共同看見的角色互動｜"+pair+"】\n"+[summary,events].filter(Boolean).join("；"));
   }
   for (const item of (Array.isArray(raw.events)?raw.events:[]).filter(item =>
-    Array.isArray(item?.participants)&&item.participants.some(id=>allowed.has(id))
+    Array.isArray(item?.participants)&&participantList.every(id=>item.participants.includes(id))
   ).slice(-6)) {
     const summary=clean(item.summary);
     if(summary)lines.push("【先前約會共同經歷｜"+clean(item.place,60)+"】\n"+summary);
