@@ -1,3 +1,4 @@
+import { createAppleMusicDeveloperToken } from "./apple-music.js";
 // Dedicated 1206 endpoint; this Worker does not share 1128 secrets or prompt state.
 import { toTraditionalTaiwan } from "./opencc-s2tw.js";
 import { CHEN_CORE_PROFILE } from "./ashin-core-profile.js";
@@ -4581,6 +4582,22 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
+
+    if (request.method === "GET" && url.pathname === "/music/developer-token") {
+      const musicOrigin = request.headers.get("Origin") || "";
+      const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(musicOrigin);
+      if (musicOrigin && musicOrigin !== "https://zzymumu.github.io" && !localOrigin) {
+        return jsonResponse(request, { ok: false, error: "Forbidden" }, 403);
+      }
+      try {
+        const musicToken = await createAppleMusicDeveloperToken(env);
+        if (!musicToken) return jsonResponse(request, { ok: false, configured: false, error: "Apple Music 開發者憑證尚未設定，請管理者完成 MusicKit 設定。" }, 503);
+        return jsonResponse(request, { ok: true, configured: true, ...musicToken }, 200);
+      } catch (_) {
+        return jsonResponse(request, { ok: false, configured: false, error: "Apple Music 開發者權杖暫時無法產生。" }, 503);
+      }
+    }
+
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
     }
