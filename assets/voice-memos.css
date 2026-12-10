@@ -1,4 +1,4 @@
-.voice-memos-window{display:flex;flex-direction:column;background:#fff!important;color:#1c1c1e!important}
+.voice-memos-window{flex-direction:column;background:#fff!important;color:#1c1c1e!important}
 .voice-memos-window>.app-status-spacer{flex:0 0 48px;height:48px;background:#fff}
 .voice-memos-window>.app-homebar{flex:0 0 44px;height:44px;min-height:44px;background:#fff;display:flex;align-items:center;justify-content:center;z-index:22;position:relative;border:0;margin:0;padding:0;appearance:none;-webkit-appearance:none;touch-action:manipulation;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none}
 .voice-memos-window>.app-homebar:after{content:"";display:block;width:134px;height:5px;border-radius:999px;background:#111;pointer-events:none}
@@ -95,4 +95,17 @@
   html.ios-browser #screen.voice-memos-active>#status{
     display:none!important;
   }
+}
+
+
+/* Voice Memos: never let its root override the simulator's closed-app state. */
+.voice-memos-window:not(.visible){display:none!important}
+
+/* Keep the iPhone status row above Voice Memos and visible while it is open. */
+#screen.voice-memos-active>#status{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:60!important;
+  pointer-events:none!important;
 }
