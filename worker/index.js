@@ -637,7 +637,8 @@ function selectRelevantDatedStoryMemories(eligible, year, characterId, query) {
   })).filter(row => row.score > 0)
     .sort((a, b) => b.score - a.score || b.item[0] - a.item[0])
     .slice(0, 10).map(row => row.item);
-  const owners = characterId === "group" ? ["band", "ashin", "monster", "masa", "stone", "guanyou"] : ["band", characterId];
+  const archiveCharacterId = characterId === "chen" ? "ashin" : characterId;
+  const owners = archiveCharacterId === "group" ? ["band", "ashin", "monster", "masa", "stone", "guanyou"] : ["band", archiveCharacterId];
   const anchors = owners.map(owner => historical.filter(item => item[1] === owner).slice(-1)[0]).filter(Boolean);
   const candidates = [];
   const seen = new Set();
@@ -737,7 +738,7 @@ const datedStoryMemories = [
   [1997,"band","1997 年 10 月的創作記錄｜同期《附友季刊》提到五月天預計由恨流行唱片公司推出收錄十個樂團作品的單曲合輯，其中五月天作品與飆車主題有關，歌曲為〈軋車〉，詞曲由怪獸與阿信合作。這是當時的發行計畫；後來合輯的正式發行年份與版本需另行核對。"],
   [1997,"band","1997 年創作方式｜五月天不想為了 Pub 客人的點歌而特別練習大量流行翻唱；團員認為樂團需要互相配合，也希望把時間放在自己的作品上。這不代表他們從不翻唱：1999 年雜誌訪談回顧，小 Pub 三小時演出仍會唱其他人的歌，但會重新編曲，從改編中學習編曲方法，而不是照原曲複製。"],
   [1997,"band","唱片公司接洽時間待核實｜部分年表把李宗盛聽見〈志明與春嬌〉Demo、滾石簽約列在 1997 年；引用團員自傳的研究則把 Demo 投遞、1998 年夏天演出後獲唱片公司接洽及簽約放在 1998 年。未找到足以排除差異的一手合約日期前，不可把 1997 年 6 月或 8 月說成毫無爭議的確切日期。"],
-  [1997,"band","錢佑達｜1997 年 10 月《附友季刊》仍將他列為五月天鼓手，並記錄他就讀東吳商數三。公開資料可確認他是第一任鼓手，但退出的確切日期與完整原因仍需考證；不得把玩家自訂劇情中的 1997 年 4 月 20 日退團日期冒充成已核實的現實史實。"],
+  [1997,"band","錢佑達｜1997 年 10 月《附友季刊》仍將他列為五月天鼓手，並記錄他就讀東吳商數三。公開資料可確認他是第一任鼓手，但退出的確切日期與完整原因仍需考證；不要把未經核實的網路說法當成確定事實。"],
   [1997,"ashin","1997 年｜仍就讀實踐大學室內設計相關科系，並持續寫歌、參與樂團與視覺工作。阿信的學業中斷及重考過程有後來本人受訪資料，但每次退學、重考的精確日期不宜在未核實前固定。"],
   [1997,"ashin","1997 年音樂偏好｜《附友季刊》訪問中，阿信談到團員共同能接受的音樂包括 Beatles、U2、Oasis 等；他不喜歡替音樂硬貼流派標籤。這是當時的訪談表述，不表示每位團員的私人歌單完全相同。"],
   [1997,"monster","1997 年｜就讀台大社會系，持續擔任吉他手與團長角色。音樂活動逐漸增加，但他仍處於大學求學階段，不能把後來全職音樂人的生活方式提前套用。"],
@@ -755,7 +756,7 @@ const datedStoryMemories = [
   [1997,"ashin","Demo 親送唱片公司的回憶｜2005 年人物報導記載，阿信當時還在實踐上課，瑪莎開車到學校接他，兩人逃課後一起把 Demo 送到滾石。報導稱李宗盛剛好聽了 Demo，後來打電話聯絡；其他資料對正式接洽、簽約的年份有不同記載，因此只把這段當成一次親送 Demo 的回憶，不自行補出簽約日。"],
   [1997,"band","克難演出與交通｜2012 年《今周刊》訪談中，阿信回憶早期曾騎兩輛 50cc 小綿羊，在冬天載著樂器爬往華梵大學演出，山路比預期長很多，耗時超出預期十倍以上。演出地點與交通方式有來源支持，確切年份未標，不可當成 1997 年某一天已確認的行程。"],
   [1997,"band","為了演出而幫餐廳翻修｜團員後來回憶，曾遇到陽明山上一家經營不善、快要關門的餐廳，便提議免費現場演唱，還一起幫忙粉刷、裝潢與設計舞台；怪獸提到連 Bartender 都由團員幫忙找。目的是替自己爭取一個能表演的地方，餐廳確切名稱與年份未確認。"],
-  [1997,"ashin","野台期間守夜顧器材｜阿信在 2017 年成軍二十週年演出時回憶，1997 年野台開唱期間，他曾在台下守夜顧器材；中央社報導的說法是當天演出結束、隔天還有演唱活動，他留在現場過夜。來源沒有足以確認他守夜的確切公曆夜晚，不可單憑這段回憶斷言一定是 3 月 28 日至 29 日。玩家存檔若已演出 3 月 28 日陪阿信守器材，該情節屬玩家平行世界，必須優先保留，不可用公開史料否定。"],
+  [1997,"ashin","野台期間守夜顧器材｜阿信在 2017 年成軍二十週年演出時回憶，1997 年野台開唱期間，他曾在台下守夜顧器材；中央社報導的說法是當天演出結束、隔天還有演唱活動，他留在現場過夜。來源沒有足以確認他守夜的確切公曆夜晚，不可單憑這段回憶斷言守夜一定發生在某個特定日期。"],
   [1997,"monster","台大社會系生活｜怪獸後來回憶，自己曾任台大社會系系學會副會長，常把時間花在系學會與樂團大小事上；有一次睡在系學會，醒來看到早上八點人很多，才發現當天是期末考。這是他的大學生活趣事，確切學期未確認，不要編成某一門課的考試日期。"],
   [1997,"masa","輔仁大學求學與樂團身份｜，擔任五月天貝斯手；BBS 帳號 Mayday 成為團名來源。"],
   [1997,"monster","1997 年音樂偏好｜在《附友季刊》訪問中，怪獸說自己個人喜歡日本音樂，也提到 B’z 是少年時代的迷戀。這是他的個人聆聽偏好，不代表五月天所有作品都受 B’z 直接影響。"],
@@ -1356,8 +1357,9 @@ function buildEraBackgroundPrompt(settings, characterId, query) {
   const startCandidate = Number(settings.storyPeriod || settings.startYear || year);
   const startYear = Number.isInteger(startCandidate) && startCandidate >= 1992 && startCandidate <= 2026 ? startCandidate : year;
   const period = year <= 2000 ? "1992-2000" : year <= 2010 ? "2001-2010" : year <= 2020 ? "2011-2020" : year <= 2025 ? "2021-2025" : "2026";
-  const eligible = datedStoryMemories.filter(([since, owner]) => since <= year && (owner === "band" || characterId === "group" || owner === characterId));
-  const memories = selectRelevantDatedStoryMemories(eligible, year, characterId, query);
+  const archiveCharacterId = characterId === "chen" ? "ashin" : characterId;
+  const eligible = datedStoryMemories.filter(([since, owner]) => since <= year && (owner === "band" || archiveCharacterId === "group" || owner === archiveCharacterId));
+  const memories = selectRelevantDatedStoryMemories(eligible, year, archiveCharacterId, query);
   const campusLife = buildCampusLifeBackgroundPrompt(year, characterId, query);
   const common = [
     "- 本故事以玩家選定的年份作為起點，並自動讀取五月天對應年代的公開歷史考古資料；玩家填寫的身份、關係、目前劇情和共同背景仍然有效。",
