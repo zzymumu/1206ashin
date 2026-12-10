@@ -3559,7 +3559,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         }:null;
         return {...message,reactions,replyTo};
       })
-      .flatMap(message=>message.role==="assistant"&&!message.storyMode&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}]);
+      .flatMap(message=>message.role==="assistant"&&!message.storyMode&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}])
+      .filter((message,index,all)=>{
+        const previous=all[index-1];
+        return !(message.role==="user"&&message.deliveryStatus==="failed"&&previous&&previous.role==="user"&&previous.deliveryStatus==="failed"&&String(previous.content||"")===String(message.content||"")&&String(previous.type||"text")===String(message.type||"text")&&Math.abs((Number(message.time)||0)-(Number(previous.time)||0))<=5000);
+      });
   }
   function safeReadLineStorage(key){
     try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(_){return {}}
@@ -5023,7 +5027,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
     const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(60,Math.floor(Number(maxMessages)))):60;
     const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(14000,Math.floor(Number(maxChars)))):14000;
-    historyMessages.filter(message=>message.type!=="call"&&message.deliveryStatus!=="failed"&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
+    historyMessages.filter(message=>message.type!=="call"&&message.type!=="transfer"&&!["failed","pending","sending"].includes(message.deliveryStatus)&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
       const content=lineApiContent(message);
       const previous=grouped[grouped.length-1];
       if(previous&&previous.role===message.role)previous.content=mergeLineApiContent(previous.content,content);
@@ -8322,9 +8326,16 @@ function linePageHtml(){
     let requestContext;
     try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
-    if(payload&&payload.type==="text")payload=await linePrepareCommercePayload(payload);
+    if(payload&&payload.type==="text"){
+      try{payload=await linePrepareCommercePayload(payload)}
+      catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"訊息準備失敗，請稍後再試");return}
+    }
     const pending={...payload,replyTo:payload.replyTo||lineReplyTarget||null,role:"user",deliveryStatus:"sending",time:Date.now()};
-    const messages=buildLineApiHistory().concat([{role:"user",content:lineApiContent(pending)}]);
+    const messages=buildLineApiHistory();
+    const currentUserContent=lineApiContent(pending);
+    const lastHistoryMessage=messages[messages.length-1];
+    if(lastHistoryMessage&&lastHistoryMessage.role==="user")lastHistoryMessage.content=mergeLineApiContent(lastHistoryMessage.content,currentUserContent);
+    else messages.push({role:"user",content:currentUserContent});
     const historyRecallContext=[
       buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineDisplayNameFor(lineActiveCharacterId)),
       buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員"),
@@ -8334,7 +8345,7 @@ function linePageHtml(){
     try{
       lineState.messages.push(pending);
       const memoryCaptured=lineActiveCharacterId==="chen"&&(payload.type==="text"||payload.type==="commerce")?captureExplicitMemoryFromText(payload.content):false;
-      await saveLineState();
+      if(!await saveLineState())throw new Error("聊天記錄沒有成功保存，訊息暫時沒有送出，請稍後再試");
       advanceLineStoryYear(pending.content);
       if(memoryCaptured)showToast("阿信已把這件事記進共同記憶");
       linePendingMessage=null;
