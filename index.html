@@ -3713,7 +3713,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const schedule=current.schedule.map(item=>item.start+"–"+item.end+" "+item.title).join("；");
     const availability=current.busy?"目前手邊有事，回覆可以稍短，但仍會正常回覆訊息":current.id==="sleep"?"目前已經準備休息，如果她傳訊息仍會自然回應":"目前步調比較有空，可以自然聊天";
     return [
-      {category:"shared",text:("阿信在 1206 模擬器中的虛構日常狀態｜"+dateLabel+"｜目前："+current.title+"｜"+current.detail+"｜"+availability).slice(0,280)},
+      {category:"shared",text:("阿信在 1206 模擬器中的虛構日常節奏｜"+dateLabel+"｜目前："+current.title+"｜"+current.detail+"｜"+availability).slice(0,280)},
       {category:"shared",text:("阿信在故事中的虛構日程｜"+schedule).slice(0,280)},
       {category:"shared",text:("阿信今天的小事｜"+moment.title+"："+moment.detail).slice(0,280)}
     ];
