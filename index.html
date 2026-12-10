@@ -13341,8 +13341,9 @@ function bshopProductCard(id,item){
       if(!state||typeof state!=="object")return null;
       return {characterId:id,bond:state.bond||"",feeling:state.feeling||"",jealousy:state.jealousy||"",unresolved:state.unresolved||"",nextTime:state.nextTime||"",memories:Array.isArray(state.memories)?state.memories.slice(-5):[]};
     }).filter(Boolean);
-    const dynamics=memory.dynamics.filter(item=>item&&Array.isArray(item.knownTo)&&item.knownTo.some(id=>allowed.has(id))).slice(-10);
-    const events=memory.events.filter(item=>item&&Array.isArray(item.participants)&&item.participants.some(id=>allowed.has(id))).slice(-8);
+    const participantList=[...allowed];
+    const dynamics=memory.dynamics.filter(item=>item&&Array.isArray(item.knownTo)&&participantList.every(id=>item.knownTo.includes(id))).slice(-10);
+    const events=memory.events.filter(item=>item&&Array.isArray(item.participants)&&participantList.every(id=>item.participants.includes(id))).slice(-8);
     return {characters,dynamics,events};
   }
   function saveDateRelationshipUpdates(scene,updates){
