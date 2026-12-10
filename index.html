@@ -2320,7 +2320,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     display:none!important;
   }
 }
-.date-icon{display:grid;width:100%;height:100%;place-items:center;color:white;background:linear-gradient(145deg,#f7b3a2,#b74964);font: bold 38px Georgia}.date-page{--ink:#29463c;--rust:#964734;--paper:#fffaf0;max-width:640px;min-height:100%;box-sizing:border-box;margin:auto;padding:24px 18px 38px;background:var(--paper);color:var(--ink);font-family:"PingFang TC",sans-serif}
+.date-icon{display:grid;width:100%;height:100%;place-items:center;color:white;background:linear-gradient(145deg,#ffa9c6,#b43268);font: bold 38px Georgia}.date-page{--ink:#582d41;--rust:#a53562;--paper:#fff8f9;max-width:640px;min-height:100%;box-sizing:border-box;margin:auto;padding:24px 18px 38px;background:radial-gradient(ellipse 90% 220px at 100% 0,#ffdae7,transparent),linear-gradient(#fff1f5,var(--paper) 320px);color:var(--ink);font-family:"PingFang TC",sans-serif}
 .date-page h3{margin:0 0 24px;font:650 clamp(26px,7vw,36px)/1.3 "Songti TC","Noto Serif TC",serif;letter-spacing:.035em}
 .date-page fieldset{min-width:0;margin:0 0 22px;padding:0;border:0}
 .date-page legend{padding:0;margin:0 0 12px;font-weight:650;font-size:14px}
@@ -2329,72 +2329,81 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .date-person input,.date-ticket input{position:absolute;opacity:0;width:1px;height:1px}
 .date-person span{display:grid;text-align:center;justify-items:center;gap:6px}
 .date-person img{width:min(100%,48px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-sizing:border-box;border:3px solid var(--paper)}
-.date-person b{max-width:100%;overflow-wrap:anywhere;font-size:12px;color:#575b53}
+.date-person b{max-width:100%;overflow-wrap:anywhere;font-size:12px;color:#694355}
 .date-person input:checked+span img{outline:2px solid var(--rust)}
 .date-person input:checked+span b{color:var(--rust)}
 .date-tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.date-ticket span{display:grid;gap:5px;padding:10px 14px;border:1px solid #c6c6b4;border-radius:5px;background:#f6efdf}
-.date-ticket:nth-child(4n+2) span,.date-ticket:nth-child(4n+3) span{background:#eaf0e5}
+.date-ticket span{display:grid;gap:5px;padding:10px 14px;border:1px solid #e8c2cf;border-radius:14px;background:#fff1f5}
+.date-ticket:nth-child(4n+2) span,.date-ticket:nth-child(4n+3) span{background:#ffe7ed}
 .date-ticket small{font-size:11px;letter-spacing:.08em}
 .date-ticket b{font:600 18px/1.3 "Songti TC",serif}
-.date-ticket input:checked+span{background:var(--ink);color:#fffaf0;border-color:var(--ink)}
-.date-person input:focus-visible+span,.date-ticket input:focus-visible+span{outline:3px solid #9c593e;outline-offset:2px}
+.date-ticket input:checked+span{background:var(--rust);color:white;border-color:var(--rust)}
+.date-person input:focus-visible+span,.date-ticket input:focus-visible+span{outline:3px solid #98305e;outline-offset:2px}
 .date-page [hidden]{display:none!important}
-.date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 23px;padding-bottom:12px;border-bottom:1px solid #e3dacb}
-.date-toolbar-kicker{font:600 10px/1.4 Georgia,serif;letter-spacing:.2em;color:#a18b78}
-.date-history-open{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:34px!important;padding:5px 11px!important;border:1px solid #e1d5c5!important;border-radius:999px!important;background:rgba(255,253,247,.82)!important;color:#765e52!important;font-size:12px!important;box-shadow:0 2px 7px #5743320a}
+.date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 23px;padding-bottom:12px;border-bottom:1px solid #edc7d4}
+.date-toolbar-kicker{font:600 10px/1.4 Georgia,serif;letter-spacing:.2em;color:#815369}
+.date-history-open{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:34px!important;padding:5px 11px!important;border:1px solid #efcbd8!important;border-radius:999px!important;background:rgba(255,249,252,.82)!important;color:#7e3a57!important;font-size:12px!important;box-shadow:0 2px 7px #963d6110}
 .date-history-open svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}
-.date-history-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#f0e6dc;color:#8d6557;font-size:10px;font-variant-numeric:tabular-nums}
+.date-history-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#f9dfeb;color:#84385b;font-size:10px;font-variant-numeric:tabular-nums}
 .date-archive-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:2px 0 7px}
 .date-archive-heading h3{margin:0 0 7px}
-.date-archive-kicker{display:block;margin-bottom:8px;color:#a18b78;font:600 10px/1.4 Georgia,serif;letter-spacing:.2em}
-.date-history-back{flex:0 0 auto;width:36px;height:36px;min-height:36px!important;padding:0!important;display:grid;place-items:center;border:1px solid #e1d5c5!important;border-radius:50%!important;background:#fffdf7!important;color:#765e52!important;font-size:20px!important;line-height:1}
-.date-archive-intro{margin:0;color:#918777;font-size:12px;line-height:1.7}
+.date-archive-kicker{display:block;margin-bottom:8px;color:#815369;font:600 10px/1.4 Georgia,serif;letter-spacing:.2em}
+.date-history-back{flex:0 0 auto;width:36px;height:36px;min-height:36px!important;padding:0!important;display:grid;place-items:center;border:1px solid #efcbd8!important;border-radius:50%!important;background:#fffffc!important;color:#7e3a57!important;font-size:20px!important;line-height:1}
+.date-archive-intro{margin:0;color:#755261;font-size:12px;line-height:1.7}
 .date-history-list{display:flex;flex-direction:column;gap:12px;margin-top:22px}
-.date-history-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 14px;border:1px solid #e6ddcf;border-radius:15px;background:linear-gradient(145deg,#fffefa,#faf5eb);box-shadow:0 4px 14px #57433209}
-.date-history-mark{flex:0 0 42px;width:42px;height:48px;display:grid;place-items:center;border-radius:12px;background:#f1e8dc;color:#a77b68;font:24px/1 Georgia,serif}
+.date-history-card{position:relative;display:flex;align-items:center;gap:13px;padding:15px 14px;border:1px solid #edcbd8;border-radius:15px;background:linear-gradient(145deg,#fffdfb,#fff1f5);box-shadow:0 4px 14px #963d610d}
+.date-history-mark{flex:0 0 42px;width:42px;height:48px;display:grid;place-items:center;border-radius:12px;background:#fbdce8;color:#9e416b;font:24px/1 Georgia,serif}
 .date-history-copy{flex:1;min-width:0}
-.date-history-copy small{display:block;color:#a08f7e;font-size:10px;letter-spacing:.035em;margin-bottom:6px;line-height:1.5}
+.date-history-copy small{display:block;color:#815568;font-size:10px;letter-spacing:.035em;margin-bottom:6px;line-height:1.5}
 .date-history-copy strong{display:block;font:600 16px/1.4 "Songti TC","Noto Serif TC",serif;color:var(--ink)}
-.date-history-copy p{margin:5px 0 0;color:#827b70;font-size:11px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.date-history-card button{flex:0 0 auto;min-height:32px!important;padding:6px 10px!important;border:1px solid #d8cbbb!important;border-radius:999px!important;background:#fffdf8!important;color:#765e52!important;font-size:11px!important}
-.date-history-empty{padding:38px 18px;border:1px dashed #d8cbbb;border-radius:16px;text-align:center;color:#948979;font-size:12px;line-height:1.8;background:rgba(255,253,247,.72)}
-.date-replay-head{border-block:1px solid #adb8a6;padding:16px 0 12px;margin-bottom:16px}
-.date-replay-meta{font-size:11px;color:#777466;margin-top:8px;line-height:1.6}
-.date-replay-back{width:100%;margin:12px 0 0;background:#eaf0e5!important;color:var(--ink)!important;border:1px solid #d5ddcf!important}
+.date-history-copy p{margin:5px 0 0;color:#70505e;font-size:11px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.date-history-card button{flex:0 0 auto;min-height:32px!important;padding:6px 10px!important;border:1px solid #e6bccb!important;border-radius:999px!important;background:#fffbfc!important;color:#7e3a57!important;font-size:11px!important}
+.date-history-empty{padding:38px 18px;border:1px dashed #e6bccb;border-radius:16px;text-align:center;color:#765063;font-size:12px;line-height:1.8;background:rgba(255,249,252,.72)}
+.date-replay-head{border-block:1px solid #eac4d2;padding:16px 0 12px;margin-bottom:16px}
+.date-replay-meta{font-size:11px;color:#735263;margin-top:8px;line-height:1.6}
+.date-replay-back{width:100%;margin:12px 0 0;background:#ffe7ed!important;color:var(--ink)!important;border:1px solid #ebc6d4!important}
 @media(max-width:380px){.date-history-card{gap:9px;padding:12px 10px}.date-history-mark{flex-basis:36px;width:36px;height:42px}.date-history-card button{padding:5px 8px!important}}
 
-.date-page textarea,.date-page input[name=custom]{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font-size:16px;border:1px solid #c4bbaa;border-radius:8px;background:#fffdf8;color:var(--ink)}
+.date-page textarea,.date-page input[name=custom]{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font-size:16px;border:1px solid #dbb4c3;border-radius:8px;background:#fffbfc;color:var(--ink)}
 .date-page textarea{min-height:86px;resize:vertical}
-.date-page button{min-height:44px;border:0;padding:10px 24px;border-radius:8px;background:var(--rust);color:white;font-size:16px}
+.date-page button{min-height:44px;border:0;padding:10px 24px;border-radius:18px;background:linear-gradient(115deg,#af3865,#94305a);color:white;font-size:16px}
 .date-go{width:100%;display:flex;justify-content:space-between;align-items:center}
-.date-page header{border-block:1px solid #adb8a6;padding:18px 0 12px}.date-page header small{display:flex;align-items:center;gap:9px;color:#536657}.date-page header img{width:30px;height:30px;border-radius:50%;object-fit:cover}.date-page header h3{margin:12px 0 3px}
-.date-prose,.date-player{overflow-wrap:anywhere;font:17px/1.95 "Songti TC","Noto Serif TC",serif;margin:1.3em 0;color:#38382f}
-.date-prose p{margin:.7em 0;white-space:pre-wrap}.date-prose .date-speech{color:#24533f}
-.date-player{white-space:pre-wrap;color:#834933;border-left:2px solid #bb8263;padding-left:13px}
-#dateTurn{border-top:1px dashed #bdbba9;padding-top:8px}#dateTurn button{margin-top:8px}
+.date-page header{border:1px solid #edcbd8;border-radius:18px;padding:18px;background:linear-gradient(120deg,#fffafa,#ffe5ef)}.date-page header small{display:flex;align-items:center;gap:9px;color:#78475e}.date-page header img{width:30px;height:30px;border-radius:50%;object-fit:cover}.date-page header h3{margin:12px 0 3px}
+.date-prose,.date-player{overflow-wrap:anywhere;font:17px/1.95 "Songti TC","Noto Serif TC",serif;margin:1.3em 0;color:#45323c}
+.date-prose p{margin:.7em 0;white-space:pre-wrap}.date-prose .date-speech{color:#813957}
+.date-player{white-space:pre-wrap;color:#853856;border-left:3px solid #d682a4;border-radius:0 14px 14px 0;padding:9px 14px;background:#ffedf3}
+#dateTurn{border-top:1px dashed #deb4c4;padding-top:8px}#dateTurn button{margin-top:8px}
 .date-people{gap:8px}
-.date-person span{position:relative;min-height:92px;box-sizing:border-box;padding:10px 3px 8px;border:1px solid #d7d2c3;border-radius:12px;background:#fffdf7;transition:background .16s,border-color .16s}
-.date-person img{width:min(100%,48px);border:2px solid #fffdf7}
+.date-person span{position:relative;min-height:92px;box-sizing:border-box;padding:10px 3px 8px;border:1px solid #edcbd5;border-radius:12px;background:#fffffc;transition:background .16s,border-color .16s}
+.date-person img{width:min(100%,48px);border:2px solid #fffffc}
 .date-person b{font-size:11px;line-height:1.35}
-.date-person input:checked+span{background:#f0e5d9;border-color:var(--rust)}
+.date-person input:checked+span{background:#ffdeeb;border-color:var(--rust)}
 .date-person input:checked+span img{outline:2px solid var(--rust)}
 .date-person input:checked+span b{color:var(--rust)}
 .date-person input:checked+span:after{content:"✓";position:absolute;right:5px;top:5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--rust);color:white;font-size:11px;font-weight:700}
-.date-selection-note{margin:-10px 0 20px;color:#777466;font-size:12px;line-height:1.6}
+.date-selection-note{margin:-10px 0 20px;color:#735263;font-size:12px;line-height:1.6}
 .date-modes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .date-mode{position:relative;cursor:pointer}
 .date-mode input{position:absolute;opacity:0;width:1px;height:1px}
-.date-mode span{height:100%;min-height:76px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #d2cbbb;border-radius:10px;background:#fffdf7}
+.date-mode span{height:100%;min-height:76px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #e9c6d3;border-radius:10px;background:#fffffc}
 .date-mode b{font-size:14px}
-.date-mode small{font-size:11px;line-height:1.55;color:#777466}
-.date-mode input:checked+span{border-color:var(--rust);background:#f3e7dc;box-shadow:inset 0 0 0 1px var(--rust)}
-.date-mode input:focus-visible+span{outline:3px solid #9c593e;outline-offset:2px}
+.date-mode small{font-size:11px;line-height:1.55;color:#735263}
+.date-mode input:checked+span{border-color:var(--rust);background:#ffe3ed;box-shadow:inset 0 0 0 1px var(--rust)}
+.date-mode input:focus-visible+span{outline:3px solid #98305e;outline-offset:2px}
 .date-cast{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.date-cast-item{display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;border:1px solid #d7d2c3;border-radius:999px;background:#fffdf7;font-size:12px;color:#536657}
+.date-cast-item{display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;border:1px solid #edcbd5;border-radius:999px;background:#fffffc;font-size:12px;color:#78475e}
 .date-cast-item img{width:25px;height:25px;border-radius:50%;object-fit:cover}
-.date-mode-tag{display:inline-block;margin:0 0 12px;padding:4px 9px;border-radius:999px;background:#f0e5d9;color:#8c4938;font-size:11px}
-.date-mode-tag.outing{background:#eaf0e5;color:#536657}
+.date-mode-tag{display:inline-block;margin:0 0 12px;padding:4px 9px;border-radius:999px;background:#ffdeeb;color:#8f355c;font-size:11px}
+.date-mode-tag.outing{background:#ffe7ed;color:#78475e}
+#appWindow:has(.date-page) :is(.app-status-spacer,.app-nav,.app-content){background:#fff1f5}
+#appWindow:has(.date-page) .app-nav{color:#582d41;border-color:#edc7d4}
+#appWindow:has(.date-page) .nav-action{color:#98305e}
+.date-page h3{color:#702e4c}
+.date-toolbar-kicker::before,.date-archive-kicker::before{content:"";display:inline-block;width:11px;height:10px;margin-right:7px;background:#bd4776;clip-path:polygon(50% 100%,7% 55%,0 30%,8% 9%,28% 0,50% 19%,72% 0,92% 9%,100% 30%,93% 55%)}
+.date-ticket span{padding-left:17px;border-left:3px solid #db99b0}
+.date-go{box-shadow:0 4px 12px #8c285926}
+.date-page :is(textarea,input[name=custom]):focus-visible{outline:2px solid #98305e;outline-offset:2px}
+
 
 .role-photo-tool{position:relative;display:grid;place-items:center;overflow:hidden;flex:none;padding:6px;color:#28734d;cursor:pointer}.role-photo-tool input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0}.role-message-photo{display:block;width:min(48vw,230px);max-width:100%;height:auto;border-radius:10px}
 .role-join-notice{align-self:center;width:fit-content;max-width:90%;margin:8px auto;padding:4px 12px;border-radius:16px;background:#ecf0f2;color:#4c5860;font-size:12px;text-align:center}
@@ -15587,3 +15596,4 @@ function refreshLocalWeather(){
 </script>
 </body>
 </html>
+
