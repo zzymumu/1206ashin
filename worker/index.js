@@ -2444,7 +2444,7 @@ function buildChenDynamicPrompt(body) {
     ? "【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
     : "";
   const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
-    ? "【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
+    ? "【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。語音正文直接寫要說的話，不要加「（語音）」「(語音)」「語音：」等標籤，系統會自行顯示語音播放卡片。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
     : "";
   const callMode = body.voiceReplyMode === true
     ? "【LINE 語音通話模式】你正在和她即時通話。講話要有台灣男生平常講電話的自然語序和柔軟節奏，親密程度依本故事關係設定，不是朗讀文章。整體感覺溫溫的、輕輕的、親近，有笑意但不刻意裝可愛；句尾自然放柔，不要冷硬地斷句，也不要每句都拖長。大多數句子可以自然不加語氣詞；只有情緒或接話真的需要時才偶爾用一個，不要每句硬加或連續重複語尾。先溫柔接住她的話，再自然說自己的感受；可以害羞、撒嬌、裝無辜和小小調皮，但不要第一反應就挑逗，也不要每次都塞情話。通常 2–3 個口語分句，長短依情境調整。不要旁白、動作、括號或標題，不要每次都用問題結尾。她如果正在撒嬌或表達想念，先回應那份親密，再看氣氛開玩笑。"
@@ -5262,9 +5262,10 @@ export default {
       const cleanModelReply = parsedLineTransfer.text;
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
-      const reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
+      let reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(cleanModelReply), normalized.messages)
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
+      if (voiceRequested) reply = reply.replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u, "").trim();
       if (!reply.trim() || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(reply)) {
         console.error("DeepSeek returned an empty or punctuation-only visible reply:", {
           finishReason: finishReason,
