@@ -20,6 +20,35 @@ button,input{font:inherit}button{border:0;cursor:pointer;-webkit-tap-highlight-c
 .top-actions{display:flex;align-items:center;gap:7px}
 .coin-pill{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #f0e2d8;border-radius:999px;background:#fffdf8;color:#9a7a53;font-size:11px;font-weight:800}
 .back-btn{width:34px;height:34px;border:1px solid #efdfdf;border-radius:12px;background:#fff;color:#927e88;font-size:20px;line-height:1}
+.task-trigger{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:5px 8px;border:1px solid #333;border-radius:0;background:#f3f3f3;color:#222;box-shadow:2px 2px 0 #888;font-size:10px;font-weight:900;white-space:nowrap}
+.task-trigger-icon{font-size:16px;line-height:1}
+.task-trigger-label{letter-spacing:.04em}
+.task-trigger-count{padding:2px 3px;background:#333;color:#fff;font-size:9px;line-height:1.2;font-variant-numeric:tabular-nums}
+.task-trigger[aria-expanded="true"]{background:#333;color:#fff}
+.task-trigger[aria-expanded="true"] .task-trigger-count{background:#fff;color:#222}
+.daily-task-backdrop{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.2);backdrop-filter:blur(1px)}
+.daily-task-panel{position:fixed;z-index:71;top:calc(env(safe-area-inset-top,0px) + 58px);right:12px;width:min(320px,calc(100vw - 24px));padding:13px;background:#f1f1f1;color:#222;border:2px solid #333;border-radius:2px;box-shadow:5px 5px 0 rgba(0,0,0,.25);animation:task-pop .16s ease-out}
+@keyframes task-pop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.daily-task-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.daily-task-title small{display:block;margin-bottom:3px;color:#777;font-family:monospace;font-size:8px;font-weight:800;letter-spacing:.16em}
+.daily-task-title strong{display:block;font-size:17px;letter-spacing:.08em}
+.daily-task-close{width:28px;height:28px;border:1px solid #333;background:#fff;color:#222;font-size:20px;line-height:1}
+.daily-task-summary{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px;color:#555;font-size:10px}
+.daily-task-summary strong{color:#222;font-size:12px;font-variant-numeric:tabular-nums}
+.daily-progress{height:9px;overflow:hidden;border:1px solid #333;background:repeating-linear-gradient(90deg,#fff 0 4px,#ddd 4px 8px)}
+.daily-progress i{display:block;width:0;height:100%;background:repeating-linear-gradient(90deg,#333 0 4px,#777 4px 8px);transition:width .2s ease}
+.daily-task-list{display:grid;gap:6px;margin-top:11px}
+.daily-task{display:flex;align-items:center;gap:9px;min-height:37px;padding:7px 8px;border:1px solid #bbb;background:#fff;box-shadow:2px 2px 0 #ddd}
+.daily-task b{display:grid;place-items:center;flex:none;width:18px;height:18px;border:1px solid #555;background:#fff;color:#222;font-size:12px;line-height:1}
+.daily-task span{color:#333;font-size:12px;font-weight:700}
+.daily-task-reward{margin-left:auto;color:#777;font-family:monospace;font-size:10px;font-weight:700}
+.daily-task.done{background:#e9e9e9}
+.daily-task.done b{background:#333;color:#fff;border-color:#333}
+.daily-task.done span{color:#777;text-decoration:line-through}
+.daily-task-bonus{margin:11px 0 0;padding-top:9px;border-top:1px dashed #aaa;color:#555;font-size:10px;line-height:1.5}
+.daily-task-bonus strong{color:#222}
+@media(max-width:380px){.brand-copy small{display:none}.topbar{gap:6px;padding-left:10px;padding-right:10px}.top-actions{gap:5px}.coin-pill{padding:6px 8px}.task-trigger{width:36px;padding:5px}.task-trigger-label{display:none}.daily-task-panel{right:8px;width:calc(100vw - 16px)}}
+@media(prefers-reduced-motion:reduce){.daily-task-panel,.daily-progress i{animation:none;transition:none}}
 main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:13px 13px 20px;scrollbar-width:thin;scrollbar-color:#ead5d8 transparent}
 .screen{max-width:560px;margin:0 auto}
 .room-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:2px 2px 12px}
@@ -156,6 +185,7 @@ html,body,#pet-app{background:#eeeeec;color:#282828}
     </div>
     <div class="top-actions">
       <div class="coin-pill" id="coinPill" hidden>✦ <span id="coinCount">0</span></div>
+      <button class="task-trigger" id="dailyTaskToggle" type="button" aria-label="開啟今日任務" aria-controls="dailyTaskPanel" aria-expanded="false" hidden><span class="task-trigger-icon" aria-hidden="true">▤</span><span class="task-trigger-label">任務</span><small class="task-trigger-count" id="dailyTaskBadge">0/5</small></button>
       <button class="back-btn" id="backBtn" type="button" aria-label="回到桌面">⌂</button>
     </div>
   </header>
@@ -197,12 +227,6 @@ html,body,#pet-app{background:#eeeeec;color:#282828}
         <div class="section-head"><strong>牠現在的狀態</strong><small>每天一點點照顧就好</small></div>
         <div class="stats-grid" id="statsGrid"></div>
       </section>
-      <section class="daily-card">
-        <div class="section-head"><strong>今日照顧任務</strong><small id="dailyTaskProgress">0/5</small></div>
-        <div class="daily-progress"><i id="dailyTaskBar"></i></div>
-        <div class="daily-task-list" id="dailyTaskList"></div>
-        
-      </section>
       <section class="care-card">
         <div class="section-head"><strong>陪牠做點什麼</strong><small>不用趕進度，慢慢來</small></div>
         <div class="action-grid" id="actionGrid">
@@ -236,6 +260,17 @@ html,body,#pet-app{background:#eeeeec;color:#282828}
     <button class="tab-btn" type="button" data-view="diary">▤ 日記</button>
     <button class="tab-btn" type="button" data-view="shop">✦ 小舖</button>
   </nav>
+  <div class="daily-task-backdrop" id="dailyTaskBackdrop" hidden></div>
+  <aside class="daily-task-panel" id="dailyTaskPanel" role="dialog" aria-modal="true" aria-labelledby="dailyTaskTitle" hidden>
+    <div class="daily-task-panel-head">
+      <div class="daily-task-title"><small>DAILY CARE</small><strong id="dailyTaskTitle">今日任務</strong></div>
+      <button class="daily-task-close" id="dailyTaskClose" type="button" aria-label="關閉今日任務">×</button>
+    </div>
+    <div class="daily-task-summary"><span>今天的照顧進度</span><strong id="dailyTaskProgress">0/5</strong></div>
+    <div class="daily-progress"><i id="dailyTaskBar"></i></div>
+    <div class="daily-task-list" id="dailyTaskList"></div>
+    <p class="daily-task-bonus" id="dailyTaskBonus">完成全部 5 項照顧，額外獲得 <strong>✦ 20 顆星星</strong></p>
+  </aside>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <script>
@@ -392,9 +427,19 @@ function recordCareReward(action){
 function renderDailyTask(){
  const daily=ensureDailyCare();
  const done=CARE_TASK_KEYS.filter(key=>daily.completed[key]).length;
- $("dailyTaskProgress").textContent=done+"/5";
+ const progress=done+"/5";
+ $("dailyTaskProgress").textContent=progress;
+ $("dailyTaskBadge").textContent=progress;
  $("dailyTaskBar").style.width=(done/5*100)+"%";
- $("dailyTaskList").innerHTML=CARE_TASK_KEYS.map(key=>'<div class="daily-task '+(daily.completed[key]?"done":"")+'"><b>'+(daily.completed[key]?"✓":"·")+'</b><span>'+CARE_LABELS[key]+'</span></div>').join("");
+ $("dailyTaskList").innerHTML=CARE_TASK_KEYS.map(key=>'<div class="daily-task '+(daily.completed[key]?"done":"")+'"><b>'+(daily.completed[key]?"✓":"")+'</b><span>'+CARE_LABELS[key]+'</span><small class="daily-task-reward">+'+CARE_REWARDS[key]+' ✦</small></div>').join("");
+ $("dailyTaskBonus").innerHTML=daily.claimed?'今日照顧任務已全部完成，明天再一起照顧牠吧':'完成全部 5 項照顧，額外獲得 <strong>✦ 20 顆星星</strong>';
+}
+function setDailyTaskOpen(open,restoreFocus){
+ const panel=$("dailyTaskPanel"),backdrop=$("dailyTaskBackdrop"),button=$("dailyTaskToggle");
+ panel.hidden=!open;backdrop.hidden=!open;
+ button.setAttribute("aria-expanded",String(open));
+ if(open){renderDailyTask();requestAnimationFrame(()=>$("dailyTaskClose").focus())}
+ else if(restoreFocus&&activeView==="home"&&!button.hidden)button.focus();
 }
 
 function updateStage(){
@@ -494,6 +539,8 @@ function setView(view){
  $("homePanel").hidden=view!=="home";
  $("diaryPanel").hidden=view!=="diary";
  $("shopPanel").hidden=view!=="shop";
+ $("dailyTaskToggle").hidden=view!=="home";
+ if(view!=="home"&&!$("dailyTaskPanel").hidden)setDailyTaskOpen(false,false);
  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  if(view==="diary")renderDiary();
  if(view==="shop")renderShop();
@@ -596,6 +643,10 @@ document.querySelectorAll(".species-card").forEach(b=>b.addEventListener("click"
 $("adoptBtn").addEventListener("click",adopt);
 $("actionGrid").addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(b)doAction(b.dataset.action)});
 $("partnerHelp").addEventListener("click",partnerHelp);
+$("dailyTaskToggle").addEventListener("click",()=>setDailyTaskOpen($("dailyTaskPanel").hidden,true));
+$("dailyTaskClose").addEventListener("click",()=>setDailyTaskOpen(false,true));
+$("dailyTaskBackdrop").addEventListener("click",()=>setDailyTaskOpen(false,true));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dailyTaskPanel").hidden)setDailyTaskOpen(false,true)});
 $("tabbar").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view)});
 $("backBtn").addEventListener("click",()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.__phoneGoHome==="function")window.parent.__phoneGoHome();else history.back()}catch(_){history.back()}});
 window.addEventListener("pagehide",save);
