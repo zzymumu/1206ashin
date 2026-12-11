@@ -2284,9 +2284,8 @@ async function callPlayerApi(config, messages, options = {}) {
   if (options.jsonMode === true && (config.provider === "openai" || config.provider === "deepseek")) {
     requestBody.response_format = { type: "json_object" };
   }
-  if (config.provider === "deepseek" && options.enableThinking === true) {
-    requestBody.thinking = { type: "enabled" };
-    requestBody.reasoning_effort = "high";
+  if (config.provider === "deepseek") {
+    requestBody.thinking = { type: "disabled" };
   }
   const url = playerApiChatCompletionsUrl(config);
   const init = {
@@ -5034,7 +5033,7 @@ export default {
         });
       }
       failureStage = "call_provider";
-      const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
+      const enableThinking = false;
       const maxTokens = gamePaymentTurn
         ? (apiConfig.provider === "deepseek" ? 1600 : 320)
         : apiConfig.provider === "deepseek"
