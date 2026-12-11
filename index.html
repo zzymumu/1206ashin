@@ -3701,11 +3701,25 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function splitAssistantReply(value){
     return String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
   }
-  function splitAssistantReplyForBubbles(value){
+  function splitAssistantReplyForBubbles(value,preserveNaturalFlow=false){
     const lines=String(value??"").replace(/\r\n?/g,"\n").split(/\n+/).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
     const output=[];
     let pendingEmoji="";
     const isEmojiOnly=part=>/\p{Extended_Pictographic}/u.test(part)&&!/[^\s\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\u20E3\p{Emoji_Modifier}，。！？!?；;、,.]/u.test(part);
+    if(preserveNaturalFlow){
+      for(const line of lines){
+        if(isEmojiOnly(line)){
+          if(output.length)output[output.length-1]+=" "+line;
+          else pendingEmoji=pendingEmoji?(pendingEmoji+" "+line):line;
+          continue;
+        }
+        output.push(pendingEmoji?(pendingEmoji+" "+line):line);
+        pendingEmoji="";
+      }
+      if(pendingEmoji&&output.length)output[output.length-1]+=" "+pendingEmoji;
+      else if(pendingEmoji)output.push(pendingEmoji);
+      return output;
+    }
     for(const line of lines){
       const sentences=(line.match(/[^。！？!?；;]+[。！？!?；;]?/gu)||[line]).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
       for(const rawSentence of sentences){
@@ -3718,7 +3732,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         }
         const combined=pendingEmoji?(pendingEmoji+" "+sentence):sentence;
         pendingEmoji="";
-        if(combined.length<=30){output.push(combined);continue;}
+        if(combined.length<=30){output.push(combined);continue}
         const clauses=(combined.match(/[^，,、]+[，,、]?/gu)||[combined]).map(part=>part.trim()).filter(isLineMeaningfulReplyPart);
         let current="";
         for(const clause of clauses){
@@ -8788,7 +8802,7 @@ function linePageHtml(){
       const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
       const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
       const isGameShopPayTurn=!!pending.commerce?.gameShop?.ask;
-      const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText);
+      const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText,lineActiveCharacterId==="chen");
       const replyParts=isGameShopPayTurn?(splitReplyParts.length>3?[splitReplyParts[0],splitReplyParts[1],splitReplyParts.slice(2).join("")]:splitReplyParts):data.storyMode===true?[safeReplyText]:splitReplyParts;
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
