@@ -2721,6 +2721,182 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   text-shadow:0 1px 4px #0005;
 }
 .ios-home-launch #status.dark{color:#fff}
+
+/* Self-created LINE rooms use the same chat surface and composer as direct chats. */
+.line-social-chat-page{background:#9eb7c8}
+.line-social-message-list.role-chat-messages{
+  padding:15px 12px 18px!important;
+  background:#9eb7c8;
+  background-image:linear-gradient(135deg,#ffffff22 25%,transparent 25%),linear-gradient(225deg,#ffffff18 25%,transparent 25%);
+  background-size:34px 34px;
+  gap:0;
+}
+.line-social-message-row{
+  align-items:flex-end;
+  gap:7px;
+  width:100%;
+  max-width:none;
+  margin:0 0 13px;
+  box-sizing:border-box;
+}
+.line-social-message-row.mine{justify-content:flex-end}
+.line-social-message-avatar{
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  object-fit:cover;
+}
+.line-social-message-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  width:fit-content;
+  max-width:calc(100% - 39px);
+  min-width:0;
+  flex:0 1 auto;
+}
+.line-social-message-row.mine .line-social-message-stack{align-items:flex-end}
+.line-social-message-stack>small{
+  padding:0 3px;
+  color:#52616a;
+  font-size:10px;
+}
+.role-chat-message-content-row{
+  display:flex;
+  align-items:flex-end;
+  gap:5px;
+  max-width:100%;
+  min-width:0;
+}
+.line-social-message-row.mine .role-chat-message-content-row{flex-direction:row-reverse}
+.line-social-message-bubble{
+  box-sizing:border-box;
+  width:fit-content;
+  max-width:100%;
+  min-width:0;
+  padding:9px 12px;
+  border-radius:15px;
+  background:#fff;
+  color:#202329;
+  font-size:13px;
+  line-height:1.5;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  box-shadow:0 1px 1px #52677718;
+}
+.line-social-message-row.mine .line-social-message-bubble{
+  background:#9eea68;
+  border-top-right-radius:5px;
+}
+.line-social-message-row.theirs .line-social-message-bubble{border-top-left-radius:5px}
+.role-chat-message-time{
+  padding-bottom:2px;
+  color:#52616a;
+  font-size:9px;
+  white-space:nowrap;
+}
+.role-join-notice{
+  align-self:center;
+  width:fit-content;
+  max-width:88%;
+  margin:0 auto 18px;
+  padding:5px 12px;
+  border-radius:14px;
+  background:#6f879966;
+  color:#fff;
+  font-size:10px;
+  line-height:1.5;
+  text-align:center;
+}
+.line-social-message-list>[data-role-action="retry"],
+.line-social-message-list>[data-role-action="cancel-dissolve"]{
+  align-self:center;
+  flex:0 0 auto;
+  width:auto!important;
+  min-width:0;
+  min-height:34px;
+  margin:4px auto 12px;
+  padding:0 16px;
+  border:1px solid rgba(70,105,132,.18);
+  border-radius:18px;
+  background:#ffffffdf;
+  color:#287eb5;
+  font-size:12px;
+  font-weight:650;
+  line-height:1;
+  box-shadow:0 1px 2px rgba(42,69,90,.08);
+}
+.line-social-message-list>[data-role-action="retry"]:active{transform:scale(.98)}
+.line-social-message-list>[data-role-action="cancel-dissolve"]{color:#6e7780}
+.role-chat-composer{
+  min-height:56px;
+  gap:8px;
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+}
+.role-chat-composer .role-photo-tool{
+  position:relative;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:27px;
+  height:34px;
+  flex:0 0 27px;
+  padding:0;
+  color:#7c858d;
+  cursor:pointer;
+  overflow:hidden;
+}
+.role-chat-composer .role-photo-tool svg{
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.role-chat-composer .role-photo-tool input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+.role-chat-composer .line-chat-input{
+  height:38px;
+  min-width:0;
+  flex:1;
+  border:0;
+  outline:0;
+  border-radius:19px;
+  background:#f1f2f4;
+  padding:0 13px;
+  color:#222;
+  font-size:16px;
+}
+.role-chat-composer .line-chat-send{
+  display:flex!important;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 48px!important;
+  width:48px;
+  min-width:48px;
+  height:36px!important;
+  padding:0 10px!important;
+  border:0;
+  border-radius:18px;
+  background:#06c755!important;
+  color:#fff!important;
+  font-size:13px;
+  font-weight:700;
+  line-height:1;
+  white-space:nowrap;
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+  appearance:none;
+}
+
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
 </head>
@@ -6184,11 +6360,17 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(m.kickTarget)return '<div class="role-join-notice">'+(m.kicked?"妳已將":"妳將")+'「'+lineEscape(roleLabel(roster[m.kickTarget]||{name:"成員"}))+'」移出群組</div>';
       if(m.joined)return '<div class="role-join-notice">妳已邀請 '+m.joined.map(id=>lineEscape(roleLabel(roster[id]||{name:"好友"}))).join("、")+' 加入群組</div>';
       const mine=m.speaker==="user", p=roster[m.speaker]||{name:m.name};
-      return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(mine?"":roleAvatar(p,"line-social-message-avatar"))+'<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="line-social-message-bubble">'+(m.photoId?'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">':'')+lineEscape(m.text==="[照片]"&&m.photoId?"":m.text)+'</div></div></div>';
+      const avatar=mine
+        ?(lineStore.avatar?'<img class="line-social-message-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="我的 LINE 頭像">':'<span class="line-social-message-avatar line-message-avatar-placeholder">我</span>')
+        :roleAvatar(p,"line-social-message-avatar");
+      const bubble='<div class="line-social-message-bubble">'+(m.photoId?'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">':'')+lineEscape(m.text==="[照片]"&&m.photoId?"":m.text)+'</div>';
+      const time='<span class="role-chat-message-time">'+lineEscape(lineMessageTime(m.time))+'</span>';
+      const stack='<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="role-chat-message-content-row">'+bubble+time+'</div></div>';
+      return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
     }).join("");
     const actions=(closed?"":room.members?'<button data-role-action="invite" '+(ending||busy||pendingKick?'disabled':'')+'>邀請</button>':'<button data-role-action="edit">編輯</button>')+'<button data-role-action="options" aria-label="聊天室設定">☰</button>';
-    const composer=closed||ending||pendingKick||emptyGroup?"":'<form id="roleComposer" class="line-social-composer"><label class="role-photo-tool" aria-label="傳送照片">照片<input type="file" id="roleImageInput" accept="image/*" '+(busy?'disabled':'')+'></label><input name="message" maxlength="2000" required autocomplete="off" placeholder="傳送訊息…" '+(busy?'disabled':'')+'><button '+(busy?'disabled':'')+'>'+(busy?"回覆中":"送出")+'</button></form>';
-    return header(roleLabel(room),actions)+'<div class="line-social-chat-page"><div class="line-social-message-list" id="roleHistory">'+bubbles+(emptyGroup?'<div class="role-join-notice">目前沒有群組成員，妳可以邀請好友重新加入</div>':'')+(retry?'<button data-role-action="retry">重新取得回覆</button>':'')+(ending&&!busy?'<button data-role-action="cancel-dissolve">取消解散</button>':'')+'</div>'+composer+'</div>';
+    const composer=closed||ending||pendingKick||emptyGroup?"":'<form id="roleComposer" class="line-social-composer line-chat-composer role-chat-composer"><label class="role-photo-tool" aria-label="傳送照片">'+lineIcons.photo+'<input type="file" id="roleImageInput" accept="image/*" '+(busy?'disabled':'')+'></label><input class="line-chat-input" name="message" maxlength="2000" required autocomplete="off" placeholder="輸入訊息" '+(busy?'disabled':'')+'><button class="line-chat-send" '+(busy?'disabled':'')+'>'+(busy?"回覆中":"送出")+'</button></form>';
+    return header(roleLabel(room),actions)+'<div class="line-social-chat-page"><div class="line-social-message-list role-chat-messages" id="roleHistory">'+(history.length?'<div class="line-chat-date">今天</div>':"")+'+bubbles+(emptyGroup?'<div class="role-join-notice">目前沒有群組成員，妳可以邀請好友重新加入</div>':'')+(retry?'<button data-role-action="retry">重新取得回覆</button>':'')+(ending&&!busy?'<button data-role-action="cancel-dissolve">取消解散</button>':'')+'</div>'+composer+'</div>';
   }
   async function hydrateRolePhotos(list){
     await Promise.all([...list.querySelectorAll("[data-role-photo]")].map(async img=>{
