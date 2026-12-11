@@ -891,10 +891,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-custom-sticker-empty{padding:10px 2px 1px;color:#9aa1a8;font-size:10px;text-align:center}
 .line-custom-sticker-bubble{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0!important;background:transparent!important;box-shadow:none!important}
 .line-custom-sticker-image{display:block;width:auto;height:auto;max-width:116px;max-height:116px;object-fit:contain}
-.line-sticker-thumb{display:block;width:62px;height:54px;object-fit:contain}
+.line-sticker-thumb{display:block;width:62px;height:62px;background-size:400% 300%;background-repeat:no-repeat}
 .line-sticker-choice{min-height:82px;padding:4px}
 .line-built-in-sticker-bubble{min-width:0!important;min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
-.line-sticker-image{display:block;width:132px;height:114px;object-fit:contain}
+.line-sticker-image{display:block;width:132px;height:132px;background-size:400% 300%;background-repeat:no-repeat}
 .line-chat-mic{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;color:#7d858d!important}
 .line-chat-mic svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line-chat-mic.recording{width:34px!important;height:34px!important;flex-basis:34px!important;border-radius:50%;background:#ffeded!important;color:#e43c3c!important;font-size:0!important;animation:lineVoicePulse 1s ease-in-out infinite}
@@ -11083,25 +11083,34 @@ function linePageHtml(){
   let pendingLineVoiceBase64="",pendingLineVoiceMime="audio/webm",pendingLineVoiceUrl=null;
   let lineSharedAlbumRecords=[],lineSharedAlbumUrls=[],lineSharedAlbumViewerUrl=null,activeSharedAlbumPhotoId=null,lineSharedAlbumPreviousView="friend-profile";
   const LINE_STICKERS=[
-    {id:"hamster-good-morning",emoji:"👋",label:"早安"},
-    {id:"hamster-good-night",emoji:"🌙",label:"晚安"},
-    {id:"hamster-hug",emoji:"🫂",label:"抱抱"},
-    {id:"hamster-love",emoji:"💗",label:"喜歡你"},
-    {id:"hamster-pleading",emoji:"🥺",label:"委屈"},
-    {id:"hamster-angry",emoji:"😤",label:"生氣"},
-    {id:"hamster-cry",emoji:"😭",label:"大哭"},
-    {id:"hamster-ok",emoji:"👌",label:"OK"},
-    {id:"hamster-thanks",emoji:"🙏",label:"謝謝"},
-    {id:"hamster-heart",emoji:"❤️",label:"愛心"},
-    {id:"hamster-laugh",emoji:"😂",label:"笑死"},
-    {id:"hamster-confused",emoji:"❓",label:"蛤？"}
+    {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0},
+    {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0},
+    {id:"hamster-cry",emoji:"😭",label:"大哭",col:2,row:0},
+    {id:"hamster-good-night",emoji:"🌙",label:"晚安",col:3,row:0},
+    {id:"hamster-surprised",emoji:"😲",label:"嚇一跳",col:0,row:1},
+    {id:"hamster-love",emoji:"💗",label:"比心",col:1,row:1},
+    {id:"hamster-ok",emoji:"✨",label:"開心",col:2,row:1},
+    {id:"hamster-thanks",emoji:"🙏",label:"謝謝",col:3,row:1},
+    {id:"hamster-angry",emoji:"😤",label:"生氣",col:0,row:2},
+    {id:"hamster-roll-laugh",emoji:"🤣",label:"笑翻",col:1,row:2},
+    {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2},
+    {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2}
   ];
-  function lineStickerById(id){return LINE_STICKERS.find(sticker=>sticker.id===String(id||""))||null}
+  function lineStickerById(id){
+    const key=String(id||"");
+    const aliases={"hamster-hug":"hamster-heart","hamster-pleading":"hamster-cry"};
+    const canonical=aliases[key]||key;
+    return LINE_STICKERS.find(sticker=>sticker.id===canonical)||null;
+  }
   function lineStickerImageHtml(sticker,className){
     if(!sticker)return "";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
-    const href="assets/line-stickers/hamster-pack.svg#"+sticker.id;
-    return '<svg class="'+safeClass+'" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 370 320" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'"><use href="'+href+'" xlink:href="'+href+'"></use></svg>';
+    const col=Math.max(0,Math.min(3,Number(sticker.col)||0));
+    const row=Math.max(0,Math.min(2,Number(sticker.row)||0));
+    const x=(col*100/3).toFixed(3);
+    const y=(row*50).toFixed(3);
+    const position=x+"% "+y+"%";
+    return '<span class="'+safeClass+' line-sticker-sprite" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" style="background-image:url(assets/line-stickers/hamster-sprite-20261212.webp);background-position:'+position+'"></span>';
   }
   function lineStickerTileHtml(sticker){
     return '<button type="button" class="line-sticker-choice" data-line-sticker="'+lineEscape(sticker.id)+'">'+lineStickerImageHtml(sticker,"line-sticker-thumb")+'<small>'+lineEscape(sticker.label)+'</small></button>';
