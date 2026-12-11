@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff4f1">
+<title>我們的小日子</title>
+<style>
+:root{color-scheme:light;--ink:#554b59;--muted:#9b8e9d;--pink:#e9a5b2;--pink-deep:#d47f96;--rose:#f9e1e4;--cream:#fffaf4;--paper:#fffdfb;--line:#f0e4e4;--lilac:#e9e1f5;--mint:#e1f0e6;--gold:#f1d99c;--shadow:0 9px 26px rgba(110,75,88,.09)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff8f5;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;overscroll-behavior:none}
+button,input{font:inherit}button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible{outline:3px solid #d99aaa;outline-offset:2px}
+[hidden]{display:none!important}
+#pet-app{height:100%;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#fff8f5 0%,#fffaf6 100%)}
+.topbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px 8px;padding-top:max(9px,env(safe-area-inset-top));background:rgba(255,250,247,.94);border-bottom:1px solid rgba(231,210,214,.65)}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#f7d5dc,#e8a7b5);color:#fff;font-size:19px;box-shadow:inset 0 -3px 0 rgba(174,102,126,.16)}
+.brand-copy strong{display:block;font-family:"Songti TC","Noto Serif TC",serif;font-size:14px;letter-spacing:.08em;color:#6d5965}
+.brand-copy small{display:block;margin-top:2px;color:#b39ca6;font-size:8px;letter-spacing:.16em;font-weight:800}
+.top-actions{display:flex;align-items:center;gap:7px}
+.coin-pill{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #f0e2d8;border-radius:999px;background:#fffdf8;color:#9a7a53;font-size:11px;font-weight:800}
+.back-btn{width:34px;height:34px;border:1px solid #efdfdf;border-radius:12px;background:#fff;color:#927e88;font-size:20px;line-height:1}
+main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:13px 13px 20px;scrollbar-width:thin;scrollbar-color:#ead5d8 transparent}
+.screen{max-width:560px;margin:0 auto}
+.room-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:2px 2px 12px}
+.room-heading h1{margin:3px 0 4px;font-family:"Songti TC","Noto Serif TC",serif;font-size:25px;line-height:1.2;letter-spacing:.04em;color:#66505f}
+.room-heading p{margin:0;color:#a3939c;font-size:11px;line-height:1.55}
+.eyebrow{color:#c18e9d;font-size:8px;letter-spacing:.2em;font-weight:900}
+.age-pill{flex:none;padding:7px 10px;border:1px solid #f1e4e1;border-radius:12px;background:#fffdf8;color:#a48a8e;font-size:10px;font-weight:800}
+.pet-scene{position:relative;min-height:244px;overflow:hidden;border:1px solid #f1e0df;border-radius:23px;background:linear-gradient(180deg,#f8e9ef 0%,#f9f0e7 62%,#e5eddb 62%,#dcebd7 100%);box-shadow:var(--shadow)}
+.scene-sun{position:absolute;top:22px;right:34px;width:36px;height:36px;border-radius:50%;background:#ffe5ae;box-shadow:0 0 0 8px rgba(255,229,174,.2)}
+.scene-cloud{position:absolute;top:34px;left:34px;width:54px;height:16px;border-radius:20px;background:#fffaf6;opacity:.9}
+.scene-cloud:before,.scene-cloud:after{content:"";position:absolute;bottom:3px;border-radius:50%;background:#fffaf6}
+.scene-cloud:before{left:10px;width:20px;height:20px}.scene-cloud:after{left:26px;width:15px;height:15px}
+.scene-hill{position:absolute;left:-7%;right:-7%;bottom:42px;height:78px;border-radius:50% 50% 0 0;background:#c9dfc4}
+.scene-hill:after{content:"";position:absolute;right:-2%;top:17px;width:62%;height:72px;border-radius:50% 50% 0 0;background:#b9d5b6}
+.flower{position:absolute;bottom:27px;color:#fff8f1;font-size:16px;text-shadow:0 1px #d5b8aa}
+.flower.f1{left:9%}.flower.f2{left:22%;bottom:18px;font-size:12px}.flower.f3{right:13%;bottom:22px}.flower.f4{right:27%;font-size:12px}
+.pet-shadow{position:absolute;z-index:2;left:50%;bottom:28px;width:126px;height:18px;transform:translateX(-50%);border-radius:50%;background:rgba(105,126,91,.17);filter:blur(2px)}
+.pet-visual{position:absolute;z-index:3;left:50%;bottom:28px;width:188px;height:188px;transform:translateX(-50%);display:grid;place-items:center;animation:pet-bob 3.1s ease-in-out infinite;filter:drop-shadow(0 7px 2px rgba(118,103,96,.09))}
+.pet-visual svg{width:100%;height:100%;overflow:visible;shape-rendering:crispEdges}
+@keyframes pet-bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.pet-bubble{position:absolute;z-index:4;left:50%;top:17px;transform:translateX(-50%);max-width:82%;padding:7px 12px;border:1px solid rgba(239,220,220,.9);border-radius:13px;background:rgba(255,253,249,.94);color:#917a87;font-size:10px;line-height:1.45;text-align:center;box-shadow:0 4px 12px rgba(130,91,103,.06);white-space:normal}
+.pet-bubble:after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:#fffdf9;border-right:1px solid #efdddd;border-bottom:1px solid #efdddd}
+.scene-caption{position:absolute;z-index:4;left:12px;bottom:10px;padding:5px 9px;border-radius:999px;background:rgba(255,252,247,.78);color:#9b8b83;font-size:8px;letter-spacing:.05em}
+.stats-card,.care-card,.partner-card,.diary-card,.shop-card{margin-top:12px;padding:13px;border:1px solid #f0e4e2;border-radius:18px;background:rgba(255,255,255,.86);box-shadow:0 5px 18px rgba(115,82,92,.045)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 10px}
+.section-head strong{font-size:12px;color:#796371;letter-spacing:.04em}
+.section-head small{font-size:9px;color:#b3a3aa}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px}
+.stat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;color:#887985;font-size:10px}
+.stat-head b{color:#9b8793;font-size:9px;font-variant-numeric:tabular-nums}
+.stat-track{height:7px;overflow:hidden;border-radius:99px;background:#f5eeee}
+.stat-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f0c4c8,#e5a0b0);transition:width .3s ease}
+.stat-row:nth-child(2) .stat-track i{background:linear-gradient(90deg,#c7dce9,#9ebfd5)}
+.stat-row:nth-child(3) .stat-track i{background:linear-gradient(90deg,#e8d9b1,#d9bd7b)}
+.stat-row:nth-child(4) .stat-track i{background:linear-gradient(90deg,#d7c8ee,#b7a1d9)}
+.stat-row:nth-child(5) .stat-track i{background:linear-gradient(90deg,#c7e4d2,#9bc9b0)}
+.care-card{padding:13px 12px}
+.action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.action-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:8px 3px;border:1px solid #f0e4e3;border-radius:14px;background:#fffaf8;color:#8c7886;font-size:10px;font-weight:750;transition:transform .12s,background .12s}
+.action-btn:active{transform:translateY(2px);background:#f9edf0}
+.action-btn span{font-size:21px;line-height:1}
+.partner-card{display:flex;align-items:center;gap:10px;padding:12px}
+.partner-avatar{width:39px;height:39px;flex:none;display:grid;place-items:center;border:2px solid #fff;border-radius:14px;background:linear-gradient(145deg,#e7dcf3,#f4d9df);color:#90788f;font-size:17px;font-weight:850;box-shadow:0 2px 8px rgba(120,91,117,.1)}
+.partner-copy{min-width:0;flex:1}
+.partner-copy small{display:block;color:#b09da8;font-size:8px;letter-spacing:.1em}
+.partner-copy strong{display:block;margin-top:2px;color:#705b6a;font-size:12px}
+.partner-copy p{margin:3px 0 0;color:#a797a0;font-size:9px;line-height:1.4}
+.partner-help{flex:none;padding:9px 11px;border:1px solid #efd9df;border-radius:12px;background:#fff1f3;color:#bb7c8e;font-size:10px;font-weight:850}
+.partner-help:disabled{opacity:.55}
+.tabbar{flex:none;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #f0e5e3;background:rgba(255,251,248,.96)}
+.tab-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:96px;padding:9px 13px;border:1px solid transparent;border-radius:13px;background:transparent;color:#ad9ca5;font-size:10px;font-weight:800}
+.tab-btn.active{border-color:#f0dce0;background:#fff0f2;color:#b9798c}
+.adopt-hero{margin:4px 0 14px;padding:18px 17px;border:1px solid #f0dfdf;border-radius:20px;background:linear-gradient(135deg,#fffdf9,#f9e9ed)}
+.adopt-hero .eyebrow{display:block;margin-bottom:7px}
+.adopt-hero h1{margin:0;color:#735e6b;font-family:"Songti TC","Noto Serif TC",serif;font-size:23px;line-height:1.35}
+.adopt-hero p{margin:7px 0 0;color:#a18e98;font-size:11px;line-height:1.65}
+.form-label{display:block;margin:15px 2px 8px;color:#86717e;font-size:11px;font-weight:850}
+.species-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.species-card{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:11px 4px;border:1px solid #eee2e3;border-radius:15px;background:#fff}
+.species-card[aria-pressed=true]{border-color:#dfaab8;background:#fff1f3;box-shadow:inset 0 0 0 1px #f1d0d8}
+.species-card span{font-size:25px}.species-card b{font-size:10px;color:#786776}.species-card small{font-size:8px;color:#b2a2aa}
+.name-input{width:100%;height:43px;padding:0 12px;border:1px solid #eadde0;border-radius:12px;background:#fff;color:#6e5d68;font-size:12px;outline:none}
+.partner-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.partner-option{display:flex;align-items:center;gap:8px;min-width:0;padding:9px;border:1px solid #eee2e4;border-radius:13px;background:#fff;text-align:left;color:#766675}
+.partner-option[aria-pressed=true]{border-color:#dbaab8;background:#fff1f3}
+.partner-option .mini-avatar{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:#eee6f4;color:#927e9d;font-size:12px;font-weight:900}
+.partner-option strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.primary-btn{width:100%;min-height:47px;margin-top:17px;border:0;border-radius:14px;background:linear-gradient(135deg,#e8a9b8,#d98fa4);color:#fff;font-size:12px;font-weight:900;letter-spacing:.08em;box-shadow:0 4px 0 #c98298}
+.primary-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c98298}
+.diary-intro{margin:2px 2px 12px}
+.diary-intro h2,.shop-intro h2{margin:4px 0;color:#705b69;font-family:"Songti TC","Noto Serif TC",serif;font-size:22px}
+.diary-intro p,.shop-intro p{margin:0;color:#a3929c;font-size:10px;line-height:1.6}
+.diary-list{display:flex;flex-direction:column;gap:8px}
+.diary-entry{display:flex;gap:9px;padding:11px;border:1px solid #f0e5e4;border-radius:14px;background:#fff}
+.diary-icon{width:31px;height:31px;flex:none;display:grid;place-items:center;border-radius:11px;background:#fff0f2;font-size:15px}
+.diary-copy{min-width:0;flex:1}
+.diary-copy p{margin:1px 0 4px;color:#806f7b;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.diary-copy small{color:#b4a4ac;font-size:8px}
+.empty-state{padding:28px 12px;text-align:center;color:#b3a3aa;font-size:11px;line-height:1.7}
+.shop-intro{margin:2px 2px 12px}
+.shop-balance{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:6px 9px;border-radius:999px;background:#fff4df;color:#a18150;font-size:10px;font-weight:850}
+.shop-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.shop-item{padding:12px;border:1px solid #f0e4e2;border-radius:16px;background:#fff}
+.shop-item .item-art{display:grid;place-items:center;height:58px;border-radius:12px;background:#fff6f2;font-size:29px}
+.shop-item strong{display:block;margin-top:8px;color:#776472;font-size:11px}
+.shop-item p{min-height:27px;margin:4px 0 9px;color:#ad9da5;font-size:9px;line-height:1.5}
+.shop-buy{width:100%;padding:8px;border:1px solid #efdcdf;border-radius:10px;background:#fff1f3;color:#b57a8b;font-size:10px;font-weight:850}
+.shop-buy:disabled{opacity:.4;cursor:not-allowed}
+#toast{position:fixed;z-index:20;left:50%;bottom:76px;max-width:86%;transform:translate(-50%,10px);opacity:0;pointer-events:none;padding:10px 14px;border:1px solid #f0dce0;border-radius:13px;background:rgba(255,253,250,.97);color:#8c7180;font-size:10px;line-height:1.5;text-align:center;box-shadow:0 7px 22px rgba(104,73,87,.12);transition:opacity .2s,transform .2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:380px){main{padding-left:10px;padding-right:10px}.pet-scene{min-height:225px}.pet-visual{width:170px;height:170px}.action-grid{gap:6px}.action-btn{min-height:62px;font-size:9px}.partner-help{padding:8px}.room-heading h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.pet-visual{animation:none}*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="pet-app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">♡</div>
+      <div class="brand-copy"><strong>我們的小日子</strong><small>OUR LITTLE COMPANION</small></div>
+    </div>
+    <div class="top-actions">
+      <div class="coin-pill" id="coinPill" hidden>✦ <span id="coinCount">0</span></div>
+      <button class="back-btn" id="backBtn" type="button" aria-label="回到桌面">⌂</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="screen" id="adoptScreen">
+      <div class="adopt-hero">
+        <span class="eyebrow">A LITTLE FRIEND FOR BOTH OF YOU</span>
+        <h1>一起迎接一個小生命吧</h1>
+        <p>牠會慢慢長大，也會記得你們的陪伴。選一位共同飼主，從今天開始一起照顧牠</p>
+      </div>
+      <span class="form-label">先選一位小夥伴</span>
+      <div class="species-grid" id="speciesChoices">
+        <button class="species-card" type="button" data-species="cat" aria-pressed="true"><span>🐈</span><b>貓咪</b><small>安靜黏人</small></button>
+        <button class="species-card" type="button" data-species="dog" aria-pressed="false"><span>🐕</span><b>狗狗</b><small>熱情活潑</small></button>
+        <button class="species-card" type="button" data-species="rabbit" aria-pressed="false"><span>🐇</span><b>兔兔</b><small>軟萌好奇</small></button>
+        <button class="species-card" type="button" data-species="bear" aria-pressed="false"><span>🐻</span><b>小熊</b><small>溫柔慢熟</small></button>
+      </div>
+      <label class="form-label" for="petNameInput">幫牠取個名字</label>
+      <input class="name-input" id="petNameInput" maxlength="12" value="糰子" placeholder="輸入寵物名字">
+      <span class="form-label">選擇共同飼主</span>
+      <div class="partner-options" id="partnerChoices"></div>
+      <button class="primary-btn" id="adoptBtn" type="button">和牠一起回家　♡</button>
+    </section>
+
+    <section class="screen" id="homePanel" hidden>
+      <div class="room-heading">
+        <div><span class="eyebrow">OUR LITTLE HOME</span><h1 id="petTitle">糰子</h1><p id="petSubtitle">今天也一起陪牠玩吧</p></div>
+        <div class="age-pill" id="agePill">寶寶期</div>
+      </div>
+      <section class="pet-scene">
+        <div class="scene-sun"></div><div class="scene-cloud"></div><div class="scene-hill"></div>
+        <span class="flower f1">✿</span><span class="flower f2">✦</span><span class="flower f3">✿</span><span class="flower f4">✦</span>
+        <div class="pet-bubble" id="petBubble">今天也想跟你們在一起</div>
+        <div class="pet-shadow"></div>
+        <div class="pet-visual" id="petVisual"></div>
+        <div class="scene-caption" id="sceneCaption">一起生活的第 1 天</div>
+      </section>
+      <section class="stats-card">
+        <div class="section-head"><strong>牠現在的狀態</strong><small>每天一點點照顧就好</small></div>
+        <div class="stats-grid" id="statsGrid"></div>
+      </section>
+      <section class="care-card">
+        <div class="section-head"><strong>陪牠做點什麼</strong><small>不用趕進度，慢慢來</small></div>
+        <div class="action-grid" id="actionGrid">
+          <button class="action-btn" type="button" data-action="feed"><span>🥣</span>餵食</button>
+          <button class="action-btn" type="button" data-action="drink"><span>💧</span>喝水</button>
+          <button class="action-btn" type="button" data-action="play"><span>🧶</span>陪玩</button>
+          <button class="action-btn" type="button" data-action="bath"><span>🫧</span>洗澡</button>
+          <button class="action-btn" type="button" data-action="pet"><span>🤍</span>摸摸</button>
+          <button class="action-btn" type="button" data-action="sleep"><span>🌙</span>睡覺</button>
+          <button class="action-btn" type="button" data-action="treat"><span>🍪</span>小點心</button>
+        </div>
+      </section>
+      <section class="partner-card">
+        <div class="partner-avatar" id="partnerAvatar">♡</div>
+        <div class="partner-copy"><small>CO-PARENT · 共同飼主</small><strong id="partnerName">角色</strong><p id="partnerStatus">也會在妳不在的時候照顧牠</p></div>
+        <button class="partner-help" id="partnerHelp" type="button">請他幫忙</button>
+      </section>
+    </section>
+
+    <section class="screen" id="diaryPanel" hidden>
+      <div class="diary-intro"><span class="eyebrow">LITTLE MEMORIES</span><h2>照顧日記</h2><p>每一次餵食、玩耍和偷偷準備的小驚喜，都會留在這裡</p></div>
+      <div class="diary-card"><div class="diary-list" id="diaryList"></div></div>
+    </section>
+
+    <section class="screen" id="shopPanel" hidden>
+      <div class="shop-intro"><span class="eyebrow">A LITTLE MARKET</span><h2>寵物小舖</h2><p>用一起生活累積的小星星，替牠準備一點小禮物</p><div class="shop-balance">✦ 星星 <span id="shopCoins">0</span></div></div>
+      <div class="shop-card"><div class="shop-items" id="shopItems"></div></div>
+    </section>
+  </main>
+  <nav class="tabbar" id="tabbar" hidden>
+    <button class="tab-btn active" type="button" data-view="home">♡ 小屋</button>
+    <button class="tab-btn" type="button" data-view="diary">▤ 日記</button>
+    <button class="tab-btn" type="button" data-view="shop">✦ 小舖</button>
+  </nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const payload={project:"pet",residents:[]};
+try{Object.assign(payload,JSON.parse(decodeURIComponent(location.hash.slice(1)||"%7B%7D")))}catch(_){}
+const project=String(payload.project||"pet");
+const residents=Array.isArray(payload.residents)?payload.residents.filter(x=>x&&x.id&&x.id!=="user"):[];
+const storageKey="little-companion-v1-"+project;
+const HOUR=3600000,CARE_INTERVAL=6*HOUR;
+const speciesNames={cat:"貓咪",dog:"狗狗",rabbit:"兔兔",bear:"小熊"};
+const speciesTraits={cat:"喜歡窩在柔軟的地方",dog:"最喜歡有人陪牠玩",rabbit:"對每件新鮮事都很好奇",bear:"慢慢熟悉後就會很黏人"};
+const statMeta=[
+ {key:"hunger",label:"飽足感",icon:"🥣"},
+ {key:"thirst",label:"水分",icon:"💧"},
+ {key:"energy",label:"精神",icon:"🌙"},
+ {key:"mood",label:"心情",icon:"♡"},
+ {key:"clean",label:"整潔",icon:"🫧"}
+];
+const colors=["#efc3ae","#d7c5e8","#e8d39b","#b9d8cc"];
+let chosenSpecies="cat",chosenOwnerId=residents[0]?.id||"",state=null,activeView="home",toastTimer=0,partnerBusy=false;
+const clamp=n=>Math.max(20,Math.min(100,Math.round(Number(n)||20)));
+const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function owner(){return residents.find(r=>String(r.id)===String(state?.ownerId||chosenOwnerId))||{id:chosenOwnerId,name:"共同飼主"}}
+function save(){if(!state)return;try{localStorage.setItem(storageKey,JSON.stringify(state))}catch(_){showToast("存檔空間不足，請稍後再試")}}
+function showToast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2100)}
+function addLog(text,by,icon){if(!state)return;state.logs=Array.isArray(state.logs)?state.logs:[];state.logs.push({text:String(text),by:by||"system",icon:icon||"♡",at:Date.now()});state.logs=state.logs.slice(-80)}
+function chooseSpecies(id){chosenSpecies=id;document.querySelectorAll(".species-card").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.species===id)))}
+function renderPartners(){
+ const root=$("partnerChoices");
+ if(!residents.length){root.innerHTML='<div class="empty-state">目前沒有可選角色，先由妳照顧牠也可以</div>';return}
+ root.innerHTML=residents.map((r,i)=>'<button class="partner-option" type="button" data-owner="'+escapeHtml(r.id)+'" aria-pressed="'+String(String(r.id)===String(chosenOwnerId))+'"><span class="mini-avatar">'+escapeHtml((r.name||"♡").slice(0,1))+'</span><strong>'+escapeHtml(r.name||"角色")+'</strong></button>').join("");
+ root.querySelectorAll("[data-owner]").forEach(b=>b.addEventListener("click",()=>{chosenOwnerId=b.dataset.owner;root.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));
+}
+function stageFor(ageDays){return ageDays<3?"baby":ageDays<10?"young":"adult"}
+function stageName(stage){return stage==="baby"?"寶寶期":stage==="young"?"成長期":"成熟期"}
+function petArt(species,color,stage,hasRibbon){
+ const dark="#8c716f",light="#fff0e7",ear=species==="cat"
+ ?'<path d="M43 64V28H66V48H83V28H106V64" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><path d="M49 51V35H61V51M89 51V35H100V51" fill="#f3b9b8"/>'
+ :species==="rabbit"
+ ?'<path d="M53 55V9H73V55M88 55V7H108V55" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><path d="M59 47V18H67V47M94 47V16H102V47" fill="#f1b9c1"/>'
+ :species==="dog"
+ ?'<path d="M43 56Q22 49 25 82L43 91 57 67M103 56Q126 49 132 82L111 91 97 67" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/>'
+ :'<rect x="43" y="38" width="22" height="22" rx="7" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><rect x="95" y="38" width="22" height="22" rx="7" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/>';
+ const tail=species==="cat"?'<path d="M111 111h18v-12h9V86h-10v12h-17" fill="none" stroke="'+dark+'" stroke-width="8"/>'
+ :species==="dog"?'<path d="M113 105h13V92h11" fill="none" stroke="'+color+'" stroke-width="10"/>'
+ :species==="rabbit"?'<rect x="115" y="105" width="16" height="16" rx="6" fill="'+light+'"/>'
+ :'<rect x="116" y="104" width="16" height="16" rx="5" fill="'+color+'" stroke="'+dark+'" stroke-width="2"/>';
+ const muzzle=species==="dog"?'<rect x="69" y="83" width="24" height="17" rx="6" fill="'+light+'"/>':'<rect x="73" y="84" width="15" height="12" rx="5" fill="'+light+'"/>';
+ const ribbon=hasRibbon?'<path d="M67 38l-13-9 3-13 16 9 12-9 8 13-15 10Z" fill="#e78da7" stroke="#b76d87" stroke-width="2"/><rect x="71" y="25" width="8" height="9" fill="#ffe8ef"/>':'';
+ const scale=stage==="baby"?.88:stage==="young"?.95:1;
+ return '<svg viewBox="0 0 160 160" role="img" aria-label="'+speciesNames[species]+'"><g transform="translate(80 80) scale('+scale+') translate(-80 -80)">'+tail+ear+'<rect x="43" y="56" width="74" height="62" rx="20" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><rect x="54" y="100" width="20" height="22" rx="7" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><rect x="89" y="100" width="20" height="22" rx="7" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/><rect x="44" y="48" width="72" height="57" rx="19" fill="'+color+'" stroke="'+dark+'" stroke-width="3"/>'+muzzle+'<rect x="61" y="71" width="7" height="10" rx="2" fill="#51454d"/><rect x="94" y="71" width="7" height="10" rx="2" fill="#51454d"/><rect x="51" y="85" width="10" height="6" rx="3" fill="#e99ba6" opacity=".8"/><rect x="101" y="85" width="10" height="6" rx="3" fill="#e99ba6" opacity=".8"/><path d="M76 91h8l-4 4Z" fill="#a66f79"/><path d="M80 95v4m0 0q-5 5-9 0m9 0q5 5 9 0" fill="none" stroke="#755a62" stroke-width="2" stroke-linecap="square"/><rect x="66" y="113" width="28" height="6" rx="3" fill="#f7e3cb" stroke="#b58e83" stroke-width="1.5"/>'+ribbon+'</g></svg>';
+}
+function currentAge(){return Math.max(0,Math.floor((Date.now()-(state?.pet?.createdAt||Date.now()))/86400000))}
+function updateStage(){
+ const age=currentAge(),next=stageFor(age);
+ if(state.pet.stage&&state.pet.stage!==next)addLog(state.pet.name+"長大了一點，進入"+stageName(next)+"了！","system","🌱");
+ state.pet.stage=next;state.pet.ageDays=age;
+}
+function applyAutoCare(kind){
+ const s=state.stats;
+ if(kind===0){s.hunger=clamp(s.hunger+20);return "添好了飼料"}
+ if(kind===1){s.thirst=clamp(s.thirst+23);return "換了乾淨的水"}
+ if(kind===2){s.mood=clamp(s.mood+15);s.energy=clamp(s.energy-4);return "陪牠玩了一會兒"}
+ if(kind===3){s.clean=clamp(s.clean+18);return "幫牠整理毛毛"}
+ if(kind===4){s.energy=clamp(s.energy+20);return "陪牠睡了個午覺"}
+ s.mood=clamp(s.mood+12);return "摸摸牠、哄牠開心";
+}
+function advanceTime(){
+ const now=Date.now(),last=Number(state.lastSimulatedAt)||now;
+ const hours=Math.max(0,Math.min(72,(now-last)/HOUR));
+ if(hours>0){
+  state.stats.hunger=clamp(state.stats.hunger-hours*1.05);
+  state.stats.thirst=clamp(state.stats.thirst-hours*1.35);
+  state.stats.energy=clamp(state.stats.energy-hours*.75);
+  state.stats.mood=clamp(state.stats.mood-hours*.55);
+  state.stats.clean=clamp(state.stats.clean-hours*.65);
+ }
+ const lastCare=Number(state.lastPartnerCareAt)||now;
+ let due=Math.max(0,Math.min(12,Math.floor((now-lastCare)/CARE_INTERVAL)));
+ const actions=[];
+ for(let i=0;i<due;i++)actions.push(applyAutoCare(i%6));
+ if(due){
+  const who=state.ownerName||"共同飼主";
+  addLog(who+"趁妳不在時照顧了"+state.pet.name+"："+actions.slice(0,3).join("、")+(actions.length>3?"，還有其他小事":"")+"。","partner","♡");
+  state.lastPartnerCareAt=now-((now-lastCare)%CARE_INTERVAL);
+ }
+ state.lastSimulatedAt=now;
+ updateStage();
+ const dayKey=new Date().toDateString();
+ if(state.rewardDay!==dayKey){state.coins=(Number(state.coins)||0)+5;state.rewardDay=dayKey;addLog("小屋今天收到 5 顆星星，慢慢存起來替牠買禮物吧","system","✦")}
+ save();
+}
+function renderStats(){
+ const s=state.stats;
+ $("statsGrid").innerHTML=statMeta.map(m=>'<div class="stat-row"><div class="stat-head"><span>'+m.icon+' '+m.label+'</span><b>'+Math.round(s[m.key])+'%</b></div><div class="stat-track"><i style="width:'+Math.round(s[m.key])+'%"></i></div></div>').join("");
+}
+function bubbleText(){
+ const s=state.stats;
+ if(s.hunger<42)return "肚子有一點空空的…";
+ if(s.thirst<42)return "想喝一口清涼的水 💧";
+ if(s.energy<35)return "想找個舒服的地方睡一下";
+ if(s.clean<38)return "毛毛好像需要整理了";
+ if(s.mood<45)return "可以陪我玩一下嗎？";
+ const lines=["今天也想跟你們在一起","剛剛夢到好多好多小魚","等一下還可以再玩一次嗎","有你們在，這裡就是我的家"];
+ return lines[(Math.floor(Date.now()/60000)+currentAge())%lines.length];
+}
+function renderHome(){
+ const p=state.pet;
+ $("petTitle").textContent=p.name;
+ $("petSubtitle").textContent=speciesTraits[p.species]+" · "+speciesNames[p.species];
+ $("agePill").textContent=stageName(p.stage);
+ $("sceneCaption").textContent="一起生活的第 "+(currentAge()+1)+" 天";
+ $("petVisual").innerHTML=petArt(p.species,p.color,p.stage,(state.inventory.ribbon||0)>0);
+ $("petBubble").textContent=state.lastPartnerLine||bubbleText();
+ $("coinCount").textContent=state.coins;
+ $("coinPill").hidden=false;
+ $("partnerName").textContent=state.ownerName||"共同飼主";
+ $("partnerAvatar").textContent=(state.ownerName||"♡").slice(0,1);
+ $("partnerStatus").textContent="妳不在的時候，也會記得照顧"+p.name;
+ $("partnerHelp").disabled=partnerBusy;
+ renderStats();
+}
+function timeLabel(ts){
+ const d=new Date(ts||Date.now());
+ return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function renderDiary(){
+ const list=Array.isArray(state.logs)?state.logs.slice().reverse():[];
+ $("diaryList").innerHTML=list.length?list.map(x=>'<div class="diary-entry"><div class="diary-icon">'+escapeHtml(x.icon||"♡")+'</div><div class="diary-copy"><p>'+escapeHtml(x.text)+'</p><small>'+timeLabel(x.at)+'</small></div></div>').join(""):'<div class="empty-state">還沒有照顧紀錄<br>第一個小小回憶，就從現在開始</div>';
+}
+const shopItems=[
+ {id:"treat",name:"蜂蜜小餅乾",icon:"🍪",desc:"給牠一點甜甜的小獎勵",price:5},
+ {id:"toy",name:"毛線玩具",icon:"🧶",desc:"陪玩時能讓牠更開心",price:12},
+ {id:"ribbon",name:"粉色蝴蝶結",icon:"🎀",desc:"替牠打扮成最可愛的模樣",price:18}
+];
+function renderShop(){
+ $("shopCoins").textContent=state.coins;
+ $("shopItems").innerHTML=shopItems.map(item=>'<article class="shop-item"><div class="item-art">'+item.icon+'</div><strong>'+item.name+'</strong><p>'+item.desc+'<br>持有 '+(state.inventory[item.id]||0)+' 個</p><button class="shop-buy" type="button" data-buy="'+item.id+'" '+(state.coins<item.price?'disabled':'')+'>✦ '+item.price+' 顆星星</button></article>').join("");
+ $("shopItems").querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buyItem(b.dataset.buy)));
+}
+function setView(view){
+ activeView=view;
+ $("homePanel").hidden=view!=="home";
+ $("diaryPanel").hidden=view!=="diary";
+ $("shopPanel").hidden=view!=="shop";
+ document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+ if(view==="diary")renderDiary();
+ if(view==="shop")renderShop();
+ $("main").scrollTop=0;
+}
+function render(){
+ if(!state)return;
+ $("adoptScreen").hidden=true;
+ $("homePanel").hidden=false;
+ $("tabbar").hidden=false;
+ $("coinPill").hidden=false;
+ renderHome();renderDiary();renderShop();setView(activeView);
+}
+function adopt(){
+ const name=$("petNameInput").value.trim().slice(0,12)||"糰子";
+ const selected=residents.find(r=>String(r.id)===String(chosenOwnerId));
+ const now=Date.now();
+ state={
+  version:1,project:project,
+  pet:{name:name,species:chosenSpecies,color:colors[Object.keys(speciesNames).indexOf(chosenSpecies)]||colors[0],createdAt:now,stage:"baby",ageDays:0},
+  ownerId:selected?.id||"solo",ownerName:selected?.name||"妳",stats:{hunger:88,thirst:92,energy:90,mood:92,clean:94},
+  coins:18,inventory:{treat:2,toy:1,ribbon:0},logs:[],lastSimulatedAt:now,lastPartnerCareAt:now,rewardDay:new Date(now).toDateString(),lastPartnerLine:"今天也想跟你們在一起"
+ };
+ addLog("妳和"+(state.ownerName==="妳"?"自己":"共同飼主 "+state.ownerName)+"一起領養了"+name+"，新的生活開始了","system","♡");
+ save();activeView="home";render();showToast(name+"正式成為你們家的小寶貝了！");
+}
+function actionEffect(action){
+ const s=state.stats,p=state.pet.name;
+ const effects={
+  feed:()=>{s.hunger=clamp(s.hunger+25);s.mood=clamp(s.mood+3);return "餵"+p+"吃了香香的飼料"},
+  drink:()=>{s.thirst=clamp(s.thirst+30);return "替"+p+"換了乾淨的飲用水"},
+  play:()=>{s.mood=clamp(s.mood+20+(state.inventory.toy>0?5:0));s.energy=clamp(s.energy-11);s.hunger=clamp(s.hunger-4);return "陪"+p+"玩了一會兒，牠開心得不得了"},
+  bath:()=>{s.clean=clamp(s.clean+30);s.mood=clamp(s.mood+2);return "幫"+p+"洗香香、整理好毛毛"},
+  pet:()=>{s.mood=clamp(s.mood+15);return "輕輕摸摸"+p+"，牠舒服地瞇起眼睛"},
+  sleep:()=>{s.energy=clamp(s.energy+32);s.mood=clamp(s.mood+4);return "讓"+p+"好好睡了一覺"},
+  treat:()=>{if((state.inventory.treat||0)<=0)return "";state.inventory.treat--;s.hunger=clamp(s.hunger+12);s.mood=clamp(s.mood+12);return "給"+p+"吃了一塊蜂蜜小餅乾"}
+ };
+ return effects[action]?effects[action]():"";
+}
+function doAction(action){
+ const text=actionEffect(action);
+ if(!text){showToast("小點心吃完了，可以去小舖補貨喔");return}
+ state.lastSimulatedAt=Date.now();
+ addLog(text,"player",({feed:"🥣",drink:"💧",play:"🧶",bath:"🫧",pet:"🤍",sleep:"🌙",treat:"🍪"})[action]);
+ save();renderHome();showToast(text);
+}
+function pickPartnerCare(){
+ const s=state.stats;
+ if(s.hunger<=s.thirst&&s.hunger<=s.clean&&s.hunger<=s.energy)return {key:"hunger",label:"幫牠添飼料",icon:"🥣",apply:()=>{s.hunger=clamp(s.hunger+24);s.mood=clamp(s.mood+3)}};
+ if(s.thirst<=s.clean&&s.thirst<=s.energy)return {key:"thirst",label:"替牠換水",icon:"💧",apply:()=>{s.thirst=clamp(s.thirst+27)}};
+ if(s.clean<=s.energy)return {key:"clean",label:"幫牠整理毛毛",icon:"🫧",apply:()=>{s.clean=clamp(s.clean+22)}};
+ if(s.energy<55)return {key:"energy",label:"哄牠睡一下",icon:"🌙",apply:()=>{s.energy=clamp(s.energy+24)}};
+ return {key:"mood",label:"陪牠玩一會兒",icon:"🧶",apply:()=>{s.mood=clamp(s.mood+20);s.energy=clamp(s.energy-4)}};
+}
+async function partnerHelp(){
+ if(partnerBusy)return;
+ if(!state.ownerId||state.ownerId==="solo"){showToast("先選一位角色當共同飼主吧");return}
+ const care=pickPartnerCare(),who=owner(),petName=state.pet.name;
+ partnerBusy=true;care.apply();state.lastPartnerCareAt=Date.now();state.lastSimulatedAt=Date.now();
+ addLog((state.ownerName||"共同飼主")+"幫"+petName+care.label.replace("幫牠","").replace("替牠","")+"。","partner",care.icon);
+ save();renderHome();
+ $("partnerHelp").disabled=true;$("partnerHelp").textContent="正在照顧…";
+ let line="";
+ try{
+  if(window.parent&&window.parent!==window&&typeof window.parent.__petHouseTalk==="function"){
+   const history=(state.logs||[]).slice(-7).map(x=>({speaker:x.by==="player"?"user":x.by==="partner"?String(state.ownerId):"user",text:x.text}));
+   const result=await window.parent.__petHouseTalk(state.ownerId,petName,care.label,history);
+   line=String(result&&result.text||"").trim();
+  }
+ }catch(_){}
+ if(!line)line="我剛剛有"+care.label+"，牠現在舒服多了，你看牠是不是很可愛";
+ state.lastPartnerLine=line;addLog(line,"partner","♡");save();
+ partnerBusy=false;$("partnerHelp").disabled=false;$("partnerHelp").textContent="請他幫忙";
+ renderHome();showToast((who.name||"共同飼主")+"也來照顧"+petName+"了");
+}
+function buyItem(id){
+ const item=shopItems.find(x=>x.id===id);if(!item)return;
+ if(state.coins<item.price){showToast("星星不夠，再慢慢存一點吧");return}
+ state.coins-=item.price;state.inventory[id]=(state.inventory[id]||0)+1;
+ addLog("在小舖買了"+item.name+"，準備送給"+state.pet.name,"player","✦");
+ save();renderShop();renderHome();showToast("買到"+item.name+"了！");
+}
+function openGame(){
+ let raw=null;try{raw=localStorage.getItem(storageKey)}catch(_){}
+ if(raw){try{state=JSON.parse(raw)}catch(_){state=null}}
+ if(state&&state.pet&&state.stats){
+  state.stats=Object.assign({hunger:80,thirst:80,energy:80,mood:80,clean:80},state.stats);
+  state.inventory=Object.assign({treat:0,toy:0,ribbon:0},state.inventory||{});
+  state.logs=Array.isArray(state.logs)?state.logs:[];
+  state.ownerName=state.ownerName||owner().name||"共同飼主";
+  advanceTime();render();
+ }else{
+  state=null;$("adoptScreen").hidden=false;$("homePanel").hidden=true;$("diaryPanel").hidden=true;$("shopPanel").hidden=true;$("tabbar").hidden=true;
+  $("coinPill").hidden=true;renderPartners();
+ }
+}
+document.querySelectorAll(".species-card").forEach(b=>b.addEventListener("click",()=>chooseSpecies(b.dataset.species)));
+$("adoptBtn").addEventListener("click",adopt);
+$("actionGrid").addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(b)doAction(b.dataset.action)});
+$("partnerHelp").addEventListener("click",partnerHelp);
+$("tabbar").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view)});
+$("backBtn").addEventListener("click",()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.__phoneGoHome==="function")window.parent.__phoneGoHome();else history.back()}catch(_){history.back()}});
+window.addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+renderPartners();openGame();
+})();
+</script>
+</body>
+</html>
