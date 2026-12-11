@@ -8342,11 +8342,14 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     await saveLineState();
     renderLine();
   }
+  function lineCleanVoiceTranscript(value){
+    return String(value||"").replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u,"").trim();
+  }
   function lineQuotePreview(message){
     if(!message)return "訊息";
     if(message.type==="image")return "照片"+(message.content?"："+message.content:"");
     if(message.type==="sticker")return message.stickerLabel||"貼圖";
-    if(message.type==="voice")return "語音："+String(message.content||"語音訊息");
+    if(message.type==="voice")return "語音："+lineCleanVoiceTranscript(message.content||"語音訊息");
     if(message.type==="music")return "歌曲："+String(message.title||"音樂分享");
     if(message.type==="commerce")return "商品分享："+String(message.commerce&&message.commerce.title||"外賣／購物連結");
     if(message.type==="commerce_payment")return "模擬代付：NT$ "+lineFormatTWD(message.payment&&message.payment.amount||0);
@@ -8388,7 +8391,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     }else if(message.type==="voice"&&typeof message.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(message.audioBase64)){
       bubbleClass=" line-voice-bubble";
       const audioMime=["audio/wav","audio/mpeg","audio/mp4","audio/webm","audio/ogg"].includes(message.audioMime)?message.audioMime:"audio/mpeg";
-      bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音">▶</button><div class="line-voice-track"><div class="line-voice-progress"></div><div class="line-voice-info"><span>語音訊息</span><span data-line-voice-duration>--:--</span></div></div></div><div class="line-voice-transcript">'+lineEscape(message.content||"")+'</div>';
+      bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音">▶</button><div class="line-voice-track"><div class="line-voice-progress"></div><div class="line-voice-info"><span>語音訊息</span><span data-line-voice-duration>--:--</span></div></div></div><div class="line-voice-transcript">'+lineEscape(lineCleanVoiceTranscript(message.content||""))+'</div>';
     }else{
       bubbleContent=message.storyMode ? splitAssistantReply(message.content).map(part=>'<p class="line-story-paragraph">'+lineEscape(part)+'</p>').join("") : lineEscape(message.content);
     }
@@ -11610,7 +11613,7 @@ function linePageHtml(){
     }
     if(message.type==="voice"){
       // The role already identifies who spoke. Pass only the transcript, never a wrapper that can be echoed recursively.
-      const transcript=messageText.slice(0,1200);
+      const transcript=lineCleanVoiceTranscript(messageText).slice(0,1200);
       return (transcript||"（這段語音沒有可用逐字稿）")+suffix;
     }
     if(message.type==="music"){
@@ -16194,7 +16197,7 @@ function bshopProductCard(id,item){
     }else if(message.type==="voice"&&typeof message.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(message.audioBase64)){
       bubbleClass=" line-voice-bubble";
       const audioMime=["audio/wav","audio/mpeg","audio/mp4","audio/webm","audio/ogg"].includes(message.audioMime)?message.audioMime:"audio/mpeg";
-      bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音">▶</button><div class="line-voice-track"><div class="line-voice-progress"></div><div class="line-voice-info"><span>語音訊息</span><span data-line-voice-duration>--:--</span></div></div></div><div class="line-voice-transcript">'+lineEscape(message.content||"")+'</div>';
+      bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音">▶</button><div class="line-voice-track"><div class="line-voice-progress"></div><div class="line-voice-info"><span>語音訊息</span><span data-line-voice-duration>--:--</span></div></div></div><div class="line-voice-transcript">'+lineEscape(lineCleanVoiceTranscript(message.content||""))+'</div>';
     }else{
       bubbleContent=message.storyMode ? splitAssistantReply(message.content).map(part=>'<p class="line-story-paragraph">'+lineEscape(part)+'</p>').join("") : lineEscape(message.content);
     }
