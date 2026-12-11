@@ -11092,7 +11092,7 @@ function linePageHtml(){
     if(!sticker)return "";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
     const href="assets/line-stickers/hamster-pack.svg#"+sticker.id;
-    return '<svg class="'+safeClass+'" viewBox="0 0 370 320" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'"><use href="'+href+'" xlink:href="'+href+'"></use></svg>';
+    return '<svg class="'+safeClass+'" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 370 320" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'"><use href="'+href+'" xlink:href="'+href+'"></use></svg>';
   }
   function lineStickerTileHtml(sticker){
     return '<button type="button" class="line-sticker-choice" data-line-sticker="'+lineEscape(sticker.id)+'">'+lineStickerImageHtml(sticker,"line-sticker-thumb")+'<small>'+lineEscape(sticker.label)+'</small></button>';
