@@ -11083,7 +11083,7 @@ function linePageHtml(){
   let pendingLineVoiceBase64="",pendingLineVoiceMime="audio/webm",pendingLineVoiceUrl=null;
   let lineSharedAlbumRecords=[],lineSharedAlbumUrls=[],lineSharedAlbumViewerUrl=null,activeSharedAlbumPhotoId=null,lineSharedAlbumPreviousView="friend-profile";
   const LINE_STICKERS=[
-    {id:"hamster-good-morning",emoji:"☀️",label:"早安"},
+    {id:"hamster-good-morning",emoji:"👋",label:"早安"},
     {id:"hamster-good-night",emoji:"🌙",label:"晚安"},
     {id:"hamster-hug",emoji:"🫂",label:"抱抱"},
     {id:"hamster-love",emoji:"💗",label:"喜歡你"},
@@ -11091,8 +11091,10 @@ function linePageHtml(){
     {id:"hamster-angry",emoji:"😤",label:"生氣"},
     {id:"hamster-cry",emoji:"😭",label:"大哭"},
     {id:"hamster-ok",emoji:"👌",label:"OK"},
-    {id:"hamster-thanks",emoji:"🌼",label:"謝謝"},
-    {id:"hamster-heart",emoji:"❤️",label:"愛心"}
+    {id:"hamster-thanks",emoji:"🙏",label:"謝謝"},
+    {id:"hamster-heart",emoji:"❤️",label:"愛心"},
+    {id:"hamster-laugh",emoji:"😂",label:"笑死"},
+    {id:"hamster-confused",emoji:"❓",label:"蛤？"}
   ];
   function lineStickerById(id){return LINE_STICKERS.find(sticker=>sticker.id===String(id||""))||null}
   function lineStickerImageHtml(sticker,className){
