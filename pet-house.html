@@ -145,62 +145,6 @@ html,body,#pet-app{background:#eeeeec;color:#282828}
 @media(max-width:380px){.pet-scene{height:226px;min-height:0}.pet-visual{width:100%;height:100%}}
 
 
-/* Pastel interface around the monochrome LCD pet screen. */
-#pet-app{filter:none;background:linear-gradient(180deg,#fff8f6 0%,#fffaf5 100%);color:#5c4d58}
-.topbar,.tabbar{background:rgba(255,248,247,.97);border-color:#eadde1}
-.brand-mark{background:linear-gradient(145deg,#f4cbd5,#e8a9ba);color:#fff;border:1px solid #d998aa;box-shadow:0 2px 0 #d69aaa}
-.brand-copy strong,.room-heading h1,.adopt-hero h1,.diary-intro h2,.shop-intro h2{color:#705765}
-.brand-copy small,.eyebrow{color:#b78395}
-.back-btn,.coin-pill,.age-pill,.adopt-hero,.species-card,.name-input,.partner-option,.stats-card,.care-card,.partner-card,.diary-card,.shop-card,.action-btn,.partner-help,.tab-btn,.diary-entry,.diary-icon,.shop-item,.shop-item .item-art,.shop-buy,.shop-balance,.partner-avatar,.partner-option .mini-avatar,.daily-card{border:1px solid #eddee2;border-radius:15px;background:#fffdfb;color:#685865;box-shadow:0 5px 16px rgba(131,91,109,.055)}
-.back-btn{width:36px;height:36px;background:#fff7f7;color:#9b7082;border-color:#ead4db}
-.coin-pill,.shop-balance{background:#fff5df;border-color:#efdfbd;color:#9a7846}
-.adopt-hero{background:linear-gradient(135deg,#fffaf2,#f8e8ef);padding:18px;border-radius:18px}
-.adopt-hero p,.room-heading p,.diary-intro p,.shop-intro p{color:#9c8994}
-.form-label,.section-head strong,.stat-head,.partner-copy strong,.diary-copy p,.shop-item strong{color:#76616f}
-.section-head small,.partner-copy small,.partner-copy p,.stat-head b,.diary-copy small,.shop-item p{color:#a895a0}
-.species-card{background:#fffdfb}
-.species-card[aria-pressed=true],.partner-option[aria-pressed=true]{background:#fff0f3;border-color:#dfaab9;box-shadow:inset 0 0 0 1px #f1d6dd}
-.species-card[aria-pressed=true] b,.species-card[aria-pressed=true] small,.partner-option[aria-pressed=true] strong{color:#a66c80}
-.name-input{background:#fff;border-color:#eadde1}
-.pet-scene{border:5px solid #737c69;border-radius:9px;background:#c9d0bc;box-shadow:inset 0 0 0 3px #a0aa92}
-.pet-bubble{background:#edf0e4;color:#46503e;border-color:#7c866f}
-.scene-caption{background:#dce2d1;color:#46503e}
-.stats-card,.care-card,.partner-card,.daily-card,.diary-card,.shop-card{background:#fffdfb;border-color:#eddee2;border-radius:17px;box-shadow:0 5px 16px rgba(131,91,109,.055)}
-.stat-track{background:#f1e9eb;border:0;border-radius:99px;height:8px}
-.stat-row:nth-child(1) .stat-track i{background:linear-gradient(90deg,#f2c0c7,#e69aa9)}
-.stat-row:nth-child(2) .stat-track i{background:linear-gradient(90deg,#c3ddec,#8fbcd4)}
-.stat-row:nth-child(3) .stat-track i{background:linear-gradient(90deg,#f3dfae,#dfbf79)}
-.stat-row:nth-child(4) .stat-track i{background:linear-gradient(90deg,#d9c8ed,#b7a0d8)}
-.stat-row:nth-child(5) .stat-track i{background:linear-gradient(90deg,#c8e6d4,#94c9aa)}
-.action-btn{background:#fff7f5;border-color:#efdfe2;color:#806b78;box-shadow:0 2px 0 #ead6dc}
-.action-btn:nth-child(2),.action-btn:nth-child(6){background:#f3f8fb;border-color:#dceaf1}
-.action-btn:nth-child(3),.action-btn:nth-child(7){background:#f7f3fb;border-color:#e7dff0}
-.action-btn:nth-child(4){background:#f1f8f2;border-color:#dcecdf}
-.action-btn:active{background:#f6e6eb;color:#765361}
-.primary-btn,.partner-help,.shop-buy{background:#f9e8ed;color:#a46e82;border:1px solid #e7c4cf;box-shadow:0 2px 0 #e5c4ce;border-radius:12px}
-.primary-btn{background:linear-gradient(135deg,#e9b5c3,#d995a9);color:#fff;border-color:#d58fa4;box-shadow:0 3px 0 #c98097}
-.primary-btn:active,.partner-help:active,.shop-buy:active{transform:translate(1px,1px);box-shadow:none}
-.partner-avatar,.partner-option .mini-avatar{border-radius:13px;background:#f3eaf5;color:#90769b;border:1px solid #e5d9eb}
-.partner-avatar img,.mini-avatar img,.diary-icon img{border-radius:inherit}
-.tab-btn{background:transparent;border-color:transparent;color:#a48f9b;box-shadow:none}
-.tab-btn.active{background:#fbe9ee;border-color:#efd1db;color:#a66c80}
-.diary-icon{background:#fff0f2;color:#b27d8f;border-radius:11px}
-.shop-item{background:#fff;border-color:#eee1e4}
-.shop-item .item-art{background:#fff3f0;border:0;border-radius:12px}
-.shop-buy{background:#fff0f3;color:#a66c80}
-.shop-buy:disabled{opacity:.4}
-#toast{background:#fffdfb;border-color:#edd9df;color:#846878;box-shadow:0 7px 22px rgba(104,73,87,.12)}
-.daily-card{margin-top:12px;padding:13px}
-.daily-progress{height:8px;margin:0 1px 10px;overflow:hidden;border-radius:99px;background:#f2e9eb}
-.daily-progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a8d4b6,#79b995);transition:width .25s}
-.daily-task-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.daily-task{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px;border:1px solid #eee1e4;border-radius:11px;background:#fff9f8;color:#9b8993;font-size:9px}
-.daily-task b{width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#f3e9ec;color:#b29da7;font-size:10px}
-.daily-task.done{background:#f0f8f1;border-color:#d5ead9;color:#658d72}
-.daily-task.done b{background:#d7eddd;color:#4e9868}
-.daily-reward{margin-top:9px;padding:8px 9px;border-radius:10px;background:#fff6e5;color:#987847;font-size:9px;text-align:center}
-@media(max-width:380px){.daily-task-list{gap:3px}.daily-task{font-size:8px;padding:7px 1px}}
-
 </style>
 </head>
 <body>
@@ -272,7 +216,6 @@ html,body,#pet-app{background:#eeeeec;color:#282828}
         </div>
       </section>
       <section class="partner-card">
-        <div class="partner-avatar" id="partnerAvatar">♡</div>
         <div class="partner-copy"><small>CO-PARENT · 共同飼主</small><strong id="partnerName">角色</strong><p id="partnerStatus">也會在妳不在的時候照顧牠</p></div>
         <button class="partner-help" id="partnerHelp" type="button">請他幫忙</button>
       </section>
@@ -326,7 +269,7 @@ function chooseSpecies(id){chosenSpecies=id;document.querySelectorAll(".species-
 function renderPartners(){
  const root=$("partnerChoices");
  if(!residents.length){root.innerHTML='<div class="empty-state">目前沒有可選角色，先由妳照顧牠也可以</div>';return}
- root.innerHTML=residents.map((r,i)=>'<button class="partner-option" type="button" data-owner="'+escapeHtml(r.id)+'" aria-pressed="'+String(String(r.id)===String(chosenOwnerId))+'"><span class="mini-avatar">'+avatarMarkup(r)+'</span><strong>'+escapeHtml(r.name||"角色")+'</strong></button>').join("");
+ root.innerHTML=residents.map((r,i)=>'<button class="partner-option" type="button" data-owner="'+escapeHtml(r.id)+'" aria-pressed="'+String(String(r.id)===String(chosenOwnerId))+'"><strong>'+escapeHtml(r.name||"角色")+'</strong></button>').join("");
  root.querySelectorAll("[data-owner]").forEach(b=>b.addEventListener("click",()=>{chosenOwnerId=b.dataset.owner;root.querySelectorAll("[data-owner]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))}));
 }
 function stageFor(ageDays){return ageDays<3?"baby":ageDays<10?"young":"adult"}
@@ -411,13 +354,6 @@ function setupPixelIcons(){
  document.querySelectorAll(".species-card").forEach(btn=>{const canvas=document.createElement("canvas");canvas.width=24;canvas.height=24;canvas.className="species-preview";const c=canvas.getContext("2d");drawPet(c,btn.dataset.species,5,4,1,"idle",0);btn.querySelector("span")?.replaceWith(canvas)});
  document.querySelectorAll(".action-btn").forEach(btn=>{const canvas=document.createElement("canvas");canvas.width=10;canvas.height=10;canvas.className="pixel-icon";pixelRows(canvas.getContext("2d"),artIcons[btn.dataset.action]||artIcons.pet,1,1);btn.querySelector("span")?.replaceWith(canvas)});
 }
-function avatarMarkup(person){
- let url="";
- try{if(window.parent!==window&&typeof window.parent.__petOwnerAvatar==="function")url=String(window.parent.__petOwnerAvatar(person?.id)||"")}catch(_){}
- if(/^(https?:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,|blob:)/i.test(url))return '<img src="'+escapeHtml(url)+'" alt="'+escapeHtml(person?.name||"角色")+'" decoding="async">';
- return escapeHtml(String(person?.name||"♡").slice(0,1));
-}
-
 function currentAge(){return Math.max(0,Math.floor((Date.now()-(state?.pet?.createdAt||Date.now()))/86400000))}
 
 const CARE_REWARDS={feed:2,drink:1,play:3,bath:3,pet:1};
@@ -530,7 +466,6 @@ function renderHome(){
  $("coinCount").textContent=state.coins;
  $("coinPill").hidden=false;
  $("partnerName").textContent=state.ownerName||"共同飼主";
- $("partnerAvatar").innerHTML=avatarMarkup(owner());
  $("partnerStatus").textContent="妳不在的時候，也會記得照顧"+p.name;
  $("partnerHelp").disabled=partnerBusy;
  renderStats();
@@ -542,7 +477,7 @@ function timeLabel(ts){
 }
 function renderDiary(){
  const list=Array.isArray(state.logs)?state.logs.slice().reverse():[];
- $("diaryList").innerHTML=list.length?list.map(x=>'<div class="diary-entry"><div class="diary-icon">'+(x.by==="partner"?avatarMarkup(owner()):escapeHtml(x.icon||"♡"))+'</div><div class="diary-copy"><p>'+escapeHtml(x.text)+'</p><small>'+timeLabel(x.at)+'</small></div></div>').join(""):'<div class="empty-state">還沒有照顧紀錄<br>第一個小小回憶，就從現在開始</div>';
+ $("diaryList").innerHTML=list.length?list.map(x=>'<div class="diary-entry"><div class="diary-icon">'+escapeHtml(x.icon||"♡")+'</div><div class="diary-copy"><p>'+escapeHtml(x.text)+'</p><small>'+timeLabel(x.at)+'</small></div></div>').join(""):'<div class="empty-state">還沒有照顧紀錄<br>第一個小小回憶，就從現在開始</div>';
 }
 const shopItems=[
  {id:"treat",name:"蜂蜜小餅乾",icon:"🍪",desc:"給牠一點甜甜的小獎勵",price:5},
