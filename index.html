@@ -14651,18 +14651,8 @@ function bshopProductCard(id,item){
     if(id==="pet-house"){
       appWindow.innerHTML=appShell("我們的小日子",'<iframe title="我們的小日子" style="display:block;width:100%;height:100%;border:0;background:#eeeeec"></iframe>');
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
-      window.__petOwnerAvatar=function(id){
-        const person=drawGameRoster().find(p=>String(p.id)===String(id));
-        if(!person)return "";
-        const tpl=document.createElement("template");
-        tpl.innerHTML=roleAvatar(person,"pet-owner-avatar");
-        const img=tpl.content.querySelector("img");
-        if(!img)return "";
-        const src=img.getAttribute("src")||"";
-        try{return new URL(src,document.baseURI).href}catch(_){return ""}
-      };
       const frame=appWindow.querySelector("iframe");
-      frame.src="./pet-house.html?v=3#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
+      frame.src="./pet-house.html?v=4#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
       return;
     }
     if(id==="pixel-town"){
