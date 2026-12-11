@@ -5048,8 +5048,6 @@ export default {
       storyWritingPrompt,
       uploadedDocumentsPrompt,
       buildCharacterAgePrompt(body.storySettings),
-      voomPostDynamicPrompt,
-      dateSceneDynamicPrompt,
       uploadedSimulatorPriorityPrompt,
       buildCharacterIdentityGuard(
         body.channelMode === "date" && dateParticipantIds.length > 1 ? "group" : characterId,
@@ -5058,6 +5056,8 @@ export default {
       )
     ].filter(Boolean).join("\n\n");
     const cacheTurnContextPrompt = [
+      voomPostDynamicPrompt,
+      dateSceneDynamicPrompt,
       commerceContextPrompt ? COMMERCE_PERSONA_PRIORITY_PROMPT : "",
       dynamicSystemPrompt
     ].filter(Boolean).join("\n\n");
@@ -5183,8 +5183,8 @@ export default {
         let relationshipUpdates = readDateRelationshipUpdates(modelReply,dateParticipantIds);
         if (!passage && modelReply?.trim()) {
           const revision = [
-            { role: "system", content: finalSystemPrompt },
-            ...generationMessages,
+            { role: "system", content: requestSystemPrompt },
+            ...requestGenerationMessages,
             { role: "assistant", content: modelReply.slice(0, 5000) },
             { role: "user", content: "重寫同一幕，保留人物、地點與妳剛才的行動。用角色名和「妳」，選一個屬於這個人的反應，寫清動作，保留說話節奏。" + dateFormat }
           ];
@@ -5214,10 +5214,15 @@ export default {
         // Retry once when a compatible provider ignores the required group-message JSON shape.
         if (!groupMessages.length && !["length","content_filter","aborted","insufficient_system_resource"].includes(finishReason)) {
           try {
-            const repairPrompt = finalSystemPrompt + "\n\n【群聊 JSON 格式校正｜本輪最高優先】請只輸出一個可直接 JSON.parse 的 JSON 物件，格式必須是：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只能是 monster、ashin、masa、stone、guanyou。只輸出 1 至 3 則自然短訊息，不要 Markdown、程式碼框、前言、結尾或任何額外文字。";
+            const repairInstruction = "【群聊 JSON 格式校正｜本輪最高優先】請只輸出一個可直接 JSON.parse 的 JSON 物件，格式必須是：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只能是 monster、ashin、masa、stone、guanyou。只輸出 1 至 3 則自然短訊息，不要 Markdown、程式碼框、前言、結尾或任何額外文字。";
+            const repairPrompt = finalSystemPrompt + "\n\n" + repairInstruction;
+            const retrySystemPrompt = cacheFriendlyLayout ? requestSystemPrompt : repairPrompt;
+            const retryGenerationMessages = cacheFriendlyLayout
+              ? appendTurnContextToLatestUser(generationMessages, [cacheTurnContextPrompt, repairInstruction].filter(Boolean).join("\n\n"))
+              : generationMessages;
             const retryUpstream = await callPlayerApi(apiConfig, [
-              { role: "system", content: repairPrompt },
-              ...generationMessages
+              { role: "system", content: retrySystemPrompt },
+              ...retryGenerationMessages
             ], { model: model, enableThinking: false, maxTokens: Math.min(maxTokens, 1400), jsonMode: true });
             if (retryUpstream.ok) {
               const retryResult = await retryUpstream.json();
