@@ -3087,12 +3087,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   iconSvg.voiceMemos='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="voiceMemoIconBg" x1="0" y1="0" x2="0.15" y2="1"><stop stop-color="#252629"/><stop offset=".55" stop-color="#111214"/><stop offset="1" stop-color="#050607"/></linearGradient><linearGradient id="voiceMemoRed" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f06a60"/><stop offset="1" stop-color="#e64d46"/></linearGradient></defs><rect width="60" height="60" rx="14.5" fill="url(#voiceMemoIconBg)"/><g fill="url(#voiceMemoRed)"><rect x="6" y="25" width="1.7" height="10" rx=".85"/><rect x="9.3" y="20" width="1.7" height="20" rx=".85"/><rect x="12.6" y="24" width="1.7" height="12" rx=".85"/><rect x="15.9" y="17" width="1.7" height="26" rx=".85"/><rect x="19.2" y="11" width="1.7" height="38" rx=".85"/><rect x="22.5" y="17" width="1.7" height="26" rx=".85"/><rect x="25.8" y="23" width="1.7" height="14" rx=".85"/></g><g fill="#f4f4f6"><rect x="32.5" y="25" width="1.7" height="10" rx=".85"/><rect x="35.8" y="20" width="1.7" height="20" rx=".85"/><rect x="39.1" y="15" width="1.7" height="30" rx=".85"/><rect x="42.4" y="22" width="1.7" height="16" rx=".85"/><rect x="45.7" y="25" width="1.7" height="10" rx=".85"/><rect x="49" y="27" width="1.7" height="6" rx=".85"/><rect x="52.3" y="28" width="1.7" height="4" rx=".85"/></g><path d="M30 7.5V52.5" stroke="#36a9ff" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="8" r="2.25" fill="#36a9ff"/><circle cx="30" cy="52" r="2.25" fill="#36a9ff"/></svg>';
   iconSvg.pixelTown='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="townIconBg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dff5e8"/><stop offset="1" stop-color="#a9d9c0"/></linearGradient></defs><rect width="60" height="60" rx="15" fill="url(#townIconBg)"/><circle cx="46" cy="13" r="6" fill="#ffe28a"/><path d="M0 39 13 30l11 7 13-13 23 16v20H0Z" fill="#76b98c"/><path d="M0 47 17 38l13 8 13-9 17 10v13H0Z" fill="#5d9f7c"/><rect x="13" y="26" width="34" height="26" fill="#fff0d5"/><path d="m10 28 20-17 20 17Z" fill="#dc8d7d"/><path d="m15 27 15-12 15 12" fill="none" stroke="#fff5df" stroke-width="2"/><rect x="18" y="33" width="8" height="8" fill="#9ac9c3"/><rect x="34" y="33" width="8" height="8" fill="#9ac9c3"/><rect x="26" y="39" width="8" height="13" fill="#a8785e"/><circle cx="30" cy="45" r="1" fill="#f7e7c7"/><path d="M6 50h48" stroke="#f8f0d7" stroke-width="2"/><path d="M7 42v-5m-2 3h4m39 7v-5m-2 3h4" stroke="#fff2d4" stroke-width="2" stroke-linecap="round"/></svg>';
+  iconSvg.pet='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="petIconBg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe9ed"/><stop offset="1" stop-color="#e8c9dc"/></linearGradient></defs><rect width="60" height="60" rx="15" fill="url(#petIconBg)"/><path d="M15 26 17 13 28 20Q30 19 32 20L43 13 45 27Q50 32 48 41 45 51 30 51 15 51 12 41 10 32 15 26Z" fill="#fffaf6" stroke="#9f7c8c" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 24 20 17 27 22M42 24 40 17 33 22" fill="#e9a7b7"/><rect x="22" y="32" width="4" height="5" rx="1" fill="#594c58"/><rect x="34" y="32" width="4" height="5" rx="1" fill="#594c58"/><path d="M28 39h4l-2 2Z" fill="#cf8297"/><path d="M30 41v3m0 0q-4 3-7 0m7 0q4 3 7 0" fill="none" stroke="#8e6b7b" stroke-width="1.8" stroke-linecap="square"/><path d="M42 8c-3-4-9-1-8 3 1 3 8 7 8 7s7-4 8-7c1-4-5-7-8-3Z" fill="#e28fa8" stroke="#fff" stroke-width="1"/></svg>';
   const apps=[
     {id:"date",name:"約會",icon:"date"},
     {id:"encore",name:"練團室大逃脫",icon:"encore"},
     {id:"flight",name:"飛行棋",icon:"flight"},
     {id:"drawguess",name:"你畫我猜",icon:"drawguess"},
     {id:"pixel-town",name:"像素小鎮",icon:"pixelTown"},
+    {id:"pet-house",name:"寵物",icon:"pet"},
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
@@ -3122,7 +3124,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       ? iconSvg.line
       : app.id==="voice-memos"
         ? iconSvg.voiceMemos
-        : ["date","hungrypanda","meituan","shopee","taobao","pixel-town"].includes(app.id)
+        : ["date","hungrypanda","meituan","shopee","taobao","pixel-town","pet-house"].includes(app.id)
         ? iconSvg[app.id]
         : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
@@ -14097,6 +14099,28 @@ function bshopProductCard(id,item){
     if(!reply||!reply.text)throw Error("沒有收到角色回覆");
     return {text:String(reply.text).trim(),name:String(name)};
   };
+  window.__petHouseTalk=async function(npcId,petName,action,history){
+    const person=drawGameRoster().find(p=>String(p.id)===String(npcId));
+    if(!person)throw Error("找不到這位共同飼主");
+    const name=roleLabel(person)||person.name||"角色";
+    const prompt="【我們的小日子｜共同養寵物】妳和這位角色正在一起照顧一隻叫「"+String(petName||"小寵物")+"」的小動物。角色剛剛正在做的事是「"+String(action||"照顧寵物")+"」。請完全依照角色目前有效的人設、故事年份、年齡、玩家身份與你們的關係，用角色本人的口吻自然說一兩句，可以逗寵物、分享牠剛才的反應，或跟玩家說自己做了什麼。要像熟悉的人在聊天，不要客服腔、不要旁白小說、不要替玩家說話、不要突然變成情緒導師，不要把寵物當成 AI。只回覆一則繁體中文短訊息，句子不要太長。";
+    const transcript=(Array.isArray(history)?history:[]).slice(-8).map(item=>({speaker:item&&item.speaker==="user"?"user":String(npcId),text:String(item&&item.text||"").slice(0,360)}));
+    transcript.push({speaker:"user",text:prompt});
+    const members=[{id:String(npcId),name:String(name),persona:String(person.persona||"")}];
+    const memberMemories={};
+    memberMemories[String(npcId)]=roleMemoryContext([String(npcId)],prompt,"pet-house",true,1200)||"";
+    const context=await lineApiRequestContext();
+    const storySettings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():lineStorySettingsForApi();
+    const body={...context,roleFriendChat:true,gameMode:"pet-house",roomTitle:"我們的小日子",members,memberMemories,storySettings,transcript};
+    const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
+    const headers=typeof lineAiHeaders==="function"?lineAiHeaders({"Content-Type":"application/json"}):{"Content-Type":"application/json"};
+    const response=await (typeof lineAiFetch==="function"?lineAiFetch:fetch)(url,{method:"POST",headers,body:JSON.stringify(body)});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||"角色暫時沒有回覆");
+    const reply=(data.roleReplies||[]).find(item=>String(item.speaker)===String(npcId))||(data.roleReplies||[])[0];
+    if(!reply||!reply.text)throw Error("沒有收到角色回覆");
+    return {text:String(reply.text).trim(),name:String(name)};
+  };
   function drawGameReadRecords(){
     try{const records=JSON.parse(localStorage.getItem(drawGameStorageKey())||"[]");return Array.isArray(records)?records.slice(0,8):[]}catch(_){return []}
   }
@@ -14622,6 +14646,13 @@ function bshopProductCard(id,item){
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather","voice-memos"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes"||id==="voice-memos")}
+    if(id==="pet-house"){
+      appWindow.innerHTML=appShell("我們的小日子",'<iframe title="我們的小日子" style="display:block;width:100%;height:100%;border:0;background:#fff8f5"></iframe>');
+      const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
+      const frame=appWindow.querySelector("iframe");
+      frame.src="./pet-house.html#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
+      return;
+    }
     if(id==="pixel-town"){
       appWindow.innerHTML=appShell("像素小鎮",'<iframe title="像素小鎮" style="display:block;width:100%;height:100%;border:0;background:#c5e8df"></iframe>');
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
