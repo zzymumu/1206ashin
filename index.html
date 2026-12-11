@@ -11122,7 +11122,7 @@ function linePageHtml(){
     const sticker=lineStickerById(match[1]);
     if(!sticker)return null;
     const recent=(Array.isArray(history)?history:[]).slice(-5);
-    if(recent.some(item=>item&&item.role==="assistant"&&item.type==="sticker"&&item.stickerId===sticker.id&&(!speakerId||item.speakerId===speakerId)))return null;
+    if(recent.some(item=>item&&item.role==="assistant"&&item.type==="sticker"&&item.stickerId===sticker.id&&(!speakerId||!item.speakerId||item.speakerId===speakerId)))return null;
     return {type:"sticker",content:"",stickerId:sticker.id,stickerEmoji:sticker.emoji,stickerLabel:sticker.label};
   }
   function revokePhotoUrls(list){list.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});list.length=0}
