@@ -13937,8 +13937,37 @@ function bshopProductCard(id,item){
     return LINE_CHARACTERS.some(c=>!ids.includes(c.id)&&(aliases[c.id]||[]).some(name=>
       new RegExp(name+"(?:：|[，、]?\\s*(?:說|喊|問|笑|伸手|走|站|靠|拍|拉|拿|下車|扛|把|也跟|先進))|(?:叫|示意|拉著|招呼)"+name+"(?:去|過來|先|跟上)").test(narration)));
   }
+  async function requestDateCompletion(requestBody){
+    for(let retry=0;retry<2;retry++){
+      let response;
+      try{
+        response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestBody)});
+      }catch(error){
+        throw new Error("約會連線暫時中斷，妳剛剛的輸入已保留，請稍後再試");
+      }
+      let data;
+      try{data=await response.json()}catch(error){
+        if(retry===0&&[500,502,503,504].includes(response.status)){
+          await new Promise(resolve=>setTimeout(resolve,1200));
+          continue;
+        }
+        throw new Error("約會回覆暫時無法讀取，妳剛剛的輸入已保留，請再試一次");
+      }
+      if(response.ok&&data.reply?.trim())return data;
+      if(retry===0&&data.retryable===true){
+        const retryAfter=Number(data.retryAfterMs);
+        const delayMs=Number.isFinite(retryAfter)?Math.min(5000,Math.max(800,retryAfter)):1200;
+        await new Promise(resolve=>setTimeout(resolve,delayMs));
+        continue;
+      }
+      throw new Error(data.error||"這一段沒有寫完，妳剛剛的輸入已保留，請再試一次");
+    }
+    throw new Error("約會服務暫時繁忙，妳剛剛的輸入已保留，請稍後再試");
+  }
+
   async function sendDateTurn(scene,entry){
     if(datePending===scene)return;
+    if(entry){scene.draft=entry;persistDate(scene)}
     datePending=scene;renderDateApp();
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
@@ -13967,17 +13996,15 @@ function bshopProductCard(id,item){
       const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,dateRelationshipMemory,channelMode:"date",datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineCurrentStorySettings(),interactionMode:"story"},groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
       let data;
       for(let attempt=0;attempt<2;attempt++){
-        const response=await fetch(LINE_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-        data=await response.json();
+        data=await requestDateCompletion(body);
         if(dateScene!==scene||dateStorageKey()!==scene.key)return;
-        if(!response.ok||!data.reply?.trim())throw new Error(data.error||"這一段沒有寫完，請再試一次");
         if(scene.turns.length||!dateOpeningMismatch(scene.place,participantIds,data.reply,context.uploadedSimulatorMode))break;
         if(attempt)throw new Error("開場與妳選的地點或同行者不符，請點「寫下開場」重試");
         messages[messages.length-1].content+="\n上一次草稿偏離選擇。請重新開場，明確寫出"+scene.place+"的現場，以及妳選的"+roster+"；未選成員沒有到場。";
       }
       if(entry)scene.turns.push({role:"user",content:entry});
       scene.turns.push({role:"assistant",content:data.reply.trim()});saveDateRelationshipUpdates(scene,data.relationshipUpdates);scene.draft="";persistDate(scene);
-    }catch(error){if(dateScene===scene)showToast(error.message||"約會暫時無法續寫，請再試一次")}
+    }catch(error){if(dateScene===scene)showToast(error.message||"約會暫時無法續寫，妳剛剛的輸入已保留，請再試一次")}
     finally{if(datePending===scene)datePending=null;if(dateScene===scene)renderDateApp()}
   }
 
