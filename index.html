@@ -5809,7 +5809,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const parsedPayment=lineParseCommercePaymentMarker(item.text);
         const parsedSearch=lineParseCommerceSearchMarkers(parsedPayment.text);
         const visibleText=parsedSearch.text;
-        if(visibleText)lineGroupMessages.push({role:"assistant",speakerId:item.speaker,content:visibleText.trim().slice(0,180),time:now+index,deliveryStatus:"read"});
+        if(visibleText){
+          const replyText=visibleText.trim().slice(0,180);
+          lineGroupMessages.push({role:"assistant",speakerId:item.speaker,content:replyText,time:now+index,deliveryStatus:"read"});
+          const autoSticker=lineAutoStickerForReply(replyText,lineGroupMessages,item.speaker);
+          if(autoSticker)lineGroupMessages.push({role:"assistant",speakerId:item.speaker,...autoSticker,time:now+index+0.5,deliveryStatus:"read"});
+        }
         const paymentCard=lineCreateCommercePaymentMessage(parsedPayment.payment,item.speaker,now+index+1,lineGroupMessages);
         if(paymentCard)lineGroupMessages.push({...paymentCard,speakerId:item.speaker,time:now+index+1});
         else if(parsedPayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
@@ -8834,6 +8839,8 @@ function linePageHtml(){
         replyParts.forEach(part=>lineState.messages.push({role:"assistant",content:part,storyMode:data.storyMode===true,time:now}));
         if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");
       }
+      const autoSticker=voiceMessages.length?null:lineAutoStickerForReply(safeReplyText,lineState.messages,lineActiveCharacterId);
+      if(autoSticker)lineState.messages.push({role:"assistant",...autoSticker,time:now+Math.max(replyParts.length,voiceMessages.length)+0.5});
       const transferMessage=createLineTransferMessage(data.transfer,now+Math.max(replyParts.length,voiceMessages.length)+1);
       if(transferMessage)lineState.messages.push(transferMessage);
       const commercePaymentMessage=lineCreateCommercePaymentMessage(parsedCommercePayment.payment,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+2,lineState.messages);
@@ -11096,6 +11103,27 @@ function linePageHtml(){
   }
   function lineStickerTileHtml(sticker){
     return '<button type="button" class="line-sticker-choice" data-line-sticker="'+lineEscape(sticker.id)+'">'+lineStickerImageHtml(sticker,"line-sticker-thumb")+'<small>'+lineEscape(sticker.label)+'</small></button>';
+  }
+  function lineAutoStickerForReply(text,history,speakerId){
+    const source=String(text||"");
+    const rules=[
+      [/晚安|睡吧|好好睡|早點休息|早点休息/,"hamster-good-night"],
+      [/早安|早上好|早呀/,"hamster-good-morning"],
+      [/抱抱|抱一下|抱緊|抱紧/,"hamster-hug"],
+      [/我愛你|我爱你|喜歡妳|喜欢妳|喜歡你|喜欢你|想妳|想你/,"hamster-heart"],
+      [/謝謝|谢谢|感謝|感谢/,"hamster-thanks"],
+      [/沒問題|没问题|好啊|可以呀|可以啊|OK/,"hamster-ok"],
+      [/委屈|難過|难过|心疼/,"hamster-pleading"],
+      [/氣死|气死|生氣|生气/,"hamster-angry"],
+      [/哭|眼淚|眼泪|別哭|别哭/,"hamster-cry"]
+    ];
+    const match=rules.find(([pattern])=>pattern.test(source));
+    if(!match||Math.random()>0.24)return null;
+    const sticker=lineStickerById(match[1]);
+    if(!sticker)return null;
+    const recent=(Array.isArray(history)?history:[]).slice(-5);
+    if(recent.some(item=>item&&item.role==="assistant"&&item.type==="sticker"&&item.stickerId===sticker.id&&(!speakerId||item.speakerId===speakerId)))return null;
+    return {type:"sticker",content:"",stickerId:sticker.id,stickerEmoji:sticker.emoji,stickerLabel:sticker.label};
   }
   function revokePhotoUrls(list){list.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});list.length=0}
   function hydratePhotoRecord(record){
