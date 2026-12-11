@@ -5974,6 +5974,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   let roleRoomId="", roleEditId="";
   const rolePending=new Set();
+  const roleKickMigrationPending=new Set();
   const roleKey=()=> "1206ashin:role-friends:"+lineCallHistoryStorageId();
   const roleRead=(key,fallback)=>JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));
   const roleCatalog=()=>roleRead(roleKey(),{friends:{},groups:{}});
@@ -6129,6 +6130,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     if(!room)return header("找不到這段對話");
     const key=roleHistoryKey(room.id),history=roleRead(key,[]), busy=rolePending.has(key);
+    if(lineView==="role-chat"&&Array.isArray(room.members)&&history.some(m=>m?.kickTarget&&m.kicked&&!m.kickReactionRouted))roleMigrateKickedReplies(room.id);
     const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving,pendingKick=!!last?.kickPending,emptyGroup=Array.isArray(room.members)&&room.members.length===0;
     if(lineView==="role-options"){
       const isGroup=Array.isArray(room.members);
@@ -6185,6 +6187,71 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function roleRefresh(key){
     if(activeApp==="line"&&lineView==="role-chat"&&roleHistoryKey(roleRoomId)===key)renderLine();
   }
+  async function roleMigrateKickedReplies(roomId){
+    const groupKey=roleHistoryKey(roomId);
+    if(roleKickMigrationPending.has(groupKey))return;
+    roleKickMigrationPending.add(groupKey);
+    let changed=false;
+    try{
+      const catalog=roleCatalog(),room=catalog.groups[roomId];
+      if(!room)return;
+      const history=roleRead(groupKey,[]),movedIndexes=new Set();
+      for(let i=0;i<history.length;i++){
+        const event=history[i];
+        if(!event?.kickTarget||!event.kicked||event.kickReactionRouted)continue;
+        const targetId=String(event.kickTarget),replies=[];
+        for(let j=i+1;j<history.length;j++){
+          const message=history[j];
+          if(message?.kickTarget)break;
+          if(Array.isArray(message?.joined)&&message.joined.map(String).includes(targetId))break;
+          if(message?.speaker==="user")break;
+          if(lineMaydayCharacterId(message?.speaker)===lineMaydayCharacterId(targetId)&&String(message.text||"").trim())replies.push({message,index:j});
+        }
+        if(replies.length){
+          if(catalog.friends?.[targetId]){
+            const privateKey=roleHistoryKey(targetId),privateHistory=roleRead(privateKey,[]);
+            for(const reply of replies){
+              const sourceKey="kick:"+roomId+":"+(event.id||event.time||i)+":"+reply.index;
+              if(!privateHistory.some(message=>message?.kickSourceKey===sourceKey))privateHistory.push({...reply.message,kickSourceKey:sourceKey});
+            }
+            localStorage.setItem(privateKey,JSON.stringify(privateHistory));
+          }else{
+            await hydrateLineHistories();
+            const directChatId=lineMaydayCharacterId(targetId);
+            const directChat=lineStore.chats[directChatId]||{remark:"",messages:[]};
+            directChat.messages=Array.isArray(directChat.messages)?directChat.messages:[];
+            let added=false;
+            for(const reply of replies){
+              const sourceKey="kick:"+roomId+":"+(event.id||event.time||i)+":"+reply.index;
+              const content=String(reply.message.text||"").trim();
+              if(content&&!directChat.messages.some(message=>message?.kickSourceKey===sourceKey)){
+                directChat.messages.push({role:"assistant",content,time:Number(reply.message.time)||Date.now(),kickSourceKey:sourceKey});
+                added=true;
+              }
+            }
+            if(added){
+              lineStore.chats[directChatId]=directChat;
+              if(lineActiveCharacterId===directChatId)lineState=directChat;
+              saveLineMetadata();
+              try{await writeLineHistory(directChatId,directChat.messages)}
+              catch(error){
+                lineHistoryFallback=true;
+                if(!saveLineMetadata())throw error;
+              }
+            }
+          }
+          replies.forEach(reply=>movedIndexes.add(reply.index));
+        }
+        event.kickReactionRouted=true;
+        changed=true;
+      }
+      if(changed)localStorage.setItem(groupKey,JSON.stringify(history.filter((message,index)=>!movedIndexes.has(index))));
+    }catch(error){console.warn("Could not migrate an older kicked-member reaction to private chat:",error)}
+    finally{
+      roleKickMigrationPending.delete(groupKey);
+      if(changed)roleRefresh(groupKey);
+    }
+  }
   async function roleReply(text,joined,photoId,dissolve=false,kickTargetId=""){
     const key=roleHistoryKey(roleRoomId);
     if(rolePending.has(key))return;
@@ -6239,7 +6306,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(disband)updates.push({closed:true,text:"群組已解散",time:responseTime});
         if(kicking){
           const kickEvent=current.find(m=>m.id===turn);
-          if(kickEvent){kickEvent.kickPending=false;kickEvent.kicked=true;}
+          if(kickEvent){kickEvent.kickPending=false;kickEvent.kicked=true;kickEvent.kickReactionRouted=true;}
           room.memberPeriods||={};
           const periods=Array.isArray(room.memberPeriods[kickTargetId])?room.memberPeriods[kickTargetId].slice():[];
           if(!periods.length)periods.push({joinedAt:Number(room.joinedAt?.[kickTargetId])||0,leftAt:0});
