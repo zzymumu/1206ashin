@@ -14652,7 +14652,7 @@ function bshopProductCard(id,item){
       appWindow.innerHTML=appShell("我們的小日子",'<iframe title="我們的小日子" style="display:block;width:100%;height:100%;border:0;background:#eeeeec"></iframe>');
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
       const frame=appWindow.querySelector("iframe");
-      frame.src="./pet-house.html?v=4#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
+      frame.src="./pet-house.html?v=5#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
       return;
     }
     if(id==="pixel-town"){
