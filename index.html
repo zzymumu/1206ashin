@@ -5072,7 +5072,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const valid=(Array.isArray(sourceMessages)?sourceMessages:[]).filter(message=>
       message&&["user","assistant"].includes(message.role)&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending"&&message.type!=="call"&&message.type!=="transfer"&&!isLineVoiceScaffoldMessage(message)
     );
-    const recallWindow=Number.isFinite(Number(recentWindow))?Math.max(0,Math.min(600,Math.floor(Number(recentWindow)))):600;
+    const recallWindow=Number.isFinite(Number(recentWindow))?Math.max(0,Math.min(1500,Math.floor(Number(recentWindow)))):600;
     const older=valid.slice(0,Math.max(0,valid.length-recallWindow));
     if(!older.length)return "";
     const messageText=message=>{
@@ -5525,7 +5525,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return merged.every(part=>part.type==="text")?merged.map(part=>part.text).join(""):merged;
   }
   function buildLineGroupApiHistory(){
-    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-600);
+    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-1500);
     const imageMessages=new Set(source.filter(item=>(item.type==="image"&&item.imageData)||(item.type==="sticker"&&item.stickerImageData)).slice(-2));
     const result=[];
     for(const message of source){
@@ -5579,7 +5579,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
-    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-12000);
+    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員",1500),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-12000);
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
