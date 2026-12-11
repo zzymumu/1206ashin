@@ -2643,6 +2643,27 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
 /* LINE role name: always centered, independent of the local remark. */
 .line-chat-header{position:relative}
+/* Center the custom group-chat title between the fixed back and action controls. */
+.line-chat-header.role-chat-header{position:relative}
+.line-chat-header.role-chat-header>.line-chat-title{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:calc(100% - 250px);
+  max-width:calc(100% - 250px);
+  min-width:0;
+  flex:none;
+  display:block;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  pointer-events:none;
+  z-index:1;
+}
+.line-chat-header.role-chat-header>:nth-child(3){margin-left:auto;position:relative;z-index:2}
+.line-chat-header.role-chat-header>button{position:relative;z-index:2}
 .line-chat-header .line-chat-title-button{
   position:absolute;
   left:50%;
@@ -6089,7 +6110,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function rolePage(){
     const catalog=roleCatalog(), roster=roleRoster(catalog);
     const room=catalog.groups[roleRoomId]||catalog.friends[roleRoomId];
-    const header=(title,extra="")=>'<div class="line-chat-header"><button data-role-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">'+lineEscape(title)+'</span>'+extra+'</div>';
+    const header=(title,extra="")=>'<div class="line-chat-header'+(lineView==="role-chat"?" role-chat-header":"")+'"><button data-role-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">'+lineEscape(title)+'</span>'+extra+'</div>';
     if(lineView==="role-editor"){
       const p=catalog.friends[roleEditId]||{};
       const portrait=p.avatar?'<img alt="" src="'+lineEscape(p.avatar)+'">':'<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><circle cx="24" cy="17" r="8"/><path d="M8 40a16 16 0 0 1 32 0z"/></svg>';
@@ -6208,7 +6229,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const current=roleRead(key,[]);
       if(current.at(-1)?.id===turn){
         const responseTime=Date.now();
-        const updates=data.roleReplies.map(m=>({...m,name:members.find(p=>p.id===m.speaker)?.name||"角色",time:responseTime}));
+        let updates=data.roleReplies.map(m=>({...m,name:members.find(p=>p.id===m.speaker)?.name||"角色",time:responseTime}));
+        let privateKickUpdates=[];
+        if(kicking){
+          const normalizedKickId=lineMaydayCharacterId(kickTargetId);
+          privateKickUpdates=updates.filter(m=>lineMaydayCharacterId(m.speaker)===normalizedKickId);
+          updates=updates.filter(m=>lineMaydayCharacterId(m.speaker)!==normalizedKickId);
+        }
         if(disband)updates.push({closed:true,text:"群組已解散",time:responseTime});
         if(kicking){
           const kickEvent=current.find(m=>m.id===turn);
@@ -6225,6 +6252,34 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           localStorage.setItem(roleKey(),JSON.stringify(catalog));
         }
         localStorage.setItem(key,JSON.stringify(current.concat(updates)));
+        if(kicking&&privateKickUpdates.length){
+          if(catalog.friends?.[kickTargetId]){
+            const privateKey=roleHistoryKey(kickTargetId);
+            const privateHistory=roleRead(privateKey,[]);
+            privateHistory.push(...privateKickUpdates);
+            localStorage.setItem(privateKey,JSON.stringify(privateHistory));
+            roleRefresh(privateKey);
+          }else{
+            const directChatId=lineMaydayCharacterId(kickTargetId);
+            const directChat=lineStore.chats[directChatId]||{remark:"",messages:[]};
+            directChat.messages=Array.isArray(directChat.messages)?directChat.messages:[];
+            privateKickUpdates.forEach((reply,index)=>{
+              const content=String(reply.text||"").trim();
+              if(content)directChat.messages.push({role:"assistant",content,time:responseTime+index});
+            });
+            lineStore.chats[directChatId]=directChat;
+            if(lineActiveCharacterId===directChatId)lineState=directChat;
+            saveLineMetadata();
+            try{
+              await writeLineHistory(directChatId,directChat.messages);
+              if(!lineHistoryFallback){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
+            }catch(error){
+              lineHistoryFallback=true;
+              saveLineMetadata();
+              console.warn("Could not save the private reaction after a group removal:",error);
+            }
+          }
+        }
       }
     }finally{rolePending.delete(key);roleRefresh(key)}
   }
