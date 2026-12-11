@@ -5046,8 +5046,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function buildLineApiHistory(sourceMessages,maxMessages,maxChars){
     const grouped=[];
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
-    const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(60,Math.floor(Number(maxMessages)))):60;
-    const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(14000,Math.floor(Number(maxChars)))):14000;
+    const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(600,Math.floor(Number(maxMessages)))):600;
+    const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(90000,Math.floor(Number(maxChars)))):90000;
     historyMessages.filter(message=>message.type!=="call"&&message.type!=="transfer"&&!["failed","pending","sending"].includes(message.deliveryStatus)&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
       const content=lineApiContent(message);
       const previous=grouped[grouped.length-1];
@@ -5068,11 +5068,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(selected.length&&selected[0].role!=="user")selected.shift();
     return selected;
   }
-  function buildLineHistoryRecallContext(sourceMessages,query,scopeLabel,fallbackSpeaker){
+  function buildLineHistoryRecallContext(sourceMessages,query,scopeLabel,fallbackSpeaker,recentWindow){
     const valid=(Array.isArray(sourceMessages)?sourceMessages:[]).filter(message=>
       message&&["user","assistant"].includes(message.role)&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending"&&message.type!=="call"&&message.type!=="transfer"&&!isLineVoiceScaffoldMessage(message)
     );
-    const older=valid.slice(0,Math.max(0,valid.length-60));
+    const recallWindow=Number.isFinite(Number(recentWindow))?Math.max(0,Math.min(600,Math.floor(Number(recentWindow)))):600;
+    const older=valid.slice(0,Math.max(0,valid.length-recallWindow));
     if(!older.length)return "";
     const messageText=message=>{
       let value=String(message.content||"").trim();
@@ -5081,6 +5082,36 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       else if(message.type==="music")value=value||("分享歌曲："+String(message.title||"")+(message.artist?" — "+message.artist:""));
       return value.replace(/\s+/g," ").slice(0,420);
     };
+    const speakerFor=message=>message.role==="user"?"妳":(message.speakerId&&typeof lineCanonicalGroupMemberName==="function"?lineCanonicalGroupMemberName(message.speakerId):(fallbackSpeaker||"角色"));
+    const stampFor=message=>Number(message.time)>0?new Date(Number(message.time)).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"";
+    const archiveRules=[
+      {category:"玩家偏好與界線",pattern:/(我喜歡|我不喜歡|我討厭|我偏好|我習慣|我不吃|我不喝|不要忘記|請記住|記住我|我希望|以後都|每次都|不要再)/},
+      {category:"玩家個人資訊",pattern:/(我叫|我的生日|生日是|我的名字|我住在|我就讀|我在.{0,8}(工作|讀書|上課))/},
+      {category:"承諾與安排",pattern:/(答應|約好|說好了|承諾|下次.{0,8}(一起|陪|帶|去)|記得.{0,8}(幫|陪|帶|去)|紀念日|旅行|見面)/},
+      {category:"重要共同事件",pattern:/(第一次|那天|那次|演唱會|旅行|搬家|吵架|道歉|和好|復合|生日|紀念日)/}
+    ];
+    const archiveCandidates=[];
+    const archiveSeen=new Set();
+    older.forEach((message,index)=>{
+      const content=messageText(message);
+      if(!content)return;
+      for(const rule of archiveRules){
+        if(!rule.pattern.test(content))continue;
+        const key=rule.category+"|"+content.toLocaleLowerCase().replace(/[\s，。！？!?、,.]/g,"").slice(0,100);
+        if(archiveSeen.has(key))continue;
+        archiveSeen.add(key);
+        archiveCandidates.push({index,message,content,category:rule.category});
+      }
+    });
+    const categoryOrder=["玩家偏好與界線","玩家個人資訊","承諾與安排","重要共同事件"];
+    const archiveSelected=[];
+    for(const category of categoryOrder){
+      archiveSelected.push(...archiveCandidates.filter(item=>item.category===category).slice(-4));
+    }
+    const archiveLines=archiveSelected.sort((a,b)=>a.index-b.index).slice(-16).map(item=>{
+      const stamp=stampFor(item.message);
+      return (stamp?"["+stamp+"] ":"")+speakerFor(item.message)+"｜"+item.category+"："+item.content.slice(0,280);
+    });
     const recentQuery=valid.slice(-20).filter(message=>message.role==="user").slice(-5).map(messageText).filter(Boolean).join(" ");
     const queryText=(String(query||"")+" "+recentQuery).toLocaleLowerCase();
     const stop=new Set("我們 你們 妳們 他們 這個 那個 可以 是不是 怎麼 為什麼 現在 今天 剛剛 真的 因為 所以 就是 如果 還是 沒有 有點 什麼 哪裡 哪個 哈哈 好像 這樣 那樣 對不 可以 想要 覺得 知道 一下 一些 事情 時候 然後 可能 應該 自己 對方 角色 故事 關係 訊息 聊天 回覆".split(/\s+/));
@@ -5112,22 +5143,23 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       top=older.map((message,index)=>({message,index,content:messageText(message),score:1}))
         .filter(row=>row.content).slice(-3).reverse();
     }
-    if(!top.length)return "";
     const selected=new Set();
     for(const row of top)for(let i=Math.max(0,row.index-1);i<=Math.min(older.length-1,row.index+1);i++)selected.add(i);
-    const lines=[];
+    const recallLines=[];
     let used=0;
     for(const index of Array.from(selected).sort((a,b)=>a-b)){
       const message=older[index];
       const content=messageText(message);
       if(!content)continue;
-      const speaker=message.role==="user"?"妳":(message.speakerId&&typeof lineGroupMemberDisplayName==="function"?lineCanonicalGroupMemberName(message.speakerId):(fallbackSpeaker||"角色"));
-      const stamp=Number(message.time)>0?new Date(Number(message.time)).toLocaleString("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}):"";
-      const line=(stamp?"["+stamp+"] ":"")+speaker+"："+content;
+      const stamp=stampFor(message);
+      const line=(stamp?"["+stamp+"] ":"")+speakerFor(message)+"："+content;
       if(used+line.length>4200)continue;
-      lines.push(line);used+=line.length+1;
+      recallLines.push(line);used+=line.length+1;
     }
-    return lines.length?"【"+String(scopeLabel||"歷史對話")+"｜回溯到的舊訊息】\n"+lines.join("\n"):"";
+    const sections=[];
+    if(archiveLines.length)sections.push("【長期記憶摘要｜從 300 輪以前的原始對話自動整理】\n以下是舊對話中明確提過的偏好、個人資訊、承諾與共同事件；只作為回憶線索，若內容有變化，以較新的明確訊息為準。\n"+archiveLines.join("\n"));
+    if(recallLines.length)sections.push("【舊訊息檢索｜依目前話題從更早對話找回】\n"+recallLines.join("\n"));
+    return sections.join("\n\n").slice(-9000);
   }
   function lineEscape(value){
     return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -5492,7 +5524,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return merged.every(part=>part.type==="text")?merged.map(part=>part.text).join(""):merged;
   }
   function buildLineGroupApiHistory(){
-    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-60);
+    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-600);
     const imageMessages=new Set(source.filter(item=>(item.type==="image"&&item.imageData)||(item.type==="sticker"&&item.stickerImageData)).slice(-2));
     const result=[];
     for(const message of source){
@@ -5546,7 +5578,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
     const messages=buildLineGroupApiHistory();
-    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-7000);
+    const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員"),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-12000);
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
@@ -8541,7 +8573,7 @@ function linePageHtml(){
       buildLineHistoryRecallContext(lineState.messages,pending.content,"一對一私訊",lineCanonicalCharacterNameFor(lineActiveCharacterId)),
       buildLineHistoryRecallContext(lineGroupMessages,pending.content,"五月天群聊","五月天團員"),
       buildLineCrossSurfaceMemoryContext(lineActiveCharacterId,false,pending.content)
-    ].filter(Boolean).join("\n\n").slice(-7000);
+    ].filter(Boolean).join("\n\n").slice(-12000);
     linePendingMessage=pending;lineSending=true;lineStickerPanelOpen=false;linePhotoPickerOpen=false;lineForceScrollBottom=true;renderLine();
     try{
       lineState.messages.push(pending);

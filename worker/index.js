@@ -4,8 +4,8 @@ import { CHEN_CORE_PROFILE } from "./ashin-core-profile.js";
 const TEXT_MODEL = "deepseek-v4-pro";
 const VISION_MODEL = "deepseek-flash";
 const MAX_BODY_BYTES = 7_000_000;
-const MAX_MESSAGES = 80;
-const MAX_TOTAL_TEXT = 28_000;
+const MAX_MESSAGES = 600;
+const MAX_TOTAL_TEXT = 90_000;
 const MAX_IMAGES = 2;
 const PLAYER_API_TIMEOUT_MS = 150_000;
 // Public player access is enabled; each player must provide their own AI API credentials.
@@ -1781,7 +1781,7 @@ function buildInteractionSurfacePrompt(channelMode, groupMode) {
 
 function buildHistoryRecallPrompt(raw) {
   const context = typeof raw === "string"
-    ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-7000)
+    ? raw.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B\u000C\u000E-\u001F]/g, " ").trim().slice(-12000)
     : "";
   if (!context) return "";
   return [
