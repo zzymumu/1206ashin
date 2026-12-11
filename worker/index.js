@@ -2284,8 +2284,9 @@ async function callPlayerApi(config, messages, options = {}) {
   if (options.jsonMode === true && (config.provider === "openai" || config.provider === "deepseek")) {
     requestBody.response_format = { type: "json_object" };
   }
-  if (config.provider === "deepseek") {
-    requestBody.thinking = { type: "disabled" };
+  if (config.provider === "deepseek" && options.enableThinking === true) {
+    requestBody.thinking = { type: "enabled" };
+    requestBody.reasoning_effort = "high";
   }
   const url = playerApiChatCompletionsUrl(config);
   const init = {
@@ -5012,11 +5013,20 @@ export default {
     const uploadedSimulatorPriorityPrompt = hasUploadedSimulator
       ? "【上傳模擬器最高優先重申】本輪已啟用玩家上傳的模擬器文件。以上動態時間、記憶、歷史摘要、VOOM、群聊或臨時情境只能補充當下背景，絕不能覆蓋文件中的人物設定、關係、世界觀、時間線、事件因果與禁忌；任何衝突一律以文件為準。"
       : "";
+    const chenEverydayLinePrompt = characterId === "chen" && !groupMode && !storyMode && !voiceRequested && !voiceReplyMode && !gamePaymentTurn && !body.requestSongRecommendation && (!body.channelMode || body.channelMode === "line" || body.channelMode === "chat")
+      ? [
+          "【陳信宏日常 LINE 回覆節奏】思考可以充分，但實際傳給妳的文字要像真人隨手傳訊息，不要把思考過程或所有想到的反應都寫出來。",
+          "普通聊天通常只回一則短氣泡，有自然補充才用第二則。整輪通常約 8 至 35 個中文字，簡單的招呼、撒嬌、玩笑或問答甚至幾個字就夠；一般不超過三則。這是整輪總量，不是每則的字數目標。",
+          "先回最值得接的那一句，說完就停，讓妳有機會接話。不要把回應、解釋、安慰、情話、玩笑、追問全塞進同一輪；不要換句話重複同一個意思，也不要為了湊氣泡硬拆。",
+          "保留阿信原有的柔軟、親暱、台灣口語、小調皮與自然表情；短不等於冷淡，不要固定句型或刻意裝可愛。她明確請你詳細說明，或真的有重要的事需要講清楚時，才自然放長；不得為了縮短而漏掉必要資訊或功能標記。"
+        ].join("\n")
+      : "";
     const finalSystemPrompt = staticSystemPrompt + [
       buildCharacterAgePrompt(body.storySettings),
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
       dynamicSystemPrompt,
+      chenEverydayLinePrompt,
       uploadedSimulatorPriorityPrompt,
       buildCharacterIdentityGuard(
         body.channelMode === "date" && dateParticipantIds.length > 1 ? "group" : characterId,
@@ -5033,7 +5043,7 @@ export default {
         });
       }
       failureStage = "call_provider";
-      const enableThinking = false;
+      const enableThinking = apiConfig.provider === "deepseek" && !normalized.hasImage;
       const maxTokens = gamePaymentTurn
         ? (apiConfig.provider === "deepseek" ? 1600 : 320)
         : apiConfig.provider === "deepseek"
