@@ -5099,7 +5099,7 @@ export default {
       const upstream = await callPlayerApi(apiConfig, [
           { role: "system", content: requestSystemPrompt },
         ...requestGenerationMessages
-      ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens, jsonMode: groupMode });
+      ], { model: model, enableThinking: enableThinking, maxTokens: maxTokens, timeoutMs: datePrompt ? 180000 : PLAYER_API_TIMEOUT_MS, jsonMode: groupMode || Boolean(datePrompt) });
       console.info("1206 AI provider response", {
         characterId: characterId,
         groupMode: groupMode,
@@ -5134,7 +5134,12 @@ export default {
         };
         const message = statusMessages[upstream.status] || (groupMode ? "群組訊號剛剛有點不穩，請稍後再試。" : characterName + "剛剛訊號有點不穩，等一下再傳給他好不好？（API " + upstream.status + "）");
         const groupError = "群聊 AI 服務回覆錯誤（HTTP " + upstream.status + "）" + (providerDetail ? "：" + providerDetail : "：" + message);
-        return jsonResponse(request, { error: groupMode ? groupError : message, upstreamStatus: upstream.status }, 502);
+        const retryableDateFailure = Boolean(datePrompt && [408, 425, 500, 502, 503, 504].includes(upstream.status));
+        return jsonResponse(request, {
+          error: groupMode ? groupError : message,
+          upstreamStatus: upstream.status,
+          ...(retryableDateFailure ? { retryable: true, retryAfterMs: 1200 } : {})
+        }, 502);
       }
 
       failureStage = "read_provider_response";
@@ -5188,7 +5193,7 @@ export default {
             { role: "assistant", content: modelReply.slice(0, 5000) },
             { role: "user", content: "重寫同一幕，保留人物、地點與妳剛才的行動。用角色名和「妳」，選一個屬於這個人的反應，寫清動作，保留說話節奏。" + dateFormat }
           ];
-          const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens});
+          const revised = await callPlayerApi(apiConfig, revision, {model, enableThinking, maxTokens, timeoutMs:180000, jsonMode:true});
           if (revised.ok) {
             const value = (await revised.json()).choices?.[0]?.message?.content;
             const revisedText = Array.isArray(value) ? value.map(part=>part.text || "").join("") : value;
@@ -5196,7 +5201,7 @@ export default {
             relationshipUpdates = readDateRelationshipUpdates(revisedText,dateParticipantIds);
           }
         }
-        if (!passage) return jsonResponse(request, {error:"這一段未能完成小說敘述，請再試一次"}, 502);
+        if (!passage) return jsonResponse(request, {error:"這一段未能完成小說敘述，請再試一次", errorCode:"DATE_FORMAT", retryable:false}, 502);
         return jsonResponse(request, {reply:toTraditionalTaiwan(passage), relationshipUpdates, storyMode:true}, 200);
       }
       if (gamePaymentTurn) {
@@ -5341,7 +5346,8 @@ export default {
               : "群聊後端錯誤（" + failureStage + "／" + errorName + "）：" + errorMessage)
           : timedOut
             ? "AI 這次思考比較久，連線已安全結束，妳可以稍後再傳一次喔"
-            : "訊息暫時沒有送達，請檢查網路或稍後再試試看喔"
+            : "訊息暫時沒有送達，請檢查網路或稍後再試試看喔",
+        ...(datePrompt && errorName === "TypeError" ? { retryable: true, retryAfterMs: 1200 } : {})
       }, timedOut ? 504 : 502);
     }
   }
