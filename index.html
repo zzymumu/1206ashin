@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="./asset/lock-default.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/voice-memos.js?v=9"></script>
+<script src="assets/line-proactive-corpus.js?v=1"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -4062,9 +4063,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const value=raw&&typeof raw==="object"?raw:{},source=value.characters&&typeof value.characters==="object"?value.characters:{},characters={};
     LINE_CHARACTERS.forEach(character=>{
       const item=source[character.id]&&typeof source[character.id]==="object"?source[character.id]:{},frequency=Number(item.frequencyHours);
-      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0,pendingPushAt=Number.isFinite(Number(item.pendingPushAt))?Number(item.pendingPushAt):0,pendingPushId=typeof item.pendingPushId==="string"?item.pendingPushId.slice(0,80):"";
+      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0,pendingPushAt=Number.isFinite(Number(item.pendingPushAt))?Number(item.pendingPushAt):0,pendingPushId=typeof item.pendingPushId==="string"?item.pendingPushId.slice(0,80):"";const recentCorpusIds=Array.isArray(item.recentCorpusIds)?item.recentCorpusIds.map(value=>String(value).slice(0,100)).filter(Boolean).slice(-20):[],lastCorpusCategory=typeof item.lastCorpusCategory==="string"?item.lastCorpusCategory.slice(0,40):"",lastCorpusId=typeof item.lastCorpusId==="string"?item.lastCorpusId.slice(0,100):"";
       const legacyDefault=frequency===48&&item.frequencyUserSet!==true;
-      characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt,pendingPushAt,pendingPushId};
+      characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt,pendingPushAt,pendingPushId,recentCorpusIds,lastCorpusCategory,lastCorpusId};
     });
     return {characters,recentSentAt:Array.isArray(value.recentSentAt)?value.recentSentAt.map(Number).filter(item=>Number.isFinite(item)&&item>0).slice(-10):[],lockUntil:Number.isFinite(Number(value.lockUntil))?Number(value.lockUntil):0};
   }
@@ -9599,6 +9600,67 @@ function linePageHtml(){
     if(end.getTime()<=now.getTime())end.setDate(end.getDate()+1);
     return Math.max(60000,end.getTime()-now.getTime()+1000);
   }
+  
+  function lineProactiveCorpusStage(storySettings, characterId){
+    let relation=storySettings&&storySettings.relationship;
+    if(relation&&typeof relation==="object")relation=relation.status||relation.id||relation.value||relation.type;
+    if(!relation&&characterId==="ashin"&&typeof lineAshinRelationshipStatus!=="undefined")relation=lineAshinRelationshipStatus;
+    relation=String(relation||"friends").trim().toLowerCase();
+    if(["strangers","acquaintances"].includes(relation))return "new";
+    if(["close_friends","childhood_friends"].includes(relation))return "close";
+    if(["crush","ambiguous"].includes(relation))return "romantic";
+    if(["dating","long_term","married"].includes(relation))return "dating";
+    if(relation==="conflict")return "conflict";
+    if(["exes","reunion"].includes(relation))return "reunion";
+    if(relation==="friends")return "friends";
+    return "new";
+  }
+  function lineProactiveSelectCorpusMessage(characterId,storySettings,entry){
+    const corpus=window.LINE_PROACTIVE_CORPUS;
+    const list=Array.isArray(corpus&&corpus[characterId])?corpus[characterId]:[];
+    if(!list.length)return null;
+    const stage=lineProactiveCorpusStage(storySettings,characterId);
+    const allowed={
+      new:["all"],
+      friends:["all","friends"],
+      close:["all","friends","close"],
+      romantic:["all","friends","romantic"],
+      dating:["all","friends","romantic","dating"],
+      conflict:["all","friends","conflict"],
+      reunion:["all","friends","reunion"]
+    };
+    const allowedStages=new Set(allowed[stage]||["all"]);
+    let candidates=list.filter(item=>item&&Array.isArray(item.stages)&&item.stages.some(value=>allowedStages.has(value)));
+    if(!candidates.length)candidates=list.filter(item=>item&&Array.isArray(item.stages)&&item.stages.includes("all"));
+    if(!candidates.length)return null;
+    const recent=new Set(Array.isArray(entry&&entry.recentCorpusIds)?entry.recentCorpusIds:[]);
+    let fresh=candidates.filter(item=>!recent.has(item.id));
+    if(!fresh.length)fresh=candidates;
+    const previousCategory=String(entry&&entry.lastCorpusCategory||"");
+    const varied=fresh.filter(item=>item.category!==previousCategory);
+    if(varied.length)fresh=varied;
+    return fresh[Math.floor(Math.random()*fresh.length)]||null;
+  }
+  async function lineQueueCorpusProactiveMessage(characterId,storySettings,lastActivityAt,storyId){
+    const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
+    const entry=settings.characters[characterId];
+    if(!entry||!linePushReady)return false;
+    const picked=lineProactiveSelectCorpusMessage(characterId,storySettings,entry);
+    if(!picked)return false;
+    const parts=splitAssistantReply(picked.text).slice(0,2).map(part=>String(part||"").trim().slice(0,280)).filter(Boolean);
+    if(!parts.length)return false;
+    const queued=await linePushQueueProactiveMessage(characterId,parts,lastActivityAt,storyId);
+    if(!queued)return false;
+    const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);
+    const target=latest.characters[characterId];
+    target.recentCorpusIds=Array.from(new Set([...(target.recentCorpusIds||[]),picked.id])).slice(-20);
+    target.lastCorpusCategory=picked.category;
+    target.lastCorpusId=picked.id;
+    lineStore.proactiveSettings=latest;
+    saveLineMetadata();
+    return true;
+  }
+
   const LINE_PROACTIVE_IDLE_MS=2*60*60*1000,LINE_PROACTIVE_GLOBAL_GAP_MS=3*60*60*1000,LINE_PROACTIVE_DAILY_LIMIT=5;
   function lineProactiveLegacyCooldownDelay(){const sent=normalizeLineProactiveSettings(lineStore.proactiveSettings).recentSentAt,last=sent.length?sent[sent.length-1]:0;return last>0?Math.max(0,LINE_PROACTIVE_GLOBAL_GAP_MS-(Date.now()-last)):0}
   function lineProactiveCharacterIsContact(id){const memberId=lineMaydayMemberIdForCharacter(id);return !!memberId&&lineMaydayIsContact(memberId)}
@@ -9607,7 +9669,7 @@ function linePageHtml(){
   function lineProactiveLastActivityAt(id){const direct=lineStore.chats[id]?.messages||[],group=lineProactiveGroupMessages();let latest=0;direct.concat(group).forEach(message=>{latest=Math.max(latest,lineProactiveMessageTime(message))});return latest}
   function lineProactiveContextCounts(id){const direct=lineStore.chats[id]?.messages||[],group=lineProactiveGroupMessages(),source=direct.concat(group).filter(message=>lineProactiveMessageTime(message)>0);return {users:source.filter(message=>message.role==="user").length,assistants:source.filter(message=>message.role==="assistant").length}}
   function scheduleLineProactiveMessages(){
-    clearTimeout(lineProactiveTimer);lineProactiveTimer=null;if(!hasPlayerApiSettings())return;
+    clearTimeout(lineProactiveTimer);lineProactiveTimer=null;if(!hasPlayerApiSettings()&&!linePushReady)return;
     if(linePushHasDevice()&&!linePushReady&&!linePushRestoreAttempted){
       linePushRestoreSubscription().then(()=>{if(linePushReady)scheduleLineProactiveMessages()});
       lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,12000);return;
@@ -9680,6 +9742,9 @@ function linePageHtml(){
     const history=buildLineApiHistory(chat.messages,32,9000).concat([{role:"user",content:prompt}]);
     lineProactiveSending=true;lineProactiveSendingCharacterId=id;if(!isTest){settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata()}
     try{
+      if(queueOnly){
+        if(lineActiveStoryId===storyIdAtStart&&lineProactiveLastActivityAt(id)===lastActivityAt&&await lineQueueCorpusProactiveMessage(id,storySettings,lastActivityAt,storyIdAtStart))return;
+      }
       const requestContext=await lineApiRequestContext(storyIdAtStart),response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:id,messages:history,currentTime:getLineDeviceDateTime(),storySettings,memories:id==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext,proactiveVoiceEligible:false,voiceRequested:false,requestSongRecommendation:false,hasPendingLineTransfer:true})});
       let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.error||"主動訊息暫時沒有準備好");
       const replyText=String(data.reply||"").trim();if(!replyText)throw new Error("這次沒有生成可用的訊息");
