@@ -221,3 +221,12 @@ CREATE TABLE IF NOT EXISTS line_push_queue (
 );
 CREATE INDEX IF NOT EXISTS idx_line_push_queue_due ON line_push_queue(sent_at, next_attempt_at, send_at);
 CREATE INDEX IF NOT EXISTS idx_line_push_queue_device ON line_push_queue(device_id, created_at, sent_at);
+
+
+-- Isolated Web Push signing key per game deployment; private material stays in D1 and is never returned by the API.
+CREATE TABLE IF NOT EXISTS line_push_vapid (
+  app_id TEXT PRIMARY KEY,
+  private_jwk TEXT NOT NULL,
+  public_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
