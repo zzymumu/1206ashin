@@ -4934,12 +4934,259 @@ function gamePaymentDecision(text) {
   };
 }
 
+
+const LINE_PUSH_APP_ID = "1206ashin";
+const LINE_PUSH_VAPID_PUBLIC_KEY = "BFXbdGcWdFbDdpfhLNkb11q8dGca_zGT9Vseg0rTz9F4mlKNc6_g9Mw7fo6aA8HGEv_NGF6bptmKCQElJd8sgqU";
+const LINE_PUSH_VAPID_SUBJECT = "https://github.com/zzymumu/1206ashin";
+
+function linePushB64UrlBytes(value) {
+  const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = text + "=".repeat((4 - text.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function linePushBytesB64Url(value) {
+  let binary = "";
+  for (const byte of new Uint8Array(value)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function linePushConcat(...arrays) {
+  const size = arrays.reduce((sum, item) => sum + item.length, 0);
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const item of arrays) { result.set(item, offset); offset += item.length; }
+  return result;
+}
+function linePushUtf8(value) { return new TextEncoder().encode(String(value)); }
+async function linePushSha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", linePushUtf8(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function linePushHmac(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+async function linePushHkdfExpand(prk, info, length) {
+  let output = new Uint8Array(0), previous = new Uint8Array(0), counter = 1;
+  while (output.length < length) {
+    previous = await linePushHmac(prk, linePushConcat(previous, info, Uint8Array.of(counter++)));
+    output = linePushConcat(output, previous);
+  }
+  return output.slice(0, length);
+}
+function linePushU32(value) {
+  const n = Number(value) >>> 0;
+  return Uint8Array.of((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+}
+let linePushVapidPrivateKeyPromise = null;
+async function linePushVapidPrivateKey(env) {
+  if (!env || !env.VAPID_PRIVATE_KEY) throw new Error("VAPID_PRIVATE_KEY is not configured");
+  if (!linePushVapidPrivateKeyPromise) {
+    linePushVapidPrivateKeyPromise = (async () => {
+      let jwk;
+      try { jwk = JSON.parse(env.VAPID_PRIVATE_KEY); } catch (_) { throw new Error("VAPID_PRIVATE_KEY must be a JSON P-256 JWK"); }
+      if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d || !jwk.x || !jwk.y) throw new Error("VAPID_PRIVATE_KEY is not a valid P-256 private JWK");
+      return crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    })().catch(error => { linePushVapidPrivateKeyPromise = null; throw error; });
+  }
+  return linePushVapidPrivateKeyPromise;
+}
+async function linePushVapidAuthorization(endpoint, env) {
+  const privateKey = await linePushVapidPrivateKey(env);
+  const audience = new URL(endpoint).origin;
+  const header = linePushBytesB64Url(linePushUtf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const payload = linePushBytesB64Url(linePushUtf8(JSON.stringify({
+    aud: audience,
+    exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60,
+    sub: LINE_PUSH_VAPID_SUBJECT
+  })));
+  const input = header + "." + payload;
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, linePushUtf8(input));
+  return "vapid t=" + input + "." + linePushBytesB64Url(signature) + ", k=" + LINE_PUSH_VAPID_PUBLIC_KEY;
+}
+async function linePushEncryptPayload(subscription, payload) {
+  const p256dh = linePushB64UrlBytes(subscription.keys.p256dh);
+  const auth = linePushB64UrlBytes(subscription.keys.auth);
+  if (p256dh.length !== 65 || auth.length < 16) throw new Error("Invalid Web Push subscription keys");
+  const userPublicKey = await crypto.subtle.importKey("raw", p256dh, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const serverPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const serverPublicKey = new Uint8Array(await crypto.subtle.exportKey("raw", serverPair.publicKey));
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: userPublicKey }, serverPair.privateKey, 256));
+  const keyPrk = await linePushHmac(auth, sharedSecret);
+  const keyInfo = linePushConcat(linePushUtf8("WebPush: info\0"), p256dh, serverPublicKey);
+  const ikm = await linePushHkdfExpand(keyPrk, keyInfo, 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const contentPrk = await linePushHmac(salt, ikm);
+  const cek = await linePushHkdfExpand(contentPrk, linePushUtf8("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await linePushHkdfExpand(contentPrk, linePushUtf8("Content-Encoding: nonce\0"), 12);
+  const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  const plaintext = linePushConcat(linePushUtf8(JSON.stringify(payload)), Uint8Array.of(2));
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, plaintext));
+  return linePushConcat(salt, linePushU32(4096), Uint8Array.of(serverPublicKey.length), serverPublicKey, ciphertext);
+}
+async function linePushSendWebPush(subscription, payload, env) {
+  const endpoint = String(subscription && subscription.endpoint || "");
+  const url = new URL(endpoint);
+  const host = url.hostname.toLowerCase();
+  const allowed = host === "push.apple.com" || host.endsWith(".push.apple.com")
+    || host === "fcm.googleapis.com" || host.endsWith(".fcm.googleapis.com")
+    || host === "updates.push.services.mozilla.com";
+  if (url.protocol !== "https:" || !allowed) throw new Error("Unsupported Web Push endpoint");
+  const body = await linePushEncryptPayload(subscription, payload);
+  const authorization = await linePushVapidAuthorization(endpoint, env);
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": authorization,
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      "TTL": "86400",
+      "Urgency": "normal"
+    },
+    body
+  });
+  if (!response.ok) {
+    const error = new Error("Web Push service returned HTTP " + response.status);
+    error.status = response.status;
+    throw error;
+  }
+  return true;
+}
+function linePushSafeCharacterId(value) {
+  const id = String(value || "");
+  return ["monster", "ashin", "masa", "stone", "guanyou", "chen"].includes(id) ? id : "";
+}
+async function handleLinePushRequest(request, env, url, origin, respond) {
+  const db = env && env.DB;
+  const path = url.pathname;
+  if (request.method === "GET" && path === "/push/config") {
+    return respond({ ok: true, publicKey: LINE_PUSH_VAPID_PUBLIC_KEY, configured: !!(env && env.VAPID_PRIVATE_KEY) }, 200);
+  }
+  if (!db || typeof db.prepare !== "function") return respond({ error: "Push database is not configured" }, 503);
+  if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 24000) return respond({ error: "Push request is too large" }, 413);
+    body = JSON.parse(raw || "{}");
+  } catch (_) { return respond({ error: "Invalid push request body" }, 400); }
+  const deviceId = String(body.deviceId || "").slice(0, 64);
+  const token = String(body.token || "").slice(0, 160);
+  if (!/^[a-zA-Z0-9_-]{12,64}$/.test(deviceId) || token.length < 32) return respond({ error: "Invalid push device credentials" }, 400);
+  const tokenHash = await linePushSha256(token);
+  if (path === "/push/subscribe") {
+    const subscription = body.subscription && typeof body.subscription === "object" ? body.subscription : null;
+    const endpoint = String(subscription && subscription.endpoint || "");
+    let endpointUrl;
+    try { endpointUrl = new URL(endpoint); } catch (_) { return respond({ error: "Invalid push endpoint" }, 400); }
+    const host = endpointUrl.hostname.toLowerCase();
+    const allowed = host === "push.apple.com" || host.endsWith(".push.apple.com")
+      || host === "fcm.googleapis.com" || host.endsWith(".fcm.googleapis.com")
+      || host === "updates.push.services.mozilla.com";
+    if (endpointUrl.protocol !== "https:" || !allowed || !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
+      return respond({ error: "Unsupported or incomplete push subscription" }, 400);
+    }
+    const subscriptionJson = JSON.stringify({ endpoint, keys: { p256dh: String(subscription.keys.p256dh), auth: String(subscription.keys.auth) } });
+    const existing = await db.prepare("SELECT token_hash FROM line_push_devices WHERE device_id = ?").bind(deviceId).first();
+    if (existing && existing.token_hash !== tokenHash) return respond({ error: "Push device authentication failed" }, 403);
+    await db.prepare(
+      "INSERT INTO line_push_devices (device_id, token_hash, subscription_json, enabled, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?) " +
+      "ON CONFLICT(device_id) DO UPDATE SET subscription_json = excluded.subscription_json, enabled = 1, updated_at = excluded.updated_at WHERE line_push_devices.token_hash = excluded.token_hash"
+    ).bind(deviceId, tokenHash, subscriptionJson, Date.now(), Date.now()).run();
+    return respond({ ok: true, subscribed: true, configured: !!(env && env.VAPID_PRIVATE_KEY) }, 200);
+  }
+  const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
+  if (!device) return respond({ error: "Push device is not registered" }, 403);
+  if (path === "/push/queue") {
+    const items = Array.isArray(body.items) ? body.items.slice(0, 1) : [];
+    if (!items.length) return respond({ error: "No push message to schedule" }, 400);
+    const now = Date.now();
+    const item = items[0] && typeof items[0] === "object" ? items[0] : {};
+    const id = String(item.id || "").slice(0, 80);
+    const characterId = linePushSafeCharacterId(item.characterId);
+    const storyId = String(item.storyId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+    const title = String(item.title || "LINE").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 48);
+    const parts = Array.isArray(item.parts) ? item.parts.slice(0, 2).map(part => String(part || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 280)).filter(Boolean) : [];
+    const messageBody = String(item.body || parts.join(" ")).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 320);
+    const icon = String(item.icon || "").slice(0, 500);
+    const sendAt = Number(item.sendAt);
+    const lastActivityAt = Number(item.lastActivityAt) || 0;
+    if (!/^[a-zA-Z0-9_-]{12,80}$/.test(id) || !characterId || !parts.length || !messageBody || !Number.isFinite(sendAt) || sendAt < now + 30000 || sendAt > now + 48 * 60 * 60 * 1000) {
+      return respond({ error: "Invalid scheduled push message" }, 400);
+    }
+    if (icon && !icon.startsWith("/") && !icon.startsWith("https://")) return respond({ error: "Invalid notification icon" }, 400);
+    const limits = await db.prepare(
+      "SELECT COUNT(*) AS n, MAX(send_at) AS latest FROM line_push_queue WHERE device_id = ? AND created_at > ?"
+    ).bind(deviceId, now - 86400000).first();
+    if (Number(limits && limits.n || 0) >= 5) return respond({ error: "Daily proactive message limit reached" }, 429);
+    const latest = Number(limits && limits.latest || 0);
+    if (latest && sendAt < latest + 3 * 60 * 60 * 1000) return respond({ error: "Messages must be spaced at least three hours apart", earliestAt: latest + 3 * 60 * 60 * 1000 }, 429);
+    const payload = { id, title, body: messageBody, icon, characterId, storyId, parts, sendAt, lastActivityAt };
+    await db.prepare(
+      "INSERT INTO line_push_queue (id, device_id, character_id, story_id, title, body, payload_json, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(id, deviceId, characterId, storyId, title, messageBody, JSON.stringify(payload), sendAt, now).run();
+    return respond({ ok: true, id, sendAt }, 201);
+  }
+  if (path === "/push/cancel") {
+    const characterId = linePushSafeCharacterId(body.characterId);
+    if (characterId) {
+      await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND character_id = ? AND sent_at IS NULL").bind(deviceId, characterId).run();
+    } else {
+      await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND sent_at IS NULL").bind(deviceId).run();
+    }
+    return respond({ ok: true }, 200);
+  }
+  if (path === "/push/unsubscribe") {
+    await db.prepare("DELETE FROM line_push_devices WHERE device_id = ? AND token_hash = ?").bind(deviceId, tokenHash).run();
+    return respond({ ok: true }, 200);
+  }
+  return respond({ error: "Unknown push operation" }, 404);
+}
+async function processLinePushQueue(env) {
+  const db = env && env.DB;
+  if (!db || !env.VAPID_PRIVATE_KEY) return;
+  const now = Date.now();
+  const result = await db.prepare(
+    "SELECT q.id, q.device_id, q.payload_json, q.attempts, d.subscription_json " +
+    "FROM line_push_queue q JOIN line_push_devices d ON d.device_id = q.device_id " +
+    "WHERE q.sent_at IS NULL AND q.send_at <= ? AND q.next_attempt_at <= ? AND d.enabled = 1 " +
+    "ORDER BY q.send_at ASC LIMIT 25"
+  ).bind(now, now).all();
+  for (const item of result.results || []) {
+    let subscription, payload;
+    try {
+      subscription = JSON.parse(item.subscription_json);
+      payload = JSON.parse(item.payload_json);
+      payload.sentAt = now;
+      await linePushSendWebPush(subscription, payload, env);
+      await db.prepare("UPDATE line_push_queue SET sent_at = ?, attempts = attempts + 1, last_error = '' WHERE id = ? AND sent_at IS NULL").bind(now, item.id).run();
+    } catch (error) {
+      const status = Number(error && error.status || 0);
+      if (status === 404 || status === 410) {
+        await db.prepare("DELETE FROM line_push_devices WHERE device_id = ?").bind(item.device_id).run();
+        await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND sent_at IS NULL").bind(item.device_id).run();
+      } else {
+        const attempts = Number(item.attempts || 0) + 1;
+        if (attempts >= 5) {
+          await db.prepare("DELETE FROM line_push_queue WHERE id = ?").bind(item.id).run();
+        } else {
+          const nextAttempt = now + Math.min(60 * 60 * 1000, attempts * 5 * 60 * 1000);
+          await db.prepare("UPDATE line_push_queue SET attempts = ?, next_attempt_at = ?, last_error = ? WHERE id = ?").bind(attempts, nextAttempt, String(error && error.message || "Push failed").slice(0, 180), item.id).run();
+        }
+      }
+    }
+  }
+}
+
 export default {
+  async scheduled(controller, env, ctx) { await processLinePushQueue(env); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
+
+    if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status));
 
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
