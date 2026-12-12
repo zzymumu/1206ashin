@@ -753,7 +753,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-sticker-bubble{min-width:96px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent!important;box-shadow:none!important;padding:2px!important;overflow:visible!important}
 .line-sticker-emoji{font-size:54px;line-height:1.12;filter:drop-shadow(0 2px 2px #00000012)}
 .line-sticker-label{font-size:10px;color:#53616a}
-.line-sticker-panel{flex:0 0 auto;padding:11px 12px 13px;background:#f8f9fa;border-top:1px solid #eceef0}
+.line-sticker-panel{flex:0 0 auto;box-sizing:border-box;max-height:min(350px,44vh);max-height:min(350px,44dvh);overflow-y:auto;overscroll-behavior:contain;padding:7px 10px 8px;background:#f8f9fa;border-top:1px solid #eceef0}
 .line-sticker-panel-title{font-size:11px;color:#8b929a;margin:0 0 8px 3px}
 .line-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .line-sticker-choice{min-height:65px;border:1px solid #eceef0;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#626b74}
@@ -891,10 +891,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-custom-sticker-empty{padding:10px 2px 1px;color:#9aa1a8;font-size:10px;text-align:center}
 .line-custom-sticker-bubble{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0!important;background:transparent!important;box-shadow:none!important}
 .line-custom-sticker-image{display:block;width:auto;height:auto;max-width:116px;max-height:116px;object-fit:contain}
-.line-sticker-thumb{display:block;width:84px;height:auto;max-width:100%;aspect-ratio:var(--sticker-ratio);flex:0 0 auto;overflow:visible;background-repeat:no-repeat;background-color:transparent;mix-blend-mode:multiply}
-.line-sticker-choice{min-height:102px;padding:2px 4px}
+.line-sticker-thumb{display:block;width:52px;height:auto;max-width:100%;aspect-ratio:var(--sticker-ratio);flex:0 0 auto;overflow:visible;background-repeat:no-repeat;background-color:transparent;mix-blend-mode:normal}
+.line-sticker-choice{min-height:70px;padding:2px 4px;gap:1px}
 .line-built-in-sticker-bubble{min-width:0!important;min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-.line-sticker-image{display:block;width:min(150px,44vw);height:auto;aspect-ratio:var(--sticker-ratio);max-width:44vw;max-height:170px;flex:0 0 auto;overflow:visible;background-repeat:no-repeat;background-color:transparent;mix-blend-mode:multiply;filter:brightness(1.06) contrast(1.1);image-rendering:auto;transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.line-sticker-image{display:block;width:min(106px,29vw);height:auto;aspect-ratio:var(--sticker-ratio);flex:0 0 auto;overflow:visible;background-repeat:no-repeat;background-color:transparent;mix-blend-mode:normal;image-rendering:auto;transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .line-chat-mic{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;color:#7d858d!important}
 .line-chat-mic svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line-chat-mic.recording{width:34px!important;height:34px!important;flex-basis:34px!important;border-radius:50%;background:#ffeded!important;color:#e43c3c!important;font-size:0!important;animation:lineVoicePulse 1s ease-in-out infinite}
@@ -11083,18 +11083,18 @@ function linePageHtml(){
   let pendingLineVoiceBase64="",pendingLineVoiceMime="audio/webm",pendingLineVoiceUrl=null;
   let lineSharedAlbumRecords=[],lineSharedAlbumUrls=[],lineSharedAlbumViewerUrl=null,activeSharedAlbumPhotoId=null,lineSharedAlbumPreviousView="friend-profile";
   const LINE_STICKERS=[
-    {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0,crop:[8,38,350,338]},
-    {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0,crop:[355,36,700,332]},
-    {id:"hamster-cry",emoji:"😭",label:"大哭",col:2,row:0,crop:[730,84,1040,345]},
-    {id:"hamster-good-night",emoji:"🌙",label:"晚安",col:3,row:0,crop:[1045,36,1418,330]},
-    {id:"hamster-surprised",emoji:"😲",label:"嚇一跳",col:0,row:1,crop:[10,378,330,655]},
+    {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0,crop:[8,38,360,348]},
+    {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0,crop:[365,36,702,343]},
+    {id:"hamster-cry",emoji:"😭",label:"大哭",col:2,row:0,crop:[744,76,1056,345]},
+    {id:"hamster-good-night",emoji:"🌙",label:"晚安",col:3,row:0,crop:[1070,32,1444,345]},
+    {id:"hamster-surprised",emoji:"😲",label:"嚇一跳",col:0,row:1,crop:[6,378,330,655]},
     {id:"hamster-love",emoji:"💗",label:"比心",col:1,row:1,crop:[345,378,705,655]},
-    {id:"hamster-ok",emoji:"✨",label:"開心",col:2,row:1,crop:[706,378,1045,655]},
-    {id:"hamster-thanks",emoji:"🙏",label:"謝謝",col:3,row:1,crop:[1068,378,1410,660]},
-    {id:"hamster-angry",emoji:"😤",label:"生氣",col:0,row:2,crop:[10,710,325,1028]},
-    {id:"hamster-roll-laugh",emoji:"🤣",label:"笑翻",col:1,row:2,crop:[340,710,700,1032]},
-    {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2,crop:[710,700,1020,1028]},
-    {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2,crop:[1035,735,1410,1030]}
+    {id:"hamster-ok",emoji:"✨",label:"開心",col:2,row:1,crop:[714,378,1070,655]},
+    {id:"hamster-thanks",emoji:"🙏",label:"謝謝",col:3,row:1,crop:[1096,378,1432,665]},
+    {id:"hamster-angry",emoji:"😤",label:"生氣",col:0,row:2,crop:[6,710,330,1032]},
+    {id:"hamster-roll-laugh",emoji:"🤣",label:"笑翻",col:1,row:2,crop:[340,710,710,1032]},
+    {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2,crop:[730,710,1050,1030]},
+    {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2,crop:[1052,750,1442,1030]}
   ];
   function lineStickerById(id){
     const key=String(id||"");
