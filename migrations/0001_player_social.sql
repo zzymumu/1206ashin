@@ -191,3 +191,33 @@ END;
 CREATE TRIGGER IF NOT EXISTS ig_notice_unheart AFTER DELETE ON ig_comment_hearts BEGIN
  DELETE FROM ig_activity WHERE cid=OLD.cid AND actor=OLD.uid AND kind='heart';
 END;
+
+ 
+-- Web Push devices and scheduled proactive LINE notifications.
+CREATE TABLE IF NOT EXISTS line_push_devices (
+  device_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  subscription_json TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_line_push_devices_enabled ON line_push_devices(enabled, updated_at);
+
+CREATE TABLE IF NOT EXISTS line_push_queue (
+  id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL REFERENCES line_push_devices(device_id) ON DELETE CASCADE,
+  character_id TEXT NOT NULL,
+  story_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  send_at INTEGER NOT NULL,
+  sent_at INTEGER,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_attempt_at INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_line_push_queue_due ON line_push_queue(sent_at, next_attempt_at, send_at);
+CREATE INDEX IF NOT EXISTS idx_line_push_queue_device ON line_push_queue(device_id, created_at, sent_at);
