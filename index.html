@@ -9602,6 +9602,7 @@ function linePageHtml(){
   }
   
 
+
   function lineProactiveCorpusStage(storySettings,characterId){
     let relation=characterId==="ashin"&&typeof lineAshinRelationshipStatus!=="undefined"?lineAshinRelationshipStatus:storySettings&&storySettings.relationship;
     if(relation&&typeof relation==="object")relation=relation.status||relation.id||relation.value||relation.type;
@@ -9659,19 +9660,20 @@ function linePageHtml(){
       if(!activity||activity<=entry.lastEvaluatedContextAt||now<entry.lastSentAt+entry.frequencyHours*3600000)return false;
       const counts=lineProactiveContextCounts(character.id);
       return counts.users>=1&&counts.assistants>=1;
-    });
+    }).map(character=>({character,activity:lineProactiveLastActivityAt(character.id)}));
     candidates.sort((a,b)=>{
-      if(a.id===preferredCharacterId)return -1;
-      if(b.id===preferredCharacterId)return 1;
-      return lineProactiveLastActivityAt(b.id)-lineProactiveLastActivityAt(a.id);
+      if(a.character.id===preferredCharacterId)return -1;
+      if(b.character.id===preferredCharacterId)return 1;
+      return b.activity-a.activity;
     });
     if(!candidates.length)return false;
     let queuedCount=0,previousSendAt=0;
+    const usedCharacters=new Set();
     for(let index=0;index<requested;index++){
       if(storyId&&lineActiveStoryId!==storyId)break;
-      const character=candidates[index%candidates.length],characterId=character.id;
-      const activity=lineProactiveLastActivityAt(characterId);
-      if(!activity)continue;
+      const candidate=candidates[index%candidates.length];
+      const characterId=candidate.character.id,activity=candidate.activity;
+      if(!activity||lineProactiveLastActivityAt(characterId)!==activity)continue;
       const current=normalizeLineProactiveSettings(lineStore.proactiveSettings);
       const entry=current.characters[characterId];
       const picked=lineProactiveSelectCorpusMessage(characterId,storySettings,entry);
@@ -9698,11 +9700,23 @@ function linePageHtml(){
         saveLineMetadata();
         previousSendAt=sendAt;
         queuedCount++;
+        usedCharacters.add(characterId);
       }catch(error){
         if(!queuedCount)throw error;
         console.warn("LINE corpus batch stopped after a partial queue:",error);
         break;
       }
+    }
+    if(queuedCount){
+      const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);
+      for(const candidate of candidates){
+        const characterId=candidate.character.id;
+        if(usedCharacters.has(characterId)||lineProactiveLastActivityAt(characterId)!==candidate.activity)continue;
+        latest.characters[characterId].lastEvaluatedContextAt=candidate.activity;
+        latest.characters[characterId].nextCheckAt=0;
+      }
+      lineStore.proactiveSettings=latest;
+      saveLineMetadata();
     }
     return queuedCount>0;
   }
