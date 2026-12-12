@@ -5124,7 +5124,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
     const item = items[0] && typeof items[0] === "object" ? items[0] : {};
     const id = String(item.id || "").slice(0, 80);
     const characterId = linePushSafeCharacterId(item.characterId);
-    const storyId = String(item.storyId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+    const storyId = String(item.storyId || "").replace(/[\u0000-\u001f]/g, "").slice(0, 80);
     const title = String(item.title || "LINE").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 48);
     const parts = Array.isArray(item.parts) ? item.parts.slice(0, 2).map(part => String(part || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 280)).filter(Boolean) : [];
     const messageBody = String(item.body || parts.join(" ")).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 320);
