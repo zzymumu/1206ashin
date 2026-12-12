@@ -9616,6 +9616,53 @@ function linePageHtml(){
     if(relation==="friends")return "friends";
     return "new";
   }
+  const LINE_PROACTIVE_TOPIC_RULES = [
+    ["music", /音樂|歌曲|歌單|旋律|吉他|貝斯|鼓|練團|錄音|專輯|演唱會|唱片/],
+    ["food", /吃飯|早餐|午餐|晚餐|宵夜|咖啡|飲料|甜點|便當|蛋餅|飯糰|炸雞|餐廳|食物/],
+    ["work", /工作|上班|下班|同事|會議|加班|案子|忙完|排練|工作室/],
+    ["study", /考試|上課|作業|報告|論文|讀書|課程|學校|聯考|功課/],
+    ["rest", /累|睡覺|休息|熬夜|失眠|疲倦|感冒|身體|頭痛|壓力/],
+    ["travel", /旅行|旅遊|出門|搭車|捷運|火車|飛機|民宿|海邊|散步|騎車|走走/],
+    ["weather", /天氣|下雨|太陽|很冷|很熱|風大|颱風|溫度/],
+    ["creative", /畫畫|塗鴉|創作|靈感|寫詞|歌詞|照片|拍照|相機|設計|畫圖/],
+    ["pets", /寵物|貓|狗|倉鼠|小動物|餵食/],
+    ["shopping", /買東西|購物|網購|衣服|鞋子|包包|商店|超商|便利商店/],
+    ["family", /家人|爸爸|媽媽|父親|母親|哥哥|妹妹|弟弟|姐姐/],
+    ["sports", /打球|籃球|球場|運動|健身|跑步|游泳/],
+    ["relationship", /想你|想妳|約會|告白|戀愛|分手|吵架|冷戰|見面|在一起|喜歡妳|喜歡你/],
+    ["humor", /好笑|吐槽|冷笑話|笑話|諧音|梗|哈哈|盒盒/]
+  ];
+  function lineProactiveContextTopics(characterId){
+    const direct=(lineStore.chats[characterId]?.messages||[]).map(message=>({
+      time:Number(message.time)||0,
+      isUser:message.role==="user",
+      text:String(message.content||message.text||"").trim()
+    }));
+    const groupSource=typeof lineProactiveGroupMessages==="function"
+      ?lineProactiveGroupMessages()
+      :(Array.isArray(lineGroupMessages)?lineGroupMessages:[]);
+    const group=groupSource.map(message=>({
+      time:Number(message.time)||0,
+      isUser:message.role==="user"||message.speaker==="you"||message.speaker==="user",
+      text:String(message.content||message.text||"").trim()
+    }));
+    const recent=direct.concat(group).filter(item=>item.text).sort((a,b)=>a.time-b.time).slice(-16);
+    if(!recent.length)return new Set();
+    const userContext=recent.filter(item=>item.isUser).slice(-8).map(item=>item.text).join("\n");
+    const allContext=recent.map(item=>item.text).join("\n");
+    const context=(userContext+"\n"+allContext).slice(-5000);
+    return new Set(LINE_PROACTIVE_TOPIC_RULES.filter(([,pattern])=>pattern.test(context)).map(([topic])=>topic));
+  }
+  function lineProactiveCorpusItemTags(item){
+    if(Array.isArray(item&&item.tags)&&item.tags.length)return item.tags;
+    const text=String(item&&item.text||"");
+    const tags=LINE_PROACTIVE_TOPIC_RULES.filter(([,pattern])=>pattern.test(text)).map(([topic])=>topic);
+    const categoryDefaults={
+      daily:["daily"],sharing:["daily"],humor:["humor"],teasing:["relationship"],
+      affection:["relationship"],reassure:["relationship"],reunion:["relationship"]
+    };
+    return tags.length?tags:(categoryDefaults[item&&item.category]||[]);
+  }
   function lineProactiveSelectCorpusMessage(characterId,storySettings,entry){
     const corpus=window.LINE_PROACTIVE_CORPUS;
     const list=Array.isArray(corpus&&corpus[characterId])?corpus[characterId]:[];
@@ -9640,8 +9687,15 @@ function linePageHtml(){
     const previousCategory=String(entry&&entry.lastCorpusCategory||"");
     const varied=fresh.filter(item=>item.category!==previousCategory);
     if(varied.length)fresh=varied;
+    const topics=lineProactiveContextTopics(characterId);
+    if(topics.size){
+      const scored=fresh.map(item=>({item,score:lineProactiveCorpusItemTags(item).reduce((sum,tag)=>sum+(topics.has(tag)?1:0),0)}));
+      const best=Math.max(0,...scored.map(item=>item.score));
+      if(best>0)fresh=scored.filter(item=>item.score===best).map(item=>item.item);
+    }
     return fresh[Math.floor(Math.random()*fresh.length)]||null;
   }
+
   async function lineQueueCorpusProactiveBatch(preferredCharacterId,storySettings,storyId){
     if(!linePushReady)return false;
     const now=Date.now(),settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
