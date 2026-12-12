@@ -93,3 +93,21 @@ CREATE TABLE IF NOT EXISTS social_rate_limits (
   window_start INTEGER NOT NULL,
   count INTEGER NOT NULL
 );
+
+-- Instagram uses the authenticated player id, never the LINE display profile.
+CREATE TABLE IF NOT EXISTS ig_profiles (
+ uid TEXT PRIMARY KEY, handle TEXT UNIQUE NOT NULL, name TEXT NOT NULL, bio TEXT NOT NULL, avatar TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ig_follows (
+ src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY(src,dst)
+);
+CREATE INDEX IF NOT EXISTS ig_followers ON ig_follows(dst,src);
+CREATE TABLE IF NOT EXISTS ig_photos (
+ id TEXT PRIMARY KEY, uid TEXT NOT NULL, caption TEXT NOT NULL, photo TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ig_gallery ON ig_photos(uid,created DESC);
+CREATE TABLE IF NOT EXISTS ig_mail (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, dst TEXT NOT NULL, message TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ig_thread ON ig_mail(src,dst,id);
+CREATE INDEX IF NOT EXISTS ig_received ON ig_mail(dst,seen);

@@ -2670,6 +2670,70 @@ function socialFriendPair(a, b) {
   return a < b ? [a, b] : [b, a];
 }
 
+async function instagramSocial(db,request,origin,me,b) {
+  const ok=data=>reply({ok:true,...data},200,origin);
+  const fail=(error,status=400)=>reply({error},status,origin);
+  const sql=(s,...args)=>db.prepare(s).bind(...args);
+  const rows=async(...a)=>(await sql(...a).all()).results;
+  const clean=(v,n)=>socialCleanText(typeof v==='string'?v:'',n);
+  const jpeg=v=>typeof v==='string'&&v.length<380000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
+  const {op,to}=b;
+  if(!await socialRateAllowed(db,request,'ig-'+me,120,60000))return fail('請稍後再試',429);
+  const card='SELECT uid,handle,name,bio,avatar, EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=uid) following, EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=uid) followsMe FROM ig_profiles ';
+  const profile=uid=>sql(card+'WHERE uid=?',me,me,uid).first();
+  const self=await profile(me);
+  if(op==='status')return ok({self,unread:self?(await sql('SELECT count(*) n FROM ig_mail WHERE dst=? AND seen=0',me).first()).n:0});
+  if(op==='join'){
+    const h=clean(b.handle,31).toLowerCase();
+    if(!/^[a-z0-9._]{1,30}$/.test(h)||!clean(b.name,40))return fail('請設定有效的帳號與名稱');
+    const res=await sql('INSERT INTO ig_profiles(uid,handle,name,bio,avatar) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET handle=excluded.handle,name=excluded.name,bio=excluded.bio,avatar=excluded.avatar ON CONFLICT(handle) DO NOTHING',me,h,clean(b.name,40),clean(b.bio,150),jpeg(b.avatar)&&b.avatar.length<40000?b.avatar:'').run().catch(e=>{if(!String(e).includes('UNIQUE'))throw e});
+    if(!res?.meta.changes)return fail('這個帳號已被使用，請換一個',409);
+    return ok({self:await profile(me)});
+  }
+  if(!self)return fail('請先開啟玩家社群',403);
+  if(op==='search'){
+    const q=clean(b.q,30).replace(/^@/,'').toLowerCase();
+    return ok({items:q?await rows(card+'WHERE instr(handle,?)>0 OR instr(lower(name),?)>0 ORDER BY handle=? DESC,handle LIMIT 20',me,me,q,q,q):[]});
+  }
+  if(op==='publish'){
+    if(!jpeg(b.photo))return fail('相片太大，請重新選擇');
+    if(!await socialRateAllowed(db,request,'ig-photo-'+me,30,86400000))return fail('今天的公開貼文已達上限',429);
+    await sql('INSERT INTO ig_photos VALUES(?,?,?,?,?)',socialRandomHex(16),me,clean(b.caption,600),b.photo,Date.now()).run();
+    return ok({});
+  }
+  if(op==='delete'){
+    await sql('DELETE FROM ig_photos WHERE uid=? AND id=?',me,clean(b.id,32)).run();
+    return ok({});
+  }
+  if(op==='inbox')return ok({items:await rows(card+'WHERE uid IN (SELECT src FROM ig_mail WHERE dst=? UNION SELECT dst FROM ig_mail WHERE src=?) ORDER BY (SELECT MAX(id) FROM ig_mail WHERE (src=uid AND dst=?) OR (dst=uid AND src=?)) DESC LIMIT 50',me,me,me,me,me,me)});
+  if(op==='fans'||op==='following')return ok({items:await rows(card+(op==='fans'?'WHERE followsMe=1':'WHERE following=1')+' LIMIT 100',me,me)});
+  const peer=typeof to==='string'?await profile(to):null;
+  if(op==='feed'||op==='profile'){
+    if(op==='profile'&&!peer)return fail('找不到帳號');
+    const before=Number(b.before)||Number.MAX_SAFE_INTEGER;
+    const where=op==='feed'?'(p.uid=? OR p.uid IN (SELECT dst FROM ig_follows WHERE src=?))':'p.uid=?';
+    const items=await rows('SELECT p.rowid cursor,p.*,u.handle FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',...(op==='feed'?[me,me]:[to]),before);
+    return ok({items,peer});
+  }
+  if(!peer||me===to)return fail('找不到帳號');
+  if(op==='follow'){
+    await sql(b.on===true?'INSERT OR IGNORE INTO ig_follows VALUES(?,?)':'DELETE FROM ig_follows WHERE src=? AND dst=?',me,to).run();
+    return ok({});
+  }
+  if(op==='send'||op==='thread'){
+    if(op==='send'){
+      if(!peer.following||!peer.followsMe)return fail('互相追蹤後即可傳送私訊',403);
+      const msg=clean(b.text,800);
+      if(!msg)return fail('請輸入訊息');
+      await sql('INSERT INTO ig_mail(src,dst,message,created) VALUES(?,?,?,?)',me,to,msg,Date.now()).run();
+    }
+    const items=await rows('SELECT * FROM ig_mail WHERE ((src=? AND dst=?) OR (src=? AND dst=?)) AND id<? ORDER BY id DESC LIMIT 80',me,to,to,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    if(items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
+    return ok({items:items.reverse(),peer});
+  }
+  return fail('未知操作');
+}
+
 async function handleSocialRequest(request, env, url, origin) {
   const reply = (data, status = 200) => jsonResponse(request, data, status);
   const db = env && env.DB;
@@ -2755,6 +2819,7 @@ async function handleSocialRequest(request, env, url, origin) {
     if (!player) return reply({ error: "請先登入 LINE 玩家帳號。" }, 401, origin);
     const playerId = player.id;
 
+    if (method === "POST" && path === "/social/ig") return await instagramSocial(db,request,origin,playerId,body);
     if (method === "GET" && path === "/social/me") {
       return reply({ ok: true, profile: socialPublicPlayer(player) }, 200, origin);
     }
