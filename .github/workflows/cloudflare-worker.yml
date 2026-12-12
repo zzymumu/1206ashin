@@ -80,6 +80,11 @@ jobs:
         run: wrangler d1 execute 1206ashin-player-social --remote --file=migrations/0001_player_social.sql --yes --config wrangler.toml
 
       - name: Deploy 1206 Ashin AI Worker
+
+      - name: Verify LINE Web Push signing configuration
+        run: |
+          response=$(curl --fail --silent --show-error "https://1206ashin-line-ai.332128272.workers.dev/push/config")
+          echo "$response" | node -e "const value=JSON.parse(require('fs').readFileSync(0,'utf8')); if(value.configured!==true || !value.publicKey) process.exit(1)"
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
