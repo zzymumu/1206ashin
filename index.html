@@ -9607,6 +9607,33 @@ function linePageHtml(){
   function lineProactiveContextCounts(id){const direct=lineStore.chats[id]?.messages||[],group=lineProactiveGroupMessages(),source=direct.concat(group).filter(message=>lineProactiveMessageTime(message)>0);return {users:source.filter(message=>message.role==="user").length,assistants:source.filter(message=>message.role==="assistant").length}}
   function scheduleLineProactiveMessages(){
     clearTimeout(lineProactiveTimer);lineProactiveTimer=null;if(!hasPlayerApiSettings())return;
+    if(linePushHasDevice()&&!linePushReady&&!linePushRestoreAttempted){
+      linePushRestoreSubscription().then(()=>{if(linePushReady)scheduleLineProactiveMessages()});
+      lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,12000);return;
+    }
+    if(linePushReady){
+      if(!lineHistoryLoaded||lineGroupLoadedStoryId!==lineActiveStoryId){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,30000);return}
+      if(lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||phoneCallMode){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,15000);return}
+      const now=Date.now(),settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
+      if(settings.lockUntil>now){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,Math.max(60000,settings.lockUntil-now));return}
+      let changed=false;const due=[];
+      LINE_CHARACTERS.forEach(character=>{
+        const entry=settings.characters[character.id];
+        if(!entry||!entry.enabled||!lineProactiveCharacterIsContact(character.id)||entry.pendingPushAt>now)return;
+        const lastActivityAt=lineProactiveLastActivityAt(character.id);
+        if(!lastActivityAt||lastActivityAt<=entry.lastEvaluatedContextAt||now<entry.lastSentAt+entry.frequencyHours*3600000)return;
+        const counts=lineProactiveContextCounts(character.id);
+        if(counts.users<1||counts.assistants<1){entry.lastEvaluatedContextAt=lastActivityAt;changed=true;return}
+        if(!entry.nextCheckAt&&!entry.lastSentAt&&!entry.lastEvaluatedContextAt){entry.nextCheckAt=now+2700000+Math.floor(Math.random()*2700000);changed=true}
+        due.push({id:character.id,lastActivityAt,dueAt:Math.max(lastActivityAt+LINE_PROACTIVE_IDLE_MS,entry.nextCheckAt,entry.lastSentAt+entry.frequencyHours*3600000)});
+      });
+      if(changed){lineStore.proactiveSettings=settings;saveLineMetadata()}
+      if(!due.length)return;
+      due.sort((a,b)=>a.dueAt-b.dueAt||a.lastActivityAt-b.lastActivityAt);
+      lineProactiveTimer=setTimeout(()=>sendLineProactiveMessage(due[0].id,false,true),8000);
+      return;
+    }
+    clearTimeout(lineProactiveTimer);lineProactiveTimer=null;if(!hasPlayerApiSettings())return;
     if(!lineHistoryLoaded||lineGroupLoadedStoryId!==lineActiveStoryId){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,30000);return}
     if(lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||phoneCallMode){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,10*60*1000);return}
     const now=Date.now();if(lineIsInDoNotDisturb(new Date(now))){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,lineDoNotDisturbEndDelay(new Date(now)));return}
@@ -9627,7 +9654,7 @@ function linePageHtml(){
     if(!due.length){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,Math.max(60000,Math.min(nextDueAt-now,2147480000)));return}
     due.sort((a,b)=>a.dueAt-b.dueAt||a.lastActivityAt-b.lastActivityAt);sendLineProactiveMessage(due[0].id,false);
   }
-  async function sendLineProactiveMessage(characterId,isTest){
+  async function sendLineProactiveMessage(characterId,isTest,queueOnly){
     const id=String(characterId||"");if(lineProactiveSending){if(isTest)showToast("另一則主動訊息正在準備，等一下喔");return}
     if(!LINE_CHARACTERS.some(item=>item.id===id)||!lineProactiveCharacterIsContact(id)){if(isTest)showToast("只有已加入好友的團員才能主動私訊");return}
     const storyIdAtStart=lineActiveStoryId;if(!lineHistoryLoaded)await hydrateLineHistories();if(lineGroupLoadedStoryId!==storyIdAtStart)await hydrateLineGroupHistory();
@@ -9636,7 +9663,7 @@ function linePageHtml(){
     if(counts.users<1||counts.assistants<1){if(isTest)showToast("再和這位團員多聊幾輪，才有足夠上下文可以測試喔");return}
     const lastActivityAt=lineProactiveLastActivityAt(id);if(!lastActivityAt){if(isTest)showToast("目前還沒有可參考的聊天內容");return}
     const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];if(!entry||!entry.enabled){if(isTest)showToast("先開啟這位團員的主動訊息功能喔");return}
-    const now=Date.now();if(!isTest&&(lastActivityAt<=entry.lastEvaluatedContextAt||now-lastActivityAt<LINE_PROACTIVE_IDLE_MS||now<entry.lastSentAt+entry.frequencyHours*3600000))return;if(!isTest&&settings.lockUntil>now)return;
+    const now=Date.now();if(!isTest&&(lastActivityAt<=entry.lastEvaluatedContextAt||(!queueOnly&&now-lastActivityAt<LINE_PROACTIVE_IDLE_MS)||now<entry.lastSentAt+entry.frequencyHours*3600000||(queueOnly&&entry.pendingPushAt>now)))return;if(!isTest&&settings.lockUntil>now)return;
     const storySettings={...lineCurrentStorySettings(),interactionMode:"line"},groupContext=buildLineGroupSharedContext();
     let voomContext="";
     try{
@@ -9659,6 +9686,7 @@ function linePageHtml(){
       const parts=splitAssistantReply(replyText).slice(0,2).map(part=>String(part||"").trim().slice(0,280)).filter(Boolean);if(!parts.length)throw new Error("這次沒有生成可用的訊息");
       if(lineActiveStoryId!==storyIdAtStart||lineProactiveLastActivityAt(id)!==lastActivityAt)return;
       const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);if(!lineProactiveCharacterIsContact(id)||!latest.characters[id].enabled)return;
+      if(queueOnly){await linePushQueueProactiveMessage(id,parts,lastActivityAt,storyIdAtStart);return}
       const sentAt=Date.now();parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true}));
       lineStore.chats[id]=chat;if(lineActiveCharacterId===id)lineState=chat;latest.characters[id].lastSentAt=sentAt;latest.characters[id].lastEvaluatedContextAt=sentAt;latest.characters[id].nextCheckAt=0;latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata();
       try{await writeLineHistory(lineStoryHistoryId(id),chat.messages)}catch(error){lineHistoryFallback=true;saveLineMetadata();console.warn("1206 proactive message history fallback:",error)}
