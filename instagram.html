@@ -579,6 +579,22 @@ async function hydrateMedia(){
  })))
 }
 function dropMedia(p){if(p.detached)db.transaction('accounts','readwrite').objectStore('accounts').delete(mediaKey(p.id))}
+// Reviewed ig.webp tiles. Portraits 5 and 15 belong to their original accounts.
+const dailyScenes=[
+ '練團室裡的紅色電吉他與音箱','晚霞下的台北街景與台北101','一碗牛肉麵和冰飲','海景窗前的木吉他與電吉他',
+ '從鼓組望向藍色燈光下的觀眾席',null,'腳踏車籃裡的橘貓','窗邊一杯有拉花的咖啡和一塊草莓蛋糕',
+ '晴天礁岩海岸與白色浪花','掛著紅燈籠的熱鬧夜市','唱片行裡的黑膠唱片與唱盤','夕陽下的棒球場',
+ '紫色舞台燈光下的麥克風','街角花店的鬱金香','隔著雨滴車窗看的台北夜景',null
+];
+const dailyPics={monster:[0,11,10],ashin:[1,12,14],stone:[3,13,8],masa:[2,10,6],guanyou:[4,9,7]};
+function repairDailyScenes(){
+ let changed=false;
+ for(const p of d.daily||[]){
+  if(!Object.prototype.hasOwnProperty.call(dailyPics,p.owner))continue;
+  if(p.pic===5||p.pic===15){p.pic=p.pic===5?7:8;changed=true}
+ }
+ return changed
+}
 let dailyBusy=false;
 async function dailyPosts(){
  if(dailyBusy||!api.valid()||document.hidden)return;
@@ -589,13 +605,13 @@ async function dailyPosts(){
   for(const {id} of api.people){
    if(!api.valid()||document.hidden)return;
    if(log.some(p=>p.owner===id&&p.date===date))continue;
-   const pics={monster:[0,11,10],ashin:[1,12,14],stone:[3,15,8],masa:[2,10,7],guanyou:[4,9,5]}[id];
-   if(!pics)continue;
+   const pics=dailyPics[id]?.filter(x=>dailyScenes[x]);
+   if(!pics?.length)continue;
    const last=log.find(p=>p.owner===id);
    const choices=pics.filter(x=>x!==last?.pic),pic=choices[Math.floor(Math.random()*choices.length)];
-   const topic=['吉他','天空','吃麵','海邊','舞台','咖啡','貓','甜點','海浪','夜路','唱片','棒球','演出','花','下雨','海岸'][pic];
+   const topic=dailyScenes[pic];
    try{
-    const caption=await api.reply(id,'依照玩家設定的人設、故事進度與當下年份，寫一則今天自己的 IG 公開貼文。照片主題是'+topic+'。帶入符合故事的小細節，不揭露私訊或玩家身分，不寫指令或旁白。只輸出一兩句繁體中文貼文。避免重複：'+(last?.text||''),true,null,true);
+    const caption=await api.reply(id,'依照玩家設定的人設、故事進度與當下年份，寫一則今天自己的 IG 公開貼文。照片內容是「'+topic+'」。請圍繞其中一個看得見的細節寫，別虛構照片裡的人物、物品、時間或天氣。帶入符合故事的小細節，不揭露私訊或玩家身分，不寫指令或旁白。只輸出一兩句繁體中文貼文。避免重複：'+(last?.text||''),true,null,true);
     if(!api.valid()||!caption)continue;
     log.unshift({id:uid(),date,owner:id,pic,text:caption,time:now(),count:0});
     await save();
@@ -900,7 +916,7 @@ root.onclick=async e=>{
 };
 window.boot=async bridge=>{
  api=bridge;key=bridge.key;
- try{const old=await readDB();d=old||defaults();await hydrateMedia();populate();
+ try{const old=await readDB();d=old||defaults();await hydrateMedia();if(repairDailyScenes())await save();populate();
  d.following=d.following.filter(x=>people[x]);if(!d.close)d.close=[...api.friends];d.close=d.close.filter(id=>people[id]&&!people[id].band||api.friends.includes(id));
  if(!old){d.following=Object.keys(people).filter(id=>id!=='me'&&!people[id].alt);d.fans=[...new Set([...api.friends,'yuu','cat','lin'])];await save()}
  else {d.fans=[...new Set([...d.fans.filter(x=>!people[x]?.band),...api.friends])]}
