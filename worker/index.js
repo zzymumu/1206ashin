@@ -2670,9 +2670,9 @@ function socialFriendPair(a, b) {
   return a < b ? [a, b] : [b, a];
 }
 
-async function instagramSocial(db,request,origin,me,b) {
-  const ok=data=>reply({ok:true,...data},200,origin);
-  const fail=(error,status=400)=>reply({error},status,origin);
+async function instagramSocial(db,request,reply,me,b) {
+  const ok=data=>reply({ok:true,...data},200);
+  const fail=(error,status=400)=>reply({error},status);
   const sql=(s,...args)=>db.prepare(s).bind(...args);
   const rows=async(...a)=>(await sql(...a).all()).results;
   const clean=(v,n)=>socialCleanText(typeof v==='string'?v:'',n);
@@ -2899,10 +2899,10 @@ async function instagramSocial(db,request,origin,me,b) {
       EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?) incoming,
       (SELECT decision FROM ig_dialog WHERE owner=? AND peer=?) mine,
       (SELECT decision FROM ig_dialog WHERE owner=? AND peer=?) theirs`,me,to,to,me,me,to,to,me).first();
-    const request=!!(state.incoming&&!state.outgoing&&!peer.following&&state.mine!=='open');
+    const pendingRequest=!!(state.incoming&&!state.outgoing&&!peer.following&&state.mine!=='open');
     const invite=!peer.followsMe&&!state.incoming&&state.theirs!=='open';
     const waiting=!!(invite&&state.outgoing);
-    if(op==='send'&&(request||waiting))return fail(request?'請先接受訊息邀請':'等待對方接受邀請',403);
+    if(op==='send'&&(pendingRequest||waiting))return fail(pendingRequest?'請先接受訊息邀請':'等待對方接受邀請',403);
     if(op==='send'){
       if(invite&&b.photo)return fail('對方接受前只能傳送文字',403);
       if(invite&&!await socialRateAllowed(db,request,'ig-invite-'+me,20,86400000))return fail('今天的訊息邀請已達上限',429);
@@ -2914,8 +2914,8 @@ async function instagramSocial(db,request,origin,me,b) {
       if(!result.meta.changes)return fail('等待對方接受邀請',403);
     }
     const items=await rows("SELECT id,src,dst,created,seen,"+preview+" message,substr(message,1,1)=char(1) hasPhoto FROM ig_mail m WHERE ((src=? AND dst=?) OR (src=? AND dst=?)) AND id<? ORDER BY id DESC LIMIT 80",me,to,to,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
-    if(!request&&items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
-    return ok({items:items.reverse(),peer,request,invite,waiting:waiting||(invite&&op==='send'),hidden:request&&state.mine==='hidden'});
+    if(!pendingRequest&&items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
+    return ok({items:items.reverse(),peer,request:pendingRequest,invite,waiting:waiting||(invite&&op==='send'),hidden:pendingRequest&&state.mine==='hidden'});
   }
   return fail('未知操作');
 }
@@ -3005,7 +3005,7 @@ async function handleSocialRequest(request, env, url, origin) {
     if (!player) return reply({ error: "請先登入 LINE 玩家帳號。" }, 401, origin);
     const playerId = player.id;
 
-    if (method === "POST" && path === "/social/ig") return await instagramSocial(db,request,origin,playerId,body);
+    if (method === "POST" && path === "/social/ig") return await instagramSocial(db,request,reply,playerId,body);
     if (method === "GET" && path === "/social/me") {
       return reply({ ok: true, profile: socialPublicPlayer(player) }, 200, origin);
     }
