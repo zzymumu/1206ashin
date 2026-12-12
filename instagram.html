@@ -1,0 +1,336 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Instagram</title>
+<style>
+header button{position:relative}.stage .media[style*="ig.webp"]{height:auto!important;aspect-ratio:1!important}.reel>.media.scene{height:auto!important;aspect-ratio:1!important;top:50%;translate:0 -50%}.reel{display:grid;align-items:center}.reel>.media.scene{top:auto;translate:none}
+@supports not (aspect-ratio:1){.media:before{content:"";display:block;padding-top:100%}.media>img,.media>video{position:absolute;inset:0;top:0;left:0}.stage .media:not([style*="ig.webp"]):before,.reel .media:not(.scene):before{display:none}}
+#app{top:0;right:0;bottom:0;left:0}.sheet,.stage,.storyText{top:0;right:0;bottom:0;left:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;color:#111;background:white;font:14px/1.42 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}button,input,textarea{font:inherit;color:inherit;border:none;outline:none;background:none;padding:0}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}button:active{opacity:.58}button:focus-visible{outline:2px solid #587aff}svg{vertical-align:middle;flex:none}b,strong{font-weight:650}small,.muted{color:#737373;font-size:12px}.blue{color:#4150f7;font-weight:600}.red{color:#ff3040}#app{position:fixed;inset:0;display:flex;flex-direction:column}header,nav,.row,.actions,.head,.tabs,.stats,.stack{display:flex;align-items:center;gap:11px}header,nav,.head,.between,.stats{justify-content:space-between}header,nav{flex:none;padding:0 15px;height:50px;background:white}header{font-weight:650;font-size:16px}header>button{min-height:36px;font-size:14px}header .row{gap:18px}nav{border-top:1px solid #ededed;height:48px;padding:0 4%}nav button{height:46px;width:14%;position:relative}main{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:none}::-webkit-scrollbar{display:none}.logo{font-family:"Billabong","Snell Roundhand","Brush Script MT","URW Chancery L",cursive;font-weight:900;font-size:30px;letter-spacing:-1.6px;transform:skew(-7deg);line-height:1.3}.stories{display:flex;gap:14px;overflow-x:auto;padding:7px 13px 13px;border-bottom:1px solid #eee}.story{flex:none;width:75px;flex-direction:column;font-size:11px;position:relative;gap:4px}.story>span:last-child,.cut{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.av,.media{display:block;background-position:center;background-size:cover;object-fit:cover;background-color:#eee}.av{border-radius:50%;flex:none;display:grid;place-items:center;font-weight:bold;background-color:#eee;color:#555;overflow:hidden}.ring{padding:3px;background:linear-gradient(40deg,#ffbd36 10%,#ff283f 43%,#d300c5 82%);border-radius:100%}.ring .av{border:2px solid white}.seen{background:#ddd}.plus{position:absolute;bottom:18px;right:1px;border-radius:50%;background:black;color:white;width:22px;height:22px;border:2px solid white;font-size:18px;line-height:17px}.head{padding:10px 13px;min-height:54px;font-size:13px}.head .row{gap:9px;text-align:left}.head small{display:block;font-size:11px}.verified{display:inline-grid;place-items:center;vertical-align:middle;background:#0095f6;color:white;border-radius:50%;width:13px;height:13px;font:bold 10px Arial;margin-left:4px}.media{width:100%;aspect-ratio:1;position:relative;overflow:hidden}.media>img,.media>video{width:100%;height:100%;object-fit:cover;display:block}.single>img,.single>video{object-fit:contain;background:#111}.actions{padding:10px 14px 5px;gap:15px}.actions button{font-weight:600;font-size:13px}.last{margin-left:auto}.copy{padding:2px 14px 14px;overflow-wrap:anywhere;white-space:pre-line}.copy .muted{display:block;margin-top:4px}.copy small{font-size:11px}.burst:after{content:'♥';position:absolute;left:50%;top:50%;color:white;font-size:100px;filter:drop-shadow(0 3px 14px #0004);animation:pop .85s both;pointer-events:none}@keyframes pop{0%,100%{transform:translate(-50%,-50%) scale(0)}22%{transform:translate(-50%,-50%) scale(1.3) rotate(-10deg)}55%,80%{transform:translate(-50%,-50%) scale(1)}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.grid button{min-width:0;position:relative}.grid svg{position:absolute;right:6px;top:6px;color:white;filter:drop-shadow(0 1px 3px #333)}.grid .media{aspect-ratio:4/5}.pad{padding:14px}.list{padding:10px 15px;display:flex;align-items:center;gap:12px;text-align:left;width:100%;overflow-wrap:anywhere}.list>span:nth-child(2){flex:1;min-width:0}.list small{display:block}.pill,.primary{background:#efefef;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600}.primary{background:#4754f6;color:white}.wide{width:100%}.empty{padding:45px 20px;text-align:center;color:#737373}.empty b{display:block;color:#111;font-size:18px;margin-bottom:8px}.field,input,textarea{width:100%;min-width:0;font-size:16px}.field{background:#f1f1f1;border-radius:22px;padding:9px 14px;display:flex;gap:9px;align-items:center}.field button{flex:none;font-size:14px}textarea{resize:none;padding:15px 0}.tabs{gap:0}.tabs button{flex:1;padding:12px 1px;border-bottom:2px solid transparent;color:#777}.tabs .on{color:#111;border-color:#111}.stats{gap:5px}.stats button{display:block;font-size:12px}.stats b{display:block;font-size:17px}.bio{white-space:pre-line;margin:10px 0 15px;overflow-wrap:anywhere}.row.equal>*{flex:1}.sheet{position:absolute;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:5}.sheet section{background:white;border-radius:22px 22px 0 0;width:100%;max-height:87%;display:flex;flex-direction:column;padding:10px 0}.sheet section:before{content:'';display:block;width:38px;height:4px;background:#ccc;border-radius:10px;margin:0 auto 9px;flex:none}.sheet h3{font-size:15px;text-align:center;margin:3px 0 10px}.sheet .scroll{overflow:auto;min-height:50px;overscroll-behavior:contain}.compose{display:flex;align-items:center;gap:10px;padding:10px 13px;background:white}.stage{position:absolute;inset:0;z-index:3;background:#17151b;color:white;display:flex;flex-direction:column;justify-content:center;overflow:hidden}.stage .media{height:100%;aspect-ratio:auto;background-color:#111}.stage .media img,.stage video{object-fit:contain}.stage .head,.overlay{position:absolute;left:0;right:0;z-index:2;padding:15px;text-shadow:0 1px 7px #0008}.stage .head{top:0;background:linear-gradient(#0008,transparent);padding-top:21px}.overlay{bottom:0;background:linear-gradient(transparent,#000b);padding-top:40px;white-space:pre-line;overflow-wrap:anywhere}.overlay p{font-size:16px;max-height:32vh;overflow:auto}.stage .field{background:#0003;border:1px solid #fffa}.stage input::placeholder{color:#fff}.bar{position:absolute;top:7px;left:10px;right:10px;height:3px;display:flex;gap:4px;z-index:4}.bar i{flex:1;background:#fff6;border-radius:4px;overflow:hidden}.bar em{display:block;height:100%;background:white}.bar .run{animation:progress 7s linear forwards;transform-origin:left}@keyframes progress{from{transform:scaleX(0)}}.stage:focus-within .run,.paused .run{animation-play-state:paused}.storyText{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:22px;font-weight:bold;font-size:24px;white-space:pre-line;overflow-wrap:anywhere;overflow:auto;background:linear-gradient(140deg,#5425b4,#d63275 55%,#f49749)}.tag{position:absolute;right:0;top:6px;width:8px;height:8px;background:#ff3040;border:1px solid white;border-radius:50%}.bubble{margin:4px 12px;background:#f0f0f0;max-width:77%;width:fit-content;border-radius:19px;padding:9px 14px;overflow-wrap:anywhere;white-space:pre-line}.mine{background:#6745ff;color:white;margin-left:auto}.bubble button{display:block;text-align:left}.bubble .media{width:164px;border-radius:12px;margin:6px 0}.toast{position:absolute;bottom:58px;left:10px;right:10px;background:#222e;color:white;border-radius:10px;text-align:center;padding:11px;z-index:20;font-size:13px;pointer-events:none}.preview{margin:14px auto 0;width:68%;border-radius:12px;overflow:hidden}.reels{scroll-snap-type:y mandatory;background:black}.reel{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;color:white;background:#111}.reel>.media{height:100%;aspect-ratio:auto;display:grid;align-items:center;background:#111}.reel .scene{animation:pan 10s ease-in-out infinite alternate}.reel video{object-fit:contain}.reel .actions{padding:14px 0 0}.reel .overlay{pointer-events:none}.reel button{pointer-events:auto}@keyframes pan{to{transform:scale(1.12)}}.dark{background:black;color:white;border:0}.dark .av{border:1px solid white}.tools{display:flex;gap:8px;overflow:auto;padding:10px 0}.tools button{flex:none}.tools .av{border-radius:9px}.tools input{display:none}.handle{font-size:20px;font-weight:750}.highlight{width:62px;display:block;text-align:center;font-size:11px}.highlight .av{border:2px solid white;box-shadow:0 0 0 1px #ccc;margin:2px auto 5px}.wrap{overflow-wrap:anywhere}
+.ring.green{background:#20c574}.tag{top:2px;right:-3px}.media>video{pointer-events:auto}.stage .media>video{pointer-events:none}.head .row span:not(.av){overflow-wrap:anywhere}.list b{word-break:break-word}.field input{background:transparent}.field input:focus{outline:none}.media.storyText{font-size:14px}.grid .storyText,.bubble .storyText,.av .storyText{font-size:12px;padding:5px;overflow:hidden}.stage .storyText{padding:75px 22px}.av .media{height:100%}.stage .overlay .field{justify-content:flex-start}.story .av{box-shadow:inset 0 0 0 1px #0001}.copy button{font-size:13px}.copy .muted{font-size:12px}.list .av{flex:none}
+</style>
+<div id="app"></div>
+<script>
+'use strict';
+const root=document.getElementById('app'),$=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths={
+home:'M3 10 12 2l9 8v11h-6v-7H9v7H3Z',
+search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l6 6',
+heart:'M12 21C8 18 1.7 13 1.7 7.8 1.7 2 9 .7 12 6 15 .7 22.3 2 22.3 7.8 22.3 13 16 18 12 21Z',
+plus:'M12 5v14M5 12h14',create:'M8 2h8q6 0 6 6v8q0 6-6 6H8q-6 0-6-6V8q0-6 6-6ZM7 12h10M12 7v10',
+share:'M2 3h20l-8 18-4-10ZM10 11 22 3',
+comment:'M21.5 12a9.5 9.5 0 1 0-4.9 8.3l5 1.2-1.4-5A9 9 0 0 0 21.5 12Z',
+bookmark:'M5 3h14v18l-7-5-7 5Z',close:'M5 5l14 14M5 19 19 5',back:'M15 3l-9 9 9 9',
+reels:'M7 2h10q5 0 5 5v10q0 5-5 5H7q-5 0-5-5V7q0-5 5-5ZM2 8h20M6 2l4 6m4-6 4 6M10 12l5 3-5 3Z',
+grid:'M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18',menu:'M3 6h18M3 12h18M3 18h18',camera:'M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Zm12 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0',music:'M9 17V5l11-3v13M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+};
+function ico(k,n=24,filled=false){return '<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" fill="'+(filled?'currentColor':'none')+'"><path d="'+paths[k]+'"/></svg>'}
+function btn(action,body,cls='',label=''){return '<button type="button" data-a="'+esc(action)+'" class="'+cls+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+body+'</button>'}
+const day=86400000,now=()=>Date.now(),uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
+let api,key,db,d,people,posts,route={page:'home',id:''},stack=[],draft,storyTimer,toastTimer;
+const links=new Map(),busy=new Set();
+function url(blob){if(!links.has(blob))links.set(blob,URL.createObjectURL(blob));return links.get(blob)}
+const defaults=()=>({start:now(),own:[],likes:[],saves:[],seen:[],following:[],fans:[],comments:{},chats:{},events:[],pending:[],pins:[],profile:{},viewers:{},loved:{},notes:[],unread:[],feed:[]});
+function readDB(){return new Promise((ok,no)=>{const req=indexedDB.open('phone-ig-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('accounts');req.onerror=()=>no(req.error);req.onsuccess=()=>{db=req.result;const get=db.transaction('accounts').objectStore('accounts').get(key);get.onsuccess=()=>ok(get.result);get.onerror=()=>no(get.error)}})}
+let writes=Promise.resolve();
+function save(){const state=d;writes=writes.catch(()=>{}).then(()=>new Promise((ok,no)=>{const tx=db.transaction('accounts','readwrite');tx.objectStore('accounts').put(state,key);tx.oncomplete=ok;tx.onabort=()=>no(tx.error)}));writes.catch(()=>toast('儲存失敗，請檢查手機空間'));return writes}
+function toast(t){clearTimeout(toastTimer);$('.toast')?.remove();root.insertAdjacentHTML('beforeend','<div class="toast">'+esc(t)+'</div>');toastTimer=setTimeout(()=>$('.toast')?.remove(),2600)}
+const seeds=[
+['monster','新弦裝好了，結果最先彈的還是昨天卡住的那四小節 🤘','練團室'],
+['ashin','今天的天空，捨不得按掉的那一種','台北'],
+['masa','說好只吃一口，麵跟湯怎麼都不見了','永康街'],
+['stone','今天來這裡寫歌。海先寫完了，我還沒有','北海岸'],
+['guanyou','從我這邊看出去，你們每一個人都在發光','台北小巨蛋'],
+['yuu','坐窗邊的好處，今天的光有幫我化妝 ☕️','中山區'],
+['cat','停車可以，不要吵醒店長','大稻埕'],
+['yuu','最後一顆草莓歸我 🍓','赤峰街'],
+['sea','風大到聽不見對方講話，只好一直笑','東北角'],
+['lin','帶你走我最喜歡的那一段夜路','台北'],
+['masa','挖到一張找了三年的唱片，今天可以收工了','公館'],
+['monster','九局下，還沒人肯走 ⚾️','球場'],
+['ashin','安可之後，耳朵還留在那裡','舞台旁'],
+['yuu','回家路上買了一點春天','台北花市'],
+['lin','雨天的車窗自己會調色','信義區'],
+['stone','明天再來走一次','海邊']];
+const handles={monster:'monster.1128',ashin:'ashin.1206',masa:'masa.bass',stone:'stone.guitar',guanyou:'ming.drums'};
+function populate(){
+ const strangers=[['yuu','yu.daylight','小悠',5],['cat','alley.miao','巷口貓咪觀察員',6],['sea','island.071','小島日記',15],['lin','lin.onfilm','小林',14]];
+ people={me:{name:api.name,handle:'my.days',avatar:api.avatar,bio:'',...d.profile}};
+ for(const [id,handle,name,pic] of strangers)people[id]={handle,name,pic};
+ for(const p of api.people)people[p.id]={...p,handle:handles[p.id],band:true};
+ for(const id of api.friends){
+  if(!people[id])continue;
+  const base=people[id];
+  people['alt_'+id]={...base,handle:base.handle.split('.')[0]+'.afterhours',name:base.nickname+'的小帳',bio:'私人帳號  ·  只給熟人看',band:false,alt:id};
+ }
+ const first=api.lead==='ashin'?[1,6,0,5]:[0,6,1,5];
+ const order=first.concat([2,8,3,7,4,9,10,13,11,14,12,15]);
+ posts=order.map((pic,i)=>({id:'s'+pic,pic,owner:seeds[pic][0],text:seeds[pic][1],place:seeds[pic][2],time:d.start-[4,12,26,43,72,100,133,170,235,347,440,583,760,921,1160,1360][i]*60000,count:[2381,518,721,853,3162,164,439,201,90,126,554,1188,1043,215,419,73][pic]}));
+ const elapsed=Math.floor((now()-d.start)/21600000);
+ const fresh=['調音調到隔壁來問我今天到底要不要開始練','在城市裡，等天空翻頁','再說一次，我沒有加麵','把窗戶打開，今天的和聲就有了','今晚的視角，先借你們一下','出門五分鐘就想喝咖啡','今天也是老闆親自坐鎮','好啦，一人一半','下次要記得帶拖鞋','晚風跟人潮都剛剛好','唱針落下去的那一下，最喜歡','拜託再一支安打就好','謝謝你們唱給我聽','今天挑了粉紅色的','雨停之前，多坐一站','沿著海走到天黑'];
+ for(let j=Math.max(1,elapsed-11);j<=elapsed;j++){
+  const pic=[11,7,12,15,4,10,14,13,0,8,2,6,1,5,9,3][(j-1)%16],seed=seeds[pic];
+  if(j<=16)posts=posts.filter(p=>p.pic!==pic||d.saves.includes(p.id)||d.comments[p.id]||d.likes.includes(p.id));
+  posts.unshift({id:'day'+j,pic,owner:seed[0],text:Math.floor((j-1)/16)%2?seed[1]:fresh[pic],place:seed[2],time:d.start+j*21600000,count:100+j*7});
+ }
+ for(const p of d.own)posts.push(p);
+ const privateSnaps={monster:[11,'打完這一局就回家，真的啦'],ashin:[14,'雨下著下著，突然很想多繞一圈'],masa:[7,'被發現了，說不吃甜的那個人就是我'],stone:[8,'想偷偷在這裡放一天假'],guanyou:[2,'收工後，這碗我自己吃完']};
+ for(const id of api.friends){
+  const owner='alt_'+id,info=privateSnaps[id];
+  if(info&&people[owner]&&d.following.includes(owner))posts.push({owner,id:'private_'+id,pic:info[0],text:info[1],time:d.start-1980000,count:2,privatePost:true})
+ }
+ // Keep archived posts reachable from messages and saved collections.
+ for(const id of new Set([...d.saves,...Object.keys(d.comments),...Object.values(d.chats).flat().map(m=>m.post)])){
+  if(!id||by(id))continue;
+  const j=Number(id.slice(3)),pic=id.startsWith('day')?[11,7,12,15,4,10,14,13,0,8,2,6,1,5,9,3][(j-1)%16]:/^s[0-9]+$/.test(id)?Number(id.slice(1)):null;
+  if(pic==null||!seeds[pic])continue;
+  posts.push({id,pic,owner:seeds[pic][0],text:id.startsWith('day')&&Math.floor((j-1)/16)%2===0?fresh[pic]:seeds[pic][1],time:id.startsWith('day')?d.start+j*21600000:d.start,archive:true});
+ }
+ posts.sort((a,b)=>b.time-a.time)
+}
+const by=id=>posts.find(p=>p.id===id);
+const age=t=>{const m=Math.max(0,Math.floor((now()-t)/60000));return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.floor(m/60)+' 小時前':Math.floor(m/1440)+' 天前'};
+function bg(i){return 'background-image:url(ig.webp);background-size:405% 405%;background-position:'+(0.18+i%4*33.21)+'% '+(.18+Math.floor(i/4)*33.21)+'%'}
+function av(id,n=36){const p=people[id];return '<span class="av" style="width:'+n+'px;height:'+n+'px;'+(p.pic!=null?bg(p.pic):'')+'">'+(p.avatar?'<img style="width:100%;height:100%;object-fit:cover" src="'+esc(p.avatar)+'" alt="">':p.pic==null?esc(p.name.slice(0,1)):'')+'</span>'}
+function handle(id){return '<b>'+esc(people[id].handle)+'</b>'+(people[id].band?'<span class="verified">✓</span>':'')}
+function media(p,cl=''){let inside='';
+ if(p.file)inside=p.video?'<video playsinline muted loop preload="metadata" src="'+url(p.file)+'#t=0.01" '+(cl==='single'?'controls':'')+'></video>':'<img src="'+url(p.file)+'" alt="">';
+ else if(p.pic==null)inside='<span class="storyText">'+esc(p.text)+'</span>';
+ return '<span class="media '+cl+'" style="'+(p.pic!=null?bg(p.pic):'')+'">'+inside+'</span>'
+}
+const badge=n=>n?'<i class="tag"></i>':'';
+function nav(){return '<nav class="'+(route.page==='reels'?'dark':'')+'">'+['home','search','create','reels','profile'].map((k,i)=>btn('tab:'+k,i===4?av('me',25):ico(k,25,route.page===k&&k==='home'),'', ['首頁','探索','建立','Reels','個人檔案'][i])).join('')+'</nav>'}
+const pageTop=(t,extra='')=>'<header>'+btn('back',ico('back'),'','返回')+'<span>'+t+'</span>'+(extra||'<span style="width:24px"></span>')+'</header>';
+const main=x=>'<main>'+x+'</main>',empty=(t,m='')=>'<div class="empty"><b>'+t+'</b>'+m+'</div>';
+function grid(arr){return arr.length?'<div class="grid">'+arr.map(p=>btn((p.story?'story:':'post:')+p.id,media(p)+(p.video?ico('reels',18):''),'',p.text||'開啟')).join('')+'</div>':empty('還沒有內容')}
+function list(id,action='profile:'+id,sub='',end=''){return btn(action,av(id,44)+'<span>'+handle(id)+'<small class="cut">'+esc(sub||people[id].name)+'</small></span>'+end,'list')}
+const active=p=>now()-p.time<day;
+function stories(){
+ const mine=d.own.filter(p=>p.story&&active(p)).sort((a,b)=>a.time-b.time);
+ const others=posts.filter(p=>!p.archive&&p.owner!=='me'&&active(p)&&d.following.includes(p.owner));
+ return [...mine,...others.filter((p,i)=>others.findIndex(q=>q.owner===p.owner)===i)]
+}
+function strip(){
+ const arr=stories(),own=arr.find(p=>p.owner==='me');
+ const ring=p=>'<span class="ring '+(p.audience?'green ':'')+(d.seen.includes(p.id)?'seen':'')+'">'+av(p.owner,69)+'</span>';
+ return '<div class="stories">'+btn(own?'story:'+own.id:'create:story',(own?ring(own):av('me',75)+'<span class="plus">+</span>')+'<span>你的限時動態</span>','story')+arr.filter(p=>p.owner!=='me').map(p=>btn('story:'+p.id,ring(p)+'<span>'+esc(people[p.owner].handle)+'</span>','story')).join('')+'</div>'
+}
+function actions(p){const liked=d.likes.includes(p.id),count=(p.count||0)+(d.loved[p.id]||[]).length+(liked?1:0);
+ return '<div class="actions">'+btn('like:'+p.id,ico('heart',24,liked)+(count?count.toLocaleString():''),liked?'red':'','按讚')+btn('comments:'+p.id,ico('comment')+((d.comments[p.id]||[]).length||''),'','留言')+btn('share:'+p.id,ico('share'),'','分享')+btn('save:'+p.id,ico('bookmark',23,d.saves.includes(p.id)),'last','收藏')+'</div>'}
+function post(p){if(!p)return empty('貼文已移除');
+ return '<article data-post="'+p.id+'"><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+'<span>'+handle(p.owner)+'<small>'+esc(p.place||'')+'</small></span>','row')+btn('more:'+p.id,'•••','','更多')+'</div>'+media(p,'single')+actions(p)+'<div class="copy">'+btn('profile:'+p.owner,handle(p.owner))+' '+esc(p.text)+(d.comments[p.id]?.length?btn('comments:'+p.id,'查看全部 '+d.comments[p.id].length+' 則留言','muted'):'')+'<small class="muted">'+age(p.time)+'</small></div></article>'
+}
+function home(){return '<header>'+btn('filter','<span class="logo">Instagram</span><span style="font-size:14px">⌄</span>')+'<div class="row">'+btn('open:activity',ico('heart',25)+badge(d.events.some(e=>!e.read)),'','通知')+btn('open:inbox',ico('share',25)+badge(d.unread.length),'','訊息')+'</div></header>'+main(strip()+posts.filter(p=>!p.story&&!p.archive&&(!route.follow||p.owner==='me'||d.following.includes(p.owner))).map(post).join(''))}
+function profile(id){
+ const me=id==='me',u=people[id],arr=posts.filter(p=>p.owner===id&&!p.story),following=d.following.includes(id);
+ const ownStories=me?d.own.filter(p=>d.pins.includes(p.id)):[];
+ const st=stories().find(p=>p.owner===id);
+ return '<header>'+(me?btn('create:post',ico('create')):btn('back',ico('back')))+'<span class="handle">'+esc(u.handle)+'</span>'+btn(me?'settings':'shareProfile:'+id,ico(me?'menu':'share'))+'</header>'+main('<div class="pad"><div class="stats">'+btn(st?'story:'+st.id:me?'create:story':'photo:'+id,av(id,78),st?'ring':'')+'<div style="flex:1;margin-left:12px"><b>'+esc(u.name)+'</b><div class="stats" style="margin-top:7px">'+btn('gridtop','<b>'+arr.length+'</b>貼文')+btn('followers:'+id,'<b>'+(me?d.fans.length:followers(id).length)+'</b>粉絲')+btn('following:'+id,'<b>'+(me?d.following.length:followingList(id).length)+'</b>追蹤中')+'</div></div></div><div class="bio">'+esc(u.bio||(u.band?'五月天  ·  '+api.people.find(u=>u.id===id).nickname:''))+'</div><div class="row equal">'+(me?btn('open:edit','編輯個人檔案','pill')+btn('open:saved','珍藏','pill'):btn('follow:'+id,following?'追蹤中':'追蹤',following?'pill':'primary')+btn('dm:'+(u.alt||id),'發訊息','pill'))+'</div></div>'+
+ (people['alt_'+id]?list('alt_'+id,'profile:alt_'+id,'私人帳號  ·  '+people[id].nickname+'的小帳'):'')+(u.alt&&!following?empty('這是私人帳號','追蹤後即可查看貼文'):'')+(me?'<div class="row" style="padding:0 14px 10px;overflow:auto">'+btn('open:archive','<span class="av" style="width:56px;height:56px">'+ico('plus')+'</span>新增精選','highlight')+ownStories.map(p=>btn('story:'+p.id,'<span class="av" style="width:56px;height:56px">'+media(p)+'</span>精選','highlight')).join('')+'</div>':'')+
+ '<div class="tabs">'+btn('gridtop',ico('grid'),!route.video?'on':'')+btn('videos',ico('reels'),route.video?'on':'')+'</div>'+grid(arr.filter(p=>!route.video||p.video)))
+}
+function followingList(id){return Object.keys(people).filter(x=>x!==id&&(x==='me'?d.fans.includes(id):people[x].band===people[id].band))}
+function followers(id){return Object.keys(people).filter(x=>x!==id&&(x==='me'?d.following.includes(id):followingList(x).includes(id)))}
+function results(q){q=q.trim().toLowerCase().replace(/^@/,'');const found=Object.keys(people).filter(id=>(people[id].name+people[id].handle+(people[id].nickname||'')).toLowerCase().includes(q));return (q?found.map(id=>list(id)).join(''):'')+grid(posts.filter(p=>!p.story&&(!q||found.includes(p.owner)||(p.text+(p.place||'')).toLowerCase().includes(q))).sort((a,b)=>((a.pic||0)*7%17)-((b.pic||0)*7%17)))}
+function form(kind,placeholder){return '<form data-form="'+kind+'" class="compose"><div class="field"><input maxlength="800" required autocomplete="off" placeholder="'+placeholder+'"><button class="blue" type="submit">送出</button></div></form>'}
+function thread(id){return pageTop(btn('profile:'+id,av(id,30)+handle(id),'row'))+main('<div class="pad" style="text-align:center">'+btn('profile:'+id,av(id,68))+'<p>'+esc(people[id].name)+'</p></div>'+(d.chats[id]||[]).map(m=>'<div class="bubble '+(m.mine?'mine':'')+'">'+(m.post&&by(m.post)&&(!by(m.post).story||active(by(m.post)))?btn((by(m.post).story?'story:':'post:')+m.post,handle(by(m.post).owner)+media(by(m.post))):m.post?'［內容已失效］':'')+esc(m.text)+'</div>').join('')+(busy.has(id)?'<div class="bubble">輸入中⋯</div>':''))+form('dm','傳送訊息⋯')}
+function create(){
+ const k=draft.mode;
+ return pageTop(k==='story'?'新增限時動態':k==='reel'?'新增 Reels':'新增貼文',btn('publish','分享','blue'))+main('<div class="tabs">'+[['post','貼文'],['story','限時動態'],['reel','Reels']].map(([id,t])=>btn('mode:'+id,t,k===id?'on':'')).join('')+'</div><div class="pad">'+(draft.file?'<div class="preview">'+media(draft,'single')+'</div>':'')+(k==='story'?'<div class="row pad">'+btn('audience',draft.private?'★ 僅限摯友':'所有粉絲',draft.private?'primary':'pill')+btn('friends','編輯摯友','blue')+'</div>':'')+'<textarea maxlength="600" rows="3" placeholder="'+(k==='story'?'寫下這一刻⋯':'撰寫說明文字⋯')+'">'+esc(draft.text)+'</textarea><input id="place" maxlength="70" placeholder="新增地點" value="'+esc(draft.place)+'"><div class="tools"><label class="pill">'+ico('camera',18)+' 從裝置選取<input type="file" id="file" accept="'+(k==='reel'?'video/*':k==='story'?'image/*,video/*':'image/*')+'"></label>'+(draft.file?btn('removeFile','移除','pill'):'')+'</div><div class="muted">僅在遊戲中分享。已加為好友的角色可透過聊天 AI 回應文字，照片與影片保留在這台裝置。</div><div id="album"></div></div>')
+}
+function reels(){const arr=posts.filter(p=>!p.story&&(p.video||p.pic!=null));return '<header class="dark">Reels'+btn('create:reel',ico('camera'))+'</header><main class="reels">'+arr.map(p=>'<article data-post="'+p.id+'" class="reel">'+(p.video?media(p,'single'):'<div class="media scene" style="'+bg(p.pic)+'"></div>')+'<div class="overlay">'+btn('profile:'+p.owner,av(p.owner)+handle(p.owner))+'<div>'+esc(p.text)+'</div>'+actions(p)+'</div></article>').join('')+'</main>'}
+function inbox(){return pageTop(esc(people.me.handle),btn('newdm',ico('create')))+main('<div class="pad"><b>訊息</b></div>'+[...new Set([...Object.keys(d.chats).sort((a,b)=>d.chats[b][d.chats[b].length-1].time-d.chats[a][d.chats[a].length-1].time),...api.friends])].map(id=>{const m=d.chats[id]?.slice(-1)[0];return list(id,'dm:'+id,m?(m.mine?'你：':'')+(m.text||'分享了一則貼文'):people[id].name,d.unread.includes(id)?'<b class="blue">●</b>':'')}).join('')+btn('newdm','新增訊息','blue wide pad'))}
+function edit(){const u=people.me;return pageTop('編輯個人檔案',btn('done','完成','blue'))+main('<div class="pad"><label>姓名<input class="field" id="name" maxlength="24" value="'+esc(u.name)+'"></label><br><label>用戶名稱<input class="field" id="handle" maxlength="30" value="'+esc(u.handle)+'"></label><br><label>個人簡介<textarea class="field" maxlength="150">'+esc(u.bio)+'</textarea></label></div>')}
+let reelObserver;
+function render(keep=0){
+ reelObserver?.disconnect();
+ clearTimeout(storyTimer);populate();
+ const {page:k,id}=route;
+ let html='';
+ if(k==='home')html=home();
+ if(k==='profile')html=profile(id);
+ if(k==='search')html='<div class="pad"><div class="field">'+ico('search',18)+'<input id="query" placeholder="搜尋" value="'+esc(route.q||'')+'"></div></div>'+main(results(route.q||''));
+ if(k==='reels')html=reels();
+ if(k==='create')html=create();
+ if(k==='post')html=pageTop('貼文')+main(post(by(id)));
+ if(k==='edit')html=edit();
+ if(k==='saved')html=pageTop('珍藏')+main(grid(d.saves.map(by).filter(Boolean)));
+ if(k==='archive')html=pageTop('限時動態典藏')+main('<div class="pad muted">開啟限時動態，點選星號即可加入個人檔案精選。</div>'+grid(d.own.filter(p=>p.story)));
+ if(k==='inbox')html=inbox();
+ if(k==='dm')html=thread(id);
+ if(k==='activity'){html=pageTop('通知')+main(d.events.map(e=>list(e.from,e.dm?'dm:'+e.from:e.post&&by(e.post)?(by(e.post).story?'story:':'post:')+e.post:'profile:'+e.from,e.text+' · '+age(e.time))).join('')||empty('還沒有通知'));d.events.forEach(e=>e.read=true);save()}
+ root.innerHTML=html+(['home','profile','reels','search','post','saved'].includes(k)?nav():'');
+ const m=$('main');if(m)m.scrollTop=k==='dm'?m.scrollHeight:keep;
+ if(k==='create'&&draft.mode!=='reel')loadAlbum();
+ if(k==='reels'){
+  const observer=reelObserver=new IntersectionObserver(items=>items.forEach(e=>{if(e.isIntersecting)e.target.play().catch(()=>{});else e.target.pause()}),{threshold:.6});
+  all('video').forEach(v=>observer.observe(v))
+ }
+}
+let album=[];
+async function loadAlbum(){const el=$('#album');try{album=(await api.album()).filter(x=>x.blob.type.startsWith('image/')).slice(0,60);if(el&&el.isConnected&&album.length)el.innerHTML='<h4>手機相簿</h4><div class="grid">'+album.map((x,i)=>btn('album:'+i,media({file:x.blob}))).join('')+'</div>'}catch{}}
+function go(page,id='',replace=false){if(!replace)stack.push({...route,y:$('main')?.scrollTop||0});route={page,id};render()}
+function back(){route=stack.pop()||{page:'home'};render(route.y||0)}
+function closeSheet(){$('.sheet')?.remove();$('.stage')?.classList.remove('paused')}
+function sheet(title,body,foot=''){closeSheet();$('.stage')?.classList.add('paused');root.insertAdjacentHTML('beforeend','<div class="sheet"><section><h3>'+title+'</h3><div class="scroll">'+body+'</div>'+foot+'</section></div>')}
+function comments(id){const p=by(id);sheet('留言','<div class="list">'+av(p.owner)+'<span>'+handle(p.owner)+' '+esc(p.text)+'</span></div>'+(d.comments[id]||[]).map(c=>'<div class="list">'+av(c.from)+'<span>'+btn('profile:'+c.from,handle(c.from))+' '+esc(c.text)+'<small>'+age(c.time)+'</small></span></div>').join(''),form('comment:'+id,'新增留言⋯'));$('.scroll').scrollTop=$('.scroll').scrollHeight}
+function toggle(a,x){const n=a.indexOf(x);if(n===-1)a.push(x);else a.splice(n,1);return n===-1}
+function story(id){
+ const p=by(id);if(!p)return;
+ const a=stories();if(!a.find(x=>x.id===id))a.push(p);
+ const index=a.findIndex(x=>x.id===id);
+ $('.stage')?.remove();closeSheet();
+ if(!d.seen.includes(id)){d.seen.push(id);save()}
+ const mine=p.owner==='me';
+ root.insertAdjacentHTML('beforeend','<div class="stage" data-story="'+id+'"><div class="bar">'+a.map((q,i)=>'<i>'+(i<=index?'<em class="'+(i===index?'run':'')+'"></em>':'')+'</i>').join('')+'</div><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+handle(p.owner)+(p.audience?' ★ ':' ')+age(p.time),'row')+btn('end',ico('close'))+'</div>'+media(p)+'<div class="overlay">'+(p.file||p.pic!=null?'<p>'+esc(p.text)+'</p>':'')+(mine?'<div class="row between">'+btn('views:'+id,'瀏覽 '+(d.viewers[id]||[]).length+' 人')+btn('pin:'+id,d.pins.includes(id)?'★ 已精選':'☆ 加入精選')+btn('delete:'+id,'刪除')+'</div>':'<div class="row">'+btn('reply:'+id,'回覆限時動態⋯','field')+btn('like:'+id,ico('heart',25,d.likes.includes(id)),d.likes.includes(id)?'red':'')+btn('share:'+id,ico('share'))+'</div>')+'</div></div>');
+ const el=$('.stage'),v=el.querySelector('video');
+ const step=n=>{if(a[index+n])story(a[index+n].id);else endStory()};
+ el.querySelector('.run').onanimationend=()=>{if(el.isConnected)step(1)};
+ if(v){v.loop=false;v.play().catch(()=>{});v.onloadedmetadata=()=>{if(isFinite(v.duration))el.querySelector('.run').style.animationDuration=Math.max(2,v.duration)+'s'}}
+ const pic=el.querySelector('.media');pic.onclick=e=>step(e.clientX<innerWidth*.32?-1:1);
+ pic.onpointerdown=()=>el.classList.add('paused');pic.onpointerup=pic.onpointercancel=()=>el.classList.remove('paused')
+}
+function endStory(){$('.stage')?.remove();if(['home','profile'].includes(route.page))render($('main').scrollTop)}
+function notice(from,text,post,dm=false){d.events.unshift({from,text,post,dm,time:now()});d.events.length=Math.min(d.events.length,100)}
+function remember(id,text){if(api.friends.includes(id))api.remember(id,text)}
+function addDM(id,text,mine,post){
+ (d.chats[id]||(d.chats[id]=[])).push({text,mine,post,time:now()});
+ if(!mine&&!(route.page==='dm'&&route.id===id)){if(!d.unread.includes(id))d.unread.push(id);notice(id,text,post,true)}
+ if(route.page==='dm'&&route.id===id){const v=$('input')?.value||'';render();$('input').value=v}
+}
+function closeFriends(){
+ sheet('摯友',d.fans.map(id=>list(id,'friend:'+id,people[id].name,d.close.includes(id)?'<b style="color:#10ae65">✓</b>':'○')).join(''),btn('cancel','完成','primary wide'))
+}
+function refreshEvents(){
+ if($('.stage')||$('.sheet')||!['home','activity','inbox','post','profile'].includes(route.page))return;
+ render($('main')?.scrollTop||0)
+}
+async function ask(id,kind,p,text){
+ if(!api.friends.includes(id))return;if(busy.has(id)){if(kind==='dm')toast('角色正在回覆，訊息已保留');return}
+ busy.add(id);
+ const privateChat=kind!=='comment',context=(d.chats[id]||[]).slice(-8).map(m=>(m.mine?'玩家':'你')+'：'+m.text).join('\n');
+ const source=p?'動態作者 '+people[p.owner].name+'，內容 '+(p.text||'照片')+' '+(p.place||''):'';
+ const prompt=(privateChat?'這是 Instagram 私訊。':'這是公開的 Instagram 貼文留言區。別提及任何私下的事。')+'只用繁體中文回一句自然的短話，符合你的口吻和關係，不加名字、標記、旁白或句號。沒提供的照片細節不猜。\n'+source+'\n'+(privateChat?context:'')+'\n'+text;
+ try{
+  const reply=await api.reply(id,prompt,!privateChat);
+  if(!reply||!api.valid()||p&&!by(p.id))return;
+  if(privateChat)addDM(id,reply,false,kind==='story'?p.id:null);
+  else{(d.comments[p.id]||(d.comments[p.id]=[])).push({from:id,text:reply,time:now()});notice(id,'留言：'+reply,p.id)}
+  remember(id,(privateChat?'私訊':'公開留言')+' '+source+' '+text+'；你回覆「'+reply+'」');
+  await save();refreshEvents()
+ }catch{if(kind==='dm')toast('訊息已保留，角色暫時無法回覆')}
+ finally{busy.delete(id);if(route.page==='dm'&&route.id===id){const v=$('input').value;render();$('input').value=v}}
+}
+function send(id,text,postId){
+ const p=by(postId);addDM(id,text,true,postId);
+ const context=(p?'分享了 @'+people[p.owner].handle+' 的動態「'+p.text+'」 ':'')+text;
+ remember(id,'玩家傳給你：'+context);save();
+ if(api.friends.includes(id))ask(id,'dm',p,'玩家傳給你：'+context);
+ else if(!people[id].band)setTimeout(()=>{addDM(id,p?'收到啦 ❤️':'嗨～',false);save();refreshEvents()},1900)
+}
+function tick(){
+ if(!d||!api.valid())return;
+ if(route.page==='home'&&!$('.stage')&&!$('.sheet')&&(posts.some(p=>p.story&&!active(p)&&d.own.includes(p)&&!p.archived))){d.own.filter(p=>p.story&&!active(p)).forEach(p=>p.archived=true);refreshEvents()}
+ const due=d.pending.filter(q=>q.at<=now());if(!due.length)return;
+ d.pending=d.pending.filter(q=>q.at>now());
+ for(const q of due){
+  const p=by(q.post);if(!p||!active(p)||!d.fans.includes(q.id))continue;
+  const id=q.id;
+  if(p.story){(d.viewers[p.id]||(d.viewers[p.id]=[])).push(id);notice(id,'看過你的限時動態',p.id)}
+  else{(d.loved[p.id]||(d.loved[p.id]=[])).push(id);notice(id,'說你的貼文讚',p.id)}
+  if(q.reply&&api.friends.includes(id)){
+   remember(id,'你看了玩家的'+(p.story?'限時動態':'貼文')+'「'+(p.text||'照片')+'」');
+   if(p.text)ask(id,p.story?'story':'comment',p,p.story?'回覆她剛剛的限時動態':'在她的貼文下留一句話')
+  }
+ }
+ save();refreshEvents()
+}
+function schedule(p){
+ const ids=(p.audience||[...new Set([api.lead,...api.friends,'yuu','lin','cat'])]).filter(id=>d.fans.includes(id));
+ const actor=ids.find(id=>api.friends.includes(id));
+ ids.forEach((id,i)=>d.pending.push({id,post:p.id,at:now()+4500+i*11500,reply:id===actor}))
+}
+function start(mode){draft={mode,file:null,video:false,text:'',place:''};go('create')}
+function capture(){draft.text=$('textarea').value;draft.place=$('#place').value}
+async function publish(){
+ capture();if(draft.mode!=='story'&&!draft.file)return toast('請先選擇照片或影片');
+ if(!draft.file&&!draft.text.trim())return toast('寫點文字或選一張照片吧');
+ if(draft.mode==='reel'&&!draft.video)return toast('請選擇影片');
+ if(draft.mode==='story'&&draft.private&&!d.close.length)return closeFriends();
+ const p={...draft,audience:draft.mode==='story'&&draft.private?[...d.close]:null,id:uid(),owner:'me',time:now(),story:draft.mode==='story'};
+ d.own.unshift(p);schedule(p);
+ try{await save()}catch{d.own=d.own.filter(x=>x!==p);d.pending=d.pending.filter(q=>q.post!==p.id);return}
+ stack=[];go(p.mode==='reel'?'reels':'home','',true);if(p.story)story(p.id);else toast('已分享')
+}
+function choose(file){if(!file)return;capture();if(!/^(image|video)\//.test(file.type))return toast('請選擇照片或影片');if(file.size>60*1024*1024)return toast('請選擇 60 MB 以內的檔案');draft.file=file;draft.video=file.type.startsWith('video/');render()}
+const others=()=>[...new Set([...api.friends,...Object.keys(people).filter(x=>x!=='me'&&!people[x].alt)])];
+function updateActions(id){const a=$('[data-post="'+id+'"] .actions');if(a)a.outerHTML=actions(by(id))}
+root.onchange=e=>{if(e.target.id==='file')choose(e.target.files[0])};
+root.oninput=e=>{if(e.target.id==='query'){route.q=e.target.value;$('main').innerHTML=results(route.q)}};
+root.onsubmit=e=>{
+ e.preventDefault();const [kind,id]=e.target.dataset.form.split(':'),input=e.target.querySelector('input'),text=input.value.trim();if(!text)return;
+ input.value='';
+ if(kind==='dm'){send(route.id,text);return}
+ const p=by(id);if(!p)return;
+ if(kind==='reply'){closeSheet();endStory();send(people[p.owner].alt||p.owner,text,id);toast('已回覆限時動態');return}
+ (d.comments[id]||(d.comments[id]=[])).push({from:'me',text,time:now()});save();comments(id);updateActions(id);
+ const owner=people[p.owner].alt||p.owner;if(api.friends.includes(owner)){remember(owner,'玩家在你的貼文「'+p.text+'」下留言「'+text+'」');ask(owner,'comment',p,'玩家留言：'+text)}
+};
+let lastTap=0,lastEl=null,publishing=false;
+root.onclick=async e=>{
+ const el=e.target.closest('[data-a]');
+ if(!el){
+  if(e.target.classList.contains('sheet')){closeSheet();return}
+  const photo=e.target.closest('[data-post] .media');if(photo&&!photo.querySelector('video')){
+   const t=now();if(t-lastTap<360&&lastEl===photo){const id=photo.closest('article').dataset.post;if(!d.likes.includes(id)){d.likes.push(id);save();updateActions(id)}photo.classList.add('burst');setTimeout(()=>photo.classList.remove('burst'),900)}
+   lastTap=t;lastEl=photo
+  }
+  return
+ }
+ const [act,id]=el.dataset.a.split(':'),p=by(id),me=id==='me';
+ if(act==='tab'){if(id==='create')return start('post');stack=[];return go(id,id==='profile'?'me':'',true)}
+ if(act==='back')return back();
+ if(act==='open')return go(id);
+ if(act==='profile'||act==='post')return go(act,id);
+ if(act==='filter')return sheet('動態消息',btn('feed:all','為你推薦','list')+btn('feed:f','追蹤中','list'));
+ if(act==='feed'){route.follow=id==='f';return render()}
+ if(act==='like'||act==='save'){const yes=toggle(act==='like'?d.likes:d.saves,id);save();updateActions(id);if($('.stage')&&act==='like'){el.classList.toggle('red',yes);el.innerHTML=ico('heart',25,yes)}if(act==='save'){closeSheet();toast(yes?'已加入珍藏':'已取消珍藏')}return}
+ if(act==='more')return sheet('貼文選項',btn('save:'+id,d.saves.includes(id)?'取消珍藏':'珍藏','list')+btn('share:'+id,'分享給朋友','list')+(p.owner==='me'?btn('delete:'+id,'刪除貼文','list red'):btn('profile:'+p.owner,'查看個人檔案','list')));
+ if(act==='delete'){if(p?.owner==='me')sheet('確定要刪除嗎？',btn('confirm:'+id,'刪除','list red')+btn('cancel','取消','list'));return}
+ if(act==='cancel')return closeSheet();
+ if(act==='confirm'&&p?.owner==='me'){d.own=d.own.filter(x=>x.id!==id);delete d.comments[id];d.pending=d.pending.filter(q=>q.post!==id);d.pins=d.pins.filter(x=>x!==id);d.saves=d.saves.filter(x=>x!==id);if(p.file){URL.revokeObjectURL(links.get(p.file));links.delete(p.file)}save();return route.page==='post'?back():render()}
+ if(act==='comments')return comments(id);
+ if(act==='share'&&p?.privatePost)return toast('私人帳號的內容僅供追蹤者查看');
+ if(act==='share'&&p?.audience)return sheet('分享給摯友',p.audience.map(x=>list(x,'send:'+x+':'+id)).join(''));
+ if(act==='share'||act==='newdm'||act==='shareProfile')return sheet('傳送給',others().map(x=>list(x,act==='share'?'send:'+x+':'+id:act==='shareProfile'?'userShare:'+x+':'+id:'dm:'+x)).join(''));
+ if(act==='send'||act==='userShare'){const target=el.dataset.a.split(':')[2];closeSheet();send(id,act==='send'?'':'@'+people[target].handle,act==='send'?target:null);toast('已傳送給 '+people[id].name);return}
+ if(act==='dm'){d.unread=d.unread.filter(x=>x!==id);save();return go('dm',id)}
+ if(act==='story')return story(id);
+ if(act==='end')return endStory();
+ if(act==='pin'){const yes=toggle(d.pins,id);save();el.textContent=yes?'★ 已精選':'☆ 加入精選';toast(yes?'已加入精選':'已移除精選');return}
+ if(act==='views')return sheet('看過的用戶',(d.viewers[id]||[]).map(x=>list(x)).join('')||empty('尚未有人看過'));
+ if(act==='reply'){sheet('回覆 '+handle(p.owner),'',form('reply:'+id,'傳送訊息⋯'));$('.sheet input').focus();return}
+ if(act==='follow'){toggle(d.following,id);save();return render()}
+ if(act==='followers'||act==='following'){const ids=act==='followers'?me?d.fans:followers(id):me?d.following:followingList(id);return sheet(act==='followers'?'粉絲':'追蹤中',ids.map(x=>list(x)).join('')||empty('尚無帳號'))}
+ if(act==='friend'){toggle(d.close,id);save();return closeFriends()}
+ if(act==='friends')return closeFriends();
+ if(act==='audience'){capture();draft.private=!draft.private;return render()}
+ if(act==='settings')return sheet('個人檔案',btn('friends','★ 摯友','list')+btn('open:archive','限時動態典藏','list')+btn('open:saved','珍藏','list')+btn('open:activity','通知','list')+btn('open:edit','編輯個人檔案','list'));
+ if(act==='photo')return sheet(handle(id),'<div class="pad row" style="justify-content:center">'+av(id,175)+'</div>');
+ if(act==='gridtop'||act==='videos'){route.video=act==='videos';render();$('.tabs').scrollIntoView();return}
+ if(act==='create')return start(id);
+ if(act==='mode'){capture();draft.mode=id;if(draft.file&&((id==='reel'&&!draft.video)||(id==='post'&&draft.video))){draft.file=null;draft.video=false}return render()}
+ if(act==='album')return choose(album[+id].blob);
+ if(act==='removeFile'){capture();draft.file=null;draft.video=false;return render()}
+ if(act==='publish'&&!publishing){publishing=true;try{await publish()}finally{publishing=false}return}
+ if(act==='done'){const handle=$('#handle').value.trim().toLowerCase();if(!/^[a-z0-9._]{1,30}$/.test(handle)||others().some(x=>people[x].handle===handle))return toast('請使用未重複的英文字母、數字、句點或底線');d.profile={name:$('#name').value.trim()||api.name,handle,bio:$('textarea').value};save();back()}
+};
+window.boot=async bridge=>{
+ api=bridge;key=bridge.key;
+ try{const old=await readDB();d=old||defaults();populate();
+ d.following=d.following.filter(x=>people[x]);if(!d.close)d.close=[...api.friends];d.close=d.close.filter(id=>people[id]&&!people[id].band||api.friends.includes(id));
+ if(!old){d.following=Object.keys(people).filter(id=>id!=='me'&&!people[id].alt);d.fans=[...new Set([...api.friends,'yuu','cat','lin'])];await save()}
+ else {d.fans=[...new Set([...d.fans.filter(x=>!people[x]?.band),...api.friends])]}
+ render();tick();setInterval(tick,3000)
+ }catch(err){console.error(err);root.innerHTML=empty('暫時無法開啟 Instagram','請確認允許此網頁使用本機儲存空間')}
+};
+</script></html>

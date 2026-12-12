@@ -3099,6 +3099,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   iconSvg.voiceMemos='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="voiceMemoIconBg" x1="0" y1="0" x2="0.15" y2="1"><stop stop-color="#252629"/><stop offset=".55" stop-color="#111214"/><stop offset="1" stop-color="#050607"/></linearGradient><linearGradient id="voiceMemoRed" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f06a60"/><stop offset="1" stop-color="#e64d46"/></linearGradient></defs><rect width="60" height="60" rx="14.5" fill="url(#voiceMemoIconBg)"/><g fill="url(#voiceMemoRed)"><rect x="6" y="25" width="1.7" height="10" rx=".85"/><rect x="9.3" y="20" width="1.7" height="20" rx=".85"/><rect x="12.6" y="24" width="1.7" height="12" rx=".85"/><rect x="15.9" y="17" width="1.7" height="26" rx=".85"/><rect x="19.2" y="11" width="1.7" height="38" rx=".85"/><rect x="22.5" y="17" width="1.7" height="26" rx=".85"/><rect x="25.8" y="23" width="1.7" height="14" rx=".85"/></g><g fill="#f4f4f6"><rect x="32.5" y="25" width="1.7" height="10" rx=".85"/><rect x="35.8" y="20" width="1.7" height="20" rx=".85"/><rect x="39.1" y="15" width="1.7" height="30" rx=".85"/><rect x="42.4" y="22" width="1.7" height="16" rx=".85"/><rect x="45.7" y="25" width="1.7" height="10" rx=".85"/><rect x="49" y="27" width="1.7" height="6" rx=".85"/><rect x="52.3" y="28" width="1.7" height="4" rx=".85"/></g><path d="M30 7.5V52.5" stroke="#36a9ff" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="8" r="2.25" fill="#36a9ff"/><circle cx="30" cy="52" r="2.25" fill="#36a9ff"/></svg>';
   iconSvg.pixelTown='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="townIconBg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dff5e8"/><stop offset="1" stop-color="#a9d9c0"/></linearGradient></defs><rect width="60" height="60" rx="15" fill="url(#townIconBg)"/><circle cx="46" cy="13" r="6" fill="#ffe28a"/><path d="M0 39 13 30l11 7 13-13 23 16v20H0Z" fill="#76b98c"/><path d="M0 47 17 38l13 8 13-9 17 10v13H0Z" fill="#5d9f7c"/><rect x="13" y="26" width="34" height="26" fill="#fff0d5"/><path d="m10 28 20-17 20 17Z" fill="#dc8d7d"/><path d="m15 27 15-12 15 12" fill="none" stroke="#fff5df" stroke-width="2"/><rect x="18" y="33" width="8" height="8" fill="#9ac9c3"/><rect x="34" y="33" width="8" height="8" fill="#9ac9c3"/><rect x="26" y="39" width="8" height="13" fill="#a8785e"/><circle cx="30" cy="45" r="1" fill="#f7e7c7"/><path d="M6 50h48" stroke="#f8f0d7" stroke-width="2"/><path d="M7 42v-5m-2 3h4m39 7v-5m-2 3h4" stroke="#fff2d4" stroke-width="2" stroke-linecap="round"/></svg>';
   iconSvg.pet='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="60" height="60" rx="14" fill="#e3e3df"/><rect x="9" y="9" width="42" height="34" rx="4" fill="#353535"/><rect x="13" y="13" width="34" height="26" fill="#c7c9c3"/><path d="M20 18h4v5h12v-5h4v18H20z" fill="#333"/><path d="M24 25h12v7H24z" fill="#c7c9c3"/><path d="M25 26h2v2h-2zm8 0h2v2h-2zm-4 4h2v2h-2z" fill="#333"/><rect x="18" y="48" width="5" height="5" fill="#454545"/><rect x="27" y="48" width="5" height="5" fill="#454545"/><rect x="36" y="48" width="5" height="5" fill="#454545"/></svg>';
+  iconSvg.instagram='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ig-bg" cx=".15" cy="1.05" r="1.2"><stop stop-color="#ffdd55"/><stop offset=".28" stop-color="#ff7430"/><stop offset=".52" stop-color="#fa1748"/><stop offset=".78" stop-color="#cf00a9"/><stop offset="1" stop-color="#6340ef"/></radialGradient></defs><rect width="60" height="60" rx="13" fill="url(#ig-bg)"/><g fill="none" stroke="white" stroke-width="3.8"><rect x="11" y="11" width="38" height="38" rx="11"/><circle cx="30" cy="30" r="9.5"/></g><circle cx="41.5" cy="18.7" r="2.6" fill="white"/></svg>';
   const apps=[
     {id:"date",name:"約會",icon:"date"},
     {id:"encore",name:"練團室大逃脫",icon:"encore"},
@@ -3106,6 +3107,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"drawguess",name:"你畫我猜",icon:"drawguess"},
     {id:"pixel-town",name:"像素小鎮",icon:"pixelTown"},
     {id:"pet-house",name:"寵物",icon:"pet"},
+    {id:"instagram",name:"Instagram",icon:"instagram"},
     {id:"settings",name:"设置",icon:"settings"},
     {id:"messages",name:"信息",icon:"messages"},
     {id:"photos",name:"照片",icon:"photos"},
@@ -3137,7 +3139,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         ? iconSvg.voiceMemos
         : app.id==="pet-house"
         ? iconSvg.pet
-        : ["date","hungrypanda","meituan","shopee","taobao","pixel-town"].includes(app.id)
+        : ["date","hungrypanda","meituan","shopee","taobao","pixel-town","instagram"].includes(app.id)
         ? iconSvg[app.icon]
         : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
@@ -13989,7 +13991,7 @@ function bshopProductCard(id,item){
     const callMemory=groupMode===true?"":buildLineCallMemoryContext(characterId,query);
     // A group generation call is shared by every speaker. Never place any member's private DM memory in that shared prompt.
     const roleMemory=groupMode?"":roleMemoryContext([characterId],query,null,false,2400);
-    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),roleMemory].filter(Boolean).join("\n\n");
+    return [[dateMemory,callMemory].filter(Boolean).join("\n\n").slice(-5200),roleMemory,groupMode?"":instagramMemory(characterId)].filter(Boolean).join("\n\n");
   }
   function archiveDateScene(scene){
     if(!scene||!Array.isArray(scene.turns)||!scene.turns.length)return null;
@@ -14886,6 +14888,53 @@ function bshopProductCard(id,item){
     }
   }
 
+  function instagramScope(){
+    return "1206ashin:ig:v1:"+lineActiveStoryId+":"+lineStoryMemoryResetAt();
+  }
+  function instagramMemory(id,entry){
+    try{
+      const k=instagramScope()+":memory:"+id;
+      const log=JSON.parse(localStorage.getItem(k)||"[]");
+      if(entry){
+        log.push(String(entry).slice(0,550));
+        localStorage.setItem(k,JSON.stringify(log.slice(-10)));
+      }
+      return log.length?"【你自己在 Instagram 的近期互動，只當作回憶】\n"+log.slice(-6).join("\n").slice(-1200):"";
+    }catch{return ""}
+  }
+  function launchInstagram(){
+    const scope=instagramScope();
+    const character=id=>lineMaydayCharacterId(id);
+    const valid=()=>instagramScope()===scope;
+    appWindow.innerHTML='<div class="app-status-spacer" style="background:white"></div><iframe title="Instagram" style="width:100%;min-height:0;flex:1;border:0;display:block;background:white"></iframe><div role="button" aria-label="回到主畫面" class="app-homebar" style="background:white"></div>';
+    const bar=appWindow.querySelector(".app-homebar");
+    bar.onclick=()=>{if(activeApp==="instagram")goHome()};
+    bar.ontouchend=e=>{e.preventDefault();bar.click()};
+    const frame=appWindow.querySelector("iframe");
+    frame.onload=async()=>{
+      try{
+        await hydrateLineChenAvatar().catch(()=>{});
+        if(!valid()||!frame.isConnected)return;
+        const people=LINE_GROUP_MEMBERS.map(m=>({id:m.id,name:m.name,nickname:m.nickname,avatar:new URL(lineCharacterAvatarSrc(character(m.id))||m.avatar,document.baseURI).href}));
+        const avatar=String(lineStore.avatar||"");
+        await frame.contentWindow.boot({
+          key:scope,lead:"ashin",name:linePlayerDisplayName(),people,
+          avatar:/^data:image\//.test(avatar)?avatar:"",friends:lineVoomAcceptedMemberIds(),
+          album:()=>valid()?getPhotoRecords(false):[],valid,
+          remember:(id,entry)=>{if(valid()&&lineVoomAcceptedMemberIds().includes(id))instagramMemory(character(id),entry)},
+          reply:async(id,prompt,pub)=>{
+            if(!valid()||!lineVoomAcceptedMemberIds().includes(id))return "";
+            const member=people.find(p=>p.id===id);
+            if(!member)return "";
+            const raw=await requestLineVoomAI(id,"你是"+member.name+"。"+prompt,[],false,pub);
+            if(!valid()||!lineVoomAcceptedMemberIds().includes(id))return "";
+            return splitAssistantReply(raw).join(" ").trim().slice(0,240);
+          }
+        });
+      }catch(error){showToast("Instagram 暫時無法開啟，請重新整理")}
+    };
+    frame.src="./instagram.html?v=1";
+  }
   function renderApp(id,payment=null){
     lineShopPayment=payment;
     releasePhoneCamera?.();
@@ -14893,6 +14942,7 @@ function bshopProductCard(id,item){
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather","voice-memos"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes"||id==="voice-memos")}
+    if(id==="instagram"){launchInstagram();return}
     if(id==="pet-house"){
       appWindow.innerHTML=appShell("我們的小日子",'<iframe title="我們的小日子" style="display:block;width:100%;height:100%;border:0;background:#eeeeec"></iframe>');
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
@@ -14993,6 +15043,7 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
+    if(activeApp==="instagram")appWindow.replaceChildren();
     appWindow.classList.remove("visible");
     activeApp=null;
     $("#status").classList.add("show-time");
