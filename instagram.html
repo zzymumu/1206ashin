@@ -37,6 +37,43 @@ header{height:52px}nav{height:51px;padding:0 2%}nav button{width:18%}nav .select
 .stats .counts button{min-width:0;text-align:center;line-height:1.4;font-size:13px}
 .stats .counts b{font-size:clamp(14px,4.25vw,17px);font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.35px}
 @media(max-width:360px){.profileInfo{margin-left:1px}.stats .counts b{font-size:13px}.stats>button .av{max-width:70px;max-height:70px}}
+.sheet.talk{background:#0008;overscroll-behavior:contain}
+.sheet.talk section{height:71%;max-height:96%;padding:0;border-radius:30px 30px 0 0;overflow:hidden;animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet.talk section:before{display:none}
+.talkTop{height:66px;flex:none;position:relative;display:grid;place-items:center;touch-action:none;user-select:none}
+.talkTop:before{content:'';background:#777;border-radius:3px;width:31px;height:2.5px;position:absolute;top:13px}
+.talkTop strong{font-size:15px;margin-top:11px;font-weight:650}
+.talkTop button{position:absolute;right:16px;top:15px;width:41px;height:41px;border:1px solid #eee;box-shadow:0 2px 8px #00000006;border-radius:50%}
+.talk .scroll{flex:1;min-height:0;padding:7px 12px 0;-webkit-overflow-scrolling:touch}
+.talkRow{display:flex;align-items:flex-start;gap:8px;margin-bottom:15px;line-height:1.38}
+.talkRow.child{margin-left:38px}
+.talkRow>button:first-child{margin-top:1px}
+.talkBody{flex:1;min-width:0;overflow-wrap:anywhere}
+.talkBody>button:first-child{font-size:12px;max-width:100%;display:inline;text-align:left}
+.talkBody time{color:#777;font-size:12px;margin-left:5px;white-space:nowrap}
+.talkText{font-size:14px;white-space:pre-wrap;margin:1px 0 3px}
+.talkBody .muted,.branch{font-weight:600;font-size:11.5px;color:#6a6e74}
+.talkLike{flex:none;width:30px;flex-direction:column;color:#6a6e74;font-size:12px;font-weight:600;padding-top:18px;gap:5px}
+.talkLike.red{color:#ff3040}
+.branch{display:flex;margin:-7px 0 16px 39px;gap:9px}
+.branch:before{content:'';width:21px;height:1px;background:#ddd}
+.talkFoot{border-top:1px solid #eee;padding:0 15px 12px;flex:none}
+.quick{display:flex;align-items:center;justify-content:space-between;height:46px}
+.quick button{font-size:clamp(18px,5.4vw,24px);height:100%;min-width:0}
+.talkForm,.talkField,.talkPreview:not(:empty),.talkTarget:not(:empty){display:flex;align-items:center;gap:8px}
+.talkField{flex:1;border:1px solid #e1e1e1;border-radius:24px;padding:4px 10px;min-width:0;min-height:43px;gap:12px}
+.talkField input{font-size:16px;letter-spacing:-.3px;flex:1}
+.talkField input::placeholder{font-size:14px;color:#888}
+.talkField button{flex:none}
+.talkField .gif{border:2px solid;border-radius:6px;font-size:9px;font-weight:800;width:21px;height:21px}
+.talkField .publish{border-radius:21px;background:#4150f7;color:white;width:39px;height:30px}
+.talkField:not(.ready) .publish,.talkField.ready button[type=button]{display:none}
+.talkTarget:not(:empty),.talkPreview:not(:empty){font-size:12px;color:#666;justify-content:space-between;padding-bottom:6px}
+.talkPreview img{height:48px;max-width:80%;object-fit:contain}
+.talkPhoto{max-width:100%;max-height:155px;border-radius:12px;display:block;margin:5px 0;object-fit:contain}
+@media(max-height:490px){.sheet.talk section{height:95%}.talkTop{height:53px}.talkTop button{top:6px}.quick{height:35px}.talkFoot{padding-bottom:5px}}
+@media(prefers-reduced-motion:reduce){.sheet.talk section{animation:none}}
 </style>
 <div id="app"></div>
 <script>
@@ -167,9 +204,9 @@ function strip(){
  return '<div class="stories">'+btn(own?'story:'+own.id:'create:story',(own?ring(own):av('me',75)+'<span class="plus">+</span>')+'<span>你的限時動態</span>','story')+arr.filter(p=>p.owner!=='me').map(p=>btn('story:'+p.id,ring(p)+'<span>'+esc(people[p.owner].handle)+'</span>','story')).join('')+'</div>'
 }
 function actions(p){const liked=d.likes.includes(p.id),count=(p.count||0)+(d.loved[p.id]||[]).length+(liked?1:0);
- return '<div class="actions">'+btn('like:'+p.id,ico('heart',24,liked)+(count?count.toLocaleString():''),liked?'red':'','按讚')+btn('comments:'+p.id,ico('comment')+((d.comments[p.id]||[]).length||''),'','留言')+btn('share:'+p.id,ico('share'),'','分享')+btn('save:'+p.id,ico('bookmark',23,d.saves.includes(p.id)),'last','收藏')+'</div>'}
+ return '<div class="actions">'+btn('like:'+p.id,ico('heart',24,liked)+(count?count.toLocaleString():''),liked?'red':'','按讚')+btn('comments:'+p.id,ico('comment')+(discussion(p).length||''),'','留言')+btn('share:'+p.id,ico('share'),'','分享')+btn('save:'+p.id,ico('bookmark',23,d.saves.includes(p.id)),'last','收藏')+'</div>'}
 function post(p){if(!p)return empty('貼文已移除');
- return '<article data-post="'+p.id+'"><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+'<span>'+handle(p.owner)+'<small>'+esc(p.place||'')+'</small></span>','row')+btn('more:'+p.id,'•••','','更多')+'</div>'+media(p,'single')+actions(p)+'<div class="copy">'+btn('profile:'+p.owner,handle(p.owner))+' '+esc(p.text)+(d.comments[p.id]?.length?btn('comments:'+p.id,'查看全部 '+d.comments[p.id].length+' 則留言','muted'):'')+'<small class="muted">'+age(p.time)+'</small></div></article>'
+ return '<article data-post="'+p.id+'"><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+'<span>'+handle(p.owner)+'<small>'+esc(p.place||'')+'</small></span>','row')+btn('more:'+p.id,'•••','','更多')+'</div>'+media(p,'single')+actions(p)+'<div class="copy">'+btn('profile:'+p.owner,handle(p.owner))+' '+esc(p.text)+(discussion(p).length?btn('comments:'+p.id,'查看全部 '+discussion(p).length+' 則留言','muted'):'')+'<small class="muted">'+age(p.time)+'</small></div></article>'
 }
 function home(){return '<header>'+btn('create:post',ico('plus',29),'','建立')+btn('filter','<span class="logo">Instagram</span>⌄')+btn('open:activity',ico('heart',25)+badge(d.events.some(e=>!e.read)),'','通知')+'</header>'+main(strip()+posts.filter(p=>!p.story&&!p.archive&&(!route.follow||p.owner==='me'||d.following.includes(p.owner))).map(post).join(''))}
 function profile(id){
@@ -263,7 +300,111 @@ function go(page,id='',replace=false){if(!replace)stack.push({...route,y:$('main
 function back(){route=stack.pop()||{page:'home'};render(route.y||0)}
 function closeSheet(){$('.sheet')?.remove();$('.stage')?.classList.remove('paused')}
 function sheet(title,body,foot=''){closeSheet();$('.stage')?.classList.add('paused');root.insertAdjacentHTML('beforeend','<div class="sheet"><section><h3>'+title+'</h3><div class="scroll">'+body+'</div>'+foot+'</section></div>')}
-function comments(id){const p=by(id);sheet('留言','<div class="list">'+av(p.owner)+'<span>'+handle(p.owner)+' '+esc(p.text)+'</span></div>'+(d.comments[id]||[]).map(c=>'<div class="list">'+av(c.from)+'<span>'+btn('profile:'+c.from,handle(c.from))+' '+esc(c.text)+'<small>'+age(c.time)+'</small></span></div>').join(''),form('comment:'+id,'新增留言⋯'));$('.scroll').scrollTop=$('.scroll').scrollHeight}
+// Fictional public replies are kept separate from saved comments and private accounts.
+const chatter=[
+ ['這把琴的聲音真的一聽就認得','可以偷聽一下嗎🥹','隔壁還有空房嗎 想搬家','團長的手指也要下班啦','想念現場的吉他 solo 了','我先報名當鄰居'],
+ ['台北今天的天空好像底片','抬頭的時候剛好想到你','這個顏色好適合當專輯封面','可以借我當桌布嗎 ☁️','下班的路上也看到了！','我也有拍到同一片天空'],
+ ['半夜看到這篇真的會餓','湯才是重點吧 😂','想知道是哪一家','我的晚餐突然不香了','看完決定去煮麵','已經叫好外送了'],
+ ['好想聽海邊寫出來的歌','浪聲可以一起收進去嗎','北海岸的風好舒服','今天的海好漂亮','也想去放空一下','拜託留一段海浪聲'],
+ ['第一次看到鼓手的視角 🥹','我在最上面那一排！','散場到現在還睡不著','謝謝你們陪我長大','下次見啦 💙','樓上的光真的好美'],
+ ['這間的窗邊好難等','喜歡這個光'],['店長幾點上班 😻','想應徵店長助理'],['草莓控報到 🍓','這家我有存！'],
+ ['光看就覺得頭髮要打結了','下次也帶我去啦'],['好喜歡晚上的台北','這條路好適合散步'],
+ ['唱片行真的會讓人忘記時間','想看收藏！','這張我也有耶'],['九局下才開始緊張','一起集氣 ⚾️','今天嗓子沒了'],
+ ['安可再一次好不好','散場路上還在唱','下一場見 ❤️','謝謝你們','耳朵還在現場 人已經在公司了','我也是！'],
+ ['這一束好可愛','想逛花市了'],['雨天的台北好像電影','好想坐到終點站'],['這條路看起來好舒服','海邊永遠走不膩','天氣好好']
+];
+function publicRows(p){
+ if(!/^(s|day)\d+$/.test(p.id)||!chatter[p.pic])return [];
+ const ids=['lin','sea','cat','yuu'].filter(x=>x!==p.owner);
+ return chatter[p.pic].map((text,i)=>({from:ids[(p.pic+i)%ids.length],text,time:Math.min(now(),p.time+10000*(i+1)),votes:[16,56,11,1,3,4][i],parent:i===5?0:null}))
+}
+function discussion(p){return publicRows(p).concat(d.comments[p.id]||[])}
+const reactions=['❤️','🙌','🔥','👏','😢','😍','😮','😂'];
+function comments(id){
+ const p=by(id);if(!p)return;
+ closeSheet();
+ root.insertAdjacentHTML('beforeend','<div class="sheet talk"><section role="dialog" aria-label="留言" aria-modal="true"><div class="talkTop"><strong>留言</strong>'+btn('share:'+id,ico('share',22),'','分享貼文')+'</div><div class="scroll"></div><div class="talkFoot"><div class="quick">'+reactions.map((x,i)=>btn('react:'+i,x)).join('')+'</div><div class="talkTarget"></div><div class="talkPreview"></div><form data-form="comment:'+id+'" class="talkForm">'+av('me',40)+'<div class="talkField"><input id="say" autocomplete="off" maxlength="800" placeholder="為 '+esc(people[p.owner].handle)+' 新增留言">'+btn('attach',ico('image',22),'','加入相片')+btn('gif','GIF','gif','選取 GIF')+'<button type="submit" class="publish" aria-label="發佈">'+ico('up',20)+'</button></div></form></div></section></div>');
+ const panel=$('.talk'),bar=$('.talkTop'),body=$('.talk section');
+ if(document.hidden)body.style.animation='none';else setTimeout(()=>{body.style.animation='none'},260);panel.post=id;panel.expanded=new Set();panel.target=null;
+ paintTalk(p);
+ let startY=null,height;
+ bar.onpointerdown=e=>{if(e.target.closest('button'))return;startY=e.clientY;height=body.offsetHeight;bar.setPointerCapture(e.pointerId)};
+ bar.onpointermove=e=>{if(startY!==null)body.style.height=Math.max(140,height+startY-e.clientY)+'px'};
+ bar.onpointerup=e=>{if(startY===null)return;const delta=e.clientY-startY;startY=null;if(delta>85&&height<panel.offsetHeight*.9)return closeSheet();body.style.height=delta < -35?'95%':delta>35?'71%':height+'px'};
+ bar.onpointercancel=()=>{startY=null};
+}
+function voteIcon(p,c,i){
+ const liked=d.commentLikes?.[p.id]?.includes(i);
+ return btn('vote:'+i,ico('heart',16,liked)+((c.votes||0)+(liked?1:0)||''),'talkLike'+(liked?' red':''),liked?'收回讚':'按讚')
+}
+function paintTalk(p,focus){
+ updateActions(p.id);
+ const panel=$('.talk');if(!panel||panel.post!==p.id)return;
+ const area=$('.talk .scroll'),y=area.scrollTop,rows=discussion(p),kids=new Map();
+ rows.forEach((c,i)=>{if(c.parent!=null){if(!kids.has(c.parent))kids.set(c.parent,[]);kids.get(c.parent).push(i)}});
+ function row(i){
+  const c=rows[i],author=c.from;
+  if(!people[author])return '';
+  const open='profile:'+author;
+  return '<div class="talkRow'+(c.parent!=null?' child':'')+'" data-ci="'+i+'">'+btn(open,av(author,c.parent!=null?26:31),'','個人檔案')+'<div class="talkBody">'+btn(open,handle(author))+'<time>'+age(c.time).replace(/前$/,'')+'</time><div class="talkText">'+esc(c.text)+'</div>'+(c.file?'<img class="talkPhoto" src="'+url(c.file)+'" alt="留言相片">':'')+btn('respond:'+i,'回覆','muted')+'</div>'+voteIcon(p,c,i)+'</div>'
+ }
+ area.innerHTML=rows.map((c,i)=>{
+  if(c.parent!=null)return '';
+  const replies=kids.get(i)||[],show=panel.expanded.has(i);
+  return row(i)+(replies.length?btn('branch:'+i,show?'隱藏回覆':'查看另外 '+replies.length+' 則回覆','branch')+(show?replies.map(row).join(''):''):'')
+ }).join('')||empty('尚無留言','來當第一個留言的人吧');
+ area.scrollTop=y;
+ if(focus!=null)$('[data-ci="'+focus+'"]')?.scrollIntoView({block:'nearest'})
+}
+function readyTalk(){
+ $('.talkField').classList.toggle('ready',!!($('#say').value.trim()||$('.talk').file))
+}
+function talkAction(act,i,el){
+ const panel=$('.talk'),p=by(panel.post),input=$('#say'),rows=discussion(p);
+ if(act==='vote'){
+  if(!d.commentLikes)d.commentLikes={};
+  const a=d.commentLikes[p.id]||(d.commentLikes[p.id]=[]);
+  toggle(a,i);el.outerHTML=voteIcon(p,rows[i],i);save()
+ }else if(act==='branch'){
+  if(!panel.expanded.delete(i))panel.expanded.add(i);paintTalk(p)
+ }else if(act==='respond'||act==='untarget'){
+  panel.target=act==='respond'?i:null;
+  $('.talkTarget').innerHTML=panel.target==null?'':'正在回覆 '+esc(people[rows[i].from].handle)+btn('untarget',ico('close',16),'','取消回覆');
+  input.focus()
+ }else if(act==='react'){
+  if(input.value.length+reactions[i].length<=800)input.setRangeText(reactions[i],input.selectionStart,input.selectionEnd,'end');readyTalk()
+ }else if(act==='clearFile'){
+  panel.file=null;$('.talkPreview').innerHTML='';readyTalk()
+ }else if(act==='attach'||act==='gif'){
+  const picker=document.createElement('input');picker.type='file';picker.accept=act==='gif'?'image/gif':'image/*';
+  picker.onchange=()=>{
+   const f=picker.files[0];if(!f||!panel.isConnected)return;
+   if(!f.type.startsWith('image/')||act==='gif'&&f.type!=='image/gif')return toast('請選擇'+(act==='gif'?' GIF':'圖片'));
+   if(f.size>10*1024*1024)return toast('請選擇 10 MB 以內的圖片');
+   panel.file=f;$('.talkPreview').innerHTML='<img src="'+url(f)+'">'+btn('clearFile',ico('close',18),'','移除');readyTalk()
+  };picker.click()
+ }
+}
+async function addComment(p,input){
+ const panel=$('.talk'),text=input.value.trim(),file=panel.file;
+ if(panel.sending||(!text&&!file))return;
+ const rows=discussion(p),target=rows[panel.target],parent=target?(target.parent??panel.target):null;
+ const entry={from:'me',text:(target?'@'+people[target.from].handle+' ':'')+text,time:now(),parent,file};
+ const arr=d.comments[p.id]||(d.comments[p.id]=[]);arr.push(entry);panel.sending=true;
+ try{await save()}catch{arr.splice(arr.indexOf(entry),1);return}finally{panel.sending=false}
+ if(panel.isConnected){
+  if(input.value.trim()===text)input.value='';
+  panel.file=null;panel.target=null;$('.talkPreview').innerHTML=$('.talkTarget').innerHTML='';readyTalk();
+  if(parent!=null)panel.expanded.add(parent)
+ }
+ paintTalk(p,rows.length);
+ const to=target?.from||p.owner,owner=people[to].alt||to;
+ if(api.friends.includes(owner)&&text){
+  const line=target?'玩家回覆你的留言「'+target.text+'」：'+text:'玩家留言：'+text;
+  remember(owner,'在 IG 貼文「'+p.text+'」下，'+line);
+  ask(owner,'comment',p,line,parent??rows.length)
+ }
+}
 function toggle(a,x){const n=a.indexOf(x);if(n===-1)a.push(x);else a.splice(n,1);return n===-1}
 function story(id){
  const p=by(id);if(!p)return;
@@ -295,7 +436,7 @@ function refreshEvents(){
  if($('.stage')||$('.sheet')||!['home','activity','inbox','post','profile'].includes(route.page))return;
  render($('main')?.scrollTop||0)
 }
-async function ask(id,kind,p,text){
+async function ask(id,kind,p,text,parent=null){
  if(!api.friends.includes(id))return;if(busy.has(id)){if(kind==='dm')toast('角色正在回覆，訊息已保留');return}
  busy.add(id);if(route.page==='dm'&&route.id===id)redraw();
  const privateChat=kind!=='comment',context=(d.chats[id]||[]).slice(-8).map(m=>(m.mine?'玩家':'你')+'：'+m.text).join('\n');
@@ -305,7 +446,7 @@ async function ask(id,kind,p,text){
   const reply=await api.reply(id,prompt,!privateChat);
   if(!reply||!api.valid()||p&&!by(p.id))return;
   if(privateChat)addDM(id,reply,false,kind==='story'?p.id:null);
-  else{(d.comments[p.id]||(d.comments[p.id]=[])).push({from:id,text:reply,time:now()});notice(id,'留言：'+reply,p.id)}
+  else{(d.comments[p.id]||(d.comments[p.id]=[])).push({from:id,text:reply,time:now(),parent});paintTalk(p);notice(id,'留言：'+reply,p.id)}
   remember(id,(privateChat?'私訊':'公開留言')+' '+source+' '+text+'；你回覆「'+reply+'」');
   await save();refreshEvents()
  }catch{if(kind==='dm')toast('訊息已保留，角色暫時無法回覆')}
@@ -354,7 +495,15 @@ async function publish(){
 }
 function choose(file){if(!file)return;capture();if(!/^(image|video)\//.test(file.type))return toast('請選擇照片或影片');if(file.size>60*1024*1024)return toast('請選擇 60 MB 以內的檔案');draft.file=file;draft.video=file.type.startsWith('video/');render()}
 const others=()=>[...new Set([...api.friends,...Object.keys(people).filter(x=>x!=='me'&&!people[x].alt)])];
-function updateActions(id){const a=$('[data-post="'+id+'"] .actions');if(a)a.outerHTML=actions(by(id))}
+function updateActions(id){const a=$('[data-post="'+id+'"] .actions');if(a){
+ const p=by(id);a.outerHTML=actions(p);
+ const copy=$('[data-post="'+id+'"] .copy'),n=discussion(p).length;
+ if(copy&&n){
+  const link=copy.querySelector('[data-a="comments:'+id+'"]');
+  if(link)link.textContent='查看全部 '+n+' 則留言';
+  else copy.querySelector('small').insertAdjacentHTML('beforebegin',btn('comments:'+id,'查看全部 '+n+' 則留言','muted'))
+ }
+}}
 root.onchange=e=>{
  if(e.target.id==='newAvatar'){
   const file=e.target.files[0];if(!file||!file.type.startsWith('image/'))return;
@@ -363,19 +512,19 @@ root.onchange=e=>{
  }
  if(e.target.id==='file')choose(e.target.files[0])};
 root.oninput=e=>{
+ if(e.target.id==='say')return readyTalk();
  if(e.target.id==='mailq'){route.mail=e.target.value;if(!route.mail)return (render(),$('#mailq').focus());$('#threads').innerHTML=rows([],route.mail);return}
  if(e.target.id==='find'){const q=e.target.value.trim().toLowerCase();$('#hits').innerHTML=q?(d.chats[route.id]||[]).map((m,i)=>m.text.toLowerCase().includes(q)?btn('hit:'+i,esc(m.text),'list'):'').join('')||empty('找不到訊息'):'';return}
  if(e.target.id==='query'){route.q=e.target.value;$('main').innerHTML=results(route.q)}};
 root.onsubmit=e=>{
- e.preventDefault();const [kind,id]=e.target.dataset.form.split(':'),input=e.target.querySelector('input'),text=input.value.trim();if(!text)return;
+ e.preventDefault();const [kind,id]=e.target.dataset.form.split(':'),input=e.target.querySelector('input'),text=input.value.trim();if(kind==='comment')return addComment(by(id),input);if(!text)return;
  input.value='';
  if(kind==='dm'){send(route.id,text);return}
  const p=by(id);if(!p)return;
  if(kind==='reply'){closeSheet();endStory();send(people[p.owner].alt||p.owner,text,id);toast('已回覆限時動態');return}
- (d.comments[id]||(d.comments[id]=[])).push({from:'me',text,time:now()});save();comments(id);updateActions(id);
- const owner=people[p.owner].alt||p.owner;if(api.friends.includes(owner)){remember(owner,'玩家在你的貼文「'+p.text+'」下留言「'+text+'」');ask(owner,'comment',p,'玩家留言：'+text)}
 };
 let lastTap=0,lastEl=null,publishing=false;
+root.addEventListener('pointerdown',e=>{if(e.target.closest('.quick button'))e.preventDefault()});
 root.onclick=async e=>{
  const el=e.target.closest('[data-a]');
  if(!el){
@@ -390,6 +539,7 @@ root.onclick=async e=>{
  }
  const [act,id]=el.dataset.a.split(':'),p=by(id),me=id==='me';
  if(act==='portrait')return $('#newAvatar').click();
+ if(el.closest('.talk')&&['respond','untarget','vote','branch','react','gif','attach','clearFile'].includes(act))return talkAction(act,+id,el);
  if(act==='note'){sheet('分享便利貼','<div class="pad"><input class="field" maxlength="60" id="note" placeholder="分享想法⋯" value="'+esc(d.note&&now()-d.note.time<day?d.note.text:'')+'"><p class="muted">只在遊戲中顯示 24 小時</p>'+btn('setnote','分享','primary wide')+(d.note?btn('delnote','刪除便利貼','list red'):'')+'</div>');$('#note').focus();return}
  if(act==='setnote'||act==='delnote'){d.note=act==='setnote'&&$('#note').value.trim()?{time:now(),text:$('#note').value.trim()}:null;save();return render()}
  if(act==='snap'||act==='image')return pickDM(id,act==='snap');
@@ -410,7 +560,7 @@ root.onclick=async e=>{
  if(act==='more')return sheet('貼文選項',btn('save:'+id,d.saves.includes(id)?'取消珍藏':'珍藏','list')+btn('share:'+id,'分享給朋友','list')+(p.owner==='me'?btn('delete:'+id,'刪除貼文','list red'):btn('profile:'+p.owner,'查看個人檔案','list')));
  if(act==='delete'){if(p?.owner==='me')sheet('確定要刪除嗎？',btn('confirm:'+id,'刪除','list red')+btn('cancel','取消','list'));return}
  if(act==='cancel')return closeSheet();
- if(act==='confirm'&&p?.owner==='me'){d.own=d.own.filter(x=>x.id!==id);delete d.comments[id];d.pending=d.pending.filter(q=>q.post!==id);d.pins=d.pins.filter(x=>x!==id);d.saves=d.saves.filter(x=>x!==id);if(p.file){URL.revokeObjectURL(links.get(p.file));links.delete(p.file)}save();return route.page==='post'?back():render()}
+ if(act==='confirm'&&p?.owner==='me'){d.own=d.own.filter(x=>x.id!==id);delete d.comments[id];if(d.commentLikes)delete d.commentLikes[id];d.pending=d.pending.filter(q=>q.post!==id);d.pins=d.pins.filter(x=>x!==id);d.saves=d.saves.filter(x=>x!==id);if(p.file){URL.revokeObjectURL(links.get(p.file));links.delete(p.file)}save();return route.page==='post'?back():render()}
  if(act==='comments')return comments(id);
  if(act==='share'&&p?.privatePost)return toast('私人帳號的內容僅供追蹤者查看');
  if(act==='share'&&p?.audience)return sheet('分享給摯友',p.audience.map(x=>list(x,'send:'+x+':'+id)).join(''));
