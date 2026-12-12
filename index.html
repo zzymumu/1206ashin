@@ -4062,9 +4062,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const value=raw&&typeof raw==="object"?raw:{},source=value.characters&&typeof value.characters==="object"?value.characters:{},characters={};
     LINE_CHARACTERS.forEach(character=>{
       const item=source[character.id]&&typeof source[character.id]==="object"?source[character.id]:{},frequency=Number(item.frequencyHours);
-      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0;
+      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0,pendingPushAt=Number.isFinite(Number(item.pendingPushAt))?Number(item.pendingPushAt):0,pendingPushId=typeof item.pendingPushId==="string"?item.pendingPushId.slice(0,80):"";
       const legacyDefault=frequency===48&&item.frequencyUserSet!==true;
-      characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt};
+      characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastEvaluatedContextAt,nextCheckAt,pendingPushAt,pendingPushId};
     });
     return {characters,recentSentAt:Array.isArray(value.recentSentAt)?value.recentSentAt.map(Number).filter(item=>Number.isFinite(item)&&item>0).slice(-10):[],lockUntil:Number.isFinite(Number(value.lockUntil))?Number(value.lockUntil):0};
   }
@@ -4903,18 +4903,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       request.onerror=()=>reject(request.error||new Error("無法讀取聊天記錄"));
     });
   }
-  async function writeLineHistory(id,messages){
-    const db=await openLineHistoryDB();
-    return new Promise((resolve,reject)=>{
-      let tx;
-      try{
-        tx=db.transaction("chats","readwrite");
-        tx.oncomplete=resolve;
-        tx.onerror=()=>reject(tx.error||new Error("聊天記錄寫入失敗"));
-        tx.onabort=()=>reject(tx.error||new Error("聊天記錄寫入中止"));
-        tx.objectStore("chats").put({id:id,messages:messages,updatedAt:Date.now()});
-      }catch(error){reject(error)}
-    });
+  async function writeLineHistory(id,messages,unreadCountOverride){
+    const db=await openLineHistoryDB(),previous=await readLineHistory(id).catch(()=>null);
+    const characterId=LINE_CHARACTERS.some(character=>character.id===id)?id:String(id||"").split("::story::")[0];
+    const chat=LINE_CHARACTERS.some(character=>character.id===characterId)?lineStore.chats[characterId]:null;
+    const override=Number(unreadCountOverride),hasOverride=unreadCountOverride!==undefined&&Number.isFinite(override);
+    const unreadCount=hasOverride?Math.max(0,Math.floor(override)):Math.max(0,Math.floor(Number(chat?.unreadCount)||0),Math.floor(Number(previous?.unreadCount)||0));
+    const record={id:id,messages:messages,updatedAt:Date.now(),unreadCount,lastPushSentAt:Math.max(Number(previous?.lastPushSentAt)||0,Number(chat?.lastPushSentAt)||0),lastPushActivityAt:Math.max(Number(previous?.lastPushActivityAt)||0,Number(chat?.lastPushActivityAt)||0),lastPushId:String(chat?.lastPushId||previous?.lastPushId||"")};
+    return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction("chats","readwrite");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("聊天記錄寫入失敗"));tx.onabort=()=>reject(tx.error||new Error("聊天記錄寫入中止"));tx.objectStore("chats").put(record)}catch(error){reject(error)}});
   }
   function saveLineMetadata(){
     const chats={};
@@ -4930,6 +4926,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   async function saveLineState(){
     lineStore.chats[lineActiveCharacterId]=lineState;
+    if(lineState.messages.at(-1)?.role==="user")linePushCancelPendingCharacter(lineActiveCharacterId);
     saveLineMetadata();
     try{
       await writeLineHistory(lineStoryHistoryId(lineActiveCharacterId),lineState.messages);
@@ -5219,6 +5216,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const resetAt=lineStoryMemoryResetAt();
         for(const character of LINE_CHARACTERS){
           const stored=await readLineHistory(lineStoryHistoryId(character.id));
+          if(stored)linePushApplyStoredRecord(character.id,stored,false);
           const legacyMessages=lineStore.chats[character.id].messages;
           if(resetAt&&(!stored||Number(stored.updatedAt||0)<resetAt)){
             lineStore.chats[character.id].messages=[];
@@ -5235,7 +5233,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         }
         if(!resetAt)await migrateLegacyChenMessagesFromMonster();
         lineHistoryLoaded=true;
-        saveLineMetadata();
+        saveLineMetadata();lineUpdateAppUnreadBadge();
         scheduleLineIncomingCall();
         scheduleLineDailyNote();
         try{if(navigator.storage&&typeof navigator.storage.persist==="function")await navigator.storage.persist()}catch(_){}
@@ -5411,11 +5409,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineMarkCharacterChatRead(id){
     const chat=lineStore.chats[id];if(!chat||!Number(chat.unreadCount))return;
     chat.unreadCount=0;saveLineMetadata();lineUpdateAppUnreadBadge();
+    writeLineHistory(lineStoryHistoryId(id),chat.messages,0).catch(error=>console.warn("LINE unread state could not be persisted:",error));
   }
   function lineAddCharacterUnread(id,count){
     const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[],unreadCount:0});
     chat.unreadCount=Math.max(0,Math.floor(Number(chat.unreadCount)||0))+Math.max(1,Math.floor(Number(count)||1));
     saveLineMetadata();lineUpdateAppUnreadBadge();
+    writeLineHistory(lineStoryHistoryId(id),chat.messages,chat.unreadCount).catch(error=>console.warn("LINE unread count could not be persisted:",error));
     if(!document.hidden&&activeApp==="line"&&lineView==="tabs"&&(activeLineTab==="chat"||activeLineTab==="home"))renderLine();
   }
   function lineSocialAddButtonHtml(){
@@ -6022,6 +6022,25 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     });
     return lineSocialServiceWorkerReady;
   }
+
+  const LINE_PUSH_PUBLIC_KEY="BFXbdGcWdFbDdpfhLNkb11q8dGca_zGT9Vseg0rTz9F4mlKNc6_g9Mw7fo6aA8HGEv_NGF6bptmKCQElJd8sgqU";
+  const LINE_PUSH_DEVICE_STORAGE_KEY="1206ashin_line_push_device_v1";
+  const LINE_PUSH_API_BASE=LINE_API_URL.replace(/\/chat\/?$/,"");
+  let linePushReady=false,linePushRestoreAttempted=false,linePushRestorePromise=null;
+  function linePushLoadDevice(){try{const value=JSON.parse(localStorage.getItem(LINE_PUSH_DEVICE_STORAGE_KEY)||"null");return value&&typeof value.deviceId==="string"&&typeof value.token==="string"?value:null}catch(_){return null}}
+  function linePushRandomToken(){const bytes=crypto.getRandomValues(new Uint8Array(32));let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
+  function linePushApplicationServerKey(){const value=LINE_PUSH_PUBLIC_KEY.replace(/-/g,"+").replace(/_/g,"/");const binary=atob(value+"=".repeat((4-value.length%4)%4));return Uint8Array.from(binary,char=>char.charCodeAt(0))}
+  async function linePushApi(path,payload){const device=linePushLoadDevice();if(!device)throw new Error("尚未建立這台手機的推播識別");const response=await fetch(LINE_PUSH_API_BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:device.deviceId,token:device.token,...(payload||{})})});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.error||"LINE 後台推播服務暫時無法使用");return data}
+  async function linePushRegisterDevice(subscription){let device=linePushLoadDevice();if(!device)device={deviceId:crypto.randomUUID().replace(/-/g,""),token:linePushRandomToken()};const response=await fetch(LINE_PUSH_API_BASE+"/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:device.deviceId,token:device.token,subscription:subscription.toJSON?subscription.toJSON():JSON.parse(JSON.stringify(subscription))})});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.error||"無法註冊 LINE 鎖屏推播");try{localStorage.setItem(LINE_PUSH_DEVICE_STORAGE_KEY,JSON.stringify(device))}catch(_){}return data}
+  async function linePushRestoreSubscription(){if(linePushRestorePromise)return linePushRestorePromise;linePushRestorePromise=(async()=>{try{if(typeof window.Notification!=="function"||window.Notification.permission!=="granted")return false;const registration=await lineSocialRegisterServiceWorker();if(!registration||!registration.pushManager)return false;const subscription=await registration.pushManager.getSubscription();if(!subscription)return false;const data=await linePushRegisterDevice(subscription);linePushReady=data.configured===true;return linePushReady}catch(error){console.warn("LINE Web Push restore skipped:",error);linePushReady=false;return false}finally{linePushRestoreAttempted=true;linePushRestorePromise=null}})();return linePushRestorePromise}
+  function linePushHistoryStorageId(characterId,storyId){const id=String(characterId||"");const story=String(storyId||lineActiveStoryId||"default");return story==="default"?id:id+"::story::"+story;}
+  function linePushApplyStoredRecord(characterId,stored,save){if(!stored)return;const chat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});chat.unreadCount=Math.max(0,Math.floor(Number(chat.unreadCount)||0),Math.floor(Number(stored.unreadCount)||0));chat.lastPushSentAt=Math.max(Number(chat.lastPushSentAt)||0,Number(stored.lastPushSentAt)||0);chat.lastPushActivityAt=Math.max(Number(chat.lastPushActivityAt)||0,Number(stored.lastPushActivityAt)||0);chat.lastPushId=String(stored.lastPushId||chat.lastPushId||"");if(Number(stored.lastPushSentAt)>0){const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[characterId];if(entry){entry.lastSentAt=Math.max(Number(entry.lastSentAt)||0,Number(stored.lastPushSentAt)||0);entry.lastEvaluatedContextAt=Math.max(Number(entry.lastEvaluatedContextAt)||0,Number(stored.lastPushActivityAt)||0);if(entry.pendingPushId&&entry.pendingPushId===String(stored.lastPushId||"")){entry.pendingPushId="";entry.pendingPushAt=0}settings.recentSentAt=Array.from(new Set(settings.recentSentAt.concat([Number(stored.lastPushSentAt)]))).filter(value=>value>0).sort((a,b)=>a-b).slice(-10);lineStore.proactiveSettings=settings}}if(save){saveLineMetadata();lineUpdateAppUnreadBadge()}}
+  async function linePushHandleIncoming(data){const id=String(data.characterId||"");if(!LINE_CHARACTERS.some(character=>character.id===id))return;if(String(data.storyId||"default")!==lineActiveStoryId)return;const stored=await readLineHistory(linePushHistoryStorageId(id,data.storyId));if(!stored)return;const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]});if(Array.isArray(stored.messages))chat.messages=normalizeLineMessages(stored.messages);linePushApplyStoredRecord(id,stored,true);if(activeApp==="line"){if(lineView==="chat"&&lineActiveCharacterId===id)lineMarkCharacterChatRead(id);else if(lineView==="tabs"&&(activeLineTab==="home"||activeLineTab==="chat"))renderLine()}}
+  function linePushHasDevice(){return !!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
+  function linePushNextDeliveryAt(characterId,lastActivityAt,settings){const now=Date.now(),entry=settings.characters[characterId];if(!entry)return 0;const recent=settings.recentSentAt.filter(time=>time>now-86400000),pending=LINE_CHARACTERS.map(character=>Number(settings.characters[character.id]?.pendingPushAt)||0).filter(time=>time>now),noteAt=Number(normalizeLineNoteSettings(lineStore.noteSettings).lastNoteAt)||0,callAt=Number(normalizeLineCallSettings(lineStore.callSettings).lastIncomingAt)||0,legacy=[noteAt,callAt].filter(time=>time>now-86400000);if(recent.length+pending.length+legacy.length>=LINE_PROACTIVE_DAILY_LIMIT)return 0;const allRecent=recent.concat(pending,legacy).filter(time=>time>now-86400000),latest=allRecent.length?Math.max(...allRecent):0;let sendAt=Math.max(Number(lastActivityAt)+LINE_PROACTIVE_IDLE_MS,now+2*60*1000,Number(entry.lastSentAt||0)+Number(entry.frequencyHours||24)*3600000,Number(entry.nextCheckAt)||0,latest?latest+LINE_PROACTIVE_GLOBAL_GAP_MS:0);sendAt+=Math.floor(Math.random()*12*60*1000);const date=new Date(sendAt);if(lineIsInDoNotDisturb(date))sendAt+=lineDoNotDisturbEndDelay(date);if(sendAt>now+48*60*60*1000)return 0;return sendAt}
+  async function linePushQueueProactiveMessage(characterId,parts,lastActivityAt,storyId){if(!linePushReady)return false;const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[characterId];if(!entry)return false;const sendAt=linePushNextDeliveryAt(characterId,lastActivityAt,settings);if(!sendAt){entry.lastEvaluatedContextAt=lastActivityAt;lineStore.proactiveSettings=settings;saveLineMetadata();return false}const pushId="push-"+crypto.randomUUID().replace(/-/g,""),character=getLineCharacter(characterId);let icon=String(character.avatar||"");const custom=String(lineCharacterAvatarSrc(characterId)||"");if(custom&&!custom.startsWith("blob:")&&!custom.startsWith("data:"))icon=custom;const body=parts.join(" ").slice(0,320);const result=await linePushApi("/push/queue",{items:[{id:pushId,characterId,storyId:String(storyId||""),title:lineDisplayNameFor(characterId),body,parts,icon,sendAt,lastActivityAt}]});entry.pendingPushId=result.id||pushId;entry.pendingPushAt=Number(result.sendAt)||sendAt;entry.lastEvaluatedContextAt=lastActivityAt;entry.nextCheckAt=0;settings.lockUntil=0;lineStore.proactiveSettings=settings;saveLineMetadata();return true}
+  async function linePushCancelPendingCharacter(characterId){const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[characterId];if(!entry||(!entry.pendingPushId&&!entry.pendingPushAt))return;entry.pendingPushId="";entry.pendingPushAt=0;lineStore.proactiveSettings=settings;saveLineMetadata();if(linePushReady)linePushApi("/push/cancel",{characterId}).catch(error=>console.warn("LINE pending push cancellation skipped:",error))}
+  lineSocialRegisterServiceWorker().then(()=>linePushRestoreSubscription()).then(()=>{if(linePushReady)scheduleLineProactiveMessages()}).catch(()=>{});
   function lineSocialNotify(title,body,tag,data){
     if(typeof window.Notification==="function"&&window.Notification.permission==="granted"&&(document.hidden||activeApp!=="line")){
       const options={body:String(body||"有新訊息"),tag:String(tag||"line-social"),renotify:true};
@@ -6109,6 +6128,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   function lineSocialHandleServiceWorkerMessage(event){
     const data=event&&event.data||{};
+    if(data.type==="LINE_PUSH_RECEIVED"){linePushHandleIncoming(data).catch(error=>console.warn("LINE pushed message sync skipped:",error));return}
     if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
     lineOpenCharacterChatFromNotification(data.characterId,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"));
   }
@@ -6750,20 +6770,29 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   function lineSocialNotificationPrompt(){
     if(typeof window.Notification!=="function")return "";
-    if(window.Notification.permission==="granted")return "";
     if(window.Notification.permission==="denied")return '<div class="line-social-notification-prompt"><span>瀏覽器目前封鎖了 LINE 通知，可到網站設定中允許通知</span></div>';
-    return '<div class="line-social-notification-prompt"><span>開啟系統通知，角色在背景傳訊息時也能提醒妳</span><button data-social-action="enable-notifications">開啟通知</button></div>';
+    if(window.Notification.permission==="granted"&&linePushReady)return "";
+    return '<div class="line-social-notification-prompt"><span>'+(window.Notification.permission==="granted"?"系統通知已允許，再完成鎖屏推播設定":"開啟系統通知，角色在背景傳訊息時也能提醒妳")+'</span><button data-social-action="enable-notifications">'+(window.Notification.permission==="granted"?"完成設定":"開啟通知")+'</button></div>';
   }
   async function lineSocialEnableNotifications(){
     if(typeof window.Notification!=="function"){showToast("目前瀏覽器不支援系統通知");return}
+    const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+    if(isIOS&&!standalone){showToast("iPhone 請先將遊戲加入主畫面，再從主畫面開啟後設定鎖屏通知");return}
     try{
-      const permissionRequest=window.Notification.requestPermission();
-      await lineSocialRegisterServiceWorker();
-      const permission=await permissionRequest;
-      if(permission==="granted")showToast("LINE 系統通知已開啟");
-      else showToast(permission==="denied"?"通知被瀏覽器封鎖了，請到網站設定中允許":"尚未開啟通知");
-      if(activeApp==="line"&&lineView==="tabs"&&activeLineTab==="chat")renderLine();
-    }catch(error){showToast("目前無法開啟系統通知")}
+      const registrationPromise=lineSocialRegisterServiceWorker();
+      const permission=window.Notification.permission==="granted"?"granted":await window.Notification.requestPermission();
+      if(permission!=="granted"){showToast(permission==="denied"?"通知被瀏覽器封鎖了，請到網站設定中允許":"尚未開啟通知");return}
+      const registration=await registrationPromise;
+      if(!registration||!registration.pushManager){showToast("目前瀏覽器不支援 Web Push，請更新 iOS 或使用已安裝的主畫面 App");return}
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:linePushApplicationServerKey()});
+      const result=await linePushRegisterDevice(subscription);
+      linePushRestoreAttempted=true;linePushReady=result.configured===true;
+      if(linePushReady){showToast("LINE 鎖屏推播已開啟 ♡");scheduleLineProactiveMessages()}
+      else showToast("通知權限已開啟，還差伺服器推播密鑰設定，完成後就能鎖屏收訊息");
+      if(activeApp==="line")renderLine();
+    }catch(error){showToast(error.message||"目前無法完成鎖屏通知設定")}
   }
   function lineSocialAccountPage(){
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">玩家 LINE 帳號</span></div>'+
@@ -8240,7 +8269,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   }
   function lineProactiveSettingsPage(){
     const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id]||{enabled:true,frequencyHours:24},name=lineDisplayNameFor(id);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在有值得接續的事情時，主動傳 LINE 給妳。每位團員各自判斷，只讀取自己能知道的私聊、五月天群聊和可共享記憶。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>同一位團員的最短間隔</strong><small>即使有新話題，也不會連續傳訊息</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="12" '+(entry.frequencyHours===12?'selected':'')+'>至少間隔半天</option><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天（預設）</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">至少安靜 2 小時才會評估是否聯絡，並參考你們的私聊、群聊與可見 VOOM 話題；沒有合適話題就不硬問候或編造妳的現實生活。每位團員可設定 12 小時至 3 天的最短間隔，每天最多五則主動私訊，並避開 23:00–08:00 勿擾時段。背景分頁會盡力透過瀏覽器通知提醒；整個瀏覽器關閉後，仍需額外的 Web Push 後端才能保證送達。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-line-proactive-test>依目前上下文測試一則</button><button class="line-note-settings-test" type="button" data-line-notification-test>測試通知彈窗</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在有值得接續的事情時，主動傳 LINE 給妳。每位團員各自判斷，只讀取自己能知道的私聊、五月天群聊和可共享記憶。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>同一位團員的最短間隔</strong><small>即使有新話題，也不會連續傳訊息</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="12" '+(entry.frequencyHours===12?'selected':'')+'>至少間隔半天</option><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天（預設）</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">至少安靜 2 小時才會評估是否聯絡，並參考你們的私聊、群聊與可見 VOOM 話題；沒有合適話題就不硬問候或編造妳的現實生活。每位團員可設定 12 小時至 3 天的最短間隔，每天最多五則主動私訊，並避開 23:00–08:00 勿擾時段。背景分頁會盡力透過瀏覽器通知提醒；整個瀏覽器關閉後，仍需額外的 Web Push 後端才能保證送達。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button><button class="line-note-settings-test" type="button" data-line-proactive-test>依目前上下文測試一則</button><button class="line-note-settings-test" type="button" data-line-notification-test>測試通知彈窗</button></form></div>';
   }
   function openLineProactiveSettings(characterId){
     const id=LINE_CHARACTERS.some(item=>item.id===characterId)?characterId:lineActiveCharacterId,memberId=lineMaydayMemberIdForCharacter(id);
@@ -8252,7 +8281,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];
     if(!entry)return;
     const wasEnabled=entry.enabled;entry.enabled=!!$("#lineProactiveEnabled")?.checked;entry.frequencyHours=Number($("#lineProactiveFrequency")?.value||24);entry.frequencyUserSet=true;
-    if(!entry.enabled)entry.nextCheckAt=0;else if(!wasEnabled)entry.nextCheckAt=Date.now()+45*60*1000+Math.floor(Math.random()*45*60*1000);
+    if(!entry.enabled){entry.nextCheckAt=0;linePushCancelPendingCharacter(id)}else if(!wasEnabled)entry.nextCheckAt=Date.now()+45*60*1000+Math.floor(Math.random()*45*60*1000);
     lineStore.proactiveSettings=settings;saveLineMetadata();renderLine();showToast("主動訊息設定已儲存");scheduleLineProactiveMessages();
   }
 
