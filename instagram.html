@@ -74,6 +74,33 @@ header{height:52px}nav{height:51px;padding:0 2%}nav button{width:18%}nav .select
 .talkPhoto{max-width:100%;max-height:155px;border-radius:12px;display:block;margin:5px 0;object-fit:contain}
 @media(max-height:490px){.sheet.talk section{height:95%}.talkTop{height:53px}.talkTop button{top:6px}.quick{height:35px}.talkFoot{padding-bottom:5px}}
 @media(prefers-reduced-motion:reduce){.sheet.talk section{animation:none}}
+.mailhead{position:relative;justify-content:center;height:54px;padding:0 55px}
+.mailhead .mailtitle{justify-content:center;gap:5px;font-size:22px;letter-spacing:-.65px}
+.mailtitle span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mailhead .write{position:absolute;right:4%;width:40px;height:44px}
+.mailsearch{background:#f0f1f4;width:94%;margin:5px auto 0;height:43px;padding:0 15px;gap:7px}
+.rail{align-items:flex-start;gap:18px;overflow:visible;padding:15px 10px 0}
+.rail .note{width:101px;padding:32px 0 0;gap:4px;line-height:1.25}
+.rail .note:first-child>span:nth-child(3){color:#707477}
+.rail .note small{font-size:10px;white-space:nowrap;color:#222;font-weight:550}
+.rail .note .thought{top:0;left:11px;width:78px;border-radius:15px;padding:8px 5px;box-shadow:0 3px 11px #0001,0 1px 4px #00000009}
+.rail .note:first-child:after{top:27px;left:22px}
+.rail .note svg{margin:-2px 0 -1px}
+.mailbar{padding:14px 16px 10px}.mailbar button{font-size:14px;color:#696b70}
+.mailrow{padding:0}.mailrow .person{gap:12px;padding:8px 16px;line-height:1.3;font-size:14.5px}
+.mailrow .person>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mailrow .person small{font-size:13.5px;color:#747479;gap:2px}
+.mailrow.unread .person small{color:#111}
+.mailrow.unread i{width:8px;height:8px;background:#5563f5;flex:none}
+nav.dock{position:absolute;left:5%;bottom:6px;width:90%;height:59px;padding:5px 8px;display:flex;justify-content:space-around;border-radius:40px;z-index:2;background:rgba(255,255,255,.94);border:1px solid #0000000b;box-shadow:0 0 24px #00000012;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav.dock.dark{background:#161616ed}
+nav.dock button{flex:1;height:100%;border-radius:30px}
+nav.dock .selected{flex:1.12;background:#eeeef0}
+nav.dock.dark .selected{background:#ffffff20}
+nav.dock .selected svg{stroke-width:2.1}
+nav.dock .tag{left:calc(50% + 9px);top:calc(50% + 4px)}
+.withDock main:not(.reels){padding-bottom:78px;scroll-padding-bottom:78px}
+.withDock .reel .overlay{padding-bottom:76px}
 </style>
 <div id="app"></div>
 <script>
@@ -187,7 +214,20 @@ function media(p,cl=''){let inside='';
  return '<span class="media '+cl+'" style="'+(p.pic!=null?bg(p.pic):'')+'">'+inside+'</span>'
 }
 const badge=n=>n?'<i class="tag"></i>':'';
-function nav(){return '<nav class="'+(route.page==='reels'?'dark':'')+'">'+['home','reels','inbox','search','profile'].map((k,i)=>btn('tab:'+k,i===4?av('me',25):k==='inbox'?ico('share',25)+badge(d.unread.length):ico(k,25,route.page===k&&k==='home'),route.page===k?'selected':'',['首頁','Reels','訊息','探索','個人檔案'][i])).join('')+'</nav>'}
+Object.assign(paths,{
+ drop:'M4 8l8 8 8-8',
+ person:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15.5 9.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 19.1q7-9.2 14 0',
+ film:'M12 2C4 2 3 3 3 12s1 10 9 10 9-1 9-10-1-10-9-10ZM10 8.5q-1-.5-1 1v5q0 1.5 1 1l5.2-2.7q1.2-.8 0-1.6Z',
+ house:'M2.5 10q0-1.2 1-2L10 2.7q2-1.6 4 0L20.5 8q1 .8 1 2v9q0 2-2 2h-4v-6a3.5 3.5 0 0 0-7 0v6h-4q-2 0-2-2Z',
+ plane:'M3 3.5h17q2 0 1 2L14 20q-1 2-2-.2L9 13l8-6-9 4.5L2 5.7q-1.4-2.2 1-2.2Z'
+});
+function nav(){
+ const tabs=['home','reels','inbox','search','profile'];
+ return '<nav class="dock '+(route.page==='reels'?'dark':'')+'">'+tabs.map((k,i)=>{
+ const active=route.page===k;
+ return btn('tab:'+k,ico(['house','film','plane','search','person'][i],24,active&&(i===0||i===2))+(i===2?badge(d.unread.length):''),active?'selected':'',['首頁','Reels','訊息','探索','個人檔案'][i])
+ }).join('')+'</nav>'
+}
 const pageTop=(t,extra='')=>'<header>'+btn('back',ico('back'),'','返回')+'<span>'+t+'</span>'+(extra||'<span style="width:24px"></span>')+'</header>';
 const main=x=>'<main>'+x+'</main>',empty=(t,m='')=>'<div class="empty"><b>'+t+'</b>'+m+'</div>';
 function grid(arr){return arr.length?'<div class="grid">'+arr.map(p=>btn((p.story?'story:':'post:')+p.id,media(p)+(p.video?ico('reels',18):''),'',p.text||'開啟')).join('')+'</div>':empty('還沒有內容')}
@@ -239,18 +279,26 @@ function thread(id){
  return top+main(intro+bubbles+(busy.has(id)?'<div class="msg in last">'+av(id,28)+'<div class="bubble muted">•••</div></div>':''))+
  '<form data-form="dm" class="compose direct"><div class="field">'+btn('snap:'+id,ico('camera',22),'cam','相機')+'<input autocomplete="off" maxlength="800" required placeholder="傳送訊息⋯" enterkeyhint="send">'+btn('image:'+id,ico('image'),'','相片')+btn('love',ico('heart'),'','傳送愛心')+'<button class="cam" aria-label="傳送" type="submit">'+ico('up',21)+'</button></div></form>'
 }
+const mapArt='<svg viewBox="0 0 100 100" width="80" height="80" aria-hidden="true"><defs><clipPath id="world"><circle cx="50" cy="50" r="50"/></clipPath><radialGradient id="water" cx=".42" cy=".34" r=".75"><stop stop-color="#a5d8fa"/><stop offset="1" stop-color="#c4e7fa"/></radialGradient></defs><g clip-path="url(#world)"><rect width="100" height="100" fill="url(#water)"/><path fill="#d7edbc" d="M-2 19L14 5l9 5-3 7-8 5-2 8-7 8-6-7ZM7 46l9 1 8 8-3 10-7 8-2 9-6-12 1-12-5-5ZM19 8l12-6 4 4-6 9-6 1ZM43 21l7-10 4 7 12-6 8 1 5-5 23 14-4 12-10-3-5 11-6 3 4 7-4 6-8-6-4 8-5-12-7-5-5 2-1-8-8 2-2-4 8-8 5 2 2-7-5 4ZM40 41l11 1 6 9 6 3-6 7-1 7-7 9-4-12-5-5-6-1-2-8ZM79 72l10-5 5 9-6 7-6-3-7 2-2-6Z"/><path fill="#ffefc8" opacity=".64" d="M39 43l11 1 6 9-18 1-4-4ZM52 32l19-5 8 6-10 10-10-4Z"/><path fill="white" opacity=".62" d="M5 10L53-5 98 9 57 6 25 15ZM15 91l40 4 36-7-20 16H28Z"/></g></svg>';
+function requestDM(id){
+ const msgs=d.chats[id]||[];
+ return !api.friends.includes(id)&&!d.following.includes(id)&&msgs.length&&!msgs.some(m=>m.mine)
+}
+function mailIds(){
+ return [...new Set([...Object.keys(d.chats),...api.friends,...d.following])].filter(x=>people[x]&&!people[x].alt&&x!=='me').sort((a,b)=>(d.chats[b]?.slice(-1)[0]?.time||0)-(d.chats[a]?.slice(-1)[0]?.time||0))
+}
 function inbox(){
- const ids=[...new Set([...Object.keys(d.chats),...api.friends,...d.following])].filter(x=>people[x]&&!people[x].alt&&x!=='me').sort((a,b)=>(d.chats[b]?.slice(-1)[0]?.time||0)-(d.chats[a]?.slice(-1)[0]?.time||0));
- const st=stories(),own=d.note&&now()-d.note.time<day?d.note.text:'分享想法⋯';
- const circles=btn('note','<span class="thought">'+esc(own)+'</span>'+av('me',65)+'你的便利貼','note')+st.filter(p=>p.owner!=='me').map(p=>btn('story:'+p.id,'<span class="ring '+(d.seen.includes(p.id)?'seen':'')+'">'+av(p.owner,59)+'</span><span>'+esc(people[p.owner].handle)+'</span>','note')).join('');
- return '<header class="mailhead">'+btn('back',ico('back'),'','返回')+btn('profile:me',esc(people.me.handle),'mailtitle')+btn('newdm',ico('write'),'','新增訊息')+'</header>'+
- main('<div class="field mailsearch">'+ico('search',18)+'<input id="mailq" placeholder="搜尋" value="'+esc(route.mail||'')+'"></div><div class="rail">'+circles+'</div><div class="mailbar"><b>訊息</b>'+btn('newdm','新增訊息','blue')+'</div><div id="threads">'+rows(ids,route.mail)+'</div>')
+ const own=d.note&&now()-d.note.time<day?d.note.text:'需要靈感⋯';
+ const circles=btn('note','<span class="thought">'+esc(own)+'</span>'+av('me',77)+'<span>你的便利貼</span><small>📌 位置分享已關閉</small>','note')+btn('places',mapArt+'<span>地圖</span>','note');
+ return '<header class="mailhead">'+btn('account','<span>'+esc(people.me.handle)+'</span>'+ico('drop',14),'mailtitle')+btn('newdm',ico('write',23),'write','新增訊息')+'</header>'+
+ main('<div class="field mailsearch">'+ico('search',16)+'<input id="mailq" placeholder="搜尋" value="'+esc(route.mail||'')+'"></div><div class="rail">'+circles+'</div><div class="mailbar"><b>訊息</b>'+btn('requests','陌生訊息'+(mailIds().some(x=>requestDM(x)&&d.unread.includes(x))?' •':''),'muted')+'</div><div id="threads">'+rows(mailIds().filter(x=>!requestDM(x)),route.mail)+'</div>')
 }
 function rows(ids,q=''){
  if(q)ids=others().filter(x=>matches(x,q));
  return ids.map(id=>{
  const m=d.chats[id]?.slice(-1)[0],unread=d.unread.includes(id),p=people[id];
- return '<div class="mailrow '+(unread?'unread':'')+'">'+btn('dm:'+id,av(id,57)+'<span>'+display(id)+'<small><span>'+esc(m?(m.mine?'你：':'')+(m.file?'相片':m.text||'分享了一則貼文'):p.handle)+'</span>'+(m?' · '+age(m.time):'')+'</small></span>','person')+(unread?'<i></i>':'')+btn('snap:'+id,ico('camera',24),'muted','傳送相片')+'</div>'
+ const preview=!m?esc(p.handle):m.mine?'已傳送':'<span>'+esc(m.file?'相片':m.text||'分享了一則貼文')+'</span> · '+age(m.time);
+ return '<div class="mailrow '+(unread?'unread':'')+'">'+btn('dm:'+id,av(id,56)+'<span>'+display(id)+'<small>'+preview+'</small></span>'+(unread?'<i></i>':''),'person')+'</div>'
  }).join('')||empty(q?'找不到帳號':'尚無訊息')
 }
 function pickDM(id,camera){
@@ -258,7 +306,7 @@ function pickDM(id,camera){
  el.onchange=()=>{const file=el.files[0];if(!file)return;
  if(!file.type.startsWith('image/'))return toast('請選擇相片');
  sheet('傳送給 '+handle(id),'<img class="dmphoto" src="'+url(file)+'">'+btn('confirmPhoto','傳送','primary wide')+btn('cancel','取消','list'));
- $('[data-a="confirmPhoto"]').onclick=()=>{closeSheet();(d.chats[id]||(d.chats[id]=[])).push({time:now(),mine:true,text:'［相片］',file});save();if(route.page==='inbox'){d.unread=d.unread.filter(x=>x!==id);save();go('dm',id)}else redraw()}
+ $('[data-a="confirmPhoto"]').onclick=()=>{closeSheet();(d.chats[id]||(d.chats[id]=[])).push({time:now(),mine:true,text:'［相片］',file});save();redraw()}
  };el.click()
 }
 function redraw(){const input=$('.direct input'),focus=input===document.activeElement,v=input?.value||'';render();const field=$('.direct input');if(field){field.value=v;if(focus)field.focus()}}
@@ -287,6 +335,7 @@ function render(keep=0){
  if(k==='dm')html=thread(id);
  if(k==='activity'){html=pageTop('通知')+main(d.events.map(e=>list(e.from,e.dm?'dm:'+e.from:e.post&&by(e.post)?(by(e.post).story?'story:':'post:')+e.post:'profile:'+e.from,e.text+' · '+age(e.time))).join('')||empty('還沒有通知'));d.events.forEach(e=>e.read=true);save()}
  root.innerHTML=html+(['home','profile','reels','search','post','saved','inbox'].includes(k)?nav():'');
+ root.classList.toggle('withDock',!!$('nav.dock'));
  const m=$('main');if(m)m.scrollTop=k==='dm'?m.scrollHeight:keep;
  if(k==='create'&&draft.mode!=='reel')loadAlbum();
  if(k==='reels'){
@@ -513,7 +562,7 @@ root.onchange=e=>{
  if(e.target.id==='file')choose(e.target.files[0])};
 root.oninput=e=>{
  if(e.target.id==='say')return readyTalk();
- if(e.target.id==='mailq'){route.mail=e.target.value;if(!route.mail)return (render(),$('#mailq').focus());$('#threads').innerHTML=rows([],route.mail);return}
+ if(e.target.id==='mailq'){route.mail=e.target.value;$('#threads').innerHTML=rows(mailIds().filter(x=>!requestDM(x)),route.mail);return}
  if(e.target.id==='find'){const q=e.target.value.trim().toLowerCase();$('#hits').innerHTML=q?(d.chats[route.id]||[]).map((m,i)=>m.text.toLowerCase().includes(q)?btn('hit:'+i,esc(m.text),'list'):'').join('')||empty('找不到訊息'):'';return}
  if(e.target.id==='query'){route.q=e.target.value;$('main').innerHTML=results(route.q)}};
 root.onsubmit=e=>{
@@ -540,6 +589,15 @@ root.onclick=async e=>{
  const [act,id]=el.dataset.a.split(':'),p=by(id),me=id==='me';
  if(act==='portrait')return $('#newAvatar').click();
  if(el.closest('.talk')&&['respond','untarget','vote','branch','react','gif','attach','clearFile'].includes(act))return talkAction(act,+id,el);
+ if(act==='account')return sheet('我的帳號',list('me','profile:me','查看個人檔案')+btn('open:edit','編輯個人檔案','list'));
+ if(act==='requests'){
+  const ids=mailIds().filter(requestDM);
+  return sheet('陌生訊息',ids.length?rows(ids):empty('目前沒有陌生訊息','未追蹤帳號傳來的第一則訊息會顯示在這裡'))
+ }
+ if(act==='places'){
+  const places=posts.filter(x=>!x.story&&!x.privatePost&&!x.archive&&x.place);
+  return sheet('地圖','<div class="pad" style="text-align:center">'+mapArt+'<p>位置分享已關閉</p><small>貼文標註的地點</small></div>'+ (places.map(x=>btn('post:'+x.id,av(x.owner,38)+'<span><b>'+esc(x.place)+'</b><small>'+esc(people[x.owner].handle)+'</small></span>','list')).join('')||empty('尚無地點')))
+ }
  if(act==='note'){sheet('分享便利貼','<div class="pad"><input class="field" maxlength="60" id="note" placeholder="分享想法⋯" value="'+esc(d.note&&now()-d.note.time<day?d.note.text:'')+'"><p class="muted">只在遊戲中顯示 24 小時</p>'+btn('setnote','分享','primary wide')+(d.note?btn('delnote','刪除便利貼','list red'):'')+'</div>');$('#note').focus();return}
  if(act==='setnote'||act==='delnote'){d.note=act==='setnote'&&$('#note').value.trim()?{time:now(),text:$('#note').value.trim()}:null;save();return render()}
  if(act==='snap'||act==='image')return pickDM(id,act==='snap');
