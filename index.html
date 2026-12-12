@@ -9743,7 +9743,8 @@ function linePageHtml(){
     lineProactiveSending=true;lineProactiveSendingCharacterId=id;if(!isTest){settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata()}
     try{
       if(queueOnly){
-        if(lineActiveStoryId===storyIdAtStart&&lineProactiveLastActivityAt(id)===lastActivityAt&&await lineQueueCorpusProactiveMessage(id,storySettings,lastActivityAt,storyIdAtStart))return;
+        if(lineActiveStoryId===storyIdAtStart&&lineProactiveLastActivityAt(id)===lastActivityAt)await lineQueueCorpusProactiveMessage(id,storySettings,lastActivityAt,storyIdAtStart);
+        return;
       }
       const requestContext=await lineApiRequestContext(storyIdAtStart),response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,characterId:id,messages:history,currentTime:getLineDeviceDateTime(),storySettings,memories:id==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext,proactiveVoiceEligible:false,voiceRequested:false,requestSongRecommendation:false,hasPendingLineTransfer:true})});
       let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.error||"主動訊息暫時沒有準備好");
