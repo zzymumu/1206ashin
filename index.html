@@ -11133,32 +11133,28 @@ function linePageHtml(){
     ctx.putImageData(frame,0,0);
     ctx.clearRect(100,317,15,14);
     ctx.clearRect(454,635,16,8);
-    // Join the open contours behind the original paws, in sheet coordinates.
-    const hems=[
-      [207,314,306,322,335,298],
-      [452,321,648,321,349,294],
-      [1119,307,1426,307,339,281,"#f5c8cf"],
-      [93,635,266,635,659,602],
-      [469,633,653,635,658,601],
-      [817,635,1020,635,658,603],
-      [105,1004,282,1004,1031,973],
-      [805,1004,969,1004,1030,974,null,4],
-      [1165,1006,1360,1006,1030,976]
+    // Backfill only the fur between the original open line ends.
+    // Coordinates are in the source sheet. No outline across the bottom.
+    const fills=[
+      [228,306,324,213,300,298],
+      [452,648,322,456,642,294],
+      [93,266,636,92,266,602],
+      [472,653,635,475,644,601],
+      [817,1020,636,806,1029,603],
+      [105,282,1005,102,276,973],
+      [805,969,1005,810,975,974],
+      [1165,1360,1006,1166,1350,976]
     ];
     ctx.save();
     ctx.globalCompositeOperation="destination-over";
-    ctx.lineCap="round";
-    ctx.lineWidth=9;
-    ctx.strokeStyle="#27160f";
-    for(const [x,y,right,end,control,top,color,inset=-6] of hems){
+    ctx.fillStyle="#fff9f0";
+    for(const [left,right,bottom,x0,x1,top] of fills){
       ctx.beginPath();
-      ctx.moveTo(x,y);
-      ctx.quadraticCurveTo((x+right)/2,control,right,end);
-      ctx.stroke();
-      ctx.lineTo(right+inset,top);
-      ctx.lineTo(x+6,top);
+      ctx.moveTo(left,bottom);
+      ctx.lineTo(right,bottom);
+      ctx.lineTo(x1,top);
+      ctx.lineTo(x0,top);
       ctx.closePath();
-      ctx.fillStyle=color||"#fff9f0";
       ctx.fill();
     }
     ctx.restore();
