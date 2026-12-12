@@ -152,3 +152,42 @@ CREATE TABLE IF NOT EXISTS ig_parts (
 );
 CREATE TRIGGER IF NOT EXISTS ig_clear_story AFTER DELETE ON ig_stories BEGIN DELETE FROM ig_clips WHERE id=OLD.id; END;
 CREATE TRIGGER IF NOT EXISTS ig_clear_reel AFTER DELETE ON ig_photos BEGIN DELETE FROM ig_clips WHERE id=OLD.id; END;
+
+CREATE TABLE IF NOT EXISTS ig_dialog (
+ owner TEXT NOT NULL, peer TEXT NOT NULL, decision TEXT NOT NULL, PRIMARY KEY(owner,peer)
+);
+CREATE TABLE IF NOT EXISTS ig_activity (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, dst TEXT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL,
+ photo TEXT REFERENCES ig_photos(id) ON DELETE CASCADE,
+ cid INTEGER REFERENCES ig_photo_comments(id) ON DELETE CASCADE,
+ created INTEGER NOT NULL DEFAULT (CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)), seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ig_activity_dst ON ig_activity(dst,id);
+CREATE INDEX IF NOT EXISTS ig_activity_photo ON ig_activity(photo);
+CREATE INDEX IF NOT EXISTS ig_activity_cid ON ig_activity(cid);
+CREATE TRIGGER IF NOT EXISTS ig_notice_follow AFTER INSERT ON ig_follows WHEN NEW.src<>NEW.dst BEGIN
+ INSERT INTO ig_activity(dst,actor,kind) VALUES(NEW.dst,NEW.src,'follow');
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_unfollow AFTER DELETE ON ig_follows BEGIN
+ DELETE FROM ig_activity WHERE dst=OLD.dst AND actor=OLD.src AND kind='follow';
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_like AFTER INSERT ON ig_photo_likes BEGIN
+ INSERT INTO ig_activity(dst,actor,kind,photo) SELECT uid,NEW.uid,'like',id FROM ig_photos WHERE id=NEW.photo AND uid<>NEW.uid;
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_unlike AFTER DELETE ON ig_photo_likes BEGIN
+ DELETE FROM ig_activity WHERE photo=OLD.photo AND actor=OLD.uid AND kind='like';
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_comment AFTER INSERT ON ig_photo_comments BEGIN
+ INSERT INTO ig_activity(dst,actor,kind,photo,cid,created) SELECT uid,NEW.uid,'comment',id,NEW.id,NEW.created FROM ig_photos WHERE id=NEW.photo AND uid<>NEW.uid;
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_reply AFTER INSERT ON ig_comment_links BEGIN
+ INSERT INTO ig_activity(dst,actor,kind,photo,cid,created)
+ SELECT parent.uid,c.uid,'reply',c.photo,c.id,c.created FROM ig_photo_comments c JOIN ig_photo_comments parent ON parent.id=NEW.parent
+ JOIN ig_photos p ON p.id=c.photo WHERE c.id=NEW.cid AND parent.uid<>c.uid AND parent.uid<>p.uid;
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_heart AFTER INSERT ON ig_comment_hearts BEGIN
+ INSERT INTO ig_activity(dst,actor,kind,photo,cid) SELECT uid,NEW.uid,'heart',photo,id FROM ig_photo_comments WHERE id=NEW.cid AND uid<>NEW.uid;
+END;
+CREATE TRIGGER IF NOT EXISTS ig_notice_unheart AFTER DELETE ON ig_comment_hearts BEGIN
+ DELETE FROM ig_activity WHERE cid=OLD.cid AND actor=OLD.uid AND kind='heart';
+END;

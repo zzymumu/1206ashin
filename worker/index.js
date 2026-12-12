@@ -2701,6 +2701,20 @@ async function instagramSocial(db,request,origin,me,b) {
     const q=clean(b.q,30).replace(/^@/,'').toLowerCase();
     return ok({items:q?await rows(card+'WHERE instr(handle,?)>0 OR instr(lower(name),?)>0 ORDER BY handle=? DESC,handle LIMIT 20',me,me,q,q,q):[]});
   }
+  if(op==='activity'){
+    const items=await rows(`SELECT a.id,a.kind,a.created time,a.photo,a.cid,a.seen,c.body,p.uid owner,substr(p.photo,1,5)='clip:' reel,
+      u.uid,u.name,u.handle,u.avatar,u.bio,
+      EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
+      EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe
+      FROM ig_activity a JOIN ig_profiles u ON u.uid=a.actor
+      LEFT JOIN ig_photos p ON p.id=a.photo LEFT JOIN ig_photo_comments c ON c.id=a.cid
+      WHERE a.dst=? AND a.id<? ORDER BY a.id DESC LIMIT 30`,me,me,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    return ok({items});
+  }
+  if(op==='readActivity'){
+    await sql('UPDATE ig_activity SET seen=1 WHERE dst=? AND seen=0 AND id<=?',me,Number(b.through)||0).run();
+    return ok({});
+  }
   const preview="CASE WHEN substr(m.message,1,1)=char(1) THEN '相片' ELSE m.message END";
   if(op==='sync'){
     if(!self)return ok({self:null,contacts:[],latest:[]});
@@ -2713,9 +2727,12 @@ async function instagramSocial(db,request,origin,me,b) {
     SELECT u.uid,u.name,u.handle,u.avatar,u.bio,
       EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
       EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe,
+      CASE WHEN r.last IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid)
+        AND NOT EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=u.uid)
+        THEN COALESCE((SELECT decision FROM ig_dialog WHERE owner=? AND peer=u.uid),'request') ELSE 'open' END inbox,
       m.created,${preview} message,m.src,r.unread
     FROM peers p JOIN ig_profiles u ON u.uid=p.uid LEFT JOIN recent r ON r.other=u.uid
-    LEFT JOIN ig_mail m ON m.id=r.last ORDER BY m.id DESC`,me,me,me,me,me,me);
+    LEFT JOIN ig_mail m ON m.id=r.last ORDER BY m.id DESC`,me,me,me,me,me,me,me,me,me);
     const latest=await rows('SELECT id FROM ig_photos WHERE uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY rowid DESC LIMIT 6',me);
     const ownStats=await rows(`SELECT p.id,
       (SELECT count(*) FROM ig_photo_likes WHERE photo=p.id) likes,
@@ -2723,7 +2740,8 @@ async function instagramSocial(db,request,origin,me,b) {
       FROM ig_photos p WHERE p.uid=? ORDER BY p.rowid DESC LIMIT 100`,me);
     const stories=await rows('SELECT id,uid,created time FROM ig_stories WHERE created>? AND uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY created',Date.now()-86400000,me);
     const views=await rows('SELECT s.id,COUNT(v.uid) n FROM ig_stories s JOIN ig_story_views v ON v.story=s.id WHERE s.uid=? AND s.created>? GROUP BY s.id',me,Date.now()-86400000);
-    return ok({self,contacts,stories,views,latest:latest.map(x=>x.id),ownStats});
+    const alert=await sql('SELECT MAX(id) latest,COUNT(*) total,MAX(CASE WHEN seen=0 THEN id ELSE 0 END) unread FROM ig_activity WHERE dst=?',me).first();
+    return ok({self,alert,contacts,stories,views,latest:latest.map(x=>x.id),ownStats});
   }
   const socialCounts=`(SELECT COUNT(*) FROM ig_photo_likes WHERE photo=p.id) likes,
     EXISTS(SELECT 1 FROM ig_photo_likes WHERE photo=p.id AND uid=?) liked,
@@ -2866,17 +2884,38 @@ async function instagramSocial(db,request,origin,me,b) {
     const item=await sql("SELECT substr(message,2) photo FROM ig_mail WHERE id=? AND substr(message,1,1)=char(1) AND ((src=? AND dst=?) OR (src=? AND dst=?))",Number(b.id)||0,me,to,to,me).first();
     return item?ok(item):fail('找不到相片',404);
   }
+  if(op==='decide'){
+    const decision=b.accept===true?'open':'hidden';
+    const result=await sql(`INSERT INTO ig_dialog(owner,peer,decision)
+      SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?)
+      AND NOT EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?)
+      ON CONFLICT(owner,peer) DO UPDATE SET decision=excluded.decision`,me,to,decision,to,me,me,to).run();
+    if(!result.meta.changes)return fail('邀請已變更，請重新查看');
+    return ok({});
+  }
   if(op==='send'||op==='thread'){
+    const state=await sql(`SELECT
+      EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?) outgoing,
+      EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?) incoming,
+      (SELECT decision FROM ig_dialog WHERE owner=? AND peer=?) mine,
+      (SELECT decision FROM ig_dialog WHERE owner=? AND peer=?) theirs`,me,to,to,me,me,to,to,me).first();
+    const request=!!(state.incoming&&!state.outgoing&&!peer.following&&state.mine!=='open');
+    const invite=!peer.followsMe&&!state.incoming&&state.theirs!=='open';
+    const waiting=!!(invite&&state.outgoing);
+    if(op==='send'&&(request||waiting))return fail(request?'請先接受訊息邀請':'等待對方接受邀請',403);
     if(op==='send'){
-      if(!peer.following||!peer.followsMe)return fail('互相追蹤後即可傳送私訊',403);
+      if(invite&&b.photo)return fail('對方接受前只能傳送文字',403);
+      if(invite&&!await socialRateAllowed(db,request,'ig-invite-'+me,20,86400000))return fail('今天的訊息邀請已達上限',429);
       if(b.photo&&(!jpeg(b.photo)||!await socialRateAllowed(db,request,'ig-dm-photo-'+me,60,3600000)))return fail('相片無法傳送，請稍後再試');
       const msg=b.photo?String.fromCharCode(1)+b.photo:clean(b.text,800);
       if(!msg)return fail('請輸入訊息');
-      await sql('INSERT INTO ig_mail(src,dst,message,created) VALUES(?,?,?,?)',me,to,msg,Date.now()).run();
+      const result=await sql(`INSERT INTO ig_mail(src,dst,message,created) SELECT ?,?,?,?
+        WHERE ?=0 OR NOT EXISTS(SELECT 1 FROM ig_mail WHERE src=? AND dst=?)`,me,to,msg,Date.now(),Number(invite),me,to).run();
+      if(!result.meta.changes)return fail('等待對方接受邀請',403);
     }
     const items=await rows("SELECT id,src,dst,created,seen,"+preview+" message,substr(message,1,1)=char(1) hasPhoto FROM ig_mail m WHERE ((src=? AND dst=?) OR (src=? AND dst=?)) AND id<? ORDER BY id DESC LIMIT 80",me,to,to,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
-    if(items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
-    return ok({items:items.reverse(),peer});
+    if(!request&&items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
+    return ok({items:items.reverse(),peer,request,invite,waiting:waiting||(invite&&op==='send'),hidden:request&&state.mine==='hidden'});
   }
   return fail('未知操作');
 }
