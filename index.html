@@ -9662,7 +9662,17 @@ function linePageHtml(){
     const callAt=Number(normalizeLineCallSettings(lineStore.callSettings).lastIncomingAt)||0;
     const legacy=[noteAt,callAt].filter(time=>time>now-86400000);
     const remaining=Math.max(0,LINE_PROACTIVE_DAILY_LIMIT-recent.length-pending.length-legacy.length);
-    if(!remaining)return false;
+    if(!remaining){
+      let changed=false;
+      LINE_CHARACTERS.forEach(character=>{
+        const entry=settings.characters[character.id];
+        if(!entry||!entry.enabled||!lineProactiveCharacterIsContact(character.id))return;
+        const activity=lineProactiveLastActivityAt(character.id),counts=lineProactiveContextCounts(character.id);
+        if(activity>entry.lastEvaluatedContextAt&&counts.users>=1&&counts.assistants>=1){entry.lastEvaluatedContextAt=activity;entry.nextCheckAt=0;changed=true}
+      });
+      if(changed){lineStore.proactiveSettings=settings;saveLineMetadata()}
+      return false;
+    }
     const requested=Math.min(remaining,3+Math.floor(Math.random()*3));
     const candidates=LINE_CHARACTERS.filter(character=>{
       const entry=settings.characters[character.id];
