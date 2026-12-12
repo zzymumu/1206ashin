@@ -2690,16 +2690,39 @@ async function instagramSocial(db,request,origin,me,b) {
     if(!res?.meta.changes)return fail('這個帳號已被使用，請換一個',409);
     return ok({self:await profile(me)});
   }
-  if(!self)return fail('請先開啟玩家社群',403);
+
   if(op==='search'){
     const q=clean(b.q,30).replace(/^@/,'').toLowerCase();
     return ok({items:q?await rows(card+'WHERE instr(handle,?)>0 OR instr(lower(name),?)>0 ORDER BY handle=? DESC,handle LIMIT 20',me,me,q,q,q):[]});
   }
+  if(op==='sync'){
+    if(!self)return ok({self:null,contacts:[],latest:[]});
+    // Only the current user's conversations can contribute a preview or unread count.
+    const contacts=await rows(`WITH mine AS (
+      SELECT dst other,id,0 unread FROM ig_mail WHERE src=?
+      UNION ALL SELECT src,id,1-seen FROM ig_mail WHERE dst=?
+    ), recent AS (SELECT other,MAX(id) last,SUM(unread) unread FROM mine GROUP BY other),
+    peers AS (SELECT dst uid FROM ig_follows WHERE src=? UNION SELECT src FROM ig_follows WHERE dst=? UNION SELECT other FROM recent)
+    SELECT u.uid,u.name,u.handle,u.avatar,u.bio,
+      EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
+      EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe,
+      m.created,m.message,m.src,r.unread
+    FROM peers p JOIN ig_profiles u ON u.uid=p.uid LEFT JOIN recent r ON r.other=u.uid
+    LEFT JOIN ig_mail m ON m.id=r.last ORDER BY m.id DESC`,me,me,me,me,me,me);
+    const latest=await rows('SELECT id FROM ig_photos WHERE uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY rowid DESC LIMIT 6',me);
+    return ok({self,contacts,latest:latest.map(x=>x.id)});
+  }
+  if(op==='timeline'){
+    const items=await rows('SELECT p.rowid cursor,p.*,u.handle FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid JOIN ig_follows f ON f.dst=p.uid WHERE f.src=? AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    return ok({items});
+  }
+  if(!self&&op!=='profile')return fail('請先在個人檔案開啟帳號搜尋',403);
   if(op==='publish'){
     if(!jpeg(b.photo))return fail('相片太大，請重新選擇');
     if(!await socialRateAllowed(db,request,'ig-photo-'+me,30,86400000))return fail('今天的公開貼文已達上限',429);
-    await sql('INSERT INTO ig_photos VALUES(?,?,?,?,?)',socialRandomHex(16),me,clean(b.caption,600),b.photo,Date.now()).run();
-    return ok({});
+    const id=socialRandomHex(16);
+    await sql('INSERT INTO ig_photos VALUES(?,?,?,?,?)',id,me,clean(b.caption,600),b.photo,Date.now()).run();
+    return ok({id});
   }
   if(op==='delete'){
     await sql('DELETE FROM ig_photos WHERE uid=? AND id=?',me,clean(b.id,32)).run();
