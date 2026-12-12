@@ -750,7 +750,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-image-content{max-width:210px;max-height:260px;overflow:hidden;border-radius:13px;background:#fff;box-shadow:0 1px 2px #52677722}
 .line-image-content img{display:block;max-width:210px;max-height:260px;width:auto;height:auto;object-fit:contain}
 .line-image-caption{font-size:12px;line-height:1.45;padding:6px 9px 2px;white-space:pre-wrap}
-.line-sticker-bubble{min-width:96px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent!important;box-shadow:none!important;padding:2px!important}
+.line-sticker-bubble{min-width:96px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent!important;box-shadow:none!important;padding:2px!important;overflow:visible!important}
 .line-sticker-emoji{font-size:54px;line-height:1.12;filter:drop-shadow(0 2px 2px #00000012)}
 .line-sticker-label{font-size:10px;color:#53616a}
 .line-sticker-panel{flex:0 0 auto;padding:11px 12px 13px;background:#f8f9fa;border-top:1px solid #eceef0}
@@ -891,10 +891,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-custom-sticker-empty{padding:10px 2px 1px;color:#9aa1a8;font-size:10px;text-align:center}
 .line-custom-sticker-bubble{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0!important;background:transparent!important;box-shadow:none!important}
 .line-custom-sticker-image{display:block;width:auto;height:auto;max-width:116px;max-height:116px;object-fit:contain}
-.line-sticker-thumb{display:block;width:62px;height:62px;background-size:400% 300%;background-repeat:no-repeat}
+.line-sticker-thumb{display:block;width:64px;height:55px;flex:0 0 auto;overflow:visible}
 .line-sticker-choice{min-height:82px;padding:4px}
-.line-built-in-sticker-bubble{min-width:0!important;min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
-.line-sticker-image{display:block;width:132px;height:132px;background-size:400% 300%;background-repeat:no-repeat}
+.line-built-in-sticker-bubble{min-width:0!important;min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+.line-sticker-image{display:block;width:150px;height:130px;max-width:44vw;flex:0 0 auto;overflow:visible}
 .line-chat-mic{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;color:#7d858d!important}
 .line-chat-mic svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line-chat-mic.recording{width:34px!important;height:34px!important;flex-basis:34px!important;border-radius:50%;background:#ffeded!important;color:#e43c3c!important;font-size:0!important;animation:lineVoicePulse 1s ease-in-out infinite}
@@ -11105,12 +11105,9 @@ function linePageHtml(){
   function lineStickerImageHtml(sticker,className){
     if(!sticker)return "";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
-    const col=Math.max(0,Math.min(3,Number(sticker.col)||0));
-    const row=Math.max(0,Math.min(2,Number(sticker.row)||0));
-    const x=(col*100/3).toFixed(3);
-    const y=(row*50).toFixed(3);
-    const position=x+"% "+y+"%";
-    return '<span class="'+safeClass+' line-sticker-sprite" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" style="background-image:url(assets/line-stickers/hamster-sprite-20261212.webp);background-position:'+position+'"></span>';
+    const symbolId=String(sticker.svgId||sticker.id||"").replace(/[^a-z0-9-]/gi,"");
+    if(!symbolId)return "";
+    return '<svg class="'+safeClass+' line-sticker-vector" viewBox="0 0 370 320" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid meet"><use href="assets/line-stickers/hamster-pack.svg#'+symbolId+'" xlink:href="assets/line-stickers/hamster-pack.svg#'+symbolId+'"></use></svg>';
   }
   function lineStickerTileHtml(sticker){
     return '<button type="button" class="line-sticker-choice" data-line-sticker="'+lineEscape(sticker.id)+'">'+lineStickerImageHtml(sticker,"line-sticker-thumb")+'<small>'+lineEscape(sticker.label)+'</small></button>';
