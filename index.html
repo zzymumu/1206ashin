@@ -891,10 +891,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-custom-sticker-empty{padding:10px 2px 1px;color:#9aa1a8;font-size:10px;text-align:center}
 .line-custom-sticker-bubble{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0!important;background:transparent!important;box-shadow:none!important}
 .line-custom-sticker-image{display:block;width:auto;height:auto;max-width:116px;max-height:116px;object-fit:contain}
-.line-sticker-thumb{display:block;width:76px;height:68px;flex:0 0 auto;overflow:visible;object-fit:contain}
-.line-sticker-choice{min-height:82px;padding:4px}
+.line-sticker-thumb{display:block;width:88px;height:auto;max-width:100%;max-height:84px;aspect-ratio:var(--sticker-ratio);flex:0 0 auto;overflow:visible;background-repeat:no-repeat;mix-blend-mode:multiply}
+.line-sticker-choice{min-height:94px;padding:2px 4px}
 .line-built-in-sticker-bubble{min-width:0!important;min-height:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-.line-sticker-image{display:block;width:min(164px,46vw);height:auto;aspect-ratio:418/368;max-width:46vw;max-height:none;flex:0 0 auto;overflow:visible;object-fit:contain}
+.line-sticker-image{display:block;width:min(184px,54vw);height:auto;aspect-ratio:var(--sticker-ratio);max-width:54vw;max-height:200px;flex:0 0 auto;overflow:visible;background-repeat:no-repeat;mix-blend-mode:multiply}
 .line-chat-mic{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;color:#7d858d!important}
 .line-chat-mic svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line-chat-mic.recording{width:34px!important;height:34px!important;flex-basis:34px!important;border-radius:50%;background:#ffeded!important;color:#e43c3c!important;font-size:0!important;animation:lineVoicePulse 1s ease-in-out infinite}
@@ -11083,18 +11083,18 @@ function linePageHtml(){
   let pendingLineVoiceBase64="",pendingLineVoiceMime="audio/webm",pendingLineVoiceUrl=null;
   let lineSharedAlbumRecords=[],lineSharedAlbumUrls=[],lineSharedAlbumViewerUrl=null,activeSharedAlbumPhotoId=null,lineSharedAlbumPreviousView="friend-profile";
   const LINE_STICKERS=[
-    {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0},
-    {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0},
-    {id:"hamster-cry",emoji:"😭",label:"大哭",col:2,row:0},
-    {id:"hamster-good-night",emoji:"🌙",label:"晚安",col:3,row:0},
-    {id:"hamster-surprised",emoji:"😲",label:"嚇一跳",col:0,row:1},
-    {id:"hamster-love",emoji:"💗",label:"比心",col:1,row:1},
-    {id:"hamster-ok",emoji:"✨",label:"開心",col:2,row:1},
-    {id:"hamster-thanks",emoji:"🙏",label:"謝謝",col:3,row:1},
-    {id:"hamster-angry",emoji:"😤",label:"生氣",col:0,row:2},
-    {id:"hamster-roll-laugh",emoji:"🤣",label:"笑翻",col:1,row:2},
-    {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2},
-    {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2}
+    {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0,crop:[8,38,350,338]},
+    {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0,crop:[355,36,700,332]},
+    {id:"hamster-cry",emoji:"😭",label:"大哭",col:2,row:0,crop:[730,84,1040,345]},
+    {id:"hamster-good-night",emoji:"🌙",label:"晚安",col:3,row:0,crop:[1045,36,1418,330]},
+    {id:"hamster-surprised",emoji:"😲",label:"嚇一跳",col:0,row:1,crop:[10,378,330,655]},
+    {id:"hamster-love",emoji:"💗",label:"比心",col:1,row:1,crop:[345,378,705,655]},
+    {id:"hamster-ok",emoji:"✨",label:"開心",col:2,row:1,crop:[706,378,1045,655]},
+    {id:"hamster-thanks",emoji:"🙏",label:"謝謝",col:3,row:1,crop:[1068,378,1410,660]},
+    {id:"hamster-angry",emoji:"😤",label:"生氣",col:0,row:2,crop:[10,710,325,1028]},
+    {id:"hamster-roll-laugh",emoji:"🤣",label:"笑翻",col:1,row:2,crop:[340,710,700,1032]},
+    {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2,crop:[710,700,1020,1028]},
+    {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2,crop:[1035,735,1410,1030]}
   ];
   function lineStickerById(id){
     const key=String(id||"");
@@ -11105,10 +11105,19 @@ function linePageHtml(){
   function lineStickerImageHtml(sticker,className){
     if(!sticker)return "";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
-    const id=String(sticker.id||"").replace(/[^a-z0-9-]/gi,"");
-    if(!id)return "";
-    const href="assets/line-stickers/hamster-pack.svg#"+id;
-    return '<svg class="'+safeClass+'" viewBox="-24 -24 418 368" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid meet"><use href="'+href+'" xlink:href="'+href+'"></use></svg>';
+    const crop=Array.isArray(sticker.crop)?sticker.crop:[0,0,1448,1086];
+    const x0=Math.max(0,Math.min(1447,Number(crop[0])||0));
+    const y0=Math.max(0,Math.min(1085,Number(crop[1])||0));
+    const x1=Math.max(x0+1,Math.min(1448,Number(crop[2])||1448));
+    const y1=Math.max(y0+1,Math.min(1086,Number(crop[3])||1086));
+    const cropWidth=x1-x0;
+    const cropHeight=y1-y0;
+    const sizeX=(1448/cropWidth*100).toFixed(3);
+    const sizeY=(1086/cropHeight*100).toFixed(3);
+    const positionX=(1448>cropWidth?x0/(1448-cropWidth)*100:0).toFixed(3);
+    const positionY=(1086>cropHeight?y0/(1086-cropHeight)*100:0).toFixed(3);
+    const style="--sticker-ratio:"+cropWidth+" / "+cropHeight+";background-image:url(assets/line-stickers/hamster-reference-20261212.avif?v=2);background-size:"+sizeX+"% "+sizeY+"%;background-position:"+positionX+"% "+positionY+"%;";
+    return '<span class="'+safeClass+'" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" style="'+style+'"></span>';
   }
   function lineStickerTileHtml(sticker){
     return '<button type="button" class="line-sticker-choice" data-line-sticker="'+lineEscape(sticker.id)+'">'+lineStickerImageHtml(sticker,"line-sticker-thumb")+'<small>'+lineEscape(sticker.label)+'</small></button>';
