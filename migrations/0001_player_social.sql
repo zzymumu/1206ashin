@@ -134,3 +134,21 @@ CREATE TABLE IF NOT EXISTS ig_comment_hearts (
  uid TEXT NOT NULL REFERENCES ig_profiles(uid) ON DELETE CASCADE,
  PRIMARY KEY(cid,uid)
 );
+
+CREATE TABLE IF NOT EXISTS ig_stories (
+ id TEXT PRIMARY KEY, uid TEXT NOT NULL, caption TEXT NOT NULL, photo TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ig_story_owner ON ig_stories(uid,created);
+CREATE INDEX IF NOT EXISTS ig_expiry ON ig_stories(created);
+CREATE TABLE IF NOT EXISTS ig_story_views (
+ story TEXT REFERENCES ig_stories(id) ON DELETE CASCADE, uid TEXT NOT NULL, PRIMARY KEY(story,uid)
+);
+CREATE TABLE IF NOT EXISTS ig_clips (
+ id TEXT PRIMARY KEY, uid TEXT NOT NULL, mime TEXT NOT NULL, parts INTEGER NOT NULL, created INTEGER NOT NULL, ready INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ig_pending_clip ON ig_clips(ready,created);
+CREATE TABLE IF NOT EXISTS ig_parts (
+ clip TEXT REFERENCES ig_clips(id) ON DELETE CASCADE, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(clip,idx)
+);
+CREATE TRIGGER IF NOT EXISTS ig_clear_story AFTER DELETE ON ig_stories BEGIN DELETE FROM ig_clips WHERE id=OLD.id; END;
+CREATE TRIGGER IF NOT EXISTS ig_clear_reel AFTER DELETE ON ig_photos BEGIN DELETE FROM ig_clips WHERE id=OLD.id; END;

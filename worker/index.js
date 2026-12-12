@@ -2678,7 +2678,8 @@ async function instagramSocial(db,request,origin,me,b) {
   const clean=(v,n)=>socialCleanText(typeof v==='string'?v:'',n);
   const jpeg=v=>typeof v==='string'&&v.length<380000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
   const {op,to}=b;
-  if(!await socialRateAllowed(db,request,'ig-'+me,120,60000))return fail('請稍後再試',429);
+  const transfer=op==='clipUpload'||op==='clipPart';
+  if(!await socialRateAllowed(db,request,(transfer?'ig-media-':'ig-')+me,transfer?240:120,60000))return fail('請稍後再試',429);
   const card='SELECT uid,handle,name,bio,avatar, EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=uid) following, EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=uid) followsMe FROM ig_profiles ';
   const profile=uid=>sql(card+'WHERE uid=?',me,me,uid).first();
   const self=await profile(me);
@@ -2720,11 +2721,61 @@ async function instagramSocial(db,request,origin,me,b) {
       (SELECT count(*) FROM ig_photo_likes WHERE photo=p.id) likes,
       (SELECT count(*) FROM ig_photo_comments WHERE photo=p.id) comments
       FROM ig_photos p WHERE p.uid=? ORDER BY p.rowid DESC LIMIT 100`,me);
-    return ok({self,contacts,latest:latest.map(x=>x.id),ownStats});
+    const stories=await rows('SELECT id,uid,created time FROM ig_stories WHERE created>? AND uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY created',Date.now()-86400000,me);
+    const views=await rows('SELECT s.id,COUNT(v.uid) n FROM ig_stories s JOIN ig_story_views v ON v.story=s.id WHERE s.uid=? AND s.created>? GROUP BY s.id',me,Date.now()-86400000);
+    return ok({self,contacts,stories,views,latest:latest.map(x=>x.id),ownStats});
   }
   const socialCounts=`(SELECT COUNT(*) FROM ig_photo_likes WHERE photo=p.id) likes,
     EXISTS(SELECT 1 FROM ig_photo_likes WHERE photo=p.id AND uid=?) liked,
     (SELECT COUNT(*) FROM ig_photo_comments WHERE photo=p.id) comments`;
+  const cutoff=Date.now()-86400000;
+  if(op==='clipPart'){
+    const item=await sql(`SELECT a.data,c.mime,c.parts FROM ig_parts a JOIN ig_clips c ON c.id=a.clip
+      WHERE c.id=? AND a.idx=? AND c.ready=1 AND
+      (EXISTS(SELECT 1 FROM ig_photos WHERE id=c.id) OR EXISTS(SELECT 1 FROM ig_stories WHERE id=c.id AND created>?))`,clean(b.id,32),Number(b.index)||0,cutoff).first();
+    return item?ok(item):fail('影片已移除或過期',404);
+  }
+  if(op==='clipStart'||op==='shareStory'){
+    if(!self)return fail('請先開啟帳號搜尋',403);
+    if(!await socialRateAllowed(db,request,'ig-story-'+me,30,86400000))return fail('今天的分享已達上限',429);
+    await sql('DELETE FROM ig_stories WHERE created<=?',cutoff).run();
+    await sql('DELETE FROM ig_clips WHERE ready=0 AND created<?',Date.now()-3600000).run();
+    const id=socialRandomHex(16);
+    if(op==='clipStart'){
+      if(!['video/mp4','video/quicktime','video/webm','video/x-m4v'].includes(b.mime)||!Number.isInteger(b.parts)||b.parts<1||b.parts>60)return fail('請選擇 60 MB 內的 MP4、MOV 或 WebM 影片');
+      await sql('INSERT INTO ig_clips(id,uid,mime,parts,created) VALUES(?,?,?,?,?)',id,me,b.mime,b.parts,Date.now()).run();
+    }else{
+      if(b.photo?!jpeg(b.photo):!clean(b.caption,600))return fail('限時動態內容無效');
+      await sql('INSERT INTO ig_stories VALUES(?,?,?,?,?)',id,me,clean(b.caption,600),b.photo||'',Date.now()).run();
+    }
+    return ok({id});
+  }
+  if(op==='clipUpload'||op==='clipFinish'){
+    const id=clean(b.id,32);
+    const clip=await sql('SELECT * FROM ig_clips WHERE id=? AND uid=? AND ready=0',id,me).first();
+    if(!clip)return fail('上傳已失效');
+    if(op==='clipUpload'){
+      if(!Number.isInteger(b.index)||b.index<0||b.index>=clip.parts||typeof b.data!=='string'||!b.data.length||b.data.length>1398104||/[^a-zA-Z0-9+/=]/.test(b.data))return fail('影片區段無效');
+      await sql('INSERT OR IGNORE INTO ig_parts SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ig_clips WHERE id=? AND ready=0)',id,b.index,b.data,id).run();
+      return ok({});
+    }
+    if((await sql('SELECT COUNT(*) n FROM ig_parts WHERE clip=?',id).first()).n!==clip.parts)return fail('影片尚未上傳完成');
+    const table=b.story===true?'ig_stories':'ig_photos';
+    await db.batch([sql('UPDATE ig_clips SET ready=1 WHERE id=?',id),
+      sql('INSERT INTO '+table+' VALUES(?,?,?,?,?)',id,me,clean(b.caption,600),'clip:'+(jpeg(b.poster)?b.poster:''),Date.now())]);
+    return ok({id});
+  }
+  if(op==='storyItem'){
+    const item=await sql('SELECT * FROM ig_stories WHERE id=? AND created>?',clean(b.id,32),cutoff).first();
+    if(!item)return fail('限時動態已過期或移除',404);
+    if(self&&me!==item.uid)await sql('INSERT OR IGNORE INTO ig_story_views VALUES(?,?)',item.id,me).run();
+    return ok({item});
+  }
+  if(op==='storyViews')return ok({items:await rows(card+'WHERE uid IN (SELECT v.uid FROM ig_story_views v JOIN ig_stories s ON s.id=v.story WHERE s.id=? AND s.uid=? AND s.created>?)',me,me,clean(b.id,32),me,cutoff)});
+  if(op==='films'){
+    const items=await rows("SELECT p.rowid cursor,p.*,u.handle,"+socialCounts+" FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid JOIN ig_follows f ON f.dst=p.uid WHERE f.src=? AND p.photo LIKE 'clip:%' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6",me,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    return ok({items});
+  }
   if(['photoLike','photoComments','photoComment','removeComment','commentLike'].includes(op)){
     const id=clean(b.id,32);
     const post=await sql('SELECT uid FROM ig_photos WHERE id=?',id).first();
@@ -2778,6 +2829,7 @@ async function instagramSocial(db,request,origin,me,b) {
     return ok({id});
   }
   if(op==='delete'){
+    await sql('DELETE FROM ig_stories WHERE uid=? AND id=?',me,clean(b.id,32)).run();
     await sql('DELETE FROM ig_photos WHERE uid=? AND id=?',me,clean(b.id,32)).run();
     return ok({});
   }
@@ -2795,11 +2847,13 @@ async function instagramSocial(db,request,origin,me,b) {
       const items=await rows("SELECT p.rowid cursor,p.*,u.handle,u.name,"+socialCounts+" FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE instr(lower(p.caption),?)>0 AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6",me,'@'+peer.handle,before);
       return ok({items,peer});
     }
+    const filter=b.films?" AND p.photo LIKE 'clip:%'":"";
     const where=op==='feed'?'(p.uid=? OR p.uid IN (SELECT dst FROM ig_follows WHERE src=?))':'p.uid=?';
-    const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,...(op==='feed'?[me,me]:[to]),before);
+    const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+filter+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,...(op==='feed'?[me,me]:[to]),before);
     if(op==='profile'){
       const counts=await sql('SELECT (SELECT COUNT(*) FROM ig_photos WHERE uid=?) posts,(SELECT COUNT(*) FROM ig_follows WHERE dst=?) followers,(SELECT COUNT(*) FROM ig_follows WHERE src=?) following',to,to,to).first();
-      return ok({items,peer,counts});
+      const stories=await rows('SELECT id,uid,created time FROM ig_stories WHERE uid=? AND created>? ORDER BY created',to,cutoff);
+      return ok({items,peer,counts,stories});
     }
     return ok({items,peer});
   }
