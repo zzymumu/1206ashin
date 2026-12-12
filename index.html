@@ -882,6 +882,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-message-row.theirs + .line-message-row.theirs .line-message-avatar,
 .line-message-row.mine + .line-message-row.mine .line-message-avatar{visibility:hidden}
 .line-sticker-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.line-pack-options{display:flex;gap:4px}
+.line-pack-options button[aria-pressed="false"]{color:#626b74;background:#eceef0}
 .line-sticker-panel-head button{padding:5px 9px;border-radius:14px;background:#e8f7ed;color:#079c43;font-size:11px}
 .line-custom-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px;padding-top:9px;border-top:1px solid #eceef0}
 .line-custom-sticker-item{position:relative;min-width:0}
@@ -5676,7 +5678,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const url=URL.createObjectURL(record.blob);lineCustomStickerUrls.push(url);
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
-    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel"><div class="line-sticker-panel-head"><span class="line-sticker-panel-title">選擇一張貼圖</span><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+LINE_STICKERS.map(lineStickerTileHtml).join("")+'</div>'+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
+    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
   }
   function lineGroupInfoPage(){
@@ -8444,7 +8446,7 @@ function lineChatPage(){
       const url=URL.createObjectURL(record.blob);lineCustomStickerUrls.push(url);
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
-    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel"><div class="line-sticker-panel-head"><span class="line-sticker-panel-title">選擇一張貼圖</span><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+LINE_STICKERS.map(lineStickerTileHtml).join("")+'</div>'+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
+    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions"><button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(lineVoiceRecording?"錄音中，點紅色按鈕結束":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
   }
 function linePageHtml(){
@@ -11095,6 +11097,37 @@ function linePageHtml(){
     {id:"hamster-confused",emoji:"❓",label:"蛤？",col:2,row:2,crop:[730,710,1050,1030]},
     {id:"hamster-good-morning",emoji:"👋",label:"耶！",col:3,row:2,crop:[1052,750,1442,1030]}
   ];
+  let lineStickerPack="hamster";
+  const LINE_CAT_STICKERS=[
+    ["kiss","親親","😘",/親一下|親親|啾咪|啾一個/],
+    ["hug","抱抱","🤗",/抱抱|抱一下|抱緊|抱紧/],
+    ["shy","害羞","🫣",/害羞|臉紅|脸红/],
+    ["please","委屈","🥺",/委屈|拜託啦|拜托啦/],
+    ["tease","略略略","😜",/略略略|騙妳的|骗你的/],
+    ["side-eye","白眼","🙄",/白眼|最好是啦/],
+    ["shock","震驚","😱",/嚇死我|吓死我|真的假的啦/],
+    ["laugh","笑瘋","🤣",/笑死|笑翻|笑瘋|笑到不行/],
+    ["cool","帥吧","😎",/帥吧|我很帥|我哪一天不帥/],
+    ["eat","吃飯","🍚",/開動了|吃飯啦|好好吃飯/],
+    ["tired","靈魂出竅","🫠",/累癱|累死我|累到不行|靈魂出竅/],
+    ["sleep","睡覺","😴",/晚安|睡吧|好好睡|早點休息/]
+  ].map(([name,label,emoji,pattern],index)=>{
+    const col=index%4,row=Math.floor(index/4);
+    const xs=row===2?[0,366,715,1080,1448]:[0,370,723,1079,1448];
+    const ys=[12,372,732,1086];
+    return {id:"cat-"+name,label,emoji,pattern,col,row,pack:"cat",crop:[xs[col],ys[row],xs[col+1],ys[row+1]]};
+  });
+  LINE_STICKERS.push(...LINE_CAT_STICKERS);
+  function lineStickerGridHtml(){
+    return LINE_STICKERS.filter(item=>(item.pack||"hamster")===lineStickerPack).map(lineStickerTileHtml).join("");
+  }
+  function lineStickerPackHtml(){
+    const buttons=[["hamster","小倉鼠"],["cat","小黑貓"]].map(([id,label])=>
+      '<button type="button" data-line-pack="'+id+'" aria-pressed="'+(lineStickerPack===id)+'">'+label+'</button>'
+    ).join("");
+    const tiles=lineStickerGridHtml();
+    return '<div class="line-sticker-panel-head"><div class="line-pack-options">'+buttons+'</div><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+tiles+'</div>';
+  }
   function lineStickerById(id){
     const key=String(id||"");
     const aliases={"hamster-hug":"hamster-heart","hamster-pleading":"hamster-cry"};
@@ -11181,8 +11214,10 @@ function linePageHtml(){
     source.src="assets/line-stickers/hamster-reference-20261212.avif?v=2";
   }
   function lineStickerImageHtml(sticker,className){
-    prepareHamsterSheet();
     if(!sticker)return "";
+    const cat=sticker.pack==="cat";
+    if(!cat)prepareHamsterSheet();
+    const sheet=cat?"url(assets/line-stickers/black-cat-20261212.webp)":"var(--line-hamster-sheet,url(assets/line-stickers/hamster-reference-20261212.avif?v=2))";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
     const crop=Array.isArray(sticker.crop)?sticker.crop:[0,0,1448,1086];
     const x0=Math.max(0,Math.min(1447,Number(crop[0])||0));
@@ -11195,7 +11230,7 @@ function linePageHtml(){
     const sizeY=(1086/cropHeight*100).toFixed(3);
     const positionX=(1448>cropWidth?x0/(1448-cropWidth)*100:0).toFixed(3);
     const positionY=(1086>cropHeight?y0/(1086-cropHeight)*100:0).toFixed(3);
-    const style="--sticker-ratio:"+cropWidth+" / "+cropHeight+";background-image:var(--line-hamster-sheet,url(assets/line-stickers/hamster-reference-20261212.avif?v=2));background-size:"+sizeX+"% "+sizeY+"%;background-position:"+positionX+"% "+positionY+"%;";
+    const style="--sticker-ratio:"+cropWidth+" / "+cropHeight+";background-image:"+sheet+";background-size:"+sizeX+"% "+sizeY+"%;background-position:"+positionX+"% "+positionY+"%;";
     return '<span class="'+safeClass+'" role="img" aria-label="'+lineEscape(sticker.label||"LINE貼圖")+'" style="'+style+'"></span>';
   }
   function lineStickerTileHtml(sticker){
@@ -11215,8 +11250,9 @@ function linePageHtml(){
       [/哭|眼淚|眼泪|別哭|别哭/,"hamster-cry"]
     ];
     const match=rules.find(([pattern])=>pattern.test(source));
-    if(!match||Math.random()>0.24)return null;
-    const sticker=lineStickerById(match[1]);
+    const cat=LINE_CAT_STICKERS.find(item=>item.pattern.test(source));
+    if((!match&&!cat)||Math.random()>0.24)return null;
+    const sticker=cat&&(!match||Math.random()<0.5)?cat:lineStickerById(match[1]);
     if(!sticker)return null;
     const recent=(Array.isArray(history)?history:[]).slice(-5);
     if(recent.some(item=>item&&item.role==="assistant"&&item.type==="sticker"&&item.stickerId===sticker.id&&(!speakerId||!item.speakerId||item.speakerId===speakerId)))return null;
@@ -15251,6 +15287,15 @@ function bshopProductCard(id,item){
       if(voiceButton){playLineVoiceMessage(voiceButton);return}
       const tab=e.target.closest("[data-line-tab]");
       if(tab){activeLineTab=tab.dataset.lineTab;lineView="tabs";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();return}
+      const packButton=e.target.closest("[data-line-pack]");
+      if(packButton){
+        const panel=packButton.closest(".line-sticker-panel");
+        lineStickerPack=packButton.dataset.linePack==="cat"?"cat":"hamster";
+        panel.querySelectorAll("[data-line-pack]").forEach(button=>button.setAttribute("aria-pressed",String(button===packButton)));
+        panel.querySelector(".line-sticker-grid").innerHTML=lineStickerGridHtml();
+        panel.scrollTop=0;
+        return;
+      }
       const sticker=e.target.closest("[data-line-sticker]");
       if(sticker){sendLineSticker(LINE_STICKERS.find(item=>item.id===sticker.dataset.lineSticker));return}
       const albumPhoto=e.target.closest("[data-line-photo-id]");
@@ -16442,7 +16487,7 @@ function lineChatPage(){
       const url=URL.createObjectURL(record.blob);lineCustomStickerUrls.push(url);
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
-    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel"><div class="line-sticker-panel-head"><span class="line-sticker-panel-title">選擇一張貼圖</span><button type="button" data-line-action="add-custom-sticker">＋ 自訂貼圖</button></div><div class="line-sticker-grid">'+LINE_STICKERS.map(lineStickerTileHtml).join("")+'</div>'+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
+    const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
     const chenOnly=lineActiveCharacterId==="chen";
     const callButton=chenOnly?'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button>':"";
     const micButton=chenOnly?'<button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button>':"";
