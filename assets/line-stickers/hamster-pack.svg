@@ -121,4 +121,27 @@
   <text x="290" y="104" font-family="Arial,sans-serif" font-size="66" font-weight="800" fill="#21170f">?</text>
   <path d="M55 129l8-15 8 15 15 3-11 10 2 15-14-8-14 8 2-15-11-10Z" fill="#ffd75d" stroke="#21170f" stroke-width="4"/>
 </symbol>
+
+<symbol id="hamster-surprised" viewBox="0 0 370 320">
+  <use href="#hamster-base" xlink:href="#hamster-base"/>
+  <path d="M137 187 Q150 177 163 187 M207 187 Q220 177 233 187" fill="none" stroke="#21170f" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="149" cy="199" rx="13" ry="17" fill="#21170f"/>
+  <ellipse cx="221" cy="199" rx="13" ry="17" fill="#21170f"/>
+  <circle cx="153" cy="194" r="4" fill="#fff"/>
+  <circle cx="225" cy="194" r="4" fill="#fff"/>
+  <ellipse cx="185" cy="225" rx="15" ry="19" fill="#ed858c" stroke="#21170f" stroke-width="6"/>
+  <path d="M103 249 Q91 229 81 218 Q69 206 59 217 Q51 228 64 241 L91 270 Q106 281 126 269Z" fill="#fff9ef" stroke="#21170f" stroke-width="7"/>
+  <path d="M267 249 Q279 229 289 218 Q301 206 311 217 Q319 228 306 241 L279 270 Q264 281 244 269Z" fill="#fff9ef" stroke="#21170f" stroke-width="7"/>
+  <path d="M45 133l8-17 8 17 17 4-13 12 3 17-15-8-15 8 3-17-13-12Z M292 118l6-13 7 13 13 3-10 9 2 13-12-7-12 7 2-13-10-9Z" fill="#ffd75d" stroke="#21170f" stroke-width="4"/>
+</symbol>
+<symbol id="hamster-roll-laugh" viewBox="0 0 370 320">
+  <use href="#hamster-base" xlink:href="#hamster-base"/>
+  <path d="M136 190 Q150 207 164 190 M206 190 Q220 207 234 190" fill="none" stroke="#21170f" stroke-width="8" stroke-linecap="round"/>
+  <path d="M158 207 Q185 187 212 207 Q207 259 185 259 Q163 259 158 207Z" fill="#ed858c" stroke="#21170f" stroke-width="7"/>
+  <path d="M103 250 Q82 237 72 214 M267 250 Q288 237 298 214" fill="none" stroke="#21170f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M118 245 Q100 226 92 208 Q85 193 73 201 Q62 211 76 231 L104 263 Q119 274 137 260Z M252 245 Q270 226 278 208 Q285 193 297 201 Q308 211 294 231 L266 263 Q251 274 233 260Z" fill="#fff9ef" stroke="#21170f" stroke-width="7"/>
+  <path d="M47 162l-15-8 M56 190l-18 1 M323 162l15-8 M314 190l18 1" fill="none" stroke="#ffd75d" stroke-width="7" stroke-linecap="round"/>
+  <path d="M115 148q-8-17 6-22q0 12 10 15 M255 148q8-17-6-22q0 12-10 15" fill="none" stroke="#8bc9df" stroke-width="6" stroke-linecap="round"/>
+</symbol>
+
 </svg>
