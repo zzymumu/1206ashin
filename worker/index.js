@@ -4978,21 +4978,39 @@ function linePushU32(value) {
   const n = Number(value) >>> 0;
   return Uint8Array.of((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
 }
-let linePushVapidPrivateKeyPromise = null;
-async function linePushVapidPrivateKey(env) {
-  if (!env || !env.VAPID_PRIVATE_KEY) throw new Error("VAPID_PRIVATE_KEY is not configured");
-  if (!linePushVapidPrivateKeyPromise) {
-    linePushVapidPrivateKeyPromise = (async () => {
-      let jwk;
+let linePushVapidKeysPromise = null;
+async function linePushLoadVapidKeys(env) {
+  if (linePushVapidKeysPromise) return linePushVapidKeysPromise;
+  linePushVapidKeysPromise = (async () => {
+    let jwk = null, publicKey = "";
+    if (env && env.VAPID_PRIVATE_KEY) {
       try { jwk = JSON.parse(env.VAPID_PRIVATE_KEY); } catch (_) { throw new Error("VAPID_PRIVATE_KEY must be a JSON P-256 JWK"); }
       if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d || !jwk.x || !jwk.y) throw new Error("VAPID_PRIVATE_KEY is not a valid P-256 private JWK");
-      return crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-    })().catch(error => { linePushVapidPrivateKeyPromise = null; throw error; });
-  }
-  return linePushVapidPrivateKeyPromise;
+      publicKey = linePushBytesB64Url(linePushConcat(Uint8Array.of(4), linePushB64UrlBytes(jwk.x), linePushB64UrlBytes(jwk.y)));
+    } else {
+      const db = env && env.DB;
+      if (!db || typeof db.prepare !== "function") throw new Error("Push database is not configured");
+      let row = await db.prepare("SELECT private_jwk, public_key FROM line_push_vapid WHERE app_id = ?").bind(LINE_PUSH_APP_ID).first();
+      if (!row) {
+        const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        const generatedJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+        const rawPublic = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+        const generatedPublic = linePushBytesB64Url(rawPublic);
+        await db.prepare("INSERT OR IGNORE INTO line_push_vapid (app_id, private_jwk, public_key, created_at) VALUES (?, ?, ?, ?)")
+          .bind(LINE_PUSH_APP_ID, JSON.stringify(generatedJwk), generatedPublic, Date.now()).run();
+        row = await db.prepare("SELECT private_jwk, public_key FROM line_push_vapid WHERE app_id = ?").bind(LINE_PUSH_APP_ID).first();
+      }
+      if (!row || !row.private_jwk || !row.public_key) throw new Error("Unable to initialize the Web Push signing key");
+      jwk = JSON.parse(row.private_jwk);
+      publicKey = String(row.public_key);
+    }
+    const privateKey = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    return { privateKey, publicKey };
+  })().catch(error => { linePushVapidKeysPromise = null; throw error; });
+  return linePushVapidKeysPromise;
 }
 async function linePushVapidAuthorization(endpoint, env) {
-  const privateKey = await linePushVapidPrivateKey(env);
+  const keys = await linePushLoadVapidKeys(env);
   const audience = new URL(endpoint).origin;
   const header = linePushBytesB64Url(linePushUtf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
   const payload = linePushBytesB64Url(linePushUtf8(JSON.stringify({
@@ -5001,8 +5019,8 @@ async function linePushVapidAuthorization(endpoint, env) {
     sub: LINE_PUSH_VAPID_SUBJECT
   })));
   const input = header + "." + payload;
-  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, privateKey, linePushUtf8(input));
-  return "vapid t=" + input + "." + linePushBytesB64Url(signature) + ", k=" + LINE_PUSH_VAPID_PUBLIC_KEY;
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keys.privateKey, linePushUtf8(input));
+  return "vapid t=" + input + "." + linePushBytesB64Url(signature) + ", k=" + keys.publicKey;
 }
 async function linePushEncryptPayload(subscription, payload) {
   const p256dh = linePushB64UrlBytes(subscription.keys.p256dh);
@@ -5060,7 +5078,8 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   const db = env && env.DB;
   const path = url.pathname;
   if (request.method === "GET" && path === "/push/config") {
-    return respond({ ok: true, publicKey: LINE_PUSH_VAPID_PUBLIC_KEY, configured: !!(env && env.VAPID_PRIVATE_KEY) }, 200);
+    try { const keys = await linePushLoadVapidKeys(env); return respond({ ok: true, publicKey: keys.publicKey, configured: true }, 200); }
+    catch (error) { return respond({ error: error.message || "Push signing key is unavailable" }, 503); }
   }
   if (!db || typeof db.prepare !== "function") return respond({ error: "Push database is not configured" }, 503);
   if (request.method !== "POST") return respond({ error: "Method not allowed" }, 405);
@@ -5086,6 +5105,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
     if (endpointUrl.protocol !== "https:" || !allowed || !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
       return respond({ error: "Unsupported or incomplete push subscription" }, 400);
     }
+    try { await linePushLoadVapidKeys(env); } catch (error) { return respond({ error: error.message || "Push signing key is unavailable" }, 503); }
     const subscriptionJson = JSON.stringify({ endpoint, keys: { p256dh: String(subscription.keys.p256dh), auth: String(subscription.keys.auth) } });
     const existing = await db.prepare("SELECT token_hash FROM line_push_devices WHERE device_id = ?").bind(deviceId).first();
     if (existing && existing.token_hash !== tokenHash) return respond({ error: "Push device authentication failed" }, 403);
@@ -5093,7 +5113,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
       "INSERT INTO line_push_devices (device_id, token_hash, subscription_json, enabled, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?) " +
       "ON CONFLICT(device_id) DO UPDATE SET subscription_json = excluded.subscription_json, enabled = 1, updated_at = excluded.updated_at WHERE line_push_devices.token_hash = excluded.token_hash"
     ).bind(deviceId, tokenHash, subscriptionJson, Date.now(), Date.now()).run();
-    return respond({ ok: true, subscribed: true, configured: !!(env && env.VAPID_PRIVATE_KEY) }, 200);
+    return respond({ ok: true, subscribed: true, configured: true }, 200);
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
@@ -5144,7 +5164,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
 }
 async function processLinePushQueue(env) {
   const db = env && env.DB;
-  if (!db || !env.VAPID_PRIVATE_KEY) return;
+  if (!db) return;
   const now = Date.now();
   const result = await db.prepare(
     "SELECT q.id, q.device_id, q.payload_json, q.attempts, d.subscription_json " +
