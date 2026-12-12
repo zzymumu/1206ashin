@@ -9647,6 +9647,7 @@ function linePageHtml(){
     const now=Date.now(),settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
     const recent=settings.recentSentAt.filter(time=>time>now-86400000);
     const pending=LINE_CHARACTERS.map(character=>Number(settings.characters[character.id]?.pendingPushAt)||0).filter(time=>time>now);
+    if(pending.length)return false;
     const noteAt=Number(normalizeLineNoteSettings(lineStore.noteSettings).lastNoteAt)||0;
     const callAt=Number(normalizeLineCallSettings(lineStore.callSettings).lastIncomingAt)||0;
     const legacy=[noteAt,callAt].filter(time=>time>now-86400000);
