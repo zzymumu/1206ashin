@@ -882,7 +882,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-message-row.theirs + .line-message-row.theirs .line-message-avatar,
 .line-message-row.mine + .line-message-row.mine .line-message-avatar{visibility:hidden}
 .line-sticker-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.line-pack-options{display:flex;gap:4px}
+.line-pack-options{display:flex;gap:4px;min-width:0;flex-wrap:wrap}
+@media(max-width:360px){
+  .line-sticker-panel .line-sticker-panel-head{gap:5px}
+  .line-sticker-panel .line-sticker-panel-head button{padding-inline:5px}
+}
 .line-sticker-panel-head{flex-wrap:wrap}
 .line-sticker-panel-head button[data-line-pack]{padding:6px 8px;white-space:nowrap}
 .line-pack-options button[aria-pressed="false"]{color:#626b74;background:#eceef0}
@@ -11138,8 +11142,27 @@ function linePageHtml(){
     const ys=[14,383,734,1086];
     return {id:"bunny-"+name,label,emoji,pattern,col,row,pack:"bunny",crop:[xs[col],ys[row],xs[col+1],ys[row+1]]};
   });
-  const LINE_PACKS=[["hamster","小倉鼠"],["cat","小黑貓"],["bunny","垂耳兔"]];
-  LINE_STICKERS.push(...LINE_CAT_STICKERS,...LINE_BUNNY_STICKERS);
+  const LINE_CARROT_STICKERS=[
+    ["hi","來啦","👋",/我來啦|我來了|嗨嗨|早安/],
+    ["love","抱緊愛心","❤️",/好愛妳|最愛妳|想妳了/],
+    ["flower","送妳花","🌼",/送妳花|給妳一朵|這朵花/],
+    ["sad","委屈","🥹",/好委屈|我會哭|快哭了/],
+    ["peek","探頭","👀",/探頭|偷看|在嗎|睡了嗎/],
+    ["pout","哼！","😤",/^哼[！!～~，, ]|^哼$|我生氣了/],
+    ["laugh","笑翻","🤣",/笑死|笑翻|笑瘋|笑到不行/],
+    ["sprout","冒泡","😮",/冒個泡|冒泡|我出現了|叫我嗎/],
+    ["ears","裝可愛","🐰",/裝可愛|我可愛嗎|兔兔/],
+    ["milk","喝一口","🥛",/草莓牛奶|喝一口|喝牛奶/],
+    ["tired","沒電了","🫠",/沒電了|累癱|累死我|躺平/],
+    ["sleep","抱著睡","😴",/晚安|抱著睡|抱妳睡|睡覺囉/]
+  ].map(([name,label,emoji,pattern],index)=>{
+    const col=index%4,row=Math.floor(index/4);
+    const xs=[[16,379,741,1094,1434],[42,365,725,1076,1440],[20,373,687,1090,1444]][row];
+    const ys=[76,389,717,1051];
+    return {id:"carrot-"+name,label,emoji,pattern,col,row,pack:"carrot",crop:[xs[col],ys[row],xs[col+1],ys[row+1]]};
+  });
+  const LINE_PACKS=[["hamster","小倉鼠"],["cat","小黑貓"],["bunny","垂耳兔"],["carrot","胡蘿蔔"]];
+  LINE_STICKERS.push(...LINE_CAT_STICKERS,...LINE_BUNNY_STICKERS,...LINE_CARROT_STICKERS);
   function lineStickerGridHtml(){
     return LINE_STICKERS.filter(item=>(item.pack||"hamster")===lineStickerPack).map(lineStickerTileHtml).join("");
   }
@@ -11238,7 +11261,7 @@ function linePageHtml(){
   function lineStickerImageHtml(sticker,className){
     if(!sticker)return "";
     if(!sticker.pack)prepareHamsterSheet();
-    const sheet=sticker.pack==="bunny"?"url(assets/line-stickers/white-bunny-20261212.webp)":sticker.pack==="cat"?"url(assets/line-stickers/black-cat-20261212.webp)":"var(--line-hamster-sheet,url(assets/line-stickers/hamster-reference-20261212.avif?v=2))";
+    const sheet=sticker.pack==="carrot"?"url(assets/line-stickers/carrot-20261212.webp)":sticker.pack==="bunny"?"url(assets/line-stickers/white-bunny-20261212.webp)":sticker.pack==="cat"?"url(assets/line-stickers/black-cat-20261212.webp)":"var(--line-hamster-sheet,url(assets/line-stickers/hamster-reference-20261212.avif?v=2))";
     const safeClass=className==="line-sticker-thumb"?"line-sticker-thumb":"line-sticker-image";
     const crop=Array.isArray(sticker.crop)?sticker.crop:[0,0,1448,1086];
     const x0=Math.max(0,Math.min(1447,Number(crop[0])||0));
@@ -11273,7 +11296,8 @@ function linePageHtml(){
     const match=rules.find(([pattern])=>pattern.test(source));
     const cat=LINE_CAT_STICKERS.find(item=>item.pattern.test(source));
     const bunny=LINE_BUNNY_STICKERS.find(item=>item.pattern.test(source));
-    const options=[match&&lineStickerById(match[1]),cat,bunny].filter(Boolean);
+    const carrot=LINE_CARROT_STICKERS.find(item=>item.pattern.test(source));
+    const options=[match&&lineStickerById(match[1]),cat,bunny,carrot].filter(Boolean);
     if(!options.length||Math.random()>0.24)return null;
     const sticker=options.length===1?options[0]:options[Math.floor(Math.random()*options.length)];
     if(!sticker)return null;
