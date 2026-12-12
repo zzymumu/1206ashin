@@ -320,8 +320,21 @@ function strip(){
 }
 function actions(p){const liked=d.likes.includes(p.id),count=(p.count||0)+(d.loved[p.id]||[]).length+(liked?1:0);
  return '<div class="actions">'+btn('like:'+p.id,ico('heart',24,liked)+(count?count.toLocaleString():''),liked?'red':'','按讚')+btn('comments:'+p.id,ico('comment')+(discussion(p).length||''),'','留言')+btn('share:'+p.id,ico('share'),'','分享')+btn('save:'+p.id,ico('bookmark',23,d.saves.includes(p.id)),'last','收藏')+'</div>'}
+const ownStats=new Map();
+function publicLink(p){
+ if(!p?.publicId||!selfIG||p.publisher&&p.publisher!==selfIG.uid)return '';
+ const stats=ownStats.get(p.publicId);
+ const label=stats&&(stats.likes||stats.comments)?stats.likes+' 個讚 · '+stats.comments+' 則留言':'查看玩家互動';
+ return btn('openPublished:'+p.id,label,'muted playerFeedback')
+}
+function updatePublicLinks(){
+ for(const el of all('.feedback-slot')){
+  const p=by(el.closest('[data-post]').dataset.post);
+  el.innerHTML=publicLink(p)
+ }
+}
 function post(p){if(!p)return empty('貼文已移除');
- return '<article data-post="'+p.id+'" data-time="'+p.time+'"><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+'<span>'+handle(p.owner)+'<small>'+esc(p.place||'')+'</small></span>','row')+btn('more:'+p.id,'•••','','更多')+'</div>'+media(p,'single')+actions(p)+'<div class="copy">'+btn('profile:'+p.owner,'<b>'+esc(people[p.owner].handle)+'</b>')+' '+esc(p.text)+(discussion(p).length?btn('comments:'+p.id,'查看全部 '+discussion(p).length+' 則留言','muted'):'')+'<small class="muted">'+age(p.time)+'</small></div></article>'
+ return '<article data-post="'+p.id+'" data-time="'+p.time+'"><div class="head">'+btn('profile:'+p.owner,av(p.owner,34)+'<span>'+handle(p.owner)+'<small>'+esc(p.place||'')+'</small></span>','row')+btn('more:'+p.id,'•••','','更多')+'</div>'+media(p,'single')+actions(p)+'<div class="copy">'+btn('profile:'+p.owner,'<b>'+esc(people[p.owner].handle)+'</b>')+' '+esc(p.text)+(p.owner==='me'?'<span class="feedback-slot">'+publicLink(p)+'</span>':'')+(discussion(p).length?btn('comments:'+p.id,'查看全部 '+discussion(p).length+' 則留言','muted'):'')+'<small class="muted">'+age(p.time)+'</small></div></article>'
 }
 function home(){return '<header>'+btn('create:post',ico('plus',29),'','建立')+btn('filter','<span class="logo">Instagram</span>⌄')+btn('open:activity',ico('heart',25)+badge(d.events.some(e=>!e.read)),'','通知')+'</header>'+main(strip()+homeFeed())}
 function profile(id){
@@ -393,18 +406,18 @@ function redraw(){const input=$('.direct input'),focus=input===document.activeEl
 function create(){
  const k=draft.mode;
  const pick='<label class="picker">'+ico('image',25)+'<span>從裝置選取'+(k==='reel'?'影片':'')+'</span><input type="file" id="file" accept="'+(k==='reel'?'video/*':k==='story'?'image/*,video/*':'image/*')+'"></label>';
- return pageTop(k==='story'?'新增限時動態':k==='reel'?'新增 Reels':'新增貼文',btn('publish','分享','blue'))+
+ return pageTop(k==='story'?'新增限時動態':k==='reel'?'新增 Reels':'新增貼文',btn('publish',k==='post'&&selfIG?'公開分享':'分享','blue'))+
  main('<div class="editor"><div class="switch">'+[['post','貼文'],['story','限時動態'],['reel','Reels']].map(([id,t])=>btn('mode:'+id,t,k===id?'current':'')).join('')+'</div>'+
  (draft.file?'<div class="chosen">'+media(draft,'single')+btn('removeFile',ico('close',20),'discard')+'</div>':'')+
  '<div class="row caption">'+av('me',34)+'<textarea maxlength="600" rows="2" placeholder="'+(k==='story'?'寫下這一刻⋯':'撰寫說明文字⋯')+'">'+esc(draft.text)+'</textarea></div><label class="row loc">'+ico('pinLocation',22)+'<input id="place" maxlength="70" placeholder="新增地點" value="'+esc(draft.place)+'"></label>'+
- (k==='story'?'<div class="row loc">'+btn('audience',draft.private?'★ 僅限摯友':'所有角色粉絲','pill')+btn('friends','編輯摯友','blue')+'</div>':k==='post'&&selfIG?'<label class="row loc"><input type="checkbox" id="alsoPublic" '+(draft.public?'checked':'')+'>公開到個人檔案，追蹤者也能在首頁看到</label>':'')+
+ (k==='story'?'<div class="row loc">'+btn('audience',draft.private?'★ 僅限摯友':'所有角色粉絲','pill')+btn('friends','編輯摯友','blue')+'</div>':'')+
  '<div class="albumHead"><b>'+(k==='reel'?'影片':'最近項目')+'</b>'+pick+'</div><div id="album"></div></div>')
 }
 function reels(){
  const arr=posts.filter(isReel);
  return '<header class="dark">Reels'+btn('create:reel',ico('camera'))+'</header><main class="reels">'+(arr.map(p=>'<article data-post="'+p.id+'" class="reel">'+media(p,'single')+'<div class="overlay">'+btn('profile:'+p.owner,av(p.owner)+handle(p.owner))+'<div>'+esc(p.text)+'</div>'+actions(p)+'</div></article>').join('')||empty('尚無 Reels')+btn('create:reel','建立 Reels','primary wide'))+'</main>'
 }
-function edit(){const u=selfIG||people.me;return pageTop('編輯個人檔案',btn('done','完成','blue'))+main('<div class="pad editform"><center>'+btn('portrait',(selfIG?face(selfIG,86):av('me',86))+'<span>更換大頭貼</span>','blue portrait')+'<input type="file" hidden accept="image/*" id="newAvatar"></center><label><span>姓名</span><input class="field" id="name" maxlength="24" value="'+esc(u.name)+'"></label><label><span>用戶名稱</span><input class="field" id="handle" maxlength="30" value="'+esc(u.handle)+'"></label><label><span>個人簡介</span><textarea class="field" maxlength="150">'+esc(u.bio)+'</textarea></label>'+(selfIG?'<p class="muted">其他玩家可以搜尋此帳號。公開貼文會顯示在你的個人檔案和追蹤者首頁。</p>':api.signedIn?'<label class="discover"><input id="discover" type="checkbox">允許其他玩家搜尋並追蹤我</label><p class="muted">公開以上名稱、帳號、簡介與大頭貼。舊貼文和故事不公開。</p>':'<p class="muted">先登入 LINE 玩家帳號再重新開啟 IG，即可開啟帳號搜尋。</p>')+'</div>')}
+function edit(){const u=selfIG||people.me;return pageTop('編輯個人檔案',btn('done','完成','blue'))+main('<div class="pad editform"><center>'+btn('portrait',(selfIG?face(selfIG,86):av('me',86))+'<span>更換大頭貼</span>','blue portrait')+'<input type="file" hidden accept="image/*" id="newAvatar"></center><label><span>姓名</span><input class="field" id="name" maxlength="24" value="'+esc(u.name)+'"></label><label><span>用戶名稱</span><input class="field" id="handle" maxlength="30" value="'+esc(u.handle)+'"></label><label><span>個人簡介</span><textarea class="field" maxlength="150">'+esc(u.bio)+'</textarea></label>'+(selfIG?'<p class="muted">其他玩家可以搜尋此帳號。新照片貼文會自動公開到個人檔案和追蹤者首頁。</p>':api.signedIn?'<label class="discover"><input id="discover" type="checkbox">允許其他玩家搜尋並追蹤我</label><p class="muted">公開以上資料和之後分享的照片貼文。原本僅限本機的貼文、限時動態和 Reels 不公開。</p>':'<p class="muted">先登入 LINE 玩家帳號再重新開啟 IG，即可開啟帳號搜尋。</p>')+'</div>')}
 let reelObserver;
 function render(keep=0){
  pictureObserver?.disconnect();reelObserver?.disconnect();$('#gallery')?.observer?.disconnect();
@@ -432,6 +445,7 @@ function render(keep=0){
  if($('#gallery'))gallery();
  if($('#messagesIG'))loadThread();
  if(k==='inbox'&&selfIG)netPoll();
+ watchFeed();
  if(k==='create'&&draft.mode!=='reel')loadAlbum();
  if(k==='reels'){
   const observer=reelObserver=new IntersectionObserver(items=>items.forEach(e=>{if(e.isIntersecting)e.target.play().catch(()=>{});else e.target.pause()}),{threshold:.6});
@@ -719,6 +733,20 @@ function homeFeed(){
  const local=posts.filter(p=>!p.story&&!isReel(p)&&!p.archive&&(!route.follow||p.owner==='me'||d.following.includes(p.owner)));
  return [...local,...timeline].sort((a,b)=>(b.created||b.time)-(a.created||a.time)).map(p=>p.uid?publicPost(p):post(p)).join('')+(cursor?btn('olderFeed','載入更多','list blue'):'')
 }
+let feedObserver;
+function watchFeed(){
+ feedObserver?.disconnect();
+ if(route.page!=='home'||!cursor||!('IntersectionObserver' in window))return;
+ const more=$('[data-a="olderFeed"]'),last=all('[data-remote]').at(-1);
+ if(!more||!last)return;
+ last.after(more);
+ feedObserver=new IntersectionObserver(entries=>{
+  if(more.isConnected&&entries.some(e=>e.isIntersecting)&&!loadingMore){
+   feedObserver.disconnect();more.click()
+  }
+ },{root:$('main'),rootMargin:'400px'});
+ feedObserver.observe(more)
+}
 function mergeFeed(){
  if(route.page!=='home')return;
  const m=$('main'),anchor=Array.from(m.querySelectorAll('article')).find(x=>x.getBoundingClientRect().bottom>90);
@@ -730,7 +758,7 @@ function mergeFeed(){
   if(next)next.insertAdjacentHTML('beforebegin',publicPost(p));else m.insertAdjacentHTML('beforeend',publicPost(p))
  }
  if(cursor)m.insertAdjacentHTML('beforeend',btn('olderFeed','載入更多','list blue'));
- if(keep&&anchor?.isConnected)m.scrollTop+=anchor.getBoundingClientRect().top-y
+ if(keep&&anchor?.isConnected)m.scrollTop+=anchor.getBoundingClientRect().top-y;watchFeed()
 }
 async function fetchFeed(before=0,seq=syncSeq){
  const {items}=await net('timeline',{before});
@@ -754,11 +782,13 @@ async function netPoll(force=false){
   const data=await net('sync');
   if(seq!==syncSeq||!api.valid())return;
   const first=selfIG===undefined,previous=selfIG,oldCount=contacts.filter(u=>u.followsMe).length;
-  selfIG=data.self;contacts=data.contacts;if(selfIG)people.me={...people.me,...selfIG,avatar:selfIG.avatar||people.me.avatar};
+  selfIG=data.self;contacts=data.contacts;
+  ownStats.clear();for(const item of data.ownStats||[])ownStats.set(item.id,item);
+  updatePublicLinks();if(selfIG)people.me={...people.me,...selfIG,avatar:selfIG.avatar||people.me.avatar};
   contacts.forEach(u=>peers.set(u.uid,u));
   refreshMail();
   if(route.page==='profile'&&route.id==='me'&&!$('.sheet')&&(first||force||oldCount!==fansIG().length))render($('main').scrollTop);
-  if(first&&route.page==='create'&&selfIG&&draft.mode==='post'&&!publishing&&!$('textarea:focus')&&!$('#place:focus')){capture();render()}
+  if(route.page==='create'&&draft.mode==='post'&&!publishing&&$('[data-a=publish]'))$('[data-a=publish]').textContent=selfIG?'公開分享':'分享';
   if(first&&route.page==='edit'&&selfIG&&!$('input:focus')&&!$('textarea:focus')&&!$('#newAvatar').chosen)render();
   if(!selfIG){timeline=[];cursor=0;if(previous)mergeFeed();return}
   const sig=JSON.stringify([data.latest,friendsIG().map(u=>[u.uid,u.handle])]);
@@ -838,6 +868,7 @@ function remoteActions(p){
 }
 function remotePhoto(id){return publicPhotos.get(id)||timeline.find(p=>p.id===id)}
 function syncCounts(id,stats){
+ if(ownStats.has(id)||d.own.some(p=>p.publicId===id)){ownStats.set(id,stats);updatePublicLinks()}
  for(const p of [publicPhotos.get(id),timeline.find(p=>p.id===id)])if(p)Object.assign(p,stats);
  const p=remotePhoto(id);if(!p)return;
  all('[data-remote="'+id+'"] .realActions').forEach(el=>el.outerHTML=remoteActions(p))
@@ -879,7 +910,7 @@ async function shareOldPost(p,el){
  el.disabled=true;
  try{
   const result=await net('publish',{photo:await photoData(p.file,1000),caption:p.text});
-  p.publicId=result.id;p.public=true;await save();closeSheet();toast('已在個人檔案公開這則貼文')
+  p.publicId=result.id;p.public=true;p.publisher=selfIG.uid;await save();closeSheet();updatePublicLinks();toast('已在個人檔案公開這則貼文')
  }catch(e){toast(e.message)}finally{el.disabled=false}
 }
 function peerThread(u){
@@ -986,7 +1017,7 @@ async function networkAction(act,id,el){
   if(act==='remoteTalk')return await publicComments(id);
   if(act==='pastComments')return await publicComments(id,+el.dataset.a.split(':')[2]);
   if(act==='eraseComment'&&confirm('刪除這則留言？'))return await publicComments(id,0,'removeComment',{comment:+el.dataset.a.split(':')[2]});
-  if(act==='olderFeed'){loadingMore=true;try{await fetchFeed(cursor)}finally{loadingMore=false}return}
+  if(act==='olderFeed'){if(loadingMore)return;loadingMore=true;try{await fetchFeed(cursor)}finally{loadingMore=false}return}
   if(act==='olderPhotos')return await gallery(+id);
   if(act==='older')return await loadThread(+id);
   if(act==='photoIG'&&publicPhotos.has(id))return go('publicPhoto',id);
@@ -1093,23 +1124,28 @@ function schedule(p){
  ids.forEach((id,i)=>d.pending.push({id,post:p.id,at:now()+4500+i*11500,reply:id===actor}))
 }
 function start(mode){draft={mode,file:null,video:false,text:'',place:''};go('create')}
-function capture(){draft.text=$('textarea').value;draft.place=$('#place').value;draft.public=!!$('#alsoPublic')?.checked}
+function capture(){draft.text=$('textarea').value;draft.place=$('#place').value}
 async function publish(){
  capture();if(draft.mode!=='story'&&!draft.file)return toast('請先選擇照片或影片');
  if(!draft.file&&!draft.text.trim())return toast('寫點文字或選一張照片吧');
  if(draft.mode==='reel'&&!draft.video)return toast('請選擇影片');
  if(draft.mode==='story'&&draft.private&&!d.close.length)return closeFriends();
+ const account=draft.mode==='post'?selfIG?.uid:null;
  const p={...draft,audience:draft.mode==='story'&&draft.private?[...d.close]:null,id:uid(),owner:'me',time:now(),story:draft.mode==='story'};
  if(p.file)try{await storeMedia(p)}catch{return toast('無法儲存媒體，請確認手機空間')}
  d.own.unshift(p);schedule(p);
  try{await save()}catch{dropMedia(p);d.own=d.own.filter(x=>x!==p);d.pending=d.pending.filter(q=>q.post!==p.id);return}
- stack=[];go(p.mode==='reel'?'reels':'home','',true);if(p.story)story(p.id);else toast('已分享');
- if(p.mode==='post'&&p.public){
-  try{const result=await net('publish',{photo:await photoData(p.file,1000),caption:p.text});p.publicId=result.id;await save();toast('已公開分享')}
-  catch(e){if(!p.publicId){p.public=false;save()}toast('已存於本機，公開失敗：'+e.message)}
- }
+ let message='已分享';
+ if(account&&selfIG?.uid===account){
+  try{
+   const result=await net('publish',{photo:await photoData(p.file,1000),caption:p.text});
+   p.publicId=result.id;p.public=true;p.publisher=account;
+   await save();message='已公開分享'
+  }catch(e){message=p.publicId?'已公開，本機儲存失敗':'僅存於本機，未公開：'+e.message}
+ }else if(p.mode==='post')message='已儲存在本機';
+ stack=[];go(p.mode==='reel'?'reels':'home','',true);if(p.story)story(p.id);else toast(message)
 }
-function choose(file){if(!file)return;capture();if(!/^(image|video)\//.test(file.type))return toast('請選擇照片或影片');if(draft.mode==='reel'&&!file.type.startsWith('video/')||draft.mode==='post'&&file.type.startsWith('video/'))return toast('請選擇符合發布類型的檔案');if(file.size>60*1024*1024)return toast('請選擇 60 MB 以內的檔案');draft.public=false;draft.file=file;draft.video=file.type.startsWith('video/');render()}
+function choose(file){if(!file)return;capture();if(!/^(image|video)\//.test(file.type))return toast('請選擇照片或影片');if(draft.mode==='reel'&&!file.type.startsWith('video/')||draft.mode==='post'&&file.type.startsWith('video/'))return toast('請選擇符合發布類型的檔案');if(file.size>60*1024*1024)return toast('請選擇 60 MB 以內的檔案');draft.file=file;draft.video=file.type.startsWith('video/');render()}
 const others=()=>[...new Set([...api.friends,...Object.keys(people).filter(x=>x!=='me'&&!people[x].alt)])];
 function updateActions(id){const a=$('[data-post="'+id+'"] .actions');if(a){
  const p=by(id);a.outerHTML=actions(p);
@@ -1258,10 +1294,13 @@ root.onclick=async e=>{
  if(act==='photo')return sheet(handle(id),'<div class="pad row" style="justify-content:center">'+av(id,175)+'</div>');
  if(act==='gridtop'||act==='videos'||act==='tagged'){route.shared=false;route.tagged=act==='tagged';route.video=act==='videos';render($('main').scrollTop);return}
  if(act==='create')return start(id);
- if(act==='mode'){capture();draft.mode=id;draft.public=false;if(draft.file&&((id==='reel'&&!draft.video)||(id==='post'&&draft.video))){draft.file=null;draft.video=false}return render()}
+ if(act==='mode'){capture();draft.mode=id;if(draft.file&&((id==='reel'&&!draft.video)||(id==='post'&&draft.video))){draft.file=null;draft.video=false}return render()}
  if(act==='album')return choose(album[+id].blob);
  if(act==='removeFile'){capture();draft.file=null;draft.video=false;return render()}
- if(act==='publish'&&!publishing){publishing=true;try{await publish()}finally{publishing=false}return}
+ if(act==='publish'&&!publishing){
+  publishing=true;el.disabled=true;const label=el.textContent;el.textContent='分享中…';
+  try{await publish()}finally{publishing=false;el.disabled=false;el.textContent=label}return
+ }
  if(act==='done'){const handle=$('#handle').value.trim().toLowerCase();if(!/^[a-z0-9._]{1,30}$/.test(handle)||others().some(x=>people[x].handle===handle))return toast('請使用未重複的英文字母、數字、句點或底線');const chosen=$('#newAvatar').chosen;
  const profile={name:$('#name').value.trim()||api.name,handle,bio:$('textarea').value};
  if(selfIG||$('#discover')?.checked){

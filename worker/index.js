@@ -2711,7 +2711,11 @@ async function instagramSocial(db,request,origin,me,b) {
     FROM peers p JOIN ig_profiles u ON u.uid=p.uid LEFT JOIN recent r ON r.other=u.uid
     LEFT JOIN ig_mail m ON m.id=r.last ORDER BY m.id DESC`,me,me,me,me,me,me);
     const latest=await rows('SELECT id FROM ig_photos WHERE uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY rowid DESC LIMIT 6',me);
-    return ok({self,contacts,latest:latest.map(x=>x.id)});
+    const ownStats=await rows(`SELECT p.id,
+      (SELECT count(*) FROM ig_photo_likes WHERE photo=p.id) likes,
+      (SELECT count(*) FROM ig_photo_comments WHERE photo=p.id) comments
+      FROM ig_photos p WHERE p.uid=? ORDER BY p.rowid DESC LIMIT 100`,me);
+    return ok({self,contacts,latest:latest.map(x=>x.id),ownStats});
   }
   const socialCounts=`(SELECT COUNT(*) FROM ig_photo_likes WHERE photo=p.id) likes,
     EXISTS(SELECT 1 FROM ig_photo_likes WHERE photo=p.id AND uid=?) liked,
