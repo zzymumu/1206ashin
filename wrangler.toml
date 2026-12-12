@@ -8,3 +8,6 @@ keep_vars = true
 [[kv_namespaces]]
 binding = "STORY_KV"
 id = "e8332c29c41e47088605f822a62e040e"
+
+[triggers]
+crons = ["*/1 * * * *"]
