@@ -65,6 +65,9 @@ jobs:
           binding = "STORY_KV"
           id = "e8332c29c41e47088605f822a62e040e"
 
+          [triggers]
+          crons = ["*/1 * * * *"]
+
           [[d1_databases]]
           binding = "DB"
           database_name = "${DB_NAME}"
