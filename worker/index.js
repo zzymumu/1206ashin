@@ -2712,8 +2712,37 @@ async function instagramSocial(db,request,origin,me,b) {
     const latest=await rows('SELECT id FROM ig_photos WHERE uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY rowid DESC LIMIT 6',me);
     return ok({self,contacts,latest:latest.map(x=>x.id)});
   }
+  const socialCounts=`(SELECT COUNT(*) FROM ig_photo_likes WHERE photo=p.id) likes,
+    EXISTS(SELECT 1 FROM ig_photo_likes WHERE photo=p.id AND uid=?) liked,
+    (SELECT COUNT(*) FROM ig_photo_comments WHERE photo=p.id) comments`;
+  if(['photoLike','photoComments','photoComment','removeComment'].includes(op)){
+    const id=clean(b.id,32);
+    const post=await sql('SELECT uid FROM ig_photos WHERE id=?',id).first();
+    if(!post)return fail('這則貼文已移除',404);
+    if(!self&&op!=='photoComments')return fail('請先在個人檔案開啟帳號搜尋',403);
+    if(op==='photoLike'){
+      await sql(b.on===true?'INSERT OR IGNORE INTO ig_photo_likes(photo,uid) VALUES(?,?)':'DELETE FROM ig_photo_likes WHERE photo=? AND uid=?',id,me).run();
+    }
+    if(op==='photoComment'){
+      const text=clean(b.text,500);
+      if(!text)return fail('請輸入留言');
+      if(!await socialRateAllowed(db,request,'ig-comment-'+me,20,60000))return fail('請稍後再留言',429);
+      await sql('INSERT INTO ig_photo_comments(photo,uid,body,created) VALUES(?,?,?,?)',id,me,text,Date.now()).run();
+    }
+    if(op==='removeComment'){
+      await sql('DELETE FROM ig_photo_comments WHERE photo=? AND id=? AND (uid=? OR ?=?)',id,Number(b.comment)||0,me,me,post.uid).run();
+    }
+    const stats=await sql('SELECT '+socialCounts+' FROM ig_photos p WHERE p.id=?',me,id).first();
+    if(op==='photoLike')return ok({stats});
+    const items=await rows(`SELECT c.id,c.body,c.created,u.uid,u.avatar,u.handle,u.name,u.bio,
+      EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
+      EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe
+      FROM ig_photo_comments c JOIN ig_profiles u ON c.uid=u.uid
+      WHERE c.photo=? AND c.id<? ORDER BY c.id DESC LIMIT 20`,me,me,id,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    return ok({stats,items});
+  }
   if(op==='timeline'){
-    const items=await rows('SELECT p.rowid cursor,p.*,u.handle FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid JOIN ig_follows f ON f.dst=p.uid WHERE f.src=? AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid JOIN ig_follows f ON f.dst=p.uid WHERE f.src=? AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
     return ok({items});
   }
   if(!self&&op!=='profile')return fail('請先在個人檔案開啟帳號搜尋',403);
@@ -2734,8 +2763,16 @@ async function instagramSocial(db,request,origin,me,b) {
   if(op==='feed'||op==='profile'){
     if(op==='profile'&&!peer)return fail('找不到帳號');
     const before=Number(b.before)||Number.MAX_SAFE_INTEGER;
+    if(op==='profile'&&b.photoId){
+      const items=await rows('SELECT p.*,'+socialCounts+' FROM ig_photos p WHERE p.uid=? AND p.id=?',me,to,clean(b.photoId,32));
+      return ok({items,peer});
+    }
     const where=op==='feed'?'(p.uid=? OR p.uid IN (SELECT dst FROM ig_follows WHERE src=?))':'p.uid=?';
-    const items=await rows('SELECT p.rowid cursor,p.*,u.handle FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',...(op==='feed'?[me,me]:[to]),before);
+    const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,...(op==='feed'?[me,me]:[to]),before);
+    if(op==='profile'){
+      const counts=await sql('SELECT (SELECT COUNT(*) FROM ig_photos WHERE uid=?) posts,(SELECT COUNT(*) FROM ig_follows WHERE dst=?) followers,(SELECT COUNT(*) FROM ig_follows WHERE src=?) following',to,to,to).first();
+      return ok({items,peer,counts});
+    }
     return ok({items,peer});
   }
   if(!peer||me===to)return fail('找不到帳號');

@@ -111,3 +111,16 @@ CREATE TABLE IF NOT EXISTS ig_mail (
 );
 CREATE INDEX IF NOT EXISTS ig_thread ON ig_mail(src,dst,id);
 CREATE INDEX IF NOT EXISTS ig_received ON ig_mail(dst,seen);
+
+CREATE TABLE IF NOT EXISTS ig_photo_likes (
+ photo TEXT NOT NULL REFERENCES ig_photos(id) ON DELETE CASCADE,
+ uid TEXT NOT NULL REFERENCES ig_profiles(uid) ON DELETE CASCADE,
+ PRIMARY KEY(photo,uid)
+);
+CREATE TABLE IF NOT EXISTS ig_photo_comments (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ photo TEXT NOT NULL REFERENCES ig_photos(id) ON DELETE CASCADE,
+ uid TEXT NOT NULL REFERENCES ig_profiles(uid) ON DELETE CASCADE,
+ body TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ig_photo_discussion ON ig_photo_comments(photo,id);
