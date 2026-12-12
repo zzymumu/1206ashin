@@ -285,7 +285,7 @@ const statMeta=[
  {key:"clean",label:"整潔",icon:"🫧"}
 ];
 const colors=["#efc3ae","#d7c5e8","#e8d39b","#b9d8cc"];
-let chosenSpecies="cat",chosenOwnerId=residents[0]?.id||"",state=null,activeView="home",toastTimer=0,partnerBusy=false;
+let chosenSpecies="cat",chosenOwnerId=residents[0]?.id||"",state=null,activeView="home",toastTimer=0,partnerBusy=false,dailyRefreshTimer=0;
 const clamp=n=>Math.max(20,Math.min(100,Math.round(Number(n)||20)));
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function owner(){return residents.find(r=>String(r.id)===String(state?.ownerId||chosenOwnerId))||{id:chosenOwnerId,name:"共同飼主"}}
@@ -426,6 +426,20 @@ function renderDailyTask(){
  $("dailyTaskList").innerHTML=CARE_TASK_KEYS.map(key=>'<div class="daily-task '+(daily.completed[key]?"done":"")+'"><b>'+(daily.completed[key]?"✓":"")+'</b><span>'+CARE_LABELS[key]+'</span><small class="daily-task-reward">+'+CARE_REWARDS[key]+' ✦</small></div>').join("");
  $("dailyTaskBonus").innerHTML=daily.claimed?'今日照顧任務已全部完成，明天再一起照顧牠吧':'完成全部 5 項照顧，額外獲得 <strong>✦ 20 顆星星</strong>';
 }
+function syncDailyCareClock(){
+ if(!state)return;
+ const previousDate=state.dailyCare?.date||"";
+ const daily=ensureDailyCare();
+ if(previousDate!==daily.date){
+  save();
+  if(activeView==="home")renderDailyTask();
+ }
+ if(dailyRefreshTimer)clearTimeout(dailyRefreshTimer);
+ const now=new Date();
+ const nextMidnight=new Date(now);
+ nextMidnight.setHours(24,0,0,0);
+ dailyRefreshTimer=setTimeout(syncDailyCareClock,Math.max(250,nextMidnight.getTime()-now.getTime()+150));
+}
 function setDailyTaskOpen(open,restoreFocus){
  const panel=$("dailyTaskPanel"),backdrop=$("dailyTaskBackdrop"),button=$("dailyTaskToggle");
  panel.hidden=!open;backdrop.hidden=!open;
@@ -544,7 +558,7 @@ function render(){
  $("homePanel").hidden=false;
  $("tabbar").hidden=false;
  $("coinPill").hidden=false;
- renderHome();renderDiary();renderShop();setView(activeView);
+ renderHome();renderDiary();renderShop();setView(activeView);syncDailyCareClock();
 }
 function adopt(){
  const name=$("petNameInput").value.trim().slice(0,12)||"糰子";
@@ -642,7 +656,9 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dailyTaskPanel"
 $("tabbar").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)setView(b.dataset.view)});
 $("backBtn").addEventListener("click",()=>{try{if(window.parent&&window.parent!==window&&typeof window.parent.__phoneGoHome==="function")window.parent.__phoneGoHome();else history.back()}catch(_){history.back()}});
 window.addEventListener("pagehide",save);
-document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else syncDailyCareClock()});
+window.addEventListener("focus",syncDailyCareClock);
+window.addEventListener("pageshow",syncDailyCareClock);
 setupPixelIcons();renderPartners();openGame();
 })();
 </script>
