@@ -9624,10 +9624,10 @@ function linePageHtml(){
       new:["all"],
       friends:["all","friends"],
       close:["all","friends","close"],
-      romantic:["all","friends","romantic"],
-      dating:["all","friends","romantic","dating"],
-      conflict:["all","friends","conflict"],
-      reunion:["all","friends","reunion"]
+      romantic:["all","friends","close","romantic"],
+      dating:["all","friends","close","romantic","dating"],
+      conflict:["all","friends","close","conflict"],
+      reunion:["all","friends","close","reunion"]
     };
     const allowedStages=new Set(allowed[stage]||["all"]);
     let candidates=list.filter(item=>item&&Array.isArray(item.stages)&&item.stages.some(value=>allowedStages.has(value)));
