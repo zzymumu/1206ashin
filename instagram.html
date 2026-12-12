@@ -30,7 +30,14 @@ header{height:52px}nav{height:51px;padding:0 2%}nav button{width:18%}nav .select
 .direct{padding:9px 12px}.direct .field{padding:5px 12px 5px 5px;gap:12px;border-radius:28px;background:#f2f3f5}.direct .cam{width:35px;height:35px;border-radius:50%}.direct input:placeholder-shown~[type=submit],.direct input:not(:placeholder-shown)~[type=button]{display:none}
 .bio{line-height:1.35;margin:10px 0 14px}.stats .stats button{text-align:left;font-size:13px}.stats .stats b{font-size:17px;line-height:1.15}.stats>div>b{font-size:15px}.equal .pill,.equal .primary{padding:8px 2px;font-size:14px;border-radius:9px}.equal .mini{flex:none;width:36px}.tabs button{padding:13px 0}.tabs .on{border-bottom-width:1.5px}.grid{gap:2px}.grid .media{aspect-ratio:3/4}
 .editform label{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #eee}.editform label>*{flex:1;background:none;padding:4px 0;border-radius:0}.editform label span{flex:0 0 83px}
-.handle{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.story>span:last-child{width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.story{width:84px}.story .plus{right:6px}.rail::-webkit-scrollbar{display:none}.portrait{flex-direction:column;margin:4px 0 15px}.mailtitle{white-space:nowrap}.stats>div{min-width:0;overflow-wrap:anywhere}.stats .stats{gap:2px}.stats .stats button{white-space:nowrap}.dmhead .person>span:last-child{line-height:1.25}.direct .field{min-height:45px}.sheet section:before{content:'';display:block;width:37px;height:4px;border-radius:3px;background:#d4d4d4;margin:0 auto 13px}.sheet .list{justify-content:flex-start}.sheet .list.red{justify-content:center}</style>
+.handle{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.story>span:last-child{width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.story{width:84px}.story .plus{right:6px}.rail::-webkit-scrollbar{display:none}.portrait{flex-direction:column;margin:4px 0 15px}.mailtitle{white-space:nowrap}.stats>div{min-width:0;overflow-wrap:anywhere}.stats .stats{gap:2px}.stats .stats button{white-space:nowrap}.dmhead .person>span:last-child{line-height:1.25}.direct .field{min-height:45px}.sheet section:before{content:'';display:block;width:37px;height:4px;border-radius:3px;background:#d4d4d4;margin:0 auto 13px}.sheet .list{justify-content:flex-start}.sheet .list.red{justify-content:center}
+.profileInfo{flex:1;margin-left:7px}
+.profileInfo>b{display:block;line-height:1.3}
+.stats .counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:8px}
+.stats .counts button{min-width:0;text-align:center;line-height:1.4;font-size:13px}
+.stats .counts b{font-size:clamp(14px,4.25vw,17px);font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.35px}
+@media(max-width:360px){.profileInfo{margin-left:1px}.stats .counts b{font-size:13px}.stats>button .av{max-width:70px;max-height:70px}}
+</style>
 <div id="app"></div>
 <script>
 'use strict';
@@ -76,6 +83,8 @@ const seeds=[
 ['lin','雨天的車窗自己會調色','信義區'],
 ['stone','明天再來走一次','海邊']];
 const handles={monster:'monster.1128',ashin:'ashin.1206',masa:'masa.bass',stone:'stone.guitar',guanyou:'ming.drums'};
+// Public rounded follower totals, 2026-12-12. Ashin via SocialHipper 2026-12-07.
+const igFans={monster:'45.1萬',ashin:'203.6萬',masa:'20.2萬',stone:'19.3萬',guanyou:'16.8萬'};
 const publicIG={
  monster:['m0oo0nster','五月天 怪獸','MAYDAY MONSTER'],
  ashin:['ashin_ig','五月天 阿信','@imayday55555 專業賴床家'],
@@ -167,7 +176,7 @@ function profile(id){
  const me=id==='me',u=people[id],arr=posts.filter(p=>p.owner===id&&!p.story),following=d.following.includes(id);
  const ownStories=me?d.own.filter(p=>d.pins.includes(p.id)):[];
  const st=stories().find(p=>p.owner===id);
- return '<header>'+(me?btn('create:post',ico('create')):btn('back',ico('back')))+'<span class="handle">'+handle(id)+'</span>'+btn(me?'settings':'profileMenu:'+id,me?ico('menu'):'•••')+'</header>'+main('<div class="pad"><div class="stats">'+btn(st?'story:'+st.id:me?'create:story':'photo:'+id,av(id,84),st?'ring':'')+'<div style="flex:1;margin-left:10px"><b>'+esc(u.name)+'</b><div class="stats" style="margin-top:7px">'+btn('gridtop','<b>'+arr.length+'</b>貼文')+btn('followers:'+id,'<b>'+(me?d.fans.length:followers(id).length)+'</b>粉絲')+btn('following:'+id,'<b>'+(me?d.following.length:followingList(id).length)+'</b>追蹤中')+'</div></div></div><div class="bio">'+esc(u.bio||'')+'</div><div class="row equal">'+(me?btn('open:edit','編輯個人檔案','pill')+btn('shareProfile:me','分享個人檔案','pill')+btn('open:saved',ico('bookmark',18),'pill mini','珍藏'):btn('follow:'+id,following?'追蹤中':'追蹤',following?'pill':'primary')+btn('dm:'+(u.alt||id),'發訊息','pill')+btn('shareProfile:'+id,ico('share',17),'pill mini','分享'))+'</div></div>'+
+ return '<header>'+(me?btn('create:post',ico('create')):btn('back',ico('back')))+'<span class="handle">'+handle(id)+'</span>'+btn(me?'settings':'profileMenu:'+id,me?ico('menu'):'•••')+'</header>'+main('<div class="pad"><div class="stats">'+btn(st?'story:'+st.id:me?'create:story':'photo:'+id,av(id,84),st?'ring':'')+'<div class="profileInfo"><b>'+esc(u.name)+'</b><div class="stats counts">'+btn('gridtop','<b>'+arr.length+'</b>貼文')+btn('followers:'+id,'<b>'+(me?d.fans.length:igFans[id]||followers(id).length)+'</b>粉絲')+btn('following:'+id,'<b>'+(me?d.following.length:followingList(id).length)+'</b>追蹤中')+'</div></div></div><div class="bio">'+esc(u.bio||'')+'</div><div class="row equal">'+(me?btn('open:edit','編輯個人檔案','pill')+btn('shareProfile:me','分享個人檔案','pill')+btn('open:saved',ico('bookmark',18),'pill mini','珍藏'):btn('follow:'+id,following?'追蹤中':'追蹤',following?'pill':'primary')+btn('dm:'+(u.alt||id),'發訊息','pill')+btn('shareProfile:'+id,ico('share',17),'pill mini','分享'))+'</div></div>'+
  (people['alt_'+id]?list('alt_'+id,'profile:alt_'+id,'私人帳號  ·  '+people[id].nickname+'的小帳'):'')+(u.alt&&!following?empty('這是私人帳號','追蹤後即可查看貼文'):'')+(me?'<div class="row" style="padding:0 14px 10px;overflow:auto">'+btn('open:archive','<span class="av" style="width:56px;height:56px">'+ico('plus')+'</span>新增精選','highlight')+ownStories.map(p=>btn('story:'+p.id,'<span class="av" style="width:56px;height:56px">'+media(p)+'</span>精選','highlight')).join('')+'</div>':'')+
  '<div class="tabs">'+btn('gridtop',ico('grid'),!route.video&&!route.tagged?'on':'')+btn('videos',ico('reels'),route.video?'on':'')+btn('tagged',ico('tagged'),route.tagged?'on':'','標註')+'</div>'+profileGrid(arr,u))
 }
@@ -414,7 +423,7 @@ root.onclick=async e=>{
  if(act==='views')return sheet('看過的用戶',(d.viewers[id]||[]).map(x=>list(x)).join('')||empty('尚未有人看過'));
  if(act==='reply'){sheet('回覆 '+handle(p.owner),'',form('reply:'+id,'傳送訊息⋯'));$('.sheet input').focus();return}
  if(act==='follow'){toggle(d.following,id);save();return render()}
- if(act==='followers'||act==='following'){const ids=act==='followers'?me?d.fans:followers(id):me?d.following:followingList(id);return sheet(act==='followers'?'粉絲':'追蹤中',ids.map(x=>list(x)).join('')||empty('尚無帳號'))}
+ if(act==='followers'||act==='following'){const ids=act==='followers'?me?d.fans:followers(id):me?d.following:followingList(id);return sheet(act==='followers'?(igFans[id]?'遊戲中認識的粉絲':'粉絲'):'追蹤中',ids.map(x=>list(x)).join('')||empty('尚無帳號'))}
  if(act==='friend'){toggle(d.close,id);save();return closeFriends()}
  if(act==='friends')return closeFriends();
  if(act==='audience'){capture();draft.private=!draft.private;return render()}
