@@ -1035,7 +1035,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .home-widgets .calendar-day{font-size:33px;line-height:1.1;margin-top:1px;font-weight:300}
 .home-widgets .event{font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-widgets .event b{color:#b9e4ff;margin-right:5px}
-.app-icon-wrap{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;text-shadow:0 1px 4px #0008;cursor:pointer;outline:none}
+.app-icon-wrap{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;text-shadow:0 1px 4px #0008;cursor:pointer;outline:none}.app-icon-wrap[data-app="line"]{position:relative}.app-icon-badge{position:absolute;top:-5px;right:-7px;z-index:5;min-width:20px;height:20px;padding:0 5px;border:1.5px solid #fff;border-radius:12px;background:#ff3b30;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 1px 3px #0004}
 .app-icon-wrap[data-app="line"] .app-icon{background:linear-gradient(180deg,#12d66b 0%,#06c755 52%,#00b34d 100%)}
 .app-label{font-size:11px;font-weight:500;line-height:14px;white-space:nowrap;text-shadow:0 1px 4px #0008}
 .dock .app-icon-wrap{gap:0;position:relative;z-index:1}
@@ -1750,7 +1750,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-social-promo strong{font-size:12px;color:#2d6e48;white-space:nowrap}
 .line-social-promo span{flex:1;min-width:0;font-size:10px;color:#718078;overflow-wrap:anywhere}
 .line-social-promo button{border:0;border-radius:7px;background:#06c755;color:#fff;padding:8px 10px;font-size:10px;font-weight:700;white-space:nowrap}
-.line-social-unread{min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.line-social-unread{min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}.line-character-unread{flex:none;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:10px;font-weight:750;display:inline-flex;align-items:center;justify-content:center}
 .line-social-row-meta{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px;margin-left:4px;flex:0 0 auto}
 .line-social-row-time{font-size:9px;color:#9aa1a8;white-space:nowrap}
 .line-social-notification-prompt{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:10px 12px;border:1px solid #e8eee9;border-radius:11px;background:#f7fbf8}
@@ -3146,7 +3146,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         : ["date","hungrypanda","meituan","shopee","taobao","pixel-town","instagram"].includes(app.id)
         ? iconSvg[app.icon]
         : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
-    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(app.id==="line"?'<span class="app-icon-badge" data-app-badge="line" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
   const homeApps=apps.filter(a=>!dockIds.includes(a.id));
@@ -3199,7 +3199,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
   renderHomePages();
-  window.addEventListener("resize",renderHomePages);
+  window.addEventListener("resize",()=>{renderHomePages();lineUpdateAppUnreadBadge()});
   window.addEventListener("orientationchange",()=>setTimeout(renderHomePages,120));
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
@@ -4081,6 +4081,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const messages=Array.isArray(current.messages)?current.messages:old.messages;
       chats[character.id]={
         remark:typeof current.remark==="string"?current.remark.slice(0,20):typeof old.remark==="string"?old.remark.slice(0,20):"",
+        unreadCount:Math.max(0,Math.floor(Number(current.unreadCount??old.unreadCount)||0)),
         messages:normalizeLineMessages(messages)
       };
     });
@@ -4099,6 +4100,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineStore=loadLineStore();
   lineActiveCharacterId=lineStore.activeCharacterId;
   let lineState=lineStore.chats[lineActiveCharacterId];
+  lineUpdateAppUnreadBadge();
 
   const LINE_CHAT_BACKGROUND_STORAGE_PREFIX="chat-background:";
   let lineChatBackgroundCache=Object.create(null);
@@ -4918,7 +4920,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const chats={};
     LINE_CHARACTERS.forEach(character=>{
       const state=lineStore.chats[character.id]||{remark:"",messages:[]};
-      chats[character.id]={remark:state.remark||""};
+      chats[character.id]={remark:state.remark||"",unreadCount:Math.max(0,Math.floor(Number(state.unreadCount)||0))};
       if(lineHistoryFallback)chats[character.id].messages=lineMessagesForLocalFallback(state.messages||[]);
     });
     try{
@@ -5391,6 +5393,30 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineSocialTotalUnreadCount(){
     return lineSocialConversations.reduce((sum,item)=>sum+Math.max(0,Number(item.unreadCount)||0),0);
+  }
+  function lineCharacterUnreadCount(id){return Math.max(0,Math.floor(Number(lineStore.chats[id]?.unreadCount)||0))}
+  function lineTotalCharacterUnreadCount(){return LINE_CHARACTERS.reduce((sum,character)=>sum+lineCharacterUnreadCount(character.id),0)}
+  function lineAppUnreadCount(){return lineTotalCharacterUnreadCount()+lineSocialTotalUnreadCount()}
+  function lineUpdateAppUnreadBadge(){
+    const count=lineAppUnreadCount(),label=count>99?"99+":String(count);
+    document.querySelectorAll('[data-app-badge="line"]').forEach(badge=>{badge.textContent=label;badge.hidden=count<1});
+    try{
+      if(typeof navigator.setAppBadge==="function"){
+        if(count>0)Promise.resolve(navigator.setAppBadge(count)).catch(()=>{});
+        else if(typeof navigator.clearAppBadge==="function")Promise.resolve(navigator.clearAppBadge()).catch(()=>{});
+      }
+    }catch(_){}
+    return count;
+  }
+  function lineMarkCharacterChatRead(id){
+    const chat=lineStore.chats[id];if(!chat||!Number(chat.unreadCount))return;
+    chat.unreadCount=0;saveLineMetadata();lineUpdateAppUnreadBadge();
+  }
+  function lineAddCharacterUnread(id,count){
+    const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[],unreadCount:0});
+    chat.unreadCount=Math.max(0,Math.floor(Number(chat.unreadCount)||0))+Math.max(1,Math.floor(Number(count)||1));
+    saveLineMetadata();lineUpdateAppUnreadBadge();
+    if(!document.hidden&&activeApp==="line"&&lineView==="tabs"&&(activeLineTab==="chat"||activeLineTab==="home"))renderLine();
   }
   function lineSocialAddButtonHtml(){
     const count=lineSocialIncoming.length;
@@ -5873,8 +5899,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const chat=lineStore.chats[characterId]||{messages:[],remark:""};
     const last=chat.messages[chat.messages.length-1];
     const subtitle=last?lineMessagePreview(last):fallbackSubtitle;
-    const displayName=String(chat.remark||"").trim()||character.name;
-    return '<button class="line-friend-row" data-line-action="open-chat" data-character-id="'+characterId+'">'+lineCharacterAvatarHtml(characterId,"line-friend-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(displayName)+'</span><span class="line-friend-sub">'+lineEscape(subtitle||"傳送訊息，開始聊天吧")+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button>';
+    const displayName=String(chat.remark||"").trim()||character.name,unread=lineCharacterUnreadCount(characterId);
+    return '<button class="line-friend-row" data-line-action="open-chat" data-character-id="'+characterId+'">'+lineCharacterAvatarHtml(characterId,"line-friend-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(displayName)+'</span><span class="line-friend-sub">'+lineEscape(subtitle||"傳送訊息，開始聊天吧")+'</span></span>'+(unread?'<span class="line-character-unread">'+lineSocialBadgeText(unread)+'</span>':"")+'<span style="color:#c4c7cc;font-size:22px">›</span></button>';
   }
 
   function lineMaydayFriendRows(){
@@ -6042,11 +6068,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     openLineChat(id);
   }
   let linePendingMessageNotifications=[];
-  function lineShowCharacterMessageNotification(characterId,messageText,force){
+  function lineShowCharacterMessageNotification(characterId,messageText,force,messageCount){
     const id=String(characterId||"");
     if(!LINE_CHARACTERS.some(character=>character.id===id))return;
     const viewingThisChat=!force&&!document.hidden&&activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id;
     if(viewingThisChat)return;
+    if(!force)lineAddCharacterUnread(id,messageCount);
     const name=lineDisplayNameFor(id);
     const preview=String(messageText||"有新訊息").replace(/\s+/g," ").trim().slice(0,110);
     const data={type:"LINE_OPEN_CHARACTER_CHAT",characterId:id,storyId:lineActiveStoryId,icon:lineCharacterAvatarSrc(id)};
@@ -6131,6 +6158,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineSocialIncoming=nextIncoming;
     lineSocialOutgoing=nextOutgoing;
     lineSocialConversations=nextConversations;
+    lineUpdateAppUnreadBadge();
     lineSocialLastUnreadMessageIds=new Map(nextConversations.map(item=>[item.id,String(item.latestUnreadMessageId||"")]));
     lineSocialLastIncomingRequestIds=new Set(nextIncoming.map(item=>item.requestId).filter(Boolean));
     lineSocialInboxSnapshotReady=true;
@@ -6148,7 +6176,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineSocialInboxTimer=setInterval(lineSocialPollInbox,10000);
   }
   function lineSocialUpdateLiveBadges(){
-    const unread=lineSocialTotalUnreadCount();
+    const unread=lineSocialTotalUnreadCount()+lineTotalCharacterUnreadCount();
     const tab=appWindow.querySelector('.line-tab[data-line-tab="chat"]');
     if(tab){
       let badge=tab.querySelector(".line-tab-badge");
@@ -9605,7 +9633,7 @@ function linePageHtml(){
       const sentAt=Date.now();parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true}));
       lineStore.chats[id]=chat;if(lineActiveCharacterId===id)lineState=chat;latest.characters[id].lastSentAt=sentAt;latest.characters[id].lastEvaluatedContextAt=sentAt;latest.characters[id].nextCheckAt=0;latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata();
       try{await writeLineHistory(lineStoryHistoryId(id),chat.messages)}catch(error){lineHistoryFallback=true;saveLineMetadata();console.warn("1206 proactive message history fallback:",error)}
-      if(isTest){lineShowCharacterMessageNotification(id,parts.join(" "),true);showToast(lineDisplayNameFor(id)+"傳來一則測試訊息 ♡")}else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "))}
+      if(isTest){lineShowCharacterMessageNotification(id,parts.join(" "),true);showToast(lineDisplayNameFor(id)+"傳來一則測試訊息 ♡")}else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "),false,parts.length)}
     }catch(error){if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;latest.characters[id].nextCheckAt=Date.now()+1800000;lineStore.proactiveSettings=latest;saveLineMetadata()}if(isTest)showToast(error.message||"主動訊息測試失敗");else console.warn("1206 proactive message skipped:",error)}
     finally{lineProactiveSending=false;lineProactiveSendingCharacterId="";if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata()}scheduleLineProactiveMessages()}
   }
@@ -16019,7 +16047,7 @@ function bshopProductCard(id,item){
     return {isBirthday:false,daysUntil:0,title:"今天也記得留一點時間給自己",detail:"把想留住的小事寫進備忘錄，慢慢收藏生活。"};
   }
   function lineTabsHtml(){
-    const unread=lineSocialTotalUnreadCount();
+    const unread=lineSocialTotalUnreadCount()+lineTotalCharacterUnreadCount();
     return '<div class="line-tabs">'+[['home','主頁'],['chat','聊天'],['voom','VOOM'],['call','通話'],['wallet','錢包']].map(([id,label])=>'<button class="line-tab '+(activeLineTab===id?'active':'')+'" data-line-tab="'+id+'">'+lineIcons[id]+'<span>'+label+'</span>'+(id==="chat"&&unread?'<i class="line-tab-badge">'+lineSocialBadgeText(unread)+'</i>':'')+'</button>').join('')+'</div>';
   }
   function lineHomePage(){
@@ -16648,6 +16676,7 @@ function linePageHtml(){
     if(!lineHistoryLoaded){showToast("正在載入聊天記錄，等一下喔");return}
     if(lineSending){showToast("先等這則訊息儲存完成，再切換聊天室喔");return}
     const nextId=LINE_CHARACTERS.some(character=>character.id===characterId)?characterId:"chen";
+    lineMarkCharacterChatRead(nextId);
     if(!lineStore.chats[nextId])lineStore.chats[nextId]={remark:"",messages:[]};
     lineActiveCharacterId=nextId;
     lineState=lineStore.chats[nextId];
