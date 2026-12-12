@@ -136,6 +136,29 @@ article>.media.single>img{position:static;max-height:130vw;height:auto;min-heigh
 .remoteDiscussion section{height:70%;padding-bottom:0}.remoteDiscussion .scroll{flex:1}
 .realComment{align-items:flex-start;margin:0 0 20px;font-size:14px;line-height:1.45}.realComment>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .realComment small{font-size:12px}.realComment>button{flex:none}.remoteDiscussion form{border-top:1px solid #eee}
+.sheet button.list[data-a="cancel"],.sheet.opts button.list{justify-content:center;text-align:center;gap:10px}
+.sheet button.list[data-a="cancel"]{min-height:49px;font-weight:600}
+.peerHeader{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;text-align:center;height:49px}
+.peerHeader b{font-size:17px;letter-spacing:-.35px}.peerHeader button:last-child{font-size:14px;letter-spacing:1px}
+.peerBio{padding:13px 16px 11px}.peerBio .profileInfo{margin-left:14px}.peerBio .profileInfo>b{font-size:15px;line-height:1.2}
+.peerBio #peerCounts{margin-top:10px}.peerBio #peerCounts span{text-align:left;line-height:1.32}.peerBio #peerCounts b{font-size:17px;font-weight:650}
+.peerBio .bio{font-size:14px;margin-bottom:6px}
+.peerButtons{display:grid;grid-template-columns:1fr 1fr 36px;gap:6px;margin-top:15px}
+.peerButtons button{height:34px;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:9px;padding:0}
+.peerButtons .pill{background:#f0f1f3}
+.peerButtons button[data-a^="followIG"].pill:after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 0 0 6px}
+.peerTabs button{position:relative;border:0!important;padding:12px 0;color:#85868a}.peerTabs .on:after{content:"";position:absolute;bottom:0;height:2px;background:currentColor;width:52%;left:24%}
+.blankIG{padding-top:44px}.blankIG span{display:grid;place-items:center;border:2px solid currentColor;color:#101010;width:62px;height:62px;border-radius:50%;margin:0 auto 16px}.blankIG b{font-size:21px}
+.actualDM{height:54px;padding:0 15px 0 8px;gap:14px}.actualDM .person{gap:10px}.actualDM .person b{font-size:15px}.actualDM .person small{font-size:12px}
+.realIntro{padding:22px 12px 16px;line-height:1.45;font-size:14px;color:#666}.realIntro strong{font-size:20px;letter-spacing:-.4px}.realIntro small{font-size:12px}.realIntro .pill{margin:12px auto 5px}
+#messagesIG{padding:0 0 10px}#messagesIG .stamp{margin:17px 0 12px;font-size:12px}#messagesIG .bubble{font-size:16px;line-height:1.3;padding:8px 14px}
+#messagesIG .out .bubble{background:linear-gradient(125deg,#8543fd,#5346ef)}
+#messagesIG .attachment.bubble{padding:0;background:none}#messagesIG .attachment img{width:180px;height:210px;object-fit:cover;background:#eee}
+.playerBar{padding:7px 10px 10px}.playerBar .field{gap:13px;padding:5px 12px 5px 5px;min-height:46px;background:#f2f3f6}
+.playerBar .field button{display:grid;place-items:center;flex:none}.playerBar .field .moreDM{border:2px solid;border-radius:50%;width:23px;height:23px}
+.playerBar .field:has(input:not(:placeholder-shown)){padding-right:5px}.playerBar .field [type=submit]{width:47px;border-radius:20px}
+.playerBar .field input{padding:0;line-height:1.3}
+.emojiRow{display:flex;justify-content:space-evenly;font-size:25px;padding:14px 4px}
 </style>
 <div id="app"></div>
 <script>
@@ -384,7 +407,7 @@ function reels(){
 function edit(){const u=selfIG||people.me;return pageTop('編輯個人檔案',btn('done','完成','blue'))+main('<div class="pad editform"><center>'+btn('portrait',(selfIG?face(selfIG,86):av('me',86))+'<span>更換大頭貼</span>','blue portrait')+'<input type="file" hidden accept="image/*" id="newAvatar"></center><label><span>姓名</span><input class="field" id="name" maxlength="24" value="'+esc(u.name)+'"></label><label><span>用戶名稱</span><input class="field" id="handle" maxlength="30" value="'+esc(u.handle)+'"></label><label><span>個人簡介</span><textarea class="field" maxlength="150">'+esc(u.bio)+'</textarea></label>'+(selfIG?'<p class="muted">其他玩家可以搜尋此帳號。公開貼文會顯示在你的個人檔案和追蹤者首頁。</p>':api.signedIn?'<label class="discover"><input id="discover" type="checkbox">允許其他玩家搜尋並追蹤我</label><p class="muted">公開以上名稱、帳號、簡介與大頭貼。舊貼文和故事不公開。</p>':'<p class="muted">先登入 LINE 玩家帳號再重新開啟 IG，即可開啟帳號搜尋。</p>')+'</div>')}
 let reelObserver;
 function render(keep=0){
- reelObserver?.disconnect();$('#gallery')?.observer?.disconnect();
+ pictureObserver?.disconnect();reelObserver?.disconnect();$('#gallery')?.observer?.disconnect();
  clearTimeout(storyTimer);populate();
  const {page:k,id}=route;
  let html='';
@@ -746,21 +769,29 @@ async function netPoll(force=false){
  }catch(e){if(force)toast(e.message)}
 }
 function peerProfile(u){
- return pageTop('<b>'+esc(u.handle)+'</b>')+main('<div class="pad"><div class="stats">'+face(u,84)+'<div class="profileInfo"><b>'+esc(u.name)+'</b><div class="stats counts" id="peerCounts"><span><b>–</b>貼文</span><span><b>–</b>粉絲</span><span><b>–</b>追蹤中</span></div></div></div><div class="bio">'+esc(u.bio)+'</div><div class="row equal">'+btn('followIG:'+u.uid,u.following?'追蹤中':u.followsMe?'回追':'追蹤',u.following?'pill':'primary')+btn('dm:'+u.uid,'發訊息','pill')+'</div></div><div class="tabs">'+btn('topIG',ico('grid'),'on')+'</div><div id="gallery"></div>')
+ const tab=route.section||'grid',id=u.uid;
+ return '<header class="peerHeader">'+btn('back',ico('back'),'','返回')+'<b class="cut">'+esc(u.handle)+'</b>'+btn('peerOptions:'+id,'•••','','更多')+'</header>'+main(
+ '<div class="peerBio"><div class="stats">'+btn('portraitIG:'+id,face(u,84),'','大頭貼')+'<div class="profileInfo"><b>'+esc(u.name)+'</b><div class="stats counts" id="peerCounts">'+['貼文','粉絲','追蹤中'].map((x,i)=>'<span><b>'+(route.counts?.[i]??'–')+'</b>'+x+'</span>').join('')+'</div></div></div>'+
+ (u.bio?'<div class="bio">'+esc(u.bio)+'</div>':'')+
+ '<div class="peerButtons">'+btn('followIG:'+id,u.following?'追蹤中':u.followsMe?'回追':'追蹤',u.following?'pill':'primary')+btn('dm:'+id,'發訊息','pill')+btn('copyIG:'+id,ico('share',19),'pill','分享個人檔案')+'</div></div>'+
+ '<div class="tabs peerTabs">'+[['grid','貼文'],['film','Reels'],['tagged','被標註']].map(([x,t])=>btn('sectionIG:'+x,ico(x,24),tab===x?'on':'',t)).join('')+'</div>'+
+ (tab==='film'?blankIG('film','尚無 Reels'):'<div id="gallery"></div>'))
 }
+function blankIG(icon,t){return '<div class="empty blankIG"><span>'+ico(icon,31)+'</span><b>'+t+'</b></div>'}
 async function gallery(before=0){
  const page=route,el=$('#gallery');
  if(!el||el.busy)return;
  el.busy=true;
- const target=page.id==='me'?selfIG.uid:page.id;
+ const tagged=page.section==="tagged",target=page.id==='me'?selfIG.uid:page.id;
  if(!before)el.innerHTML='<div class="grid loading">'+('<span class="media"></span>').repeat(3)+'</div>';
  try{
-  const {items,peer,counts}=await net('profile',{to:target,before});
+  const {items,peer,counts}=await net('profile',{to:target,before,tagged});
   if(page!==route||!el.isConnected||peer.uid!==target)return;
   if(peer.uid!==selfIG?.uid){
    const prev=peers.get(peer.uid);
    if(!prev?.changing){
     peers.set(peer.uid,peer);
+    if($('.peerBio')&&!prev?.avatar&&peer.avatar)$('.peerBio .av').outerHTML=face(peer,84);
     const follow=$('[data-a="followIG:'+peer.uid+'"]');
     if(follow){
      follow.textContent=peer.following?'追蹤中':peer.followsMe?'回追':'追蹤';
@@ -768,16 +799,21 @@ async function gallery(before=0){
     }
    }
   }
+  if(counts)page.counts=[counts.posts,counts.followers,counts.following];
   if(counts&&$('#peerCounts'))all('#peerCounts b').forEach((x,i)=>x.textContent=[counts.posts,counts.followers,counts.following][i].toLocaleString());
   if(!before){el.innerHTML='<div class="grid"></div>';el.ids=new Set()}
   const grid=el.querySelector('.grid');
   for(const p of items){
-   if(p.uid!==target||el.ids.has(p.id))continue;
+   if(el.ids.has(p.id))continue;
+   if(tagged){
+    if(!p.caption.toLowerCase().split(/[^@a-z0-9._]+/).includes('@'+peer.handle))continue;
+    if(!peers.has(p.uid)&&p.uid!==selfIG?.uid)peers.set(p.uid,{uid:p.uid,handle:p.handle,name:p.name,bio:''})
+   }else if(p.uid!==target)continue;
    el.ids.add(p.id);publicPhotos.set(p.id,p);
    grid.insertAdjacentHTML('beforeend',btn('photoIG:'+p.id,'<span class="media"><img loading="lazy" src="'+esc(p.photo)+'" alt="'+esc(p.caption)+'"></span>','',p.caption||'開啟貼文'))
   }
   $('#morePhotos')?.remove();
-  if(!el.ids.size){el.innerHTML=empty('尚無公開貼文');return}
+  if(!el.ids.size&&items.length<6){el.innerHTML=tagged?blankIG('tagged','尚無被標註的貼文'):blankIG('camera','尚無貼文');return}
   if(items.length===6&&(!counts||el.ids.size<counts.posts)){
    const cursor=items.at(-1).cursor;
    el.insertAdjacentHTML('beforeend','<div id="morePhotos">'+btn('olderPhotos:'+cursor,'載入更多','list blue')+'</div>');
@@ -847,9 +883,57 @@ async function shareOldPost(p,el){
  }catch(e){toast(e.message)}finally{el.disabled=false}
 }
 function peerThread(u){
- return '<header class="dmhead">'+btn('back',ico('back'),'','返回')+btn('profile:'+u.uid,face(u,36)+'<span><b>'+esc(u.name)+'</b><small>'+esc(u.handle)+'</small></span>','person')+'</header>'+
- main('<div class="intro">'+btn('profile:'+u.uid,face(u,94))+'<strong>'+esc(u.name)+'</strong>'+esc(u.handle)+' · Instagram<br>'+btn('profile:'+u.uid,'查看個人檔案','pill')+'</div><div id="messagesIG"></div>')+
- '<form data-form="player" hidden class="compose direct"><div class="field"><input autocomplete="off" required maxlength="800" placeholder="傳送訊息⋯" enterkeyhint="send"><button class="cam" type="submit" aria-label="傳送">'+ico('up',21)+'</button></div></form>'
+ const open='profile:'+u.uid;
+ return '<header class="dmhead actualDM">'+btn('back',ico('back'),'','返回')+btn(open,face(u,36)+'<span><b>'+esc(u.name)+'</b><small>'+esc(u.handle)+'</small></span>','person')+btn('lookupDM',ico('search',23),'','搜尋對話')+btn('peerOptions:'+u.uid,ico('info',24),'','對話資訊')+'</header>'+
+ main('<div class="intro realIntro">'+btn(open,face(u,88))+'<strong>'+esc(u.name)+'</strong>'+esc(u.handle)+' · Instagram<br><small>'+(u.following&&u.followsMe?'你們在 Instagram 上互相追蹤':u.followsMe?'對方已追蹤你':u.following?'你已追蹤對方':'你們尚未互相追蹤')+'</small><br>'+btn(open,'查看個人檔案','pill')+'</div><div id="messagesIG"></div>')+
+ '<form data-form="player" hidden class="compose direct playerBar"><div class="field">'+btn('takeDM',ico('camera',22),'cam','相機')+'<input autocomplete="off" required maxlength="800" placeholder="傳送訊息⋯" enterkeyhint="send">'+btn('pickDM',ico('image',24),'','相簿')+btn('heartDM',ico('heart',24),'','愛心')+btn('emojiDM',ico('plus',19),'moreDM','常用表情')+'<button class="cam" type="submit" aria-label="傳送">'+ico('up',21)+'</button></div></form>'
+}
+function igClock(t){
+ const date=new Date(t),today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
+ const day=date.toDateString()===today.toDateString()?'':date.toDateString()===yesterday.toDateString()?'昨天 ':date.toLocaleDateString('zh-TW',{month:'long',day:'numeric'})+' ';
+ return day+date.toLocaleTimeString('zh-TW',{hour:'numeric',minute:'2-digit'})
+}
+function messageIG(v,i,u,items){
+ const mine=v.src===selfIG.uid,prior=items[i-1],next=items[i+1],stamp=!prior||v.created-prior.created>900000;
+ const first=stamp||prior.src!==v.src,last=!next||next.src!==v.src||next.created-v.created>900000;
+ const content=v.hasPhoto?btn('showDM:'+v.id,'<img alt="相片" data-photo="'+v.id+'">'):esc(v.message);
+ return (stamp?'<div class="stamp">'+igClock(v.created)+'</div>':'')+'<div data-mid="'+v.id+'" class="msg '+(first?'first ':'')+(last?'last ':'')+(mine?'out':'in')+'">'+(!mine&&last?btn('profile:'+u.uid,face(u,28)):'')+'<div class="bubble'+(v.hasPhoto?' attachment':'')+'">'+content+'</div></div>'
+}
+const dmPhotos=new Map();
+async function dmPhoto(id,peer){
+ if(dmPhotos.has(id))return dmPhotos.get(id);
+ const {photo}=await net('privatePhoto',{to:peer,id});
+ dmPhotos.set(id,photo);if(dmPhotos.size>60)dmPhotos.delete(dmPhotos.keys().next().value);
+ return photo
+}
+let pictureObserver;
+function renderPhotos(peer){
+ pictureObserver?.disconnect();
+ const fill=async el=>{try{el.src=await dmPhoto(el.dataset.photo,peer)}catch{el.alt='點一下重試'}};
+ if('IntersectionObserver' in window)pictureObserver=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){pictureObserver.unobserve(e.target);fill(e.target)}}),{root:$('main'),rootMargin:'150px'});
+ all('#messagesIG [data-photo]').forEach(el=>pictureObserver?pictureObserver.observe(el):fill(el))
+}
+function pickPlayerPhoto(camera){
+ const page=route,input=document.createElement('input');
+ input.type='file';input.accept='image/*';if(camera)input.capture='environment';
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file||page!==route)return;
+  try{
+   const photo=await photoData(file,960);if(page!==route)return;
+   sheet('傳送給 '+esc(peers.get(page.id).handle),'<img class="dmphoto" src="'+photo+'">'+btn('sendPhotoIG','傳送','primary wide')+btn('cancel','取消','list'));
+   $('[data-a="sendPhotoIG"]').onclick=async e=>{
+    if(page!==route||page.sending)return;
+    page.sending=true;e.currentTarget.disabled=true;
+    try{await net('send',{to:page.id,photo});if(page===route){closeSheet();await loadThread(0,true)}}
+    catch(err){toast(err.message);if($('[data-a="sendPhotoIG"]'))$('[data-a="sendPhotoIG"]').disabled=false}
+    finally{page.sending=false}
+   }
+  }catch{toast('無法讀取相片')}
+ };input.click()
+}
+function lookupDM(q){
+ const hits=$('#dmHits');if(!hits)return;
+ hits.innerHTML=(route.messages||[]).filter(m=>m.message.toLowerCase().includes(q.toLowerCase())).reverse().map(m=>btn('jumpDM:'+m.id,esc(m.message),'list')).join('')||empty('找不到訊息')
 }
 async function loadThread(before=0,quiet=false){
  const page=route,el=$('#messagesIG'),seq=++networkSeq;
@@ -869,11 +953,8 @@ async function loadThread(before=0,quiet=false){
   page.last=last?.id;
   const u={...peer,...(last?{created:last.created,src:last.src,message:last.message}:{}),unread:0};
   peers.set(u.uid,u);contacts=contacts.filter(x=>x.uid!==u.uid).concat(u);refreshMail();
-  el.innerHTML=(page.more?btn('older:'+page.messages[0].id,'較早的訊息','list muted'):'')+page.messages.map((v,i)=>{
-   const mine=v.src===selfIG.uid;
-   return (!i||v.created-page.messages[i-1].created>900000?'<div class="stamp">'+esc(new Date(v.created).toLocaleString('zh-TW'))+'</div>':'')+'<div class="msg first last '+(mine?'out':'in')+'">'+(mine?'':btn('profile:'+u.uid,face(u,28)))+'<div class="bubble">'+esc(v.message)+'</div></div>'
-  }).join('')+(can?'':empty('互相追蹤後即可傳送私訊'));
-  $('.direct').hidden=!can;
+  el.innerHTML=(page.more?btn('older:'+page.messages[0].id,'較早的訊息','list muted'):'')+page.messages.map((v,i)=>messageIG(v,i,u,page.messages)).join('')+(can?'':empty('互相追蹤後即可傳送私訊'));
+  renderPhotos(page.id);$('.direct').hidden=!can;
   if(before)m.scrollTop+=m.scrollHeight-h;else if(!quiet||near||page.sending)m.scrollTop=m.scrollHeight
  }catch(e){if(!quiet&&page===route)toast(e.message)}
 }
@@ -917,6 +998,7 @@ async function networkAction(act,id,el){
    try{await net('follow',{to:id,on});u.following=+on}
    finally{u.changing=false}
    if(page===route){
+    if(page.counts)page.counts[1]=Math.max(0,page.counts[1]+(on?1:-1));
     const counter=$('#peerCounts span:nth-child(2) b');
     if(counter&&counter.textContent!=='–')counter.textContent=Math.max(0,Number(counter.textContent.replace(/,/g,''))+(on?1:-1)).toLocaleString()
    }
@@ -1046,6 +1128,7 @@ root.onchange=e=>{
  }
  if(e.target.id==='file')choose(e.target.files[0])};
 root.oninput=e=>{
+ if(e.target.id==='lookupDM')return lookupDM(e.target.value);
 
  if(e.target.id==='say')return readyTalk();
  if(e.target.id==='mailq'){route.mail=e.target.value;$('#threads').innerHTML=rows(mailIds().filter(x=>!requestDM(x)),route.mail);return}
@@ -1083,6 +1166,22 @@ root.onclick=async e=>{
   return
  }
  const [act,id]=el.dataset.a.split(':'),p=by(id),me=id==='me';
+ if(act==='sectionIG'){route.section=id;route.y=0;return render()}
+ if(act==='portraitIG')return sheet(esc(peers.get(id).handle),'<div class="row" style="justify-content:center;padding:15px">'+face(peers.get(id),188)+'</div>');
+ if(act==='peerOptions')return sheet(esc(peers.get(id).handle),(route.page==='dm'?btn('profile:'+id,ico('person',21)+'查看個人檔案','list'):btn('dm:'+id,ico('plane',21)+'傳送訊息','list'))+btn('copyIG:'+id,ico('share',21)+'複製用戶名稱','list')+btn('cancel','取消','list'));
+ if(act==='copyIG'){
+  const handle='@'+peers.get(id).handle;
+  try{await navigator.clipboard.writeText(handle);closeSheet();toast('已複製 '+handle)}
+  catch{sheet('分享個人檔案','<div class="pad"><input readonly class="field" value="'+esc(handle)+'"></div>');$('.sheet input').select()}
+  return
+ }
+ if(act==='lookupDM'){sheet('搜尋對話','<div class="pad"><input id="lookupDM" class="field" placeholder="搜尋已載入的訊息"></div><div id="dmHits"></div>');lookupDM('');$('#lookupDM').focus();return}
+ if(act==='jumpDM'){closeSheet();const hit=$('[data-mid="'+id+'"]');hit?.scrollIntoView({block:'center'});hit?.animate([{background:'#dcdcff'},{background:'transparent'}],1000);return}
+ if(act==='takeDM'||act==='pickDM')return pickPlayerPhoto(act==='takeDM');
+ if(act==='showDM'){const page=route;try{const img=await dmPhoto(id,page.id);if(page===route)sheet('相片','<img class="dmphoto" src="'+esc(img)+'">')}catch(e){toast(e.message)}return}
+ if(act==='heartDM')return sendPlayer({value:''},'❤️');
+ if(act==='emojiDM')return sheet('常用表情','<div class="emojiRow">'+['❤️','😂','🥹','😍','😮','👍'].map(x=>btn('emojiPick:'+x,x)).join('')+'</div>');
+ if(act==='emojiPick'){closeSheet();const input=$('.playerBar input');input.value+=id;input.focus();return}
  if((act==='followIG'||act==='dm'&&peers.has(id))&&!selfIG){closeSheet();go('edit');toast('開啟帳號搜尋後即可追蹤與傳訊息');return}
  if(['remoteLike','remoteTalk','pastComments','eraseComment','followIG','older','eraseIG','olderFeed','olderPhotos','photoIG','topIG','publicGrid'].includes(act))return networkAction(act,id,el);
  if(act==='portrait')return $('#newAvatar').click();

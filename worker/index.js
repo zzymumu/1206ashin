@@ -2695,6 +2695,7 @@ async function instagramSocial(db,request,origin,me,b) {
     const q=clean(b.q,30).replace(/^@/,'').toLowerCase();
     return ok({items:q?await rows(card+'WHERE instr(handle,?)>0 OR instr(lower(name),?)>0 ORDER BY handle=? DESC,handle LIMIT 20',me,me,q,q,q):[]});
   }
+  const preview="CASE WHEN substr(m.message,1,1)=char(1) THEN '相片' ELSE m.message END";
   if(op==='sync'){
     if(!self)return ok({self:null,contacts:[],latest:[]});
     // Only the current user's conversations can contribute a preview or unread count.
@@ -2706,7 +2707,7 @@ async function instagramSocial(db,request,origin,me,b) {
     SELECT u.uid,u.name,u.handle,u.avatar,u.bio,
       EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
       EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe,
-      m.created,m.message,m.src,r.unread
+      m.created,${preview} message,m.src,r.unread
     FROM peers p JOIN ig_profiles u ON u.uid=p.uid LEFT JOIN recent r ON r.other=u.uid
     LEFT JOIN ig_mail m ON m.id=r.last ORDER BY m.id DESC`,me,me,me,me,me,me);
     const latest=await rows('SELECT id FROM ig_photos WHERE uid IN (SELECT dst FROM ig_follows WHERE src=?) ORDER BY rowid DESC LIMIT 6',me);
@@ -2767,6 +2768,10 @@ async function instagramSocial(db,request,origin,me,b) {
       const items=await rows('SELECT p.*,'+socialCounts+' FROM ig_photos p WHERE p.uid=? AND p.id=?',me,to,clean(b.photoId,32));
       return ok({items,peer});
     }
+    if(op==='profile'&&b.tagged){
+      const items=await rows("SELECT p.rowid cursor,p.*,u.handle,u.name,"+socialCounts+" FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE instr(lower(p.caption),?)>0 AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6",me,'@'+peer.handle,before);
+      return ok({items,peer});
+    }
     const where=op==='feed'?'(p.uid=? OR p.uid IN (SELECT dst FROM ig_follows WHERE src=?))':'p.uid=?';
     const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid WHERE '+where+' AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,...(op==='feed'?[me,me]:[to]),before);
     if(op==='profile'){
@@ -2780,14 +2785,19 @@ async function instagramSocial(db,request,origin,me,b) {
     await sql(b.on===true?'INSERT OR IGNORE INTO ig_follows VALUES(?,?)':'DELETE FROM ig_follows WHERE src=? AND dst=?',me,to).run();
     return ok({});
   }
+  if(op==='privatePhoto'){
+    const item=await sql("SELECT substr(message,2) photo FROM ig_mail WHERE id=? AND substr(message,1,1)=char(1) AND ((src=? AND dst=?) OR (src=? AND dst=?))",Number(b.id)||0,me,to,to,me).first();
+    return item?ok(item):fail('找不到相片',404);
+  }
   if(op==='send'||op==='thread'){
     if(op==='send'){
       if(!peer.following||!peer.followsMe)return fail('互相追蹤後即可傳送私訊',403);
-      const msg=clean(b.text,800);
+      if(b.photo&&(!jpeg(b.photo)||!await socialRateAllowed(db,request,'ig-dm-photo-'+me,60,3600000)))return fail('相片無法傳送，請稍後再試');
+      const msg=b.photo?String.fromCharCode(1)+b.photo:clean(b.text,800);
       if(!msg)return fail('請輸入訊息');
       await sql('INSERT INTO ig_mail(src,dst,message,created) VALUES(?,?,?,?)',me,to,msg,Date.now()).run();
     }
-    const items=await rows('SELECT * FROM ig_mail WHERE ((src=? AND dst=?) OR (src=? AND dst=?)) AND id<? ORDER BY id DESC LIMIT 80',me,to,to,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    const items=await rows("SELECT id,src,dst,created,seen,"+preview+" message,substr(message,1,1)=char(1) hasPhoto FROM ig_mail m WHERE ((src=? AND dst=?) OR (src=? AND dst=?)) AND id<? ORDER BY id DESC LIMIT 80",me,to,to,me,Number(b.before)||Number.MAX_SAFE_INTEGER);
     if(items.some(m=>m.dst===me&&!m.seen))await sql('UPDATE ig_mail SET seen=1 WHERE dst=? AND src=? AND id<=?',me,to,items[0].id).run();
     return ok({items:items.reverse(),peer});
   }
