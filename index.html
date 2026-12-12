@@ -9678,7 +9678,7 @@ function linePageHtml(){
       const entry=current.characters[characterId];
       const picked=lineProactiveSelectCorpusMessage(characterId,storySettings,entry);
       if(!picked)continue;
-      const parts=splitAssistantReply(picked.text).slice(0,2).map(part=>String(part||"").trim().slice(0,280)).filter(Boolean);
+      const parts=[String(picked.text||"").trim().slice(0,280)].filter(Boolean);
       if(!parts.length)continue;
       let sendAt=0;
       if(!queuedCount)sendAt=linePushNextDeliveryAt(characterId,activity,current);
