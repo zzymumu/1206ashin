@@ -2284,6 +2284,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .ios-home-launch #homeIndicator::after{content:"";width:134px;height:5px;border-radius:4px;background:white;box-shadow:0 0 3px #0005}
 .ios-home-launch #appWindow.visible~#homeIndicator{display:none}
 .ios-home-launch .app-homebar{flex:0 0 max(32px,env(safe-area-inset-bottom));height:max(32px,env(safe-area-inset-bottom));touch-action:none;cursor:pointer}
+.ios-home-launch #appWindow:not(.voice-memos-window)>.app-homebar{
+  box-sizing:border-box;flex-basis:calc(32px + env(safe-area-inset-bottom,0px));
+  height:calc(32px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)
+}
 .ios-home-launch .app-homebar:after{opacity:1}
 .ios-home-launch #appWindow .app-status-spacer{height:max(24px,env(safe-area-inset-top));flex-basis:max(24px,env(safe-area-inset-top));background:#151820}
 .ios-home-launch .dock{bottom:max(24px,env(safe-area-inset-bottom))}
@@ -15646,6 +15650,14 @@ function bshopProductCard(id,item){
     if(activeApp){goHome();return}
     if(homeScreen.classList.contains("visible")){lockPhone();return}
     showPasscode();
+  },true);
+  // Installed iOS hides #homeIndicator. Delegate taps across app re-renders.
+  appWindow.addEventListener("click",e=>{
+    if(!activeApp||activeApp==="voice-memos"||!appWindow.classList.contains("visible"))return;
+    if(!e.target.closest(".app-homebar"))return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    goHome();
   },true);
   let utilitySwipeY=null;
   appWindow.addEventListener("pointerdown",e=>{
