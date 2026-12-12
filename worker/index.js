@@ -2720,7 +2720,7 @@ async function instagramSocial(db,request,origin,me,b) {
   const socialCounts=`(SELECT COUNT(*) FROM ig_photo_likes WHERE photo=p.id) likes,
     EXISTS(SELECT 1 FROM ig_photo_likes WHERE photo=p.id AND uid=?) liked,
     (SELECT COUNT(*) FROM ig_photo_comments WHERE photo=p.id) comments`;
-  if(['photoLike','photoComments','photoComment','removeComment'].includes(op)){
+  if(['photoLike','photoComments','photoComment','removeComment','commentLike'].includes(op)){
     const id=clean(b.id,32);
     const post=await sql('SELECT uid FROM ig_photos WHERE id=?',id).first();
     if(!post)return fail('這則貼文已移除',404);
@@ -2728,23 +2728,37 @@ async function instagramSocial(db,request,origin,me,b) {
     if(op==='photoLike'){
       await sql(b.on===true?'INSERT OR IGNORE INTO ig_photo_likes(photo,uid) VALUES(?,?)':'DELETE FROM ig_photo_likes WHERE photo=? AND uid=?',id,me).run();
     }
+    let added=null;
+    if(op==='commentLike'){
+      const cid=Number(b.comment);
+      if(!await sql('SELECT id FROM ig_photo_comments WHERE photo=? AND id=?',id,cid).first())return fail('留言已移除',404);
+      await sql(b.on===true?'INSERT OR IGNORE INTO ig_comment_hearts VALUES(?,?)':'DELETE FROM ig_comment_hearts WHERE cid=? AND uid=?',cid,me).run();
+      return ok({votes:(await sql('SELECT count(*) n FROM ig_comment_hearts WHERE cid=?',cid).first()).n});
+    }
     if(op==='photoComment'){
       const text=clean(b.text,500);
       if(!text)return fail('請輸入留言');
       if(!await socialRateAllowed(db,request,'ig-comment-'+me,20,60000))return fail('請稍後再留言',429);
-      await sql('INSERT INTO ig_photo_comments(photo,uid,body,created) VALUES(?,?,?,?)',id,me,text,Date.now()).run();
+      const parent=Number(b.parent)||null;
+      if(parent&&!await sql('SELECT id FROM ig_photo_comments WHERE id=? AND photo=?',parent,id).first())return fail('原留言已移除');
+      const row=await sql('INSERT INTO ig_photo_comments(photo,uid,body,created) VALUES(?,?,?,?) RETURNING id',id,me,text,Date.now()).first();
+      added=row.id;
+      if(parent)await sql('INSERT INTO ig_comment_links(cid,parent) SELECT ?,id FROM ig_photo_comments WHERE id=? AND photo=?',added,parent,id).run();
     }
     if(op==='removeComment'){
       await sql('DELETE FROM ig_photo_comments WHERE photo=? AND id=? AND (uid=? OR ?=?)',id,Number(b.comment)||0,me,me,post.uid).run();
     }
     const stats=await sql('SELECT '+socialCounts+' FROM ig_photos p WHERE p.id=?',me,id).first();
     if(op==='photoLike')return ok({stats});
-    const items=await rows(`SELECT c.id,c.body,c.created,u.uid,u.avatar,u.handle,u.name,u.bio,
+    const items=await rows(`SELECT c.id,c.body,c.created,
+      (SELECT parent FROM ig_comment_links WHERE cid=c.id) parent,
+      (SELECT count(*) FROM ig_comment_hearts WHERE cid=c.id) votes,
+      EXISTS(SELECT 1 FROM ig_comment_hearts WHERE cid=c.id AND uid=?) liked,u.uid,u.avatar,u.handle,u.name,u.bio,
       EXISTS(SELECT 1 FROM ig_follows WHERE src=? AND dst=u.uid) following,
       EXISTS(SELECT 1 FROM ig_follows WHERE dst=? AND src=u.uid) followsMe
       FROM ig_photo_comments c JOIN ig_profiles u ON c.uid=u.uid
-      WHERE c.photo=? AND c.id<? ORDER BY c.id DESC LIMIT 20`,me,me,id,Number(b.before)||Number.MAX_SAFE_INTEGER);
-    return ok({stats,items});
+      WHERE c.photo=? AND c.id<? ORDER BY c.id DESC LIMIT 20`,me,me,me,id,Number(b.before)||Number.MAX_SAFE_INTEGER);
+    return ok({stats,items,added});
   }
   if(op==='timeline'){
     const items=await rows('SELECT p.rowid cursor,p.*,u.handle,'+socialCounts+' FROM ig_photos p JOIN ig_profiles u ON u.uid=p.uid JOIN ig_follows f ON f.dst=p.uid WHERE f.src=? AND p.rowid<? ORDER BY p.rowid DESC LIMIT 6',me,me,Number(b.before)||Number.MAX_SAFE_INTEGER);

@@ -124,3 +124,13 @@ CREATE TABLE IF NOT EXISTS ig_photo_comments (
  body TEXT NOT NULL, created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ig_photo_discussion ON ig_photo_comments(photo,id);
+
+CREATE TABLE IF NOT EXISTS ig_comment_links (
+ cid INTEGER PRIMARY KEY REFERENCES ig_photo_comments(id) ON DELETE CASCADE,
+ parent INTEGER NOT NULL REFERENCES ig_photo_comments(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ig_comment_hearts (
+ cid INTEGER NOT NULL REFERENCES ig_photo_comments(id) ON DELETE CASCADE,
+ uid TEXT NOT NULL REFERENCES ig_profiles(uid) ON DELETE CASCADE,
+ PRIMARY KEY(cid,uid)
+);
