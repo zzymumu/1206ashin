@@ -333,7 +333,7 @@ function updatePublicLinks(){
 function playerRow(panel,c,child=false){
  const mine=c.uid===selfIG?.uid,open='profile:'+(mine?'me':c.uid);
  const del=mine||panel.mine?btn('dropReply:'+c.id,'刪除','muted removeReply'):'';
- return '<div class="talkRow'+(child?' child':'')+'" data-player-comment="'+c.id+'">'+btn(open,face(c,child?26:31),'','個人檔案')+'<div class="talkBody">'+btn(open,'<b>'+esc(c.handle)+'</b>')+'<time>'+age(c.created).replace(/前$/,'')+'</time><div class="talkText">'+esc(c.body)+'</div>'+btn('replyPlayer:'+c.id,'回覆','muted')+del+'</div>'+btn('heartReply:'+c.id,ico('heart',16,!!c.liked)+(c.votes||''),'talkLike'+(c.liked?' red':''),'按讚')+'</div>'
+ return '<div class="talkRow'+(child?' child':'')+'" data-player-comment="'+c.id+'">'+btn(open,mine?av('me',child?26:31):face(c,child?26:31),'','個人檔案')+'<div class="talkBody">'+btn(open,'<b>'+esc(c.handle)+'</b>')+'<time>'+age(c.created).replace(/前$/,'')+'</time><div class="talkText">'+esc(c.body)+'</div>'+btn('replyPlayer:'+c.id,'回覆','muted')+del+'</div>'+btn('heartReply:'+c.id,ico('heart',16,!!c.liked)+(c.votes||''),'talkLike'+(c.liked?' red':''),'按讚')+'</div>'
 }
 function playerRows(panel){
  const grouped=new Map(),out=[];
@@ -364,6 +364,8 @@ async function loadPlayers(panel,op='photoComments',extra={}){
  try{
   const {items,stats,added}=await net(op,{id:panel.shared,...extra});
   if(!panel.isConnected)return;
+  const own=items.find(c=>c.uid===selfIG?.uid&&c.avatar);
+  if(own&&!people.me.avatar)people.me.avatar=own.avatar;
   if(!extra.before&&op==='photoComments'&&(!panel.count||stats.comments<=panel.count))panel.players.clear();
   if(op==='removeComment')panel.players.delete(extra.comment);
   for(const c of items){
@@ -798,6 +800,36 @@ async function jpeg(file,size=900,quality=.79){
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
  return new Promise((yes,no)=>c.toBlob(b=>b?yes(b):no(Error('相片處理失敗')),'image/jpeg',quality))
 }
+async function avatarJPEG(source){
+ if(!source)return '';
+ const im=new Image();
+ im.src=typeof source==='string'?source:url(source);
+ await im.decode();
+ const side=Math.min(im.naturalWidth,im.naturalHeight);
+ const canvas=document.createElement('canvas');
+ for(const n of [160,120,88]){
+  canvas.width=canvas.height=n;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='white';ctx.fillRect(0,0,n,n);
+  ctx.drawImage(im,(im.naturalWidth-side)/2,(im.naturalHeight-side)/2,side,side,0,0,n,n);
+  const data=canvas.toDataURL('image/jpeg',.83);
+  if(data.startsWith('data:image/jpeg;base64,')&&data.length<40000)return data
+ }
+ throw Error('大頭貼處理失敗')
+}
+let fillingAvatar=false;
+async function fillMissingPortrait(user){
+ if(!user||user.avatar||fillingAvatar||!d.portrait||d.profile?.handle!==user.handle)return;
+ fillingAvatar=true;
+ try{
+  const avatar=await avatarJPEG(d.portrait);
+  if(!api.valid()||selfIG!==user||user.avatar)return;
+  const {self}=await net('fillAvatar',{handle:user.handle,avatar});
+  if(selfIG===user&&self?.avatar&&self.uid===user.uid){
+   selfIG=self;people.me.avatar=self.avatar
+  }
+ }catch{}finally{fillingAvatar=false}
+}
 async function photoData(file,size){
  const b=await jpeg(file,size);
  if(b.size>275000)return photoData(file,Math.floor(size*.75));
@@ -809,6 +841,7 @@ let contacts=[],timeline=[],cursor=0,revision='',syncSeq=0,loadingMore=false;
 const friendsIG=()=>contacts.filter(u=>u.following);
 const fansIG=()=>contacts.filter(u=>u.followsMe);
 function face(u,n=44){
+ if(u.uid&&u.uid===selfIG?.uid)return av('me',n);
  return '<span class="av" style="width:'+n+'px;height:'+n+'px">'+(u.avatar?'<img style="width:100%;height:100%;object-fit:cover" src="'+esc(u.avatar)+'">':esc(u.name.slice(0,1)))+'</span>'
 }
 function publicCard(u,dm=false){
@@ -875,9 +908,17 @@ async function netPoll(force=false){
   const data=await net('sync');
   if(seq!==syncSeq||!api.valid())return;
   const first=selfIG===undefined,previous=selfIG,oldCount=contacts.filter(u=>u.followsMe).length;
-  selfIG=data.self;contacts=data.contacts;
+  selfIG=data.self;contacts=data.contacts;fillMissingPortrait(selfIG);
   ownStats.clear();for(const item of data.ownStats||[])ownStats.set(item.id,item);
-  updatePublicLinks();if(selfIG)people.me={...people.me,...selfIG,avatar:selfIG.avatar||people.me.avatar};
+  updatePublicLinks();if(selfIG){
+   people.me={...people.me,...selfIG,avatar:selfIG.avatar||people.me.avatar};
+   const panel=$('.talk');
+   if(panel&&people.me.avatar){
+    const icon=$('.talkForm>.av');
+    if(icon&&!icon.querySelector('img'))icon.outerHTML=av('me',40);
+    if(panel.item&&all('.talkRow [data-a="profile:me"] .av').some(x=>!x.querySelector('img')))paintTalk(panel.item)
+   }
+  }
   contacts.forEach(u=>peers.set(u.uid,u));
   refreshMail();
   if(route.page==='profile'&&route.id==='me'&&!$('.sheet')&&(first||force||oldCount!==fansIG().length))render($('main').scrollTop);
@@ -1361,8 +1402,7 @@ root.onclick=async e=>{
  if(selfIG||$('#discover')?.checked){
   el.disabled=true;
   try{
-   const file=chosen||(!selfIG&&d.portrait);
-   const avatar=file?await photoData(file,120):selfIG?.avatar||(/^data:image\//.test(api.avatar)&&api.avatar.length<40000?api.avatar:'');
+   const avatar=chosen?await avatarJPEG(chosen):selfIG?.avatar||await avatarJPEG(d.portrait||api.avatar);
    selfIG=(await net('join',{...profile,avatar})).self;
    netPoll(true)
   }catch(e){return toast(e.message)}finally{el.disabled=false}

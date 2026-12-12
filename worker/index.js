@@ -2683,6 +2683,11 @@ async function instagramSocial(db,request,origin,me,b) {
   const profile=uid=>sql(card+'WHERE uid=?',me,me,uid).first();
   const self=await profile(me);
   if(op==='status')return ok({self,unread:self?(await sql('SELECT count(*) n FROM ig_mail WHERE dst=? AND seen=0',me).first()).n:0});
+  if(op==='fillAvatar'){
+    if(!self||!jpeg(b.avatar)||b.avatar.length>=40000)return fail('無法同步大頭貼');
+    await sql("UPDATE ig_profiles SET avatar=? WHERE uid=? AND handle=? AND avatar=''",b.avatar,me,clean(b.handle,30)).run();
+    return ok({self:await profile(me)});
+  }
   if(op==='join'){
     const h=clean(b.handle,31).toLowerCase();
     if(!/^[a-z0-9._]{1,30}$/.test(h)||!clean(b.name,40))return fail('請設定有效的帳號與名稱');
