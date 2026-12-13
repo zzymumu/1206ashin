@@ -8616,13 +8616,8 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   }
   function lineChatVisibleCountFor(key,total){
     const saved=lineChatVisibleCounts[key];
-    if(Number.isInteger(saved)&&saved>0){
-      lineChatVisibleCounts[key]=Math.min(total,saved);
-      return lineChatVisibleCounts[key];
-    }
-    const initial=Math.min(total,LINE_CHAT_INITIAL_VISIBLE);
-    lineChatVisibleCounts[key]=initial;
-    return initial;
+    if(!Number.isInteger(saved)||saved<=0)lineChatVisibleCounts[key]=LINE_CHAT_INITIAL_VISIBLE;
+    return Math.min(total,lineChatVisibleCounts[key]);
   }
   function loadOlderLineChatMessages(scope){
     const isGroup=scope==="group";
@@ -17085,7 +17080,7 @@ function lineChatPage(){
     const chenOnly=lineActiveCharacterId==="chen";
     const callButton=chenOnly?'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button>':"";
     const micButton=chenOnly?'<button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+older+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中，點紅色按鈕結束":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+older+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中，點紅色按鈕結束":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing)?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
