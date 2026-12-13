@@ -2914,6 +2914,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/camera.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/wallpaper.css?v=20261213b">
   <script defer src="assets/wallpaper.js?v=20261213c"></script>
+  <link rel="stylesheet" href="assets/line-crop.css?v=20261213a">
+  <script defer src="assets/line-crop.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/notes.css?v=20261213a">
   <script defer src="assets/notes-paper.js?v=20261213a"></script>
   <script defer src="assets/notes.js?v=20261213a"></script>
@@ -4389,7 +4391,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const r=lineRoomData();
     if(!r.local||r.closed)return;
     try{
-      const avatar=await compressAvatar(file);
+      const avatar=await cropLineAvatar(file);
+      if(!avatar)return;
       if(lineMenuOrigin(lineView)===r.source&&lineChatBackgroundKeyForView(r.source)===r.key&&lineRoomSaveLook(r.key,{avatar}))renderLine();
     }catch(error){showToast(error.message||"無法讀取圖片")}
   }
@@ -5956,8 +5959,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!file.type||!file.type.startsWith("image/")){showToast("請選擇照片或圖片檔案");return}
     if(file.size>12*1024*1024){showToast("頭像照片請小於 12 MB");return}
     try{
+      const blob=await cropLineAvatar(file,"photo");
+      if(!blob)return;
       showToast("正在更換"+lineDisplayNameFor("chen")+"頭像⋯");
-      const blob=await compressPhotoFile(file,900,0.82);
       await putPhotoRecord({id:LINE_CHEN_AVATAR_RECORD_ID,name:"陳信宏 LINE 頭像",createdAt:Date.now(),blob,type:blob.type||"image/jpeg",album:"avatar"});
       const record=await getPhotoRecord(LINE_CHEN_AVATAR_RECORD_ID);
       if(!record||!record.blob)throw new Error("頭像已儲存，但無法重新讀取");
@@ -6009,7 +6013,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineGroupMemberAvatarHtml(characterId,className){
     const member=lineGroupMember(characterId);
-    return '<img class="'+className+'" src="'+lineEscape(member.avatar)+'" alt="'+lineEscape(lineGroupMemberDisplayName(characterId))+'">';
+    return '<img class="'+className+'" src="'+lineEscape(lineMaydayCharacterId(characterId)==="chen"&&lineChenAvatarUrl||member.avatar)+'" alt="'+lineEscape(lineGroupMemberDisplayName(characterId))+'">';
   }
   function lineGroupPlayerAvatarHtml(className){
     const avatar=String(lineStore.avatar||"");
@@ -6056,7 +6060,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!file.type||!file.type.startsWith("image/")){showToast("請選擇照片或圖片檔案");return}
     if(file.size>12*1024*1024){showToast("頭像照片請小於 12 MB");return}
     try{
-      const blob=await compressPhotoFile(file,900,0.82);
+      const blob=await cropLineAvatar(file,"photo");
+      if(!blob)return;
       await putPhotoRecord({id:LINE_GROUP_AVATAR_RECORD_ID,name:"五月天群組頭像",createdAt:Date.now(),blob,type:blob.type||"image/jpeg",album:"avatar"});
       const record=await getPhotoRecord(LINE_GROUP_AVATAR_RECORD_ID);
       if(!record||!record.blob)throw new Error("群組頭像已儲存，但無法重新讀取");
@@ -7011,13 +7016,16 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const limitChars=Math.max(600,Math.min(4800,Number(maxChars)||4800));
       return chosen.length?"以下是角色親歷的跨聊天室 LINE 對話節錄。每段只屬於標示的知情角色；同一角色在自己的私聊與曾參與的群聊中都能延續記憶。只有標示的角色記得該段內容，其他角色不能把別人的私人對話當成自己的回憶。\n"+chosen.join("\n\n").slice(0,limitChars):"";
     }
+  const roleAvatarDrafts=new WeakMap();
   document.addEventListener("change",async event=>{
     const input=event.target;
     if(!input.matches?.('#roleEditor input[name="photo"]')||!input.files.length)return;
     const file=input.files[0];
+    input.value="";
     try{
-      const avatar=await compressAvatar(file);
-      if(input.isConnected&&input.files[0]===file){
+      const avatar=await cropLineAvatar(file);
+      if(avatar&&input.isConnected){
+        roleAvatarDrafts.set(input.form,avatar);
         const img=new Image();img.alt="";img.src=avatar;
         input.parentNode.querySelector(".role-portrait").replaceChildren(img);
       }
@@ -7341,8 +7349,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         const persona=data.get("persona").trim();
         if(!persona)throw Error("請填寫人物設定");
         form.querySelector("button").disabled=true;
-        const file=data.get("photo");
-        const avatar=file.size?await compressAvatar(file):roleCatalog().friends[editId]?.avatar||"";
+        const avatar=roleAvatarDrafts.get(form)||roleCatalog().friends[editId]?.avatar||"";
         entry={id:editId||roleId(),name,remark:String(data.get("remark")||"").trim(),persona,avatar};type="friends";
       }
       if(!form.isConnected||roleKey()!==key)return;
@@ -7820,7 +7827,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!conversation||conversation.type!=="group"){showToast("找不到群組");return}
     if(conversation.ownerId!==lineSocialProfile?.id){showToast("只有群組建立者可以更換群組頭像");return}
     try{
-      const avatar=await lineSocialImageDataUrl(file);
+      const avatar=await cropLineAvatar(file,"social");
+      if(!avatar||lineSocialCurrentConversation()?.id!==conversation.id||conversation.ownerId!==lineSocialProfile?.id)return;
       await lineSocialApi("/groups/avatar",{method:"POST",body:{conversationId:conversation.id,avatar}});
       await lineSocialRefresh({silent:true});
       renderLine();
@@ -9480,32 +9488,28 @@ function linePageHtml(){
     lineView="tabs";lineStickerPanelOpen=false;linePhotoPickerOpen=false;activeLineTab=linePreviousTab;renderLine();
   }
 
-  async function compressAvatar(file){
-    if(!file||!file.type.startsWith("image/"))throw new Error("請選擇圖片檔案");
-    if(file.size>12*1024*1024)throw new Error("圖片請小於 12 MB");
-    const data=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>resolve(reader.result);
-      reader.onerror=()=>reject(new Error("圖片讀取失敗"));
-      reader.readAsDataURL(file);
-    });
-    const img=await new Promise((resolve,reject)=>{
-      const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("無法開啟這張圖片"));image.src=data;
-    });
-    const canvas=document.createElement("canvas");canvas.width=320;canvas.height=320;
-    const ctx=canvas.getContext("2d");const scale=Math.max(320/img.width,320/img.height);
-    const width=img.width*scale,height=img.height*scale;
-    ctx.drawImage(img,(320-width)/2,(320-height)/2,width,height);
-    let result=canvas.toDataURL("image/webp",0.82);
-    if(!result.startsWith("data:image/webp"))result=canvas.toDataURL("image/jpeg",0.82);
-    return result;
+  async function cropLineAvatar(file,kind="local"){
+    if(!window.LineAvatarCrop)throw new Error("頭像編輯器未載入，請重新整理");
+    const crop=await window.LineAvatarCrop.open(phoneScreen,file,kind);
+    if(!crop||activeApp!=="line")return null;
+    return kind==="social"?lineSocialImageDataUrl(crop):crop;
+  }
+  function refreshLinePlayerAvatar(){
+    // Keep the nickname field and its unsaved text when refreshing a photo.
+    if(activeApp!=="line"||lineView!=="profile")return;
+    const holder=appWindow.querySelector(".line-profile-large");
+    if(!holder){renderLine();return}
+    const img=new Image();img.alt="我的頭像";img.src=lineStore.avatar;
+    holder.replaceChildren(img);
   }
   async function handleLineAvatar(file){
     if(!file)return;
     try{
-      const avatar=await lineSocialImageDataUrl(file);
+      const avatar=await cropLineAvatar(file,"social");
+      if(!avatar)return;
+      const previous=lineStore.avatar;
       lineStore.avatar=avatar;
-      await saveLineState();
+      if(!saveLineMetadata()){lineStore.avatar=previous;return}
       if(lineSocialSession?.token){
         try{
           const data=await lineSocialApi("/profile",{method:"POST",body:{displayName:lineSocialProfile?.displayName||"玩家",avatar}});
@@ -9513,14 +9517,14 @@ function linePageHtml(){
           lineSocialSession.avatarSyncedFingerprint=lineSocialAvatarFingerprint(avatar);
           saveLineSocialSession();
           await lineSocialRefresh({silent:true});
-          renderLine();
+          refreshLinePlayerAvatar();
           showToast("LINE 頭像已更新，好友與群組會同步看到這張照片");
         }catch(error){
-          renderLine();
+          refreshLinePlayerAvatar();
           showToast("本機頭像已更新，但好友同步暫時失敗："+(error.message||"請稍後再試"));
         }
       }else{
-        renderLine();
+        refreshLinePlayerAvatar();
         showToast("LINE 頭像已更新；登入玩家 LINE 後會自動同步給好友");
       }
     }catch(error){showToast(error.message||"頭像設定失敗")}
@@ -15739,7 +15743,7 @@ function bshopProductCard(id,item){
     frame.src="./instagram.html?v=19";
   }
   function renderApp(id,payment=null,fromWidget=false){
-    window.PhoneWallpaper?.dismiss();waitingForGallery=false;
+    window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
     closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
@@ -15832,7 +15836,7 @@ function bshopProductCard(id,item){
     }
   } 
   function goHome(){
-    window.PhoneWallpaper?.dismiss();
+    window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();
     if(lockedCamera){lockPhone();return}
     // Voice Memos must always be dismissible, even if a stale call flag exists.
     if(activeApp==="voice-memos"){
@@ -15856,7 +15860,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
