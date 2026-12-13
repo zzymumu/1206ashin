@@ -3,11 +3,19 @@
   --line-ink: #131416;
   --line-sub: #797b81;
   --line-hairline: #11131a17;
-  --line-field: #f2f3f5;
+  --line-field: #f4f4f4;
   --line-accent: #06c755;
-  --line-sky: #8cabd9;
-  --line-own: #8de055;
-  --line-gutter: 18px;
+  --line-sky: #8eacd7;
+  --line-own: #94df74;
+  --line-gutter: 16px;
+  --line-clock: #354961;
+  --line-clouds:
+    radial-gradient(ellipse 21% 6% at -4% 48%, #e9f0ff24 0%, #dbeaff0d 73%, transparent 100%),
+    radial-gradient(ellipse 16% 4% at 14% 50%, #e4edff12 0%, transparent 100%),
+    radial-gradient(ellipse 23% 11% at 105% 82%, #f4f7ff26, #f4f7ff0e 70%, transparent),
+    radial-gradient(ellipse 20% 7% at 86% 89%, #f4f7ff1a, transparent),
+    radial-gradient(ellipse 24% 9% at 67% 94%, #e5eaff15, transparent),
+    radial-gradient(ellipse 37% 8% at 98% 96%, #f4f7ff1c, transparent);
 }
 .line-root {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
@@ -21,6 +29,14 @@
   color: var(--line-ink);
 }
 .line-root .line-top h2 {font-size: 25px; font-weight: 700; letter-spacing: -.65px}
+.line-root .line-switch {display: flex; align-items: center; gap: 0; margin-left: -3px}
+.line-root .line-switch :is(h2,button) {
+  display: grid; place-items: center; height: 38px; margin: 0; padding: 0 15px;
+  border: 0; border-radius: 22px; color: #101113; background: transparent;
+  font-size: 17px; font-weight: 650; line-height: 1.2; letter-spacing: 0;
+}
+.line-root .line-switch h2 {color: #fff; background: #101010}
+.line-root .line-switch button:active {background: var(--line-field)}
 .line-root .line-top-actions {gap: 1px; color: inherit}
 .line-root .line-top-actions button {width: 44px; height: 44px; padding: 0}
 .line-root .line-top-actions svg {
@@ -31,22 +47,30 @@
 .line-root .line-top-actions [data-toast="新增聊天"] svg,
 .line-root .line-top-actions [data-voom-action="open-composer"] svg {width: 30px; height: 30px}
 .line-root .line-search {
-  height: 37px; margin: 2px var(--line-gutter) 9px;
-  background: var(--line-field); color: #84868b;
-  padding: 0 12px; gap: 7px; font-size: 15px; border-radius: 10px;
+  height: 38px; margin: 3px var(--line-gutter) 8px;
+  background: var(--line-field); color: #929397;
+  padding: 0 14px; gap: 6px; font-size: 14px; border-radius: 20px;
 }
-.line-root .line-search svg {width: 19px; height: 19px}
+.line-root .line-search svg {width: 17px; height: 17px; stroke-width: 1.6}
 .line-root .line-tabs {
-  flex-basis: 54px; height: 54px; gap: 0; padding: 0;
-  border: 0; box-shadow: inset 0 .5px #11131a28;
+  flex-basis: 62px; height: 62px; gap: 0; padding: 4px; margin: 4px 14px 2px;
+  border: 1px solid #fff; border-radius: 34px; position: relative;
+  background: linear-gradient(175deg,#fff,#f7f7f8 85%);
+  box-shadow: 0 2px 17px #10203316, 0 0 1px #0a111734;
 }
 .line-root .line-tab {
-  color: #232426; font-size: 10px; font-weight: 500;
-  line-height: 1.2; gap: 3px; padding: 6px 0 4px;
+  color: #131416; font-size: 10.5px; font-weight: 500;
+  line-height: 1.2; gap: 3px; padding: 5px 0 4px; min-width: 0; border-radius: 29px;
 }
-.line-root .line-tab svg {width: 25px; height: 25px; stroke-width: 1.55}
-.line-root .line-tab.active {color: #0d0e11; font-weight: 650}
+.line-root .line-tab svg {width: 24px; height: 24px; stroke-width: 1.6}
+.line-root .line-tab.active {color: #0d0e11; font-weight: 650; background: #1010130f}
 .line-root .line-tabs button.active::after {content: none}
+.line-root .line-tab[data-line-tab="chat"]::before {
+  content: ""; position: absolute; top: calc(50% - 8px); left: calc(50% - 1px);
+  width: 2px; height: 2px; border-radius: 50%; background: currentColor;
+  box-shadow: -4px 0,4px 0;
+}
+.line-root .line-tab.active[data-line-tab="chat"]::before {color: #fff}
 .line-root .line-tab.active svg > :first-child {fill: currentColor}
 .line-root .line-tab.active[data-line-tab="voom"] path {fill: #fff; stroke: #fff}
 .line-root .line-tab.active[data-line-tab="wallet"] path + path {stroke: #fff}
@@ -58,19 +82,19 @@
 .line-root .line-social-add-badge {top: 2px; right: -1px}
 
 /* Contacts have section dividers. The inbox has a time and unread column. */
-.line-root .line-home-section {padding: 0 var(--line-gutter) 18px; --portrait: 45px}
-.line-root .line-list {padding: 0 var(--line-gutter) 16px; --portrait: 54px}
+.line-root .line-home-section {padding: 0 var(--line-gutter) 18px; --portrait: 48px}
+.line-root .line-list {padding: 0 var(--line-gutter) 16px; --portrait: 52px}
 .line-root .line-home-section .line-section-title {
-  margin: 12px 0 3px !important;
-  padding: 14px 0 2px; box-shadow: inset 0 .5px var(--line-hairline);
+  margin: 8px 0 2px !important;
+  padding: 11px 0 2px; box-shadow: inset 0 .5px var(--line-hairline);
   font-size: 15px; line-height: 21px; font-weight: 650;
 }
 .line-root .line-home-section .line-section-title:first-child {
-  margin: 0 !important; padding: 8px 0 0; box-shadow: none;
-  color: var(--line-sub); font-size: 13px; font-weight: 500;
+  position: absolute; width: 1px; height: 1px; margin: 0 !important; padding: 0;
+  clip-path: inset(50%); overflow: hidden;
 }
-.line-root .line-profile {padding: 10px 0 4px; gap: 14px}
-.line-root .line-profile .line-avatar {width: 62px; height: 62px; flex-basis: 62px}
+.line-root .line-profile {padding: 10px 0 8px; gap: 14px}
+.line-root .line-profile .line-avatar {width: 58px; height: 58px; flex-basis: 58px}
 .line-root .line-profile .player-empty {
   background: radial-gradient(circle at 50% 38%,white 0 20%,transparent 21%),
               radial-gradient(ellipse 35% 34% at 50% 94%,white 0 99%,transparent 100%), #d5deec;
@@ -121,11 +145,15 @@
 }
 .line-root .line-home-section :is(.line-friend-sub,.line-social-person-copy small) {font-size: 12px; line-height: 16px}
 .line-root .line-home-section .line-row {min-height: 52px; font-size: 15px; border: 0}
-.line-root .line-home-section .line-row-icon {width: 36px; height: 36px; border-radius: 11px; font-size: 20px}
+.line-root .line-home-section .line-row-icon {width: 36px; height: 36px; border-radius: 50%; background: var(--line-field); color: var(--line-ink)}
+.line-root :is(.line-row-icon,.line-memory-open-icon,.line-social-add-menu button > span) svg {
+  display: block; width: 22px; height: 22px; fill: none; stroke: currentColor;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
 .line-root :is(.line-list,.line-home-section) .line-social-row-meta {
   min-height: 42px; margin: 0; gap: 5px; justify-content: flex-start; align-items: flex-end;
 }
-.line-root .line-social-row-time {line-height: 17px; font-size: 11px; font-weight: 400; color: #888b91}
+.line-root .line-social-row-time {line-height: 19px; font-size: 11.5px; font-weight: 400; color: #888b91}
 .line-root .line-social-row-meta > :is(.line-character-unread,.line-social-unread) {
   background: var(--line-accent); min-width: 20px; height: 20px; padding: 0 6px;
   font-size: 12px; font-weight: 600; font-style: normal; line-height: 20px;
@@ -134,10 +162,11 @@
 .line-root .line-home-section .line-social-row-time {display: none}
 .line-root .line-home-section .line-social-row-meta {min-height: 0; justify-content: center}
 .line-root .line-social-notification-prompt {
-  margin: 10px var(--line-gutter) 4px; background: #f5f8f7;
-  padding: 10px 12px; gap: 9px; border: 0; border-radius: 10px;
+  margin: 2px var(--line-gutter) 0; background: transparent;
+  padding: 7px 1px 11px; gap: 9px; border: 0; border-radius: 0;
+  box-shadow: inset 0 -.5px var(--line-hairline);
 }
-.line-root .line-social-notification-prompt span {font-size: 12px; line-height: 1.45; color: #52615d}
+.line-root .line-social-notification-prompt span {font-size: 12px; line-height: 1.45; color: var(--line-sub)}
 .line-root .line-social-notification-prompt button {font-size: 12px; padding: 8px 10px}
 .line-root :is(.line-top-actions button,.line-tab,.line-room-header button,.line-chat-composer > button,.line-social-composer > button):active {opacity: .55}
 
@@ -149,6 +178,10 @@
   background: var(--line-sky);
 }
 .line-window:has(.line-root :is(.line-chat-messages,.line-social-message-list)[style*="url("]) {--line-sky: #f5f6f8}
+.line-root :is(.line-chat-messages,.line-social-message-list,.line-chat-background-preview):not([style*="url("]) {
+  background-image: var(--line-clouds) !important;
+  background-size: 100% 100%; background-repeat: no-repeat;
+}
 .line-root .line-room-header {
   flex: 0 0 48px; height: 48px; padding: 0 6px; gap: 0; border: 0;
   color: var(--line-ink);
@@ -164,19 +197,19 @@
 .line-root .line-room-header > button[aria-label="聊天室設定"],
 .line-root .line-room-header .line-chat-actions button {width: 41px; flex: 0 0 41px}
 .line-root .line-room-header > button:first-child {margin-left: -4px}
-.line-root .line-room-header svg {width: 24px; height: 24px; stroke-width: 1.75}
-.line-root .line-room-header > button:first-child svg {width: 31px; height: 31px; stroke-width: 1.5}
+.line-root .line-room-header svg {width: 22px; height: 22px; stroke-width: 1.8}
+.line-root .line-room-header > button:first-child svg {width: 29px; height: 29px; stroke-width: 1.55}
 .line-root .line-room-header .line-chat-actions {
   position: static; margin-left: auto; transform: none; gap: 0;
 }
-.line-root .line-room-header .line-chat-actions .line-chat-call-button svg {width: 25px; height: 25px}
+.line-root .line-room-header .line-chat-actions .line-chat-call-button svg {width: 24px; height: 24px}
 .line-root .line-room-header .line-chat-mini-avatar {display: none}
 .line-root .line-room-header :is(.line-chat-title-button,.line-social-chat-title),
 .line-root .line-room-header.role-chat-header > .line-chat-title {
   position: static; transform: none; text-align: left;
   flex: 1 1 0; min-width: 0; width: auto; max-width: none;
   display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
-  font-size: 18px; font-weight: 650; color: var(--line-ink);
+  font-size: 17px; font-weight: 650; color: var(--line-ink);
   line-height: 24px; padding: 0 4px 0 1px;
 }
 .line-room-header [data-role-action="edit"],.line-room-header [data-role-action="invite"] {font-size: 14px; min-width: 40px}
@@ -193,15 +226,16 @@
 .line-root .line-room-header .line-group-stack-avatar {border-color: var(--line-sky)}
 .line-root .line-room-header .line-group-header-avatar.line-group-avatar-custom {border-radius: 50%}
 .line-root .line-chat-messages,
+.line-root .line-chat-messages.line-chat-messages-other,
 .line-root .line-social-message-list,
 .line-root .line-group-message-list.line-chat-messages {
-  padding: 10px 12px 12px; gap: 0;
+  padding: 9px 10px 8px 11px; gap: 0;
 }
-.line-root .line-social-message-list.role-chat-messages {padding: 10px 12px 12px !important}
+.line-root .line-social-message-list.role-chat-messages {padding: 9px 10px 8px 11px !important}
 .line-root :is(.line-chat-date,.role-join-notice) {
-  align-self: center; flex: none; margin: 0 auto 16px;
-  padding: 4px 13px; background: #3249674d;
-  font-size: 12px; line-height: 16px; font-weight: 500;
+  align-self: center; flex: none; margin: 0 auto 11px;
+  padding: 4px 11px; background: #26374d38;
+  font-size: 11.5px; line-height: 16px; font-weight: 450;
   border-radius: 16px; color: white; text-align: center;
 }
 .line-root :is(.line-chat-empty,.line-group-empty,.line-social-empty-chat) {
@@ -212,10 +246,10 @@
 
 /* Reserve room for the sender at the top left. The player's replies go to the right edge. */
 .line-root :is(.line-message-row,.line-group-message-row,.line-social-message-row) {
-  flex: none; align-items: flex-start; gap: 10px; margin: 0 0 13px;
+  flex: none; align-items: flex-start; gap: 9px; margin: 0 0 12px;
 }
 .line-root .line-message-row.theirs + .line-message-row.theirs,
-.line-root .line-message-row.mine + .line-message-row.mine {margin-top: -8px; margin-bottom: 13px}
+.line-root .line-message-row.mine + .line-message-row.mine {margin-top: -7px; margin-bottom: 12px}
 .line-root :is(.line-message-avatar,.line-social-message-avatar,.line-group-message-avatar),
 .line-root .line-group-message-row.theirs :is(.line-group-avatar-button,.line-group-message-avatar-button) {
   width: 36px; height: 36px; flex: 0 0 36px; margin: 0 !important;
@@ -228,7 +262,7 @@
 .line-root .line-group-message-row.theirs .line-group-message-stack {
   max-width: calc(100% - 52px); min-width: 0; width: fit-content;
 }
-.line-root :is(.line-message-content-row,.role-chat-message-content-row) {gap: 6px}
+.line-root :is(.line-message-content-row,.role-chat-message-content-row) {gap: 5px}
 .line-root :is(.line-group-sender,.line-group-message-name,.line-social-message-stack > small) {
   font-size: 12px; font-weight: 500; color: #273954;
   padding: 0 1px; line-height: 16px;
@@ -236,7 +270,7 @@
 }
 .line-root :is(.line-group-message-stack,.line-group-message-copy,#lineSocialMessages .line-social-message-stack) {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; justify-items: start;
-  gap: 4px 6px;
+  gap: 3px 5px;
 }
 .line-root :is(.line-group-sender,.line-group-message-name,#lineSocialMessages .line-social-message-stack > small) {
   grid-column: 1 / -1; grid-row: 1;
@@ -252,42 +286,48 @@
 .line-root .line-group-message-row.mine .line-group-message-content-row {width: auto}
 .line-root .line-message-status-stack, .line-root .line-social-message-meta {
   display: flex; flex: none; align-items: flex-end; flex-direction: column;
-  justify-content: flex-end; gap: 0; min-width: 0; padding: 0 0 2px;
+  justify-content: flex-end; gap: 0; min-width: 0; padding: 0 0 3px;
+  text-align: right; background: none; box-shadow: none; border: 0;
 }
 .line-root :is(.line-message-read-state,.line-message-time-label,.role-chat-message-time,
                .line-group-message-meta,.line-group-message-time,.line-social-message-meta,.line-call-log-time) {
-  font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 13px;
-  color: #344b6b; font-size: 10px; font-weight: 400; padding: 0 0 2px;
+  white-space: nowrap; line-height: 13px; letter-spacing: -.12px;
+  color: var(--line-clock); font-size: 10.5px; font-weight: 400; padding: 0 0 3px;
+  background: none; box-shadow: none; border: 0; border-radius: 0;
 }
 .line-root .line-message-status-stack > span {padding: 0}
-.line-root .line-social-message-meta {align-items: flex-end}
-.line-root .line-message-row.theirs .line-message-time-label {font-weight: 400}
-.line-root :is(.line-chat-messages,.line-social-message-list)[style*="url("] :is(.line-message-status-stack,
-    .line-message-content-row > .line-message-time-label,.line-group-message-time,.line-group-message-meta,
-    .line-social-message-meta,.line-social-message-stack > small,.role-chat-message-time,.line-group-sender,.line-group-message-name) {
-  background: #17233375; color: white; border-radius: 6px; padding: 2px 4px;
+/* Contrast follows the glyphs on photo backgrounds. The receipt itself stays unboxed. */
+.line-root :is(.line-chat-messages,.line-social-message-list)[style*="url("] {
+  --line-clock: #fff;
 }
-.line-root .line-chat-messages[style*="url("] .line-message-status-stack > span {color: inherit}
+.line-root :is(.line-chat-messages,.line-social-message-list)[style*="url("] :is(
+    .line-message-read-state,.line-message-time-label,.line-group-message-time,.line-group-message-meta,
+    .line-social-message-meta,.line-social-message-stack > small,.role-chat-message-time,.line-call-log-time,
+    .line-group-sender,.line-group-message-name) {
+  color: var(--line-clock); text-shadow: 0 0 2px #0b1525d9, 0 1px 3px #0b1525bf;
+}
 
 /* Small curved ears only on the first bubble in a run. */
 .line-root .line-text-bubble,
 .line-root .line-group-message-row.mine .line-group-message-bubble.line-text-bubble,
 .line-root .line-social-message-row:is(.theirs,.mine) .line-text-bubble,
 .line-root .line-chat-background-preview-bubble {
-  position: relative; padding: 8px 12px; box-shadow: none; border-radius: 18px;
-  font-size: 16px; line-height: 1.38; font-weight: 400; color: #101113;
+  position: relative; padding: 8px 13px; box-shadow: none; border-radius: 18px;
+  font-size: 16px; line-height: 1.34; font-weight: 400; color: #0c0d0e;
   overflow-wrap: anywhere; line-break: strict;
 }
 .line-root .line-message-bubble.line-voice-bubble {position: relative; border-radius: 18px; box-shadow: none}
 .line-root .mine :is(.line-text-bubble,.line-voice-bubble),
 .line-root .line-chat-background-preview-bubble.mine {background-color: var(--line-own)}
-.line-root :is(.line-text-bubble,.line-voice-bubble)::before {
-  content: ""; position: absolute; top: 3px; width: 14px; height: 12px;
+.line-root :is(.line-text-bubble,.line-voice-bubble,.line-chat-background-preview-bubble)::before {
+  content: ""; position: absolute; top: 2px; width: 14px; height: 14px;
   background: inherit; pointer-events: none;
-  clip-path: path("M0 0 Q5 2 14 0 L7 12 Q2 10 0 0 Z");
+  clip-path: path("M0.5 0.5 C4.6 1.9 8.8 1.9 14 1 L9 13.5 C5.9 12.8 3.9 10.4 3.7 7.7 Q3.2 3.7 0.5 0.5 Z");
 }
-.line-root .theirs :is(.line-text-bubble,.line-voice-bubble)::before {left: -4px}
-.line-root .mine :is(.line-text-bubble,.line-voice-bubble)::before {right: -4px; transform: scaleX(-1)}
+.line-root .theirs :is(.line-text-bubble,.line-voice-bubble)::before,
+.line-root .line-chat-background-preview-bubble:not(.mine)::before {left: -3px}
+.line-root .mine :is(.line-text-bubble,.line-voice-bubble)::before,
+.line-root .line-chat-background-preview-bubble.mine::before {right: -3px; transform: scaleX(-1)}
 .line-root .line-message-row.theirs + .line-message-row.theirs :is(.line-text-bubble,.line-voice-bubble)::before,
 .line-root .line-message-row.mine + .line-message-row.mine :is(.line-text-bubble,.line-voice-bubble)::before,
 .line-root .line-message-row.daily-note .line-message-bubble::before {content: none}
@@ -301,46 +341,68 @@
 .line-root .line-image-content img {max-width: 100%}
 .line-root .line-message-row .line-transfer-card {min-width: 0; width: 222px; max-width: 100%}
 
-/* Keep the existing control order, disabled states, recording signal and file pickers. */
+/* The same controls serve the compact and typing layouts. */
 .line-root :is(.line-chat-composer,.line-social-composer) {
-  flex: none; gap: 1px; padding: 4px 5px 5px 6px; min-height: 50px;
+  flex: none; gap: 0; padding: 5px 5px 6px 6px; min-height: 52px;
   background: white; border: 0; box-shadow: inset 0 .5px #1d304012;
 }
 .line-root :is(.line-chat-composer,.line-social-composer) > :is(button,.role-photo-tool) {
-  box-sizing: border-box; width: 38px; height: 41px; flex: 0 0 38px;
+  box-sizing: border-box; width: 41px; height: 41px; flex: 0 0 41px;
   border: 0; background: transparent; padding: 0; color: #17181a;
 }
 .line-root :is(.line-chat-composer,.line-social-composer) > :is(button,.role-photo-tool) svg {
   width: 25px; height: 25px; stroke-width: 1.6; pointer-events: none;
 }
-.line-root .line-chat-composer > [data-line-action="toggle-stickers"] svg {width: 31px; height: 31px; stroke-width: 1.55}
+.line-root .line-chat-composer > [data-line-action="toggle-stickers"] svg {width: 32px; height: 32px; stroke-width: 1.4}
+.line-root .line-chat-composer > button.line-sticker-smile {
+  margin-left: -42px; width: 40px; flex-basis: 40px; color: #76787b; position: relative;
+}
+.line-root .line-chat-composer > button.line-sticker-smile svg {width: 25px; height: 25px; stroke-width: 1.55}
+.line-root .line-sticker-panel + .line-chat-composer > button.line-sticker-smile {color: #148454}
 .line-root .line-chat-composer > .line-chat-mic:not(.recording) {color: #17181a !important}
 .line-root .line-chat-composer > .line-chat-mic.recording svg {width: 18px; height: 18px}
+.line-root #lineComposer:has(.line-chat-mic):has(.line-chat-input:enabled:not(:placeholder-shown)) > [data-line-action="toggle-stickers"]:not(.line-sticker-smile) {display: none}
+.line-root #lineComposer > .line-chat-mic {order: -1}
+.line-root #lineComposer:has(.line-chat-input:placeholder-shown,.line-chat-input:disabled) > .line-chat-mic {order: 1}
+.line-root #lineComposer:has(.line-chat-mic):has(.line-chat-input:placeholder-shown,.line-chat-input:disabled) > .line-chat-send {
+  display: none !important;
+}
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-mention-trigger {
   background: none !important; color: #202124 !important; font-size: 23px !important; font-weight: 500 !important;
   width: 38px !important; height: 41px !important; flex-basis: 38px !important;
 }
 .line-root :is(.line-chat-composer,.line-social-composer) > :is(.line-chat-input,#lineSocialMessageInput) {
-  color: #111; caret-color: #1682f3; background: var(--line-field); height: 35px;
-  padding: 0 13px; border-radius: 18px; font-size: 16px;
-  margin: 0 2px 0 5px; line-height: normal; appearance: none;
+  color: #111; caret-color: #1682f3; background: var(--line-field); height: 36px;
+  padding: 0 14px; border-radius: 19px; font-size: 16px;
+  margin: 0 2px 0 6px; line-height: normal; appearance: none;
 }
+.line-root :is(#lineComposer,#lineGroupComposer) > .line-chat-input {padding-right: 40px}
 .line-root .line-social-composer > #lineSocialMessageInput:first-child {margin-left: 9px}
-.line-root :is(.line-chat-input,#lineSocialMessageInput)::placeholder {font-size: 14px; color: #888b90; opacity: 1}
+.line-root :is(.line-chat-input,#lineSocialMessageInput)::placeholder {font-size: 15px; color: #aaaeb2; opacity: 1}
+.line-root #lineComposer .line-chat-input:disabled {padding-inline: 10px; opacity: 1; color: #565963; -webkit-text-fill-color: #565963}
+.line-root #lineComposer .line-chat-input:disabled::placeholder {font-size: 12px; color: #565963}
+.line-root #lineComposer .line-chat-input:disabled + .line-sticker-smile {display: none}
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-chat-send {
   flex: 0 0 42px !important; width: 42px; min-width: 42px; height: 41px !important;
-  background: transparent !important; color: #3287ec !important; padding: 0 !important;
+  background: transparent !important; color: #487ef7 !important; padding: 0 !important;
   box-shadow: none; border-radius: 0;
 }
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-chat-send svg {width: 27px; height: 27px}
+.line-root :is(.line-chat-composer,.line-social-composer) > input:placeholder-shown ~ .line-chat-send {color: #a6acb3 !important}
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-chat-send:disabled {color: #858c97 !important}
-.line-root .line-sticker-panel {background: #f5f6f7; border-color: var(--line-hairline); padding: 10px 12px}
-.line-root .line-sticker-panel-head button {background: #e3e7ea; color: #1e293b; font-size: 12px}
+.line-root .line-sticker-panel {background: #f6f6f7; border-color: var(--line-hairline); padding: 8px 12px}
+.line-root .line-sticker-choice {background: transparent; border: 0; border-radius: 8px}
+.line-root .line-sticker-choice:active {background: #1010130c}
+.line-root .line-sticker-panel-head {padding-bottom: 7px; box-shadow: inset 0 -.5px var(--line-hairline)}
+.line-root .line-sticker-panel-head button {background: #e4e5e6; color: #131416; font-size: 12px}
 .line-root .line-sticker-panel-head [aria-pressed="false"] {background: transparent; color: #646870}
-.line-root .line-sticker-panel-head [data-line-action="add-custom-sticker"] {background: white; color: #117e43}
+.line-root .line-sticker-panel-head [data-line-action="add-custom-sticker"] {background: transparent; color: #078646}
 .line-root .line-mention-picker {border-radius: 12px; box-shadow: 0 4px 18px #17273a24}
 @media (max-width: 359px) {
   .line-window {--line-gutter: 14px}
+  .line-root .line-tabs {margin-inline: 8px}
+  .line-root .line-switch :is(h2,button) {font-size: 16px; padding-inline: 12px}
+  .line-root .line-top-actions button {width: 40px}
   .line-root :is(.line-chat-composer,.line-social-composer) > :is(button,.role-photo-tool) {width: 34px; flex-basis: 34px}
   .line-root .line-list {--portrait: 49px}
   .line-root .line-list :is(.line-friend-row,.line-social-person-row) {gap: 10px}
@@ -352,10 +414,17 @@
 .line-root .line-peer-chat .line-social-message-stack > small {display: none}
 .line-peer-chat #lineSocialMessages .theirs :is(.line-social-message-bubble,.line-social-message-meta) {grid-row: 1}
 .line-root .line-peer-chat .line-social-message-row.theirs + .line-social-message-row.theirs,
-.line-root .line-social-message-row.mine + .line-social-message-row.mine {margin-top: -8px}
-.line-root .line-peer-chat .theirs + .theirs .line-social-message-avatar {visibility: hidden}
+.line-root .line-social-message-row.mine + .line-social-message-row.mine,
+.line-root .line-group-message-row.mine + .line-group-message-row.mine,
+.line-root .line-following {margin-top: -7px}
+.line-root .line-peer-chat .theirs + .theirs .line-social-message-avatar,
+.line-root .line-following > :is(.line-social-message-avatar,.line-group-avatar-button,.line-group-message-avatar-button) {visibility: hidden}
+.line-root .line-following :is(.line-group-sender,.line-group-message-name,.line-social-message-stack > small) {display: none}
+.line-root .line-following :is(.line-group-message-stack,.line-group-message-copy,#lineSocialMessages .line-social-message-stack) {row-gap: 0}
 .line-root .line-peer-chat .theirs + .theirs .line-text-bubble::before,
-.line-root .line-social-message-row.mine + .line-social-message-row.mine .line-text-bubble::before {content: none}
+.line-root .line-social-message-row.mine + .line-social-message-row.mine .line-text-bubble::before,
+.line-root .line-group-message-row.mine + .line-group-message-row.mine .line-text-bubble::before,
+.line-root .line-following .line-text-bubble::before {content: none}
 
 /* Secondary tabs share the same typography, dividers and page margins. */
 .line-root .line-voom-page {padding: 0 0 20px; background: #f3f4f6}
@@ -364,13 +433,20 @@
   border-radius: 0; border: 0; box-shadow: none; background: white;
 }
 .line-root .line-voom-compose-launch {font-size: 15px; color: var(--line-sub); padding-top: 8px}
-.line-root .line-voom-compose-launch > i {font-size: 13px; font-weight: 600}
+.line-root .line-voom-compose-launch > i {font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 5px}
+.line-root :is(.line-voom-post-actions,.line-voom-compose-launch) svg {
+  stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round;
+  fill: none; width: 21px; height: 21px; pointer-events: none;
+}
 .line-root .line-voom-post-author strong {font-size: 15px; color: var(--line-ink); font-weight: 600}
 .line-root .line-voom-post-author span {font-size: 12px; color: var(--line-sub)}
 .line-root .line-voom-post-text {font-size: 16px; line-height: 1.55; margin: 13px 0; color: var(--line-ink)}
-.line-root .line-voom-post-actions {font-size: 13px; gap: 15px; padding: 6px 0; color: var(--line-sub)}
-.line-root .line-voom-post-actions button {font-size: 14px; color: #31383c}
+.line-root .line-voom-post-actions {font-size: 14px; gap: 5px; padding: 0 0 4px; color: var(--line-sub)}
+.line-root .line-voom-post-actions :is(button,span) {display: flex; align-items: center; gap: 6px; min-height: 37px}
+.line-root .line-voom-post-actions span:last-child {margin-left: 16px; color: var(--line-ink)}
+.line-root .line-voom-post-actions button {font-size: 14px; color: var(--line-ink)}
 .line-root .line-voom-post-actions button.liked {color: #e8495a}
+.line-root .line-voom-post-actions button.liked svg {fill: currentColor}
 .line-root .line-voom-comment-avatar {width: 31px; height: 31px; flex-basis: 31px}
 .line-root .line-voom-comment-copy {background: var(--line-field); padding: 9px 12px; border-radius: 14px}
 .line-root .line-voom-comment-copy strong {font-size: 13px; color: var(--line-ink)}
@@ -394,10 +470,38 @@
 .line-root .line-call-history-name {font-size: 16px; font-weight: 600; color: var(--line-ink); overflow-wrap: anywhere}
 .line-root :is(.line-call-history-date,.line-call-history-status,.line-call-history-no-audio) {font-size: 12px; color: var(--line-sub)}
 .line-root .line-call-history-duration {font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums}
-.line-root .line-call-history-transcript {padding: 12px; background: var(--line-field); border: 0; font-size: 13px}
-.line-root .line-call-log-row {padding-left: 46px; gap: 2px}
+.line-root .line-call-history-transcript {padding: 10px 0 3px; background: transparent; border: 0; font-size: 13px}
+.line-root .line-call-history-transcript summary {font-weight: 450; color: #45474b}
+.line-root .line-call-history-transcript summary::after {
+  content: ""; float: right; width: 7px; height: 7px; margin: 4px 3px;
+  border: solid #898b8f; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.line-root .line-call-history-transcript[open] summary::after {transform: rotate(225deg); margin-top: 8px}
+.line-root .line-call-log-row {padding-left: 45px; gap: 5px; flex-direction: row; align-items: flex-end; flex-wrap: wrap}
 .line-root .line-call-log-card {background: #fff; box-shadow: none; border: 0; border-radius: 17px; padding: 11px 15px}
 .line-root .line-call-log-title,.line-root .line-call-log-duration {font-size: 14px; color: var(--line-ink)}
+.line-window .line-call-layer {background: linear-gradient(180deg,#333b43,#1c222a 62%,#13181e)}
+.line-window .line-call-top,.line-window .line-call-bottom,.line-window .line-call-person > * {flex-shrink: 0}
+.line-window .line-call-bottom {background: transparent}
+.line-window .line-call-person {min-height: 0; overflow-y: auto}
+.line-window .line-call-input-label {margin-left: 0; align-self: center; font-weight: 400; color: #ffffffbf}
+.line-window .line-call-composer {box-shadow: none}
+.line-window .line-call-avatar {border: 0; box-shadow: none}
+.line-window .line-call-name {letter-spacing: 0; font-weight: 600; overflow-wrap: anywhere; text-align: center}
+.line-window .line-call-timer {font-size: 16px; color: #ffffffde}
+.line-window .line-call-input {font-size: 16px}
+.line-window .line-call-hangup:not(.text-action) {background: #f2434b; box-shadow: none}
+.line-window .line-call-hangup svg {
+  width: 30px; height: 30px; transform: rotate(135deg); fill: currentColor; stroke: currentColor;
+  stroke-width: 1.5; stroke-linejoin: round; pointer-events: none;
+}
+@media (max-height: 700px) {
+  .line-window .line-call-layer {padding-top: max(48px,env(safe-area-inset-top,0px))}
+  .line-window .line-call-person {margin-top: 12px}
+  .line-window .line-call-wave {height: 26px; margin-top: 9px}
+  .line-window .line-call-caption {margin-top: 10px; min-height: 0}
+  .line-window .line-call-bottom {padding: 12px 0 0; gap: 8px}
+}
 .line-root .line-wallet-page {padding: 6px var(--line-gutter) 24px}
 .line-root .line-wallet-balance {padding: 21px; border-radius: 16px; background: #079f60; box-shadow: none}
 .line-root .line-wallet-balance strong {font-size: 33px; font-weight: 650; overflow-wrap: anywhere}
@@ -443,6 +547,41 @@
 }
 .line-root .line-social-add-menu button strong {font-size: 15px; font-weight: 500}
 .line-root .line-social-add-menu button.cancel {font-size: 14px; color: var(--line-sub)}
+.line-root .line-social-add-menu button > span:first-child {color: var(--line-ink)}
+.line-root .line-social-add-menu-title {font-weight: 500; color: var(--line-sub)}
+.line-root .line-social-add-menu-divider {background: var(--line-hairline); height: .5px}
+.line-root .line-social-section-title {color: var(--line-sub); font-size: 13px; font-weight: 500}
+.line-root .line-social-page {padding-inline: var(--line-gutter); background: #fff; color: var(--line-ink)}
+.line-root .line-social-page .line-social-card {
+  padding: 14px 0; box-shadow: none; border: 0; border-radius: 0;
+}
+.line-root .line-social-card label {font-size: 13px; font-weight: 500; color: var(--line-sub)}
+.line-root :is(.line-social-card,.line-social-inline-form) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  font-size: 16px; background: var(--line-field); border: 1px solid transparent; border-radius: 10px;
+}
+.line-root :is(.line-social-card,.line-social-inline-form) input:focus-visible {outline: 1px solid var(--line-accent)}
+.line-root :is(.line-social-intro p,.line-social-card small,.line-social-footnote) {font-size: 13px; color: var(--line-sub)}
+.line-root .line-social-page :is(.line-social-primary,.line-social-secondary) {font-size: 15px; font-weight: 600}
+.line-root .line-chat-background-page {padding: 14px var(--line-gutter)}
+.line-root .line-chat-background-preview {border-radius: 13px; box-shadow: none}
+.line-root .line-chat-background-preview-label {font-weight: 500; text-shadow: 0 1px 3px #1116}
+.line-root .line-photo-picker {padding-inline: 0}
+.line-root :is(.line-photo-picker-head,.line-photo-picker-footer) {padding-inline: var(--line-gutter)}
+.line-root .line-photo-picker-grid {gap: 2px}
+.line-root .line-photo-picker-head button {background: transparent; color: var(--line-ink); padding: 7px 0 7px 12px; font-size: 15px}
+.line-root .line-photo-picker-footer button {font-size: 15px}
+.line-window .line-message-action-sheet {
+  padding: 0; gap: 0; border: 0; box-shadow: none; background: transparent;
+}
+.line-window .line-message-action-title {font-weight: 500; font-size: 13px; padding: 14px; background: #f8f8fa; border-radius: 16px 16px 0 0}
+.line-window .line-message-action-sheet button {
+  min-height: 52px; font-size: 17px; font-weight: 400; background: #f8f8fa; border-radius: 0;
+  box-shadow: inset 0 .5px var(--line-hairline);
+}
+.line-window .line-message-action-sheet button:nth-last-child(2) {border-radius: 0 0 16px 16px}
+.line-window .line-message-action-sheet button.line-message-action-cancel {
+  margin-top: 8px; font-weight: 600; border-radius: 16px; background: #fff;
+}
 
 /* In standalone mode one shell draws its own clock below the safe area. */
 .ios-home-launch #appWindow.line-window > .app-status-spacer {
@@ -456,3 +595,4 @@
 }
 .ios-home-launch #appWindow.line-window:has(> .line-root > .line-room-header) > .app-status-spacer {background: var(--line-sky)}
 .ios-home-launch #screen:has(> #appWindow.line-window.visible) > #status.dark {color: #131416; text-shadow: none}
+#screen:has(> #appWindow.line-window.visible > .line-call-layer) > #status.dark {color: #fff; text-shadow: none}
