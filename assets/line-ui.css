@@ -355,7 +355,7 @@
 .line-root .line-sticker-panel + .line-chat-composer > button.line-sticker-smile {color: #148454}
 .line-root .line-chat-composer > .line-chat-mic:not(.recording) {color: #17181a !important}
 .line-root .line-chat-composer > .line-chat-mic.recording svg {width: 18px; height: 18px}
-.line-root #lineComposer:has(.line-chat-mic):has(.line-chat-input:enabled:not(:placeholder-shown)) > [data-line-action="toggle-stickers"]:not(.line-sticker-smile) {display: none}
+.line-root #lineComposer:has(.line-chat-mic):has(.line-chat-input:enabled:not(:placeholder-shown)) > .li-camera {display: none}
 .line-root #lineComposer > .line-chat-mic {order: -1}
 .line-root #lineComposer:has(.line-chat-input:placeholder-shown,.line-chat-input:disabled) > .line-chat-mic {order: 1}
 .line-root #lineComposer:has(.line-chat-mic):has(.line-chat-input:placeholder-shown,.line-chat-input:disabled) > .line-chat-send {
@@ -1075,35 +1075,88 @@
 .line-root .li-found {border-radius: 10px; animation: li-focus 2s ease-out}
 @keyframes li-focus {0%,48% {box-shadow: 0 0 0 4px #2e476733; background-color: #2e476733}100% {box-shadow: none; background: transparent}}
 .line-root .li-mark {background: #ffe378; color: #141417; border-radius: 3px}
-.line-root .li-reply-bar {display: flex; flex: none; align-items: center; gap: 11px; padding: 7px 8px 5px 15px; min-height: 54px; border-top: .5px solid #dcdfe4; background: white}
-.line-root .li-reply-bar .li-tiny,.line-root .li-quote .li-tiny {width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; font-size: 13px}
-.line-root .li-reply-bar button {width: 41px; height: 41px; color: #87898d; display: grid; place-items: center; background: transparent}
+.line-root .li-reply-bar {
+  flex: none; display: flex; align-items: center; gap: 11px; min-height: 53px; padding: 7px 6px 5px 16px;
+  border-top: .5px solid #11182011; background: #fff; color: #18191b;
+}
+.line-root .li-reply-bar .li-tiny,.line-root .li-quote .li-tiny {width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; font-size: 13px}
+.line-root .li-reply-bar button {width: 40px; height: 40px; flex: none; color: #818386; display: grid; place-items: center; background: transparent}
 .line-root :is(.li-reply-bar,.li-quote)>span:not(.li-tiny) {flex: 1; min-width: 0}
-.line-root :is(.li-reply-bar,.li-quote) :is(b,small) {font-size: 14px; text-align: left; font-weight: 600; display: block; color: #202224; line-height: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.line-root :is(.li-reply-bar,.li-quote) small {color: #757980; font-weight: 400}
-.line-root .li-quote {display: flex; align-items: flex-start; gap: 7px; width: 100%; min-width: 124px; max-width: min(204px,100%); margin: 0 0 6px; padding: 0 0 6px; background: none; border: 0; border-bottom: .5px solid #0c211c32; border-radius: 0; text-align: left}
-.line-root .li-quote .li-tiny {width: 25px; height: 25px; font-size: 11px}
-.line-root .li-quote b {font-size: 13px; line-height: 17px}
-.line-root .li-quote small {font-size: 13px; color: #1d3027ac; line-height: 17px; max-width: 170px}
+.line-root :is(.li-reply-bar,.li-quote) :is(b,small) {
+  font-size: 14px; text-align: left; font-weight: 600; display: block; color: #1a1b1d; line-height: 20px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.line-root :is(.li-reply-bar,.li-quote) small {font-weight: 400; font-size: 13px; color: #77797f; line-height: 18px}
+.line-root .li-quote {
+  display: flex; align-items: flex-start; gap: 7px; width: min(210px,100%); min-width: min(140px,100%); max-width: 100%;
+  margin: 0 0 7px; padding: 1px 0 8px; background: none; border: 0; border-bottom: .5px solid #15331d38;
+  border-radius: 0; text-align: left;
+}
+.line-root .li-quote .li-tiny {width: 22px; height: 22px; font-size: 11px}
+.line-root .li-quote b {font-size: 13px; line-height: 19px}
+.line-root .li-quote small {display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; color: #142017a6; line-height: 17px; font-size: 13px; max-width: 178px}
+.line-root .li-quote:active {opacity: .62}
 .line-root .li-quoted:not(.line-text-bubble) > .li-quote {background: #fff; border: 0; padding: 7px 10px; border-radius: 13px; margin: 0 0 5px}
 .line-root .mine .li-quoted:not(.line-text-bubble) > .li-quote {background: var(--line-own)}
+.line-root :is(.li-reply-bar,.li-quote) img.li-thumb {max-width: 37px; width: 37px; height: 37px; object-fit: contain; border-radius: 4px; align-self: center; flex: none}
+.line-root :is(.li-reply-bar,.li-quote) img.li-thumb.li-photo {object-fit: cover}
 .line-root .line-voice-bubble.li-quoted {flex-wrap: wrap}
-.line-root .li-badge {display: block; min-height: 24px; border: 1px solid #fff; border-radius: 17px; box-shadow: 0 .5px 2px #0001; background: #fff; padding: 2px 5px; font-size: 15px; line-height: 18px; margin: 3px 0 0 3px; grid-column: 1 / -1; grid-row: 3; justify-self: start}
-.line-window #lineMessageActionMenu {padding: 0; background: #0b172640}
-.line-window .li-tray {position: absolute; width: min(308px,100% - 24px); background: none; padding: 0; filter: drop-shadow(0 3px 9px #0b192326)}
-.line-window .li-tray :is(.li-reactions,.li-commands) {display: flex; align-items: center; justify-content: space-around; padding: 4px 6px; background: white; color: #111; gap: 0; border-radius: 17px}
-.line-window .li-tray .li-reactions {border-radius: 28px; margin-bottom: 7px}
-.line-window .li-tray button {border: none; font: inherit; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0; gap: 5px; background: transparent; color: inherit; border-radius: 12px; flex: 1; font-size: 12px; height: 58px}
-.line-window .li-tray .li-reactions button {font-size: 26px; height: 42px; border-radius: 24px}
-.line-window .li-tray button:active,.line-window .li-reactions button[aria-pressed="true"] {background: #edf0f3}
-.line-window .li-tray .line-message-action-delete {color: #da3d42}
-.line-root .li-selected {position: relative; z-index: 30; pointer-events: none}
+@media (max-width:359px) { .line-root .li-quote small {max-width:130px} }
+/* Use the same path on every phone. The scroll surface never has to grow for the indicator. */
+.line-root .li-pull-icon {
+  position: absolute; right: 13px; z-index: 12; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; color: white; background: #1f395657;
+  pointer-events: none; transition: background .12s,color .12s; will-change: transform,opacity;
+}
+.line-root .li-pull-icon svg {width: 21px; height: 21px; fill: currentColor; stroke: none}
+.line-root .li-pull-icon.li-ready {background: #fffffff5; color: #26384d; box-shadow: 0 1px 4px #14264218}
 .line-root .li-moving {transition: none !important}
-.line-root .li-moving:not(.li-entry) {position: relative}
-.line-root .li-pulling::after {content: "↩"; position: absolute; left: calc(100% + 14px); top: calc(50% - 14px); color: white; background: #2633435e; width: 28px; line-height: 28px; font-size: 19px; text-align: center; border-radius: 50%}
+.line-root .li-selected {pointer-events: none}
+.line-root .li-badge {
+  position: relative; display: flex; align-items: center; gap: 1px; justify-self: start;
+  grid-column: 1 / -1; grid-row: 3; padding: 2px 5px; margin: 3px 0 0 1px;
+  border: 0; border-radius: 14px; background: #fffffff2; line-height: 0; box-shadow: 0 1px 2px #0000000c;
+}
+.line-root .li-badge::after {position: absolute; content: ""; inset: -2px -6px -5px}
+.line-root .li-badge svg.li-glyph {width: 19px; height: 19px; display: block; pointer-events: none}
+.line-window #lineMessageActionMenu {padding: 0; background: #0e19271f; -webkit-touch-callout: none}
+.line-window .li-tray {
+  position: absolute; width: min(294px,100% - 20px); display: flex; flex-direction: column;
+  align-items: center; gap: 6px; background: none; padding: 0; transform-origin: center top; top: 25%;
+}
+.line-window .li-tray.li-above {flex-direction: column-reverse; transform-origin: center bottom}
+.line-window .li-tray :is(.li-reactions,.li-commands) {display: flex; align-items: center; width: 100%; border-radius: 14px; color: white}
+.line-window .li-tray .li-commands {background: #232427f5; box-shadow: 0 4px 14px #14233526; padding: 3px 6px}
+.line-window .li-tray .li-reactions {border-radius: 26px; padding: 3px 5px; background: #fffffffb; box-shadow: 0 2px 9px #17243b1a}
+.line-window .li-tray button {
+  border: none; font: inherit; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; padding: 0; gap: 4px; background: transparent; color: inherit;
+  border-radius: 10px; flex: 1; min-width: 0; font-size: 12px; line-height: 16px; height: 54px;
+}
+.line-window .li-tray .li-commands svg {width: 22px; height: 22px; stroke-width: 1.65}
+.line-window .li-tray .line-message-action-reply svg {fill: currentColor; stroke: none; width: 23px; height: 23px}
+.line-window .li-tray .line-message-action-delete {color: #ff9994}
+.line-window .li-tray .li-commands button:active {background: #ffffff24}
+.line-window .li-tray .li-reactions button {height: 42px; border-radius: 24px; position: relative}
+.line-window .li-tray .li-reactions svg.li-glyph {
+  width: 34px; height: 34px; display: block; overflow: visible;
+  transition: transform .14s ease-out; pointer-events: none;
+}
+.line-window .li-reactions button[aria-pressed="true"] {background: #d6f8e1; box-shadow: inset 0 0 0 1.5px #13c568}
+.line-window .li-reactions button:active svg {transform: translateY(-4px) scale(1.21)}
+@media (prefers-reduced-motion:no-preference) {
+  .line-window .li-tray {animation: li-context-show .14s ease-out}
+  .line-window .li-reactions button {animation: li-face-show .17s both cubic-bezier(.2,.8,.3,1.3)}
+  .line-window .li-reactions button:nth-child(2) {animation-delay:.016s}
+  .line-window .li-reactions button:nth-child(3) {animation-delay:.032s}
+  .line-window .li-reactions button:nth-child(4) {animation-delay:.048s}
+  .line-window .li-reactions button:nth-child(5) {animation-delay:.064s}
+  .line-window .li-reactions button:nth-child(6) {animation-delay:.08s}
+}
+@keyframes li-context-show {from {opacity: .4; transform: scale(.94)}to {opacity: 1; transform: scale(1)}}
+@keyframes li-face-show {from {opacity: .6; transform: scale(.77)}to {opacity: 1; transform: scale(1)}}
 @media(max-width:359px){
   .line-root .line-room-header button.li-search-btn {width: 34px; flex-basis: 34px}
-  .line-root .li-quote {max-width: 150px}
 }
 @media(prefers-reduced-motion:reduce) {.line-root .li-entry {transition: none} .line-root .li-found {animation: none; background: #30496839}}
 
@@ -1144,3 +1197,172 @@
 .line-root .li-peek-actions button {display: flex; align-items: center; justify-content: space-between; width: 100%; height: 47px; padding: 0 17px; font-size: 16px; border: 0; background: transparent; color: #171717}
 .line-root .li-peek-actions button+button {border-top: .5px solid #20222826}
 .line-root .li-peek-actions button:active {background: #0001}
+
+/* Shared visual scale for the inbox, contacts and conversation controls. */
+.line-window {
+  --line-ink: #151618; --line-sub: #797b80; --line-clock: #354763;
+  --line-own: #91e674; --line-sky: #8eadd8; --line-field: #f3f3f4;
+  --line-clouds:
+    radial-gradient(ellipse 16% 3.5% at 4% 34%,#f7f9ff18 5%,transparent 90%),
+    radial-gradient(ellipse 28% 5.5% at -5% 36%,#e4eeff33 6%,#f5f7ff1e 54%,transparent 98%),
+    radial-gradient(ellipse 10% 3% at 21% 36%,#eff5ff18,transparent 98%),
+    radial-gradient(ellipse 22% 4% at 95% 71%,#f0f6ff20 12%,transparent 100%),
+    radial-gradient(ellipse 29% 8% at 114% 70%,#eff4ff42 4%,transparent 92%),
+    radial-gradient(ellipse 33% 7% at 95% 93%,#f8faff2d 12%,transparent 94%),
+    radial-gradient(ellipse 17% 5% at 71% 95%,#edf4ff1c 15%,transparent 96%),
+    linear-gradient(180deg,#8eadd800 43%,#e9eeff0e);
+}
+.line-root .line-switch :is(h2,button) {height: 36px; font-size: 16.5px; padding: 0 15px; letter-spacing: .1px}
+.line-root .line-top-actions .line-top-add-button svg {width: 31px; height: 31px; stroke-width: 1.55}
+.line-root .line-top-actions button[data-inbox="create"] svg {width: 24px; height: 24px}
+.line-root .line-search {background: #f3f3f5; margin-top: 4px; height: 37px; color: #8b8d92; margin-bottom: 6px}
+.line-root .line-search svg {width: 18px; height: 18px}
+.line-root .li-entry .line-friend-name {font-size: 16.5px; font-weight: 600; line-height: 22px}
+.line-root .li-entry .line-friend-sub {color: #828388; font-size: 14.5px}
+.line-root .line-list.li-list {--portrait: 54px}
+.line-root .line-social-notification-prompt {min-height: 0; padding: 0 0 3px 2px; gap: 5px}
+.line-root .line-social-notification-prompt span {color: #898b91; font-size: 12px}
+.line-root .line-social-notification-prompt .li-notice-close {margin-right: -6px; color: #a3a6ab}
+.line-root .li-notice-close svg {width: 16px; height: 16px}
+.line-root .line-tabs {
+  box-shadow: 0 2px 13px #08111b13,0 .5px 1px #10182012,inset 0 1px #ffffff;
+  background: linear-gradient(173deg,#fffffff5,#f9f9fadd);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.line-root .line-tab {gap: 2px; font-size: 10.5px; letter-spacing: .05px}
+.line-root .line-tab.active {background: #14171c10}
+.line-root .line-social-add-menu-backdrop {background: #0c18201c; padding: 51px 13px 10px}
+.line-root .line-social-add-menu {
+  background: #fffffff7; padding: 4px 0; border-radius: 19px; width: min(254px,95%); max-height: 98%;
+  box-shadow: 0 4px 25px #121d3124; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px)
+}
+.line-root .line-social-add-menu button {min-height: 46px; padding: 1px 17px; font-size: 0; background: none; border-radius: 0; gap: 12px}
+.line-root .line-social-add-menu button:active {background: #10151f0b}
+.line-root .line-social-add-menu button strong {font-size: 15.5px; font-weight: 450; color: var(--line-ink)}
+.line-root .line-social-add-menu button>span:first-child {width: 23px; display: grid; place-items: center}
+.line-root .line-social-add-menu button.cancel {font-size: 15px; color: #616368; font-weight: 450; margin: 0; padding: 0; border-top: .5px solid var(--line-hairline); justify-content: center}
+.line-root .line-social-add-menu-divider {margin: 3px 0; height: 4px; background: #f2f3f5}
+.line-root .li-contacts {border-top: .5px solid var(--line-hairline); margin-top: 8px; padding-top: 3px}
+.line-root .li-contacts summary {
+  display: flex; align-items: center; font-size: 15px; line-height: 20px; height: 39px; font-weight: 600;
+  cursor: pointer; list-style: none; color: var(--line-ink);
+}
+.line-root .li-contacts summary::-webkit-details-marker {display: none}
+.line-root .li-contacts summary span {color: #92949a; font-size: 14px; margin-left: 7px; font-weight: 400}
+.line-root .li-contacts summary::after,.line-root .li-contacts .line-row::after {
+  margin: 0 4px 2px auto; width: 7px; height: 7px; content: ""; border-right: 1.5px solid #9b9da3;
+  border-bottom: 1.5px solid #9b9da3; transform: rotate(45deg)
+}
+.line-root .li-contacts[open] summary::after {transform: rotate(225deg); margin-bottom: -3px}
+.line-root .li-contacts .line-row {padding: 0; gap: 14px; width: 100%; background: white; color: inherit}
+.line-root .li-contacts .line-row::after {transform: rotate(-45deg); margin-right: 5px}
+.line-root .li-contacts button:active {opacity: .66}
+.line-root .li-default-group {color: #7188a5; background: #dbe7f6}
+.line-root .li-default-group svg {width: 62%; height: 62%; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round}
+.line-root .line-room-header :is(.line-group-title-copy,.line-group-header-title,.line-social-chat-title) {
+  display: flex; flex-direction: row; justify-content: flex-start; align-items: center; min-width: 0; gap: 5px;
+}
+.line-root .line-room-header :is(.line-group-title-main,.line-group-header-title strong,.li-room-label) {
+  font-size: 17px; font-weight: 650; line-height: 24px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; min-width: 0;
+}
+.line-root .line-room-header :is(.line-group-title-copy,.line-group-header-title,.line-social-chat-title) small {
+  flex: none; color: inherit; font-size: 16px; font-weight: 600; line-height: 24px;
+}
+.line-root .line-room-header .line-chat-actions button svg,.line-root .line-room-header > button[aria-label="群組資料"] svg {width: 23px; height: 23px; stroke-width: 1.7}
+.line-root :is(.line-message-row,.line-group-message-row,.line-social-message-row) {gap: 10px}
+.line-root .line-chat-date {font-size: 11.5px; padding: 3px 11px; background: #2337533d; font-weight: 500; margin-bottom: 13px}
+.line-root .line-text-bubble,.line-root .line-group-message-row.mine .line-text-bubble,.line-root .line-social-message-row:is(.theirs,.mine) .line-text-bubble {
+  padding: 7px 12px 8px; line-height: 1.36; font-size: 16px; border-radius: 18px; color: #0e1113;
+}
+.line-root .li-recent .line-text-bubble {font-size: 15px}
+.line-root :is(.line-text-bubble,.line-voice-bubble,.line-chat-background-preview-bubble)::before {
+  top: 1.8px; clip-path: path("M0 0.2C4.2 2.4 7.4 1 13.9 1L8.1 11.4C4.1 10.8 2.6 7.2 2.3 5.2Q1.6 2.1 0 0.2Z")
+}
+.line-root .line-message-row.line-typing .line-message-bubble,.line-root .line-group-typing {
+  display: flex; align-items: center; justify-content: center; width: 57px; min-width: 57px; height: 35px; background: #fff; padding: 0; border-radius: 18px; box-shadow: none; flex: none
+}
+.line-root .line-group-typing {margin-left: 46px}
+.li-typing {display: inline-flex; align-items: center; gap: 4px; padding-top: 1px}
+.li-typing i {width: 6px; height: 6px; border-radius: 50%; background: #86929e}
+@media(prefers-reduced-motion:no-preference) {
+  .li-typing i {animation: li-pulse 1.15s ease-in-out infinite}
+  .li-typing i:nth-child(2) {animation-delay: .13s}
+  .li-typing i:nth-child(3) {animation-delay: .26s}
+}
+@keyframes li-pulse {0%,62%,100%{transform: translateY(0); opacity: .5} 30%{transform: translateY(-3px); opacity: 1}}
+.line-root :is(.li-reply-bar,.li-quote) .li-art {flex: none; display: grid; place-items: center; width: 37px; height: 37px; align-self: center}
+.line-root .li-art .line-sticker-thumb {width: 36px; max-height: 36px}
+.line-root .li-reply-bar + .line-chat-composer {box-shadow: none; padding-top: 3px}
+.line-root .line-chat-composer > .li-plus svg {width: 31px; height: 31px; stroke-width: 1.45; transition: transform .17s}
+.line-root .line-chat-composer > .li-camera svg,.line-root .li-tools svg {
+  width: 25px; height: 25px; stroke-width: 1.65; fill: none; stroke: currentColor; stroke-linejoin: round; stroke-linecap: round;
+}
+.line-root .line-chat-composer > .li-plus[aria-expanded="true"] svg {transform: rotate(45deg)}
+.line-root #lineComposer > .line-chat-mic {order: 0}
+.line-root #lineComposer .line-chat-input {background: #f2f2f3}
+.line-root .line-chat-composer > button.line-sticker-smile {color: #787a80}
+.line-root:has(.line-sticker-panel) .line-chat-composer > button.line-sticker-smile {color: #00ad52}
+.line-root .li-tools {
+  order: 1; flex: 0 0 auto; padding: 15px 7px 25px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 15px 0; background: white; border-top: .5px solid #131c2810; max-height: 42%; overflow-y: auto;
+}
+.line-root .li-tools button {display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 3px 0; background: none; color: #2c2e31; font-size: 12px; min-width: 0}
+.line-root .li-tools button > span {display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: #f3f4f5}
+.line-root .li-tools svg {width: 26px; height: 26px; stroke-width: 1.5}
+.line-root .li-tools button:active span {background: #e6e7e9}
+.line-root .li-catalog-tabs {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding: 10px 10px 16px; border-bottom: .5px solid var(--line-hairline)}
+.line-root .li-catalog-tabs button {display: flex; flex-direction: column; align-items: center; padding: 8px 0; font-size: 12px; color: #585a60; font-weight: 450; background: none; border-radius: 14px; gap: 6px}
+.line-root .li-catalog-tabs button[aria-pressed="true"] {background: #f0f2f4; color: #141514; font-weight: 600}
+.line-root .li-catalog-tabs .line-sticker-thumb {width: 42px; max-height: 46px; margin-block: auto}
+.line-root .li-catalog h3 {font-size: 17px; font-weight: 600; margin: 18px var(--line-gutter) 10px}
+.line-root .li-catalog small {font-size: 13px; font-weight: 400; color: #898b8f; margin-left: 8px}
+.line-root .li-catalog-grid {display: grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding: 3px 9px 15px}
+.line-root .li-catalog-grid button {display: grid; place-items: center; aspect-ratio: 1; width: 100%; padding: 10px; background: none}
+.line-root .li-catalog-grid .line-sticker-thumb {width: 100%; max-height: 100%}
+.line-root .li-inspect {position: absolute; inset: 0; background: #1419216e; width: 100%; height: 100%; display: grid; place-items: center; z-index: 80}
+.line-root .li-inspect .line-sticker-image {width: min(55vw,215px)}
+.line-root .line-voom-more {display: grid; place-items: center; color: #45474a; width: 38px; height: 40px; margin-right: -6px; padding: 0}
+.line-root .line-voom-more svg {width: 22px; height: 22px}
+.line-root .line-voom-post-actions button[data-inbox="comment"] {margin-left: 14px; padding: 0 5px}
+.line-root .line-voom-post-actions button:active {opacity: .62}
+.line-root .line-call-history-item {gap: 6px; padding: 13px 0}
+.line-root .line-call-history-count {padding-bottom: 6px}
+.line-root .line-call-history-avatar {width: 48px; height: 48px; flex-basis: 48px}
+.line-root .line-call-history-copy {gap: 2px}
+.line-root .line-call-history-duration {color: #73777b; font-size: 13px}
+.line-root .line-call-history-status {gap: 5px; color: #5d6369; padding-left: 59px}
+.line-root .line-call-history-status svg {width: 15px; height: 15px; fill: currentColor; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round}
+.line-root .line-call-history-status strong {font-weight: 400; color: inherit}
+.line-root .line-call-history-actions:empty {display: none}
+.line-root .line-call-history-actions {margin-left: 59px}
+.line-root .line-call-history-transcript {padding: 0; margin-left: 59px}
+.line-root .line-call-history-transcript summary {padding: 5px 0 4px; color: #2675d6}
+.line-root .line-call-history-transcript[open] .line-call-transcript-content {margin-left: -59px}
+.line-root .line-wallet-balance {background: #04ad69; padding: 21px 22px; border-radius: 18px}
+.line-root .line-wallet-balance strong {letter-spacing: -.75px; font-variant-numeric: tabular-nums}
+.line-root .line-wallet-empty {padding: 33px 12px; line-height: 1.7}
+@media(max-width:359px){
+  .line-root .line-list.li-list {--portrait: 49px}
+  .line-root .line-chat-composer>button.li-camera svg {width: 23px; height: 23px}
+  .line-root .line-room-header :is(.line-group-title-main,.line-group-header-title strong,.li-room-label) {font-size: 16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .line-root .line-chat-composer > .li-plus svg,.line-window .li-tray .li-reactions svg.li-glyph,.line-root .li-pull-icon {transition: none}
+}
+.line-window .li-tray .li-commands {background: #27282a}
+.line-root .li-reply-bar > span.li-art,.line-root .li-quote > span.li-art {flex: none}
+.line-root .line-group-message-row.theirs .line-group-message-bubble.line-image-bubble {
+  border-radius: 15px; overflow: hidden; box-shadow: none; padding: 0;
+}
+.line-root .line-group-message-row.theirs .line-group-message-bubble.line-image-bubble:not(:has(.line-image-caption)) {background: transparent}
+.line-root .line-image-content {max-height: 285px}
+.line-root .line-voom-empty .li-voom-outline,.line-root .line-wallet-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+.line-root .line-voom-empty .li-voom-outline {margin: 0 auto 10px; background: none}
+.line-root :is(.li-voom-outline,.line-wallet-empty) svg {
+  width: 42px; height: 42px; fill: none; stroke: #9a9ea4; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round;
+  color: #9a9ea4; margin-bottom: 7px;
+}
+.line-root .line-wallet-empty strong {color: #252729; font-weight: 600; font-size: 16px}
+.line-root .li-file[hidden] {display: none !important}
