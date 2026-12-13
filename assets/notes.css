@@ -316,12 +316,41 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
 .jn-paper article h1{font-weight:690;font-size:28px;line-height:1.3;letter-spacing:-.8px;margin:0 0 14px}
 .jn-paper article p{line-height:1.64;font-size:18px;letter-spacing:.05px}
 .nt-root .jn-location{padding:0 15px;font-size:15px;gap:8px;min-width:0;height:45px}
-.jn-fields{background:var(--nt-card);padding:14px 17px;border-radius:21px}
-.nt-root .jn-fields input{font-size:23px;font-weight:650;display:block;width:100%;margin-bottom:8px}
-.nt-root .jn-fields textarea{width:100%;display:block;background:none;resize:none;outline:none;color:inherit;font:inherit;line-height:1.55;padding:0;border:0;min-height:92px;height:clamp(100px,31cqh,290px);-webkit-user-select:text;user-select:text;caret-color:var(--nt-accent);touch-action:pan-y}
-.nt-keyboard .jn-fields textarea{height:108px}
-.nt-root .jn-fields textarea::placeholder{color:var(--nt-gray)}
+/* A writing page, independent of the bottom sheet used to manage members. */
+.nt-root>.nt-stage[inert]{visibility:hidden}
+.nt-jneditor{container:jn-editor / size;background:var(--nt-bg)}
+.nt-jneditor .nt-veil{display:none}
+.nt-root .nt-jneditor .nt-panel{
+  inset:0;max-height:none;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
+  border:0;border-radius:0;background:var(--nt-card);box-shadow:none;padding:8px 0 0;
+  overflow:hidden;overflow:clip;animation:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.nt-root .nt-jneditor .nt-sheethead{padding:0 16px;grid-template-columns:62px minmax(0,1fr) 62px;margin:0}
+.nt-jneditor .nt-sheethead strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-jneditor .jn-readers{display:flex;gap:6px;align-items:center;margin:14px var(--nt-gutter) 0;padding:0 0 11px;color:var(--nt-gray);font-size:14px;box-shadow:0 .5px var(--nt-sep)}
+.jn-readers svg{color:var(--nt-accent)}
+.jn-readers span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-jneditor .jn-fields{display:flex;flex-direction:column;min-height:0;min-width:0;padding:0 var(--nt-gutter)}
+.nt-root .jn-fields input{flex:none;font-size:25px;font-weight:680;line-height:1.3;letter-spacing:-.6px;width:100%;height:54px}
+.nt-root .jn-fields textarea{
+  flex:1 1 0;min-height:0;height:0;width:100%;display:block;background:transparent;resize:none;outline:0;color:inherit;
+  font:inherit;line-height:1.55;letter-spacing:0;padding:0 0 18px;border:0;border-radius:0;-webkit-appearance:none;
+  overflow:auto;overscroll-behavior:contain;-webkit-user-select:text;user-select:text;caret-color:var(--nt-accent);touch-action:pan-y
+}
+.nt-root .jn-fields textarea::placeholder{color:var(--nt-gray);opacity:.92}
+@container jn-editor (height < 340px){
+  .nt-root .nt-jneditor .nt-panel{padding-top:2px}
+  .nt-jneditor .jn-readers{margin-top:3px;padding-bottom:5px}
+  .nt-root .jn-fields input{font-size:20px;height:38px}
+}
+@container jn-editor (height < 210px){
+  .nt-jneditor .jn-readers{display:none}
+  .nt-root .nt-jneditor .nt-panel{grid-template-rows:auto minmax(0,1fr)}
+  .nt-root .jn-fields input{font-size:17px;height:30px}
+  .nt-root .jn-fields textarea{padding-bottom:3px}
+}
 @media(max-width:355px){.nt-root .nt-jnform .nt-panel{padding-inline:11px}.nt-root .nt-jnform .nt-sheethead strong{font-size:15px}}
 @media(prefers-color-scheme:dark){
+  .nt-root .nt-jneditor .nt-panel{background:#000}
   .nt-root .nt-jnform .nt-panel{--nt-bg:#1c1c1e;--nt-card:#2c2c2e;--nt-gray:#b2b2b8}
 }

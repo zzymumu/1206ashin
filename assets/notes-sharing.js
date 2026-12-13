@@ -12,6 +12,8 @@ function attach(j,ui){
   const unread=f=>f.notes.filter(n=>n.unread).length;
   const dot=amount=>amount?'<i class="jn-dot" aria-label="'+amount+' 則未讀"></i>':'';
   const nameList=members=>members.map(m=>person(m).name).join('、');
+  const noteTitle=n=>n.by!=='user'&&n.title===n.name+'的隨筆'?'':n.title||'';
+  const noteLabel=n=>noteTitle(n)||n.text.split('\n',1)[0]||'備忘錄';
   const source=m=>{
     const p=person(m),src=p.avatar||'';
     return /^(?:blob:|data:image\/(?:jpeg|png|webp|jpg);base64,|(?:\.?\/)?assets?\/|\/(?:1128hbd|1206ashin)\/)/.test(src)?src:'';
@@ -41,7 +43,7 @@ function attach(j,ui){
   function change(fn){
     if(j.key()!==scope){toast('故事已切換，請重新開啟備忘錄');return false}
     try{return j.edit(fn)}
-    catch(e){toast(e instanceof SyntaxError?'無法讀取共筆，已保留原本資料':e.message);return false}
+    catch(e){toast(e instanceof SyntaxError?'無法讀取共享備忘錄，已保留原本資料':e.message);return false}
   }
   function manage(f){
     people=j.roster();
@@ -71,9 +73,9 @@ function attach(j,ui){
         b.setAttribute('aria-pressed',String(on));
       }
       const members=picked(),solo=members.length===1;
-      field.placeholder=solo?'和'+members[0].name+'的隨筆':'我們的隨筆';
+      field.placeholder=j.suggestedName(members);
       panel.querySelector('#jn-who').textContent=!members.length?(f?'移除所有人會停止更新，已寫的內容會保留':'選擇一位或多位好友一起寫'):
-        (solo?'只有你和'+members[0].name+'。可以聊起彼此的私訊和約會，交往時也可能寫下戀愛日記':'多人共筆只聊大家能看的事，不會引用私訊和單獨約會')+
+        (solo?'只有你和'+members[0].name+'。可以隨手記小事，也能寫日記。對方可以提到你們的私訊和約會':'多人共享時只聊大家能看的事，不會引用私訊和單獨約會')+
         (f?'。變更成員後，新成員看不到之前的內容':'');
     }
     update();
@@ -136,7 +138,7 @@ function attach(j,ui){
       if(failed)html+=button('jn-retry','再試一次','<span>'+esc(j.error(f,failed.id))+'</span><b>重試</b>','','jn-retry');
       if(!present.length)html+='<p class="jn-info">目前已停止更新，可以再邀請角色好友</p>';
     }
-    if(!rows.length)return html+(term?tip('search','找不到結果'):waiting.length?'':tip('compose','還沒有共筆','點右下角寫下第一則'));
+    if(!rows.length)return html+(term?tip('search','找不到結果'):waiting.length?'':tip('compose','還沒有備忘錄','點右下角寫下第一則'));
     const groups=new Map();
     for(const n of rows){
       const label=group(n.at);
@@ -145,9 +147,10 @@ function attach(j,ui){
     }
     for(const [label,notes] of groups){
       html+='<h2>'+esc(label)+'</h2><div class="nt-group">'+notes.map(n=>{
-        const p=author(n);
-        return button('jn-read',n.title,avatar(p)+'<span class="nt-copy"><b>'+esc(n.title)+'</b>'+
-          '<small><span>'+esc(n.text.replace(/\s+/g,' '))+'</span></small>'+
+        const p=author(n),label=noteLabel(n);
+        const preview=(noteTitle(n)?n.text:n.text.slice(label.length)).replace(/\s+/g,' ').trim();
+        return button('jn-read',label,avatar(p)+'<span class="nt-copy"><b>'+esc(label)+'</b>'+
+          (preview&&preview!==label?'<small><span>'+esc(preview)+'</span></small>':'')+
           '<em><strong>'+esc(p.name)+'</strong><time>'+esc(pretty(n.at))+'</time></em></span>'+dot(n.unread),n.id,'nt-face jn-row');
       }).join('')+'</div>';
     }
@@ -170,20 +173,20 @@ function attach(j,ui){
     if(note){
       const nav=round('jn-back','返回檔案夾','back')+glassTools(
         (note.by==='user'?button('jn-edit','編輯',icon('compose')):'')+
-        button('jn-share','傳送副本',icon('share'))+button('jn-delete','刪除共筆',icon('trash')));
+        button('jn-share','傳送副本',icon('share'))+button('jn-delete','刪除備忘錄',icon('trash')));
       stage.innerHTML='<header class="nt-nav">'+nav+'</header><main class="nt-page nt-forward jn-paper">'+
-        byline(note)+'<article><h1>'+esc(note.title)+'</h1><p>'+esc(note.text)+'</p></article>'+
+        byline(note)+'<article>'+(noteTitle(note)&&noteTitle(note)!==note.text?'<h1>'+esc(noteTitle(note))+'</h1>':'')+'<p>'+esc(note.text)+'</p></article>'+
         (!j.canSee(note,f)?'<p class="jn-info">這一則保留給原本的成員</p>':'')+'</main>'+
         bottom(button('jn-back',f.name,icon('sharedFolder',19)+'<span>'+esc(f.name)+'</span>','','jn-location nt-glass')+
-        round('jn-compose','新增共筆','compose','','nt-compose',24));
+        round('jn-compose','新增備忘錄','compose','','nt-compose',24));
       return;
     }
     reading='';
     stage.innerHTML='<header class="nt-nav">'+round('jn-back','檔案夾','back')+
       topTitle(f.name,f.notes.length+' 則備忘錄')+round('jn-manage','管理共享檔案夾','people')+
       '</header><main class="nt-feed"><div class="nt-results jn-results">'+listHTML(f)+'</div><div class="nt-spacer"></div></main>'+
-      bottom('<label class="nt-glass nt-search">'+icon('search')+'<input type="search" placeholder="搜尋共筆" aria-label="搜尋共筆" value="'+esc(query)+'"><button type="button" aria-label="清除搜尋" data-na="jn-clear" '+(!query?'hidden':'')+'>'+icon('close',15)+'</button></label>'+
-        round('jn-compose','新增共筆','compose','','nt-compose',24));
+      bottom('<label class="nt-glass nt-search">'+icon('search')+'<input type="search" placeholder="搜尋備忘錄" aria-label="搜尋備忘錄" value="'+esc(query)+'"><button type="button" aria-label="清除搜尋" data-na="jn-clear" '+(!query?'hidden':'')+'>'+icon('close',15)+'</button></label>'+
+        round('jn-compose','新增備忘錄','compose','','nt-compose',24));
     const feed=one('.nt-feed'),input=one('input[type=search]');
     feed.onscroll=()=>one('.nt-nav')?.classList.toggle('nt-compact',feed.scrollTop>40);
     feed.scrollTop=offset;feed.onscroll();
@@ -194,10 +197,13 @@ function attach(j,ui){
     const draftKey=scope+'/draft/'+f.id+'/'+f.rev+'/'+(n?.id||'new');
     let draft=null;
     try{draft=JSON.parse(sessionStorage.getItem(draftKey))}catch{}
-    const panel=layer(sheetHeader(n?'編輯共筆':'新增共筆',button('jn-post','完成','','','jn-commit'))+
-      '<div class="jn-fields"><input placeholder="標題" aria-label="共筆標題" maxlength="60" autocomplete="off">'+
-      '<textarea aria-label="共筆內容" placeholder="寫點什麼…" maxlength="6000"></textarea></div>'+
-      '<p class="jn-info">'+(f.members.length?'分享給'+esc(nameList(f.members)):'目前只有你看得到')+'</p>','jnform');
+    const panel=layer(sheetHeader(n?'編輯備忘錄':'新增備忘錄',button('jn-post','完成','','','jn-commit'))+
+      '<div class="jn-readers">'+icon('people',18)+'<span>'+esc(f.members.length?'與'+nameList(f.members)+'共享':'目前只有你看得到')+'</span></div>'+
+      '<div class="jn-fields"><input placeholder="標題（選填）" aria-label="備忘錄標題（選填）" maxlength="60" autocomplete="off" enterkeyhint="next">'+
+      '<textarea aria-label="備忘錄內容" placeholder="寫點什麼…" maxlength="6000"></textarea></div>',
+      'jneditor',()=>{stage.inert=false});
+    stage.inert=true;
+    panel.setAttribute('aria-label',n?'編輯備忘錄':'新增備忘錄');
     const title=panel.querySelector('input'),body=panel.querySelector('textarea'),save=panel.querySelector('[data-na=jn-post]');
     title.value=draft?.title??n?.title??'';body.value=draft?.text??n?.text??'';
     function refresh(){
@@ -206,16 +212,16 @@ function attach(j,ui){
     }
     save.disabled=!body.value.trim();
     title.oninput=body.oninput=refresh;
-    title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus()}};
+    title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus({preventScroll:true})}};
     save.onclick=()=>{
-      const text=body.value.trim(),label=title.value.trim()||text.split('\n')[0].slice(0,24);
+      const text=body.value.trim(),label=title.value.trim();
       if(!text)return;
       if(!change(list=>{
         const target=list.find(x=>x.id===f.id);
         if(!target||target.rev!==f.rev)throw Error('成員已變更，請確認後重新開啟檔案夾');
         if(n){
           const idx=target.notes.findIndex(x=>x.id===n.id&&x.by==='user');
-          if(idx<0||target.notes[idx].at!==n.at)throw Error('原本的共筆已變更，請先拷貝這段文字');
+          if(idx<0||target.notes[idx].at!==n.at)throw Error('原本的備忘錄已變更，請先拷貝這段文字');
           target.notes.splice(idx,1);
         }
         target.notes.unshift({id:n?.id||j.uid(),name:'我',by:'user',at:Date.now(),day:j.dayOf(),
@@ -224,7 +230,7 @@ function attach(j,ui){
       try{sessionStorage.removeItem(draftKey)}catch{}
       haptic(5);openFolder(id);
     };
-    (n?body:title).focus();
+    body.focus({preventScroll:true});
   }
   function refresh(){
     if(signal.aborted||scope!==j.key())return;
@@ -252,7 +258,7 @@ function attach(j,ui){
     switch(a){
       case 'jn-manage':return manage(f);
       case 'jn-drop':
-        return ask('永久刪除「'+f.name+'」和裡面的 '+f.notes.length+' 則共筆？刪除後無法復原','刪除',()=>{
+        return ask('永久刪除「'+f.name+'」和裡面的 '+f.notes.length+' 則備忘錄？刪除後無法復原','刪除',()=>{
           if(change(list=>{
             const index=list.findIndex(item=>item.id===f.id);if(index<0)return false;
             list.splice(index,1);
@@ -272,10 +278,10 @@ function attach(j,ui){
           entry.unread=false;
         });
         return render();
-      case 'jn-share':if(n)return share({text:n.title+'\n'+n.text});return;
+      case 'jn-share':if(n)return share({text:[noteTitle(n)!==n.text&&noteTitle(n),n.text].filter(Boolean).join('\n')});return;
       case 'jn-delete':
         if(!n)return;
-        return ask('永久刪除「'+n.title+'」？刪除後無法復原','刪除',()=>{
+        return ask('永久刪除「'+Array.from(noteLabel(n)).slice(0,30).join('')+'」？刪除後無法復原','刪除',()=>{
           if(change(list=>{
             const dest=list.find(x=>x.id===id);if(!dest)return false;
             dest.notes=dest.notes.filter(x=>x.id!==n.id);

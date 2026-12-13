@@ -155,11 +155,17 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
   const removed=()=>Array.from(noteMap.values()).filter(n=>n.trash);
   const folders=()=>[{id:'main',name:'備忘錄'},...pref.folders];
   const folderName=k=>({all:'所有備忘錄',trash:'最近刪除'}[k]||folders().find(f=>f.id===k)?.name||'備忘錄');
-  const dismiss=()=>{disposeLayer?.();disposeLayer=null;overlay.replaceChildren();overlay.className='nt-overlay';journal?.afterDismiss()};
+  const dismiss=()=>{
+    const editor=overlay.classList.contains('nt-jneditor');
+    disposeLayer?.();disposeLayer=null;overlay.replaceChildren();overlay.className='nt-overlay';
+    if(editor){overlay.removeAttribute('style');viewport()}
+    journal?.afterDismiss();
+  };
   function layer(html,type='sheet',endFn){
     dismiss();disposeLayer=endFn;
     overlay.className='nt-overlay nt-active nt-'+type;
     overlay.innerHTML='<button data-na="dismiss" class="nt-veil" aria-label="關閉"></button><section role="dialog" aria-modal="true" class="nt-panel">'+html+'</section>';
+    if(type==='jneditor')viewport();
     return overlay.lastElementChild;
   }
   const sheetHeader=(t,right='',left=round('dismiss','關閉','close','','',18))=>'<div class="nt-sheethead">'+left+'<strong>'+esc(t)+'</strong>'+right+'</div>';
@@ -534,11 +540,23 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     const shift=isTyping&&v&&v.scale<1.06?Math.max(0,Math.round(v.offsetTop-rect.top)):0;
     const keyboard=inset+shift>105;
     app.classList.toggle('nt-keyboard',keyboard);
+    // The shared editor fills the visible part of the phone. Keep its host at
+    // natural size so Safari panning and the keyboard never consume height twice.
+    if(overlay.classList.contains('nt-jneditor')){
+      root.style.marginBottom=root.style.marginTop='';
+      const box=root.getBoundingClientRect();
+      const top=keyboard?Math.max(0,Math.round(v.offsetTop-box.top)):0;
+      const bottom=keyboard?Math.max(0,Math.round(box.bottom-v.offsetTop-v.height)):0;
+      overlay.style.top=top+'px';
+      overlay.style.bottom=bottom+'px';
+      return;
+    }
     root.style.marginBottom=keyboard?Math.max(inset,0)+'px':'';
     root.style.marginTop=keyboard?shift+'px':'';
     if(keyboard)edit?.reveal();
   }
   for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,viewport,{signal,passive:true});
+  window.addEventListener('resize',viewport,{signal,passive:true});
   root.addEventListener('focusin',()=>requestAnimationFrame(viewport));
   root.addEventListener('focusout',()=>requestAnimationFrame(viewport));
   const scheme=window.matchMedia('(prefers-color-scheme: dark)');
