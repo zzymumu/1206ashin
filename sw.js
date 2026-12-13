@@ -40,7 +40,7 @@ async function linePushPersistMessage(data) {
       if (!content) continue;
       const id = "push-" + String(data.id || sentAt) + "-" + index;
       if (messages.some(message => message && message.id === id)) continue;
-      messages.push({ id, role: "assistant", content, time: sentAt + index, proactiveMessage: true, pushMessage: true });
+      messages.push({ id, role: "assistant", content, time: sentAt + index, proactiveMessage: true, pushMessage: true, ...(data.proactiveTest ? { proactiveTest: true } : {}) });
       added++;
     }
     const updated = {
@@ -48,8 +48,11 @@ async function linePushPersistMessage(data) {
       id: historyId,
       messages,
       unreadCount: Math.max(0, Number(record && record.unreadCount) || 0) + added,
-      lastPushSentAt: sentAt,
-      lastPushActivityAt: Number(data.lastActivityAt) || 0,
+      // Keep the last real delivery for cooldown and quota tracking.
+      ...(data.proactiveTest ? {} : {
+        lastPushSentAt: sentAt,
+        lastPushActivityAt: Number(data.lastActivityAt) || 0
+      }),
       lastPushId: String(data.id || "")
     };
     await new Promise((resolve, reject) => {
