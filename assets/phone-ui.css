@@ -1,0 +1,255 @@
+/* iPhone Phone. Restrict colors and safe-area styling to this app. */
+html #screen #appWindow:has(>.telui-ui){
+  --telui-bg:#fff;--telui-text:#000;--telui-blue:#007aff;--telui-bar:#f9f9f9;
+  --telui-secondary:#8e8e93;--telui-line:rgba(60,60,67,.29);--telui-key:#e5e5e7;
+  --telui-group:#f2f2f7;--telui-paper:#fff;--telui-field:rgba(118,118,128,.12);
+  --telui-pressed:#d1d1d6;--telui-alert:#ff3b30;--edge-top:var(--telui-bg);--edge-bottom:var(--telui-bar);
+  background:var(--telui-bg);
+}
+html #screen #appWindow:has(>.telui-ui)>.app-status-spacer{background:var(--telui-bg)!important}
+html #screen #appWindow:has(>.telui-ui)>.app-homebar{background:var(--telui-bar)!important}
+html #screen #appWindow:has(>.telui-ui)>.app-homebar:after{background:var(--telui-text)!important}
+@media(prefers-color-scheme:dark){
+  html #screen #appWindow:has(>.telui-ui){
+    --telui-bg:#000;--telui-text:white;--telui-bar:#121212;--telui-blue:#0a84ff;
+    --telui-group:#000;--telui-paper:#1c1c1e;--telui-line:rgba(84,84,88,.65);--telui-alert:#ff453a;
+    --telui-pressed:#48484a;--telui-field:rgba(118,118,128,.29);--telui-key:#333;
+  }
+}
+:is(.telui-ui,.phone-call-layer){
+  font:400 17px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
+  letter-spacing:-.2px;color:var(--telui-text);text-align:left;
+  -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;
+}
+:is(.telui-ui,.phone-call-layer) :is(button,input){
+  display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;
+  border:0;border-radius:0;padding:0;margin:0;box-shadow:none;background:none;color:inherit;
+  font:inherit;letter-spacing:inherit;text-align:inherit;-webkit-appearance:none;appearance:none;touch-action:manipulation
+}
+:is(.telui-ui,.phone-call-layer) [hidden]{display:none!important}
+:is(.telui-ui,.phone-call-layer) button:disabled{cursor:default}
+:is(.telui-ui,.phone-call-layer) :is(h1,h2,p){margin:0;padding:0;color:inherit}
+.telui-icon{display:block;flex:none;width:24px;height:24px;fill:currentColor;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.telui-ui{
+  flex:1 1 0;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  background:var(--telui-bg);--telui-nav:50px;--telui-gap:17px;
+}
+.telui-panel,.telui-card{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y}
+.telui-panel{flex:1;min-height:0;position:relative;container:phone / size;display:flex;flex-direction:column}
+.telui-panel>*{flex-shrink:0}
+.telui-ui nav{
+  height:var(--telui-nav);flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:2;
+  background:var(--telui-bar);box-shadow:0 -.5px var(--telui-line)
+}
+.telui-ui nav button{
+  flex-direction:column;color:var(--telui-secondary);font-size:10px;font-weight:500;letter-spacing:0;
+  white-space:nowrap;gap:2px;padding-top:3px;
+}
+.telui-ui nav button[aria-current]{color:var(--telui-blue)}
+.telui-ui nav .telui-icon{width:27px;height:27px}
+.telui-ui nav .telui-i-voicemail{width:34px}
+.telui-ui nav .telui-i-contacts{width:25px}
+.telui-top{display:flex;justify-content:center;align-items:center;height:44px}
+.telui-ui h1{font-size:34px;line-height:42px;font-weight:700;letter-spacing:-.8px;margin:2px var(--telui-gap) 8px}
+.telui-ui .telui-switch{display:flex;width:min(174px,55%);background:var(--telui-field);padding:2px;border-radius:9px}
+.telui-switch button{flex:1;height:28px;border-radius:7px;font-size:13px;font-weight:500;letter-spacing:0}
+.telui-switch button[aria-pressed=true]{background:var(--telui-paper);box-shadow:0 2px 4px #0002,0 0 1px #0005;font-weight:600}
+.telui-search{height:36px;background:var(--telui-field);color:var(--telui-secondary);margin:0 var(--telui-gap) 11px;border-radius:10px;display:flex}
+.telui-search label{display:flex;flex:1;min-width:0;align-items:center;gap:5px;padding-left:8px}
+.telui-search input{flex:1;height:100%;color:var(--telui-text);outline:none;-webkit-user-select:text;user-select:text}
+.telui-search input::placeholder{color:var(--telui-secondary);opacity:1}
+.telui-search input::-webkit-search-cancel-button{display:none}
+.telui-search .telui-icon{width:19px;height:19px}
+.telui-search button{width:36px}
+.telui-search button .telui-icon{width:17px}
+.telui-list{position:relative;flex:1 0 auto}
+.telui-list .telui-empty{
+  color:var(--telui-secondary);position:absolute;top:44%;left:0;right:0;transform:translateY(-50%);
+  text-align:center;font-size:20px;font-weight:500;
+}
+.telui-row{display:flex;align-items:stretch;position:relative}
+.telui-row:after,.telui-entry:after,.telui-self:after{
+  content:"";height:1px;background:var(--telui-line);position:absolute;left:var(--telui-gap);bottom:0;right:0;
+  transform:scaleY(.5);transform-origin:bottom;pointer-events:none;
+}
+.telui-row:after{left:calc(var(--telui-gap) + 52px)}
+.telui-list .telui-person{
+  display:flex;align-items:center;justify-content:flex-start;flex:1;gap:11px;min-height:62px;
+  position:relative;padding-left:var(--telui-gap);text-align:left;
+}
+.telui-person:active,.telui-entry:active{background:var(--telui-pressed)}
+.telui-label{min-width:0;flex:1;display:block}
+.telui-label strong,.telui-label small,.telui-entry{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.telui-label strong{font-size:17px;letter-spacing:-.2px;font-weight:600}
+.telui-label small{color:var(--telui-secondary);font-size:14px;line-height:19px;margin-top:1px}
+.telui-label small .telui-icon{display:inline-block;width:13px;height:13px;vertical-align:-1px;margin-right:4px}
+.telui-person time{color:var(--telui-secondary);font-size:15px;text-align:right}
+.telui-missed{color:var(--telui-alert)}
+.telui-avatar{
+  position:relative;flex:none;display:grid;place-items:center;overflow:hidden;
+  width:41px;height:41px;border-radius:50%;background:linear-gradient(#a7b2c1,#7e8797);color:#fff;
+  font-weight:500;font-size:18px;
+}
+.telui-avatar img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.telui-list .telui-info{width:50px;padding-right:6px;color:var(--telui-blue)}
+.telui-info:active,.telui-card header button:active{opacity:.45}
+.telui-list .telui-self{width:100%;min-height:78px;padding-right:var(--telui-gap)}
+.telui-self .telui-avatar{width:58px;height:58px}
+.telui-self .telui-icon{width:43px;height:43px;transform:translateY(7px)}
+.telui-self strong{font-size:20px}
+.telui-letter{margin:10px var(--telui-gap) 2px;font-size:14px;font-weight:600;color:var(--telui-secondary)}
+.telui-list .telui-entry{
+  position:relative;display:block;width:100%;height:46px;padding:0 var(--telui-gap);text-align:left;font-weight:600
+}
+.telui-card{
+  position:absolute;z-index:1;inset:0 0 var(--telui-nav,0px);background:var(--telui-group);
+  padding:0 16px 30px;color:var(--telui-text);text-align:left
+}
+.telui-card header{height:46px;display:flex;margin:0 -10px}
+.telui-card header button{color:var(--telui-blue);font-size:17px}
+.telui-hero{display:flex;align-items:center;flex-direction:column;text-align:center;margin:3px 0 22px}
+.telui-hero .telui-avatar{width:112px;height:112px;font-size:45px}
+.telui-hero .telui-i-user{width:80px;height:80px}
+.telui-hero h2{font-weight:500;font-size:29px;margin-top:10px;overflow-wrap:anywhere;max-width:100%}
+.telui-hero button{
+  color:var(--telui-blue);background:var(--telui-paper);min-width:80px;flex-direction:column;gap:4px;
+  border-radius:13px;font-size:12px;min-height:58px;margin-top:16px
+}
+.telui-hero button:active{background:var(--telui-pressed)}
+.telui-group{margin:14px auto;border-radius:12px;overflow:hidden;background:var(--telui-paper)}
+.telui-field{margin-left:16px;padding:11px 14px 11px 0;overflow-wrap:anywhere}
+.telui-field+.telui-field{box-shadow:0 -.5px var(--telui-line)}
+.telui-field small{font-size:13px;display:block;margin-bottom:4px}
+
+/* Both pads keep a circular touch target and a fifth row for the handset. */
+.telui-pad{
+  --key:min(79px,20.1cqw,13.35cqh);
+  --columns:min(29px,6.7cqw);--rows:min(16px,2.1cqh);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  height:100%;padding-bottom:clamp(8px,6cqh,55px)
+}
+.telui-pad output{
+  min-height:0;flex:1;align-content:center;text-align:center;max-width:92%;overflow:hidden;white-space:nowrap;
+  font-variant-numeric:tabular-nums;font-size:clamp(20px,calc(145cqw / var(--telui-chars,10)),38px);
+  letter-spacing:.1px
+}
+.telui-keys{
+  display:grid;grid-template-columns:repeat(3,var(--key));grid-template-rows:repeat(5,var(--key));
+  gap:var(--rows) var(--columns);align-items:center;justify-items:center
+}
+.telui-keys :is(.telui-key,.telui-dial){
+  width:100%;height:100%;border-radius:50%;flex-direction:column;
+  background:var(--telui-key);color:var(--telui-text);font-size:calc(.46 * var(--key));
+  font-weight:400;line-height:1;letter-spacing:0;
+}
+.telui-key small{
+  height:calc(.16 * var(--key));margin-top:1px;padding-left:.18em;letter-spacing:.18em;
+  font-size:calc(.135 * var(--key));font-weight:700
+}
+.telui-key[data-telui-key="0"] small{font-size:calc(.19 * var(--key));font-weight:500;line-height:.8}
+.telui-key[data-telui-key="*"] span{font-size:1.1em;transform:translateY(1px);font-weight:500}
+.telui-key[data-telui-key="#"] span{font-size:.95em;font-weight:500}
+.telui-keys .telui-key:active{background:#909094}
+.telui-keys .telui-dial{grid-column:2;background:#34c759;color:white}
+.telui-keys .telui-dial:disabled{opacity:.42}
+.telui-dial .telui-icon{width:43%;height:43%}
+.telui-keys .telui-erase,.telui-keys .telui-hide{width:100%;height:100%;justify-content:center}
+.telui-erase .telui-icon{width:29px;height:29px}
+.telui-erase:active{opacity:.5}
+@container phone (max-height:540px){
+  .telui-top{height:38px}
+  .telui-pad{padding-bottom:3cqh}
+}
+/* Full-screen character poster. The call state and timer belong to the host game. */
+html #screen #appWindow>.phone-call-layer{
+  z-index:40;position:absolute;inset:0;isolation:isolate;overflow:hidden;
+  background:linear-gradient(160deg,#637587,#313a4b 52%,#152232);color:#fff;
+  padding:max(14px,calc(var(--app-top,var(--phone-top,44px)) + 6px)) 0 max(24px,calc(var(--phone-bottom) + 6px));
+}
+.telui-cover{
+  position:absolute;z-index:-2;width:116%;height:116%;object-fit:cover;left:-8%;top:-8%;
+  filter:blur(35px) saturate(1.3);opacity:.9;
+}
+.phone-call-layer:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(170deg,rgb(18 21 34/.27),rgb(12 16 25/.48) 52%,rgb(10 14 24/.83));
+}
+.telui-face{
+  width:100%;height:100%;container:phonecall / size;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;padding:0 16px;
+}
+.telui-caller{
+  flex:1;min-height:0;display:flex;align-items:center;flex-direction:column;width:100%;
+  padding-top:min(6cqh,55px);overflow:hidden;text-shadow:0 1px 6px #0002
+}
+.telui-caller .telui-avatar{width:min(108px,16cqh);height:min(108px,16cqh);font-size:36px;margin-bottom:16px}
+.telui-status{font-variant-numeric:tabular-nums;color:rgb(255 255 255/.78);font-weight:500;font-size:20px}
+.telui-caller h2{
+  font-size:clamp(27px,9.8cqw,37px);letter-spacing:-.6px;font-weight:500;max-width:100%;margin-top:3px;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.telui-pair,.telui-tools{
+  --disc:min(78px,22cqw,12.8cqh);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:min(3.4cqh,27px);
+  width:min(100%,362px);margin:0 auto min(5cqh,54px);flex:none
+}
+.telui-pair{grid-template-columns:1fr 1fr;margin-bottom:min(6.5cqh,54px);column-gap:12%}
+.telui-face .telui-tool{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:500;letter-spacing:0}
+.telui-tool b{font-weight:inherit}
+.telui-tool>span{
+  display:grid;place-items:center;width:var(--disc);height:var(--disc);
+  border-radius:50%;background:#ffffff35;color:white;
+}
+.telui-tool .telui-icon{width:45%;height:45%}
+.telui-tool .telui-i-mute{width:40%;height:40%}
+.telui-tool:disabled{opacity:.4}
+.telui-tool[aria-pressed=true]>span{background:white;color:#222}
+.telui-tool.telui-red>span,.telui-keys .telui-dial.telui-red{background:#ff3b30}
+.telui-red .telui-i-phone{transform:rotate(135deg)}
+.telui-green>span{background:#34c759}
+.telui-dial:enabled:active,.telui-tool:enabled:active>span,.telui-face .telui-done:active,.telui-reply:active{filter:brightness(.78)}
+.phone-call-layer.playing :is(.telui-start,.telui-i-play),.phone-call-layer:not(.playing) :is(.telui-stop,.telui-i-pause){display:none}
+.telui-face :is(.telui-reply,.telui-done){
+  flex:none;display:flex;gap:12px;align-items:center;max-width:min(100%,354px);
+  min-height:48px;background:#ffffff2b;border-radius:26px;color:#fff;font-size:16px;
+  padding:9px 10px 9px 18px;margin:0 auto min(5cqh,44px);line-height:1.38;text-align:left
+}
+.telui-reply span{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:white;color:#394453}
+.telui-reply .telui-icon{width:20px;height:20px}
+.telui-face .telui-sent{padding:10px 18px;opacity:.78}
+.telui-face .telui-done{font-size:17px;font-weight:500;justify-content:center;padding:12px 32px}
+.telui-tones .telui-caller{flex:none;padding:0;height:11cqh;justify-content:center}
+.telui-tones .telui-caller .telui-avatar{display:none}
+.telui-tones .telui-status{font-size:16px}
+.telui-tones h2{font-size:23px}
+.telui-tones .telui-pad{--telui-key:#ffffff37;--telui-text:white;height:89%;width:100%;padding-bottom:2cqh}
+.telui-tones .telui-key:active{background:#ffffff70}
+.phone-call-layer .telui-card{top:var(--app-top,var(--phone-top,44px));border-radius:20px 20px 0 0}
+@container phonecall (max-height:640px){
+  .telui-caller{padding-top:2cqh}
+  .telui-caller .telui-avatar{width:12cqh;height:12cqh;margin-bottom:7px}
+  .telui-tools,.telui-pair{margin-bottom:3cqh}
+  .telui-face .telui-reply{margin-bottom:3cqh}
+}
+@container phonecall (max-height:476px){
+  .telui-caller .telui-avatar{display:none}
+  .telui-caller h2{font-size:22px}
+  .telui-status{font-size:16px}
+  .telui-face .telui-tool{gap:3px;font-size:12px}
+  .telui-tools{row-gap:8px}
+}
+
+.phone-call-layer #phoneCallAudioNote{margin-top:9px;color:#fffd;font-size:15px}
+.phone-call-layer.playing #phoneCallAudioNote{display:none}
+html #screen #appWindow:has(>.telui-ui .telui-card)>.app-status-spacer{background:var(--telui-group)!important}
+@media(max-height:615px){
+  .telui-card{padding-bottom:5px}
+  .telui-hero .telui-avatar{width:85px;height:85px}
+  .telui-hero h2{font-size:24px;margin-top:6px}
+  .telui-hero button{margin-top:10px;min-height:50px}
+  .telui-hero{margin:0 auto 12px}
+  .telui-group{margin:10px 0}
+  .telui-field{padding-block:8px}
+}
