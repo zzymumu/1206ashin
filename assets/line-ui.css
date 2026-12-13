@@ -333,12 +333,6 @@
 .line-root .line-message-row.daily-note .line-message-bubble::before {content: none}
 .line-root .line-typing .line-message-bubble,.line-root .line-group-typing {font-size: 13px; color: #55647a}
 .line-root .line-mention-highlight {color: #1262a9; font-weight: 500}
-.line-root .line-voice-play {background: #273444; width: 31px; height: 31px; flex-basis: 31px; font-size: 12px}
-.line-root .line-voice-info {font-size: 11px; color: #424c56}
-.line-root .line-voice-transcript {font-size: 13px; color: #303835; border-color: #14293e20}
-.line-root .line-voice-track::before {background: #1a2c4221}
-.line-root .line-voice-progress {background: #1b3243}
-.line-root .line-image-content img {max-width: 100%}
 .line-root .line-message-row .line-transfer-card {min-width: 0; width: 222px; max-width: 100%}
 
 /* The same controls serve the compact and typing layouts. */
@@ -390,13 +384,6 @@
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-chat-send svg {width: 27px; height: 27px}
 .line-root :is(.line-chat-composer,.line-social-composer) > input:placeholder-shown ~ .line-chat-send {color: #a6acb3 !important}
 .line-root :is(.line-chat-composer,.line-social-composer) > .line-chat-send:disabled {color: #858c97 !important}
-.line-root .line-sticker-panel {background: #f6f6f7; border-color: var(--line-hairline); padding: 8px 12px}
-.line-root .line-sticker-choice {background: transparent; border: 0; border-radius: 8px}
-.line-root .line-sticker-choice:active {background: #1010130c}
-.line-root .line-sticker-panel-head {padding-bottom: 7px; box-shadow: inset 0 -.5px var(--line-hairline)}
-.line-root .line-sticker-panel-head button {background: #e4e5e6; color: #131416; font-size: 12px}
-.line-root .line-sticker-panel-head [aria-pressed="false"] {background: transparent; color: #646870}
-.line-root .line-sticker-panel-head [data-line-action="add-custom-sticker"] {background: transparent; color: #078646}
 .line-root .line-mention-picker {border-radius: 12px; box-shadow: 0 4px 18px #17273a24}
 @media (max-width: 359px) {
   .line-window {--line-gutter: 14px}
@@ -427,7 +414,7 @@
 .line-root .line-following .line-text-bubble::before {content: none}
 
 /* Secondary tabs share the same typography, dividers and page margins. */
-.line-root .line-voom-page {padding: 0 0 20px; background: #f3f4f6}
+.line-root .line-voom-page {padding: 0 0 20px; background: #f2f3f5; scroll-padding: 14px 0 30px}
 .line-root :is(.line-voom-compose-launch,.line-voom-composer,.line-voom-post,.line-voom-empty) {
   margin: 0 0 8px; width: 100%; padding: 16px var(--line-gutter);
   border-radius: 0; border: 0; box-shadow: none; background: white;
@@ -453,10 +440,10 @@
 .line-root .line-voom-comment-copy span {font-size: 11px; color: var(--line-sub)}
 .line-root .line-voom-comment-copy p {font-size: 14px; color: var(--line-ink); margin-top: 2px}
 .line-root .line-voom-comment-reply-button {font-size: 12px !important}
-.line-root .line-voom-composer-main textarea,.line-root .line-voom-comment-form input {font-size: 16px}
+.line-root .line-voom-comment-form input {font-size: 16px}
 .line-root .line-voom-comment-form input {height: 36px; border: 0; background: var(--line-field)}
 .line-root .line-voom-comment-form input::placeholder {font-size: 14px}
-.line-root .line-voom-comment-form button[type="submit"] {background: none; color: #1675cf; font-size: 14px; padding: 0 5px}
+.line-root .line-voom-comment-form button[type="submit"] {background: none; font-size: 14px}
 .line-root :is(.line-voom-empty,.line-call-history-empty) {padding: 60px 20px; font-size: 14px; color: var(--line-sub)}
 .line-root :is(.line-voom-empty,.line-call-history-empty) strong {font-size: 16px; color: var(--line-ink)}
 .line-root .line-voom-empty p {font-size: 14px}
@@ -480,27 +467,12 @@
 .line-root .line-call-log-row {padding-left: 45px; gap: 5px; flex-direction: row; align-items: flex-end; flex-wrap: wrap}
 .line-root .line-call-log-card {background: #fff; box-shadow: none; border: 0; border-radius: 17px; padding: 11px 15px}
 .line-root .line-call-log-title,.line-root .line-call-log-duration {font-size: 14px; color: var(--line-ink)}
-.line-window .line-call-layer {background: linear-gradient(180deg,#333b43,#1c222a 62%,#13181e)}
 .line-window .line-call-top,.line-window .line-call-bottom,.line-window .line-call-person > * {flex-shrink: 0}
 .line-window .line-call-bottom {background: transparent}
 .line-window .line-call-person {min-height: 0; overflow-y: auto}
-.line-window .line-call-input-label {margin-left: 0; align-self: center; font-weight: 400; color: #ffffffbf}
-.line-window .line-call-composer {box-shadow: none}
-.line-window .line-call-avatar {border: 0; box-shadow: none}
-.line-window .line-call-name {letter-spacing: 0; font-weight: 600; overflow-wrap: anywhere; text-align: center}
-.line-window .line-call-timer {font-size: 16px; color: #ffffffde}
-.line-window .line-call-input {font-size: 16px}
-.line-window .line-call-hangup:not(.text-action) {background: #f2434b; box-shadow: none}
 .line-window .line-call-hangup svg {
   width: 30px; height: 30px; transform: rotate(135deg); fill: currentColor; stroke: currentColor;
   stroke-width: 1.5; stroke-linejoin: round; pointer-events: none;
-}
-@media (max-height: 700px) {
-  .line-window .line-call-layer {padding-top: max(48px,env(safe-area-inset-top,0px))}
-  .line-window .line-call-person {margin-top: 12px}
-  .line-window .line-call-wave {height: 26px; margin-top: 9px}
-  .line-window .line-call-caption {margin-top: 10px; min-height: 0}
-  .line-window .line-call-bottom {padding: 12px 0 0; gap: 8px}
 }
 .line-root .line-wallet-page {padding: 6px var(--line-gutter) 24px}
 .line-root .line-wallet-balance {padding: 21px; border-radius: 16px; background: #079f60; box-shadow: none}
@@ -565,11 +537,6 @@
 .line-root .line-chat-background-page {padding: 14px var(--line-gutter)}
 .line-root .line-chat-background-preview {border-radius: 13px; box-shadow: none}
 .line-root .line-chat-background-preview-label {font-weight: 500; text-shadow: 0 1px 3px #1116}
-.line-root .line-photo-picker {padding-inline: 0}
-.line-root :is(.line-photo-picker-head,.line-photo-picker-footer) {padding-inline: var(--line-gutter)}
-.line-root .line-photo-picker-grid {gap: 2px}
-.line-root .line-photo-picker-head button {background: transparent; color: var(--line-ink); padding: 7px 0 7px 12px; font-size: 15px}
-.line-root .line-photo-picker-footer button {font-size: 15px}
 .line-window .line-message-action-sheet {
   padding: 0; gap: 0; border: 0; box-shadow: none; background: transparent;
 }
@@ -596,3 +563,300 @@
 .ios-home-launch #appWindow.line-window:has(> .line-root > .line-room-header) > .app-status-spacer {background: var(--line-sky)}
 .ios-home-launch #screen:has(> #appWindow.line-window.visible) > #status.dark {color: #131416; text-shadow: none}
 #screen:has(> #appWindow.line-window.visible > .line-call-layer) > #status.dark {color: #fff; text-shadow: none}
+
+/* LINE media drawers take the keyboard's place, keeping the draft visible above them. */
+.line-root :is(.line-sticker-panel,.line-photo-picker,.line-recording-panel) {
+  position: relative; inset: auto; z-index: 2; order: 1; flex: 0 0 min(38vh,328px);
+  flex-basis: min(38dvh,328px,48%); min-height: 0; max-height: none; box-sizing: border-box;
+  padding: 0; background: #fff; border: 0; box-shadow: inset 0 .5px var(--line-hairline);
+}
+.line-root:has(.line-photo-picker) .line-chat-composer > [data-line-action="pick-photo"],
+.line-root .line-sticker-panel + .line-chat-composer > .line-sticker-smile {color: #00ad52}
+.line-window :is(.line-sticker-panel-head,.line-photo-picker,.line-voom-composer-footer) svg {
+  width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+.line-root .line-photo-picker-head {
+  display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); height: 47px;
+  padding: 0 var(--line-gutter); margin: 0; box-shadow: inset 0 -.5px var(--line-hairline);
+}
+.line-root .line-photo-picker-head strong {text-align: center; font-size: 15px; font-weight: 600}
+.line-root .line-photo-picker-head button {
+  justify-self: start; display: flex; align-items: center; gap: 5px; height: 44px; background: transparent;
+  color: #1273dd; padding: 0; font-size: 14px; font-weight: 400;
+}
+.line-root .line-photo-picker-head button:last-child {justify-self: end; color: #222; font-size: 15px}
+.line-root .line-photo-picker-grid {gap: 2px; grid-auto-rows: max-content; overscroll-behavior: contain}
+.line-root .line-photo-picker-item {min-width: 0; width: 100%; align-self: start; border-radius: 0}
+.line-root .line-photo-picker-item:active img {filter: brightness(.72)}
+.line-root .line-photo-picker-empty {align-content: center; gap: 5px; font-size: 13px; line-height: 1.4; padding: 10px}
+.line-root .line-photo-picker-empty strong {font-size: 15px; font-weight: 500; color: #45484e}
+.line-root .line-photo-picker-empty svg {width: 39px; height: 39px; margin-bottom: 4px; color: #bec4cb; stroke-width: 1.25}
+.line-root .line-image-content {max-width: min(225px,100%); background: transparent; box-shadow: none; border-radius: 15px}
+.line-root .line-image-content img {max-width: 100%; max-height: 285px; border-radius: 15px}
+.line-root .line-image-bubble:has(.line-image-caption) {max-width: min(225px,100%); background: #fff}
+.line-root .line-message-row.mine .line-message-bubble.line-image-bubble:has(.line-image-caption) {background: var(--line-own)}
+.line-root .line-image-bubble:has(.line-image-caption) :is(.line-image-content,img) {width: 100%; border-radius: 0; max-height: none}
+.line-root .line-image-caption {font-size: 15px; line-height: 1.4; padding: 8px 12px; overflow-wrap: anywhere; color: #171819}
+
+.line-window #linePhotoPreview {inset: 0; padding: 0; background: #060606; color: #fff; z-index: 44}
+#screen:has(> #appWindow.line-window.visible > #linePhotoPreview) > #status.dark {color: #fff; text-shadow: none}
+.line-window #linePhotoPreview .line-photo-preview-card {
+  display: grid; grid-template-rows: auto minmax(0,1fr) auto; width: 100%; height: 100%;
+  padding: max(46px,env(safe-area-inset-top,0px)) 0 max(31px,env(safe-area-inset-bottom,0px));
+  background: transparent; border-radius: 0; box-shadow: none;
+}
+.line-window #linePhotoPreview header {
+  display: grid; grid-template-columns: 48px minmax(0,1fr) 48px; align-items: center; padding: 0 5px 5px;
+}
+.line-window #linePhotoPreview header button {display: grid; place-items: center; width: 46px; height: 46px; background: none; color: white}
+.line-window #linePhotoPreview header svg {width: 31px; height: 31px; transform: rotate(45deg); stroke-width: 1.55}
+.line-window #linePhotoPreview h3 {margin: 0; font-size: 16px; font-weight: 500; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.line-window #linePhotoPreview img {height: 100%; min-height: 0; max-height: none; border-radius: 0; object-fit: contain; background: none}
+.line-window .line-photo-preview-actions {align-items: center; gap: 10px; margin: 0; padding: 14px 13px 4px}
+.line-window #linePhotoCaption {flex: 1; min-width: 0; height: 40px; border-radius: 22px; padding: 0 16px; font-size: 16px; color: #fff; background: #ffffff24; caret-color: #65a2ff}
+.line-window #linePhotoCaption::placeholder {font-size: 15px; color: #ffffff9c}
+.line-window .line-photo-preview-actions button:last-child {
+  flex: 0 0 41px; width: 41px; height: 41px; border-radius: 50%; background: #4984fa; display: grid; place-items: center;
+}
+.line-window .line-photo-preview-actions svg {width: 23px; height: 23px; margin-left: 3px}
+.line-root .line-sticker-panel {background: #f7f8f9; padding-bottom: 9px}
+.line-root .line-sticker-panel-head {
+  position: sticky; top: 0; z-index: 2; padding: 4px 10px; flex-wrap: nowrap; gap: 3px; margin: 0;
+  background: #fff; box-shadow: inset 0 -.5px var(--line-hairline),inset 0 .5px var(--line-hairline);
+}
+.line-root .line-pack-options {display: flex; flex-wrap: nowrap; gap: 4px}
+.line-root .line-sticker-panel-head button {
+  background: none; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  height: 42px; min-width: 0; font-size: 13px; font-weight: 500; color: #42474b;
+}
+.line-root .line-sticker-panel-head button[data-line-pack] {width: clamp(45px,13vw,54px); padding: 0}
+.line-root .line-pack-options [aria-pressed="true"] {background: #e9ebef}
+.line-root .line-pack-options .line-sticker-thumb {width: 32px; max-height: 37px}
+.line-root .line-sticker-panel-head [data-line-action] {padding: 0 5px; gap: 2px}
+.line-root .line-sticker-panel-head svg {width: 20px; height: 20px}
+.line-root :is(.line-sticker-grid,.line-custom-sticker-grid) {padding: 6px 9px 0; gap: 4px}
+.line-root .line-sticker-choice {
+  background: none; border: 0; padding: 4px; border-radius: 6px; min-width: 0; min-height: 0; height: clamp(68px,21vw,89px);
+}
+.line-root .line-sticker-choice small {display: none}
+.line-root .line-sticker-choice .line-sticker-thumb {width: min(100%,69px); max-height: 100%; transition: transform .13s ease-out}
+.line-root .line-sticker-choice:active .line-sticker-thumb {transform: scale(1.12)}
+.line-root .line-custom-sticker-choice img {width: 100%; height: 100%; object-fit: contain}
+.line-root .line-custom-sticker-empty {padding: 14px 5px 5px; font-size: 11px; color: #787c83}
+
+/* Voice controls use the recorder and audio player's own clocks. */
+.line-root .line-recording-panel {display: flex; flex-direction: column; align-items: center; justify-content: space-evenly}
+.line-root .line-recording-panel time {font-size: 24px; font-weight: 500; color: #00b750; font-variant-numeric: tabular-nums}
+.line-root .line-recording-panel button {
+  width: min(17vh,137px); width: min(17dvh,137px); max-height: 48%; aspect-ratio: 1; display: grid; place-items: center;
+  background: #06c755; color: white; border-radius: 50%; border: 0; box-shadow: 0 0 0 10px #d9f9e5; position: relative;
+}
+.line-root .line-recording-panel button::after {
+  position: absolute; inset: -9px; content: ""; border-radius: inherit; border: 5px solid #c5f1d7; pointer-events: none;
+  animation: lineVoicePulse 1.6s ease-out infinite;
+}
+@keyframes lineVoicePulse {to {opacity: 0; transform: scale(1.14)}}
+.line-root .line-recording-panel button:disabled {background: #83dba4}
+.line-root .line-recording-panel button:disabled::after {animation: none}
+.line-root .line-recording-panel button svg {width: 40%; height: 40%; stroke-width: 1.6}
+.line-root .line-recording-panel > span {font-size: 14px; color: #767a80}
+.line-root .line-message-bubble.line-voice-bubble {width: 218px; max-width: 100%; padding: 4px 13px 4px 8px; box-shadow: none}
+.line-window .line-voice-player {gap: 9px; color: #121618; min-height: 34px}
+.line-window .line-voice-player .line-voice-play {
+  width: 35px; height: 35px; flex: 0 0 35px; color: inherit; font-size: 17px; font-weight: 600;
+  background: transparent; border: 0; text-align: center; padding: 0;
+}
+.line-window .line-voice-play::before {content: ""; width: 15px; height: 16px; background: currentColor; clip-path: polygon(10% 0,100% 50%,10% 100%)}
+.line-window .line-voice-play[aria-pressed="true"]::before {clip-path: none; width: 12px; height: 12px; border-radius: 2px}
+.line-window [data-line-voice-duration]:empty {display: none}
+.line-window .line-voice-player .line-voice-play:active {opacity: .5}
+.line-window .line-voice-track::before,.line-window .line-voice-progress {height: 2px; background: #13161942}
+.line-window .line-voice-progress {background: currentColor}
+.line-window .line-voice-progress::after {
+  content: ""; position: absolute; top: 50%; right: 0; transform: translate(50%,-50%);
+  width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+}
+.line-window [data-line-voice-duration] {font-size: 13px; font-variant-numeric: tabular-nums; margin-left: 4px}
+.line-root .line-voice-transcript {margin: 0 0 0 5px; padding: 6px 0; font-size: 14px; line-height: 1.43; color: #232529; border-color: #13161920}
+.line-root .line-voice-transcript:empty {display: none}
+.line-window #lineVoicePreview {inset: 0; padding: max(47px,env(safe-area-inset-top,0px)) 0 0; background: #0005}
+.line-window .line-voice-preview-card {
+  max-height: 100%; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 0 16px max(33px,env(safe-area-inset-bottom,0px));
+  border-radius: 20px 20px 0 0; box-shadow: none; color: var(--line-ink);
+}
+.line-window .line-voice-preview-card header,.line-root .line-voom-composer-head {
+  display: grid; grid-template-columns: 1fr auto 1fr; position: sticky; top: 0; align-items: center; z-index: 2;
+  background: #fff; height: 54px; min-height: 54px; margin: 0; box-shadow: inset 0 -.5px var(--line-hairline);
+}
+.line-window .line-voice-preview-card header button,.line-root .line-voom-composer-head button {
+  background: none; color: var(--line-ink); padding: 0; height: 44px; justify-self: start; font-size: 16px; font-weight: 400;
+}
+.line-window .line-voice-preview-card header button:last-child,.line-root .line-voom-composer-head button:last-child {
+  justify-self: end; font-weight: 600; color: #009f46;
+}
+.line-window .line-voice-preview-card header strong,.line-root .line-voom-composer-head strong {font-size: 17px; font-weight: 600; color: var(--line-ink)}
+.line-window .line-voice-preview-card .line-voice-player {margin: 16px 0 20px; border-radius: 26px; padding: 6px 16px 6px 6px; background: #f2f4f6}
+.line-window #lineVoicePreviewPlay {color: white; background: #06bd55; font-size: 14px}
+.line-window .line-voice-preview-card label {font-size: 14px; font-weight: 500; color: var(--line-ink); margin-bottom: 9px}
+.line-window #lineVoiceCaption {
+  display: block; height: min(13vh,114px); min-height: 68px; padding: 10px 12px; border: 0; outline: none;
+  font-size: 16px; line-height: 1.5; resize: none; border-radius: 12px; background: var(--line-field); color: var(--line-ink);
+}
+.line-window .line-voice-preview-card p {margin: 8px 2px 5px; font-size: 13px; line-height: 1.5; color: #73767d}
+
+/* Full-height VOOM editor, with content scrolling between the actions and the photo toolbar. */
+.line-root form.line-voom-composer {display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; padding: 0}
+.line-root .line-voom-composer-head {padding: 0 var(--line-gutter)}
+.line-root .line-voom-composer-head button:last-child:disabled {color: #a8aaaf}
+.line-root .line-voom-compose-body {flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 17px var(--line-gutter)}
+.line-root .line-voom-composer-main {align-items: center; gap: 11px}
+.line-root .line-voom-composer-main strong {font-size: 16px; font-weight: 600; overflow-wrap: anywhere}
+.line-root #lineVoomText {
+  display: block; width: 100%; min-height: 125px; height: 25%; margin: 13px 0 16px; padding: 0; border: 0;
+  line-height: 1.55; font-size: 17px; background: none; color: var(--line-ink); outline: none; resize: none;
+}
+.line-root #lineVoomText::placeholder {color: #92959b}
+.line-root .line-voom-composer-footer {padding: 5px var(--line-gutter); flex: none; margin: 0; color: #00b954; box-shadow: inset 0 .5px var(--line-hairline); border: 0}
+.line-root .line-voom-composer-footer button {
+  display: flex; align-items: center; gap: 9px; color: var(--line-ink); min-height: 44px; background: none; padding: 0 8px 0 0;
+  font-weight: 500; font-size: 15px;
+}
+.line-root .line-voom-composer-footer svg {color: #00b753; width: 25px; height: 25px}
+.line-root .line-voom-composer-footer span {margin: 0 0 0 auto; font-size: 14px; color: var(--line-sub); font-variant-numeric: tabular-nums}
+.line-root .line-voom-pending-grid {margin: 0; gap: 5px}
+.line-root .line-voom-pending-grid:has(> :last-child:nth-child(-n+2)) {grid-template-columns: repeat(auto-fit,minmax(46%,1fr))}
+.line-root .line-voom-pending-image:only-child {aspect-ratio: auto; max-height: 42vh; background: #f4f5f7}
+.line-root .line-voom-pending-image img {display: block}
+.line-root .line-voom-pending-image:only-child img {height: auto; max-height: 42vh; object-fit: contain}
+.line-root .line-voom-pending-image button {
+  width: 29px; height: 29px; font-size: 21px; line-height: 1; font-weight: 400; display: grid; place-items: center;
+  background: #161619a8; top: 6px; right: 6px;
+}
+.line-root .line-voom-compose-launch,.line-root .line-voom-post {margin-bottom: 6px}
+.line-root .line-voom-compose-launch > i {color: #029c4b; font-size: 14px}
+.line-root :is(.line-voom-post-avatar,.line-voom-compose-avatar) {width: 40px; height: 40px; flex-basis: 40px; object-fit: cover}
+.line-root .line-voom-post-author strong {font-size: 16px}
+.line-root .line-voom-post-text {margin: 12px 0; overflow-wrap: anywhere}
+.line-root .line-voom-image-grid {margin: 12px calc(-1 * var(--line-gutter)) 4px; gap: 2px; border-radius: 0}
+.line-root .line-voom-image-grid.single .line-voom-image {aspect-ratio: auto; max-height: none}
+.line-root .line-voom-image-grid.single img {height: auto; max-height: 65vh; background-color: #f6f7f8}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(3)) {grid-template-columns: 2fr 1fr}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(3)) > :first-child {grid-row: span 2; height: 100%; aspect-ratio: auto}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(4)) {grid-template-columns: 1fr 1fr}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(5)) {grid-template-columns: repeat(6,1fr)}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(5)) > * {grid-column: span 2}
+.line-root .line-voom-image-grid.multiple:has(> :last-child:nth-child(5)) > :nth-child(-n+2) {grid-column: span 3}
+.line-root .line-voom-image-grid.multiple .line-voom-image {min-height: 0}
+.line-root .line-voom-post-actions {gap: 7px; padding: 0 0 2px}
+.line-root .line-voom-post-actions :is(button,span) {font-size: 14px; font-weight: 500; min-height: 42px; gap: 7px}
+.line-root .line-voom-post-actions svg {width: 22px; height: 22px}
+.line-root .line-voom-post-actions button:active svg {transform: scale(1.12)}
+.line-root .line-voom-comments {margin-top: 8px; padding-top: 0}
+.line-root .line-voom-comment-copy {background: none; padding: 0; position: relative}
+.line-root .line-voom-comment-copy > div:first-child {padding-right: 48px; flex-wrap: wrap; overflow-wrap: anywhere}
+.line-root .line-voom-comment-copy strong {font-size: 14px; font-weight: 600}
+.line-root .line-voom-comment-copy span {font-size: 12px}
+.line-root .line-voom-comment-copy p {font-size: 15px; line-height: 1.43; margin: 3px 0 1px}
+.line-root .line-voom-comment-reply-label {font-size: 12px; color: #576e95}
+.line-root .line-voom-comment-actions {position: absolute; right: 0; top: -6px; margin: 0}
+.line-root .line-voom-comment-reply-button {height: 33px; padding: 0 4px !important; color: #697076 !important; font-size: 13px !important}
+.line-root .line-voom-comment-form {margin-top: 10px; gap: 8px; scroll-margin-block: 16px}
+.line-root .line-voom-replying {font-size: 13px; color: #576e95; padding: 0 0 0 2px}
+.line-root .line-voom-replying button {font-size: 14px; min-height: 34px; color: #515967}
+.line-root .line-voom-comment-form input {height: 38px; padding-inline: 15px}
+.line-root .line-voom-comment-form button[type="submit"] {display: grid; place-items: center; width: 36px; height: 40px; padding: 0; color: #487ef7}
+.line-root .line-voom-comment-form button[type="submit"] svg {width: 24px; height: 24px}
+.line-root .line-voom-comment-form input:placeholder-shown + button[type="submit"] {color: #aaadb2}
+
+/* Call screens reuse the contact picture and the current call state. */
+#screen .line-incoming-call,.line-window .line-call-layer {
+  background: #25313d; isolation: isolate; overflow: hidden; color: #fff; font-family: -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+}
+#screen .line-call-backdrop {position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none}
+#screen .line-call-backdrop > * {
+  position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover; border: 0;
+  border-radius: 0; animation: none; box-shadow: none; filter: blur(24px); opacity: .72;
+}
+#screen .line-call-backdrop::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg,rgba(11,16,24,.37) 0%,rgba(14,17,25,.48) 47%,rgba(10,13,19,.84) 100%);
+}
+.line-window .line-call-layer {padding: max(49px,env(safe-area-inset-top,0px)) 18px max(38px,env(safe-area-inset-bottom,0px))}
+.line-window .line-call-top {position: relative; min-height: 38px; justify-content: center; font-size: 14px; color: #ffffffd9; font-weight: 500; letter-spacing: 0}
+.line-window .line-call-top button {position: absolute; right: -6px; width: 39px; height: 39px; font-size: 26px; font-weight: 300; background: transparent}
+.line-window .line-call-person {margin-top: min(8vh,68px); padding: 3px 0 5px; overscroll-behavior: contain}
+.line-window .line-call-person > .line-call-avatar,#screen .line-incoming-call-content > .line-incoming-call-avatar {
+  width: clamp(92px,15dvh,125px); height: clamp(92px,15dvh,125px); object-fit: cover; border: 0; box-shadow: none;
+}
+.line-window .line-call-name,#screen .line-incoming-call-name {font-size: 27px; font-weight: 600; margin-top: 18px; letter-spacing: 0; max-width: 100%; overflow-wrap: anywhere}
+.line-window .line-call-timer {font-size: 17px; font-weight: 450; line-height: 1.35; margin-top: 7px; color: #ffffffea}
+.line-window .line-call-status {color: #ffffffba; font-size: 14px; margin-top: 5px; text-align: center; line-height: 1.45; min-height: 0}
+.line-window .line-call-status:empty {display: none}
+.line-window .line-call-wave {height: 30px; gap: 3px; margin-top: 16px}
+.line-window .line-call-layer:not(.playing) .line-call-wave {display: none}
+.line-window .line-call-wave i {background: #91f5ba}
+.line-window .line-call-caption {font-size: 17px; color: #fff; margin-top: 17px; line-height: 1.6; min-height: 0; white-space: pre-wrap}
+.line-window .line-call-caption#lineCallCaption {font-size: 14px; margin-top: 21px; color: #fffc}
+.line-window .line-call-bottom {gap: 16px; width: 100%; padding: 13px 0 0; max-width: 430px; background: transparent}
+.line-window .line-call-replay {font-size: 14px; min-height: 36px; background: #ffffff14; border: 0; padding: 0 18px}
+.line-window .line-call-composer {
+  min-height: 48px; box-shadow: none; padding: 4px 5px; border-radius: 26px; border: 0; background: #ffffff26;
+}
+.line-window .line-call-input {font-size: 16px; color: #fff; caret-color: #fff; padding: 0 13px}
+.line-window .line-call-input::placeholder {color: #ffffffae; font-size: 15px}
+.line-window .line-call-send {
+  width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; padding-left: 3px;
+  background: var(--line-accent); color: #fff; box-shadow: none;
+}
+.line-window .line-call-send svg {width: 22px; height: 22px}
+.line-window .line-call-input:placeholder-shown + .line-call-send {background: #ffffff26; color: #ffffffb5}
+.line-window .line-call-hangup:not(.text-action) {width: 66px; height: 66px; margin: 9px 0 0; background: #f4424d}
+.line-window .line-call-hangup:not(.text-action) svg {width: 33px; height: 33px}
+.line-window .line-call-hangup.text-action {font-size: 16px; min-width: 136px; width: auto; height: 45px; background: #ffffff24; border: none; box-shadow: none; border-radius: 25px}
+.line-window .line-call-layer:is(.dialing,.answering,.failed) .line-call-timer {display: none}
+.line-window .line-call-layer:is(.dialing,.answering,.failed) .line-call-status {margin-top: 9px; font-size: 16px; color: #ffffffdf}
+.line-window .line-call-layer:is(.dialing,.answering) .line-call-person > .line-call-avatar {animation: lineDialPulse 1.9s ease-in-out infinite}
+@keyframes lineDialPulse {50% {box-shadow: 0 0 0 8px #ffffff17,0 0 0 16px #ffffff09}}
+#screen .line-incoming-call {justify-content: flex-start; padding: max(115px,18dvh) 20px 0}
+#screen .line-incoming-call-content {max-height: calc(100% - 156px); overflow-y: auto; flex-shrink: 1}
+#screen .line-incoming-call-content > * {flex-shrink: 0}
+#screen .line-incoming-call-label {font-size: 16px; color: #ffffffdf; margin-top: 9px}
+#screen .line-incoming-call-hint {font-size: 14px; margin-top: 8px; color: #ffffffbf}
+#screen .line-incoming-call-actions {bottom: max(53px,env(safe-area-inset-bottom,0px)); padding: 0; justify-content: space-around; left: 8%; right: 8%}
+#screen .line-incoming-call-action {font-size: 15px; gap: 10px}
+#screen .line-incoming-call-action > span {width: 66px; height: 66px; box-shadow: none}
+#screen .line-incoming-call-action.accept > span {background: #06c755}
+#screen .line-incoming-call-action.decline > span {background: #f4424d}
+#screen .line-incoming-call-action > span svg {fill: #fff; stroke-width: 1.5; width: 28px; height: 28px}
+#screen:has(> .line-incoming-call) > #status.dark {color: #fff; text-shadow: none}
+@media (max-height: 710px) {
+  .line-window .line-call-person {margin-top: 11px}
+  .line-window .line-call-person > .line-call-avatar {width: 83px; height: 83px}
+  .line-window .line-call-name {margin-top: 9px; font-size: 24px}
+  .line-window .line-call-wave {margin-top: 5px; height: 24px}
+  .line-window .line-call-caption,.line-window .line-call-caption#lineCallCaption {margin-top: 8px}
+  .line-window .line-call-bottom {padding: 8px 0 0; gap: 8px}
+  .line-window .line-call-hangup:not(.text-action) {height: 56px; width: 56px; margin-top: 4px}
+  .line-window .line-call-layer {padding-bottom: max(25px,env(safe-area-inset-bottom,0px))}
+}
+@media (max-width: 520px) {
+  html.line-keyboard-open .line-root .line-voom-page:focus-within + .line-tabs {display: none}
+  html.line-keyboard-open .line-root .line-voom-comment-form:focus-within {
+    padding: 5px 0; background: white; box-shadow: 0 -.5px var(--line-hairline);
+  }
+  html.line-keyboard-open .line-window :is(#linePhotoPreview,#lineVoicePreview,.line-call-layer) {bottom: var(--line-keyboard-inset,0px)}
+  html.line-keyboard-open .line-window #linePhotoPreview .line-photo-preview-card {padding-bottom: 8px}
+  html.line-keyboard-open .line-window .line-voice-preview-card {padding-bottom: 10px}
+  html.line-keyboard-open .line-window .line-call-layer {padding-bottom: 7px}
+  html.line-keyboard-open .line-window .line-call-person {margin-top: 0}
+  html.line-keyboard-open .line-window .line-call-person > .line-call-avatar {width: 62px; height: 62px}
+  html.line-keyboard-open .line-window .line-call-bottom {padding: 5px 0 0; gap: 5px}
+  html.line-keyboard-open .line-window .line-call-hangup:not(.text-action) {margin-top: 0; width: 47px; height: 47px}
+  html.line-keyboard-open .line-root :is(.line-sticker-panel,.line-photo-picker) {flex-basis: min(29vh,42%)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .line-root .line-recording-panel button::after,
+  #screen .line-incoming-call-avatar,.line-window .line-call-layer .line-call-person > .line-call-avatar,
+  .line-window .line-call-layer.playing .line-call-wave i {animation: none}
+  .line-root .line-sticker-choice .line-sticker-thumb {transition: none}
+}
