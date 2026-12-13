@@ -2780,9 +2780,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/wallpaper.js?v=20261213c"></script>
   <link rel="stylesheet" href="assets/line-crop.css?v=20261213a">
   <script defer src="assets/line-crop.js?v=20261213a"></script>
-  <link rel="stylesheet" href="assets/notes.css?v=20261213a">
+  <link rel="stylesheet" href="assets/notes.css?v=20261214j1">
   <script defer src="assets/notes-paper.js?v=20261213a"></script>
-  <script defer src="assets/notes.js?v=20261213a"></script>
+  <script defer src="assets/notes-journal.js?v=20261214j1"></script>
+  <script defer src="assets/notes-sharing.js?v=20261214j1"></script>
+  <script defer src="assets/notes.js?v=20261214j1"></script>
   <link rel="stylesheet" href="assets/clock.css?v=20261213a">
   <script defer src="assets/clock-places.js?v=20261213a"></script>
   <script defer src="assets/clock-engine.js?v=20261213a"></script>
@@ -3291,6 +3293,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         }
         $("#status").classList.add("show-time");
         homeScreen.classList.add("visible");
+        getPhoneJournals()?.wake();
         updateStatusForWallpaper("home");
         passcodeScreen.classList.remove("closing");
         passcodeScreen.classList.add("unlocking");
@@ -5357,7 +5360,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空所有私聊與群聊訊息、自訂角色聊天記錄、VOOM 動態／圖片／留言／回覆／按讚、全部長期記憶、共同時間軸與紀念日、約會篇章及完整回放、LINE 通話紀錄與錄音、手機通話記錄、舊相簿和共同歌單。這些舊內容不會再保留給 AI，也不能回放。\n\n會保留玩家身份與個人背景、內建角色人設與關係設定（例如戀人／朋友／前任）、已上傳的模擬器文件、玩家互加好友與玩家社交帳號資料、故事存檔名稱，以及 API／語音設定、頭像和壁紙；自建 AI 角色、角色群組及其人物設定、聊天記錄、頭像、照片和聊天室背景都會一併刪除。互動累積的好感、共同經歷與劇情進度會全部歸零；若模擬器或手動設定本身寫有過去經歷，角色仍會依照那些設定演繹。其他故事存檔不受影響。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空所有私聊與群聊訊息、自訂角色聊天記錄、VOOM 動態／圖片／留言／回覆／按讚、全部長期記憶、共同時間軸與紀念日、共享備忘錄（保留私人備忘錄）、約會篇章及完整回放、LINE 通話紀錄與錄音、手機通話記錄、舊相簿和共同歌單。這些舊內容不會再保留給 AI，也不能回放。\n\n會保留玩家身份與個人背景、內建角色人設與關係設定（例如戀人／朋友／前任）、已上傳的模擬器文件、玩家互加好友與玩家社交帳號資料、故事存檔名稱，以及 API／語音設定、頭像和壁紙；自建 AI 角色、角色群組及其人物設定、聊天記錄、頭像、照片和聊天室背景都會一併刪除。互動累積的好感、共同經歷與劇情進度會全部歸零；若模擬器或手動設定本身寫有過去經歷，角色仍會依照那些設定演繹。其他故事存檔不受影響。此操作無法復原。"))return;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
       if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
@@ -5389,6 +5392,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         throw new Error("故事設定無法儲存，請檢查手機儲存空間");
       }
       markLineStoryMemoryReset();
+      phoneJournals?.invalidate();
+      localStorage.removeItem(LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"+lineStorySaveCurrentStoryId());
       await clearLineVoomPosts();
       resetLineVoomRuntimeState();
       if(lineCallHistoryLoading){try{await lineCallHistoryLoading}catch(_){}}
@@ -14316,6 +14321,59 @@ function bshopProductCard(id,item){
   function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";gameShopLoad(id,state.query);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
 
   const phoneNotePrefix="1206ashin:phone-note:";
+  // Shared folders use the active story snapshot. Private phone notes stay on the device.
+  let phoneJournals=null;
+  function getPhoneJournals(){
+    if(!window.PhoneJournals)return null;
+    if(phoneJournals)return phoneJournals;
+    const main=LINE_STORY_SAVE_IS_1206?"ashin":"monster";
+    function roster(){
+      return drawGameRoster().map(p=>{
+        const id=p.id,chatId=lineMaydayCharacterId(id);
+        return {id,name:roleLabel(p),builtin:!!p.builtin,main:id===main,
+          canonical:p.builtin?lineGroupMember(id).name:p.name,
+          avatar:p.builtin?lineCharacterAvatarSrc(chatId):p.avatar,persona:p.persona||"",
+          relation:!LINE_STORY_SAVE_IS_1206&&id==="ashin"?loadLineAshinRelationshipStatus():""};
+      });
+    }
+    function privateContext(person){
+      const id=lineMaydayCharacterId(person.id),reset=lineStoryMemoryResetAt();
+      const source=person.builtin?lineStore.chats[id]?.messages:roleRead(roleHistoryKey(id),[]);
+      const turns=(source||[]).slice(-40).filter(m=>m&&(!m.type||m.type==="text")&&
+        !m.commerce&&!m.transfer&&!m.photoId&&!m.joined&&!m.closed&&
+        !["failed","sending","pending","reply-failed"].includes(m.deliveryStatus)&&
+        Number(m.time)>Math.max(reset,Date.now()-7*86400000)&&Number(m.time)<=Date.now()+30000)
+        .slice(-10).map(m=>({at:m.time,player:m.role==="user"||m.speaker==="user",
+          text:String(m.content||m.text||"").replace(/\s+/g," ").trim().slice(0,128)})).filter(m=>m.text);
+      const date=person.builtin&&readDateHistoryRecords().find(r=>(!r.key||r.key===dateStorageKey())&&dateRecordParticipantIds(r).includes(id)&&
+        Number(r.endedAt||r.createdAt)>reset);
+      const memories=person.main?normalizeLineMemories(lineStore.memories).slice(-6).map(m=>m.text.slice(0,130)):[];
+      return {turns,memories,date:date?{at:date.endedAt||date.createdAt,place:date.place,
+        detail:dateLineFacts(date,id).slice(-5).join("／").slice(-440)||
+          dateLineTurns(date).slice(-2).map(t=>t.role+" "+t.text.slice(-120)).join("／")}:null};
+    }
+    phoneJournals=window.PhoneJournals.create({
+      key:()=>LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"+lineStorySaveCurrentStoryId(),
+      settings:()=>LINE_STORY_SAVE_IS_1206?lineStoryForReply():lineStorySettingsForApi(),roster,privateContext,
+      player:()=>({id:"user",name:"我",avatar:lineStore.avatar}),
+      loading:()=>lineStorySaveBusy,
+      async prepare(single,lead){
+        if(single)await hydrateLineHistories();
+        const config=loadPlayerApiSettings();
+        if(!config.apiKey||!config.model)return null;
+        return single&&lead?lineApiRequestContext():{apiConfig:config};
+      },
+      async write(body,signal){
+        const url=typeof lineAiEndpoint==="function"?lineAiEndpoint("chat"):LINE_API_URL;
+        const type={"Content-Type":"application/json"};
+        const headers=typeof lineAiHeaders==="function"?lineAiHeaders(type):type;
+        const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal});
+        if(!response.ok)throw Error("暫時無法連線");
+        return (await response.json()).roleReplies;
+      }
+    });
+    return phoneJournals;
+  }
   let disposeNotes=null;
   function closePhoneNotes(){
     if(!disposeNotes)return;
@@ -14328,7 +14386,7 @@ function bshopProductCard(id,item){
       return;
     }
     disposeNotes=window.PhoneNotes.mount({
-      appWindow,prefix:phoneNotePrefix,haptic:hapticFeedback,fromWidget,
+      appWindow,prefix:phoneNotePrefix,haptic:hapticFeedback,fromWidget,journals:getPhoneJournals(),
       reminder:getBirthdayReminderData(new Date()),signature:"阿信",
       photos:async()=>{await ensureStarterPhotos();return getPhotoRecords(false)}
     });
@@ -17106,6 +17164,7 @@ function bshopProductCard(id,item){
     };
   }
   async function lineStorySaveApplySnapshot(record){
+    phoneJournals?.invalidate();
     if(!record||record.app!==LINE_STORY_SAVE_APP||record.version!==1)throw new Error("這個存檔格式不相容，無法讀取");
     const targetId=LINE_STORY_SAVE_IS_1206?(record.sourceStoryId||"default"):"main";
     if(LINE_STORY_SAVE_IS_1206){
@@ -17199,7 +17258,7 @@ function bshopProductCard(id,item){
   async function bookOperation(fn){
     if(lineStorySaveBusy)throw Error("正在處理故事進度，請稍候");
     lineStorySaveBusy=true;
-    try{return await fn()}finally{lineStorySaveBusy=false}
+    try{return await fn()}finally{lineStorySaveBusy=false;phoneJournals?.wake()}
   }
   function bookResetChatView(){
     for(const id of Object.keys(lineComposerDrafts))delete lineComposerDrafts[id];
@@ -17599,6 +17658,7 @@ function bshopProductCard(id,item){
     await saveLineGroupHistory();
     if(lineCallHistoryLoaded)await saveLineCallHistory();
     const previous=lineActiveStoryId;
+    phoneJournals?.invalidate();
     lineActiveStoryId=storyId;
     if(!saveLineStoryProfiles()){lineActiveStoryId=previous;throw Error("未能切換故事，請檢查裝置空間")}
     clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);clearTimeout(lineProactiveTimer);

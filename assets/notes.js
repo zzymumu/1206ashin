@@ -2,6 +2,10 @@
 (() => {
 'use strict';
 const symbols = {
+  people:'M14.3 7.3a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20c0-4.2 4-6.6 8.2-6.6s8.1 2.4 8.1 6.6ZM17.2 4.2c4 .4 4 6.1.2 6.5m2 3c2 .9 3 2.5 3 4.4',
+  personAdd:'M12.7 7.1a3.9 3.9 0 1 1-7.8 0 3.9 3.9 0 0 1 7.8 0ZM1.5 20c0-4.2 3.5-6.6 7.4-6.6s7.5 2.4 7.5 6.6ZM16 9h7m-3.5-3.5v7',
+  sharedFolder:'M2 9V6q0-2 2-2h5l2.5 2.4H20q2 0 2 2V18q0 2-2 2H4q-2 0-2-2V9Zm0 0h20M13.6 13a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 1 1 3.2 0ZM8.7 17.7q3.3-3.9 6.6 0',
+
   back:'M15.7 3.6 7.4 12l8.3 8.4', next:'M9 5l7 7-7 7', down:'M5 9l7 7 7-7',up:'M5 15l7-7 7 7',
   more:'M4.6 12h.1m7.2 0h.1m7.2 0h.1',plus:'M4 12h16M12 4v16',close:'m5.4 5.4 13.2 13.2m0-13.2L5.4 18.6',
   check:'m4 12.5 5.2 5.6L20 5.3',compose:'M13 4H5.8A2.8 2.8 0 0 0 3 6.8v11.4A2.8 2.8 0 0 0 5.8 21h11.4a2.8 2.8 0 0 0 2.8-2.8V11M10.3 12.3 19.8 2.8a1.55 1.55 0 0 1 2.2 2.2l-9.5 9.5-3.4 1.2z',
@@ -56,7 +60,7 @@ const group=(d,now=Date.now())=>{
 const end=()=>'<div class="nt-spacer"></div>';
 // If storage is full, keep unsaved edits across an in-game Home gesture.
 const pendingDrafts=new Map();
-function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget}){
+function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget,journals}){
   app.innerHTML='<div class="app-status-spacer"></div><section class="nt-root" aria-label="備忘錄"><div class="nt-stage"></div><div class="nt-overlay"></div><div class="nt-toast" role="status"></div></section><div class="app-homebar" role="button" aria-label="回到主畫面"></div>';
   const root=app.querySelector('.nt-root'),stage=root.firstElementChild,overlay=stage.nextElementSibling,notice=overlay.nextElementSibling;
   const one=s=>root.querySelector(s), all=s=>Array.from(root.querySelectorAll(s));
@@ -65,7 +69,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
   const noteMap=new Map(),prefsKey=prefix.replace(/note:$/,'notes-settings'),special='reminder',held=new Map();
   const pref={folders:[],collapsed:{},order:'updated',gallery:false,dates:true};
   let current='main',mode='list',searching=false,query='',filter='',selected=null,edit=null,scroll=0,findFrom='',focused=null;
-  let timer,mic,disposeLayer,dbPromise,swipe,skipUntil=0,err=false;
+  let journal,timer,mic,disposeLayer,dbPromise,swipe,skipUntil=0,err=false;
   const toast=message=>{clearTimeout(timer);notice.textContent=message;notice.classList.add('nt-up');timer=setTimeout(()=>notice.classList.remove('nt-up'),3000)};
   function db(){
     return dbPromise??=new Promise((ok,bad)=>{
@@ -151,7 +155,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
   const removed=()=>Array.from(noteMap.values()).filter(n=>n.trash);
   const folders=()=>[{id:'main',name:'備忘錄'},...pref.folders];
   const folderName=k=>({all:'所有備忘錄',trash:'最近刪除'}[k]||folders().find(f=>f.id===k)?.name||'備忘錄');
-  const dismiss=()=>{disposeLayer?.();disposeLayer=null;overlay.replaceChildren();overlay.className='nt-overlay'};
+  const dismiss=()=>{disposeLayer?.();disposeLayer=null;overlay.replaceChildren();overlay.className='nt-overlay';journal?.afterDismiss()};
   function layer(html,type='sheet',endFn){
     dismiss();disposeLayer=endFn;
     overlay.className='nt-overlay nt-active nt-'+type;
@@ -193,6 +197,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     return '<div class="nt-folderpage">'+toggle('collapse','在我的 iPhone 上',opened,'device')+
       (opened?'<div class="nt-group">'+(pref.folders.length?row('all','所有備忘錄',items.length):'')+folders().map(f=>row(f.id,f.name,count(f.id))).join('')+
       (removed().length?row('trash','最近刪除',removed().length,'trash'):'')+'</div>':'')+
+      (journal?.section()||'')+
       (labels.length?toggle('collapse','標籤',!pref.collapsed.tags,'tags')+(pref.collapsed.tags?'':'<div class="nt-tags">'+labels.map(l=>button('folder',l,'',l)).join('')+'</div>'):'')+'</div>';
   }
   function preview(n){
@@ -220,7 +225,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
         opt('filter','包含檢查表的備忘錄','todo','todo')+opt('filter','已釘選的備忘錄','pin','pinned')+'</div>';
     }
     let html=searching?(filter?button('unfilter',({photos:'照片',todo:'檢查表',pinned:'已釘選'})[filter],icon('close',14)+({photos:'照片',todo:'檢查表',pinned:'已釘選'})[filter],'','nt-filter'):''):
-      '<h1>'+esc(name())+'</h1>';
+      journal&&current==='main'?'<div class="jn-top"><h1>'+esc(name())+'</h1>'+journal.shortcut()+'</div>':'<h1>'+esc(name())+'</h1>';
     if(!rows.length)return html+tip(searching?'search':'note',searching?'找不到結果':'沒有備忘錄');
     if(!searching&&current==='trash')html+='<p class="nt-explain">備忘錄會在刪除後保留 30 天，之後將永久刪除。</p>';
     const sections=new Map();
@@ -320,7 +325,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
   }
   function options(){
     if(mode==='folders')return manage();
-    layer(opt('select','選取備忘錄','select')+opt('gallery',pref.gallery?'以列表顯示':'以圖庫顯示',pref.gallery?'list':'gallery')+
+    layer((journal&&current!=='trash'?opt('jn-create','新增共享檔案夾','personAdd')+'<hr>':'')+opt('select','選取備忘錄','select')+opt('gallery',pref.gallery?'以列表顯示':'以圖庫顯示',pref.gallery?'list':'gallery')+
       (current==='trash'?'':'<hr>'+opt('sort','排序方式','sort')+opt('dates',pref.dates?'取消依日期分組':'依日期分組','calendar'))+
       (pref.folders.some(f=>f.id===current)?'<hr>'+opt('rename','重新命名','compose',current)+opt('drop','刪除檔案夾','trash',current,'nt-danger'):''),'menu');
   }
@@ -417,7 +422,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
       const dx=e.clientX-edge.x,dy=Math.abs(e.clientY-edge.y);edge=null;
       if(dx<65||dy>dx*.52)return;
       releasedOnOverlay=true;
-      if(edit)edit.handle('back');else if(searching)stopSearch();
+      if(journal?.active())journal.back();else if(edit)edit.handle('back');else if(searching)stopSearch();
       else if(selected){selected=null;list()}else if(mode==='list')handle('parent','');
     },{capture:true});
     root.addEventListener('click',e=>{
@@ -464,6 +469,7 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     signal.addEventListener('abort',abort);
   }
   function handle(a,k){
+    if(a.startsWith('jn-'))return journal?.handle(a,k);
     if(edit&&edit.handle(a,k))return;
     const n=k?noteMap.get(k)||focused:null;
     if(!edit)scroll=one('.nt-feed')?.scrollTop||0;
@@ -542,12 +548,18 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     if(e.isComposing)return;
     if(e.key==='Escape'){
       if(overlay.childElementCount)dismiss();
-      else if(edit)edit.handle('back');else if(searching)stopSearch();else if(selected){selected=null;list()}
+      else if(journal?.active())journal.back();else if(edit)edit.handle('back');else if(searching)stopSearch();else if(selected){selected=null;list()}
     }
-    if((e.metaKey||e.ctrlKey)&&e.key==='f'){e.preventDefault();if(edit)edit.handle('find');else one('#nt-query')?.focus()}
+    if((e.metaKey||e.ctrlKey)&&e.key==='f'){e.preventDefault();if(edit)edit.handle('find');else one('.nt-search input')?.focus()}
   });
   window.addEventListener('pagehide',()=>edit?.save(),{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)edit?.save()},{signal});
+  if(journals&&window.PhoneNotesSharing){
+    journal=window.PhoneNotesSharing.attach(journals,{app,stage,root,overlay,one,button,icon,round,glassTools,esc,
+      layer,ask,dismiss,sheetHeader,mark,bottom,topTitle,group,pretty,dateFull,toast,tip,signal,share,haptic,
+      parent:()=>handle('parent','')});
+    journals.wake();
+  }
   read();gesture();
   if(fromWidget&&!noteMap.get(special)?.hidden&&!noteMap.get(special)?.trash)open(noteMap.get(special));
   else list();
