@@ -5058,8 +5058,8 @@ async function linePushSendWebPush(subscription, payload, env) {
       "Authorization": authorization,
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      "TTL": "86400",
-      "Urgency": "normal"
+      "TTL": payload.testCharacterId ? "120" : "86400",
+      "Urgency": payload.testCharacterId ? "high" : "normal"
     },
     body
   });
@@ -5117,6 +5117,25 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
+  if (path === "/push/test") {
+    const testCharacterId = linePushSafeCharacterId(body.characterId);
+    if (!testCharacterId) return respond({ error: "找不到要測試的角色" }, 400);
+    const title = String(body.title || "LINE").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 48) || "LINE";
+    const storyId = String(body.storyId || "").slice(0, 80);
+    const now = Date.now(), sendAt = now + 60000;
+    // One replaceable test per registered device. Older service workers ignore the absent chat ID.
+    const id = "test-" + deviceId;
+    const payload = { id, testCharacterId, storyId, title, body: "收到這則訊息，就表示鎖屏推播測試成功囉！", sendAt };
+    const result = await db.prepare(
+      "INSERT INTO line_push_queue (id,device_id,character_id,story_id,title,body,payload_json,send_at,created_at) " +
+      "VALUES (?,?,'__test__',?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET " +
+      "story_id=excluded.story_id,title=excluded.title,body=excluded.body,payload_json=excluded.payload_json," +
+      "send_at=excluded.send_at,created_at=excluded.created_at,sent_at=NULL,attempts=0,next_attempt_at=0,last_error='' " +
+      "WHERE device_id=excluded.device_id AND character_id='__test__' AND created_at<=?"
+    ).bind(id,deviceId,storyId,title,payload.body,JSON.stringify(payload),sendAt,now,now-120000).run();
+    if (!result.meta.changes) return respond({ error: "剛剛已排定測試，請間隔兩分鐘再試" }, 429);
+    return respond({ ok: true, sendAt }, 201);
+  }
   if (path === "/push/queue") {
     const items = Array.isArray(body.items) ? body.items.slice(0, 1) : [];
     if (!items.length) return respond({ error: "No push message to schedule" }, 400);
@@ -5131,12 +5150,12 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
     const icon = String(item.icon || "").slice(0, 500);
     const sendAt = Number(item.sendAt);
     const lastActivityAt = Number(item.lastActivityAt) || 0;
-    if (!/^[a-zA-Z0-9_-]{12,80}$/.test(id) || !characterId || !parts.length || !messageBody || !Number.isFinite(sendAt) || sendAt < now + 30000 || sendAt > now + 48 * 60 * 60 * 1000) {
+    if (!/^[a-zA-Z0-9_-]{12,80}$/.test(id) || id.startsWith("test-") || !characterId || !parts.length || !messageBody || !Number.isFinite(sendAt) || sendAt < now + 30000 || sendAt > now + 48 * 60 * 60 * 1000) {
       return respond({ error: "Invalid scheduled push message" }, 400);
     }
     if (icon && !icon.startsWith("/") && !icon.startsWith("https://")) return respond({ error: "Invalid notification icon" }, 400);
     const limits = await db.prepare(
-      "SELECT COUNT(*) AS n, MAX(send_at) AS latest FROM line_push_queue WHERE device_id = ? AND created_at > ?"
+      "SELECT COUNT(*) AS n, MAX(send_at) AS latest FROM line_push_queue WHERE device_id = ? AND character_id != '__test__' AND created_at > ?"
     ).bind(deviceId, now - 86400000).first();
     if (Number(limits && limits.n || 0) >= 5) return respond({ error: "Daily proactive message limit reached" }, 429);
     const latest = Number(limits && limits.latest || 0);
@@ -5177,6 +5196,10 @@ async function processLinePushQueue(env) {
     try {
       subscription = JSON.parse(item.subscription_json);
       payload = JSON.parse(item.payload_json);
+      if (payload.testCharacterId && now > payload.sendAt + 120000) {
+        await db.prepare("DELETE FROM line_push_queue WHERE id = ? AND send_at = ?").bind(item.id, payload.sendAt).run();
+        continue;
+      }
       payload.sentAt = now;
       await linePushSendWebPush(subscription, payload, env);
       await db.prepare("UPDATE line_push_queue SET sent_at = ?, attempts = attempts + 1, last_error = '' WHERE id = ? AND sent_at IS NULL").bind(now, item.id).run();
@@ -5187,7 +5210,7 @@ async function processLinePushQueue(env) {
         await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND sent_at IS NULL").bind(item.device_id).run();
       } else {
         const attempts = Number(item.attempts || 0) + 1;
-        if (attempts >= 5) {
+        if (payload?.testCharacterId || attempts >= 5) {
           await db.prepare("DELETE FROM line_push_queue WHERE id = ?").bind(item.id).run();
         } else {
           const nextAttempt = now + Math.min(60 * 60 * 1000, attempts * 5 * 60 * 1000);

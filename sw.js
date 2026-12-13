@@ -84,7 +84,7 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
-    const characterId = String(data.characterId || "");
+    const characterId = String(data.testCharacterId || data.characterId || "");
     const title = String(data.title || "LINE").slice(0, 48);
     const body = String(data.body || "有新訊息").slice(0, 320);
     const iconValue = String(data.icon || "");
@@ -101,6 +101,7 @@ self.addEventListener("push", event => {
     };
     if (icon) options.icon = icon;
     await self.registration.showNotification(title, options);
+    if (data.testCharacterId) return;
     try {
       await linePushPersistMessage(data);
     } catch (error) {
