@@ -149,7 +149,8 @@
 }
 
 .wp-root[data-view=editor] .wp-main{background:#07070a;isolation:isolate;touch-action:none}
-.wp-stage{z-index:1;touch-action:none;cursor:grab}
+.wp-stage{z-index:1;cursor:grab}
+.wp-root :is(.wp-stage,.wp-clock-ring,.wp-widget-ring,.wp-zoom-shade){touch-action:none}
 .wp-stage:active{cursor:grabbing}
 .wp-edge{pointer-events:none;background:linear-gradient(#0003,transparent 23%,transparent 63%,#0007);z-index:2}
 .wp-root .wp-toolbar{

@@ -355,7 +355,7 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
   img.style.cssText='position:absolute;display:block;max-width:none;max-height:none;object-fit:fill;background:#000;pointer-events:none;';
   crop.append(img);surface.append(crop,soft);frame.append(surface);
   let dead=false,paint=0,base=null,lastTap=null;
-  const pointers=new Map(),styles=[],off=[];
+  const pointers=new Map(),off=[];
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   function geometry(w,h){
     w=frame.clientWidth||w||1;
@@ -453,11 +453,6 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
       return result;
     }finally{out.width=out.height=1}
   }
-  function setGestureStyle(prop,value){
-    const css=gestureLayer.style;
-    styles.push([prop,css.getPropertyValue(prop),css.getPropertyPriority(prop)]);
-    css.setProperty(prop,value);
-  }
   function listen(target,type,fn,opts){
     target.addEventListener(type,fn,opts);
     off.push(()=>target.removeEventListener(type,fn,opts));
@@ -485,32 +480,45 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
     if(!paint)paint=requestAnimationFrame(()=>{paint=0;render()});
     onChange?.(state);
   }
-  function down(e){
-    if(e.button!==0||pointers.size===2||!frame.clientWidth)return;
-    if(e.target!==gestureLayer&&e.target.closest('button,input,select,a,textarea'))return;
-    if(e.cancelable)e.preventDefault();
-    pointers.set(e.pointerId,point(e));
-    if(pointers.size>1)lastTap=null;
-    try{gestureLayer.setPointerCapture(e.pointerId)}catch{}
+  // The clock, widgets and the dimmer behind the zoom slider are siblings
+  // of the photo. Track touches across them, while leaving their taps intact.
+  const surfaceAt=node=>node.closest?.('.wp-stage,.wp-clock-ring,.wp-widget-ring,.wp-zoom-shade');
+  let suppressClick=false,stageTap=false;
+  function start(id,contact){
+    const target=surfaceAt(contact.target);
+    if(!target||pointers.size>=2||pointers.has(id)||!frame.clientWidth)return;
+    if(!pointers.size){
+      suppressClick=false;
+      stageTap=target.classList.contains('wp-stage');
+    }else{
+      suppressClick=true;
+      lastTap=null;
+    }
+    pointers.set(id,point(contact));
     begin(pointers.size===1);
+    return true;
   }
-  function move(e){
-    if(!base||!pointers.has(e.pointerId))return;
-    pointers.set(e.pointerId,point(e));
+  function move(){
     const mid=midpoint(),dx=mid.x-base.x,dy=mid.y-base.y;
     base.moved=Math.max(base.moved,Math.hypot(dx,dy));
-    if(base.single&&(base.moved<4||(base.g.zoom===1&&base.g.dx<.5&&Math.abs(dx)>1.5*Math.abs(dy))))return;
+    if(base.single&&base.moved<5)return;
+    suppressClick=true;
+    if(base.single&&base.g.zoom===1&&base.g.dx<.5&&Math.abs(dx)>1.5*Math.abs(dy))return;
     anchor(base.g,base,mid,base.d?base.g.zoom*mid.d/base.d:base.g.zoom);
   }
-  function up(e){
-    if(!base||!pointers.has(e.pointerId))return;
-    const completed=e.type==='pointerup';
-    if(completed)move(e);
-    const b=base,p=pointers.get(e.pointerId),time=performance.now();
-    pointers.delete(e.pointerId);begin(false);
-    if(!completed||!b.single){lastTap=null;return}
+  function end(id,completed){
+    const b=base,p=pointers.get(id),time=performance.now();
+    pointers.delete(id);
+    // Commit the final frame even when WebKit throttles animation frames.
+    if(!pointers.size&&paint){
+      cancelAnimationFrame(paint);paint=0;render();
+    }
+    // Continue from the current crop under the remaining finger, without
+    // treating the end of a pinch as a tap or a swipe to another filter.
+    begin(false);
+    if(!completed||!b.single||!stageTap){lastTap=null;return}
     const dx=p.x-b.x,dy=p.y-b.y;
-    if(b.moved<9&&time-b.time<300){
+    if(!suppressClick&&time-b.time<300){
       if(lastTap&&time-lastTap.time<330&&Math.hypot(lastTap.x-p.x,lastTap.y-p.y)<30){
         lastTap=null;anchor(geometry(),p,p,state.zoom>1.01?1:2);
       }else lastTap={...p,time};
@@ -521,24 +529,67 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
       }
     }
   }
+  function touch(e){
+    const changed=Array.from(e.changedTouches);
+    if(e.type==='touchstart'){
+      for(const t of changed)start(t.identifier,t);
+      if(pointers.size>1&&e.cancelable)e.preventDefault();
+      return;
+    }
+    const tracked=changed.filter(t=>pointers.has(t.identifier));
+    if(!tracked.length)return;
+    if(e.type!=='touchcancel'){
+      // Sample both fingers in one frame. WebKit can coalesce movements or
+      // cancel a pointer stream when the second finger starts pinching.
+      for(const t of e.touches)if(pointers.has(t.identifier))pointers.set(t.identifier,point(t));
+      for(const t of tracked)pointers.set(t.identifier,point(t));
+      move();
+    }
+    if(suppressClick&&e.cancelable)e.preventDefault();
+    if(e.type!=='touchmove')for(const t of tracked)end(t.identifier,e.type==='touchend');
+  }
+  function pointer(e){
+    // Use just one event stream per contact. Mouse, pen and browsers without
+    // Touch Events retain pointer capture on the original button or photo.
+    if(e.pointerType==='touch'&&'ontouchstart' in window)return;
+    if(e.type==='pointerdown'){
+      if(e.button===0&&start(e.pointerId,e)){
+        try{e.target.setPointerCapture(e.pointerId)}catch{}
+      }
+      return;
+    }
+    if(!pointers.has(e.pointerId))return;
+    if(e.type==='pointermove'||e.type==='pointerup'){
+      pointers.set(e.pointerId,point(e));
+      move();
+    }
+    if(e.type!=='pointermove')end(e.pointerId,e.type==='pointerup');
+  }
   function wheel(e){
+    if(!surfaceAt(e.target))return;
     if(e.cancelable)e.preventDefault();
     if(pointers.size||!e.deltaY)return;
     const p=point(e),step=e.deltaMode===1?16:e.deltaMode===2?frame.clientHeight:1;
     anchor(geometry(),p,p,state.zoom*Math.exp(-e.deltaY*step*(e.ctrlKey?.01:.0025)));
   }
-  setGestureStyle('touch-action','none');
-  setGestureStyle('overscroll-behavior','none');
-  setGestureStyle('-webkit-user-select','none');
-  setGestureStyle('user-select','none');
-  setGestureStyle('-webkit-touch-callout','none');
-  listen(gestureLayer,'pointerdown',down);
-  listen(window,'pointermove',move);
-  listen(window,'pointerup',up);
-  for(const event of ['pointercancel','lostpointercapture'])listen(gestureLayer,event,up);
-  listen(gestureLayer,'wheel',wheel,{passive:false});
-  for(const event of ['touchmove','gesturestart','gesturechange','gestureend','contextmenu']){
-    listen(gestureLayer,event,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  if(gestureLayer){
+    for(const type of ['touchstart','touchmove','touchend','touchcancel']){
+      listen(gestureLayer,type,touch,{capture:true,passive:false});
+    }
+    for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+      listen(gestureLayer,type,pointer,true);
+    }
+    listen(gestureLayer,'click',e=>{
+      if(suppressClick&&e.detail&&surfaceAt(e.target)){
+        e.stopPropagation();e.preventDefault();
+      }
+    },true);
+    listen(gestureLayer,'wheel',wheel,{passive:false});
+    for(const type of ['gesturestart','gesturechange','gestureend','contextmenu']){
+      listen(gestureLayer,type,e=>{
+        if(e.cancelable&&(pointers.size||surfaceAt(e.target)))e.preventDefault();
+      },{passive:false});
+    }
   }
   const resize=new ResizeObserver(()=>{render();if(pointers.size)begin(false)});
   resize.observe(frame);
@@ -547,11 +598,7 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
     if(dead)return;
     dead=true;cancelAnimationFrame(paint);resize.disconnect();
     for(const unbind of off)unbind();
-    for(const id of pointers.keys()){
-      try{gestureLayer.releasePointerCapture(id)}catch{}
-    }
     pointers.clear();
-    for(const [key,value,priority] of styles)gestureLayer.style.setProperty(key,value,priority);
     surface.remove();soft.width=soft.height=1;img.removeAttribute('src');URL.revokeObjectURL(url);
   }
   return {render,destroy,exportPhoto};
@@ -648,7 +695,7 @@ function wpStore(api,host){
     const w=Math.round(host.clientWidth*scale),h=Math.round(host.clientHeight*scale);
     let view;
     try{
-      view=await wpImage(blob,box,box,copy(p),()=>{},()=>{});
+      view=await wpImage(blob,box,null,copy(p));
       return await view.exportPhoto(w,h);
     }finally{view?.destroy();box.remove()}
   }
@@ -859,7 +906,7 @@ async function open(api){
       const blob=await store.source(p);
       if(n!==seq||!node.isConnected)return;
       if(gallery)q('.wp-frost').style.backgroundImage='url("'+url(blob)+'")';
-      const v=await wpImage(blob,frame,document.createElement('div'),copy(p),()=>{},()=>{});
+      const v=await wpImage(blob,frame,null,copy(p));
       if(n!==seq||!node.isConnected){v.destroy();return}
       clean.push(v.destroy);
     }catch(e){if(n===seq)notice(displayError(e))}
@@ -956,17 +1003,20 @@ async function open(api){
   }
   function zoomInfo(){
     const p=draft[side],label=q('.wp-zoom-label');
-    if(label)label.textContent=p.zoom>1.01?p.zoom.toFixed(1)+'×':'雙指縮放';
+    const caption=p.zoom>1.01?p.zoom.toFixed(1)+'×':'雙指縮放與拖移';
+    if(label&&label.textContent!==caption)label.textContent=caption;
+    const slider=pop.querySelector('[data-zoom]');
+    if(slider)slider.value=p.zoom;
   }
   function stageReady(){
     const done=q('[data-wp=done]');if(done)done.disabled=!editor;
   }
   async function render(){
-    const n=seq,p=draft[side],frame=q('.wp-canvas'),layer=q('.wp-stage');
+    const n=seq,p=draft[side],frame=q('.wp-canvas');
     try{
       const source=await store.source(p);
       if(n!==seq)return;
-      const helper=await wpImage(source,frame,layer,p,zoomInfo,style);
+      const helper=await wpImage(source,frame,isFill(p)?null:host,p,zoomInfo,style);
       if(seq!==n){helper.destroy();return}
       editor=helper;clean.push(helper.destroy);stageReady();
     }catch(e){if(n===seq)notice(displayError(e))}
@@ -1012,8 +1062,9 @@ async function open(api){
     sheet('adjust','鎖定畫面',row('clock','type','字體與顏色')+row('widgets','grid',(draft.clock.widgets?'隱藏':'顯示')+'小工具')+row('reset-crop','crop','重設裁切')+row('hide','','取消','','wp-cancel'));
   }
   function zoom(){
-    sheet('zoom','調整大小','<label class="wp-range">'+icon('minus',19)+'<input aria-label="縮放比例" data-zoom type="range" min="1" max="6" step=".01" value="'+draft[side].zoom+'">'+icon('plus',18)+'</label>'+
+    sheet('zoom','雙指縮放，拖移照片','<label class="wp-range">'+icon('minus',19)+'<input aria-label="縮放比例" data-zoom type="range" min="1" max="6" step=".01" value="'+draft[side].zoom+'">'+icon('plus',18)+'</label>'+
       '<div class="wp-sheet-end">'+btn('reset-crop','重設裁切')+btn('hide','完成')+'</div>');
+    pop.querySelector('.wp-shade').classList.add('wp-zoom-shade');
   }
   function confirmPair(){
     sheet('confirm','背景圖片',btn('pair',icon('pair',20)+'設為背景圖片組合','','','wp-primary')+
