@@ -2917,6 +2917,21 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   appearance:none;
 }
 
+
+/* LINE chat interaction: keep composer tappable and preserve native vertical scrolling. */
+.line-chat-messages,.line-group-message-list,.line-social-message-list{
+  min-height:0;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+#appWindow .line-chat-composer,#appWindow .line-social-composer{position:relative;z-index:3;pointer-events:auto}
+#appWindow .line-chat-input,#appWindow #lineSocialMessageInput{
+  pointer-events:auto!important;
+  -webkit-user-select:text!important;
+  user-select:text!important;
+  touch-action:manipulation;
+}
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
 </head>
@@ -8728,6 +8743,12 @@ function linePageHtml(){
     if(lineView==="tabs"&&activeLineTab==="voom"&&!lineVoomLoaded&&!lineVoomLoading)hydrateLineVoomPosts();
     if(lineView==="tabs"&&activeLineTab==="call"&&lineCallHistoryLoadedId!==lineCallHistoryStorageId()&&!lineCallHistoryLoading)hydrateLineCallHistory();
     if(lineVoicePlaybackSource&&(!lineVoicePlaybackButton||!lineVoicePlaybackButton.isConnected))stopLineVoicePlayback();
+    const activeComposerBefore=document.activeElement;
+    const composerFocusId=activeComposerBefore&&appWindow.contains(activeComposerBefore)&&["lineMessageInput","lineGroupMessageInput","lineSocialMessageInput"].includes(activeComposerBefore.id)?activeComposerBefore.id:"";
+    const composerFocusValue=composerFocusId?activeComposerBefore.value:"";
+    const composerSelectionStart=composerFocusId&&typeof activeComposerBefore.selectionStart==="number"?activeComposerBefore.selectionStart:null;
+    const composerSelectionEnd=composerFocusId&&typeof activeComposerBefore.selectionEnd==="number"?activeComposerBefore.selectionEnd:null;
+    const composerSelectionDirection=composerFocusId&&typeof activeComposerBefore.selectionDirection==="string"?activeComposerBefore.selectionDirection:"none";
     const previousList=$("#lineChatMessages");
     if(previousList)lineScrollPositions[lineActiveCharacterId]=previousList.scrollTop;
     revokePhotoUrls(linePhotoPickerUrls);
@@ -8738,6 +8759,20 @@ function linePageHtml(){
     const roleList=appWindow.querySelector('#roleHistory');
     if(roleList){roleList.scrollTop=roleList.scrollHeight;hydrateRolePhotos(roleList)}
     lineChatBackgroundApplyCurrent();
+    if(composerFocusId){
+      const nextComposer=$("#"+composerFocusId);
+      if(nextComposer&&!nextComposer.disabled){
+        nextComposer.value=composerFocusValue;
+        if(composerFocusId==="lineMessageInput")lineComposerDrafts[lineActiveCharacterId]=composerFocusValue;
+        else if(composerFocusId==="lineGroupMessageInput")lineGroupComposerDraft=composerFocusValue;
+        else if(composerFocusId==="lineSocialMessageInput")lineSocialComposerDrafts[lineSocialActiveConversationId]=composerFocusValue;
+        try{nextComposer.focus({preventScroll:true})}catch(_){try{nextComposer.focus()}catch(__){}}
+        if(composerSelectionStart!==null&&composerSelectionEnd!==null&&typeof nextComposer.setSelectionRange==="function"){
+          try{nextComposer.setSelectionRange(composerSelectionStart,composerSelectionEnd,composerSelectionDirection)}catch(_){}
+        }
+      }
+    }
+
     if(lineView==="group-chat"){
       const list=$("#lineGroupMessageList");
       if(list){
@@ -16045,9 +16080,19 @@ function bshopProductCard(id,item){
     utilitySwipeY=null;
   });
   appWindow.addEventListener("pointercancel",()=>{utilitySwipeY=null});
-  let startY=null;
-  appWindow.addEventListener("touchstart",e=>{startY=e.touches[0].clientY},{passive:true});
-  appWindow.addEventListener("touchend",e=>{if(activeApp!=="voice-memos"&&startY!==null&&startY-e.changedTouches[0].clientY>75&&e.changedTouches[0].clientY>window.innerHeight-90)goHome();startY=null},{passive:true});
+  let homebarTouchStart=null;
+  appWindow.addEventListener("touchstart",e=>{
+    const homebar=e.target&&e.target.closest?e.target.closest(".app-homebar"):null;
+    const touch=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0];
+    homebarTouchStart=homebar&&touch?{id:touch.identifier,y:touch.clientY}:null;
+  },{passive:true});
+  appWindow.addEventListener("touchend",e=>{
+    const start=homebarTouchStart;homebarTouchStart=null;
+    if(activeApp==="voice-memos"||!start)return;
+    const touch=Array.from(e.changedTouches||[]).find(item=>item.identifier===start.id);
+    if(touch&&start.y-touch.clientY>75)goHome();
+  },{passive:true});
+  appWindow.addEventListener("touchcancel",()=>{homebarTouchStart=null},{passive:true});
   const clockObserver=new MutationObserver(()=>{const el=$("#clockAppTime");if(el){const now=new Date();el.textContent=phoneTimeFormat.format(now)}});
   clockObserver.observe(appWindow,{childList:true,subtree:true});
   refreshWallpaperStatus();
