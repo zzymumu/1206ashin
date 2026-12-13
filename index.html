@@ -9607,13 +9607,13 @@ function linePageHtml(){
     let relation=["ashin","chen"].includes(characterId)&&typeof lineAshinRelationshipStatus!=="undefined"?lineAshinRelationshipStatus:storySettings&&storySettings.relationship;
     if(relation&&typeof relation==="object")relation=relation.status||relation.id||relation.value||relation.type;
     relation=String(relation||"friends").trim().toLowerCase();
-    if(["strangers","acquaintances"].includes(relation))return "new";
-    if(["close_friends","childhood_friends"].includes(relation))return "close";
-    if(["crush","ambiguous"].includes(relation))return "romantic";
-    if(["dating","long_term","married"].includes(relation))return "dating";
-    if(relation==="conflict")return "conflict";
-    if(["exes","reunion"].includes(relation))return "reunion";
-    if(relation==="friends")return "friends";
+    if(["strangers","acquaintances","初次認識","初次认识","陌生人"].includes(relation))return "new";
+    if(["close_friends","childhood_friends","青梅竹馬","青梅竹马","摯友","挚友"].includes(relation))return "close";
+    if(["crush","ambiguous","曖昧中","暧昧中","曖昧","暧昧"].includes(relation))return "romantic";
+    if(["dating","long_term","married","交往中","穩定交往","稳定交往","戀人","恋人","情侶","情侣","已婚"].includes(relation))return "dating";
+    if(["conflict","冷戰","冷战","吵架中","衝突","冲突"].includes(relation))return "conflict";
+    if(["exes","reunion","已分手","分手後重新聯絡","分手后重新联系","破鏡重圓／重新認識","破镜重圆／重新认识","破鏡重圓","破镜重圆","前任","重新認識","重新认识"].includes(relation))return "reunion";
+    if(["friends","朋友","好友"].includes(relation))return "friends";
     return "new";
   }
   const LINE_PROACTIVE_TOPIC_RULES = [
