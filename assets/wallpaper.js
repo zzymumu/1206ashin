@@ -735,7 +735,6 @@ function mirrorSheet(){
     'html #screen.screen #homeScreen,html #screen.screen #lockScreen{position:absolute!important;display:block!important;inset:0!important;opacity:1!important;transform:none!important;visibility:visible!important}'+
     '#screen #homeScreen{background:none!important}#homeScreen #appPages,#homeScreen #homePager{transform:none!important;left:0!important;scroll-behavior:auto!important}'+
     '#screen .home-wallpaper,.home-wallpaper,#screen #lockScreen .unlock-hint{display:none!important}'+
-    '#screen #lockScreen .round-control{display:flex!important}'+
     ':host([editing]) #screen #lockScreen .lock-bottom{display:none!important}'+
     ':host([editing]) #screen #homeScreen :is(#dock,.page-dots,.phone-find){display:none!important}'+
     ':host([editing]) #screen #homeScreen{--widget-top:max(calc(var(--phone-top) + 54px),9.82cqh)!important;mask-image:linear-gradient(black 70%,transparent 87%);-webkit-mask-image:linear-gradient(black 70%,transparent 87%)}';
