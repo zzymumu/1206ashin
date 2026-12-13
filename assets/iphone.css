@@ -54,7 +54,7 @@ html.ios-home-launch :is(#stage,.stage){
 }
 html.ios-home-launch #screen{
   --phone-bottom:max(env(safe-area-inset-bottom,0px),var(--phone-gap-bottom,0px));
-  --app-bar:max(34px,calc(var(--phone-bottom) + 16px),calc(var(--phone-gap-bottom,0px) + 26px));
+  --app-bar:max(34px,var(--phone-bottom),calc(var(--phone-gap-bottom,0px) + 30px));
 }
 #screen>#lockScreen{
   --clock-top:max(calc(var(--phone-top) + 7px),calc(10cqh - 2.85cqw));
@@ -375,10 +375,6 @@ html #screen #appWindow>.app-status-spacer{
   height:var(--phone-top)!important;min-height:var(--phone-top)!important;flex:0 0 var(--phone-top)!important;
   padding:0!important;
 }
-html.ios-home-launch #screen #appWindow>.app-status-spacer{
-  background:#121419!important;position:relative;
-}
-html.ios-home-launch #screen #appWindow:is(.device-clock,.device-camera)>.app-status-spacer{background:#000!important}
 #screen #appWindow>.app-homebar{
   box-sizing:border-box;position:relative;display:flex;justify-content:center;align-items:center;
   height:var(--app-bar)!important;min-height:var(--app-bar)!important;flex:0 0 var(--app-bar)!important;
@@ -392,6 +388,87 @@ html.ios-home-launch #screen #appWindow:is(.device-clock,.device-camera)>.app-st
 #screen #appWindow>.app-homebar:active:after{transform:translateY(-3px) scaleX(.92);opacity:.58}
 html.line-keyboard-open #screen #appWindow.line-window>.app-homebar{display:none!important}
 html.line-keyboard-open #screen #appWindow.line-window>.line-root{padding-bottom:var(--line-keyboard-inset,0px)!important}
+/* In a standalone window the OS already draws the status symbols. Continue
+   the current surface behind them. Keep titles below the iOS scroll edge. */
+html.ios-home-launch #screen #appWindow{
+  --edge-top:#f7f7f9;
+  --edge-bottom:var(--edge-top);
+  --status-tint:rgb(21 35 51 / .48);
+  --edge-clearance:clamp(0px,calc(var(--phone-top) - 32px),16px);
+  --app-top:calc(var(--phone-top) + var(--edge-clearance));
+}
+html.ios-home-launch #screen #appWindow>.app-status-spacer{
+  position:relative;background:var(--edge-top)!important;
+  height:var(--app-top)!important;min-height:var(--app-top)!important;flex:0 0 var(--app-top)!important;
+}
+/* black-translucent on iPhone can leave white glyphs over light backgrounds.
+   Limit contrast to the top spacer, with no blur over the controls. */
+html.ios-home-launch #screen #appWindow>.app-status-spacer:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--status-tint);opacity:.85;
+  --fade:linear-gradient(to bottom,#000 0%,#000e 37%,#0008 59%,#0002 80%,transparent 100%);
+  -webkit-mask-image:var(--fade);mask-image:var(--fade);
+}
+html.ios-home-launch #screen #appWindow:is(.line-window,.voice-memos-window,.drawguess-window,:has(> iframe)){
+  --edge-top:#fff;
+}
+html.ios-home-launch #screen #appWindow.line-window:has(>.line-root>.line-room-header){
+  --edge-top:var(--line-sky);--edge-bottom:#fff;--status-tint:rgb(17 44 76 / .26);
+}
+html.ios-home-launch #screen #appWindow.line-window:has(.line-root :is(.line-chat-messages,.line-social-message-list)[style*="url("]){--status-tint:rgb(21 35 51 / .45)}
+html.ios-home-launch #screen #appWindow.device-notes{--edge-top:#f2f2f7}
+html.ios-home-launch #screen #appWindow.device-notes:has(#phoneNoteText){--edge-top:white}
+html.ios-home-launch #screen #appWindow:is(.device-camera,.device-clock){
+  --edge-top:#000;--status-tint:transparent;
+}
+html.ios-home-launch #screen #appWindow.device-camera{--edge-clearance:0px}
+html.ios-home-launch #screen #appWindow.device-clock{--edge-bottom:#151516}
+html.ios-home-launch #screen #appWindow.device-weather{
+  --edge-top:transparent;--edge-clearance:0px;--status-tint:transparent;
+  background:linear-gradient(165deg,#397ab5,#75a9cb 56%,#a2c5d9);
+}
+html.ios-home-launch #screen #appWindow.device-weather:has(.night-weather){
+  background:linear-gradient(165deg,#142643,#385274 65%,#617791);
+}
+html.ios-home-launch #screen #appWindow.device-weather>.app-content{background:none}
+html.ios-home-launch #screen #appWindow:has(.date-page){--edge-top:#fbf8f7}
+html.ios-home-launch[data-phone="1206"] #screen #appWindow:has(.date-page){--edge-top:#fff1f5}
+html.ios-home-launch #screen #appWindow:has(.ft-table){--edge-top:#f3eee2}
+html.ios-home-launch #screen #appWindow:has(.phone-tabs){--edge-bottom:#fafafa}
+html.ios-home-launch #screen #appWindow:has(.settings-group,#playerApiForm,.wallpaper-settings){--edge-bottom:#f2f2f7}
+html.ios-home-launch #screen #appWindow:has(.bshop-app){--edge-top:#fff;--edge-bottom:#fff}
+html.ios-home-launch #screen #appWindow:has(.market-hungrypanda>.market-head){--edge-top:#ffda00;--status-tint:rgb(114 62 7 / .44)}
+html.ios-home-launch #screen #appWindow:has(.market-meituan>.market-head){--edge-top:#ffcf00;--status-tint:rgb(114 62 7 / .44)}
+html.ios-home-launch #screen #appWindow:has(.market-shopee>.market-head){--edge-top:#ee4d2d;--status-tint:rgb(91 20 8 / .23)}
+html.ios-home-launch #screen #appWindow:has(.market-taobao>.market-head){--edge-top:#fff8f3}
+html.ios-home-launch #screen #appWindow.music-window{--edge-bottom:#fff}
+
+/* Only the shell owns the bottom inset. The visual handle sits near the
+   glass edge, but the entire bar accepts a tap or a swipe back Home. */
+html.ios-home-launch #screen #appWindow>.app-homebar{
+  background:var(--edge-bottom)!important;padding:0!important;
+}
+html.ios-home-launch #screen #appWindow>.app-homebar:after{
+  position:absolute;bottom:calc(var(--phone-gap-bottom,0px) + max(7px,.86cqh));
+  width:min(35.6cqw,160px);height:clamp(4px,1.1cqw,5px);margin:0;
+}
+html:is(.ios-home-launch,.ios-browser) #screen #appWindow .music-app-root .music-tabbar{padding-bottom:0}
+html:is(.ios-home-launch,.ios-browser) #screen #appWindow .bshop-bottom{padding-bottom:8px}
+
+/* Overlays bypass the flex layout. Give their controls the same clearance. */
+html.ios-home-launch #screen #appWindow .cam-review{
+  bottom:var(--app-bar);padding-top:calc(var(--app-top) + 8px);
+}
+html.ios-home-launch #screen :is(.photo-viewer-top,.line-shared-photo-viewer-top){
+  top:max(44px,calc(var(--app-top,var(--phone-top)) + 8px));
+}
+html.ios-home-launch #screen :is(.photo-viewer-bottom,.line-shared-photo-actions){
+  bottom:calc(16px + var(--phone-bottom));
+}
+html.ios-home-launch #screen .phone-call-layer{
+  padding-top:max(48px,calc(var(--app-top,var(--phone-top)) + 8px));
+  padding-bottom:max(32px,calc(var(--phone-bottom) + 4px));
+}
 #screen #homeIndicator{
   bottom:0;display:grid;place-items:center;height:max(var(--phone-bottom),23px);width:36%;
   background:none;box-shadow:none;pointer-events:none;touch-action:manipulation;
