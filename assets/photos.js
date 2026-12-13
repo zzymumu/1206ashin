@@ -14,6 +14,9 @@ const photoGlyphs=(()=>{
   const before=p('M2 13V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2');
   const plus=p('M12 3v18M3 12h18');
   return {
+    people:c(8.6,8,3.5)+p('M1 19c0-6.8 15.2-6.8 15.2 0 0 1.1-.6 1.6-1.6 1.6h-12Q1 20.6 1 19ZM14.5 4.1a3.5 3.5 0 1 1 .6 6.6M17.8 13c3 .4 5.2 1.9 5.2 4.5q0 1.6-1.7 1.6h-2.7'),
+    refresh:p('M20.2 6v5h-5M20 10a8.4 8.4 0 1 0-.5 6'),
+    comment:p('M12 3C6.2 3 2 6.6 2 11c0 2.7 1.6 5 4.3 6.5l-.8 4 5.2-2.5H12c5.8 0 10-3.6 10-8s-4.2-8-10-8Z'),
     library:before+box(5.8,7,16.2,14,2.4)+c(10.1,11.1,1.4,solid)+p('M6.2 18.7 11 14.5l2.4 2 4.4-4.8 4.2 4.7'),
     collections:p('M7 2.5h10M5 5.5h14')+box(2.6,8.5,18.8,13.2,3),
     album:box(3,2.5,18,19,3)+p('M7.5 3v18M11.5 7h5.7'),
@@ -1232,8 +1235,8 @@ function mount(api){
   const round=(name,label,glyph,id='',cls='')=>btn(name,label,icon(glyph,22),id,'ph-glass ph-round '+cls);
   const row=(name,label,glyph,id='',cls='',note='')=>btn(name,label,icon(glyph,21)+'<span>'+escape(label)+'</span>'+note,id,'ph-row '+cls);
   const videoLabel=r=>video(r)?'<span class="ph-duration">'+(r.duration?length(r):icon('video',14))+'</span>':'';
-  const titles={favorites:'喜好項目',hidden:'已隱藏',trash:'最近刪除',videos:'影片',photos:'照片',edited:'已編輯',shots:'螢幕快照',gif:'動態圖片',shared:'LINE 共同相簿',imports:'輸入項目',camera:'相機',recent:'最近儲存',places:'地點',captions:'附有說明',all:'所有項目'};
-  const glyphs={favorites:'heartFill',hidden:'hidden',trash:'trash',videos:'video',photos:'image',edited:'sliders',shots:'screenshot',gif:'gif',shared:'album',imports:'download',camera:'camera',recent:'clock',places:'map',captions:'info'};
+  const titles={favorites:'喜好項目',hidden:'已隱藏',trash:'最近刪除',videos:'影片',photos:'照片',edited:'已編輯',shots:'螢幕快照',gif:'動態圖片',shared:'共享的相簿',imports:'輸入項目',camera:'相機',recent:'最近儲存',places:'地點',captions:'附有說明',all:'所有項目'};
+  const glyphs={favorites:'heartFill',hidden:'hidden',trash:'trash',videos:'video',photos:'image',edited:'sliders',shots:'screenshot',gif:'gif',shared:'people',imports:'download',camera:'camera',recent:'clock',places:'map',captions:'info'};
   const notify=$('.ph-toast'),urls=new Map(),unlocked=new Set();
   let list=[],prefs={},visible=[],tab='library',detail='',period='all',filter='all',search='',searching=false,expanded=true;
   let selection=null,adding='',sheet=null,viewer=null,editor=null,movie=null,dead=false,busy=false,toastTimer,scroll=0,returnScroll=0,photoCount=0;
@@ -1251,7 +1254,7 @@ function mount(api){
   const album=id=>prefs.albums.find(a=>a.id===id);
   function title(id){
     if(id.startsWith('day:'))return new Date(id.slice(4)+'T12:00').toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric'});
-    return titles[id]||album(id)?.name||'圖庫';
+    return id==='shared'&&detail==='shared'?'舊相簿':titles[id]||album(id)?.name||'圖庫';
   }
   function matches(r,k){
     switch(k){
@@ -1326,7 +1329,24 @@ function mount(api){
       return '<section id="ph-'+k+'"><h3>'+name+'</h3>'+btn('period',name,art(cover),cover.id,'ph-hero')+(month&&days.length>1?'<div class="ph-days-row">'+days.map(([day,a])=>btn('period',day,art(a.at(-1))+'<b>'+Number(day.slice(8))+'</b>',a.at(-1).id)).join('')+'</div>':'')+'</section>';
     }).join('')+'</div>';
   }
+  const sharing=!api.review&&api.shared?window.PhoneSharing?.mount({root,page,api:api.shared,icon,escape,fail,toast,listen,art,ask,keyboard,
+    media:()=>group().filter(r=>!video(r)).sort((a,b)=>d(b)-d(a)),
+    archive:()=>collection('shared'),
+    save:async(blob,caption)=>{
+      const file=new File([blob],'共享的照片.jpg',{type:'image/jpeg'});
+      let r=await db.add(file,await photoMetadata(file));
+      if(caption)[r]=await db.change([r],row=>{row.caption=caption});
+      merge([r]);
+    }
+  }):null;
+  function startSharing(items){
+    if(!sharing)return toast('請重新整理後再試');
+    if(viewer)closeViewer();
+    if(selection){selection=null;adding='';paint()}
+    sharing.open('choose',items).catch(fail);
+  }
   function collectionCard(id,rows,label=title(id)){
+    if(id==='shared'&&sharing)return sharing.pin();
     const r=rows.find(p=>p.id===album(id)?.cover)||rows.at(-1);
     return btn('collection',label,'<div>'+ (r?art(r):icon(glyphs[id]||'album',32))+'</div><b>'+escape(label)+'</b><span>'+rows.length+'</span>',id,'ph-card');
   }
@@ -1343,13 +1363,14 @@ function mount(api){
     const pins=prefs.pins||['favorites','recent','shared'];
     const strip=html=>'<div class="ph-strip">'+html+'</div>';
     const still=data.filter(r=>!video(r));
-    return '<div class="ph-collections">'+
+    return '<div class="ph-collections">'+(sharing?.invitations()||'')+
       (days.length?'<h3>最近的日子</h3>'+strip(days.map(([k,a])=>btn('collection',date(a[0]),art(a.find(r=>r.favorite)||a.at(-1))+'<strong>'+date(a[0])+'</strong>','day:'+k,'ph-day')).join('')):'')+
       '<h3>已釘選的選集'+btn('pins','修改')+'</h3>'+strip(pins.map(id=>collectionCard(id,group(id))).join('')||btn('pins','加入選集'))+
       '<h3>相簿'+round('newAlbum','新增相簿','plus')+'</h3>'+strip(prefs.albums.map(a=>collectionCard(a.id,group(a.id))).join('')+btn('newAlbum','新增相簿','<div>'+icon('plus',32)+'</div><b>新增相簿</b>','','ph-card'))+
+      (sharing?.shelf()||'')+
       (still.length>1?'<h3>回憶</h3>'+btn('movie','播放回憶',art(still.find(r=>r.favorite)||still.at(-1))+icon('play',25)+'<strong>美好時光</strong>','','ph-day ph-highlight'):'')+
       '<h3>媒體類型</h3>'+rowsFor(['videos','shots','gif','camera','edited'])+
-      '<h3>工具程式</h3>'+rowsFor(['imports','shared','places','hidden','trash'])+'</div>';
+      '<h3>工具程式</h3>'+rowsFor(['imports','places','hidden','trash'])+'</div>';
   }
   function tabs(){
     const compact=!expanded&&tab==='library';
@@ -1390,6 +1411,7 @@ function mount(api){
     page.innerHTML=header()+'<div class="ph-scroll">'+content+'</div>'+(selection?selectionBar():!detail&&!searching?tabs():'');
     const sc=$('.ph-scroll');
     sc.scrollTop=position==='latest'&&!prefs.reverse?sc.scrollHeight:position==='start'||position==='latest'?0:typeof position==='number'?position:top;
+    sharing?.painted();
     readDate();
     sc.onscroll=readDate;
     if(full&&!selection){
@@ -1409,7 +1431,7 @@ function mount(api){
   function clearToast(){clearTimeout(toastTimer);notify.hidden=true}
   function closeSheet(){
     if(!sheet)return;
-    sheet.remove();sheet=null;page.inert=!!viewer||!!movie;
+    sheet.remove();sheet=null;page.inert=!!viewer||!!movie||!!sharing?.active();
     if(viewer)$('.ph-viewer').inert=!!editor;
   }
   function keyboard(){
@@ -1502,7 +1524,7 @@ function mount(api){
       '<textarea rows="2" name="caption" maxlength="200" placeholder="加入說明" aria-label="加入說明">'+escape(r.caption)+'</textarea>'+
       '<label>日期與時間<input type="datetime-local" name="date" required value="'+daytime(r)+'"></label>'+
       details.map(s=>'<div class="ph-meta">'+escape(s)+'</div>').join('')+
-      (r.album==='shared'?'<p>這張照片也在 LINE 共同相簿中。</p>':''),async(_,form)=>{
+      (r.album==='shared'?'<p>這張照片保存在舊相簿中，僅自己可見。</p>'+((r.monsterReply||r.chenReply)?'<p>'+escape(r.monsterReply||r.chenReply)+'</p>':''):''),async(_,form)=>{
         const text=String(form.get('caption')).trim(),value=form.get('date');
         const stamp=new Date(value).getTime();
         if(!Number.isFinite(stamp))return toast('請輸入有效日期');
@@ -1523,12 +1545,14 @@ function mount(api){
     let canShare=false;
     try{canShare=!!navigator.share&&!!navigator.canShare?.({files})}catch(_){}
     panel('分享','<div class="ph-file">'+art(r,false)+'<div><b>'+escape(one?r.name:counts(items))+'</b><small>檔案可能包含拍攝時間和位置資訊</small></div></div>'+
+      (sharing&&items.every(a=>!a.hidden&&!video(a))?row('shared','加入共享的相簿','people'):'')+
       (canShare?row('system','分享至其他 App','share'):'')+
       row('download',one?'儲存到檔案':'下載所選檔案','download')+
       (!items.some(a=>a.hidden)?row('album','加入相簿','photoPlus'):'')+(wall?row('wallpaper','作為遊戲背景圖片','wallpaper'):'')+
       (wall&&navigator.clipboard?.write&&window.ClipboardItem?row('copy','拷貝照片','copy'):''),
       async name=>{
         closeSheet();
+        if(name==='shared')return startSharing(items);
         if(name==='system')await navigator.share({files});
         if(name==='album')pickAlbum(items);
         if(name==='wallpaper')panel('設定背景圖片',['鎖定畫面','主畫面','兩者'].map((v,i)=>row('wall',v,'wallpaper',['lock','home','both'][i])).join(''),async(_,target)=>{closeSheet();await api.wallpaper(files[0],target)});
@@ -1570,7 +1594,7 @@ function mount(api){
   function options(){
     const a=album(detail);
     const sort=(name,label,yes)=>row(name,label,yes?'check':'sort');
-    const content=!detail&&tab==='collections'?row('newAlbum','新增相簿','plus')+row('pins','修改已釘選的選集','pin'):(
+    const content=!detail&&tab==='collections'?row('newAlbum','新增相簿','plus')+row('newShared','新增共享的相簿','people')+row('pins','修改已釘選的選集','pin'):(
       (a?row('addExisting','加入照片','photoPlus')+row('rename','重新命名','edit'):'')+
       (detail==='hidden'?'':row('import','加入照片和影片','plus'))+
       (visible.filter(r=>!video(r)&&!r.hidden).length>1?row('movie','播放幻燈片秀','play'):'')+
@@ -1600,6 +1624,7 @@ function mount(api){
   function more(items){
     const r=items[0],one=items.length===1,liked=items.every(x=>x.favorite),hidden=items.every(x=>x.hidden);
     panel(counts(items),row('favorite',liked?'從喜好項目中移除':'加入喜好項目',liked?'heartFill':'heart')+
+      (sharing&&items.every(a=>!a.hidden&&!video(a))?row('shared','加入共享的相簿','people'):'')+
       (!hidden?row('album','加入相簿','photoPlus'):'')+
       (album(detail)?(one?row('cover','設為相簿封面','image'):'')+row('remove','從相簿移除','remove'):'')+
       (!hidden?row('duplicate','複製','duplicate'):'')+row('hide',hidden?'取消隱藏':'隱藏',hidden?'eye':'hidden')+
@@ -1620,6 +1645,7 @@ function mount(api){
       case 'info':if(!r.deletedAt)info(r);return;
       case 'more':return more(items);
       case 'share':return transfer(items);
+      case 'shared':return startSharing(items);
       case 'album':return pickAlbum(items);
       case 'movie':return play(items,title(detail));
       case 'cover':await save({albums:prefs.albums.map(a=>a.id===detail?{...a,cover:r.id}:a)});toast('已設定封面');return;
@@ -1631,10 +1657,10 @@ function mount(api){
       }
       case 'hide':{
         if(items.every(x=>x.hidden))return modify(items,(_,p)=>{p.hidden=false},'已取消隱藏');
-        return ask('隱藏'+subject+'？','之後可以用遊戲解鎖碼在「已隱藏」中查看。'+(shared?'LINE 共同相簿也會隱藏這些項目。':''),'隱藏',()=>modify(items,(_,p)=>{p.hidden=true},'已隱藏'));
+        return ask('隱藏'+subject+'？','之後可以用遊戲解鎖碼在「已隱藏」中查看。'+(shared?'舊相簿也會隱藏這些項目。':''),'隱藏',()=>modify(items,(_,p)=>{p.hidden=true},'已隱藏'));
       }
       case 'revert':return ask('回復原始狀態？','將移除這張照片上的所有編輯。','回復原始狀態',async()=>{merge(await db.edit(r,null));toast('已回復原始照片')},true);
-      case 'trash':return ask('刪除'+subject+'？','可以在「最近刪除」中復原，30 天後會永久刪除。'+(shared?'也會從 LINE 共同相簿移除。':''),'刪除'+subject,()=>modify(items,(_,p)=>{p.deletedAt=Date.now()},'已移至最近刪除'),true);
+      case 'trash':return ask('刪除'+subject+'？','可以在「最近刪除」中復原，30 天後會永久刪除。'+(shared?'也會從舊相簿移除。':''),'刪除'+subject,()=>modify(items,(_,p)=>{p.deletedAt=Date.now()},'已移至最近刪除'),true);
       case 'recover':return ask('復原'+subject+'？','項目會回到原本的相簿。','復原',()=>modify(items,(_,p)=>{delete p.deletedAt},'已復原'));
       case 'delete':return ask('永久刪除'+subject+'？','這項操作無法復原。','永久刪除',()=>modify(items,()=> 'purge','已永久刪除'),true);
     }
@@ -1695,7 +1721,8 @@ function mount(api){
         scroll=$('.ph-scroll').scrollTop;searching=true;search='';paint('start');
         $('.ph-search input').focus({preventScroll:true});break;
       }
-      case 'collection':collection(id);break;
+      case 'collection':if(id==='shared'&&sharing)return sharing.open('list');collection(id);break;
+      case 'newShared':sharing?.open('create');break;
       case 'newAlbum':nameAlbum();break;
       case 'pins':pins();break;
       case 'addExisting':adding=detail;selection=new Set();filter='all';paint('latest');break;
@@ -1791,6 +1818,7 @@ function mount(api){
   },{passive:false});
   for(const type of ['touchend','touchcancel'])listen(page,type,()=>{pinch=null;drag=null});
   listen(document,'keydown',e=>{
+    if(sharing?.active()&&!sheet)return;
     if(editor)return;
     if(sheet&&e.key!=='Escape'){if(['ArrowLeft','ArrowRight'].includes(e.key))e.stopPropagation();return}
     if(e.key==='Escape'&&(sheet||movie||viewer||detail||searching||selection)){
@@ -1819,12 +1847,12 @@ function mount(api){
       await api.ensureStarterPhotos();
       if(dead)return;
       ({list,prefs}=await db.load());
-      paint('latest');
+      paint('latest');sharing?.init();
     }catch(e){if(!dead&&api.review){api.review(e);return}if(!dead)page.innerHTML=empty('無法開啟圖庫','library',btn('retry','再試一次'))}
   }
   init();
   return ()=>{
-    dead=true;events.abort();clearTimeout(toastTimer);closeSheet();movie?.();closeViewer();
+    dead=true;sharing?.dispose();events.abort();clearTimeout(toastTimer);closeSheet();movie?.();closeViewer();
     for(const a of urls.values())URL.revokeObjectURL(a.url);
     urls.clear();list=[];visible=[];win.classList.remove('photos-window','ph-flow','ph-viewing');win.replaceChildren();
   };

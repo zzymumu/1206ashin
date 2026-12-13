@@ -628,18 +628,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-timeline-entry-actions button:last-child{color:#c27b72}
 .line-timeline-empty{padding:26px 16px;border:1px dashed #e5d9d1;border-radius:13px;background:#fff;text-align:center;color:#a39891;font-size:12px;line-height:1.7}
 .line-timeline-footnote{margin:13px 3px 0;color:#a39a94;font-size:10px;line-height:1.6}
-.line-shared-album-page{flex:1;min-height:0;overflow:auto;background:#f6f7f8;padding:15px 14px 28px}
-.line-shared-album-intro{padding:15px 15px 14px;border-radius:15px;background:linear-gradient(135deg,#fff,#f4f7ff);border:1px solid #e9edf5;margin-bottom:13px}
-.line-shared-album-intro strong{display:block;font-size:14px;color:#303743}
-.line-shared-album-intro p{margin:7px 0 0;color:#7f8794;font-size:11px;line-height:1.65}
-.line-shared-album-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-.line-shared-album-tile{position:relative;display:block;aspect-ratio:1;border:0;padding:0;background:#e9edf0;overflow:hidden}
-.line-shared-album-tile img{display:block;width:100%;height:100%;object-fit:cover}
-.line-shared-album-badge{position:absolute;left:5px;bottom:5px;padding:3px 6px;border-radius:8px;background:#111a;color:#fff;font-size:9px}
-.line-shared-album-empty{min-height:260px;padding:28px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9299a2;background:#fff;border:1px dashed #dfe4e9;border-radius:14px}
-.line-shared-album-empty strong{font-size:14px;color:#505965}
-.line-shared-album-empty p{max-width:230px;font-size:11px;line-height:1.65;margin:8px 0 15px}
-.line-shared-album-empty button{height:38px;padding:0 17px;border-radius:20px;background:#06c755;color:#fff;font-size:12px;font-weight:650}
 .line-shared-playlist-page{flex:1;min-height:0;overflow:auto;background:#f6f7f8;padding:15px 14px 30px}
 .line-shared-playlist-intro{padding:16px;border-radius:15px;background:linear-gradient(135deg,#fff8f0,#f2f6ff);border:1px solid #eee9e2;margin-bottom:14px}
 .line-shared-playlist-intro strong{display:block;color:#303743;font-size:14px}
@@ -681,15 +669,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-playlist-empty strong{display:block;margin-top:8px;color:#505c65;font-size:13px}
 .line-playlist-empty p{margin:7px 0 14px;font-size:11px;line-height:1.6}
 .line-playlist-empty button{height:36px;padding:0 15px;border-radius:18px;background:#06c755;color:#fff;font-size:11px;font-weight:650}
-.line-shared-photo-viewer{position:absolute;inset:0;z-index:38;background:#090a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:68px 15px 90px;color:#fff}
-.line-shared-photo-viewer-top{position:absolute;top:56px;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.line-shared-photo-viewer-top button,.line-shared-photo-actions button{border:0;border-radius:18px;padding:9px 13px;background:#ffffff20;color:#fff;font-size:12px}
-.line-shared-photo-viewer img{display:block;max-width:100%;max-height:calc(100% - 105px);object-fit:contain;border-radius:5px}
-.line-shared-photo-caption{max-width:100%;margin-top:12px;color:#e1e4e8;font-size:12px;line-height:1.55;text-align:center;white-space:pre-wrap}
-.line-shared-photo-memory{max-width:100%;margin-top:8px;color:#aeb8c3;font-size:10px;line-height:1.5;text-align:center}
-.line-shared-photo-actions{position:absolute;left:15px;right:15px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:9px}
-.line-shared-photo-actions button{flex:1;height:42px;background:#06c755;font-weight:650}
-.line-shared-photo-actions button:last-child{background:#ffffff18;color:#ff8585}
 .photo-upload-caption{width:100%;height:39px;margin-top:10px;padding:0 11px;border:1px solid #e8ebef;border-radius:10px;background:#f7f8fa;color:#343b44;font-size:12px;outline:none}
 .photo-upload-caption:focus{border-color:#06c755}
 .phone-call-layer{z-index:40;inset:0;padding-bottom:max(35px,env(safe-area-inset-bottom))}
@@ -2954,7 +2933,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261213-2"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
-  <script defer src="assets/photos.js?v=20261213b"></script>
+  <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
+  <script defer src="assets/photo-sharing.js?v=20261213b"></script>
+  <script defer src="assets/photos.js?v=20261213c"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
 </head>
@@ -3780,7 +3761,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"guanyou",name:"劉冠佑",nickname:"冠佑",avatar:LINE_GROUP_MEMBERS[4].avatar,initial:"佑",color:"#e8e0cf"}
   ];
   const LINE_MEMORY_CATEGORIES=[{id:"profile",label:"基本資料"},{id:"relationship",label:"重要約定"},{id:"preference",label:"喜好與習慣"},{id:"shared",label:"共同經歷"}];
-  const LINE_TIMELINE_TYPES=[{id:"anniversary",label:"紀念日",icon:"♡"},{id:"first",label:"第一次",icon:"✦"},{id:"trip",label:"一起出遊",icon:"⌁"},{id:"daily",label:"日常小事",icon:"☁"},{id:"photo",label:"共同相簿",icon:"▧"},{id:"song",label:"共同歌單",icon:"♫"}];
+  const LINE_TIMELINE_TYPES=[{id:"anniversary",label:"紀念日",icon:"♡"},{id:"first",label:"第一次",icon:"✦"},{id:"trip",label:"一起出遊",icon:"⌁"},{id:"daily",label:"日常小事",icon:"☁"},{id:"photo",label:"舊相簿",icon:"▧"},{id:"song",label:"共同歌單",icon:"♫"}];
   let lineView="tabs",linePreviousTab="home",lineFriendProfilePreviousView="chat",lineSending=false,linePendingMessage=null;
   const lineComposerDrafts=Object.create(null),lineSocialComposerDrafts=Object.create(null);
   let lineGroupComposerDraft="";
@@ -4363,7 +4344,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return linePanelHeader(heading)+'<div class="lr-body"><div class="lr-tools">'+tools+'</div><div class="lr-list">'+
       (shared?lineRoomNav("共同歌單","notes",'data-line-action="open-shared-playlist"'):"")+
       lineRoomNav("照片","photo",'data-room-page="photos"')+(photos.length?'<div class="lr-thumbs">'+photos.slice(0,4).map(tile).join("")+'</div>':"")+
-      (shared?lineRoomNav("共同相簿","album",'data-line-action="open-shared-album"'):"")+
       lineRoomNav("連結","link",'data-room-page="links"')+lineRoomNav("設定","settings",'data-room-page="settings"')+'</div></div>';
   }
   function lineRoomNavigate(button){
@@ -5525,7 +5505,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空所有私聊與群聊訊息、自訂角色聊天記錄、VOOM 動態／圖片／留言／回覆／按讚、全部長期記憶、共同時間軸與紀念日、約會篇章及完整回放、LINE 通話紀錄與錄音、手機通話記錄、共同相簿和共同歌單。這些舊內容不會再保留給 AI，也不能回放。\n\n會保留玩家身份與個人背景、內建角色人設與關係設定（例如戀人／朋友／前任）、已上傳的模擬器文件、玩家互加好友與玩家社交帳號資料、故事存檔名稱，以及 API／語音設定、頭像和壁紙；自建 AI 角色、角色群組及其人物設定、聊天記錄、頭像、照片和聊天室背景都會一併刪除。互動累積的好感、共同經歷與劇情進度會全部歸零；若模擬器或手動設定本身寫有過去經歷，角色仍會依照那些設定演繹。其他故事存檔不受影響。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空所有私聊與群聊訊息、自訂角色聊天記錄、VOOM 動態／圖片／留言／回覆／按讚、全部長期記憶、共同時間軸與紀念日、約會篇章及完整回放、LINE 通話紀錄與錄音、手機通話記錄、舊相簿和共同歌單。這些舊內容不會再保留給 AI，也不能回放。\n\n會保留玩家身份與個人背景、內建角色人設與關係設定（例如戀人／朋友／前任）、已上傳的模擬器文件、玩家互加好友與玩家社交帳號資料、故事存檔名稱，以及 API／語音設定、頭像和壁紙；自建 AI 角色、角色群組及其人物設定、聊天記錄、頭像、照片和聊天室背景都會一併刪除。互動累積的好感、共同經歷與劇情進度會全部歸零；若模擬器或手動設定本身寫有過去經歷，角色仍會依照那些設定演繹。其他故事存檔不受影響。此操作無法復原。"))return;
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
       if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
@@ -5575,10 +5555,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       linePlaylistEditingId=null;linePlaylistFormOpen=false;linePlaylistReturnOnBack=false;
       const resetSharedPhotos=await getSharedPhotoRecords(true);
       for(const photo of resetSharedPhotos)await removePhotoRecord(photo.id);
-      lineSharedAlbumRecords=[];
-      revokePhotoUrls(lineSharedAlbumUrls);
-      if(lineSharedAlbumViewerUrl){try{URL.revokeObjectURL(lineSharedAlbumViewerUrl)}catch(_){}lineSharedAlbumViewerUrl=null}
-      activeSharedAlbumPhotoId=null;
       lineMemoryEditingId=null;
       const previousTimelineEvents=lineTimelineEvents;
       lineTimelineEvents=[];
@@ -8731,7 +8707,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       :"";
     const cards=events.map(item=>{
       const manual=item.source==="manual";
-      const typeLabel=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"共同相簿":"共同歌單";
+      const typeLabel=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"舊相簿":"共同歌單";
       return '<article class="line-timeline-entry"><span class="line-timeline-dot" aria-hidden="true">'+lineEscape(lineTimelineIcon(item.type))+'</span><div class="line-timeline-entry-meta"><span>'+lineEscape(lineTimelineDateLabel(item.date))+'</span><span class="line-timeline-type">'+lineEscape(typeLabel)+(item.repeatYearly?" · 每年":"")+'</span></div><strong class="line-timeline-entry-title">'+lineEscape(item.title)+'</strong>'+(item.detail?'<div class="line-timeline-entry-detail">'+lineEscape(item.detail)+'</div>':"")+(manual?'<div class="line-timeline-entry-actions"><button type="button" data-line-timeline-action="edit" data-timeline-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-timeline-action="delete" data-timeline-id="'+lineEscape(item.id)+'">刪除</button></div>':"")+'</article>';
     }).join("");
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同紀念日</span><button data-line-action="add-timeline-event" aria-label="新增紀念日" style="font-size:24px;line-height:1">＋</button></div><div class="line-timeline-page"><div class="line-timeline-intro"><strong>有些日子，值得一直記得。</strong><p>把你們的重要紀念日、第一次和日常小事收在這裡。分享給'+lineEscape(lineDisplayNameFor("chen"))+'的照片和歌曲，也會自動留下足跡。</p><div class="line-timeline-summary"><span>你們一起收藏的時光</span><span>'+events.length+' 件回憶</span></div></div>'+(!lineTimelineFormOpen?'<button class="line-timeline-add" type="button" data-line-action="add-timeline-event">＋ 記下一個重要日子</button>':"")+form+'<div class="line-timeline-list">'+(cards||'<div class="line-timeline-empty">時間軸還是空的。<br>先記下一個對你們有意義的日子吧 ♡</div>')+'</div><div class="line-timeline-footnote">手動新增的紀念日，以及你們分享過的照片和歌曲，都會保存在這台手機的瀏覽器裡。'+lineEscape(lineDisplayNameFor("chen"))+'聊天時也會參考你親自記下的紀念日。</div></div>';
@@ -8763,7 +8739,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const selectedEvents=lineTimelineEventsForDate(calendarSelectedDate);
     const cards=selectedEvents.map(item=>{
       const manual=item.source==="manual";
-      const label=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"共同相簿":"共同歌單";
+      const label=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"舊相簿":"共同歌單";
       return '<article class="calendar-event-card"><div class="calendar-event-top"><span>'+lineEscape(label)+(item.repeatYearly?" · 每年":"")+'</span><span>'+lineEscape(item.source==="manual"?"共同紀念日":item.source==="photo"?"LINE 照片":"LINE 歌曲")+'</span></div><strong class="calendar-event-title">'+lineEscape(item.title)+'</strong>'+(item.detail?'<div class="calendar-event-detail">'+lineEscape(item.detail)+'</div>':"")+(manual?'<div class="calendar-event-actions"><button type="button" data-calendar-event-action="edit" data-event-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-calendar-event-action="delete" data-event-id="'+lineEscape(item.id)+'">刪除</button></div>':"")+'</article>';
     }).join("");
     const body='<div class="calendar-app"><div class="calendar-head"><button type="button" data-calendar-action="prev-month" aria-label="上一個月">‹</button><strong>'+calendarMonthLabel(calendarViewDate)+'</strong><button type="button" data-calendar-action="next-month" aria-label="下一個月">›</button></div><div class="calendar-top-actions"><button type="button" data-calendar-action="today">今天</button><button type="button" data-calendar-action="add">＋ 新增紀念日</button></div><div class="calendar-grid">'+["日","一","二","三","四","五","六"].map(x=>'<span class="weekday">'+x+'</span>').join("")+calendarMonthCells(calendarViewDate)+'</div>'+(calendarFormOpen?calendarEventForm():"")+'<section class="calendar-agenda"><div class="calendar-agenda-heading"><strong>'+lineEscape(lineTimelineDateLabel(calendarSelectedDate))+'</strong><span>'+selectedEvents.length+' 件安排</span></div>'+(cards||'<div class="calendar-empty">這一天還沒有安排。<br>想記下什麼重要的小事嗎？ ♡</div>')+'</section></div>';
@@ -9026,7 +9002,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       ? '<div class="line-chen-avatar-actions"><button type="button" data-line-action="pick-chen-avatar">更換'+lineEscape(lineDisplayNameFor("chen"))+'頭像</button>'+(lineChenAvatarUrl?'<button type="button" class="line-chen-avatar-reset" data-line-action="reset-chen-avatar">恢復預設</button>':"")+'</div><div class="line-profile-caption">只會更新這台手機上的 LINE 頭像，不會改變'+lineEscape(lineDisplayNameFor("chen"))+'的人設或聊天記憶</div><input id="lineChenAvatarInput" type="file" accept="image/*" hidden>'
       : "";
     const caption=character.id==="masa"?"你們是很好的朋友":"LINE 名稱："+character.name;
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="chen"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="chen"?'<button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">'+lineIcons.heart+'</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">'+lineIcons.saved+'</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-album"><span class="line-memory-open-icon">'+lineIcons.wallpaper+'</span><span class="line-memory-open-copy"><strong>共同相簿</strong><small>一起收藏照片 · 只有妳分享後阿信才看得到</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">'+lineIcons.notes+'</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-note-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4M8 12h8M8 16h8"/></svg></span><span class="line-memory-open-copy"><strong>每日小紙條</strong><small>偶爾分享生活 · 文字或語音</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">這個備註只會顯示在你這台手機的 LINE 裡，不會改變對方的角色身份或聊天記憶。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="chen"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="chen"?'<button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">'+lineIcons.heart+'</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">'+lineIcons.saved+'</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">'+lineIcons.notes+'</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-note-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4M8 12h8M8 16h8"/></svg></span><span class="line-memory-open-copy"><strong>每日小紙條</strong><small>偶爾分享生活 · 文字或語音</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">這個備註只會顯示在你這台手機的 LINE 裡，不會改變對方的角色身份或聊天記憶。</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
   const lineTimeFormatter=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hour12:true});
   function lineMessageTime(value){
@@ -9160,7 +9136,6 @@ function linePageHtml(){
     if(lineView==="call-settings")return lineCallSettingsPage();
     if(lineView==="note-settings")return lineNoteSettingsPage();
     if(lineView==="proactive-settings")return lineProactiveSettingsPage();
-    if(lineView==="shared-album")return lineSharedAlbumPage();
     if(lineView==="shared-playlist")return lineSharedPlaylistPage();
     if(lineView==="chat")return lineChatPage();
     if(activeLineTab==="home")return lineHomePage();
@@ -9357,8 +9332,6 @@ function linePageHtml(){
     if(previousList)lineScrollPositions[lineActiveCharacterId]=previousList.scrollTop;
     revokePhotoUrls(linePhotoPickerUrls);
     revokePhotoUrls(lineCustomStickerUrls);
-    revokePhotoUrls(lineSharedAlbumUrls);
-    if(lineSharedAlbumViewerUrl){URL.revokeObjectURL(lineSharedAlbumViewerUrl);lineSharedAlbumViewerUrl=null;activeSharedAlbumPhotoId=null}
     appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root">'+linePageHtml()+'</div><div class="app-homebar"></div>';
     lineVoiceTimeObserver?.disconnect();
     lineVoiceTimeObserver=null;
@@ -9481,7 +9454,6 @@ function linePageHtml(){
     if(lineView==="call-settings"){lineView=lineCallSettingsPreviousView||"friend-profile";renderLine();return}
     if(lineView==="note-settings"){lineView=lineNoteSettingsPreviousView||"friend-profile";renderLine();return}
     if(lineView==="proactive-settings"){lineView=lineProactiveSettingsPreviousView||"friend-profile";renderLine();return}
-    if(lineView==="shared-album"){closeLineSharedPhotoViewer();lineView=lineSharedAlbumPreviousView||"friend-profile";renderLine();return}
     if(lineView==="shared-playlist"){linePlaylistFormOpen=false;linePlaylistEditingId=null;lineView=linePlaylistPreviousView||"friend-profile";renderLine();return}
     if(lineView==="friend-profile"){lineView=lineFriendProfilePreviousView||"chat";renderLine();return}
     lineView="tabs";lineStickerPanelOpen=false;linePhotoPickerOpen=false;activeLineTab=linePreviousTab;renderLine();
@@ -9652,9 +9624,6 @@ function linePageHtml(){
       if(commercePaymentMessage)lineState.messages.push(commercePaymentMessage);
       else if(parsedCommercePayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
       parsedCommerceSearch.searches.forEach((search,index)=>{const card=lineCreateCommerceSearchMessage(search,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+3+index);if(card)lineState.messages.push(card)});
-      if(payload.type==="image"&&payload.sharedAlbum===true&&payload.photoId){
-        try{const remembered=await saveSharedPhotoInteraction(payload.photoId,payload.content,replyParts.join(" "));if(remembered)showToast("阿信看過照片，也把這段回憶收好了 ♡")}catch(error){console.warn("Shared photo memory skipped:",error)}
-      }
       if(payload.sharedSongId){
         try{const remembered=saveSharedSongInteraction(payload.sharedSongId,replyParts.join(" "));if(remembered)showToast("這首歌和阿信的回應已收進共同記憶 ♡")}catch(error){console.warn("Shared song memory skipped:",error)}
       }
@@ -12108,7 +12077,6 @@ function linePageHtml(){
   let lineVoiceRecording=false,lineVoiceStarting=false,lineVoiceFinalizing=false,lineVoiceSession=null,lineVoiceRecorder=null,lineVoiceStream=null,lineVoiceChunks=[],lineVoiceSpeechRecognition=null,lineVoiceTranscript="";
   let lineVoiceHasCompletedRecognitionSession=false;
   let pendingLineVoiceBase64="",pendingLineVoiceMime="audio/webm",pendingLineVoiceUrl=null;
-  let lineSharedAlbumRecords=[],lineSharedAlbumUrls=[],lineSharedAlbumViewerUrl=null,activeSharedAlbumPhotoId=null,lineSharedAlbumPreviousView="friend-profile";
   const LINE_STICKERS=[
     {id:"hamster-heart",emoji:"❤️",label:"愛心",col:0,row:0,crop:[8,38,360,348]},
     {id:"hamster-laugh",emoji:"😂",label:"笑死",col:1,row:0,crop:[365,36,702,343]},
@@ -12475,7 +12443,7 @@ function linePageHtml(){
     if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);
     pendingPhotoPreviewUrl=URL.createObjectURL(file);
     const index=pendingPhotoIndex+1,total=pendingPhotoFiles.length,isShared=pendingPhotoAlbum==="shared";
-    const title=isShared?"加入你們的共同相簿":"加入相簿";
+    const title=isShared?"加入你們的舊相簿":"加入相簿";
     const note=isShared?"這張照片會先保存在這台手機；只有妳按下「傳給阿信」並確認後，他才會看到":"第 "+index+" / "+total+" 張，確認後才會儲存到這台手機";
     const caption=isShared?'<input class="photo-upload-caption" id="sharedPhotoCaptionInput" maxlength="200" placeholder="替這張照片留一句話（選填）">':"";
     appWindow.insertAdjacentHTML("beforeend",'<div class="photo-upload-overlay" id="photoUploadPreview"><div class="photo-upload-card"><h3>'+title+'</h3><p>'+note+'</p><img src="'+pendingPhotoPreviewUrl+'" alt="照片預覽"><div class="photo-upload-name">'+lineEscape(file.name||"照片")+'</div>'+caption+'<div class="photo-upload-actions"><button data-photo-action="cancel-upload">取消</button><button data-photo-action="confirm-upload">使用此照片</button></div></div></div>');
@@ -12483,7 +12451,7 @@ function linePageHtml(){
   function handlePhotoFiles(fileList,album){
     const files=Array.from(fileList||[]).filter(file=>file&&file.type&&file.type.startsWith("image/"));
     if(!files.length)return;
-    clearPendingPhotoUpload();pendingPhotoFiles=files;pendingPhotoIndex=0;pendingPhotoAlbum=album==="shared"?"shared":"library";renderPhotoUploadPreview();
+    clearPendingPhotoUpload();pendingPhotoFiles=files;pendingPhotoIndex=0;pendingPhotoAlbum="library";renderPhotoUploadPreview();
   }
   async function confirmPhotoUpload(){
     const file=pendingPhotoFiles[pendingPhotoIndex];if(!file)return;
@@ -12495,8 +12463,8 @@ function linePageHtml(){
       await putPhotoRecord({id:newPhotoId(),name:file.name||"照片",createdAt:Date.now(),blob:blob,type:blob.type||file.type,album:album,caption:caption,storyId:album==="shared"?lineActiveStoryId:""});
       pendingPhotoIndex++;
       if(pendingPhotoIndex<pendingPhotoFiles.length){renderPhotoUploadPreview();return}
-      const count=pendingPhotoFiles.length,finishedAlbum=pendingPhotoAlbum;clearPendingPhotoUpload();showToast(finishedAlbum==="shared"?"已放進你們的共同相簿 ♡":"已新增 "+count+" 張照片");
-      if(finishedAlbum==="shared"){lineSharedAlbumRecords=await getSharedPhotoRecords();renderLine()}else await renderPhotos();
+      const count=pendingPhotoFiles.length;clearPendingPhotoUpload();showToast("已新增 "+count+" 張照片");
+      await renderPhotos();
     }catch(error){
       if(button)button.disabled=false;
       const message=error&&error.name==="QuotaExceededError"?"Safari 可用儲存空間不足，請換一張較小的照片":error&&error.name==="SecurityError"?"Safari 暫時無法使用網站儲存空間，請確認網站資料權限":error&&error.message?error.message:"新增照片失敗";
@@ -12512,7 +12480,18 @@ function linePageHtml(){
       appWindow.innerHTML=appShell("照片",'<p style="padding:24px">照片載入失敗，請重新整理。</p>');
       return;
     }
-    disposePhotos=window.PhonePhotos.mount(phonePhotoAPI());
+    disposePhotos=window.PhonePhotos.mount({
+      ...phonePhotoAPI(),
+      shared:{
+        scope:"1206ashin:"+lineActiveStoryId,
+        account:()=>lineSocialSession?.token?lineSocialProfile?.id||lineSocialSession.profile?.id||"":"",
+        userName:linePlayerDisplayName,
+        actors:()=>LINE_GROUP_MEMBERS.map(m=>({id:m.id,name:lineGroupMemberDisplayName(m.id),canonical:m.name,avatar:lineCharacterAvatarSrc(lineMaydayCharacterId(m.id)),friend:lineMaydayIsContact(m.id)})),
+        friends:async()=> (await lineSocialApi("/friends")).friends||[],
+        call:body=>lineSocialApi("/albums",{method:"POST",body}),
+        login:()=>{launchApp("line");lineView="social-account";renderLine()},
+      },
+    });
   }
   function phonePhotoAPI(){
     return {
@@ -12521,76 +12500,6 @@ function linePageHtml(){
       isStarter:id=>PHOTO_STARTER_SEEDS.some(item=>item.id===id),
       inStory:record=>record.album!=="shared"||(record.storyId||"default")===lineActiveStoryId
     };
-  }
-  async function openLineSharedAlbum(){
-    if(lineActiveCharacterId!=="chen"){showToast("共同相簿目前只開放給阿信");return}
-    try{
-      closeLineSharedPhotoViewer();
-      lineSharedAlbumPreviousView=lineView;
-      lineSharedAlbumRecords=await getSharedPhotoRecords();
-      lineView="shared-album";renderLine();
-    }catch(error){showToast(error.message||"共同相簿暫時無法開啟")}
-  }
-  function lineSharedAlbumPage(){
-    const tiles=lineSharedAlbumRecords.map(record=>{
-      const url=URL.createObjectURL(record.blob);lineSharedAlbumUrls.push(url);
-      return '<button class="line-shared-album-tile" data-line-shared-photo-id="'+lineEscape(record.id)+'" aria-label="檢視共同相簿照片"><img src="'+url+'" alt="'+lineEscape(record.name||"照片")+'" loading="lazy">'+(record.sharedWithChen?'<span class="line-shared-album-badge">阿信看過 ♡</span>':"")+'</button>';
-    }).join("");
-    const empty='<div class="line-shared-album-empty"><strong>你們的相簿還是空的</strong><p>把想和阿信一起留住的照片放進來吧。你可以先替照片寫一句小故事，再決定要不要分享給他</p><button type="button" data-line-action="add-shared-photo">新增第一張照片</button></div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同相簿</span><button data-line-action="add-shared-photo" aria-label="新增照片" style="font-size:24px;line-height:1">＋</button></div><div class="line-shared-album-page"><div class="line-shared-album-intro"><strong>妳和阿信一起收藏的照片</strong><p>照片只保存在這台手機。阿信不會自動讀取相簿；只有妳選擇「傳給阿信」並確認後，他才會看到照片，也會把你們聊過的照片故事收進共同記憶</p></div>'+(tiles?'<div class="line-shared-album-grid">'+tiles+'</div>':empty)+'<input id="lineSharedAlbumInput" type="file" accept="image/*" multiple hidden></div>';
-  }
-  async function openLineSharedPhotoViewer(id){
-    try{
-      const record=await getPhotoRecord(id);if(!record||record.album!=="shared")return;
-      closeLineSharedPhotoViewer();activeSharedAlbumPhotoId=id;lineSharedAlbumViewerUrl=URL.createObjectURL(record.blob);
-      const date=new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"long",day:"numeric"}).format(new Date(record.createdAt||Date.now()));
-      const memory=record.sharedWithChen?'<div class="line-shared-photo-memory">'+(record.chenReply?"阿信當時回妳：「"+lineEscape(record.chenReply)+"」":"阿信已經看過這張照片")+'</div>':"";
-      const viewer='<div class="line-shared-photo-viewer" id="lineSharedPhotoViewer"><div class="line-shared-photo-viewer-top"><button type="button" data-line-action="close-shared-photo">返回</button><span>'+lineEscape(record.name||"照片")+'</span><span>'+date+'</span></div><img src="'+lineSharedAlbumViewerUrl+'" alt="'+lineEscape(record.name||"照片")+'"><div class="line-shared-photo-caption">'+lineEscape(record.caption||"還沒有替這張照片寫下故事")+'</div>'+memory+'<div class="line-shared-photo-actions"><button type="button" data-line-action="share-shared-photo" data-photo-id="'+lineEscape(id)+'">'+(record.sharedWithChen?"再分享給阿信":"傳給阿信")+'</button><button type="button" data-line-action="delete-shared-photo" data-photo-id="'+lineEscape(id)+'">刪除照片</button></div></div>';
-      appWindow.insertAdjacentHTML("beforeend",viewer);
-    }catch(error){showToast(error.message||"照片開啟失敗")}
-  }
-  function closeLineSharedPhotoViewer(){
-    $("#lineSharedPhotoViewer")?.remove();activeSharedAlbumPhotoId=null;
-    if(lineSharedAlbumViewerUrl){URL.revokeObjectURL(lineSharedAlbumViewerUrl);lineSharedAlbumViewerUrl=null}
-  }
-  async function deleteSharedPhotoFromAlbum(id){
-    if(!id||!window.confirm("確定要從共同相簿刪除這張照片嗎？"))return;
-    try{closeLineSharedPhotoViewer();await removePhotoRecord(id);lineSharedAlbumRecords=await getSharedPhotoRecords();renderLine();showToast("照片已從共同相簿移除")}
-    catch(error){showToast(error.message||"刪除照片失敗")}
-  }
-  async function sendSharedPhotoToChen(id){
-    if(lineSending){showToast("等這則訊息送完再分享照片喔");return}
-    try{
-      const record=await getPhotoRecord(id);if(!record||record.album!=="shared")throw new Error("找不到這張共同相簿照片");
-      const blob=await compressPhotoFile(record.blob,640,0.68);
-      closeLineSharedPhotoViewer();lineView="chat";lineForceScrollBottom=true;renderLine();
-      await openLinePhotoPreview(blob,record.name||"共同相簿照片",record.id,true,record.caption||"","direct");
-    }catch(error){showToast(error.message||"照片準備失敗")}
-  }
-  async function saveSharedPhotoInteraction(id,caption,replyText){
-    const record=await getPhotoRecord(id);if(!record||record.album!=="shared"||(record.storyId||"default")!==lineActiveStoryId)return false;
-    const now=Date.now();
-    record.sharedWithChen=true;record.sharedAt=now;
-    if(caption)record.caption=String(caption).slice(0,200);
-    record.chenReply=String(replyText||"").replace(/\s+/g," ").slice(0,220);
-    const memories=normalizeLineMemories(lineStore.memories);
-    const name=String(record.name||"照片").slice(0,45);
-    const memoryText=("共同相簿照片「"+name+"」："+(caption?"妳分享時說「"+String(caption).slice(0,65)+"」；":"")+"阿信看到後回應：「"+record.chenReply.slice(0,135)+"」").slice(0,280);
-    let remembered=false;
-    if(record.memoryId){
-      const existing=memories.findIndex(item=>item.id===record.memoryId);
-      if(existing>=0){memories[existing]={...memories[existing],text:memoryText,updatedAt:now};remembered=true}
-      else record.memoryId="";
-    }
-    if(!record.memoryId&&memories.length<40){
-      record.memoryId="memory-photo-"+now+"-"+Math.random().toString(36).slice(2,7);
-      memories.push({id:record.memoryId,category:"shared",text:memoryText,createdAt:now,updatedAt:now});remembered=true;
-    }
-    await putPhotoRecord(record);
-    upsertLineTimelineAutoEvent({source:"photo",sourceId:record.id,title:"一起收藏了照片："+name,detail:(caption?String(caption).slice(0,90)+"；":"")+(record.chenReply?"阿信：「"+record.chenReply.slice(0,130)+"」":"阿信看過這張照片")});
-    if(remembered){lineStore.memories=normalizeLineMemories(memories);saveLineMetadata()}
-    lineSharedAlbumRecords=await getSharedPhotoRecords();
-    return remembered;
   }
 
   function linePlaylistMemoryText(song,replyText){
@@ -12924,7 +12833,7 @@ function mergeLineApiContent(first,next){
       const record=await getPhotoRecord(id);if(!record)throw new Error("找不到這張照片");
       const blob=await compressPhotoFile(record.blob,640,0.68);
       linePhotoPickerOpen=false;revokePhotoUrls(linePhotoPickerUrls);renderLine();
-      await openLinePhotoPreview(blob,record.name||"相簿照片",record.id,record.album==="shared",record.caption||"",target);
+      await openLinePhotoPreview(blob,record.name||"相簿照片",record.id,false,record.caption||"",target);
     }catch(error){linePhotoPickerOpen=false;renderLine();showToast(error.message||"照片傳送失敗")}
   }
   async function openLinePhotoPreview(blob,name,photoId,isShared,initialCaption,target){
@@ -12959,7 +12868,7 @@ function mergeLineApiContent(first,next){
       await sendLineGroupPayload({type:"image",content,imageData,photoId,sharedAlbum:isShared,imageContext});
       return;
     }
-    const imageContext=isShared?"這張照片來自妳和阿信的共同相簿，照片名稱是「"+photoName+"」。請仔細看畫面裡實際可見的細節，再用你們平常親密自然的方式回應；不要假裝看見照片裡沒有的東西。":"";
+    const imageContext=isShared?"這張照片來自妳和阿信的舊相簿，照片名稱是「"+photoName+"」。請仔細看畫面裡實際可見的細節，再用你們平常親密自然的方式回應；不要假裝看見照片裡沒有的東西。":"";
     await sendLinePayload({type:"image",content:content,imageData:imageData,photoId:photoId,sharedAlbum:isShared,imageContext:imageContext});
   }
   async function handleLinePhotoFile(file){
@@ -16074,8 +15983,7 @@ function bshopProductCard(id,item){
       tile('data-inbox="camera"',lineCameraGlyph,"相機")+
       tile('data-line-action="pick-photo"',lineIcons.photo,"照片")+
       tile('data-line-action="toggle-stickers"',lineIcons.stickerShop,"貼圖")+
-      (shared?tile('data-line-action="open-shared-album"',lineRoomIcons.album,"共同相簿")+
-        tile('data-line-action="open-shared-playlist"',lineIcons.notes,"共同歌單"):"")+
+      (shared?tile('data-line-action="open-shared-playlist"',lineIcons.notes,"共同歌單"):"")+
       tile('data-inbox="room"',lineIcons.search,"搜尋")+'</div>');
     root.querySelector(".li-plus")?.setAttribute("aria-expanded","true");
     if(last)list.scrollTop=list.scrollHeight;
@@ -16929,14 +16837,6 @@ function bshopProductCard(id,item){
         openLineCallSettings();
         return;
       }
-      const sharedPhotoUpload=e.target.closest("[data-line-shared-photo-upload]");
-      if(sharedPhotoUpload){
-        e.preventDefault();
-        e.stopPropagation();
-        const picker=$("#lineSharedAlbumInput");
-        if(picker){picker.click()}else{showToast("共同相簿尚未準備好，請重新開啟")}
-        return;
-      }
       const voomAction=e.target.closest("[data-voom-action]");
       if(voomAction){
         const action=voomAction.dataset.voomAction;
@@ -17065,8 +16965,6 @@ function bshopProductCard(id,item){
       if(sticker){sendLineSticker(LINE_STICKERS.find(item=>item.id===sticker.dataset.lineSticker));return}
       const albumPhoto=e.target.closest("[data-line-photo-id]");
       if(albumPhoto){sendLinePhotoFromAlbum(albumPhoto.dataset.linePhotoId);return}
-      const sharedAlbumPhoto=e.target.closest("[data-line-shared-photo-id]");
-      if(sharedAlbumPhoto){openLineSharedPhotoViewer(sharedAlbumPhoto.dataset.lineSharedPhotoId);return}
       const action=e.target.closest("[data-line-action]");
       if(action){
         const name=action.dataset.lineAction;
@@ -17089,7 +16987,6 @@ function bshopProductCard(id,item){
         if(name==="open-memories"){openLineMemories();return}
         if(name==="open-timeline"){openLineTimeline();return}
         if(name==="add-timeline-event"){openLineTimelineForm();return}
-        if(name==="open-shared-album"){openLineSharedAlbum();return}
         if(name==="open-shared-playlist"){openLineSharedPlaylist();return}
         if(name==="add-playlist-song"){openLinePlaylistForm();return}
         if(name==="cancel-playlist-form"){linePlaylistFormOpen=false;linePlaylistEditingId=null;renderLine();return}
@@ -17099,10 +16996,6 @@ function bshopProductCard(id,item){
         if(name==="share-playlist-song-externally"){shareLinePlaylistSongExternally(action.dataset.songId);return}
         if(name==="request-song-recommendation"){requestChenSongRecommendation();return}
         if(name==="ask-about-playlist-song"){askChenAboutPlaylistSong(action.dataset.songId);return}
-        if(name==="add-shared-photo"){$("#lineSharedAlbumInput")?.click();return}
-        if(name==="close-shared-photo"){closeLineSharedPhotoViewer();return}
-        if(name==="share-shared-photo"){sendSharedPhotoToChen(action.dataset.photoId||activeSharedAlbumPhotoId);return}
-        if(name==="delete-shared-photo"){deleteSharedPhotoFromAlbum(action.dataset.photoId||activeSharedAlbumPhotoId);return}
         if(name==="open-call-settings"){openLineCallSettings();return}
         if(name==="open-note-settings"){openLineNoteSettings();return}
          if(name==="open-proactive-settings"){openLineProactiveSettings(action.dataset.characterId||lineActiveCharacterId);return}
@@ -17155,7 +17048,6 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.id==="lineSocialGroupAvatarInput"){lineSocialChangeGroupAvatar(e.target.files&&e.target.files[0]);e.target.value="";return}
     if(e.target&&e.target.id==="lineStoryDocumentInput"){handleLineStoryDocumentFiles(e.target.files);e.target.value="";return}
     if(e.target&&e.target.matches("[data-line-doc-toggle]")){toggleLineStoryDocument(e.target.dataset.lineDocToggle,e.target.checked);return}
-    if(e.target&&e.target.id==="lineSharedAlbumInput"){handlePhotoFiles(e.target.files,"shared");e.target.value="";return}
     if(e.target?.id==="lineFindDay"){lineFindDay=e.target.value;lineFindRefresh();return}
     if(e.target?.id==="lineRoomAvatarInput"){lineRoomPickLocalAvatar(e.target.files?.[0]);e.target.value="";return}
     if(e.target&&e.target.id==="lineChatBackgroundInput"){prepareLineChatBackgroundDraft(e.target.files&&e.target.files[0]);e.target.value="";return}
@@ -17669,7 +17561,7 @@ function bshopProductCard(id,item){
       const detail=(Number(stats.chats)||0)+" 則聊天 · "+(Number(stats.voom)||0)+" 則 VOOM · "+(Number(stats.calls)||0)+" 通話 · "+(Number(stats.photos)||0)+" 張共同照片";
       return '<article class="line-story-save-card"><div class="line-story-save-card-top"><div><strong>'+lineEscape(item.name||"未命名存檔")+'</strong><small>'+lineEscape(item.sourceStoryName||"故事")+" · "+lineEscape(date)+'</small></div>'+(item.auto?'<span class="line-story-save-auto">自動備份</span>':"")+'</div><div class="line-story-save-detail">'+lineEscape(detail)+'</div><div class="line-story-save-actions"><button type="button" class="line-story-save-load" data-line-save-action="load" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>讀取</button><button type="button" class="line-story-save-overwrite" data-line-save-action="overwrite" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>覆蓋</button><button type="button" class="line-story-save-delete" data-line-save-action="delete" data-save-id="'+lineEscape(item.id)+'" '+(lineStorySaveBusy?"disabled":"")+'>刪除</button></div></article>';
     }).join("");
-    return '<div class="line-chat-header"><button type="button" data-line-save-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">進度存檔／讀檔</span></div><div class="line-story-page line-story-save-page"><div class="line-story-save-intro"><strong>把故事留在這裡，想回到哪一天都可以</strong><p>目前故事：'+lineEscape(currentName)+'。存檔會保存聊天、群聊、共同記憶、VOOM、通話、約會與共同相簿等劇情資料；讀檔前會自動備份現在的進度。</p></div><div class="line-story-save-form"><label for="lineStorySaveName">替目前進度取個名字</label><input id="lineStorySaveName" maxlength="60" placeholder="例如：重逢前一晚、第一次旅行、平行世界 A 線"><button type="button" data-line-save-action="save" '+(lineStorySaveBusy?"disabled":"")+'>保存目前進度</button><small>每個專案最多 30 個手動存檔，另保留最近 5 次讀檔前自動備份</small></div><div class="line-story-save-list-title">已保存的進度 <span>'+lineStorySaveSlots.length+' 個</span></div>'+(lineStorySaveLoading?'<div class="line-story-save-empty">正在讀取存檔…</div>':cards||'<div class="line-story-save-empty">還沒有存檔，先把現在的故事保存下來吧 ♡</div>')+'<div class="line-story-save-footnote">存檔保存在目前裝置的瀏覽器中，不會上傳到雲端。請勿在清除網站資料前刪除這些存檔。</div></div>';
+    return '<div class="line-chat-header"><button type="button" data-line-save-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">進度存檔／讀檔</span></div><div class="line-story-page line-story-save-page"><div class="line-story-save-intro"><strong>把故事留在這裡，想回到哪一天都可以</strong><p>目前故事：'+lineEscape(currentName)+'。存檔會保存聊天、群聊、共同記憶、VOOM、通話、約會與舊相簿等劇情資料；讀檔前會自動備份現在的進度。</p></div><div class="line-story-save-form"><label for="lineStorySaveName">替目前進度取個名字</label><input id="lineStorySaveName" maxlength="60" placeholder="例如：重逢前一晚、第一次旅行、平行世界 A 線"><button type="button" data-line-save-action="save" '+(lineStorySaveBusy?"disabled":"")+'>保存目前進度</button><small>每個專案最多 30 個手動存檔，另保留最近 5 次讀檔前自動備份</small></div><div class="line-story-save-list-title">已保存的進度 <span>'+lineStorySaveSlots.length+' 個</span></div>'+(lineStorySaveLoading?'<div class="line-story-save-empty">正在讀取存檔…</div>':cards||'<div class="line-story-save-empty">還沒有存檔，先把現在的故事保存下來吧 ♡</div>')+'<div class="line-story-save-footnote">存檔保存在目前裝置的瀏覽器中，不會上傳到雲端。請勿在清除網站資料前刪除這些存檔。</div></div>';
   }
   async function handleLineStorySaveAction(button){
     const action=button.dataset.lineSaveAction,id=button.dataset.saveId||"";
@@ -17725,7 +17617,6 @@ function bshopProductCard(id,item){
       ["open-story-manager",lineIcons.stories,"故事線與存檔","建立分支、保存進度，並可隨時讀檔切換"],
       ["open-timeline",lineIcons.heart,"共同紀念日",lineTimelineEvents.length+" 件收藏"],
       ["open-memories",lineIcons.saved,"共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
-      ["open-shared-album",lineIcons.wallpaper,"共同相簿","收藏照片，只保存在這台手機"],
       ["open-shared-playlist",lineIcons.notes,"共同歌單",linePlaylistSongs.length+" 首歌曲"],
       ["open-call-settings",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg>',"主動來電設定","允許"+lineDisplayNameFor("chen")+"主動打來 · 勿擾時間與來電頻率"]
     ].map(item=>'<button class="line-memory-open" type="button" '+(item[0]==="open-call-settings"?'data-line-call-settings-open':'data-line-action="'+item[0]+'"')+'><span class="line-memory-open-icon">'+item[1]+'</span><span class="line-memory-open-copy"><strong>'+item[2]+'</strong><small>'+item[3]+'</small></span><span class="line-memory-open-arrow">›</span></button>').join(""):"";
@@ -18158,16 +18049,8 @@ function bshopProductCard(id,item){
     const events=normalizeLineTimelineEvents(lineTimelineEvents).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt),editing=lineTimelineEvents.find(item=>item.id===lineTimelineEditingId)||null;
     const scopeOptions='<option value="chen" '+((editing?.scope||"chen")==="chen"?"selected":"")+'>只有阿信知道</option><option value="group" '+((editing?.scope||"chen")==="group"?"selected":"")+'>分享給五月天群聊與其他團員私聊</option>';
     const form=lineTimelineFormOpen?'<form class="line-timeline-form" id="lineTimelineForm"><div class="line-timeline-form-title">'+(editing?"編輯這段回憶":"把這一天記下來")+'</div><label class="line-timeline-label" for="lineTimelineDate">日期</label><input class="line-timeline-input" id="lineTimelineDate" type="date" required value="'+lineEscape(editing?.date||lineTimelineToday())+'"><label class="line-timeline-label" for="lineTimelineType">這是怎樣的日子？</label><select class="line-timeline-select" id="lineTimelineType">'+LINE_TIMELINE_TYPES.filter(item=>["anniversary","first","trip","daily"].includes(item.id)).map(item=>'<option value="'+item.id+'" '+((editing?.type||"anniversary")===item.id?"selected":"")+'>'+item.label+'</option>').join("")+'</select><label class="line-timeline-label" for="lineTimelineScope">誰可以知道</label><select class="line-timeline-select" id="lineTimelineScope">'+scopeOptions+'</select><label class="line-timeline-repeat"><input id="lineTimelineRepeatYearly" type="checkbox" '+((editing?.repeatYearly??((editing?.type||"anniversary")==="anniversary"))?"checked":"")+'> 每年提醒這一天</label><label class="line-timeline-label" for="lineTimelineTitle">替這一天取個名字</label><input class="line-timeline-input" id="lineTimelineTitle" maxlength="60" required value="'+lineEscape(editing?.title||"")+'" placeholder="例如：第一次一起去看海"><label class="line-timeline-label" for="lineTimelineDetail">想留下的細節（選填）</label><textarea class="line-timeline-textarea" id="lineTimelineDetail" maxlength="240" placeholder="那天發生了什麼？">'+lineEscape(editing?.detail||"")+'</textarea><div class="line-timeline-form-actions"><button class="line-timeline-save" type="submit">'+(editing?"儲存修改":"收藏這一天")+'</button><button class="line-timeline-cancel" type="button" data-line-timeline-action="cancel">取消</button></div></form>':"";
-    const cards=events.map(item=>{const manual=item.source==="manual",typeLabel=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"共同相簿":"共同歌單";return '<article class="line-timeline-entry"><span class="line-timeline-dot" aria-hidden="true">'+lineEscape(lineTimelineIcon(item.type))+'</span><div class="line-timeline-entry-meta"><span>'+lineEscape(lineTimelineDateLabel(item.date))+'</span><span class="line-timeline-type">'+lineEscape(typeLabel)+(item.repeatYearly?" · 每年":"")+' · '+(item.scope==="group"?"團員共享":"僅阿信")+'</span></div><strong class="line-timeline-entry-title">'+lineEscape(item.title)+'</strong>'+(item.detail?'<div class="line-timeline-entry-detail">'+lineEscape(item.detail)+'</div>':"")+(manual?'<div class="line-timeline-entry-actions"><button type="button" data-line-timeline-action="edit" data-timeline-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-timeline-action="delete" data-timeline-id="'+lineEscape(item.id)+'">刪除</button></div>':"")+'</article>'}).join("");
+    const cards=events.map(item=>{const manual=item.source==="manual",typeLabel=manual?lineTimelineTypeLabel(item.type):item.source==="photo"?"舊相簿":"共同歌單";return '<article class="line-timeline-entry"><span class="line-timeline-dot" aria-hidden="true">'+lineEscape(lineTimelineIcon(item.type))+'</span><div class="line-timeline-entry-meta"><span>'+lineEscape(lineTimelineDateLabel(item.date))+'</span><span class="line-timeline-type">'+lineEscape(typeLabel)+(item.repeatYearly?" · 每年":"")+' · '+(item.scope==="group"?"團員共享":"僅阿信")+'</span></div><strong class="line-timeline-entry-title">'+lineEscape(item.title)+'</strong>'+(item.detail?'<div class="line-timeline-entry-detail">'+lineEscape(item.detail)+'</div>':"")+(manual?'<div class="line-timeline-entry-actions"><button type="button" data-line-timeline-action="edit" data-timeline-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-timeline-action="delete" data-timeline-id="'+lineEscape(item.id)+'">刪除</button></div>':"")+'</article>'}).join("");
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同紀念日</span><button data-line-action="add-timeline-event" aria-label="新增紀念日" style="font-size:24px;line-height:1">＋</button></div><div class="line-timeline-page"><div class="line-timeline-intro"><strong>把值得記住的日子收藏起來。</strong><p>紀念日、第一次、出遊和日常小事都可以記錄在這裡。預設只有阿信知道；也可以選擇分享給五月天團員。</p><div class="line-timeline-summary"><span>已收藏的時光</span><span>'+events.length+' 件回憶</span></div></div>'+(!lineTimelineFormOpen?'<button class="line-timeline-add" type="button" data-line-action="add-timeline-event">＋ 記下一個重要日子</button>':"")+form+'<div class="line-timeline-list">'+(cards||'<div class="line-timeline-empty">時間軸還是空的。<br>先記下一個對你有意義的日子吧。</div>')+'</div><div class="line-timeline-footnote">照片和歌曲互動產生的時間軸紀錄預設只屬於阿信；妳可以在手動紀念日中選擇是否分享給其他團員。</div></div>';
-  }
-  function lineSharedAlbumPage(){
-    const tiles=lineSharedAlbumRecords.map(record=>{
-      const url=URL.createObjectURL(record.blob);lineSharedAlbumUrls.push(url);
-      return '<button class="line-shared-album-tile" data-line-shared-photo-id="'+lineEscape(record.id)+'" aria-label="檢視共同相簿照片"><img src="'+url+'" alt="'+lineEscape(record.name||"照片")+'" loading="lazy">'+(record.sharedWithChen?'<span class="line-shared-album-badge">已分享至聊天</span>':"")+'</button>';
-    }).join("");
-    const empty='<div class="line-shared-album-empty"><strong>共同相簿還是空的</strong><p>把喜歡的照片放進來，替照片寫一句小故事，也可以傳到 LINE 聊天。</p><button type="button" data-line-shared-photo-upload>上傳第一張照片</button></div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同相簿</span><button data-line-shared-photo-upload aria-label="上傳照片" style="font-size:22px;line-height:1">＋</button></div><div class="line-shared-album-page"><div class="line-shared-album-intro"><strong>收藏喜歡的照片</strong><p>照片只保存在這台手機。選擇照片後，可以替它加上說明，再傳送到 LINE 聊天。</p><button type="button" data-line-shared-photo-upload style="margin-top:12px;height:38px;padding:0 16px;border:0;border-radius:20px;background:#e6f5ec;color:#26734b;font-size:12px;font-weight:650">＋　上傳照片</button></div>'+(tiles?'<div class="line-shared-album-grid">'+tiles+'</div>':empty)+'<input id="lineSharedAlbumInput" type="file" accept="image/*" multiple hidden></div>';
   }
   function lineSharedPlaylistPage(){
     const songs=linePlaylistSongs.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
@@ -18312,7 +18195,6 @@ function linePageHtml(){
     if(lineView==="call-settings")return lineCallSettingsPage();
     if(lineView==="note-settings")return lineNoteSettingsPage();
     if(lineView==="proactive-settings")return lineProactiveSettingsPage();
-    if(lineView==="shared-album")return lineSharedAlbumPage();
     if(lineView==="shared-playlist")return lineSharedPlaylistPage();
     if(lineView==="chat")return lineChatPage();
     if(lineView==="creator-admin")return lineCreatorAdminPage();
@@ -18333,10 +18215,6 @@ function linePageHtml(){
     saveLineMetadata();
     linePreviousTab=activeLineTab;lineView="chat";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
   }
-  async function openLineSharedAlbum(){
-    try{closeLineSharedPhotoViewer();lineSharedAlbumPreviousView=lineView;lineSharedAlbumRecords=await getSharedPhotoRecords();lineView="shared-album";renderLine()}
-    catch(error){showToast(error.message||"共同相簿暫時無法開啟")}
-  }
   function openLineSharedPlaylist(){
     linePlaylistPreviousView=lineView;linePlaylistFormOpen=false;linePlaylistEditingId=null;lineView="shared-playlist";renderLine();
   }
@@ -18353,32 +18231,12 @@ function linePageHtml(){
     openLineChat("chen");linePlaylistReturnOnBack=true;
     await sendLinePayload({type:"music",content:"分享歌曲："+song.title,title:song.title,artist:song.artist,provider:lineSongProvider(song),link:lineExtractMusicUrl(song.link),linkMode:song.linkMode||"track",artworkUrl:song.artworkUrl||"",albumName:song.albumName||"",note:song.note||"",sharedSongId:id});
   }
-  async function saveSharedPhotoInteraction(id,caption,replyText){
-    const record=await getPhotoRecord(id);if(!record||record.album!=="shared")return false;
-    record.sharedWithChen=true;record.sharedAt=Date.now();
-    if(caption)record.caption=String(caption).slice(0,200);
-    record.chenReply="";
-    await putPhotoRecord(record);
-    upsertLineTimelineAutoEvent({source:"photo",sourceId:record.id,title:"收藏了照片："+String(record.name||"照片").slice(0,45),detail:caption?String(caption).slice(0,90):"已加入共同相簿"});
-    lineSharedAlbumRecords=await getSharedPhotoRecords();
-    return false;
-  }
   function saveSharedSongInteraction(id,replyText){
     const song=linePlaylistSongs.find(item=>item.id===id);if(!song)return false;
     song.sharedWithChen=true;song.sharedAt=Date.now();song.chenReply="";song.updatedAt=Date.now();
     saveLinePlaylistSongs();
     upsertLineTimelineAutoEvent({source:"song",sourceId:song.id,title:"收藏歌曲：《"+song.title+"》"+(song.artist?" — "+song.artist:""),detail:song.note||"已加入共同歌單"});
     return false;
-  }
-  async function openLineSharedPhotoViewer(id){
-    try{
-      const record=await getPhotoRecord(id);if(!record||record.album!=="shared")return;
-      closeLineSharedPhotoViewer();activeSharedAlbumPhotoId=id;lineSharedAlbumViewerUrl=URL.createObjectURL(record.blob);
-      const date=new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"long",day:"numeric"}).format(new Date(record.createdAt||Date.now()));
-      const shared=record.sharedWithChen?'<div class="line-shared-photo-memory">已傳送至 LINE 聊天</div>':"";
-      const viewer='<div class="line-shared-photo-viewer" id="lineSharedPhotoViewer"><div class="line-shared-photo-viewer-top"><button type="button" data-line-action="close-shared-photo">返回</button><span>'+lineEscape(record.name||"照片")+'</span><span>'+date+'</span></div><img src="'+lineSharedAlbumViewerUrl+'" alt="'+lineEscape(record.name||"照片")+'"><div class="line-shared-photo-caption">'+lineEscape(record.caption||"還沒有替這張照片寫下故事")+'</div>'+shared+'<div class="line-shared-photo-actions"><button type="button" data-line-action="share-shared-photo" data-photo-id="'+lineEscape(id)+'">'+(record.sharedWithChen?"再次傳送":"傳送到 LINE 聊天")+'</button><button type="button" data-line-action="delete-shared-photo" data-photo-id="'+lineEscape(id)+'">刪除照片</button></div></div>';
-      appWindow.insertAdjacentHTML("beforeend",viewer);
-    }catch(error){showToast(error.message||"照片開啟失敗")}
   }
   function scheduleLineIncomingCall(){scheduleLineIncomingCallCore()}
   async function scheduleLineDailyNote(){}
