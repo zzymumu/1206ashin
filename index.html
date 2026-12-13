@@ -3694,6 +3694,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const LINE_TIMELINE_TYPES=[{id:"anniversary",label:"紀念日",icon:"♡"},{id:"first",label:"第一次",icon:"✦"},{id:"trip",label:"一起出遊",icon:"⌁"},{id:"daily",label:"日常小事",icon:"☁"},{id:"photo",label:"共同相簿",icon:"▧"},{id:"song",label:"共同歌單",icon:"♫"}];
   let lineView="tabs",linePreviousTab="home",lineFriendProfilePreviousView="chat",lineSending=false,linePendingMessage=null;
   const lineComposerDrafts=Object.create(null),lineSocialComposerDrafts=Object.create(null);
+  let lineGroupComposerDraft="";
   let lineSocialSession=loadLineSocialSession(),lineSocialProfile=lineSocialSession?.profile||null,lineSocialRecoveryCode="";
   let lineSocialFriends=[],lineSocialIncoming=[],lineSocialOutgoing=[],lineSocialConversations=[];
   let lineSocialSearchResult=null,lineSocialSearchQuery="",lineSocialSearchStatus="idle",lineSocialAddMenuOpen=false;
@@ -5723,7 +5724,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="傳送訊息到群組" '+(lineGroupSending?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineGroupComposerDraft)+'" placeholder="傳送訊息到群組"><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
   }
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
@@ -5788,7 +5789,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineGroupSetComposerBusy(busy){
     const form=$("#lineGroupComposer");
     if(!form)return;
-    form.querySelectorAll("button,input").forEach(control=>{control.disabled=busy});
+    form.querySelectorAll("button,input").forEach(control=>{if(control.id==="lineGroupMessageInput"){control.disabled=false;return;}control.disabled=busy});
   }
   function lineGroupNewMessageId(){
     return "group-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12));
@@ -5879,7 +5880,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   async function sendLineGroupMessage(){
     const input=$("#lineGroupMessageInput");
     const content=String(input?.value||"").trim();
-    if(!content)return;
+    if(!content||lineGroupSending)return;
+    lineGroupComposerDraft="";
     await sendLineGroupPayload({type:"text",content});
   }
   async function sendLineGroupSticker(sticker){
@@ -15887,7 +15889,7 @@ function bshopProductCard(id,item){
   appWindow.addEventListener("input",e=>{
     if(e.target&&e.target.id==="lineMessageInput")lineComposerDrafts[lineActiveCharacterId]=e.target.value;
     if(e.target&&e.target.id==="lineSocialMessageInput")lineSocialComposerDrafts[lineSocialActiveConversationId]=e.target.value;
-    if(e.target&&e.target.id==="lineGroupMessageInput")lineUpdateMentionPicker("mayday");
+    if(e.target&&e.target.id==="lineGroupMessageInput"){lineGroupComposerDraft=e.target.value;lineUpdateMentionPicker("mayday");}
     if(e.target&&e.target.id==="lineSocialMessageInput")lineUpdateMentionPicker("social");
     if(e.target&&e.target.id==="lineVoomText")lineVoomDraft=e.target.value;
     if(e.target&&e.target.id==="lineSocialFriendCode"){
