@@ -1,30 +1,32 @@
-/* Date planner, story reader and keepsakes. The game owns its scenes and saves. */
+/* A photographic date journal. Scenes and their saved records belong to the game. */
 (() => {
 'use strict';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
-  bookmark:'<path d="M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v14.1a.6.6 0 0 1-.96.48L12 16.3l-6.04 4.28a.6.6 0 0 1-.96-.48Z"/><path fill="currentColor" stroke="none" d="M12 8c-2.3-2.5-6 1.25 0 5 6-3.75 2.3-7.5 0-5Z"/>',
-  pin:'<path d="M20 10c0 4.3-4.3 9-7 11a1.6 1.6 0 0 1-2 0C8.3 19 4 14.3 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
+  draw:'<path d="m4.6 15.1 12-12a1.6 1.6 0 0 1 2.3 0l2 2a1.6 1.6 0 0 1 0 2.3l-12 12-6.1 1.8Z M14.7 5l4.3 4.3"/>',
+  plus:'<path d="M4 12h16M12 4v16" stroke-width="1.9"/>',
+  forward:'<path d="m9 5 7 7-7 7"/>',
+  archive:'<rect x="2.4" y="6" width="16" height="14.5" rx="1.7"/><path d="M6.6 2.7h13.1q2 0 2 2v12.2M2.8 16l4.3-4.3 3.8 3.8 2.2-2.2 5.3 5.3"/><circle cx="13.7" cy="10" r="1.15"/>',
   back:'<path d="m14.8 4.5-7.6 7.6 7.6 7.5"/>',
   down:'<path d="m4.5 9 7.5 7.5L19.5 9"/>',
-  arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
-  check:'<path d="m5.3 12.2 4.6 4.5 9.1-9.4" stroke-width="2.8"/>',
-  draw:'<path d="M4 15.5 15.5 4a3.19 3.19 0 0 1 4.5 4.5L8.5 20 3 21Zm9-9 4.5 4.5M13 20h7"/>',
-  send:'<path d="M3.4 9 20 2.9a1 1 0 0 1 1.2 1.3l-6.1 16.3c-.4 1.2-2.2 1.3-2.7 0L9.7 14 3.4 11.6c-1.2-.5-1.2-2.1 0-2.6Z"/><path d="m9.8 14.1 6.1-6.3"/>',
-  sun:'<circle cx="12" cy="12" r="5"/><path d="M12 1v2.4M12 20.6V23M1 12h2.4M20.6 12H23M4 4l1.9 1.9m12.2 12.2L20 20M4 20l1.9-1.9M18.1 5.9 20 4"/>',
-  hearts:'<path d="M10.4 19.4C8.7 18 1.9 13.7 2 9.7c.1-4.3 5.3-5.4 8.2-1.4 2.5-4.3 7.9-3.5 8.2.7.3 4.1-6.5 9.5-8 10.4Z"/><path d="M13 4.4c3.1-3.4 10.2-1.8 9.3 4.9-.5 3.6-3.8 7-6.5 9"/>',
-  heart:'<path fill="currentColor" stroke="none" d="M12 21.8C10 20.4 1.7 14.7 1.7 8.8 1.7 2.8 8.9.5 12 6.1 15.2.5 22.3 2.8 22.3 8.8c0 5.9-8.3 11.6-10.3 13Z"/>',
-  calendar:'<rect x="3" y="5.2" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10.4h18"/><path fill="currentColor" stroke="none" d="M12 13.7c-1.8-2.4-5.5.6 0 4.8 5.5-4.2 1.8-7.2 0-4.8Z"/>',
+  arrow:'<path d="M2 12h19m-6-6 6 6-6 6"/>',
+  check:'<path d="m5.3 12.2 4.6 4.5 9.1-9.4" stroke-width="2.4"/>',
+  up:'<path stroke-width="1.9" d="M12 20V4M5 11l7-7 7 7"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>'
 };
-const icon=(k,n=20)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round">'+icons[k]+'</svg>';
-const duo='<img class="dt-duo" alt="" src="assets/date-pals.webp" draggable="false">';
-const flourish='<svg class="dt-ink" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8Q43 -1 97 6Q58 4 26 10" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icon=(k,n=20)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">'+icons[k]+'</svg>';
+const pad=n=>String(n).padStart(2,'0');
+function stamp(at){
+  const d=new Date(Number(at)||Date.now());
+  if(!Number.isFinite(d.getTime()))return '';
+  return '<time aria-hidden="true" class="dt-stamp">’'+pad(d.getFullYear()%100)+' '+pad(d.getMonth()+1)+' '+pad(d.getDate())+'</time>';
+}
 const faces=(view,ids)=>'<span class="dt-faces">'+ids.map(id=>'<img alt="" draggable="false" src="'+escape(view.avatar(id))+'">').join('')+'</span>';
 const placeArt=(view,place)=>{
   const i=view.places.indexOf(place);
-  return i<0?'<span aria-hidden="true" class="dt-art dt-private">'+duo+'</span>':'<span aria-hidden="true" class="dt-art dt-photo dt-photo-'+i+'"></span>';
+  return '<span aria-hidden="true" class="dt-art '+(i<0?'dt-private':'dt-photo dt-photo-'+i)+'"></span>';
 };
+
 const modeName=m=>m==='rivalry'?'修羅場模式':m==='outing'?'輕鬆同行':'專屬約會';
 let controller;
 function unmount(){
@@ -69,57 +71,94 @@ function plan(view,count,history,start){
   const {people,places,nav}=view;
   const selected=nav.plan||{ids:[],place:places[0],mode:'rivalry',custom:'',y:0};
   const check=v=>v?' checked':'';
-  const today=new Date();
-  const date=(today.getMonth()+1)+' 月 '+today.getDate()+' 日　星期'+'日一二三四五六'[today.getDay()];
   const peopleRow=people.map(({id})=>{
     const name=escape(view.name(id));
     return '<label class="date-person" title="'+name+'"><input type="checkbox" name="person" value="'+escape(id)+'"'+check(selected.ids.includes(id))+'>'+
-      '<span><i><img alt="" src="'+escape(view.avatar(id))+'" draggable="false"><em>'+icon('heart',12)+'</em></i><b>'+name+'</b></span></label>';
+      '<span><i><img alt="" src="'+escape(view.avatar(id))+'" draggable="false"><em>'+icon('check',13)+'</em></i><b>'+name+'</b></span></label>';
   }).join('');
-  const moods=[['rivalry','hearts','有點吃醋，有點心動'],['outing','sun','大家自在地玩在一起']].map(([id,g,note])=>
-    '<label class="date-mode"><input type="radio" name="dateMode" value="'+id+'"'+check(selected.mode===id)+'><span>'+icon(g,21)+'<strong>'+modeName(id)+'</strong><small>'+note+'</small></span></label>').join('');
-  const tickets=places.map(place=>
-    '<label class="date-ticket"><input type="radio" name="place" value="'+escape(place)+'"'+check(selected.place===place)+'>'+
-      '<span class="dt-shot">'+placeArt(view,place)+'<b>'+escape(place)+'</b><i>'+icon('check',16)+'</i></span></label>'
+  const moods=['rivalry','outing'].map(id=>'<label class="date-mode"><input type="radio" name="dateMode" value="'+id+'"'+check(selected.mode===id)+'><span>'+modeName(id)+'</span></label>').join('');
+  const tickets=places.map((place,i)=>
+    '<label class="date-ticket" title="'+escape(place)+'"><input type="radio" name="place" value="'+escape(place)+'"'+check(selected.place===place)+'>'+
+      '<span class="dt-shot">'+placeArt(view,place)+'</span><b aria-hidden="true">'+['士林','饒河','電影','花蓮','墾丁','環島'][i]+'</b><b class="dt-sr">'+escape(place)+'</b></label>'
   ).join('');
   const markup='<form id="datePlan" class="dt-stack"><div class="dt-scroll app-content"><div class="dt-wrap">'+
-    '<div class="dt-dayline"><div>'+icon('calendar',17)+date+'</div><button class="date-history-open" type="button" id="dateHistoryOpen">'+icon('bookmark',17)+'回憶'+(count?'<span>'+count+'</span>':'')+'</button></div>'+
-    '<div class="dt-hello"><div><h1>今天想<span>和誰'+flourish+'</span>約會？</h1><p id="dateSelectionNote" aria-live="polite"></p></div><div class="dt-pals">'+duo+'</div></div>'+
-    '<fieldset><legend class="dt-sr">同行的人，可複選</legend><div class="date-people">'+peopleRow+'</div></fieldset>'+
-    '<fieldset id="dateModeFieldset" hidden><legend>這次的氣氛</legend><div class="date-modes">'+moods+'</div></fieldset>'+
+    '<div class="dt-dayline"><h1>約會</h1><button class="date-history-open" type="button" id="dateHistoryOpen">'+icon('archive',18)+'回憶'+(count?'<span>'+count+'</span>':'')+'</button></div>'+
     '<fieldset class="dt-where"><legend class="dt-sr">約會地點</legend>'+
-    '<div class="dt-section"><h2>'+icon('pin',19)+'想去哪裡？</h2>'+
-    '<label class="dt-own"><input type="radio" name="place" value=""'+check(!selected.place)+'><span>'+icon('draw',15)+'自訂地點</span></label></div>'+
-    '<div class="dt-custom" hidden><input type="text" name="custom" placeholder="寫下想去的地方" aria-label="自訂地點" maxlength="80" autocomplete="off" enterkeyhint="done" value="'+escape(selected.custom)+'"><button type="button" aria-label="取消自訂地點">'+icon('close',16)+'</button></div>'+
-    '<div class="date-tickets">'+tickets+'</div></fieldset></div></div>'+
-    '<div class="dt-dock"><button type="submit" class="date-go dt-cta" disabled><span>一起出發</span>'+icon('send',19)+'</button></div></form>';
+    '<div class="dt-frame" aria-hidden="true"><div class="dt-negative"></div>'+stamp()+'</div>'+
+    '<div class="dt-index" aria-live="polite"><h2></h2><span></span></div>'+
+    '<div class="date-tickets">'+tickets+'</div>'+
+    '<div class="dt-manual"><label class="dt-own"><input type="radio" name="place" value=""'+check(!selected.place)+'><span><i>'+icon('plus',16)+'</i>自訂地點'+icon('forward',17)+'</span></label>'+
+    '<div class="dt-custom" hidden><label for="dt-custom-field">自訂地點</label><input id="dt-custom-field" type="text" name="custom" placeholder="輸入想去的地方" aria-label="自訂地點" maxlength="80" autocomplete="off" enterkeyhint="done" value="'+escape(selected.custom)+'"><button type="button" aria-label="取消自訂地點">'+icon('close',17)+'</button></div></div></fieldset>'+
+    '<fieldset class="dt-with"><legend class="dt-sr">同行的人，可複選</legend>'+
+    '<div class="dt-section"><h2>和誰一起</h2><p id="dateSelectionNote" aria-live="polite"></p></div>'+
+    '<div class="date-people">'+peopleRow+'</div></fieldset>'+
+    '<fieldset id="dateModeFieldset" hidden><legend class="dt-sr">這次的氣氛</legend><div class="date-modes">'+moods+'</div></fieldset></div></div>'+
+    '<div class="dt-dock"><button type="submit" class="date-go dt-cta" disabled><span>一起出發</span>'+icon('arrow',21)+'</button></div></form>';
+
   const {find,scroll}=mount(view,'planner',markup);
   const form=find('#datePlan'),els=form.elements,custom=els.custom;
   const box=find('.dt-custom'),go=find('.date-go'),note=find('#dateSelectionNote'),mode=find('#dateModeFieldset');
   const chosen=()=>Array.from(form.querySelectorAll('[name="person"]:checked'),item=>item.value);
   const place=()=>els.place.value||custom.value.trim();
-  let lastPlace=selected.place||places[0];
+  let lastPlace=selected.place||selected.lastPlace||places[0],shown;
+  const frame=find('.dt-frame'),negative=find('.dt-negative'),title=find('.dt-index h2'),number=find('.dt-index span');
   function update(){
     const ids=chosen(),n=ids.length,own=!els.place.value;
     if(!own)lastPlace=els.place.value;
     mode.hidden=n<2;
-    box.hidden=!own;custom.required=own;custom.disabled=!own;
+    box.hidden=!own;find('.dt-own').hidden=own;
+    custom.required=own;custom.disabled=!own;
     go.disabled=!n||!place();
-    const label=!n?'可以單獨約，也可以大家一起去':n===1?'和 '+view.name(ids[0])+' 的專屬約會':'已選 '+n+' 人，一起出門吧';
+    const label=n?'已選 '+n+' 人':'可複選';
     if(note.textContent!==label)note.textContent=label;
     note.title=ids.map(view.name).join('、');
-    go.querySelector('span').textContent=n&&!place()?'先寫下想去的地方':'一起出發';
+    go.querySelector('span').textContent=own&&!place()?'請輸入地點':'一起出發';
+    const next=els.place.value;
+    if(shown!==next){
+      const idx=places.indexOf(next);
+      frame.classList.toggle('dt-unexposed',own);
+      negative.innerHTML=placeArt(view,own?lastPlace:next);
+      if(own)negative.insertAdjacentHTML('beforeend','<div class="dt-viewfinder" aria-hidden="true"><span></span></div>');
+      if(shown!==undefined&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        negative.animate([{opacity:.52},{opacity:1}],{duration:230,easing:'ease-out'});
+      number.textContent=own?'':pad(idx+1)+' / '+pad(places.length);
+      shown=next;
+    }
+    title.textContent=own?'預設地點':next;
+    if(own)find('.dt-viewfinder span').textContent=custom.value.trim()||'想去哪裡？';
   }
+  function selectPlace(place){
+    if(document.activeElement===custom)custom.blur();
+    els.place.value=place;update();view.haptic(5);
+  }
+  let swipe=null;
+  frame.onpointerdown=e=>{
+    if(e.isPrimary&&e.button===0){swipe=[e.clientX,e.clientY,e.pointerId];frame.setPointerCapture(e.pointerId)}
+  };
+  frame.onpointercancel=()=>{swipe=null};
+  frame.onpointerup=e=>{
+    if(!swipe||swipe[2]!==e.pointerId)return;
+    const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];swipe=null;
+    if(Math.abs(dx)<38||Math.abs(dx)<Math.abs(dy)*1.4)return;
+    const now=places.indexOf(lastPlace),dir=dx<0?1:-1;
+    selectPlace(places[(now+dir+places.length)%places.length]);
+  };
   form.onchange=e=>{
     if(e.target===custom)return;
+    const showModes=mode.hidden;
     update();view.haptic(5);
+    if(showModes&&!mode.hidden){
+      const clipped=mode.getBoundingClientRect().bottom-scroll.getBoundingClientRect().bottom;
+      if(clipped>0)scroll.scrollTop+=clipped+16;
+    }
     if(e.target.name==='place'&&!els.place.value)custom.focus({preventScroll:true});
   };
   custom.oninput=update;
   custom.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();custom.blur()}};
-  find('.dt-custom button').onclick=()=>{els.place.value=lastPlace;update()};
+  find('.dt-custom button').onclick=()=>selectPlace(lastPlace);
+
   find('#dateHistoryOpen').onclick=()=>{
-    nav.plan={ids:chosen(),place:els.place.value,custom:custom.value,mode:els.dateMode.value,y:scroll.scrollTop};
+    nav.plan={ids:chosen(),place:els.place.value,lastPlace,custom:custom.value,mode:els.dateMode.value,y:scroll.scrollTop};
     nav.listTop=0;history();
   };
   form.onsubmit=e=>{e.preventDefault();if(!go.disabled)start(chosen(),place(),els.dateMode.value)};
@@ -136,8 +175,7 @@ function history(view,records,back,replay){
       '<span class="dt-hist-cast">'+escape(names)+'</span>'+
       '<span class="dt-summary">'+escape(view.summary(r))+'</span></span></button>';
   }).join('');
-  const empty='<div class="date-history-empty"><div class="dt-empty-art"><div class="dt-print">'+placeArt(view,view.places[4])+'</div>'+duo+'</div>'+
-    '<h2>還沒有約會紀錄</h2><p>等妳結束第一次約會，就能來這裡重溫了</p>'+
+  const empty='<div class="date-history-empty">'+icon('archive',36)+'<h2>還沒有約會紀錄</h2><p>結束約會後，就能在這裡重溫</p>'+
     '<button type="button" class="dt-cta">去約會'+icon('arrow',19)+'</button></div>';
   const {find,root,scroll}=mount(view,'history','<nav class="dt-bar">'+backButton('dateHistoryBack','返回約會')+'<h1>約會回憶</h1><span class="dt-total">'+(records.length?records.length+' 篇':'')+'</span></nav>'+
     '<div class="dt-scroll app-content">'+(records.length?'<div class="dt-wrap date-history-list">'+cards+'</div>':empty)+'</div>');
@@ -147,7 +185,7 @@ function history(view,records,back,replay){
   scroll.scrollTop=view.nav.listTop||0;
 }
 function prose(turn){
-  if(turn.role==='user')return '<div class="date-player"><i>'+icon('draw',15)+'</i><p>'+escape(turn.content)+'</p></div>';
+  if(turn.role==='user')return '<div class="date-player"><p>'+escape(turn.content)+'</p></div>';
   const body=String(turn.content||'').split(/\n+/).map(p=>p.trim()).filter(Boolean).map(p=>'<p'+(/(?:^|：)「/.test(p)?' class="date-speech"':'')+'>'+escape(p)+'</p>').join('');
   return '<section class="date-prose">'+body+'</section>';
 }
@@ -159,17 +197,18 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
     '<h1><span>'+(replay?'約會回放':'約會中')+'</span><b>'+place+'</b></h1>'+
     (replay?'<span></span>':'<button type="button" id="dateEnd">結束約會</button>')+'</nav>';
   const custom=!view.places.includes(scene.place);
-  const cover='<header class="dt-cover'+(custom&&String(scene.place).length>17?' dt-long':'')+'">'+placeArt(view,scene.place)+'<div><small>'+icon('pin',15)+modeName(scene.mode)+'</small><h2>'+place+'</h2></div></header>'+
+  const cover='<header class="dt-cover">'+(custom?'':'<div class="dt-frame">'+placeArt(view,scene.place)+stamp(scene.createdAt||scene.endedAt)+'</div>')+
+    '<div class="dt-index"><h2>'+place+'</h2><small>'+modeName(scene.mode)+'</small></div></header>'+
     '<div class="date-cast">'+faces(view,ids)+'<div><strong>'+names+'</strong><time>'+escape(view.time(scene))+'</time></div></div>';
-  const mark='<div class="dt-mark" aria-hidden="true">'+icon('heart',12)+'</div>';
+  const mark='<div class="dt-mark" aria-hidden="true"></div>';
   const waiting='<p role="status" class="dt-wait"><span>'+(!turns.length?'正在寫下開場':'正在續寫')+'</span><i></i><i></i><i></i></p>';
   const pending=busy&&turns.length&&scene.draft?prose({role:'user',content:scene.draft}):'';
   const field='<textarea aria-label="妳的動作或台詞" maxlength="1400" rows="1" placeholder="寫下妳的動作或想說的話">'+escape(scene.draft)+'</textarea>'+
-    '<button type="submit" class="dt-send" aria-label="接著寫">'+icon('send',21)+'</button>';
+    '<button type="submit" class="dt-send" aria-label="接著寫">'+icon('up',20)+'</button>';
   const problem=!busy&&view.nav.error?'<div role="alert" class="dt-problem"><span>'+escape(view.nav.error)+'</span><button type="button" aria-label="關閉提示">'+icon('close',17)+'</button></div>':'';
   const form='<form id="dateTurn" class="dt-dock">'+problem+(busy?waiting:turns.length?'<div class="dt-input">'+field+'</div>':'<button type="submit" class="dt-cta">'+icon('draw',18)+'寫下開場</button>')+'</form>';
-  const finish='<button type="button" class="date-replay-back">'+icon('bookmark',17)+'返回約會回憶</button>';
-  const opening=busy||problem?(custom?'':'<div class="dt-loading">'+duo+'</div>'):'<p class="dt-first-try">還沒收到開場，點下方再試一次</p>';
+  const finish='<button type="button" class="date-replay-back">'+icon('archive',16)+'返回約會回憶</button>';
+  const opening=busy||problem?'':'<p class="dt-first-try">還沒收到開場，點下方再試一次</p>';
   const {find,scroll,root}=mount(view,'reading',nav+'<div class="dt-scroll app-content"><div class="dt-wrap">'+cover+
     '<article>'+turns.map(prose).join('')+pending+'</article>'+(replay?mark+finish:!turns.length?opening:'')+'</div></div>'+(replay?'':form));
   const banner=find('.dt-cover');
