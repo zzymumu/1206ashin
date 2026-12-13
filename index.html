@@ -2912,6 +2912,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/photos.js?v=20261213c"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
+  <link rel="stylesheet" href="assets/wallpaper.css?v=20261213a">
+  <script defer src="assets/wallpaper.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/notes.css?v=20261213a">
   <script defer src="assets/notes-paper.js?v=20261213a"></script>
   <script defer src="assets/notes.js?v=20261213a"></script>
@@ -3422,6 +3424,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     entered="";updateDots();$("#passcodeError").classList.remove("show");
   }
   function cancelPasscode(){
+    waitingForGallery=false;
     if(!passcodeScreen.classList.contains("visible"))return;
     passcodeScreen.classList.remove("visible","unlocking");
     passcodeScreen.classList.add("closing");
@@ -3452,6 +3455,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     entered+=d;updateDots();
     if(entered.length===4){
       if(entered===passcode){
+        if(waitingForGallery){
+          waitingForGallery=false;
+          passcodeScreen.classList.remove("visible","unlocking","closing","shake");
+          entered="";updateDots();
+          lockScreen.classList.remove("lock-exit","lock-return");
+          lockScreen.style.display="block";
+          openWallpaperStudio("gallery");
+          return;
+        }
         $("#status").classList.add("show-time");
         homeScreen.classList.add("visible");
         updateStatusForWallpaper("home");
@@ -3525,7 +3537,39 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   $("#cancelPasscode").addEventListener("click",cancelPasscode);
   $("#deletePasscode").addEventListener("click",deleteDigit);
   $("#flashlight").addEventListener("click",()=>showToast("手電筒已開啟"));
+  // A hold on the wallpaper uses the same keypad as normal unlock.
+  let waitingForGallery=false,wallPress=null,wallRelease=false;
+  // A long press can end over the already visible keypad. Consume only the
+  // synthetic click from that press. A fresh tap or key is always accepted.
+  document.addEventListener("pointerdown",()=>{wallRelease=false},true);
+  document.addEventListener("click",e=>{
+    if(!wallRelease||!e.detail)return;
+    wallRelease=false;e.stopImmediatePropagation();e.preventDefault();
+  },true);
+  lockScreen.addEventListener("touchend",e=>{
+    if(wallRelease&&e.cancelable)e.preventDefault();
+  },{capture:true,passive:false});
+  function cancelWallHold(){clearTimeout(wallPress?.timer);wallPress=null}
+  lockScreen.addEventListener("pointerdown",e=>{
+    cancelWallHold();
+    if(e.target.closest("button,a,input")||!e.isPrimary||e.button!==0||activeApp||lockedCamera||passcodeScreen.classList.contains("visible"))return;
+    const hold=wallPress={x:e.clientX,y:e.clientY,id:e.pointerId};
+    hold.timer=setTimeout(()=>{
+      if(wallPress!==hold||document.hidden||activeApp||homeScreen.classList.contains("visible")||lockScreen.classList.contains("lock-exit"))return;
+      cancelWallHold();touchStartY=null;lockMoved=false;suppressLockClick=true;
+      lockScreen.style.transition=lockScreen.style.opacity=lockScreen.style.transform="";
+      setTimeout(()=>{suppressLockClick=false},700);
+      waitingForGallery=true;wallRelease=true;hapticFeedback(18);showPasscode();
+    },520);
+  });
+  lockScreen.addEventListener("pointermove",e=>{
+    if(wallPress&&Math.hypot(wallPress.x-e.clientX,wallPress.y-e.clientY)>9)cancelWallHold();
+  });
+  for(const event of ["pointerup","pointercancel","pointerleave"])lockScreen.addEventListener(event,cancelWallHold);
+  document.addEventListener("visibilitychange",cancelWallHold);
+  lockScreen.addEventListener("contextmenu",e=>{if(!e.target.closest("button"))e.preventDefault()});
   function openLockCamera(){
+    cancelWallHold();waitingForGallery=false;
     if(activeApp||lockedCamera||passcodeScreen.classList.contains("visible")||homeScreen.classList.contains("visible"))return;
     lockedCamera=true;
     lockScreen.style.display="none";
@@ -11576,6 +11620,7 @@ function linePageHtml(){
   function appShell(title,body,actions){
     return '<div class="app-status-spacer"></div><div class="app-nav"><h2>'+title+'</h2><div>'+(actions||'')+'</div></div><div class="app-content">'+body+'</div><div class="app-homebar"></div>';
   }
+  document.addEventListener("DOMContentLoaded",()=>window.PhoneWallpaper?.restore(openWallpaperDB),{once:true});
   const WALLPAPER_DB_NAME="1206ashin-phone-wallpapers";
   function openWallpaperDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援本機照片儲存"));
@@ -11753,64 +11798,26 @@ function linePageHtml(){
       if(!restored)applyDefaultWallpaper(target);
     }
   }
-  async function handleWallpaperFile(file,target){
-    if(!file)return false;
-    if(file.type&&!file.type.startsWith("image/")){showToast("請選擇圖片檔案");return false}
-    if(file.size>20*1024*1024){showToast("照片太大了，請選擇 20 MB 以下的圖片");return false}
-    const targets=target==="both"?["lock","home"]:[target];
-    try{
-      showToast("正在儲存壁紙…");
-      const record=await prepareWallpaperRecord(file);
-      for(const item of targets)await saveWallpaperRecord(item,record);
-      const blob=new Blob([record.data],{type:record.type||"image/jpeg"});
-      targets.forEach(item=>applyWallpaperBlob(item,blob));
-      showToast("壁紙已儲存並套用");
-      return true;
-    }catch(error){
-      console.error("Wallpaper save failed:",error);
-      const detail=error&&error.name==="QuotaExceededError"?"Safari 可用儲存空間不足，請換一張較小的照片":error&&error.name==="SecurityError"?"Safari 不允許此網站儲存照片，請確認網站資料權限":error&&error.name==="UnknownError"?"Safari 儲存照片時發生錯誤，請重新載入頁面再試":error&&error.message?error.message:"照片儲存失敗，請稍後再試";
-      showToast(detail);
-      return false;
-    }
-  }
-  async function resetWallpaper(target){
-    const targets=target==="both"?["lock","home"]:[target];
-    try{
-      for(const item of targets)await deleteWallpaperRecord(item);
-      targets.forEach(item=>{
-        const element=wallpaperElement(item);
-        if(element){
-          element.style.removeProperty("background-image");
-          element.classList.remove("has-custom-wallpaper");
-        }
-        if(wallpaperObjectUrls[item]){URL.revokeObjectURL(wallpaperObjectUrls[item]);wallpaperObjectUrls[item]=null}
-      });
-      if(!activeApp&&!phoneCallMode)refreshWallpaperStatus();
-      renderWallpaperSettings();
-      showToast(target==="both"?"已恢復預設壁紙":"已恢復預設壁紙");
-    }catch(error){showToast(error&&error.message?error.message:"無法恢復預設壁紙")}
-  }
-  function wallpaperPreviewStyle(target){
+  function restoreWallpaperDefault(target){
     const element=wallpaperElement(target);
-    const background=element?getComputedStyle(element).backgroundImage:"none";
-    return "background-image:"+background.replace(/"/g,"&quot;")+";";
+    if(wallpaperObjectUrls[target])URL.revokeObjectURL(wallpaperObjectUrls[target]);
+    wallpaperObjectUrls[target]=null;
+    document.documentElement.style.removeProperty(target==="lock"?"--lock-photo":"--home-photo");
+    if(typeof applyDefaultWallpaper==="function")applyDefaultWallpaper(target);
+    else element.style.removeProperty("background-image");
   }
-  function renderWallpaperSettings(){
-    const body='<div class="wallpaper-settings"><p class="wallpaper-settings-intro">可以分別設定鎖定螢幕和主畫面，也可以用同一張照片一次套用到兩個畫面。照片只會儲存在這台裝置的瀏覽器裡。</p>'+
-      '<section class="wallpaper-settings-card"><div class="wallpaper-settings-card-title">一鍵套用到鎖定螢幕與主畫面</div><p class="wallpaper-settings-intro" style="margin:0 2px 10px">選一張照片，兩個畫面就會一起換成同一張壁紙</p><div class="wallpaper-settings-buttons" style="margin-top:0"><label class="wallpaper-primary wallpaper-file-picker" style="min-height:44px;width:100%">選擇照片，同時套用<input class="wallpaper-file-input" type="file" accept="image/*" data-wallpaper-target="both"></label></div></section>'+
-      '<section class="wallpaper-settings-card"><div class="wallpaper-settings-card-title">鎖定螢幕</div><div class="wallpaper-settings-preview" style="'+wallpaperPreviewStyle("lock")+'"><span class="wallpaper-preview-time">9:41</span><span class="wallpaper-preview-label">星期六　11月28日</span></div><div class="wallpaper-settings-buttons"><label class="wallpaper-primary wallpaper-file-picker">選擇照片<input class="wallpaper-file-input" type="file" accept="image/*" data-wallpaper-target="lock"></label><button class="wallpaper-secondary" data-wallpaper-action="reset-lock">恢復預設</button></div></section>'+
-      '<section class="wallpaper-settings-card"><div class="wallpaper-settings-card-title">主畫面</div><div class="wallpaper-settings-preview" style="'+wallpaperPreviewStyle("home")+'"><span class="wallpaper-preview-label">主畫面預覽</span></div><div class="wallpaper-settings-buttons"><label class="wallpaper-primary wallpaper-file-picker">選擇照片<input class="wallpaper-file-input" type="file" accept="image/*" data-wallpaper-target="home"></label><button class="wallpaper-secondary" data-wallpaper-action="reset-home">恢復預設</button></div></section>'+
-      '<p class="wallpaper-settings-footnote">選擇照片後會直接套用並儲存。照片會自動縮放以適合畫面，並保存在這台裝置的瀏覽器裡。</p></div>';
-    appWindow.innerHTML=appShell("牆紙",body,'<button class="nav-action" data-wallpaper-action="back">設定</button>');
-    appWindow.querySelectorAll(".wallpaper-file-input").forEach(input=>{
-      input.addEventListener("change",()=>{
-        const file=input.files&&input.files[0];
-        const target=input.dataset.wallpaperTarget;
-        input.value="";
-        if(file)handleWallpaperFile(file,target);
-      });
+  function openWallpaperStudio(from,file,target){
+    if(!window.PhoneWallpaper){showToast("背景圖片載入失敗，請重新整理");return}
+    const filter=phonePhotoAPI().inStory;
+    return window.PhoneWallpaper.open({
+      from,file,target,screen:phoneScreen,scope:WALLPAPER_DB_NAME,openWallpaperDB,readWallpaperRecord,
+      original:"./asset/lock-default.jpg",applyWallpaperBlob,restoreWallpaperDefault,wallpaperObjectUrls,
+      haptic:hapticFeedback,toast:showToast,refresh:refreshWallpaperStatus,
+      photos:async()=>{await ensureStarterPhotos();return (await getPhotoRecords(false)).filter(filter)}
     });
   }
+  function handleWallpaperFile(file,target){return openWallpaperStudio("photos",file,target)}
+  function renderWallpaperSettings(){openWallpaperStudio("settings")}
   const PHONE_AUDIO_BASE="";
   const PHONE_CALL_TURNS=[
     {file:1,reply:"生日快乐！"},
@@ -15732,6 +15739,7 @@ function bshopProductCard(id,item){
     frame.src="./instagram.html?v=19";
   }
   function renderApp(id,payment=null,fromWidget=false){
+    window.PhoneWallpaper?.dismiss();waitingForGallery=false;
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
     closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
@@ -15824,6 +15832,7 @@ function bshopProductCard(id,item){
     }
   } 
   function goHome(){
+    window.PhoneWallpaper?.dismiss();
     if(lockedCamera){lockPhone();return}
     // Voice Memos must always be dismissible, even if a stale call flag exists.
     if(activeApp==="voice-memos"){
@@ -15847,7 +15856,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
@@ -16707,15 +16716,6 @@ function bshopProductCard(id,item){
         if(action==="toggle-key"){
           const input=$("#playerApiKey");
           if(input){input.type=input.type==="password"?"text":"password";apiAction.textContent=input.type==="password"?"顯示":"隱藏"}
-          return;
-        }
-      }
-      const wallpaperAction=e.target.closest("[data-wallpaper-action]");
-      if(wallpaperAction){
-        const action=wallpaperAction.dataset.wallpaperAction;
-        if(action==="back"){renderApp("settings");return}
-        if(action==="reset-lock"||action==="reset-home"||action==="reset-both"){
-          resetWallpaper(action==="reset-lock"?"lock":action==="reset-home"?"home":"both");
           return;
         }
       }
