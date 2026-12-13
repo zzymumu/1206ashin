@@ -534,9 +534,6 @@
 .line-root :is(.line-social-card,.line-social-inline-form) input:focus-visible {outline: 1px solid var(--line-accent)}
 .line-root :is(.line-social-intro p,.line-social-card small,.line-social-footnote) {font-size: 13px; color: var(--line-sub)}
 .line-root .line-social-page :is(.line-social-primary,.line-social-secondary) {font-size: 15px; font-weight: 600}
-.line-root .line-chat-background-page {padding: 14px var(--line-gutter)}
-.line-root .line-chat-background-preview {border-radius: 13px; box-shadow: none}
-.line-root .line-chat-background-preview-label {font-weight: 500; text-shadow: 0 1px 3px #1116}
 .line-window .line-message-action-sheet {
   padding: 0; gap: 0; border: 0; box-shadow: none; background: transparent;
 }
@@ -860,3 +857,143 @@
   .line-window .line-call-layer.playing .line-call-wave i {animation: none}
   .line-root .line-sticker-choice .line-sticker-thumb {transition: none}
 }
+
+/* Chat menu, group members and settings. */
+.line-root .lr-header {
+  width: 100%; display: grid; grid-template-columns: 56px minmax(0,1fr) 56px; flex: 0 0 51px;
+  height: 51px; background: #fff; align-items: center; color: #111; padding: 0 4px;
+}
+.line-root .lr-header h2 {margin: 0; font-size: 17px; font-weight: 600; text-align: center; white-space: nowrap; text-overflow: ellipsis; overflow: hidden}
+.line-root :is(.lr-header,.lr-body,.lb-tabs,.lb-options,.lr-search) svg {
+  width: 22px; height: 22px; flex-shrink: 0; display: block; fill: none; stroke: currentColor;
+  stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.line-root .lr-header button {display: grid; place-items: center; height: 45px; width: 45px; color: inherit; padding: 0; background: none; border: 0}
+.line-root .lr-header button:last-child {justify-self: end}
+.line-root .lr-header .lr-back {margin-left: -4px}
+.line-root .lr-back svg {width: 30px; height: 30px; stroke-width: 1.55}
+.line-root .lr-header .lr-save {width: 55px; font-size: 16px; color: #009f48; font-weight: 600}
+.line-root .lr-body,.line-root .lb-options {flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: #fff; color: #101114}
+.line-root .lr-body button {background: transparent; border: none; padding: 0; color: inherit}
+.line-root :is(.lr-header,.lr-body) button:disabled {opacity: .32}
+.line-root :is(.lr-header,.lr-body,.lb-tabs,.lb-grid,.lb-footer) button:active {opacity: .53}
+.line-root .lr-tools {display: flex; align-items: center; padding: 7px 10px 16px; box-shadow: inset 0 -.5px var(--line-hairline)}
+.line-root .lr-tools button {
+  flex: 1; min-width: 0; display: flex; align-items: center; flex-direction: column; gap: 7px;
+  font-size: 12px; font-weight: 500; line-height: 17px; padding: 5px 0;
+}
+.line-root .lr-tools svg {width: 28px; height: 28px; stroke-width: 1.4}
+.line-root .lr-list {padding: 12px 0 28px}
+.line-root .lr-body .lr-row {
+  display: flex; width: 100%; min-height: 54px; align-items: center; gap: 12px; padding: 2px var(--line-gutter);
+  font-size: 16px; text-align: left; line-height: 1.35; border-radius: 0;
+}
+.line-root .lr-row strong {flex-shrink: 0; font-weight: 400}
+.line-root .lr-row > span {margin-left: auto; color: #888b90; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.line-root :is(.lr-row,.lr-member)> i {
+  width: 9px; height: 9px; border: solid #a7aaae; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); flex: none; margin-right: 3px;
+}
+.line-root .lr-row strong + i {margin-left: auto}
+.line-root .lr-row svg {width: 21px; height: 21px; stroke-width: 1.55}
+.line-root .lr-body .lr-row.lr-danger {color: #e5383e}
+.line-root .lr-danger i {display: none}
+.line-root .lr-section {border-top: 7px solid #f4f5f6}
+.line-root .lr-row .lr-current {width: 35px; height: 35px; border-radius: 7px; background: var(--line-clouds),var(--line-sky); background-size: cover; background-position: center; box-shadow: inset 0 0 0 .5px #12131818}
+.line-root .lr-note {padding: 0 var(--line-gutter) 14px; color: #81858c; line-height: 1.5; margin: 0; font-size: 13px}
+.line-root .lr-group-top {display: flex; flex-direction: column; align-items: center; padding: 23px 0 28px; box-shadow: inset 0 -.5px var(--line-hairline)}
+.line-root .lr-group-top button:first-child {position: relative; line-height: 1}
+.line-root .lr-group-top i {
+  position: absolute; bottom: 0; right: -1px; background: white; border: .5px solid #e1e2e4; border-radius: 50%;
+  width: 32px; height: 32px; display: grid; place-items: center; box-shadow: 0 1px 3px #21303b15; z-index: 7;
+}
+.line-root .lr-group-top i svg {width: 17px; height: 17px}
+.line-root .lr-group-top .lr-reset {font-size: 14px; color: #1573d3; padding: 15px 10px 0}
+.line-root .lr-body .lr-group-image {
+  width: 100px; height: 100px; display: grid; place-items: center; background: #f0f3f6; color: #69747f;
+  font-size: 37px; font-weight: 500; overflow: hidden; border-radius: 50%;
+}
+.line-root .lr-body .lr-group-image.line-group-avatar-stack {background: none; border-radius: 0; overflow: visible}
+.line-root :is(.lr-person,.lr-group-image,.line-group-avatar-custom,.lb-face)>img:not(.line-group-stack-avatar) {display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%}
+.line-root .lr-group-image .line-group-stack-avatar {width: 46%; height: 46%; border: 2px solid white; inset: auto; font-size: 17px}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(1) {top: 0; left: 27%}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(2) {top: 16%; left: 0}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(3) {top: 16%; right: 0}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(4) {bottom: 4%; left: 4%}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(5) {bottom: 0; left: 27%}
+.line-root .lr-group-image .line-group-stack-avatar:nth-child(6) {bottom: 4%; right: 4%}
+.line-root .lr-body .lr-member {display: flex; align-items: center; gap: 13px; padding: 9px var(--line-gutter); min-height: 65px; width: 100%; text-align: left}
+.line-root .lr-person,.line-root .lb-face {display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 46px; object-fit: cover; border-radius: 50%; overflow: hidden; background: #edf1f5; color: #75808e}
+.line-root .lr-member > span:nth-child(2) {flex: 1; min-width: 0; overflow-wrap: anywhere}
+.line-root .lr-member b {font-size: 16px; font-weight: 500}
+.line-root .lr-member small {display: block; font-size: 13px; color: #7d8087; line-height: 1.3; margin-top: 4px}
+.line-root .lr-member button {font-size: 14px; color: #e5363b; padding: 10px; margin-right: -7px}
+.line-root .lr-edit,.line-root .lr-search {margin: 12px var(--line-gutter); padding: 0 13px; background: #f4f4f5; border-radius: 10px; display: flex; align-items: center; gap: 8px; color: #777b81; flex-shrink: 0}
+.line-root :is(.lr-edit,.lr-search) input {flex: 1; min-width: 0; background: transparent; outline: none; border: 0; font-size: 16px; color: #111; height: 45px; padding: 0}
+.line-root .lr-edit span {font-size: 13px; font-variant-numeric: tabular-nums}
+.line-root .lr-results :is(article,a) {display: flex; padding: 13px 0; margin-inline: var(--line-gutter); gap: 10px; box-shadow: 0 .5px var(--line-hairline); overflow-wrap: anywhere; line-height: 1.4; font-size: 15px; color: #355c9a; text-decoration: none}
+.line-root .lr-results article {display: block; color: var(--line-ink)}
+.line-root .lr-results p {margin: 4px 0}
+.line-root .lr-results small {color: var(--line-sub)}
+.line-root .lr-empty {display: flex; align-items: center; flex-direction: column; gap: 13px; padding: 17vh 12px; color: var(--line-sub); font-size: 15px; margin: 0; grid-column: 1/-1}
+.line-root .lr-empty svg {width: 38px; height: 38px; stroke-width: 1.3; color: #b2b7bd}
+.line-root .lr-photos,.line-root .lr-thumbs,.line-root .lb-grid {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; align-content: start; grid-auto-rows: max-content}
+.line-root .lr-thumbs {grid-template-columns: repeat(4,minmax(0,1fr)); margin: -2px var(--line-gutter) 9px; gap: 3px}
+.line-root :is(.lr-thumbs,.lr-photos,.lb-grid) button {position: relative; background: #eff1f3; overflow: hidden; min-width: 0; width: 100%; aspect-ratio: 1; padding: 0; align-self: start; border-radius: 0}
+.line-root .lr-thumbs button {border-radius: 4px}
+.line-root :is(.lr-thumbs,.lr-photos) img {display: block; width: 100%; height: 100%; object-fit: cover}
+.line-root .lr-viewer {flex: 1; min-height: 0; background: black; display: grid; place-items: center; overflow: hidden}
+.line-root .lr-viewer img {width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain}
+.line-root .line-room-header :is(.line-group-title-main,.line-group-header-title strong,.line-social-chat-title) {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.line-root .line-room-header :is(.line-group-open-info,.line-group-title-copy,.line-group-header-title) {min-width: 0; overflow: hidden}
+.line-root .line-room-header .line-group-header-title strong {display: block}
+.line-root .line-room-header.role-chat-header > .line-social-chat-title {pointer-events: auto}
+.line-root .line-group-message-row.mine .line-group-message-bubble.line-image-bubble:has(.line-image-caption) {
+  background: var(--line-own); border-radius: 15px; overflow: hidden;
+}
+
+/* Background category bar and native horizontal paging. */
+.line-root .lb-tabs {display: flex; flex: none; padding: 3px var(--line-gutter) 18px; gap: 9px; background: #fff; box-shadow: 0 .5px var(--line-hairline); z-index: 1}
+.line-root .lb-tabs button {display: grid; justify-items: center; gap: 7px; font-size: 12px; font-weight: 400; background: none; color: #111; padding: 0; width: clamp(60px,19vw,79px)}
+.line-root .lb-tabs button > span {position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden}
+.line-root .lb-tabs button > span > svg {display: none; position: absolute; left: 0; top: 0; box-sizing: border-box; color: white; width: 100%; height: 100%; background: #0004; padding: 31%}
+.line-root .lb-tabs button[aria-pressed=true] > span > svg {display: block}
+.line-root .lb-sample {display: grid; place-items: center; background: radial-gradient(ellipse at 70% 86%,#e1bfac,transparent 60%),linear-gradient(155deg,#7badd7,#799ac3 50%,#556f93); color: white}
+.line-root .lb-sample svg {width: 27px; height: 27px; stroke-width: 1.7}
+.line-root :is(.lb-tabs,.lb-grid,.lb-slide) :is(canvas,img,.lb-original,.lb-sample) {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover}
+.line-root .lb-grid:not(.lb-pictures) button {aspect-ratio: .70}
+.line-root .lb-grid small {position: absolute; left: 8px; right: 8px; bottom: 10px; color: white; font-size: 12px; font-weight: 400; text-shadow: 0 1px 4px #0004}
+.line-root .lb-grid b {position: absolute; right: 8px; top: 8px; border-radius: 50%; background: var(--line-accent); width: 24px; height: 24px; display: grid; place-items: center; color: white}
+.line-root .lb-grid b svg {width: 16px; height: 16px; stroke-width: 2.2}
+.line-root .lb-original {background: var(--line-clouds),#8eacd7}
+.line-root .lb-device {display: flex; align-items: center; gap: 9px; padding: 0 var(--line-gutter); background: white; color: #1672da; width: 100%; height: 53px; font-size: 16px}
+.line-root .lb-preview {flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden}
+.line-root .lb-stage {flex: 1; position: relative; min-height: 0; background: #8eacd7}
+.line-root .lb-slider {
+  display: flex; position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; touch-action: pan-x; scrollbar-width: none; outline: none;
+}
+.line-root .lb-slider::-webkit-scrollbar {display: none}
+.line-root .lb-slide {position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always}
+.line-root .lb-stage > .lr-header {position: relative; pointer-events: none; background: transparent}
+.line-root .lb-stage > .lr-header button {pointer-events: auto}
+.line-root .lb-sample-chat {position: relative; pointer-events: none; padding: 7px 11px; color: #34404d; user-select: none}
+.line-root .lb-stage.lb-dark :is(.lb-sample-chat,.lr-header) {color: white; text-shadow: 0 1px 3px #0009}
+.line-root .lb-stage.lb-dark .lr-header {background: linear-gradient(#0004,transparent)}
+.line-root .lb-chat {display: flex; gap: 6px; margin: 0 0 11px; align-items: flex-end; font-size: 11px}
+.line-root .lb-face {width: 33px; height: 33px; flex-basis: 33px; align-self: start; margin-right: 5px; text-shadow: none}
+.line-root .lb-chat small {display: block; margin-bottom: 3px; font-size: 12px}
+.line-root .lb-chat time {padding: 0 0 2px; text-align: right; font-size: 10.5px; line-height: 13px}
+.line-root .lb-chat.theirs .line-text-bubble {background: #fff}
+.line-root .lb-chat .line-text-bubble {text-shadow: none}
+.line-root .lb-chat.mine {justify-content: flex-end}
+.line-root .lb-count {position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%); pointer-events: none; background: #10203278; color: white; border-radius: 20px; font: 500 12px/23px -apple-system,sans-serif; font-variant-numeric: tabular-nums; padding: 0 11px}
+.line-root .lb-footer {flex: none; display: flex; gap: 8px; padding: 9px var(--line-gutter) 5px; background: white}
+.line-root .lb-footer button {flex: 1; height: 47px; border: 1px solid #1113191c; border-radius: 5px; background: white; color: #111; font-size: 16px; font-weight: 600}
+.line-root .lb-footer button:last-child {background: var(--line-accent); color: white; border-color: transparent}
+.line-root :is(.line-chat-messages,.line-social-message-list).lb-light-design[style*="url("] {
+  --line-clock: #354254;
+}
+.line-root :is(.line-chat-messages,.line-social-message-list).lb-light-design[style*="url("] :is(
+    .line-message-read-state,.line-message-time-label,.line-group-message-time,.line-group-message-meta,
+    .line-social-message-meta,.line-social-message-stack > small,.role-chat-message-time,.line-call-log-time,
+    .line-group-sender,.line-group-message-name) {text-shadow: 0 0 3px #fffe}

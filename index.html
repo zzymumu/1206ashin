@@ -32,7 +32,7 @@
 /* Keep the iPhone simulator at its natural size; reserve only the LINE chat area above the iOS keyboard. */
 (function(){
   const root=document.documentElement;
-  const composerIds=new Set(["lineMessageInput","lineGroupMessageInput","lineSocialMessageInput","lineVoiceCaption","linePhotoCaption","lineVoomText","lineCallInput"]);
+  const composerIds=new Set(["lineMessageInput","lineGroupMessageInput","lineSocialMessageInput","lineVoiceCaption","linePhotoCaption","lineVoomText","lineCallInput","lineRoomName","lineGroupNameInput","lineSocialRenameGroupTitle","lineRoomSearch"]);
   let frame=0;
   function isLineComposer(element){return !!element&&(composerIds.has(element.id)||element.hasAttribute?.("data-voom-comment-input"));}
   function clear(){
@@ -2950,7 +2950,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .line-group-message-list .line-chat-load-older{align-self:center;flex:0 0 auto}
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
-  <link rel="stylesheet" href="assets/line-ui.css?v=20261213c">
+  <link rel="stylesheet" href="assets/line-ui.css?v=20261213d">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-1">
   <script src="assets/iphone.js?v=20261213-1"></script>
 </head>
@@ -4161,6 +4161,202 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineState=lineStore.chats[lineActiveCharacterId];
   lineUpdateAppUnreadBadge();
 
+  // Presentation state is shared by the menus. Conversation IDs, membership and message history stay in their original stores.
+  let lineRoomPane="",lineRoomPhoto=0;
+  const lineRoomIcons={
+    ...lineIcons,
+    settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="m9.5 2-.6 2.5-2.1 1.2-2.5-.6L2 9l1.9 1.8v2.4L2 15l2.3 3.9 2.5-.6 2.1 1.2.6 2.5h5l.6-2.5 2.1-1.2 2.5.6L22 15l-1.9-1.8v-2.4L22 9l-2.3-3.9-2.5.6-2.1-1.2-.6-2.5Z"/></svg>',
+    exit:'<svg viewBox="0 0 24 24"><path d="M14 5V3H3v18h11v-2m-4-7h12m-5-5 5 5-5 5"/></svg>',
+    link:'<svg viewBox="0 0 24 24"><path d="m9 15 6-6M8.4 9.7l-4.3 4.2a4.4 4.4 0 1 0 6.2 6.2l4-4m1.3-1.8 4.3-4.2A4.4 4.4 0 1 0 13.7 4l-4 4"/></svg>',
+    album:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="16" height="18" rx="2"/><path d="M2 8h5m-5 8h5m2-1 3-4 2 2 2-3 3 5Z"/></svg>',
+    trash:'<svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>',
+    close:'<svg viewBox="0 0 24 24"><path d="m4 4 16 16M4 20 20 4"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="m3 12 6 6L21 6"/></svg>'
+  };
+  function lineMenuOrigin(view){
+    return ({"group-info":"group-chat","social-group-info":"social-chat","role-options":"role-chat","direct-menu":"chat"})[view]||view;
+  }
+  function linePanelHeader(title,action="back",right=""){
+    const left=action?'<button type="button" class="lr-back" aria-label="返回" data-line-action="'+action+'">'+lineIcons.back+'</button>':'<span></span>';
+    return '<header class="lr-header">'+left+'<h2>'+lineEscape(title)+'</h2>'+(right||'<span></span>')+'</header>';
+  }
+  function lineRoomNav(label,icon,attr,value="",className=""){
+    return '<button type="button" class="lr-row '+className+'" '+attr+'>'+(icon?lineRoomIcons[icon]:"")+'<strong>'+lineEscape(label)+'</strong>'+value+'<i aria-hidden="true"></i></button>';
+  }
+  function lineRoomQuick(label,icon,attr){
+    return '<button type="button" '+attr+'>'+lineRoomIcons[icon]+'<span>'+label+'</span></button>';
+  }
+  function lineRoomData(){
+    const source=lineMenuOrigin(lineView);
+    const social=source==="social-chat",mayday=source==="group-chat",role=source==="role-chat",direct=source==="chat";
+    const c=social?lineSocialCurrentConversation():null, catalog=role?roleCatalog():null;
+    const custom=role?(catalog.groups[roleRoomId]||catalog.friends[roleRoomId]):null;
+    const group=mayday||c?.type==="group"||Array.isArray(custom?.members);
+    const local=group&&!social&&(role||false);
+    const key=lineChatBackgroundKeyForView(source);
+    const appearance=local?lineRoomAppearance(key):{};
+    const title=appearance.title||(mayday?lineGroupProfile.title:social?c?.title:role&&custom?roleLabel(custom):lineDisplayName())||"聊天室";
+    const messages=mayday?lineGroupMessages:social?lineSocialMessages:role?roleRead(key,[]):lineState.messages;
+    const last=messages.at(-1);
+    const count=mayday?LINE_GROUP_MEMBERS.length+1:social?(c?.members||[]).length:group?(custom?.members||[]).length+1:0;
+    const closed=role&&!!last?.closed;
+    const locked=role&&(rolePending.has(key)||last?.dissolving||last?.kickPending);
+    const owner=social?!!c?.ownerId&&c.ownerId===lineSocialProfile?.id:group;
+    const admin=social?["owner","admin"].includes(c?.role):group;
+    return {source,social,mayday,role,direct,group,c,custom,catalog,count,local,key,appearance,title,owner,admin,closed,locked,messages};
+  }
+  // Local appearance overrides never change the names supplied to the story or shared group membership.
+  function lineRoomAppearance(key){
+    try{return JSON.parse(localStorage.getItem("1206ashin:line-room-look:"+key)||"{}")||{}}catch(_){return {}}
+  }
+  function lineRoomSaveLook(key,change){
+    try{
+      localStorage.setItem("1206ashin:line-room-look:"+key,JSON.stringify({...lineRoomAppearance(key),...change}));
+      return true;
+    }catch(_){showToast("無法儲存群組資料，請確認可用空間");return false}
+  }
+  function lineRoleDisplay(room){
+    if(!Array.isArray(room.members))return room;
+    const look=lineRoomAppearance(roleHistoryKey(room.id));
+    return {...room,name:look.title||room.name,remark:look.title||room.remark,avatar:look.avatar||room.avatar};
+  }
+  function lineRoomAvatar(r,cls){
+    if(r.appearance.avatar)return lineSocialAvatarHtml({avatar:r.appearance.avatar,displayName:r.title},cls);
+    if(r.mayday)return lineGroupAvatarHtml(cls);
+    if(r.role&&r.custom)return roleAvatar(lineRoleDisplay(r.custom),cls);
+    if(r.social)return lineSocialAvatarHtml(r.group?{avatar:r.c?.avatar,displayName:r.title}:(r.c?.members||[]).find(x=>x.id!==lineSocialProfile?.id),cls);
+    return lineCharacterAvatarHtml(lineActiveCharacterId,cls);
+  }
+  function lineMenuPerson(avatar,name,note,more="",attr=""){
+    const tag=attr?"button":"div";
+    return '<'+tag+' class="lr-member" '+(attr?'type="button" '+attr:'')+'>'+avatar+'<span><b>'+lineEscape(name)+'</b>'+(note?'<small>'+lineEscape(note)+'</small>':'')+'</span>'+more+(attr?'<i aria-hidden="true"></i>':'')+'</'+tag+'>';
+  }
+  function lineRoomMembers(r){
+    const me=lineMenuPerson(lineGroupPlayerAvatarHtml("lr-person"),linePlayerDisplayName(),"我");
+    if(r.mayday)return me+LINE_GROUP_MEMBERS.map(p=>lineMenuPerson(lineGroupMemberAvatarHtml(p.id,"lr-person"),lineGroupMemberDisplayName(p.id),p.role+" · "+(lineMaydayIsContact(p.id)?"已加入好友":"查看資料"),"",'data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(p.id)+'"')).join("");
+    if(r.social)return (r.c?.members||[]).map(p=>{
+      const self=p.id===lineSocialProfile?.id;
+      const note=[self?"我":"",p.id===r.c.ownerId?"建立者":p.role==="admin"?"管理員":""].filter(Boolean).join(" · ");
+      const remove=r.group&&r.admin&&!self?'<button type="button" data-social-action="remove-member" data-member-id="'+lineEscape(p.id)+'">移除</button>':"";
+      return lineMenuPerson(lineSocialAvatarHtml(p,"lr-person"),p.displayName,note,remove);
+    }).join("");
+    const roster=roleRoster(r.catalog);
+    return me+(r.custom?.members||[]).map(id=>{
+      const person=roster[id]||{id,name:lineGroupMemberDisplayName(id),builtin:true};
+      const remove=r.closed?"":'<button type="button" data-role-action="kick" data-member-id="'+lineEscape(id)+'" '+(r.locked?'disabled':'')+'>移出</button>';
+      return lineMenuPerson(roleAvatar(person,"lr-person"),roleLabel(person),"",remove);
+    }).join("");
+  }
+  function lineRoomInvite(r){
+    if(!r.group||r.closed||r.mayday)return "";
+    return r.social?'data-social-action="open-add-group-members"':'data-role-action="invite" '+(r.locked?"disabled":"");
+  }
+  function lineRoomSettings(r){
+    let rows="";
+    if(r.group){
+      const avatar=lineRoomAvatar(r,"lr-group-image");
+      const picker=r.social?'data-social-action="pick-group-avatar"':r.local?'data-room-page="pick-icon"':'data-line-action="pick-mayday-group-avatar"';
+      const input=r.social?"lineSocialGroupAvatarInput":r.local?"lineRoomAvatarInput":"lineGroupAvatarInput";
+      const edit=r.owner&&!r.closed;
+      const image=edit?'<button type="button" '+picker+' aria-label="更換群組圖片">'+avatar+'<i>'+lineIcons.edit+'</i></button><input type="file" id="'+input+'" hidden accept="image/*">':avatar;
+      const reset=r.local?r.appearance.avatar&&'data-room-page="reset-icon"':r.mayday&&lineGroupAvatarUrl&&'data-line-action="reset-mayday-group-avatar"';
+      rows='<div class="lr-group-top">'+image+(edit&&reset?'<button type="button" class="lr-reset" '+reset+'>恢復預設圖片</button>':"")+'</div>';
+      const label='<span>'+lineEscape(r.title)+'</span>';
+      rows+=r.admin&&!r.closed?lineRoomNav("群組名稱","","data-room-page=\"rename\"",label):'<div class="lr-row"><strong>群組名稱</strong>'+label+'</div>';
+      rows+=lineRoomNav("成員","",'data-room-page="settings-members"','<span>'+r.count+'</span>');
+      if(r.social&&r.admin)rows+=lineRoomNav("邀請連結","",'data-social-action="create-group-invite"');
+      if(r.local&&!r.closed)rows+='<p class="lr-note">群組名稱與圖片只會在這台裝置上變更</p>';
+    }
+    const active=lineChatBackgroundCache[r.key];
+    const tile='<span class="lr-current"'+(active?' style="background-image:url('+lineEscape(active)+')"':'')+'></span>';
+    rows+='<div class="lr-section">'+lineRoomNav("背景","",'data-line-action="open-chat-background"',tile)+'</div>';
+    if(r.direct)rows+=lineRoomNav("好友資料","",'data-line-action="open-friend-profile"');
+    if(r.role&&!r.group&&!r.closed)rows+=lineRoomNav("編輯角色好友","",'data-role-action="edit"');
+    if(r.social&&r.group)rows+='<div class="lr-section">'+lineRoomNav("退出群組","",'data-social-action="leave-group"',"","lr-danger")+'</div>';
+    if(r.role&&r.group&&!r.closed)rows+='<div class="lr-section">'+lineRoomNav("解散群組","",'data-role-action="dissolve" '+(r.locked?'disabled':''),"","lr-danger")+'</div>';
+    return linePanelHeader("設定")+'<div class="lr-body lr-settings">'+rows+'</div>';
+  }
+  function lineRoomGallery(r){
+    return r.messages.filter(m=>m.type==="image"&&/^data:image\/(?:jpeg|jpg|webp|png|gif);base64,/i.test(m.imageData||"")||r.role&&m.photoId).reverse();
+  }
+  function lineRoomPhotoTag(m){
+    return '<img alt="聊天室照片" '+(m.photoId&&!m.imageData?'data-role-photo="'+lineEscape(m.photoId)+'"':'src="'+lineEscape(m.imageData)+'"')+'>';
+  }
+  function lineRoomSearch(r,value){
+    const term=value.trim().toLowerCase();
+    if(!term)return "";
+    const matches=r.messages.filter(m=>String(m.text||m.content||"").toLowerCase().includes(term)).reverse();
+    return matches.map(m=>'<article><small>'+lineEscape(new Date(m.createdAt||m.time||Date.now()).toLocaleDateString("zh-TW"))+'</small><p>'+lineEscape(m.text||m.content)+'</p></article>').join("")||'<div class="lr-empty">找不到符合的訊息</div>';
+  }
+  function lineRoomPage(){
+    const r=lineRoomData(),pane=lineRoomPane;
+    const invite=lineRoomInvite(r);
+    if(pane==="settings")return lineRoomSettings(r);
+    if(pane==="rename"&&r.admin&&!r.closed){
+      const form=r.social?"lineSocialRenameGroupForm":r.local?"lineRoomRenameForm":"lineGroupRenameForm";
+      const field=r.social?"lineSocialRenameGroupTitle":r.local?"lineRoomName":"lineGroupNameInput";
+      return linePanelHeader("群組名稱","back",'<button type="submit" class="lr-save" form="'+form+'">儲存</button>')+
+        '<form id="'+form+'" class="lr-edit"><input id="'+field+'" type="text" aria-label="群組名稱" maxlength="32" autocomplete="off" value="'+lineEscape(r.title)+'" required><span>'+r.title.length+'/32</span></form>';
+    }
+    if(pane==="members"||pane==="settings-members"){
+      return linePanelHeader((r.group?"成員":"聊天成員")+" ("+r.count+")")+'<div class="lr-body lr-members">'+(invite?lineRoomNav("邀請","addFriend",invite):"")+lineRoomMembers(r)+'</div>';
+    }
+    if(pane==="search")return linePanelHeader("搜尋")+'<div class="lr-search">'+lineIcons.search+'<input type="search" id="lineRoomSearch" placeholder="搜尋聊天訊息" aria-label="搜尋聊天訊息"></div><div class="lr-body lr-results" id="lineRoomResults"></div>';
+    if(pane==="links"){
+      const links=new Set();
+      for(const m of r.messages.slice().reverse()){
+        const text=String(m.text||m.content||"")+" "+String(m.url||m.commerce?.url||m.music?.url||"");
+        for(const url of text.match(/https?:\/\/[^\s<>"'，。！？、」】）]+/g)||[])links.add(url);
+      }
+      return linePanelHeader("連結")+'<div class="lr-body lr-results">'+(Array.from(links).map(url=>'<a href="'+lineEscape(url)+'" target="_blank" rel="noopener noreferrer">'+lineRoomIcons.link+'<span>'+lineEscape(url)+'</span></a>').join("")||'<div class="lr-empty">'+lineRoomIcons.link+'尚無連結</div>')+'</div>';
+    }
+    const photos=lineRoomGallery(r);
+    const tile=(m,i)=>'<button type="button" data-room-page="'+(pane==="photos"?"photo":"thumbnail")+'" data-number="'+i+'">'+lineRoomPhotoTag(m)+'</button>';
+    if((pane==="photo"||pane==="thumbnail")&&photos[lineRoomPhoto])return linePanelHeader((lineRoomPhoto+1)+" / "+photos.length)+'<div class="lr-viewer">'+lineRoomPhotoTag(photos[lineRoomPhoto])+'</div>';
+    if(pane==="photos")return linePanelHeader("照片")+'<div class="lr-body lr-photos">'+(photos.map(tile).join("")||'<div class="lr-empty">'+lineIcons.photo+'尚無照片</div>')+'</div>';
+    let tools="";
+    if(r.group||r.social)tools+=lineRoomQuick("成員","people",'data-room-page="members"');
+    if(r.direct)tools+=lineRoomQuick("好友資料","member",'data-line-action="open-friend-profile"');
+    if(r.role&&!r.group&&!r.closed)tools+=lineRoomQuick("編輯","edit",'data-role-action="edit"');
+    tools+=lineRoomQuick("搜尋","search",'data-room-page="search"');
+    if(invite)tools+=lineRoomQuick("邀請","addFriend",invite);
+    if(r.group&&r.social)tools+=lineRoomQuick("退出","exit",'data-social-action="leave-group"');
+    if(r.mayday||r.role&&r.group&&!r.closed)tools+=lineRoomQuick("群組資料","edit",'data-room-page="settings"');
+    const heading=r.title+(r.group?" ("+r.count+")":"");
+    const shared=r.direct&&lineActiveCharacterId==="chen";
+    return linePanelHeader(heading)+'<div class="lr-body"><div class="lr-tools">'+tools+'</div><div class="lr-list">'+
+      (shared?lineRoomNav("共同歌單","notes",'data-line-action="open-shared-playlist"'):"")+
+      lineRoomNav("照片","photo",'data-room-page="photos"')+(photos.length?'<div class="lr-thumbs">'+photos.slice(0,4).map(tile).join("")+'</div>':"")+
+      (shared?lineRoomNav("共同相簿","album",'data-line-action="open-shared-album"'):"")+
+      lineRoomNav("連結","link",'data-room-page="links"')+lineRoomNav("設定","settings",'data-room-page="settings"')+'</div></div>';
+  }
+  function lineRoomNavigate(button){
+    const next=button.dataset.roomPage;
+    if(next==="mayday-members"){lineRoomPane="members";lineView="group-info"}
+    else if(next==="role-members"){lineRoomPane="members";lineView="role-options"}
+    else if(next==="player-members"){lineSocialStopPolling();lineRoomPane="members";lineView="social-group-info"}
+    else if(next==="direct"){lineView="direct-menu";lineRoomPane=""}
+    else if(next==="pick-icon"){$("#lineRoomAvatarInput")?.click();return}
+    else if(next==="reset-icon"){
+      if(!lineRoomSaveLook(lineRoomData().key,{avatar:""}))return;
+    }else{
+      if(next==="photo"||next==="thumbnail")lineRoomPhoto=Number(button.dataset.number);
+      lineRoomPane=next;
+    }
+    renderLine();
+    if(next==="search")$("#lineRoomSearch")?.focus();
+    if(next==="rename")appWindow.querySelector(".lr-edit input")?.focus();
+  }
+  async function lineRoomPickLocalAvatar(file){
+    if(!file)return;
+    const r=lineRoomData();
+    if(!r.local||r.closed)return;
+    try{
+      const avatar=await compressAvatar(file);
+      if(lineMenuOrigin(lineView)===r.source&&lineChatBackgroundKeyForView(r.source)===r.key&&lineRoomSaveLook(r.key,{avatar}))renderLine();
+    }catch(error){showToast(error.message||"無法讀取圖片")}
+  }
+
   const LINE_CHAT_BACKGROUND_STORAGE_PREFIX="chat-background:";
   let lineChatBackgroundCache=Object.create(null);
   let lineChatBackgroundLoaded=new Set();
@@ -4184,12 +4380,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const url=lineChatBackgroundCache[key]||"";
     return url?' style="background-color:#9eb7c8;background-image:linear-gradient(180deg,#00000008,#00000012),url('+lineEscape(url)+');background-size:cover;background-position:center;background-repeat:no-repeat;"':"";
   }
-  function lineChatBackgroundPreviewStyle(){
-    const url=lineChatBackgroundDraftUrl||lineChatBackgroundCache[lineChatBackgroundTargetKey]||"";
-    return url
-      ?'background-color:#9eb7c8;background-image:linear-gradient(180deg,#00000010,#00000028),url('+lineEscape(url)+');background-size:cover;background-position:center;background-repeat:no-repeat;'
-      :'background:var(--line-sky);';
-  }
   function lineChatBackgroundRevokeAlbumUrls(){
     lineChatBackgroundAlbumUrls.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});
     lineChatBackgroundAlbumUrls=[];
@@ -4200,6 +4390,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineChatBackgroundLoading[key]=(async()=>{
       try{
         const record=await readWallpaperRecord(LINE_CHAT_BACKGROUND_STORAGE_PREFIX+key);
+        const design=/^line-design:((?:color|art)-[0-9]+)$/.exec(record?.name||"");
+        lineBgNames[key]=design?design[1]:"";
         if(record&&record.data){
           const blob=new Blob([record.data],{type:record.type||"image/jpeg"});
           lineChatBackgroundCache[key]=URL.createObjectURL(blob);
@@ -4222,6 +4414,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(lineView!==view||lineChatBackgroundKeyForView(view)!==key)return;
       const element=view==="role-chat"?$("#roleHistory"):view==="group-chat"?($("#lineGroupMessageList")||$("#lineGroupChatMessages")):view==="social-chat"?$("#lineSocialMessages"):$("#lineChatMessages");
       if(!element)return;
+      const design=lineBgNames[key]||"";
+      const [kind,n]=design.split("-");
+      element.classList.toggle("lb-light-design",!!design&&(kind==="color"?Number(n)<21:![6,7,8].includes(Number(n))));
       const url=lineChatBackgroundCache[key]||"";
       if(url){
         element.style.backgroundColor="#9eb7c8";
@@ -4245,118 +4440,322 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineChatBackgroundDraftUrl="";
     lineChatBackgroundDraftRecord=null;
   }
-  function lineChatBackgroundAlbumHtml(){
-    if(!lineChatBackgroundAlbumOpen)return "";
-    lineChatBackgroundRevokeAlbumUrls();
-    const tiles=lineChatBackgroundAlbumRecords.map(record=>{
-      if(!record||!record.blob)return "";
-      const url=URL.createObjectURL(record.blob);
-      lineChatBackgroundAlbumUrls.push(url);
-      return '<button type="button" class="line-chat-background-album-item" data-line-action="select-chat-background-album-photo" data-photo-id="'+lineEscape(record.id)+'"><img src="'+url+'" alt="'+lineEscape(record.name||"相簿照片")+'"><span>'+lineEscape(record.name||"照片")+'</span></button>';
-    }).join("");
-    return '<section class="line-chat-background-album"><div class="line-chat-background-album-head"><strong>從遊戲相簿選擇</strong><button type="button" data-line-action="close-chat-background-album">取消</button></div>'+(tiles?'<div class="line-chat-background-album-grid">'+tiles+'</div>':'<div class="line-chat-background-album-empty">相簿裡還沒有照片<br>可以先用手機相簿新增照片</div>')+'</section>';
+  // The catalog contains only local designs and crops from the game's own sticker sheets.
+  const lineBgArt=[
+    ["預設背景"],["雲朵上的兔子","bunny-peek","#bed6e7"],["雲朵上的小倉鼠","hamster-heart","#bed6e7"],
+    ["三朵蘑菇","carrot-hi","#6ab98b"],["下雪的森林","cat-hug","#dddfe4"],["午後的牛奶茶","hamster-love","#fff0b4"],
+    ["月亮晚安","cat-sleep","#334a87"],["池塘裡的花","bunny-shy","#36588d"],["海上衝浪","carrot-flower","#284679"],
+    ["花園散步","hamster-good-morning","#b9dfce"],["櫻花雨","bunny-love","#f9d5d8"],["晚安的小床","hamster-good-night","#b8b8e2"]
+  ];
+  const lineBgColors=[
+    "839de4 c8dcea 8cd9c7","60b792 e2e7df","f6dce3 e0e3ed 89a6e6","ececf3 b7a7e0","bad8f9 e6e9ee","bfd9fe ede8fb bbc1f5",
+    "ffe9ad f3a389","e98d96 e9ebf5","f5dce2 f8efed eed6df",
+    "99c7a1","73bca8","7894dc","cddcf4","c1e3dd","fff3c7","ffd8cf","f3cfdf","e4d9f5",
+    "ebeae6","f7f7f7","a6b4bf","697586","40495d","222733"
+  ];
+  const lineBgNames=Object.create(null);
+  let lineBgTab="art",lineBgIndex=-1,lineBgEpoch=0,lineBgSaving=false,lineBgScrollTop=0;
+  const lineBgSheets=new Map();
+  function lineBgSheet(pack){
+    if(!lineBgSheets.has(pack)){
+      const path={hamster:"hamster-reference-20261212.avif?v=2",cat:"black-cat-20261212.webp",bunny:"white-bunny-20261212.webp",carrot:"carrot-20261212.webp"}[pack];
+      lineBgSheets.set(pack,new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>{
+          if(pack!=="hamster"){resolve(image);return}
+          try{
+            const canvas=document.createElement("canvas");canvas.width=1448;canvas.height=1086;
+            paintHamsterSheet(canvas.getContext("2d"),image);resolve(canvas);
+          }catch(_){resolve(image)}
+        };
+        image.onerror=()=>{lineBgSheets.delete(pack);reject(new Error("插畫尚未載入，請稍後再試"))};
+        image.src="assets/line-stickers/"+path;
+      }));
+    }
+    return lineBgSheets.get(pack);
+  }
+  async function lineDrawDesign(canvas,tab,index){
+    const ctx=canvas.getContext("2d");
+    if(!ctx)throw new Error("無法載入背景");
+    ctx.setTransform(canvas.width/360,0,0,canvas.height/680,0,0);
+    if(tab==="color"){
+      const colors=lineBgColors[index].split(" "),g=ctx.createLinearGradient(0,0,index%3===1?0:240,680);
+      colors.forEach((c,i)=>g.addColorStop(i/Math.max(1,colors.length-1),"#"+c));
+      ctx.fillStyle=colors.length===1?"#"+colors[0]:g;ctx.fillRect(0,0,360,680);return;
+    }
+    const [,id,sky]=lineBgArt[index];
+    ctx.fillStyle=sky;ctx.fillRect(0,0,360,680);
+    const sticker=lineStickerById(id),src=await lineBgSheet(sticker.pack||"hamster");
+    function path(d,color){ctx.fillStyle=color;ctx.fill(new Path2D(d))}
+    function disc(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+    function animal(x,y,w){
+      const [a,b,c,d]=sticker.crop,h=w*(d-b)/(c-a);
+      ctx.drawImage(src,a,b,c-a,d-b,x-w/2,y-h,w,h);
+    }
+    function cloud(x,y,k){
+      ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+      path("M-100 0Q-99-28-69-28Q-57-59-22-48C-3-98 63-78 60-35Q102-42 109 0Z","#fffefa");ctx.restore();
+    }
+    function flower(x,y,size){
+      for(let a=0;a<6;a++)disc(x+Math.sin(a*1.047)*size,y+Math.cos(a*1.047)*size,size*.7,"#fffdf6");
+      disc(x,y,size*.68,"#f8d479");
+    }
+    if(index===1||index===2){
+      cloud(38,79,1.3);cloud(338,547,.98);cloud(15,697,1.5);
+      const x=index===1?268:92;
+      animal(x,369,112);cloud(index===1?312:28,425,1.54);
+    }else if(index===3){
+      path("M130 283Q150 391 114 466Q184 486 237 455L203 270Z","#fff1ce");
+      path("M39 324C40 238 168 151 222 199Q305 210 327 263Z","#e96754");
+      disc(143,242,21,"#fff7e7");disc(247,229,13,"#fff7e7");disc(81,296,10,"#fff7e7");
+      animal(184,522,96);
+    }else if(index===4){
+      for(let i=0;i<62;i++)disc(i*113%365,i*89%610,1+i%3,"#fff");
+      for(const [x,y,k,c] of [[82,514,.78,"#51b873"],[221,537,1.14,"#008568"]]){
+        ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+        path("M-12-144H12V0H-12Z","#bf946d");path("M0-327L-70-200H-50L-93-125H-66L-110-55H110L66-125H93L50-200H70Z",c);ctx.restore();
+      }
+      path("M0 507Q210 541 360 487V680H0Z","#fff");animal(214,554,100);
+    }else if(index===5){
+      disc(84,361,56,"#fffdf8");disc(84,361,40,sky);animal(196,364,109);
+      path("M77 331Q189 313 307 332Q298 428 224 443L230 460H152L159 443Q97 429 77 331","#fffefa");
+      path("M78 331Q170 350 307 332L304 348Q189 371 80 347Z","#aacedc");
+      flower(219,390,11);
+    }else if(index===6){
+      for(let i=1;i<32;i++)disc(i*83%361,i*191%678,1.1+i%2,"#fffbdb");
+      disc(196,328,102,"#ffe287");disc(158,290,87,sky);animal(165,397,115);cloud(238,484,1.39);
+    }else if(index===7){
+      for(const [x,y,r] of [[0,139,95],[296,180,62],[173,413,95],[321,531,78],[17,628,122]]){
+        disc(x,y,r,"#00a37c");path("M"+x+" "+y+"l"+r+" -35v36Z",sky);
+      }
+      flower(42,90,11);flower(323,507,15);flower(90,596,14);animal(165,399,106);
+    }else if(index===8){
+      disc(278,152,40,"#ffd263");cloud(25,157,.75);
+      path("M0 420Q90 457 175 410T369 345V680H0Z","#fbfcff");path("M0 440Q93 476 189 427T366 372V680H0Z","#22a5bb");
+      path("M0 520Q169 467 360 569V680H0Z","#17869d");animal(210,391,109);
+      path("M112 401Q180 357 305 390Q221 416 112 401Z","#ff7563");
+    }else if(index===9){
+      disc(88,211,47,"#fff0b3");cloud(335,184,1.04);
+      path("M0 449Q150 301 360 430V680H0Z","#66b885");
+      path("M0 485Q161 517 360 405V680H0Z","#4da685");
+      animal(152,433,114);
+      for(let i=0;i<16;i++)flower(i*53%370,460+i*67%217,5+i%5);
+    }else if(index===10){
+      for(let i=0;i<22;i++)flower(i*71%370,i*83%678,5+i%7);
+      cloud(200,480,1.21);animal(192,425,124);
+    }else{
+      for(let i=0;i<45;i++)disc(i*73%358,i*83%680,1+i%3,"#fff6dc");
+      disc(250,196,44,"#fff1ac");disc(232,183,39,sky);cloud(173,455,1.43);animal(178,414,139);
+    }
+  }
+  function lineBgTile(tab,index,large=false){
+    if(tab==="art"&&index===0)return '<div class="lb-original"></div>';
+    const color=tab==="art"?lineBgArt[index][2]:"#"+lineBgColors[index].split(" ")[0];
+    return '<canvas style="background:'+color+'" width="1" height="1" data-line-design="'+tab+'" data-index="'+index+'" data-size="'+(large?720:270)+'"></canvas>';
   }
   function lineChatBackgroundPage(){
-    const key=lineChatBackgroundTargetKey||lineChatBackgroundKeyForView(lineChatBackgroundPreviousView);
-    const hasCurrent=!!lineChatBackgroundCache[key];
-    const hasDraft=!!lineChatBackgroundDraftRecord;
-    const preview='<div class="line-chat-background-preview" style="'+lineChatBackgroundPreviewStyle()+'"><span class="line-chat-background-preview-label">聊天背景預覽</span><div class="line-chat-background-preview-bubble">今天過得怎麼樣？</div><div class="line-chat-background-preview-bubble mine">有想你一下 ♡</div></div>';
-    const actions='<div class="line-chat-background-actions"><button type="button" data-line-action="open-chat-background-album">從遊戲相簿選擇</button><button type="button" data-line-action="pick-chat-background-device">從手機相簿選擇</button></div>';
-    const apply=hasDraft?'<button type="button" class="line-chat-background-primary" data-line-action="apply-chat-background">套用這張照片</button><button type="button" class="line-chat-background-secondary" data-line-action="discard-chat-background-draft">取消這次選擇</button>':"";
-    const reset=hasCurrent&&!hasDraft?'<button type="button" class="line-chat-background-reset" data-line-action="reset-chat-background">恢復預設聊天背景</button>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">聊天背景</span></div><div class="line-chat-background-page"><p class="line-chat-background-intro">可以替目前這個聊天室換上喜歡的照片，其他聊天室不會受到影響。背景只會儲存在這台裝置。</p>'+preview+actions+apply+reset+'<input id="lineChatBackgroundInput" type="file" accept="image/*" hidden>'+lineChatBackgroundAlbumHtml()+'</div>';
-  }
-  function openLineChatBackground(){
-    const previous=lineView;
-    const key=lineChatBackgroundKeyForView(previous);
-    if(previous.startsWith("social")&&!lineSocialActiveConversationId){showToast("請先開啟一個玩家聊天室");return}
-    lineChatBackgroundPreviousView=previous;
-    lineChatBackgroundTargetKey=key;
-    lineChatBackgroundAlbumOpen=false;
+    const kind=lineBgTab,key=lineChatBackgroundTargetKey;
+    if(lineBgIndex>=0||lineChatBackgroundDraftRecord)return lineBgPreview();
     lineChatBackgroundRevokeAlbumUrls();
-    lineChatBackgroundDiscardDraft();
-    lineView="chat-background";
-    renderLine();
-    lineChatBackgroundLoad(key).then(()=>{
-      if(lineView==="chat-background"&&lineChatBackgroundTargetKey===key)renderLine();
+    const active=lineBgNames[key]||(lineChatBackgroundCache[key]?"photo":"art-0");
+    const close='<button type="button" data-bg-act="close" aria-label="關閉">'+lineRoomIcons.close+'</button>';
+    const tab=(id,name,cover)=>'<button type="button" data-bg-act="'+id+'" aria-pressed="'+(kind===id)+'"><span>'+cover+lineRoomIcons.check+'</span>'+name+'</button>';
+    const photo=lineChatBackgroundDraftUrl||lineChatBackgroundCache[key];
+    const tabs=tab("art","插畫",lineBgTile("art",0))+tab("color","顏色",lineBgTile("color",9))+tab("photo","我的照片",photo?'<img src="'+lineEscape(photo)+'" alt="">':'<div class="lb-sample">'+lineIcons.wallpaper+'</div>');
+    const tiles=(kind==="photo"?lineChatBackgroundAlbumRecords:kind==="art"?lineBgArt:lineBgColors).map((item,i)=>{
+      if(kind==="photo"){
+        if(!item?.blob)return "";
+        const url=URL.createObjectURL(item.blob);lineChatBackgroundAlbumUrls.push(url);
+        return '<button type="button" data-line-action="select-chat-background-album-photo" data-photo-id="'+lineEscape(item.id)+'"><img loading="lazy" src="'+url+'" alt="相簿照片 '+(i+1)+'"></button>';
+      }
+      const mark=active===kind+"-"+i?'<b>'+lineRoomIcons.check+'</b>':"";
+      const label=kind==="art"?item[0]:"顏色 "+(i+1);
+      return '<button type="button" data-bg-act="preview" data-index="'+i+'" aria-label="'+label+'" aria-pressed="'+!!mark+'">'+lineBgTile(kind,i)+(kind==="art"&&!i?'<small>預設背景</small>':"")+mark+'</button>';
+    }).join("");
+    const pick=kind==="photo"?'<button type="button" class="lb-device" data-line-action="pick-chat-background-device">'+lineIcons.photo+'從手機相簿選擇</button>':"";
+    const current=kind==="photo"&&active==="photo"?'<button type="button" data-bg-act="current" aria-label="目前的照片"><img src="'+lineEscape(photo)+'" alt=""><b>'+lineRoomIcons.check+'</b></button>':"";
+    return linePanelHeader("背景","back",close)+'<div class="lb-tabs">'+tabs+'</div><div class="lb-options">'+pick+
+      '<div class="lb-grid '+(kind==="photo"?"lb-pictures":"")+'">'+current+tiles+'</div>'+
+      (kind==="photo"&&!tiles&&!current?'<p class="lr-empty">'+(lineChatBackgroundAlbumOpen?"遊戲相簿裡還沒有照片":"正在載入相簿…")+'</p>':"")+
+      '</div><input id="lineChatBackgroundInput" type="file" accept="image/*" hidden>';
+  }
+  function lineBgPreview(){
+    const photo=lineBgTab==="photo",pics=photo?[lineChatBackgroundDraftUrl||lineChatBackgroundCache[lineChatBackgroundTargetKey]]:lineBgTab==="art"?lineBgArt:lineBgColors;
+    const slides=pics.map((p,i)=>'<div class="lb-slide">'+(photo?'<img src="'+lineEscape(p)+'" alt="背景照片">':lineBgTile(lineBgTab,i,true))+'</div>').join("");
+    const time=lineEscape(lineMessageTime(Date.now()));
+    const source=lineMenuOrigin(lineChatBackgroundPreviousView);
+    let avatar=lineCharacterAvatarHtml(lineActiveCharacterId,"lb-face"),name="";
+    if(source==="group-chat"){
+      const id=LINE_GROUP_MEMBERS[0].id;
+      avatar=lineGroupMemberAvatarHtml(id,"lb-face");name=lineGroupMemberDisplayName(id);
+    }else if(source==="social-chat"){
+      const c=lineSocialCurrentConversation(),p=c?.members?.find(m=>m.id!==lineSocialProfile?.id);
+      avatar=lineSocialAvatarHtml(p,"lb-face");name=c?.type==="group"?p?.displayName:"";
+    }else if(source==="role-chat"){
+      const catalog=roleCatalog(),room=catalog.groups[roleRoomId]||catalog.friends[roleRoomId],person=room?.members?roleRoster(catalog)[room.members[0]]:room;
+      avatar=person?roleAvatar(person,"lb-face"):lineGroupPlayerAvatarHtml("lb-face");name=room?.members&&person?roleLabel(person):"";
+    }
+    const other=text=>'<div class="lb-chat theirs">'+avatar+'<div>'+(name?'<small>'+lineEscape(name)+'</small>':"")+'<div class="line-text-bubble">'+text+'</div></div><time>'+time+'</time></div>';
+    const mine='<div class="lb-chat mine"><time>已讀<br>'+time+'</time><div class="line-text-bubble">好啊，去海邊走走吧</div></div>';
+    const cancel='<button type="button" data-bg-act="cancel">取消</button>';
+    return '<div class="lb-preview"><div class="lb-stage"><div class="lb-slider" tabindex="0" aria-label="左右滑動預覽背景">'+slides+'</div>'+
+      linePanelHeader("預覽","",'<button type="button" data-bg-act="close" aria-label="關閉">'+lineRoomIcons.close+'</button>')+
+      '<div class="lb-sample-chat">'+other("今天要不要出去？")+mine+other("好，等我一下！")+'</div>'+
+      (photo?"":'<output class="lb-count" aria-live="polite"></output>')+'</div><div class="lb-footer">'+cancel+
+      '<button type="button" data-line-action="apply-chat-background">套用</button></div></div>';
+  }
+  function lineBgMount(){
+    const slider=appWindow.querySelector(".lb-slider");
+    const paint=canvas=>{
+      if(!canvas||canvas.dataset.ready)return;
+      canvas.dataset.ready="1";
+      const w=Number(canvas.dataset.size);
+      canvas.width=w;canvas.height=Math.round(w*680/360);
+      lineDrawDesign(canvas,canvas.dataset.lineDesign,Number(canvas.dataset.index)).catch(()=>{canvas.dataset.ready="error"});
+    };
+    if(!slider){
+      appWindow.querySelectorAll("canvas[data-line-design]").forEach(paint);
+      const grid=appWindow.querySelector(".lb-options");
+      if(grid){
+        grid.scrollTop=lineBgScrollTop;
+        grid.addEventListener("scroll",()=>{if(grid.isConnected)lineBgScrollTop=grid.scrollTop},{passive:true});
+      }
+      return;
+    }
+    const counter=appWindow.querySelector(".lb-count");
+    function update(){
+      if(!slider.isConnected)return;
+      const last=slider.children.length-1;
+      const i=Math.max(0,Math.min(last,Math.round(slider.scrollLeft/Math.max(1,slider.clientWidth))));
+      if(counter&&lineBgIndex!==i){lineBgIndex=i}
+      if(counter)counter.textContent=(i+1)+" · "+(last+1);
+      slider.parentElement.classList.toggle("lb-dark",lineBgTab==="photo"||(lineBgTab==="art"?[6,7,8].includes(i):i>=21));
+      for(let j=0;j<=last;j++){
+        const canvas=slider.children[j].querySelector("canvas");
+        if(!canvas)continue;
+        if(Math.abs(i-j)<2)paint(canvas);
+        else if(canvas.dataset.ready){canvas.width=canvas.height=1;delete canvas.dataset.ready}
+      }
+    }
+    slider.scrollLeft=Math.max(0,lineBgIndex)*slider.clientWidth;
+    update();slider.addEventListener("scroll",update,{passive:true});
+    slider.addEventListener("keydown",e=>{
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();slider.scrollBy({left:(e.key==="ArrowRight"?1:-1)*slider.clientWidth})}
     });
   }
+  function lineBgCancelPreview(){
+    lineBgEpoch++;lineBgIndex=-1;lineChatBackgroundDiscardDraft();renderLine();
+    if(lineBgTab==="photo"&&!lineChatBackgroundAlbumOpen)openLineChatBackgroundAlbum();
+  }
+  function lineBgAction(button){
+    if(lineBgSaving)return;
+    const action=button.dataset.bgAct;
+    if(action==="close"){closeLineChatBackgroundSettings(true);return}
+    if(action==="cancel"){lineBgCancelPreview();return}
+    if(action==="preview"||action==="current"){lineBgEpoch++;lineBgIndex=Number(button.dataset.index||0);renderLine();return}
+    lineBgEpoch++;lineBgScrollTop=0;lineBgTab=action;lineBgIndex=-1;lineChatBackgroundAlbumOpen=false;
+    lineChatBackgroundAlbumRecords=[];renderLine();
+    if(action==="photo")openLineChatBackgroundAlbum();
+  }
+  function openLineChatBackground(){
+    const prev=lineView,source=lineMenuOrigin(prev),key=lineChatBackgroundKeyForView(source);
+    if(source==="social-chat"&&!lineSocialActiveConversationId){showToast("請先開啟一個玩家聊天室");return}
+    if(source==="social-chat")lineSocialStopPolling();
+    lineChatBackgroundPreviousView=prev;lineChatBackgroundTargetKey=key;
+    lineChatBackgroundAlbumOpen=false;lineChatBackgroundAlbumRecords=[];
+    lineChatBackgroundRevokeAlbumUrls();lineChatBackgroundDiscardDraft();
+    const epoch=++lineBgEpoch;
+    lineBgTab="art";lineBgIndex=-1;lineBgScrollTop=0;lineView="chat-background";
+    const show=()=>{
+      if(epoch!==lineBgEpoch||lineView!=="chat-background")return;
+      lineBgTab=lineBgNames[key]?.startsWith("color-")?"color":lineChatBackgroundCache[key]&&!lineBgNames[key]?"photo":"art";
+      renderLine();if(lineBgTab==="photo")openLineChatBackgroundAlbum();
+    };
+    if(lineChatBackgroundLoaded.has(key))show();else{renderLine();lineChatBackgroundLoad(key).then(show)}
+  }
   async function openLineChatBackgroundAlbum(){
+    const epoch=lineBgEpoch;
     try{
-      lineChatBackgroundAlbumRecords=await getPhotoRecords();
-      lineChatBackgroundAlbumOpen=true;
-      renderLine();
-    }catch(error){showToast(error.message||"無法讀取遊戲相簿")}
+      const records=await getPhotoRecords();
+      if(epoch!==lineBgEpoch||lineView!=="chat-background"||lineBgTab!=="photo"||lineBgIndex>=0)return;
+      lineChatBackgroundAlbumRecords=records;lineChatBackgroundAlbumOpen=true;renderLine();
+    }catch(error){
+      if(epoch!==lineBgEpoch||lineView!=="chat-background")return;lineChatBackgroundAlbumOpen=true;renderLine();showToast("無法讀取遊戲相簿，可從手機選擇");
+    }
   }
   async function prepareLineChatBackgroundDraft(file){
-    if(!file)return;
+    if(!file||lineView!=="chat-background"||lineBgTab!=="photo")return;
     if(file.type&&!file.type.startsWith("image/")){showToast("請選擇圖片檔案");return}
-    if(file.size>20*1024*1024){showToast("照片太大了，請選擇 20 MB 以下的圖片");return}
+    if(file.size>20*1024*1024){showToast("請選擇 20 MB 以下的照片");return}
+    const epoch=++lineBgEpoch;
     try{
-      showToast("正在處理聊天背景…");
       const record=await prepareWallpaperRecord(file);
-      if(!record||!record.data)throw new Error("照片處理失敗，請換一張圖片");
-      lineChatBackgroundDiscardDraft();
-      lineChatBackgroundDraftRecord=record;
-      lineChatBackgroundDraftUrl=URL.createObjectURL(new Blob([record.data],{type:record.type||"image/jpeg"}));
-      lineChatBackgroundAlbumOpen=false;
-      lineChatBackgroundRevokeAlbumUrls();
-      renderLine();
-      showToast("照片已載入，確認預覽後套用");
-    }catch(error){showToast(error.message||"聊天背景照片處理失敗")}
+      if(epoch!==lineBgEpoch||lineView!=="chat-background")return;
+      if(!record?.data)throw new Error("照片處理失敗，請換一張圖片");
+      const url=URL.createObjectURL(new Blob([record.data],{type:record.type||"image/jpeg"}));
+      const preview=new Image();
+      try{
+        await new Promise((resolve,reject)=>{
+          preview.onload=resolve;
+          preview.onerror=()=>reject(new Error("無法顯示這張照片，請換一張試試"));
+          preview.src=url;
+        });
+      }catch(error){URL.revokeObjectURL(url);throw error}
+      if(epoch!==lineBgEpoch||lineView!=="chat-background"){URL.revokeObjectURL(url);return}
+      lineChatBackgroundDiscardDraft();lineChatBackgroundDraftRecord={...record,name:"line-photo"};
+      lineChatBackgroundDraftUrl=url;
+      lineChatBackgroundRevokeAlbumUrls();renderLine();
+    }catch(error){if(epoch===lineBgEpoch)showToast(error.message||"無法讀取照片")}
   }
-  async function selectLineChatBackgroundAlbumPhoto(id){
+  function selectLineChatBackgroundAlbumPhoto(id){
+    const record=lineChatBackgroundAlbumRecords.find(item=>String(item.id)===id);
+    if(record?.blob)prepareLineChatBackgroundDraft(record.blob);else showToast("找不到這張相簿照片");
+  }
+  async function lineBgRecord(tab,index){
+    const canvas=document.createElement("canvas");
     try{
-      const record=await getPhotoRecord(id);
-      if(!record||!record.blob)throw new Error("找不到這張相簿照片");
-      await prepareLineChatBackgroundDraft(record.blob);
-    }catch(error){showToast(error.message||"無法使用這張相簿照片")}
+      canvas.width=900;canvas.height=1700;
+      await lineDrawDesign(canvas,tab,index);
+      const image=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.93));
+      if(!image)throw new Error("無法套用背景");
+      return {data:await readBlobAsArrayBuffer(image),name:"line-design:"+tab+"-"+index,type:"image/jpeg",updatedAt:Date.now()};
+    }finally{canvas.width=canvas.height=0}
   }
   async function applyLineChatBackground(){
-    const key=lineChatBackgroundTargetKey;
-    if(!key||!lineChatBackgroundDraftRecord){showToast("請先選擇一張照片");return}
+    const key=lineChatBackgroundTargetKey,tab=lineBgTab,idx=lineBgIndex,epoch=lineBgEpoch;
+    if(!key||lineBgSaving||lineView!=="chat-background")return;
+    if(tab==="photo"&&!lineChatBackgroundDraftRecord){closeLineChatBackgroundSettings(true);return}
+    if(tab!=="photo"&&idx<0)return;
+    lineBgSaving=true;
+    const page=appWindow.querySelector(".lb-preview");
+    if(page)page.inert=true;
     try{
-      showToast("正在儲存聊天背景…");
-      await saveWallpaperRecord(LINE_CHAT_BACKGROUND_STORAGE_PREFIX+key,lineChatBackgroundDraftRecord);
-      const oldUrl=lineChatBackgroundCache[key]||"";
-      const nextUrl=lineChatBackgroundDraftUrl||URL.createObjectURL(new Blob([lineChatBackgroundDraftRecord.data],{type:lineChatBackgroundDraftRecord.type||"image/jpeg"}));
-      lineChatBackgroundCache[key]=nextUrl;
+      const reset=tab==="art"&&idx===0;
+      const record=reset?null:tab==="photo"?lineChatBackgroundDraftRecord:await lineBgRecord(tab,idx);
+      if(epoch!==lineBgEpoch)return;
+      if(reset)await deleteWallpaperRecord(LINE_CHAT_BACKGROUND_STORAGE_PREFIX+key);
+      else await saveWallpaperRecord(LINE_CHAT_BACKGROUND_STORAGE_PREFIX+key,record);
+      const oldUrl=lineChatBackgroundCache[key];
+      lineChatBackgroundCache[key]=record?URL.createObjectURL(new Blob([record.data],{type:record.type})):"";
+      lineBgNames[key]=!reset&&tab!=="photo"?tab+"-"+idx:"";
       lineChatBackgroundLoaded.add(key);
-      lineChatBackgroundDraftUrl="";
-      lineChatBackgroundDraftRecord=null;
-      if(oldUrl&&oldUrl!==nextUrl){try{URL.revokeObjectURL(oldUrl)}catch(_){}}
-      lineChatBackgroundAlbumOpen=false;
-      lineChatBackgroundRevokeAlbumUrls();
-      lineView=lineChatBackgroundPreviousView||"chat";
-      renderLine();
-      showToast("聊天背景已更新 ♡");
-    }catch(error){showToast(error.message||"聊天背景儲存失敗，請稍後再試")}
+      if(oldUrl)URL.revokeObjectURL(oldUrl);
+      if(epoch===lineBgEpoch&&lineView==="chat-background")closeLineChatBackgroundSettings(true);
+    }catch(error){showToast(error.message||"無法儲存背景")}
+    finally{lineBgSaving=false;if(page)page.inert=false}
   }
-  async function resetLineChatBackground(){
-    const key=lineChatBackgroundTargetKey;
-    if(!key)return;
-    try{
-      await deleteWallpaperRecord(LINE_CHAT_BACKGROUND_STORAGE_PREFIX+key);
-      const oldUrl=lineChatBackgroundCache[key]||"";
-      delete lineChatBackgroundCache[key];
-      lineChatBackgroundLoaded.add(key);
-      if(oldUrl){try{URL.revokeObjectURL(oldUrl)}catch(_){}}
-      lineChatBackgroundDiscardDraft();
-      lineChatBackgroundAlbumOpen=false;
-      lineChatBackgroundRevokeAlbumUrls();
-      lineView=lineChatBackgroundPreviousView||"chat";
-      renderLine();
-      showToast("已恢復預設聊天背景");
-    }catch(error){showToast(error.message||"無法恢復預設聊天背景")}
-  }
-  function closeLineChatBackgroundSettings(){
-    lineChatBackgroundAlbumOpen=false;
-    lineChatBackgroundRevokeAlbumUrls();
-    lineChatBackgroundDiscardDraft();
-    lineView=lineChatBackgroundPreviousView||"chat";
+  function closeLineChatBackgroundSettings(toChat=false){
+    if(!toChat&&lineBgSaving)return;
+    if(!toChat&&(lineBgIndex>=0||lineChatBackgroundDraftRecord)){lineBgCancelPreview();return}
+    lineBgEpoch++;lineBgIndex=-1;
+    lineChatBackgroundAlbumOpen=false;lineChatBackgroundAlbumRecords=[];lineBgSheets.clear();
+    lineChatBackgroundRevokeAlbumUrls();lineChatBackgroundDiscardDraft();
+    const previous=lineChatBackgroundPreviousView||"chat";
+    lineView=toChat?lineMenuOrigin(previous):previous;
     renderLine();
     if(lineView==="social-chat")lineSocialStartPolling();
   }
+
 
   const LINE_WALLET_STORAGE_KEY="1206ashin-line-wallet-v1";
   function normalizeLineWallet(raw){
@@ -5616,6 +6015,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineGroupProfile={...lineGroupProfile,title};
     try{localStorage.setItem(LINE_GROUP_PROFILE_KEY,JSON.stringify(lineGroupProfile))}
     catch(error){showToast("群組資料儲存空間不足");return}
+    if(lineView==="group-info")lineRoomPane="settings";
     renderLine();showToast("群組名稱已更新");
   }
   async function handleLineGroupAvatarFile(file){
@@ -5784,13 +6184,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料">'+lineIcons.menu+'</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+older+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" aria-label="群組訊息" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineGroupComposerDraft)+'" placeholder="Aa"><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineGroupSending?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-room-page="mayday-members"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料">'+lineIcons.menu+'</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+older+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" aria-label="群組訊息" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineGroupComposerDraft)+'" placeholder="Aa"><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineGroupSending?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
   }
-  function lineGroupInfoPage(){
-    const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
-    const members='<div class="line-group-member-list"><div class="line-group-member-title">群組成員　6</div><div class="line-group-member-row">'+(lineStore.avatar?'<img class="line-group-member-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="你">':'<span class="line-group-member-avatar">我</span>')+'<span class="line-group-member-copy"><strong>你（建立者）</strong><small>群組建立者</small></span></div>'+LINE_GROUP_MEMBERS.map(member=>'<button type="button" class="line-group-member-row line-group-member-row-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'">'+lineGroupMemberAvatarHtml(member.id,"line-group-member-avatar")+'<span class="line-group-member-copy"><strong>'+lineEscape(lineGroupMemberDisplayName(member.id))+'</strong><small>'+lineEscape(member.role)+' · '+(lineMaydayIsContact(member.id)?"已加入好友":"點擊查看資料")+'</small></span></button>').join("")+'</div>';
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">群組資訊</span><span class="line-group-info-count">6 位成員</span></div><div class="line-group-info-page"><div class="line-group-info-hero">'+lineGroupAvatarHtml("line-group-info-avatar")+'<h2>'+lineEscape(lineGroupProfile.title)+'</h2><p>你和五位團員的群組</p>'+avatarControls+'</div>'+"<button class=\"line-memory-open\" type=\"button\" data-line-action=\"open-chat-background\"><span class=\"line-memory-open-icon\">"+lineIcons.wallpaper+"</span><span class=\"line-memory-open-copy\"><strong>聊天背景</strong><small>只套用到目前這個聊天室</small></span><span class=\"line-memory-open-arrow\">›</span></button>"+'<form class="line-group-rename-form" id="lineGroupRenameForm"><label for="lineGroupNameInput">群組名稱</label><input id="lineGroupNameInput" maxlength="32" value="'+lineEscape(lineGroupProfile.title)+'"><button type="submit">更新群組名稱</button></form>'+members+'<div class="line-group-owner-note">群組與私人聊天記錄分開保存；五位團員都能記得這個群組裡的共同對話，並在各自私聊中自然接續，但不會讀取彼此的私人聊天紀錄</div></div>';
-  }
+  function lineGroupInfoPage(){return lineRoomPage()}
   async function openLineGroupChat(){
     if(!lineHistoryLoaded){await hydrateLineHistories()}
     if(lineSending||lineGroupSending){showToast("先等目前訊息送出再切換聊天室喔");return}
@@ -5798,6 +6194,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     linePreviousTab="chat";activeLineTab="chat";lineView="group-chat";lineStickerPanelOpen=false;linePhotoPickerOpen=false;renderLine();
   }
   function openLineGroupInfo(){
+    lineRoomPane="";
     if(lineGroupLoadedStoryId!==lineActiveStoryId){hydrateLineGroupHistory().then(()=>{lineView="group-info";renderLine()});return}
     lineView="group-info";renderLine();
   }
@@ -6463,6 +6860,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function roleRows(type,includeClosed=false){
     const catalog=roleCatalog();
     return Object.values(catalog[type]).map(p=>{
+      p=lineRoleDisplay(p);
       const last=roleRead(roleHistoryKey(p.id),[]).at(-1);
       if(last?.closed&&!includeClosed)return "";
       return '<button class="line-friend-row" data-role-action="open" data-id="'+p.id+'">'+roleAvatar(p,"line-social-avatar")+'<span class="line-friend-copy"><span class="line-friend-name">'+lineEscape(roleLabel(p))+'</span><span class="line-friend-sub">'+lineEscape(last?.closed?"群組已解散":last?.joined?"妳已邀請好友加入群組":last?.text|| (p.members?"角色群組":"角色好友"))+'</span></span>'+lineListMeta(last)+'</button>';
@@ -6584,7 +6982,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function rolePage(){
     const catalog=roleCatalog(), roster=roleRoster(catalog);
     const room=catalog.groups[roleRoomId]||catalog.friends[roleRoomId];
-    const header=(title,extra="")=>'<div class="line-chat-header'+(lineView==="role-chat"?" role-chat-header line-room-header":"")+'"><button data-role-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">'+lineEscape(title)+'</span>'+extra+'</div>';
+    const header=(title,extra="")=>'<div class="line-chat-header'+(lineView==="role-chat"?" role-chat-header line-room-header":"")+'"><button data-role-action="back" aria-label="返回">'+lineIcons.back+'</button>'+(lineView==="role-chat"&&room?.members?roleAvatar(lineRoleDisplay(room),"line-social-avatar line-social-group-chat-avatar")+'<button class="line-social-chat-title" data-room-page="role-members">'+lineEscape(title)+'<small>'+(room.members.length+1)+' 位成員</small></button>':'<span class="line-chat-title">'+lineEscape(title)+'</span>')+extra+'</div>';
     if(lineView==="role-editor"){
       const p=catalog.friends[roleEditId]||{};
       const portrait=p.avatar?'<img alt="" src="'+lineEscape(p.avatar)+'">':'<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><circle cx="24" cy="17" r="8"/><path d="M8 40a16 16 0 0 1 32 0z"/></svg>';
@@ -6605,19 +7003,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const key=roleHistoryKey(room.id),history=roleRead(key,[]), busy=rolePending.has(key);
     if(lineView==="role-chat"&&Array.isArray(room.members)&&history.some(m=>m?.kickTarget&&m.kicked&&!m.kickReactionRouted))roleMigrateKickedReplies(room.id);
     const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving,pendingKick=!!last?.kickPending,emptyGroup=Array.isArray(room.members)&&room.members.length===0;
-    if(lineView==="role-options"){
-      const isGroup=Array.isArray(room.members);
-      const memberRows=isGroup?room.members.map(id=>{
-        const person=roster[id]||{id,name:lineGroupMemberDisplayName(id),builtin:true};
-        return '<div class="line-social-person-row">'+roleAvatar(person,"line-social-avatar")+'<span class="line-social-person-copy"><strong>'+lineEscape(roleLabel(person))+'</strong><small>群組成員</small></span><button type="button" class="line-social-remove" data-role-action="kick" data-member-id="'+lineEscape(id)+'" '+(busy||ending||pendingKick?'disabled':'')+'>移出</button></div>';
-      }).join(""):"";
-      return header("聊天室設定")+
-        '<div class="line-social-page role-settings-page">'+
-          '<div class="role-settings-heading"><span class="role-settings-kicker">CHAT SETTINGS</span><strong>聊天室管理</strong><p>管理「'+lineEscape(room.name||"這個聊天室")+'」的外觀與設定</p></div>'+
-          '<section class="role-settings-section"><div class="role-settings-section-label">外觀</div><div class="role-settings-card"><button type="button" class="role-settings-row" data-role-action="background"><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m20.5 15-5-5L5 20"></path></svg></span><span class="role-settings-copy"><strong>聊天背景</strong><small>只變更這個聊天室，不影響其他對話</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div></section>'+
-          (isGroup&&!closed?'<section class="role-settings-section"><div class="role-settings-section-label">群組成員 <span>'+room.members.length+'</span></div><div class="role-settings-card">'+(memberRows||'<div class="line-social-empty-small">目前沒有成員</div>')+'</div></section><section class="role-settings-section role-settings-danger-section"><div class="role-settings-section-label">群組管理</div><div class="role-settings-card"><button type="button" class="role-settings-row danger" data-role-action="dissolve" '+(busy||ending||pendingKick?'disabled':'')+'><span class="role-settings-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"></path></svg></span><span class="role-settings-copy"><strong>解散群組</strong><small>解散後，成員將無法繼續在這裡聊天</small></span><span class="role-settings-arrow" aria-hidden="true">›</span></button></div><p class="role-settings-note">解散前會再次確認，既有聊天記錄仍可查看</p></section>':'')+
-        '</div>';
-    }
+    if(lineView==="role-options")return lineRoomPage();
     const retry=(history.at(-1)?.speaker==="user"||history.at(-1)?.joined||ending||pendingKick)&&!busy;
     const bubbles=history.map(m=>{
       if(m.closed||m.dissolving)return '<div class="role-join-notice">'+(m.closed?"群組已解散":"妳決定解散群組")+'</div>';
@@ -6632,9 +7018,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const stack='<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="role-chat-message-content-row">'+bubble+time+'</div></div>';
       return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
     }).join("");
-    const actions=(closed?"":room.members?'<button data-role-action="invite" '+(ending||busy||pendingKick?'disabled':'')+'>邀請</button>':'<button data-role-action="edit">編輯</button>')+'<button data-role-action="options" aria-label="聊天室設定">'+lineIcons.menu+'</button>';
+    const actions=(closed?"":room.members?'<button data-role-action="invite" aria-label="新增群組成員" '+(ending||busy||pendingKick?'disabled':'')+'>'+lineIcons.add+'</button>':'<button data-role-action="edit">編輯</button>')+'<button data-role-action="options" aria-label="聊天室設定">'+lineIcons.menu+'</button>';
     const composer=closed||ending||pendingKick||emptyGroup?"":'<form id="roleComposer" class="line-social-composer line-chat-composer role-chat-composer"><label class="role-photo-tool" aria-label="傳送照片">'+lineIcons.photo+'<input type="file" id="roleImageInput" accept="image/*" '+(busy?'disabled':'')+'></label><input class="line-chat-input" name="message" maxlength="2000" required autocomplete="off" placeholder="輸入訊息" '+(busy?'disabled':'')+'><button class="line-chat-send" aria-label="'+(busy?"回覆中":"送出")+'" '+(busy?'disabled':'')+'>'+(busy?"回覆中":lineIcons.send)+'</button></form>';
-    return header(roleLabel(room),actions)+'<div class="line-social-chat-page'+(room.members?"":" line-peer-chat")+'"><div class="line-social-message-list role-chat-messages" id="roleHistory">'+(history.length?'<div class="line-chat-date">今天</div>':"")+bubbles+(emptyGroup?'<div class="role-join-notice">目前沒有群組成員，妳可以邀請好友重新加入</div>':'')+(retry?'<button data-role-action="retry">重新取得回覆</button>':'')+(ending&&!busy?'<button data-role-action="cancel-dissolve">取消解散</button>':'')+'</div>'+composer+'</div>';
+    return header(roleLabel(lineRoleDisplay(room)),actions)+'<div class="line-social-chat-page'+(room.members?"":" line-peer-chat")+'"><div class="line-social-message-list role-chat-messages" id="roleHistory">'+(history.length?'<div class="line-chat-date">今天</div>':"")+bubbles+(emptyGroup?'<div class="role-join-notice">目前沒有群組成員，妳可以邀請好友重新加入</div>':'')+(retry?'<button data-role-action="retry">重新取得回覆</button>':'')+(ending&&!busy?'<button data-role-action="cancel-dissolve">取消解散</button>':'')+'</div>'+composer+'</div>';
   }
   async function hydrateRolePhotos(list){
     await Promise.all([...list.querySelectorAll("[data-role-photo]")].map(async img=>{
@@ -6852,7 +7238,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!button)return;
     const a=button.dataset.roleAction;
     lineSocialAddMenuOpen=false;
-    if(a==="options")lineView="role-options";
+    if(a==="options"){lineRoomPane="";lineView="role-options"}
     if(a==="kick"){roleKickMember(button.dataset.memberId);return}
     if(a==="background"){lineView="role-chat";openLineChatBackground();return}
     if(a==="dissolve"){
@@ -7114,7 +7500,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const group=conversation?.type==="group";
     const groupAvatar=group?lineSocialAvatarHtml({avatar:conversation.avatar||"👥",displayName:title},"line-social-avatar line-social-group-chat-avatar"):"";
     const messages=lineSocialMessages.map(lineSocialMessageRow).join("");
-    return '<div class="line-chat-header line-room-header"><button data-social-action="back-chats" aria-label="返回">'+lineIcons.back+'</button>'+groupAvatar+'<button class="line-social-chat-title" data-social-action="'+(group?"open-group-info":"show-chat-members")+'">'+lineEscape(title)+(group?'<small>'+((conversation.members||[]).length)+' 位成員</small>':"")+'</button><button type="button" class="line-chat-background-header-button" data-social-action="open-chat-background" aria-label="聊天背景" title="聊天背景">'+lineIcons.wallpaper+'</button>'+(group?'<button data-social-action="open-add-group-members" aria-label="新增群組成員">'+lineIcons.add+'</button><button data-social-action="open-group-info" aria-label="群組資料">'+lineIcons.menu+'</button>':"")+'</div>'+
+    return '<div class="line-chat-header line-room-header"><button data-social-action="back-chats" aria-label="返回">'+lineIcons.back+'</button>'+groupAvatar+'<button class="line-social-chat-title" data-room-page="player-members">'+lineEscape(title)+(group?'<small>'+((conversation.members||[]).length)+' 位成員</small>':"")+'</button>'+(group?'<button data-social-action="open-add-group-members" aria-label="新增群組成員">'+lineIcons.add+'</button>':"")+'<button data-social-action="open-group-info" aria-label="'+(group?"群組資料":"聊天室設定")+'">'+lineIcons.menu+'</button></div>'+
       '<div class="line-social-chat-page'+(group?"":" line-peer-chat")+'"><div class="line-social-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("social-chat"))+' id="lineSocialMessages">'+(messages||'<div class="line-social-empty-chat">傳送第一則訊息，開始聊天吧</div>')+'</div><form id="lineSocialComposer" class="line-social-composer">'+(group?'<div class="line-mention-picker" id="lineSocialMentionPicker" hidden></div><button type="button" class="line-mention-trigger" data-mention-trigger="social" aria-label="艾特群組成員">@</button>':"")+'<input id="lineSocialMessageInput" maxlength="2000" value="'+lineEscape(lineSocialComposerDrafts[lineSocialActiveConversationId]||"")+'" placeholder="傳送訊息…" autocomplete="off"><button type="submit" class="line-chat-send" aria-label="送出" '+(lineSocialSending?"disabled":"")+'>'+(lineSocialSending?"…":lineIcons.send)+'</button></form></div>';
   }
   function lineSocialCreateGroupPage(){
@@ -7160,15 +7546,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       showToast(result.added?"已新增 "+result.added+" 位好友"+(result.alreadyMember?"，"+result.alreadyMember+" 位已在群組":""):"所選好友已經都在群組裡");
     }catch(error){showToast(error.message||"新增群組成員失敗")}
   }
-  function lineSocialGroupInfoPage(){
-    const conversation=lineSocialCurrentConversation();
-    if(!conversation||conversation.type!=="group")return '<div class="line-chat-header"><button data-social-action="back-chats">返回</button><span class="line-chat-title">群組資料</span></div><div class="line-social-page">找不到群組資料</div>';
-    const isAdmin=["owner","admin"].includes(conversation.role);
-    const isOwner=conversation.ownerId===lineSocialProfile?.id;
-    const avatarPanel='<div class="line-social-group-avatar-panel"><strong>群組頭像</strong>'+lineSocialAvatarHtml({avatar:conversation.avatar||"👥",displayName:conversation.title},"line-social-avatar line-social-group-large-avatar")+(isOwner?'<button type="button" class="line-social-secondary" data-social-action="pick-group-avatar">更換群組頭像</button><input id="lineSocialGroupAvatarInput" type="file" accept="image/*" hidden>':'<small>只有群組建立者可以更換群組頭像</small>')+'</div>';
-    const members=(conversation.members||[]).map(member=>'<div class="line-social-person-row">'+lineSocialAvatarHtml(member)+'<span class="line-social-person-copy"><strong>'+lineEscape(member.displayName)+(member.id===conversation.ownerId?'（建立者）':'')+'</strong><small>'+lineEscape(member.role==="owner"?"群組管理員":member.role==="admin"?"管理員":"成員")+'</small></span>'+(isAdmin&&member.id!==lineSocialProfile?.id?'<button class="line-social-remove" data-social-action="remove-member" data-member-id="'+lineEscape(member.id)+'">移除</button>':'')+'</div>').join("");
-    return '<div class="line-chat-header"><button data-social-action="back-social-chat">'+lineIcons.back+'</button><span class="line-chat-title">群組資料</span></div><div class="line-social-page">'+avatarPanel+"<button class=\"line-memory-open\" type=\"button\" data-social-action=\"open-chat-background\"><span class=\"line-memory-open-icon\">"+lineIcons.wallpaper+"</span><span class=\"line-memory-open-copy\"><strong>聊天背景</strong><small>只套用到目前這個聊天室</small></span><span class=\"line-memory-open-arrow\">›</span></button>"+'<form id="lineSocialRenameGroupForm" class="line-social-card"><label>群組名稱</label><input id="lineSocialRenameGroupTitle" maxlength="32" value="'+lineEscape(conversation.title)+'" '+(!isAdmin?"disabled":"")+'><button class="line-social-secondary" type="submit" '+(!isAdmin?"disabled":"")+' >更新群組名稱</button></form><div class="line-social-section-title">群組成員 <span>'+(conversation.members||[]).length+'</span></div><button class="line-social-primary" data-social-action="open-add-group-members">＋ 新增 LINE 好友</button>'+(members||'<div class="line-social-empty-small">目前沒有成員</div>')+'<button class="line-social-primary" data-social-action="create-group-invite" '+(!isAdmin?"disabled":"")+' >產生邀請連結</button><button class="line-social-secondary" data-social-action="leave-group">退出群組</button></div>';
-  }
+  function lineSocialGroupInfoPage(){return lineRoomPage()}
   function lineSocialFriendsListSection(){
     if(!lineSocialSession?.token)return '<div class="line-social-promo"><strong>玩家好友與群聊</strong><span>建立玩家帳號，和其他玩家互相加好友、私訊或拉群組</span><button data-social-action="open-account">開始使用</button></div>';
     return '<div class="line-social-promo"><strong>玩家好友</strong><span>'+lineEscape(linePlayerDisplayName())+'</span><button data-social-action="open-friends">管理好友與群聊</button></div>';
@@ -7387,7 +7765,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const title=String($("#lineSocialRenameGroupTitle")?.value||"").trim();
     try{
       await lineSocialApi("/groups/rename",{method:"POST",body:{conversationId:conversation.id,title}});
-      await lineSocialRefresh();renderLine();showToast("群組名稱已更新");
+      await lineSocialRefresh();
+      if(lineView==="social-group-info"&&lineSocialActiveConversationId===conversation.id)lineRoomPane="settings";
+      renderLine();showToast("群組名稱已更新");
     }catch(error){showToast(error.message||"群組名稱更新失敗")}
   }
   async function lineSocialChangeGroupAvatar(file){
@@ -8738,11 +9118,12 @@ function lineChatPage(){
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions"><button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-line-action="open-friend-profile" aria-label="好友資料">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(lineVoiceRecording?"錄音中…":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+lineRecordingPanelHtml()+linePhotoPickerHtml();
+    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions"><button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(lineVoiceRecording?"錄音中…":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+lineRecordingPanelHtml()+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
     if(lineView==="chat-background")return lineChatBackgroundPage();
+    if(lineView==="direct-menu")return lineRoomPage();
     if(lineView==="profile")return lineProfilePage();
     if(lineView==="friend-profile")return lineFriendProfilePage();
     if(lineView==="memories")return lineMemoriesPage();
@@ -8953,6 +9334,8 @@ function linePageHtml(){
     lineVoiceTimeObserver?.disconnect();
     lineVoiceTimeObserver=null;
     if(lineVoiceRecording)updateLineRecordingClock();
+    if(lineView==="chat-background")lineBgMount();
+    else if(lineView==="role-options")hydrateRolePhotos(appWindow);
     const roleList=appWindow.querySelector('#roleHistory');
     if(roleList){roleList.scrollTop=roleList.scrollHeight;hydrateRolePhotos(roleList)}
     lineChatBackgroundApplyCurrent();
@@ -9043,6 +9426,11 @@ function linePageHtml(){
   }
   function backLinePage(){
     if(lineView==="chat-background"){closeLineChatBackgroundSettings();return}
+    if(lineMenuOrigin(lineView)!==lineView&&lineRoomPane){
+      lineRoomPane=({"settings-members":"settings",rename:"settings",photo:"photos"})[lineRoomPane]||"";
+      renderLine();return;
+    }
+    if(lineView==="direct-menu"||lineView==="role-options"){lineView=lineMenuOrigin(lineView);renderLine();return}
     if(lineView==="social-chat"){lineSocialStopPolling();lineSocialActiveConversationId="";lineView="tabs";activeLineTab="chat";renderLine();return}
     if(lineView==="social-group-info"){lineView="social-chat";renderLine();lineSocialStartPolling();return}
     if(lineView==="social-add-group-members"){lineSocialBackFromAddGroupMembers();return}
@@ -15856,6 +16244,10 @@ function bshopProductCard(id,item){
       if(storySaveAction){handleLineStorySaveAction(storySaveAction);return;}
       const mentionTrigger=e.target.closest("[data-mention-trigger]");
       if(mentionTrigger){lineMentionTrigger(mentionTrigger.dataset.mentionTrigger);return}
+      const roomButton=e.target.closest("[data-room-page]");
+      if(roomButton){lineRoomNavigate(roomButton);return}
+      const bgButton=e.target.closest("[data-bg-act]");
+      if(bgButton){lineBgAction(bgButton);return}
       const mentionOption=e.target.closest("[data-mention-select]");
       if(mentionOption){lineMentionSelect(mentionOption.dataset.mentionSelect,mentionOption.dataset.mentionToken);return}
       const callSettingsEntry=e.target.closest("[data-line-call-settings-open]");
@@ -15968,7 +16360,7 @@ function bshopProductCard(id,item){
         if(action==="open-chat-background"){openLineChatBackground();return}
         if(action==="open-create-group"){lineSocialSelectedMembers.clear();lineView="social-create-group";renderLine();return}
         if(action==="back-chats"){lineSocialStopPolling();lineSocialActiveConversationId="";lineView="tabs";activeLineTab="chat";renderLine();return}
-        if(action==="open-group-info"){lineSocialStopPolling();lineView="social-group-info";renderLine();return}
+        if(action==="open-group-info"){lineRoomPane="";lineSocialStopPolling();lineView="social-group-info";renderLine();return}
         if(action==="back-social-chat"){lineView="social-chat";renderLine();lineSocialStartPolling();return}
         if(action==="open-add-group-members"){lineSocialOpenAddGroupMembers();return}
         if(action==="back-add-group-members"){lineSocialBackFromAddGroupMembers();return}
@@ -16017,13 +16409,9 @@ function bshopProductCard(id,item){
         if(name==="open-profile"){openLineProfile();return}
         if(name==="open-friend-profile"){openLineFriendProfile();return}
         if(name==="open-chat-background"){openLineChatBackground();return}
-        if(name==="open-chat-background-album"){openLineChatBackgroundAlbum();return}
-        if(name==="close-chat-background-album"){lineChatBackgroundAlbumOpen=false;lineChatBackgroundRevokeAlbumUrls();renderLine();return}
         if(name==="select-chat-background-album-photo"){selectLineChatBackgroundAlbumPhoto(action.dataset.photoId||"");return}
         if(name==="pick-chat-background-device"){$("#lineChatBackgroundInput")?.click();return}
         if(name==="apply-chat-background"){applyLineChatBackground();return}
-        if(name==="reset-chat-background"){resetLineChatBackground();return}
-        if(name==="discard-chat-background-draft"){lineChatBackgroundDiscardDraft();renderLine();return}
         if(name==="open-story-manager"){openLineStoryManager();return}
         if(name==="open-story-saves"){openLineStorySaves();return}
         if(name==="open-memories"){openLineMemories();return}
@@ -16097,6 +16485,7 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.matches("[data-line-doc-toggle]")){toggleLineStoryDocument(e.target.dataset.lineDocToggle,e.target.checked);return}
     if(e.target&&e.target.id==="photosInput"){handlePhotoFiles(e.target.files);e.target.value="";return}
     if(e.target&&e.target.id==="lineSharedAlbumInput"){handlePhotoFiles(e.target.files,"shared");e.target.value="";return}
+    if(e.target?.id==="lineRoomAvatarInput"){lineRoomPickLocalAvatar(e.target.files?.[0]);e.target.value="";return}
     if(e.target&&e.target.id==="lineChatBackgroundInput"){prepareLineChatBackgroundDraft(e.target.files&&e.target.files[0]);e.target.value="";return}
     if(e.target&&e.target.id==="linePhotoInput"){handleLinePhotoFile(e.target.files&&e.target.files[0]);e.target.value="";return}
     if(e.target&&e.target.id==="lineStickerInput"){handleLineStickerFiles(e.target.files);e.target.value="";return}
@@ -16110,6 +16499,11 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.id==="lineSocialMessageInput")lineSocialComposerDrafts[lineSocialActiveConversationId]=e.target.value;
     if(e.target&&e.target.id==="lineGroupMessageInput"){lineGroupComposerDraft=e.target.value;lineUpdateMentionPicker("mayday");}
     if(e.target&&e.target.id==="lineSocialMessageInput")lineUpdateMentionPicker("social");
+    if(e.target?.id==="lineRoomSearch")$("#lineRoomResults").innerHTML=lineRoomSearch(lineRoomData(),e.target.value);
+    if(e.target?.matches(".lr-edit input")){
+      e.target.nextElementSibling.textContent=e.target.value.length+"/32";
+      const save=appWindow.querySelector(".lr-save");if(save)save.disabled=!e.target.value.trim();
+    }
     if(e.target&&e.target.id==="lineVoomText"){
       lineVoomDraft=e.target.value;
       const submit=e.target.form?.querySelector('button[type="submit"]');
@@ -16133,6 +16527,12 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.id==="lineSocialRenameGroupForm"){e.preventDefault();lineSocialRenameGroup();return}
     if(e.target&&e.target.id==="lineSocialJoinInviteForm"){e.preventDefault();lineSocialJoinGroupInvite();return}
     if(e.target&&e.target.id==="playerApiForm"){e.preventDefault();savePlayerApiSettings();return}
+    if(e.target?.id==="lineRoomRenameForm"){
+      e.preventDefault();
+      const r=lineRoomData(),title=$("#lineRoomName")?.value.trim().slice(0,32);
+      if(r.local&&!r.closed&&title&&lineRoomSaveLook(r.key,{title})){lineRoomPane="settings";renderLine()}
+      return;
+    }
     if(e.target&&e.target.id==="lineVoomComposerForm"){e.preventDefault();publishLineVoomPost();return}
     if(e.target&&e.target.matches("[data-voom-comment-form]")){e.preventDefault();addLineVoomComment(e.target.dataset.postId,e.target);return}
     if(e.target&&e.target.id==="linePlaylistForm"){e.preventDefault();saveLinePlaylistSong();return}
@@ -17209,11 +17609,12 @@ function lineChatPage(){
     const chenOnly=lineActiveCharacterId==="chen";
     const callButton=chenOnly?'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button>':"";
     const micButton=chenOnly?'<button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button>':"";
-    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-line-action="open-friend-profile" aria-label="好友資料">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+older+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中…":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing)?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+(chenOnly?lineRecordingPanelHtml():"")+linePhotoPickerHtml();
+    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+older+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="加入貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中…":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing)?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+(chenOnly?lineRecordingPanelHtml():"")+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
     if(lineView==="chat-background")return lineChatBackgroundPage();
+    if(lineView==="direct-menu")return lineRoomPage();
     if(lineView==="social-account")return lineSocialAccountPage();
     if(lineView==="social-recovery")return lineSocialRecoveryPage();
     if(lineView==="social-friends")return lineSocialFriendsPage();
