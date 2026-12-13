@@ -230,3 +230,17 @@ CREATE TABLE IF NOT EXISTS line_push_vapid (
   public_key TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- A single cursor per phone, shared across stories. The subscription stays in line_push_devices.
+CREATE TABLE IF NOT EXISTS line_daily_push (
+  device_id TEXT PRIMARY KEY REFERENCES line_push_devices(device_id) ON DELETE CASCADE,
+  config_json TEXT NOT NULL,
+  next_slot INTEGER NOT NULL DEFAULT 0,
+  send_at INTEGER NOT NULL DEFAULT 0,
+  wake_at INTEGER NOT NULL DEFAULT 0,
+  last_slot INTEGER NOT NULL DEFAULT 0,
+  recent_json TEXT NOT NULL DEFAULT '[]',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_line_daily_due ON line_daily_push(wake_at) WHERE wake_at > 0;

@@ -520,5 +520,5 @@
       text
     }));
   }
-  window.LINE_PROACTIVE_CORPUS = corpus;
+  globalThis.LINE_PROACTIVE_CORPUS = corpus;
 })();

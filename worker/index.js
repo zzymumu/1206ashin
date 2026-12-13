@@ -1,3 +1,5 @@
+import "../assets/line-proactive-corpus.js";
+import "../assets/line-proactive-daily.js";
 // Dedicated 1206 endpoint; this Worker does not share 1128 secrets or prompt state.
 import { toTraditionalTaiwan } from "./opencc-s2tw.js";
 import { CHEN_CORE_PROFILE } from "./ashin-core-profile.js";
@@ -5058,8 +5060,8 @@ async function linePushSendWebPush(subscription, payload, env) {
       "Authorization": authorization,
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      "TTL": "86400",
-      "Urgency": "normal"
+      "TTL": payload.expires ? String(Math.max(1,Math.floor((payload.expires-Date.now())/1000))) : "86400",
+      "Urgency": payload.expires ? "high" : "normal"
     },
     body
   });
@@ -5086,6 +5088,115 @@ async function linePushSchedule(db, deviceId) {
     lastActivityAt: Number(row.activity) || 0
   }));
 }
+// One local calendar per game and device. Story changes may change content, never the daily count.
+const dailyClock = globalThis.LINE_DAILY;
+async function lineSetDailyPush(db, deviceId, body, respond) {
+  let cfg;
+  try { cfg = dailyClock.normalize(body.plan); }
+  catch { return respond({ error: "無法讀取手機時區或勿擾設定" }, 400); }
+  const config = JSON.stringify(cfg);
+  for (let n = 0; n < 4; n++) {
+    const now = Date.now(), minute = Math.floor(now/60000)*60000;
+    const prev = await db.prepare("SELECT * FROM line_daily_push WHERE device_id=?").bind(deviceId).first();
+    let last = prev?.last_slot || 0;
+    if (cfg.enabled) {
+      const wall = dailyClock.clock(cfg.zone, now);
+      const today = wall.day*10;
+      // Carry over a delivery made in the foreground before notifications were enabled.
+      if (Number.isInteger(body.lastSlot) && body.lastSlot >= today && body.lastSlot <= today+4) {
+        last = Math.max(last, body.lastSlot);
+      }
+      if (!prev) {
+        // Leave previously delivered slots counted on the day of the upgrade.
+        const rows = await db.prepare(
+          "SELECT sent_at FROM line_push_queue WHERE device_id=? AND sent_at>? AND character_id!='__test__'"
+        ).bind(deviceId,now-27*3600000).all();
+        const used = rows.results.filter(r => dailyClock.clock(cfg.zone,r.sent_at).day===wall.day).length;
+        if (used) last = Math.max(last, today+Math.min(used,5)-1);
+      }
+    }
+    if (prev && prev.config_json===config && prev.last_slot===last) {
+      return respond({ ok:true, lastSlot:last }, 200);
+    }
+    // If a send has already been claimed, a simultaneous settings change must not replay it.
+    if (prev?.wake_at>now && prev.send_at<=now && prev.attempts===0) last = Math.max(last,prev.next_slot);
+    const next = dailyClock.next(cfg,deviceId,minute,last);
+    const same = next && next.key===prev?.next_slot && next.at===prev.send_at;
+    const wake = same ? prev.wake_at : next?.at || 0;
+    const result = await db.prepare(
+      "INSERT INTO line_daily_push(device_id,config_json,next_slot,send_at,wake_at,last_slot,attempts) VALUES(?,?,?,?,?,?,?) " +
+      "ON CONFLICT(device_id) DO UPDATE SET config_json=excluded.config_json, next_slot=excluded.next_slot, " +
+      "send_at=excluded.send_at, wake_at=excluded.wake_at, last_slot=excluded.last_slot, attempts=excluded.attempts, " +
+      "version=line_daily_push.version+1 WHERE line_daily_push.version=?"
+    ).bind(deviceId, config, next?.key || 0, next?.at || 0, wake, last, same ? prev.attempts : 0, prev?.version || 0).run();
+    if (result.meta.changes) return respond({ ok:true, lastSlot:last }, 200);
+  }
+  return respond({ error:"請稍後再同步通知設定" }, 409);
+}
+
+async function lineDeliverDailyPush(row, env) {
+  const db = env.DB, device = row.device_id, now = Date.now();
+  const cfg = JSON.parse(row.config_json);
+  const expires = dailyClock.expires(cfg,row.send_at);
+  const wall = dailyClock.clock(cfg.zone,now);
+  const valid = cfg.enabled && row.next_slot > row.last_slot && now >= row.send_at &&
+    now < expires && !dailyClock.quiet(cfg,wall.minutes) && Math.floor(row.next_slot/10)===wall.day;
+  // A short lease prevents two overlapping scheduled events from sending the same slot.
+  const claim = await db.prepare(
+    "UPDATE line_daily_push SET wake_at=?, version=version+1 WHERE device_id=? AND version=? AND wake_at>0 AND wake_at<=?"
+  ).bind(now+120000,device,row.version,now).run();
+  if (!claim.meta.changes) return;
+  const version = row.version+1;
+  let recent = JSON.parse(row.recent_json);
+  if (valid) {
+    const item = dailyClock.pick(cfg,device,row.next_slot,recent);
+    const payload = {
+      id:"daily-"+row.next_slot, characterId:dailyClock.hero, storyId:cfg.storyId,
+      title:cfg.title, icon:cfg.icon, body:item.text, parts:[item.text],
+      sentAt:now, sendAt:row.send_at, expires
+    };
+    try {
+      await linePushSendWebPush(JSON.parse(row.subscription_json),payload,env);
+      recent = recent.concat(item.id).slice(-20);
+    } catch (error) {
+      if (error.status===404 || error.status===410) {
+        await db.prepare("DELETE FROM line_push_devices WHERE device_id=? AND subscription_json=?")
+          .bind(device,row.subscription_json).run();
+        return;
+      }
+      const retryAt = now + ([1,3,6,10][row.attempts]||30)*60000;
+      if (row.attempts<4 && retryAt<expires) {
+        await db.prepare("UPDATE line_daily_push SET wake_at=?,attempts=attempts+1,version=version+1 WHERE device_id=? AND version=?")
+          .bind(retryAt,device,version).run();
+        return;
+      }
+    }
+  }
+  // A stale slot is skipped. Generate the next day here even if the app is never reopened.
+  const next = dailyClock.next(cfg,device,Math.floor(now/60000)*60000,row.next_slot);
+  await db.prepare(
+    "UPDATE line_daily_push SET next_slot=?, send_at=?, wake_at=?, last_slot=?, recent_json=?, attempts=0, version=version+1 " +
+    "WHERE device_id=? AND version=?"
+  ).bind(next?.key||0,next?.at||0,next?.at||0,row.next_slot,JSON.stringify(recent),device,version).run();
+}
+
+async function processLineDailyPush(env) {
+  if (!env?.DB) return;
+  // Fetch just due devices, in bounded groups, so simultaneous greetings do not block on one phone.
+  for (let page=0; page<8; page++) {
+    const rows = await env.DB.prepare(
+      "SELECT p.*,d.subscription_json FROM line_daily_push p JOIN line_push_devices d ON d.device_id=p.device_id " +
+      "WHERE p.wake_at>0 AND p.wake_at<=? AND d.enabled=1 ORDER BY p.wake_at LIMIT 30"
+    ).bind(Date.now()).all();
+    for (let i=0;i<rows.results.length;i+=5) {
+      await Promise.all(rows.results.slice(i,i+5).map(row=>lineDeliverDailyPush(row,env).catch(error=>{
+        console.warn("Daily LINE delivery deferred",error.message);
+      })));
+    }
+    if (rows.results.length<30) break;
+  }
+}
+
 async function handleLinePushRequest(request, env, url, origin, respond) {
   const db = env && env.DB;
   const path = url.pathname;
@@ -5129,10 +5240,15 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
+  if (path === "/push/daily") return lineSetDailyPush(db,deviceId,body,respond);
   if (path === "/push/status") {
     return respond({ ok: true, schedule: await linePushSchedule(db, deviceId) }, 200);
   }
   if (path === "/push/queue") {
+    // An outdated tab may not restart the previous scheduler after this phone has upgraded.
+    if (await db.prepare("SELECT 1 FROM line_daily_push WHERE device_id=?").bind(deviceId).first()) {
+      return respond({ error:"請重新開啟遊戲以更新通知設定" },409);
+    }
     // Accept the entire batch in one request before the phone suspends the game.
     const items = Array.isArray(body.items) ? body.items : [];
     if (!items.length || items.length > 5) return respond({ error: "Invalid push batch size" }, 400);
@@ -5191,6 +5307,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   return respond({ error: "Unknown push operation" }, 404);
 }
+// Only the main character's existing queue is eligible until this phone upgrades.
 async function processLinePushQueue(env) {
   const db = env && env.DB;
   if (!db) return;
@@ -5199,9 +5316,10 @@ async function processLinePushQueue(env) {
     "SELECT q.id, q.device_id, q.payload_json, q.attempts, d.subscription_json " +
     "FROM line_push_queue q JOIN line_push_devices d ON d.device_id = q.device_id " +
     "WHERE q.sent_at IS NULL AND q.next_attempt_at <= ? AND d.enabled = 1 " +
-    "AND q.send_at <= ? AND q.character_id != '__test__' " +
+    "AND q.send_at <= ? AND q.character_id=? " +
+    "AND NOT EXISTS (SELECT 1 FROM line_daily_push AS p WHERE p.device_id=q.device_id) " +
     "ORDER BY q.send_at ASC LIMIT 25"
-  ).bind(now, now).all();
+  ).bind(now, now, dailyClock.hero).all();
   for (const item of result.results || []) {
     try {
       const subscription = JSON.parse(item.subscription_json);
@@ -5228,7 +5346,7 @@ async function processLinePushQueue(env) {
 }
 
 export default {
-  async scheduled(controller, env, ctx) { await processLinePushQueue(env); },
+  async scheduled(controller, env, ctx) { await processLineDailyPush(env); await processLinePushQueue(env); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
