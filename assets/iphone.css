@@ -42,65 +42,105 @@ html:is(.ios-home-launch,.ios-browser) #screen:is(.screen,.voice-memos-active)>:
 }
 #screen>:is(#lockScreen,#homeScreen,#passcodeScreen){font-family:var(--phone-font);container-type:size}
 #screen :is(#lockScreen,#homeScreen,#passcodeScreen) button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+/* In installed mode the root must cover the glass too, including on resume. */
+html.ios-home-launch,
+html.ios-home-launch body,
+html.ios-home-launch :is(#stage,.stage){
+  width:100%!important;height:var(--phone-height,100lvh)!important;
+  max-height:none!important;min-height:0!important;display:block;
+}
+html.ios-home-launch :is(#stage,.stage){
+  position:absolute!important;inset:0 0 auto!important;
+}
+html.ios-home-launch #screen{
+  --phone-bottom:max(env(safe-area-inset-bottom,0px),var(--phone-gap-bottom,0px));
+  --app-bar:max(34px,calc(var(--phone-bottom) + 16px),calc(var(--phone-gap-bottom,0px) + 26px));
+}
 #screen>#lockScreen{
+  --clock-top:max(calc(var(--phone-top) + 7px),calc(10cqh - 2.85cqw));
+  --shortcut:clamp(44px,13.27cqw,60px);
   padding:0;touch-action:none;
-  background:linear-gradient(180deg,#0307135c,transparent 32%,transparent 66%,#03071342 93%,#03071368);
+  background:linear-gradient(180deg,#03071358,transparent 34%,transparent 70%,#03071338 90%,#03071360);
 }
 #screen #lockScreen>.lock-content{padding:0;pointer-events:none}
 #screen #lockScreen .lock-face{
-  position:absolute;top:max(8%,calc(var(--phone-top) + 9px));left:0;right:0;display:flex;
-  flex-direction:column;align-items:center;padding:0;gap:0;pointer-events:none;color:#fff;
+  position:absolute;top:var(--clock-top);left:0;right:0;display:flex;flex-direction:column;
+  align-items:center;padding:0;gap:0;pointer-events:none;color:white;
 }
 #screen #lockScreen .face-padlock{display:none}
 #screen #lockScreen .lock-face #lockDate{
-  position:static!important;inset:auto!important;display:flex;align-items:center;gap:6px;
-  font:600 clamp(15px,4.9cqw,22px)/1.22 var(--phone-font)!important;letter-spacing:-.025em;
-  text-shadow:0 1px 6px #0005;
-}
-#screen #lockScreen .lock-face #lockDate:before{
-  content:"";width:.72em;height:.87em;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 18 22' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 10V7a5 5 0 0 1 10 0v3' stroke='black' stroke-width='2.6' fill='none'/%3E%3Crect y='9' x='1' width='16' height='12' rx='3.6'/%3E%3C/svg%3E") center/contain no-repeat;
+  position:static!important;inset:auto!important;display:block;
+  font:550 clamp(15px,4.85cqw,22px)/1.18 var(--phone-font)!important;
+  letter-spacing:-.02em;text-shadow:0 1px 5px #0005;color:white;
 }
 #screen #lockScreen .lock-face #lockTime.lock-time{
-  font:700 clamp(49px,min(30.5cqw,14cqh),138px)/.99 var(--phone-font)!important;
-  letter-spacing:-.067em!important;padding:.015em .11em .06em .045em;
-  font-variant-numeric:tabular-nums;white-space:nowrap;
-  font-family:ui-rounded,var(--phone-font)!important;
-  background:linear-gradient(160deg,#fff 5%,#ffffff96 39%,#ffffffd9 56%,#ffffff70 83%,#fffe)!important;
-  background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;
-  -webkit-text-stroke:.009em #ffffffa3!important;
-  text-shadow:none!important;filter:drop-shadow(0 2px 5px #07112935) drop-shadow(0 0 15px #080c1a29)!important;
+  font:600 clamp(49px,min(30.4cqw,14cqh),144px)/.96 var(--phone-font)!important;
+  letter-spacing:-.035em!important;white-space:nowrap;
+  padding:0 .05em 0 .015em;margin:-.059em 0 0!important;
+  font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum"!important;
+  background:none!important;color:rgba(255,255,255,.97)!important;
+  -webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0 transparent!important;
+  text-shadow:0 .008em .025em #0002,0 .02em .17em #0002!important;
+  width:max-content;filter:none!important;display:flex;align-items:center;
+  transform:scaleX(var(--time-fit,1))!important;transform-origin:center;
 }
-html[data-phone="1128"] #screen #lockScreen .lock-face{top:max(26.4%,calc(var(--phone-top) + 10px))}
-#screen #lockScreen .lock-face .lock-note{
-  font:500 clamp(13px,3.75cqw,17px)/1.4 var(--phone-font)!important;
-  margin-top:-.3em!important;color:#fffe;text-shadow:0 1px 6px #0008;letter-spacing:.045em;
+#lockTime .time-divider{
+  position:relative;flex:none;width:.25em;height:.96em;overflow:hidden;
+  color:transparent;text-shadow:none;
 }
-#screen #lockScreen .lock-face #lockWeatherPill{
-  position:absolute!important;inset:auto!important;top:calc(100cqh - max(8cqh,var(--phone-top) + 9px) - var(--lock-bottom) - 80px)!important;
-  max-width:52%;border-radius:22px;display:inline-flex;gap:5px;color:#fff;font-size:13px!important;
-  background:#10172652;box-shadow:inset 0 1px 1px #fffa,inset 0 -1px 1px #fff3;
-  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+#lockTime .time-divider:before,#lockTime .time-divider:after{
+  content:"";position:absolute;top:25%;left:50%;transform:translateX(-50%);
+  background:#fffffff7;border-radius:50%;width:.154em;height:.154em;
 }
-#lockWeatherLabel{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#lockTime .time-divider:after{top:59%}
+#screen #lockScreen .lock-widgets{
+  position:absolute;inset:max(23.7cqh,calc(var(--clock-top) + 5.8cqw + min(27.7cqw,12.45cqh))) 9.8cqw auto;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8.7cqw;
+  color:white;line-height:1.25;text-align:left;pointer-events:none;
+  text-shadow:0 1px 4px #0007,0 1px 12px #0003;z-index:3;
+}
+#lockScreen .lock-widgets>div{min-width:0;font-size:min(3.8cqw,1.93cqh);font-weight:450}
+#lockScreen .lock-widgets strong{
+  font-size:min(3.7cqw,1.92cqh);font-weight:600;line-height:1.3;
+  display:flex;align-items:center;gap:5px;margin:0 0 .15em;
+}
+#lockScreen .lock-widgets svg{width:1.1em;height:1.1em}
+#screen #lockScreen .lock-widgets :is(.lock-note,#lockWeatherPill){
+  display:block!important;position:static!important;inset:auto!important;
+  width:100%!important;max-width:100%!important;border-radius:0!important;
+  margin:0!important;padding:0!important;height:auto!important;min-height:0!important;
+  background:none!important;font:inherit!important;box-shadow:none!important;
+  border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  transform:none!important;letter-spacing:0!important;white-space:nowrap;
+  color:inherit!important;text-shadow:inherit!important;text-overflow:ellipsis;overflow:hidden;
+  text-align:left!important;
+}
+#lockWeatherEmoji{display:none}
+#lockScreen .lock-widgets i{
+  display:block;height:clamp(3px,1.15cqw,6px);border-radius:12px;overflow:hidden;
+  margin-top:min(1.75cqw,1cqh);background:#ffffff62;box-shadow:0 1px 4px #0002;
+}
+#lockScreen .lock-widgets>div:first-child i:after{
+  content:"";display:block;background:currentColor;border-radius:inherit;
+  height:100%;width:max(5px,var(--birthday-progress));
+}
 #screen #lockScreen .lock-bottom{
-  position:absolute;inset:auto 0 calc(var(--lock-bottom) + 30px);padding:0 8.75cqw;
-  display:flex;align-items:center;justify-content:space-between;z-index:4;
+  position:absolute;inset:auto 0 max(calc(var(--phone-bottom) + 6px),calc(9.08cqh - var(--shortcut)/2));
+  padding:0 12.24cqw;display:flex;justify-content:space-between;align-items:center;z-index:4;
 }
 #screen #lockScreen .round-control{
-  width:clamp(46px,14.4cqw,64px);height:clamp(46px,14.4cqw,64px);padding:0;
-  display:grid;place-items:center;border:none;border-radius:50%;color:#fff;
-  background:linear-gradient(160deg,#43454c75,#0a0b135c),#26292f25!important;box-shadow:var(--glass-edge)!important;border:0!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
-  transition:transform .25s cubic-bezier(.2,.8,.3,1.4),background .18s;
+  width:var(--shortcut);height:var(--shortcut);padding:0;display:grid;place-items:center;
+  border:0!important;border-radius:50%;color:white;background:#1c1c1e52!important;
+  box-shadow:var(--glass-edge)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.45)!important;backdrop-filter:blur(22px) saturate(1.45)!important;
+  transition:transform .22s cubic-bezier(.2,.8,.3,1.4),background .18s;
 }
-#screen #lockScreen .round-control svg{width:45%;height:45%;stroke-width:2}
+#screen #lockScreen .round-control svg{width:55%;height:55%}
 #screen #lockScreen .round-control:is(:active,.holding){transform:scale(1.1)}
 #screen #lockScreen :is(.round-control.on,#flashlight[aria-pressed=true]){background:#fffffff0!important;color:#171920}
 #screen #lockScreen.screen-light{background:#fffa}
 #screen #lockScreen .unlock-hint{
-  position:absolute;inset:auto 0 calc(var(--lock-bottom) + 7px);font-size:14px;font-weight:500;
-  text-align:center;text-shadow:0 1px 6px #0008;color:white;pointer-events:none;
+  position:absolute;inset:50% auto auto 50%!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none;
 }
 /* PIN is anchored to the usable screen even in a browser with its bars expanded. */
 #screen #passcodeScreen{
@@ -134,22 +174,51 @@ html[data-phone="1128"] #screen #lockScreen .lock-face{top:max(26.4%,calc(var(--
   height:44px;min-width:56px;padding:0;font:500 16px/1 var(--phone-font);
 }
 #screen #passcodeScreen :is(#cancelPasscode,#deletePasscode)[hidden]{display:none!important}
-/* Home. Two widget columns share the outer edges of the four-column app grid. */
+/* Four columns, six standard row origins. The two widgets use the top two. */
 #homeScreen{
-  --tile:clamp(47px,min(15.65cqw,9.4cqh),68px);
-  --inset:3.5cqw;
-  --side:calc(12.5cqw + .75 * var(--inset) - var(--tile)/2);
-  --column-gap:calc(25cqw - .5 * var(--inset) - var(--tile));
-  --widget-size:clamp(110px,min(39cqw,20.8cqh),178px);
-  --widget-top:calc(var(--phone-top) + clamp(11px,2.1cqh,23px));
-  --caption:clamp(10.5px,3.02cqw,13px);
-  --tray-bottom:max(var(--phone-bottom),clamp(15px,2.75cqh,26px));
-  --tray-height:calc(var(--tile) + clamp(22px,7cqw,30px));
+  --tile:clamp(45px,min(15.48cqw,9.4cqh),71px);
+  --inset:4.25cqw;
+  --side:6.7cqw;
+  --column-gap:5.6cqw;
+  --widget-size:clamp(99px,min(40.5cqw,18.75cqh),186px);
+  --widget-top:max(calc(var(--phone-top) + 9px),9.82cqh);
+  --caption:clamp(10px,2.97cqw,13.5px);
+  --tray-height:clamp(70px,min(26.35cqw,12.11cqh),116px);
+  --tray-bottom:max(1.9cqh,calc(var(--phone-bottom) + 1px - (var(--tray-height) - var(--tile))/2));
   --tray-top:calc(var(--tray-bottom) + var(--tray-height));
-  --indicator-gap:clamp(41px,6.4cqh,58px);
-  --widget-spacing:clamp(29px,4.8cqh,42px);
-  --label-shadow:0 1px 3px #000b,0 0 8px #0006;
+  --indicator-gap:clamp(45px,8.99cqh,92px);
+  --widget-spacing:calc(22.75cqh - var(--widget-size));
+  --label-shadow:0 1px 3px #0009,0 0 6px #0006;
   overflow:hidden;
+}
+/* Keep the Home gesture within the visible window if iOS reports a shorter
+   layout viewport. The wallpaper can still reach the physical screen edge. */
+html.ios-home-launch #homeScreen {
+  --tray-bottom:max(1.9cqh,calc(max(var(--phone-bottom) + 1px,var(--phone-gap-bottom,0px) + 16px) - (var(--tray-height) - var(--tile))/2));
+}
+html.ios-home-launch #screen #homeScreen.visible~#homeIndicator,
+html.ios-home-launch #screen #appWindow.visible:not(:has(>.app-homebar))~#homeIndicator {
+  bottom:var(--phone-gap-bottom,0px);
+  height:max(16px,calc(var(--phone-bottom) - var(--phone-gap-bottom,0px)));
+}
+
+/* Keep each widget on its original page. A later page starts at row one. */
+html[data-phone="1206"] #homeScreen>#appGrid{
+  top:0;left:0;right:0;
+}
+#homeScreen #appPages>.app-page{
+  box-sizing:border-box;position:relative;left:auto;right:auto;padding:var(--widget-top) var(--inset) 0;
+}
+#homeScreen #appPages>.app-page:first-child{
+  padding-top:calc(var(--widget-top) + var(--widget-size) + var(--widget-spacing));
+}
+#homeScreen #homeWidgets .home-note-detail{
+  display:block;align-self:stretch;min-width:0;max-width:100%;
+  line-height:1.39;text-overflow:clip;text-wrap:wrap;
+}
+#homeScreen #homeWidgets .home-note-detail:has(br){white-space:nowrap}
+html[data-phone="1128"] #screen :is(.wallpaper,.home-wallpaper):not([style*="background-image"]){
+  inset:-.65cqh 0;
 }
 #screen #homeScreen .home-wallpaper:after,#homeScreen:before{
   content:"";pointer-events:none;position:absolute;inset:0;
@@ -235,7 +304,7 @@ html[data-phone="1128"] #screen #lockScreen .lock-face{top:max(26.4%,calc(var(--
 }
 #homeScreen>.app-grid{
   top:calc(var(--widget-top) + var(--widget-size) + var(--widget-spacing));
-  bottom:calc(var(--tray-top) + var(--indicator-gap));touch-action:pan-y;
+  bottom:calc(var(--tray-top) + var(--indicator-gap)/2 + 1.5cqh + 6px);touch-action:pan-y;
 }
 #homeScreen .app-icon-wrap{
   position:relative;gap:5px;align-items:center;justify-content:flex-start;width:100%;
@@ -244,7 +313,7 @@ html[data-phone="1128"] #screen #lockScreen .lock-face{top:max(26.4%,calc(var(--
 }
 #homeScreen .app-icon{
   position:relative;flex:none;width:var(--tile);height:var(--tile);
-  border-radius:23.5%;overflow:hidden;isolation:isolate;box-shadow:0 2px 5px #03051832,0 1px 2px #03051822;
+  border-radius:24%;overflow:hidden;isolation:isolate;box-shadow:0 2px 5px #03051832,0 1px 2px #03051822;
   transition:transform .2s cubic-bezier(.2,.8,.2,1.25),filter .18s;
 }
 #homeScreen .app-icon :is(img,svg){display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -259,35 +328,40 @@ html[data-phone="1128"] #screen #lockScreen .lock-face{top:max(26.4%,calc(var(--
   color:white;font-weight:500;text-shadow:var(--label-shadow);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
 }
 #homeScreen #dock{
-  position:absolute;bottom:var(--tray-bottom);left:var(--inset);right:var(--inset);
+  position:absolute;bottom:var(--tray-bottom);left:3.82cqw;right:3.82cqw;
   height:var(--tray-height);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  align-items:center;justify-content:stretch;padding:0;gap:0;
-  border:none;border-radius:calc(var(--tray-height)*.415);
-  background:linear-gradient(117deg,#ffffff52,#ffffff33 40%,#ffffff42),#ffffff0d;
+  align-items:center;justify-content:stretch;padding:0 2.42cqw;gap:0;
+  border:none;border-radius:calc(var(--tray-height)*.35);
+  background:linear-gradient(114deg,#ffffff38,#ffffff1e 42%,#ffffff2f),#53535c45;
   box-shadow:var(--glass-edge);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
 }
 #dock:before{display:none}
 #homeScreen #dock .app-icon-wrap{height:var(--tile);gap:0}
 #homeScreen #dock .app-label{display:none}
-#homeScreen :is(#homePageDots,#pageDots){
-  position:absolute;display:flex;align-items:center;justify-content:center;gap:0;left:50%;right:auto;
-  transform:translateX(-50%);bottom:calc(var(--tray-top) + var(--indicator-gap)/2 - 15px);
-  height:30px;width:fit-content;padding:0 8px;z-index:4;isolation:isolate;
+/* A single, centered Search / page control. */
+#homeScreen .phone-find,#homeScreen :is(#homePageDots,#pageDots){
+  display:flex;align-items:center;justify-content:center;position:absolute;gap:4px;
+  bottom:calc(var(--tray-top) + var(--indicator-gap)/2 - 1.5cqh);
+  background:#30303940;box-shadow:inset 0 .6px 1px #ffffff7a,inset 0 -.45px 1px #ffffff65,0 1px 2px #0001;
+  left:50%;right:auto;transform:translateX(-50%);width:max-content;min-width:14.3cqw;
+  height:max(24px,3cqh);z-index:4;border-radius:28px;border:none;padding:0 8px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  color:#fff;font:500 clamp(10.5px,2.82cqw,13px)/1 var(--phone-font);
+  touch-action:none;transition:opacity .18s;cursor:pointer;
 }
-#homeScreen :is(#homePageDots,#pageDots):before{
-  content:"";position:absolute;inset:2px 0;z-index:-1;border-radius:20px;
-  background:#25253038;box-shadow:inset 0 1px 1px #ffffff61,inset 0 -1px 1px #ffffff40;
-  -webkit-backdrop-filter:blur(15px) saturate(1.6);backdrop-filter:blur(15px) saturate(1.6);
-}
+#homeScreen .phone-find svg{width:1em;height:1em}
+#homeScreen .phone-find:after{content:"";position:absolute;inset:-7px}
+#homeScreen :is(#homePageDots,#pageDots){opacity:0;pointer-events:none;gap:0;padding:0 6px}
+#homeScreen :is(#homePageDots,#pageDots):is(.paging,:focus-visible){opacity:1;pointer-events:auto;z-index:6}
+#homeScreen .page-dots.paging~.phone-find{opacity:0;pointer-events:none}
 #homeScreen :is(#homePageDots,#pageDots) button{
-  width:18px;height:30px;padding:0;appearance:none;box-shadow:none;border:0;
+  width:14px;height:32px;padding:0;appearance:none;box-shadow:none;border:0;
   background:none;display:grid;place-items:center;cursor:pointer;
 }
 #homeScreen :is(#homePageDots,#pageDots) button:after{
-  content:"";display:block;width:6px;height:6px;background:#fff7;border-radius:50%;transition:background .2s;
+  content:"";display:block;width:5.6px;height:5.6px;background:#fff7;border-radius:50%;transition:background .2s;
 }
 #homeScreen :is(#homePageDots,#pageDots) button[aria-current=page]:after{background:white}
-/* Apps reserve the OS cutout once. The inner handle is reachable above iOS's edge gesture. */
 #screen #appWindow.visible{
   animation:openFromIcon .35s cubic-bezier(.2,.83,.22,1);
   transform-origin:var(--launch-x,50%) var(--launch-y,55%);
@@ -325,6 +399,10 @@ html.line-keyboard-open #screen #appWindow.line-window>.line-root{padding-bottom
 #screen #homeIndicator:after{content:"";height:5px;width:95%;background:white;border-radius:6px;box-shadow:0 0 3px #0003}
 #screen #homeScreen.visible~#homeIndicator{pointer-events:auto}
 html:is(.ios-home-launch,.ios-browser) #screen #homeIndicator:after{display:none}
+#screen:has(>#lockScreen:not([style*="display: none"])) #homeIndicator:after{
+  display:block;width:35.6cqw;height:clamp(4px,1.1cqw,5px);position:absolute;bottom:max(7px,.86cqh);
+}
+#screen:has(>#lockScreen:not([style*="display: none"])) #homeIndicator{height:22px}
 #screen #appWindow.visible:has(>.app-homebar)~#homeIndicator{display:none!important}
 #screen #appWindow.visible:not(:has(>.app-homebar))~#homeIndicator{display:grid;pointer-events:auto}
 #screen .app-icon{color:inherit;text-shadow:none}
@@ -337,15 +415,17 @@ html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) 
   flex-basis:var(--music-top)!important;height:var(--music-top)!important;
 }
 html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) #homeScreen{
-  --widget-top:calc(var(--phone-top) + 36px);
+  --widget-top:max(9.82cqh,calc(var(--phone-top) + 36px));
 }
-html:is(.ios-home-launch,.ios-browser)[data-phone="1206"] #screen:has(>.music-global-host.visible) #lockScreen .lock-face{top:calc(var(--phone-top) + 32px)}
+html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) #lockScreen{--clock-top:max(calc(var(--phone-top) + 32px),calc(10cqh - 2.85cqw))}
 @container (height < 625px){
   #homeScreen #homeWidgets>:is(.home-widget,.widget){padding-inline:2.65cqw;padding-bottom:2.6cqw}
   #homeWidgets .home-calendar-widget{padding-top:2.3cqw}
   #homeWidgets .home-calendar-days span{font-size:min(2.75cqw,1.48cqh)}
   #homeWidgets .home-calendar-month{font-size:2.55cqw;line-height:1.25}
   #screen #lockScreen .lock-face #lockTime.lock-time{font-size:min(26cqw,13cqh)!important}
+  #homeScreen{--widget-spacing:max(23px,calc(22.75cqh - var(--widget-size)))}
+  #screen #lockScreen .lock-widgets{top:calc(var(--clock-top) + 6cqw + 13cqh)}
 }
 @container (height < 535px){
   #screen #passcodeScreen .passcode-title{top:calc(var(--phone-top) + 7px)}
@@ -361,6 +441,7 @@ html:is(.ios-home-launch,.ios-browser)[data-phone="1206"] #screen:has(>.music-gl
   #screen #homeScreen .app-grid,#screen #homeScreen #dock{margin:0 auto;max-width:400px}
   #screen #passcodeScreen #keypad{gap:5px 0;top:calc(var(--phone-top) + 74px)}
   #screen #lockScreen .lock-face #lockDate{font-size:16px!important}
+  #screen #lockScreen .lock-widgets{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   #screen :is(#homeScreen,#passcodeScreen,#lockScreen,#appWindow,#appPages,.app-icon,.round-control,.key,.dots){
@@ -375,15 +456,6 @@ html:is(.ios-home-launch,.ios-browser)[data-phone="1206"] #screen:has(>.music-gl
 #screen #homeScreen #homeWidgets .weather-credit{font-size:min(2cqw,1.16cqh)}
 #screen #homeScreen .app-icon svg text{text-shadow:none}
 #homeScreen #homeWidgets .weather-low{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-/* Pull down on Home or tap the magnifier. Keep the two page controls interactive. */
-#homeScreen :is(#homePageDots,#pageDots){transform:translateX(calc(-50% + 11px))}
-#homeScreen :is(#homePageDots,#pageDots):before{left:-22px}
-#homeScreen .phone-find{
-  display:grid;place-items:center;position:absolute;bottom:calc(var(--tray-top) + var(--indicator-gap)/2 - 18px);
-  right:calc(50% + var(--dots-width,52px)/2 - 18px);width:32px;height:36px;color:white;
-  padding:0 0 0 5px;z-index:6;appearance:none;background:none;border:none;cursor:pointer;
-}
-#homeScreen .phone-find svg{width:14px;height:14px}
 #screen .phone-search[hidden]{display:none}
 #screen .phone-search{
   position:absolute;inset:0;box-sizing:border-box;z-index:62;display:flex;flex-direction:column;
@@ -414,6 +486,24 @@ html:is(.ios-home-launch,.ios-browser)[data-phone="1206"] #screen:has(>.music-gl
 }
 .phone-search .app-icon{width:min(13cqw,55px);height:min(13cqw,55px);border-radius:24%;pointer-events:none}
 .phone-search .find-list button:active .app-icon{filter:brightness(.7)}
+
+/* Preserve the silhouette and highlights already present in the system artwork. */
+#screen :is(#homeScreen,.phone-search) .app-icon:has(.system-tile){
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  filter:drop-shadow(0 .8px 1px #0002);
+}
+#screen :is(#homeScreen,.phone-search) .app-icon:has(.system-tile):after{display:none}
+#screen :is(#homeScreen,.phone-search) .app-icon .system-tile{border-radius:0;object-fit:contain;display:block}
+#screen :is(#homeScreen,.phone-search) .app-icon .tile-music{transform:scale(1.44)}
+#screen :is(#homeScreen,.phone-search) .app-icon :is(.tile-settings,.tile-appstore){transform:scale(1.032)}
+#screen :is(#homeScreen,.phone-search) .app-icon:has(.tile-music){border-radius:24%}
+#screen #homeScreen .app-icon-wrap:active .app-icon{transform:scale(.94);filter:brightness(.76)}
+#homeScreen .app-icon-wrap .app-icon-badge{
+  left:calc(50% + var(--tile)*.46);right:auto;top:0;transform:translate(-50%,-45%);
+  padding:0 6px;min-width:5.9cqw;height:5.9cqw;line-height:5.9cqw;
+  font-size:3.55cqw;font-weight:400;text-shadow:none;border:none;background:#ff3b30;
+}
+#homeScreen .app-icon-wrap .app-icon-badge[hidden]{display:none}
 /* Settings uses the phone's existing navigation and scrolling container. */
 #appWindow > .app-content:has(> div > :is(.settings-group, #playerApiForm), > .wallpaper-settings) {
   --set-blue: #007aff;

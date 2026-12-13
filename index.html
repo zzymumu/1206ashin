@@ -2951,8 +2951,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213d">
-  <link rel="stylesheet" href="assets/iphone.css?v=20261213-1">
-  <script src="assets/iphone.js?v=20261213-1"></script>
+  <link rel="stylesheet" href="assets/iphone.css?v=20261213-2">
+  <script src="assets/iphone.js?v=20261213-2"></script>
 </head>
 <body>
 <div id="stage">
@@ -2976,8 +2976,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         </div>
         <div class="unlock-hint">向上滑動以解鎖</div>
         <div class="lock-bottom">
-          <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 5-2 2v9l-2 2-2-2v-9L8 8l1-5Z"/><path d="M9 8h6"/></svg></button>
-          <button class="round-control" aria-label="相機" id="lockCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 28" fill="currentColor"><path d="M8 1h8a1.5 1.5 0 0 1 1.5 1.5v1H6.5v-1A1.5 1.5 0 0 1 8 1ZM6.5 4.7h11v1.1c0 2.1-2.2 3.1-2.2 5v14.4c0 1-.8 1.8-1.8 1.8h-3c-1 0-1.8-.8-1.8-1.8V10.8c0-1.9-2.2-2.9-2.2-5zM12 11a1.7 1.7 0 0 0-1.7 1.7V16a1.7 1.7 0 1 0 3.4 0v-3.3A1.7 1.7 0 0 0 12 11Z" fill-rule="evenodd"/><circle cx="12" cy="15.8" r="1.1"/></svg></button>
+          <button class="round-control" aria-label="相機" id="lockCamera"><svg viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M5.5 6.8H8l1.2-2.1c.4-.7 1-1.1 2-1.1h5.6c1 0 1.6.4 2 1.1L20 6.8h2.5A3.5 3.5 0 0 1 26 10.3v10a3.5 3.5 0 0 1-3.5 3.5h-17A3.5 3.5 0 0 1 2 20.3v-10a3.5 3.5 0 0 1 3.5-3.5ZM14 9a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/><circle cx="14" cy="15" r="4.3"/></svg></button>
         </div>
       </section>
 
@@ -3153,7 +3153,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"pet-house",name:"寵物",icon:"pet"},
     {id:"instagram",name:"Instagram",icon:"instagram"},
     {id:"settings",name:"设置",icon:"settings"},
-    {id:"messages",name:"信息",icon:"messages"},
+    {id:"line",name:"LINE",icon:"line"},
     {id:"photos",name:"照片",icon:"photos"},
     {id:"camera",name:"相機",icon:"camera"},
     {id:"weather",name:"天氣",icon:"weather"},
@@ -3166,9 +3166,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"safari",name:"Safari",icon:"safari"},
     {id:"wallet",name:"钱包",icon:"wallet"},
     {id:"hungrypanda",name:"熊貓外賣",icon:"hungrypanda"},{id:"meituan",name:"美團外賣",icon:"meituan"},{id:"shopee",name:"蝦皮購物",icon:"shopee"},{id:"taobao",name:"淘寶",icon:"taobao"},
-    {id:"line",name:"LINE",icon:"line"}
+    {id:"messages",name:"信息",icon:"messages"}
   ];
-  const dockIds=["phone","line","safari","music"];
+  const dockIds=["safari","phone","music","messages"];
   const iosIconBase="https://raw.githubusercontent.com/SysAdminDoc/iOSIconPack/master/app/src/main/res/drawable-xxxhdpi/";
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
@@ -3189,14 +3189,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
   const homeApps=apps.filter(a=>!dockIds.includes(a.id));
   let homePageIndex=0,homePageCount=1,homeGridPointer=null,suppressHomeGridClickUntil=0;
-  let pageCapacity=0;
+  let pageCapacity=0,otherCapacity=0;
   function homePageCapacity(){
     const item=appPages.querySelector(".app-icon-wrap");
     if(!item?.offsetHeight||!appGrid.clientHeight)return pageCapacity||12;
     const height=item.offsetHeight;
-    const gap=window.fitPhoneGrid?.(appPages,appGrid.clientHeight,height)
+    const available=appGrid.clientHeight-parseFloat(getComputedStyle(item.parentElement).paddingTop);
+    const gap=window.fitPhoneGrid?.(appPages,available,height)
       ?? parseFloat(getComputedStyle(item.parentElement).rowGap);
-    return Math.max(1,Math.floor((appGrid.clientHeight+gap)/(height+gap)))*4;
+    return Math.max(1,Math.floor((available+gap)/(height+gap)))*4;
   }
   function updateHomePagePosition(){
     appPages.style.transform="translate3d(-"+(homePageIndex*100)+"%,0,0)";
@@ -3215,16 +3216,22 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function renderHomePages(){
     const capacity=homePageCapacity();
-    if(pageCapacity===capacity)return;
+    const widgets=$("#homeWidgets");
+    const item=appPages.querySelector(".app-icon-wrap");
+    const gap=item?parseFloat(getComputedStyle(item.parentElement).rowGap):0;
+    const rows=item?.offsetHeight?Math.floor((appGrid.clientHeight-widgets.offsetTop+gap)/(item.offsetHeight+gap)):0;
+    const nextCapacity=Math.max(capacity,4*rows);
+    if(pageCapacity===capacity&&otherCapacity===nextCapacity)return;
+    otherCapacity=nextCapacity;
     pageCapacity=capacity;
-    const groups=[];
-    for(let i=0;i<homeApps.length;i+=capacity)groups.push(homeApps.slice(i,i+capacity));
-    if(!groups.length)groups.push([]);
+    const groups=[homeApps.slice(0,capacity)];
+    for(let i=capacity;i<homeApps.length;i+=otherCapacity)groups.push(homeApps.slice(i,i+otherCapacity));
     homePageCount=groups.length;
     homePageIndex=Math.min(homePageIndex,homePageCount-1);
     appPages.innerHTML=groups.map((group,index)=>
       '<div class="app-page" role="group" aria-label="第'+(index+1)+'頁">'+group.map(app=>iconWrap(app,false)).join("")+'</div>'
     ).join("");
+    appPages.firstElementChild.prepend(widgets);
     pageDots.innerHTML=homePageCount>1?groups.map((_,index)=>
       '<button type="button" class="page-dot'+(index===homePageIndex?' active':'')+'" data-home-page="'+index+'" aria-label="第'+(index+1)+'頁"'+(index===homePageIndex?' aria-current="page"':'')+'></button>'
     ).join(""):"";
@@ -3342,7 +3349,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const parts=phoneDatePartsFormat.formatToParts(now);
     const part=name=>parts.find(item=>item.type===name)?.value||"";
     const date=part("month")+"月"+part("day")+"日 "+part("weekday");
-    $("#lockTime").textContent=time;$("#statusTime").textContent=time;$("#lockDate").textContent=date;renderHomeWidgets();
+    displayLockTime($("#lockTime"),time);$("#statusTime").textContent=time;$("#lockDate").textContent=date;renderHomeWidgets();
   }
   updateClock();setInterval(updateClock,10000);
   let statusAppearanceRequest=0;
@@ -17819,7 +17826,7 @@ function linePageHtml(){
     const part=name=>parts.find(item=>item.type===name)?.value||"";
     const date=part("month")+"月"+part("day")+"日 "+part("weekday");
     const lockTime=document.getElementById("lockTime"),statusTime=document.getElementById("statusTime"),lockDate=document.getElementById("lockDate");
-    if(lockTime)lockTime.textContent=time;if(statusTime)statusTime.textContent=time;if(lockDate)lockDate.textContent=date;
+    if(lockTime)displayLockTime(lockTime,time);if(statusTime)statusTime.textContent=time;if(lockDate)lockDate.textContent=date;
     updateHomeCalendar();
   }
   function syncLockWeather(){
