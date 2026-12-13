@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-phone="1206">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -19,6 +19,7 @@
   function apply(){
     const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     const homeLaunch=navigator.standalone===true||installed.matches;
+    document.documentElement.classList.toggle("ios-browser",ios&&!homeLaunch);
     document.documentElement.classList.toggle("home-launch",homeLaunch);
     document.documentElement.classList.toggle("ios-home-launch",ios&&homeLaunch);
   }
@@ -32,7 +33,6 @@
 (function(){
   const root=document.documentElement;
   const composerIds=new Set(["lineMessageInput","lineGroupMessageInput","lineSocialMessageInput","lineVoiceCaption","linePhotoCaption","lineVoomText","lineCallInput"]);
-  let layoutHeight=0;
   let frame=0;
   function isLineComposer(element){return !!element&&(composerIds.has(element.id)||element.hasAttribute?.("data-voom-comment-input"));}
   function clear(){
@@ -47,7 +47,7 @@
       const viewport=window.visualViewport;
       if(!viewport||viewport.scale>1.05){clear();return;}
       const visibleBottom=viewport.height+viewport.offsetTop;
-      const base=Math.max(layoutHeight,window.innerHeight,document.documentElement.clientHeight);
+      const base=document.getElementById("screen")?.getBoundingClientRect().bottom??window.innerHeight;
       const inset=Math.max(0,Math.round(base-visibleBottom));
       if(inset>100){
         root.classList.add("line-keyboard-open");
@@ -61,7 +61,6 @@
   }
   document.addEventListener("focusin",event=>{
     if(!isLineComposer(event.target))return;
-    layoutHeight=Math.max(window.innerHeight,document.documentElement.clientHeight);
     schedule();
   },true);
   document.addEventListener("focusout",()=>{
@@ -2952,6 +2951,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213c">
+  <link rel="stylesheet" href="assets/iphone.css?v=20261213-1">
+  <script src="assets/iphone.js?v=20261213-1"></script>
 </head>
 <body>
 <div id="stage">
@@ -2966,6 +2967,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           <svg width="26" height="13" viewBox="0 0 26 13" fill="none"><rect x=".6" y=".6" width="21.5" height="11.8" rx="3" stroke="currentColor" stroke-width="1.1"/><rect x="2.2" y="2.2" width="17.9" height="8.6" rx="1.7" fill="currentColor"/><path d="M23.5 4.2v4.6c1.1-.5 1.7-1.2 1.7-2.3s-.6-1.8-1.7-2.3Z" fill="currentColor"/></svg>
         </div>
       </div>
+      <div class="dynamic-island" aria-hidden="true"></div>
       <section class="lock-screen" id="lockScreen">
         <div class="lock-content">
           <div class="lock-face"><div class="lock-date" id="lockDate">11月28日 星期六</div>
@@ -2997,11 +2999,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           <button class="key" data-key="9">9<small>WXYZ</small></button>
           <button class="key blank" tabindex="-1"></button>
           <button class="key" data-key="0">0<small>&nbsp;</small></button>
-          <button class="key utility" data-action="delete">刪除</button>
+
         </div>
         </div>
         <button class="passcode-cancel" id="cancelPasscode">取消</button>
-        <button class="passcode-delete" id="deletePasscode" style="display:none">刪除</button>
+        <button class="passcode-delete" id="deletePasscode" hidden>刪除</button>
       </section>
 
       <section class="home-screen" id="homeScreen">
@@ -3171,9 +3173,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const iosIconFiles={settings:"settings",messages:"messages",photos:"photos",camera:"camera",weather:"weather",music:"music",notes:"notes",clock:"clock",mail:"mail",phone:"phone",safari:"safari",wallet:"wallet"};
   const lineIconUrl="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/b3/4b/e9b34b75-e213-f861-1711-6a573f8a4636/LiquidGlass_LINE-0-0-85-220-0-6-0-2x.png/1200x630bb.png";
   function iconWrap(app,dock){
-    // LINE uses its bundled inline SVG so the dock icon never depends on an external image host.
-    // Other apps keep their existing iOS 18 artwork and layout unchanged.
-    const iconMarkup=["encore","flight","drawguess"].includes(app.id)
+    const iconMarkup=window.systemArtwork?.(app.id)||(["encore","flight","drawguess"].includes(app.id)
       ? '<img class="app-icon-image" src="assets/game-icons/'+app.id+'-toy.webp" alt="" draggable="false" decoding="async">'
       : app.id==="line"
       ? iconSvg.line
@@ -3183,26 +3183,20 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         ? iconSvg.pet
         : ["date","hungrypanda","meituan","shopee","taobao","pixel-town","instagram"].includes(app.id)
         ? iconSvg[app.icon]
-        : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">';
+        : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">');
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(app.id==="line"?'<span class="app-icon-badge" data-app-badge="line" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
   const homeApps=apps.filter(a=>!dockIds.includes(a.id));
   let homePageIndex=0,homePageCount=1,homeGridPointer=null,suppressHomeGridClickUntil=0;
+  let pageCapacity=0;
   function homePageCapacity(){
-    const phone=document.querySelector(".phone");
-    const screenHeight=phoneScreen.getBoundingClientRect().height||phone?.getBoundingClientRect().height||window.innerHeight;
-    const shortScreen=screenHeight<=740;
-    const safeTop=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top"))||0;
-    const safeBottom=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom"))||0;
-    const top=(shortScreen?218:245)+safeTop;
-    const bottom=(shortScreen?17:24)+safeBottom+(shortScreen?80:91)+34;
-    const iconHeight=shortScreen?53:60;
-    const itemHeight=iconHeight+6+14;
-    const rowGap=shortScreen?15:22;
-    const available=Math.max(itemHeight,screenHeight-top-bottom);
-    const rows=Math.max(1,Math.floor((available+rowGap)/(itemHeight+rowGap)));
-    return Math.max(4,rows*4);
+    const item=appPages.querySelector(".app-icon-wrap");
+    if(!item?.offsetHeight||!appGrid.clientHeight)return pageCapacity||12;
+    const height=item.offsetHeight;
+    const gap=window.fitPhoneGrid?.(appPages,appGrid.clientHeight,height)
+      ?? parseFloat(getComputedStyle(item.parentElement).rowGap);
+    return Math.max(1,Math.floor((appGrid.clientHeight+gap)/(height+gap)))*4;
   }
   function updateHomePagePosition(){
     appPages.style.transform="translate3d(-"+(homePageIndex*100)+"%,0,0)";
@@ -3221,6 +3215,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function renderHomePages(){
     const capacity=homePageCapacity();
+    if(pageCapacity===capacity)return;
+    pageCapacity=capacity;
     const groups=[];
     for(let i=0;i<homeApps.length;i+=capacity)groups.push(homeApps.slice(i,i+capacity));
     if(!groups.length)groups.push([]);
@@ -3237,7 +3233,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
   renderHomePages();
-  window.addEventListener("resize",()=>{renderHomePages();lineUpdateAppUnreadBadge()});
+  const phoneGridObserver=new ResizeObserver(()=>{renderHomePages();lineUpdateAppUnreadBadge()});
+  phoneGridObserver.observe(appGrid);
+  window.addEventListener("resize",renderHomePages);
   window.addEventListener("orientationchange",()=>setTimeout(renderHomePages,120));
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
@@ -3343,7 +3341,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const time=phoneTimeFormat.format(now);
     const parts=phoneDatePartsFormat.formatToParts(now);
     const part=name=>parts.find(item=>item.type===name)?.value||"";
-    const date=part("weekday")+"，"+part("month")+"月"+part("day")+"日";
+    const date=part("month")+"月"+part("day")+"日 "+part("weekday");
     $("#lockTime").textContent=time;$("#statusTime").textContent=time;$("#lockDate").textContent=date;renderHomeWidgets();
   }
   updateClock();setInterval(updateClock,10000);
@@ -3475,7 +3473,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lockScreen.addEventListener("animationend",onLockReturn);
     entered="";updateDots();
   }
-  function updateDots(){document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("filled",i<entered.length))}
+  function updateDots(){
+    document.querySelectorAll("#dots .dot").forEach((dot,i)=>dot.classList.toggle("filled",i<entered.length));
+    $("#deletePasscode").hidden=entered.length===0;
+    $("#cancelPasscode").hidden=entered.length>0;
+  }
   function enterDigit(d){
     if(entered.length>=4)return;
     entered+=d;updateDots();
@@ -16181,9 +16183,8 @@ function bshopProductCard(id,item){
   // This still works if an app layer or Safari overlay becomes the event target.
   let voiceMemoHomePointer=null;
   const voiceMemoHomeZoneContains=(x,y)=>{
-    const screenRect=phoneScreen.getBoundingClientRect();
-    return x>=screenRect.left&&x<=screenRect.right
-      &&y>=screenRect.bottom-96&&y<=screenRect.bottom;
+    const rect=appWindow.querySelector(".app-homebar")?.getBoundingClientRect();
+    return rect&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
   };
   document.addEventListener("pointerdown",e=>{
     if(activeApp!=="voice-memos"||!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
@@ -16234,7 +16235,14 @@ function bshopProductCard(id,item){
     },{capture:true,passive:false});
     document.addEventListener("touchcancel",()=>{voiceMemoHomeTouch=null},true);
   }
+  // A synthetic click after an app's pointerup must not lock the newly visible Home.
+  let homeIndicatorPressed=false;
+  document.addEventListener("pointerdown",e=>{
+    homeIndicatorPressed=e.target===document.getElementById("homeIndicator");
+  },true);
   $("#homeIndicator").addEventListener("click",e=>{
+    if(e.detail&&"PointerEvent" in window&&!homeIndicatorPressed)return;
+    homeIndicatorPressed=false;
     if(activeApp==="voice-memos"){
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -16246,38 +16254,26 @@ function bshopProductCard(id,item){
     if(homeScreen.classList.contains("visible")){lockPhone();return}
     showPasscode();
   },true);
-  // Installed iOS hides #homeIndicator. Delegate taps across app re-renders.
+  // A single target for mouse, touch, switch control, and swiping home.
+  let barPointer=null;
   appWindow.addEventListener("click",e=>{
-    if(!activeApp||activeApp==="voice-memos"||!appWindow.classList.contains("visible"))return;
-    if(!e.target.closest(".app-homebar"))return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    if(!activeApp||!appWindow.classList.contains("visible")||!e.target.closest(".app-homebar"))return;
+    e.preventDefault();e.stopImmediatePropagation();
     goHome();
   },true);
-  let utilitySwipeY=null;
   appWindow.addEventListener("pointerdown",e=>{
-    if(activeApp!=="voice-memos"&&(document.documentElement.classList.contains("ios-home-launch")||["camera","clock","notes","weather"].includes(activeApp))&&e.target.closest(".app-homebar")){
-      utilitySwipeY=e.clientY;e.target.setPointerCapture?.(e.pointerId);
-    }
+    const bar=e.target.closest(".app-homebar");
+    if(!bar||!e.isPrimary||e.button!==0||activeApp==="voice-memos")return;
+    barPointer={id:e.pointerId,y:e.clientY};
+    bar.setPointerCapture?.(e.pointerId);
   });
   appWindow.addEventListener("pointerup",e=>{
-    if(utilitySwipeY!==null&&utilitySwipeY-e.clientY>25)goHome();
-    utilitySwipeY=null;
+    if(barPointer?.id!==e.pointerId)return;
+    const dy=barPointer.y-e.clientY;
+    barPointer=null;
+    if(dy>24&&activeApp&&appWindow.classList.contains("visible"))goHome();
   });
-  appWindow.addEventListener("pointercancel",()=>{utilitySwipeY=null});
-  let homebarTouchStart=null;
-  appWindow.addEventListener("touchstart",e=>{
-    const homebar=e.target&&e.target.closest?e.target.closest(".app-homebar"):null;
-    const touch=e.changedTouches&&e.changedTouches[0]||e.touches&&e.touches[0];
-    homebarTouchStart=homebar&&touch?{id:touch.identifier,y:touch.clientY}:null;
-  },{passive:true});
-  appWindow.addEventListener("touchend",e=>{
-    const start=homebarTouchStart;homebarTouchStart=null;
-    if(activeApp==="voice-memos"||!start)return;
-    const touch=Array.from(e.changedTouches||[]).find(item=>item.identifier===start.id);
-    if(touch&&start.y-touch.clientY>75)goHome();
-  },{passive:true});
-  appWindow.addEventListener("touchcancel",()=>{homebarTouchStart=null},{passive:true});
+  appWindow.addEventListener("pointercancel",()=>{barPointer=null});
   const clockObserver=new MutationObserver(()=>{const el=$("#clockAppTime");if(el){const now=new Date();el.textContent=phoneTimeFormat.format(now)}});
   clockObserver.observe(appWindow,{childList:true,subtree:true});
   refreshWallpaperStatus();
@@ -17404,13 +17400,13 @@ function linePageHtml(){
   function updateHomeCalendar(){
     const now=new Date();
     const month=document.getElementById("calendarMonth"),day=document.getElementById("calendarDay");
-    if(month)month.textContent=(now.getMonth()+1)+"月";
+    if(month)month.textContent=(now.getMonth()+1)+"月 "+new Intl.DateTimeFormat("zh-TW",{weekday:"long"}).format(now);
     if(day)day.textContent=String(now.getDate());
   }
   function renderHomeWidgets(){
     const host=document.getElementById("homeWidgets");if(!host)return;
     host.innerHTML=
-      '<div class="widget weather-widget"><div class="widget-label"><span id="weatherPlace">正在读取手机位置…</span><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="刷新定位和天气">↻</button></div><div class="weather-main" id="weatherTemp">--°</div><div class="weather-desc" id="weatherDesc">正在请求定位权限</div><div class="weather-low" id="weatherLow">允许访问位置以显示当地天气</div><div class="weather-credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">天气数据 Open-Meteo</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>'+
+      '<div class="widget weather-widget"><div class="widget-label"><span id="weatherPlace">正在读取手机位置…</span><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="刷新定位和天气">↻</button></div><div class="weather-main" id="weatherTemp">--°</div><div class="weather-desc" id="weatherDesc">正在请求定位权限</div><div class="weather-low" id="weatherLow">允许访问位置以显示当地天气</div><div class="weather-credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>'+
       '<div class="widget calendar-widget" data-home-widget="calendar"><div class="widget-label">日历</div><div class="calendar-date" id="calendarMonth"></div><div class="calendar-day" id="calendarDay"></div><div class="event"><b>10:00</b> 今日待办事项</div><div class="event"><b>14:30</b> 与朋友见面</div></div>';
     updateHomeCalendar();
     document.getElementById("weatherRefresh").addEventListener("click",event=>{event.stopPropagation();refreshLocalWeather()});
@@ -17420,7 +17416,7 @@ function linePageHtml(){
     const now=new Date(),time=phoneTimeFormat.format(now);
     const parts=phoneDatePartsFormat.formatToParts(now);
     const part=name=>parts.find(item=>item.type===name)?.value||"";
-    const date=part("weekday")+"，"+part("month")+"月"+part("day")+"日";
+    const date=part("month")+"月"+part("day")+"日 "+part("weekday");
     const lockTime=document.getElementById("lockTime"),statusTime=document.getElementById("statusTime"),lockDate=document.getElementById("lockDate");
     if(lockTime)lockTime.textContent=time;if(statusTime)statusTime.textContent=time;if(lockDate)lockDate.textContent=date;
     updateHomeCalendar();
@@ -17511,7 +17507,7 @@ function refreshLocalWeather(){
   document.getElementById("weatherTemp").textContent="--°";
   if(error.code===1){
    document.getElementById("weatherDesc").textContent="定位权限未开启";
-   document.getElementById("weatherLow").textContent="请在浏览器网站设置中允许位置访问";
+   document.getElementById("weatherLow").textContent="请在设置中允许定位";
   }else if(error.code===3){
    document.getElementById("weatherDesc").textContent="获取位置超时";
    document.getElementById("weatherLow").textContent="点右上角重新尝试";
