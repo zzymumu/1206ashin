@@ -2953,6 +2953,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213f">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261213-2"></script>
+  <link rel="stylesheet" href="assets/photos.css?v=20261213a">
+  <script defer src="assets/photos.js?v=20261213a"></script>
 </head>
 <body>
 <div id="stage">
@@ -5540,7 +5542,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       linePlaylistSongs=[];
       if(!saveLinePlaylistSongs())throw new Error("共同歌單無法清空，請確認手機儲存空間");
       linePlaylistEditingId=null;linePlaylistFormOpen=false;linePlaylistReturnOnBack=false;
-      const resetSharedPhotos=await getSharedPhotoRecords();
+      const resetSharedPhotos=await getSharedPhotoRecords(true);
       for(const photo of resetSharedPhotos)await removePhotoRecord(photo.id);
       lineSharedAlbumRecords=[];
       revokePhotoUrls(lineSharedAlbumUrls);
@@ -12066,7 +12068,7 @@ function linePageHtml(){
   function returnToPhone(){clearPhoneCallAttempt();phoneCallMode=null;stopPhoneRingtone();clearInterval(phoneCallTimer);phoneCallTimer=null;clearStatusWallpaperAppearance();$("#status").classList.add("dark");renderPhone();}
   // 電話由玩家主動撥出，不提供主動來電觸發。
 
-  let photoGridObjectUrls=[],photoViewerObjectUrl=null,activePhotoViewId=null;
+  let disposePhotos=null;
   let pendingPhotoFiles=[],pendingPhotoIndex=0,pendingPhotoPreviewUrl=null,pendingPhotoAlbum="library";
   let pendingLinePhotoData=null,pendingLinePhotoUrl=null,pendingLinePhotoName="",pendingLinePhotoId=null,pendingLinePhotoShared=false;
   let linePhotoPickerTarget="direct",pendingLinePhotoTarget="direct";
@@ -12301,21 +12303,51 @@ function linePageHtml(){
     if(normalized.data)return {...normalized,blob:new Blob([normalized.data],{type:normalized.type||"image/jpeg"})};
     return {...normalized,blob:null};
   }
-  async function getPhotoRecords(includeStickers){
+  async function getPhotoRecords(includeStickers,sharedForCleanup=false){
     const db=await openWallpaperDB();
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction("photos","readonly");
-      const request=tx.objectStore("photos").getAll();
-      request.onsuccess=()=>resolve((request.result||[]).map(hydratePhotoRecord).filter(record=>record&&record.blob&&record.album!=="avatar"&&(includeStickers===true||record.album!=="sticker")).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
-      request.onerror=()=>reject(request.error||tx.error||new Error("無法讀取相簿"));
-      tx.onerror=()=>reject(tx.error||new Error("無法讀取相簿"));
+      const tx=db.transaction("photos","readonly"),items=[];
+      const req=tx.objectStore("photos").openCursor();
+      req.onsuccess=()=>{
+        const cursor=req.result;
+        if(!cursor)return;
+        const r=cursor.value;
+        // Pickers only receive visible images. Explicit story cleanup also
+        // needs its own hidden or trashed shared rows, never library media.
+        if(sharedForCleanup){
+          if(r.album==="shared")items.push({id:r.id,album:r.album,storyId:r.storyId});
+        }else if(!r.ph?.deletedAt&&!r.ph?.hidden&&!r.deleted&&
+            r.album!=="avatar"&&(includeStickers===true||r.album!=="sticker")&&
+            !r.type?.startsWith("video/")&&(r.blob||r.data)&&(r.album!=="shared"||(r.storyId||"default")===lineActiveStoryId)){
+          const {ph,data,blob,...fields}=r;
+          items.push({...fields,blob:blob||new Blob([data],{type:r.type||"image/jpeg"})});
+        }
+        cursor.continue();
+      };
+      tx.oncomplete=()=>resolve(items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
+      tx.onabort=()=>reject(tx.error||new Error("無法讀取相簿"));
     });
   }
+  async function moveCameraPhotoToTrash(id){
+    const db=await openWallpaperDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("photos","readwrite"),store=tx.objectStore("photos"),req=store.get(id);
+      req.onsuccess=()=>{
+        const row=req.result;
+        if(!row||row.deleted||row.ph?.deletedAt)return;
+        row.ph={...row.ph,deletedAt:Date.now()};
+        store.put(row);
+      };
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||new Error("刪除照片失敗"));
+    });
+  }
+
   async function getCustomLineStickerRecords(){
     return (await getPhotoRecords(true)).filter(record=>record.album==="sticker");
   }
-  async function getSharedPhotoRecords(){
-    return (await getPhotoRecords()).filter(record=>record.album==="shared"&&(record.storyId||"default")===lineActiveStoryId);
+  async function getSharedPhotoRecords(cleanup=false){
+    return (await getPhotoRecords(false,cleanup)).filter(record=>record.album==="shared"&&(record.storyId||"default")===lineActiveStoryId);
   }
   async function getPhotoRecord(id){
     const db=await openWallpaperDB();
@@ -12334,6 +12366,7 @@ function linePageHtml(){
     // Store the bytes as an ArrayBuffer, matching the proven wallpaper persistence path.
     const data=await readBlobAsArrayBuffer(blob);
     const storedRecord={
+      ...(record.ph?{ph:record.ph}:{}),
       id:record.id,
       name:record.name||"照片",
       createdAt:record.createdAt||Date.now(),
@@ -12456,38 +12489,19 @@ function linePageHtml(){
     }
   }
   function cancelPhotoUpload(){const album=pendingPhotoAlbum;clearPendingPhotoUpload();if(album==="shared"&&activeApp==="line")renderLine();else renderPhotos()}
-  async function renderPhotos(){
-    revokePhotoUrls(photoGridObjectUrls);
-    try{
-      await ensureStarterPhotos();
-      const records=await getPhotoRecords();
-      const tiles=records.map(record=>{
-        const url=URL.createObjectURL(record.blob);photoGridObjectUrls.push(url);
-        return '<button class="photo-tile" data-photo-id="'+lineEscape(record.id)+'" aria-label="檢視照片"><img src="'+url+'" alt="'+lineEscape(record.name||"照片")+'" loading="lazy"></button>';
-      }).join("");
-      const body='<div class="photo-library-head"><div><div class="photo-library-title">圖庫</div><div class="photo-library-sub">最近項目 · '+records.length+' 張照片</div></div><button class="photo-add-button" data-photo-action="add" aria-label="新增照片">＋</button></div>'+(records.length?'<div class="photo-grid">'+tiles+'</div>':'<div class="photo-empty"><div class="photo-empty-icon">▧</div><strong>你的圖庫還是空的</strong><p>把喜歡的照片放進來，慢慢把這支手機變成自己的樣子</p><button data-photo-action="add">新增照片</button></div>')+'<input id="photosInput" type="file" accept="image/*" multiple hidden>';
-      appWindow.innerHTML=appShell("照片",body,'<button class="nav-action" data-photo-action="add">新增</button>');
-    }catch(error){
-      appWindow.innerHTML=appShell("照片",'<div class="photo-empty"><div class="photo-empty-icon">▧</div><strong>相簿暫時無法開啟</strong><p>'+lineEscape(error.message||"請重新整理後再試")+'</p></div>');
+  function renderPhotos(){
+    if(activeApp!=="photos")return;
+    disposePhotos?.();
+    if(!window.PhonePhotos){
+      appWindow.innerHTML=appShell("照片",'<p style="padding:24px">照片載入失敗，請重新整理。</p>');
+      return;
     }
-  }
-  async function openPhotoViewer(id){
-    try{
-      const record=await getPhotoRecord(id);if(!record)return;
-      if(photoViewerObjectUrl)URL.revokeObjectURL(photoViewerObjectUrl);
-      activePhotoViewId=id;photoViewerObjectUrl=URL.createObjectURL(record.blob);
-      const viewer='<div class="photo-viewer" id="photoViewer"><div class="photo-viewer-top"><button data-photo-action="close">關閉</button><span>'+lineEscape(record.name||"照片")+'</span><span></span></div><img src="'+photoViewerObjectUrl+'" alt="'+lineEscape(record.name||"照片")+'"><div class="photo-viewer-caption">'+new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"long",day:"numeric"}).format(new Date(record.createdAt||Date.now()))+'</div><div class="photo-viewer-bottom"><button data-photo-action="delete" data-photo-id="'+lineEscape(id)+'">刪除照片</button></div></div>';
-      appWindow.insertAdjacentHTML("beforeend",viewer);
-    }catch(error){showToast(error.message||"照片開啟失敗")}
-  }
-  function closePhotoViewer(){
-    $("#photoViewer")?.remove();activePhotoViewId=null;
-    if(photoViewerObjectUrl){URL.revokeObjectURL(photoViewerObjectUrl);photoViewerObjectUrl=null}
-  }
-  async function deletePhotoFromAlbum(id){
-    if(!id)return;
-    try{closePhotoViewer();await removePhotoRecord(id);showToast("照片已刪除");await renderPhotos()}
-    catch(error){showToast(error.message||"刪除照片失敗")}
+    disposePhotos=window.PhonePhotos.mount({
+      appWindow,openWallpaperDB,ensureStarterPhotos,newPhotoId,readBlobAsArrayBuffer,
+      wallpaper:handleWallpaperFile,verify:code=>code===passcode,
+      isStarter:id=>PHOTO_STARTER_SEEDS.some(item=>item.id===id),
+      inStory:record=>record.album!=="shared"||(record.storyId||"default")===lineActiveStoryId
+    });
   }
   async function openLineSharedAlbum(){
     if(lineActiveCharacterId!=="chen"){showToast("共同相簿目前只開放給阿信");return}
@@ -14715,7 +14729,7 @@ function bshopProductCard(id,item){
     thumb.onclick=()=>{
       if(!thumbId||saving)return;
       const viewer=document.createElement("div");viewer.className="cam-review";
-      viewer.innerHTML='<button class="cam-back" aria-label="返回相機">‹ 相機</button><img alt="最近照片"><footer><button class="cam-trash" aria-label="刪除照片"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 9v8m4-8v8"/></svg></button></footer><div class="cam-delete-sheet" role="dialog" aria-label="刪除這張照片？" hidden><div><p>從遊戲相簿刪除這張照片？</p><button class="cam-confirm">刪除照片</button><button class="cam-cancel">取消</button></div></div>';
+      viewer.innerHTML='<button class="cam-back" aria-label="返回相機">‹ 相機</button><img alt="最近照片"><footer><button class="cam-trash" aria-label="刪除照片"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 9v8m4-8v8"/></svg></button></footer><div class="cam-delete-sheet" role="dialog" aria-label="刪除這張照片？" hidden><div><p>將這張照片移至「最近刪除」？可在 30 天內復原。</p><button class="cam-confirm">刪除照片</button><button class="cam-cancel">取消</button></div></div>';
       const img=viewer.querySelector("img"),sheet=viewer.querySelector(".cam-delete-sheet"),trash=viewer.querySelector(".cam-trash"),confirm=viewer.querySelector(".cam-confirm"),cancel=viewer.querySelector(".cam-cancel");
       let viewedId=thumbId;img.src=thumbUrl;
       viewer.querySelector(".cam-back").onclick=()=>viewer.remove();
@@ -14724,7 +14738,7 @@ function bshopProductCard(id,item){
       confirm.onclick=async()=>{
         if(confirm.disabled)return;
         confirm.disabled=cancel.disabled=true;
-        try{await removePhotoRecord(viewedId)}
+        try{await moveCameraPhotoToTrash(viewedId)}
         catch{if(live)showToast("刪除失敗，請再試一次");confirm.disabled=cancel.disabled=false;return}
         if(!live)return;
         thumbnail(null);img.removeAttribute("src");
@@ -15939,6 +15953,7 @@ function bshopProductCard(id,item){
   }
   function renderApp(id,payment=null){
     lineShopPayment=payment;
+    if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -16045,6 +16060,7 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
+    if(disposePhotos){disposePhotos();disposePhotos=null}
     if(activeApp==="instagram")appWindow.replaceChildren();
     appWindow.classList.remove("visible");
     activeApp=null;
@@ -16053,7 +16069,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
@@ -16942,19 +16958,6 @@ function bshopProductCard(id,item){
       const day=e.target.closest("[data-calendar-day]");
       if(day){calendarSelectedDate=day.dataset.calendarDay;calendarFormOpen=false;calendarEditingId=null;renderCalendarApp();return}
     }
-    if(activeApp==="photos"){
-      const photoAction=e.target.closest("[data-photo-action]");
-      if(photoAction){
-        const name=photoAction.dataset.photoAction;
-        if(name==="add"){$("#photosInput")?.click();return}
-        if(name==="close"){closePhotoViewer();return}
-        if(name==="delete"){deletePhotoFromAlbum(photoAction.dataset.photoId||activePhotoViewId);return}
-        if(name==="confirm-upload"){confirmPhotoUpload();return}
-        if(name==="cancel-upload"){cancelPhotoUpload();return}
-      }
-      const photoTile=e.target.closest("[data-photo-id]");
-      if(photoTile){openPhotoViewer(photoTile.dataset.photoId);return}
-    }
     if(activeApp==="line"){
       const storySaveAction=e.target.closest("[data-line-save-action]");
       if(storySaveAction){handleLineStorySaveAction(storySaveAction);return;}
@@ -17201,7 +17204,6 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.id==="lineSocialGroupAvatarInput"){lineSocialChangeGroupAvatar(e.target.files&&e.target.files[0]);e.target.value="";return}
     if(e.target&&e.target.id==="lineStoryDocumentInput"){handleLineStoryDocumentFiles(e.target.files);e.target.value="";return}
     if(e.target&&e.target.matches("[data-line-doc-toggle]")){toggleLineStoryDocument(e.target.dataset.lineDocToggle,e.target.checked);return}
-    if(e.target&&e.target.id==="photosInput"){handlePhotoFiles(e.target.files);e.target.value="";return}
     if(e.target&&e.target.id==="lineSharedAlbumInput"){handlePhotoFiles(e.target.files,"shared");e.target.value="";return}
     if(e.target?.id==="lineFindDay"){lineFindDay=e.target.value;lineFindRefresh();return}
     if(e.target?.id==="lineRoomAvatarInput"){lineRoomPickLocalAvatar(e.target.files?.[0]);e.target.value="";return}
@@ -18142,7 +18144,7 @@ function bshopProductCard(id,item){
     await deleteLineHistoryRecord("mayday-group::story::"+storyId);
     try{localStorage.removeItem("1206ashin_mayday_group_history::"+storyId)}catch(_){}
     await deleteLineStoryDocumentsForStory(storyId);
-    try{const photos=await getPhotoRecords();for(const photo of photos){if(photo.album==="shared"&&photo.storyId===storyId)await removePhotoRecord(photo.id)}}catch(error){console.warn("Story shared photo cleanup skipped:",error)}
+    try{const photos=await getPhotoRecords(false,true);for(const photo of photos){if(photo.album==="shared"&&photo.storyId===storyId)await removePhotoRecord(photo.id)}}catch(error){console.warn("Story shared photo cleanup skipped:",error)}
     try{indexedDB.deleteDatabase(LINE_VOOM_DB_NAME+"::"+storyId)}catch(_){}
     lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
     try{
