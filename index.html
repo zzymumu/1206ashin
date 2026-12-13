@@ -2953,8 +2953,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261213-2"></script>
-  <link rel="stylesheet" href="assets/photos.css?v=20261213a">
-  <script defer src="assets/photos.js?v=20261213a"></script>
+  <link rel="stylesheet" href="assets/photos.css?v=20261213b">
+  <script defer src="assets/photos.js?v=20261213b"></script>
+  <link rel="stylesheet" href="assets/camera.css?v=20261213a">
+  <script defer src="assets/camera.js?v=20261213a"></script>
 </head>
 <body>
 <div id="stage">
@@ -3512,10 +3514,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
   }
   function deleteDigit(){if(!entered.length)return;entered=entered.slice(0,-1);updateDots();$("#passcodeError").classList.remove("show")}
-  let touchStartY=null,lockMoved=false,suppressLockClick=false;
+  let touchStartX=0,touchStartY=null,lockMoved=false,suppressLockClick=false;
   $("#lockScreen").addEventListener("touchstart",e=>{
     if(e.target.closest("button")){touchStartY=null;return}
-    touchStartY=e.touches[0].clientY;lockMoved=false;
+    touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;lockMoved=false;
     lockScreen.style.transition="none";
   },{passive:true});
   $("#lockScreen").addEventListener("touchmove",e=>{
@@ -3535,7 +3537,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lockScreen.style.transform="";
     lockScreen.style.opacity="";
     touchStartY=null;
-    if(distance>48){
+    const left=touchStartX-e.changedTouches[0].clientX;
+    if(left>60&&left>Math.abs(distance)*1.4){
+      lockMoved=true;openLockCamera();
+    }else if(distance>48){
       suppressLockClick=true;showPasscode();
       setTimeout(()=>{suppressLockClick=false},450);
     }
@@ -3562,7 +3567,33 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   $("#cancelPasscode").addEventListener("click",cancelPasscode);
   $("#deletePasscode").addEventListener("click",deleteDigit);
   $("#flashlight").addEventListener("click",()=>showToast("手電筒已開啟"));
-  $("#lockCamera").addEventListener("click",()=>showToast("解鎖後即可使用相機"));
+  function openLockCamera(){
+    if(activeApp||lockedCamera||passcodeScreen.classList.contains("visible")||homeScreen.classList.contains("visible"))return;
+    lockedCamera=true;
+    lockScreen.style.display="none";
+    renderApp("camera");
+  }
+  function lockShortcut(button,activate){
+    let timer=0,ready=false;
+    function clear(){clearTimeout(timer);timer=0;ready=false;button.classList.remove("holding")}
+    button.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="mouse")return;
+      clear();button.setPointerCapture(event.pointerId);button.classList.add("holding");
+      timer=setTimeout(()=>{ready=true;hapticFeedback(12)},360);
+    });
+    button.addEventListener("pointermove",event=>{
+      if(!timer)return;
+      const box=button.getBoundingClientRect();
+      if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)clear();
+    });
+    button.addEventListener("pointerup",()=>{const fire=ready;clear();if(fire)activate()});
+    button.addEventListener("pointercancel",clear);
+    button.addEventListener("contextmenu",event=>event.preventDefault());
+    button.addEventListener("click",event=>{
+      if(event.detail===0||event.pointerType==="mouse")activate();
+    });
+  }
+  lockShortcut($("#lockCamera"),openLockCamera);
   document.addEventListener("keydown",e=>{
     if(passcodeScreen.classList.contains("visible")){
       if(/^[0-9]$/.test(e.key))enterDigit(e.key);
@@ -12328,21 +12359,6 @@ function linePageHtml(){
       tx.onabort=()=>reject(tx.error||new Error("無法讀取相簿"));
     });
   }
-  async function moveCameraPhotoToTrash(id){
-    const db=await openWallpaperDB();
-    return new Promise((resolve,reject)=>{
-      const tx=db.transaction("photos","readwrite"),store=tx.objectStore("photos"),req=store.get(id);
-      req.onsuccess=()=>{
-        const row=req.result;
-        if(!row||row.deleted||row.ph?.deletedAt)return;
-        row.ph={...row.ph,deletedAt:Date.now()};
-        store.put(row);
-      };
-      tx.oncomplete=resolve;
-      tx.onabort=()=>reject(tx.error||new Error("刪除照片失敗"));
-    });
-  }
-
   async function getCustomLineStickerRecords(){
     return (await getPhotoRecords(true)).filter(record=>record.album==="sticker");
   }
@@ -12496,12 +12512,15 @@ function linePageHtml(){
       appWindow.innerHTML=appShell("照片",'<p style="padding:24px">照片載入失敗，請重新整理。</p>');
       return;
     }
-    disposePhotos=window.PhonePhotos.mount({
+    disposePhotos=window.PhonePhotos.mount(phonePhotoAPI());
+  }
+  function phonePhotoAPI(){
+    return {
       appWindow,openWallpaperDB,ensureStarterPhotos,newPhotoId,readBlobAsArrayBuffer,
       wallpaper:handleWallpaperFile,verify:code=>code===passcode,
       isStarter:id=>PHOTO_STARTER_SEEDS.some(item=>item.id===id),
       inStory:record=>record.album!=="shared"||(record.storyId||"default")===lineActiveStoryId
-    });
+    };
   }
   async function openLineSharedAlbum(){
     if(lineActiveCharacterId!=="chen"){showToast("共同相簿目前只開放給阿信");return}
@@ -14693,89 +14712,19 @@ function bshopProductCard(id,item){
     };
     locate();
   }
-  let releasePhoneCamera=null;
+  let releasePhoneCamera=null,lockedCamera=false;
   function renderDeviceCamera(){
-    appWindow.innerHTML='<div class="app-status-spacer"></div><div class="cam-stage"><video autoplay muted playsinline></video><p role="status">正在開啟相機…</p></div><div class="cam-mode">照片</div><div class="camera-controls"><button class="camera-album" aria-label="檢視最近照片"></button><button class="shutter" aria-label="拍照"></button><button class="cam-flip" aria-label="切換鏡頭">⟲</button></div><div class="app-homebar"></div><input hidden type="file" accept="image/*" capture="environment">';
-    const video=appWindow.querySelector("video"),status=appWindow.querySelector("[role=status]"),thumb=appWindow.querySelector(".camera-album"),shutter=appWindow.querySelector(".shutter"),flip=appWindow.querySelector(".cam-flip"),input=appWindow.querySelector("input");
-    let live=true,stream=null,sequence=0,thumbUrl="",side="environment",saving=false;
-    const stop=s=>s?.getTracks().forEach(track=>track.stop());
-    function suspend(){sequence++;stop(stream);stream=null;video.srcObject=null}
-    function visibility(){if(document.hidden)suspend();else start()}
-    releasePhoneCamera=()=>{
-      live=false;suspend();URL.revokeObjectURL(thumbUrl);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",suspend);
-      releasePhoneCamera=null;
-    };
-    document.addEventListener("visibilitychange",visibility);window.addEventListener("pagehide",suspend);
-    async function start(){
-      suspend();const seq=sequence;
-      try{
-        const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:side},width:{ideal:1920},height:{ideal:1440}},audio:false});
-        if(!live||seq!==sequence){stop(next);return}
-        stream=next;video.srcObject=next;await video.play();
-        if(live&&seq===sequence){video.style.transform=side==="user"?"scaleX(-1)":"";status.textContent=""}
-      }catch{if(live&&seq===sequence){suspend();status.textContent="點快門使用手機相機"}}
+    if(!window.PhoneCamera||!window.PhonePhotos){
+      appWindow.innerHTML=appShell("相機",'<p style="padding:22px;color:white">相機載入失敗，請重新整理。</p>');
+      return;
     }
-    let thumbId="";
-    function thumbnail(record){
-      if(!live)return;
-      URL.revokeObjectURL(thumbUrl);
-      thumbId=record?.id||"";thumbUrl=record?URL.createObjectURL(record.blob):"";
-      thumb.disabled=!record;
-      thumb.replaceChildren();
-      if(record){const img=new Image();img.src=thumbUrl;img.alt="";thumb.append(img)}
-    }
-    let captured=false;
-    ensureStarterPhotos().then(()=>getPhotoRecords()).then(records=>{if(!captured)thumbnail(records[0])}).catch(()=>{});
-    thumb.onclick=()=>{
-      if(!thumbId||saving)return;
-      const viewer=document.createElement("div");viewer.className="cam-review";
-      viewer.innerHTML='<button class="cam-back" aria-label="返回相機">‹ 相機</button><img alt="最近照片"><footer><button class="cam-trash" aria-label="刪除照片"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 9v8m4-8v8"/></svg></button></footer><div class="cam-delete-sheet" role="dialog" aria-label="刪除這張照片？" hidden><div><p>將這張照片移至「最近刪除」？可在 30 天內復原。</p><button class="cam-confirm">刪除照片</button><button class="cam-cancel">取消</button></div></div>';
-      const img=viewer.querySelector("img"),sheet=viewer.querySelector(".cam-delete-sheet"),trash=viewer.querySelector(".cam-trash"),confirm=viewer.querySelector(".cam-confirm"),cancel=viewer.querySelector(".cam-cancel");
-      let viewedId=thumbId;img.src=thumbUrl;
-      viewer.querySelector(".cam-back").onclick=()=>viewer.remove();
-      trash.onclick=()=>{sheet.hidden=false;cancel.focus()};
-      cancel.onclick=()=>{sheet.hidden=true;trash.focus()};
-      confirm.onclick=async()=>{
-        if(confirm.disabled)return;
-        confirm.disabled=cancel.disabled=true;
-        try{await moveCameraPhotoToTrash(viewedId)}
-        catch{if(live)showToast("刪除失敗，請再試一次");confirm.disabled=cancel.disabled=false;return}
-        if(!live)return;
-        thumbnail(null);img.removeAttribute("src");
-        let next;
-        try{next=(await getPhotoRecords())[0]}catch{if(live)showToast("照片已刪除，請重新開啟相機更新縮圖")}
-        if(!live)return;
-        thumbnail(next);
-        if(!next){viewer.remove();return}
-        viewedId=thumbId;img.src=thumbUrl;sheet.hidden=true;
-        confirm.disabled=cancel.disabled=false;trash.focus();
-      };
-      appWindow.insertBefore(viewer,appWindow.querySelector(".app-homebar"));
-    };
-    async function save(blob){
-      if(!blob)throw new Error();
-      const record={id:newPhotoId(),name:"相機照片",createdAt:Date.now(),blob,album:"library"};
-      await putPhotoRecord(record);
-      captured=true;thumbnail(record);if(live)showToast("已儲存到照片");
-    }
-    async function take(file){
-      if(saving)return;
-      saving=true;shutter.disabled=true;
-      try{
-        if(file)await save(file);
-        else{
-          const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-          canvas.getContext("2d").drawImage(video,0,0);await save(await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92)));
-        }
-      }catch{if(live)showToast("照片儲存失敗，請檢查儲存空間後再試")}
-      finally{saving=false;shutter.disabled=false}
-    }
-    shutter.onclick=()=>{if(stream&&video.videoWidth)take();else input.click()};
-    input.onchange=()=>{const file=input.files[0];input.value="";if(file)take(file)};
-    flip.onclick=()=>{side=side==="user"?"environment":"user";input.setAttribute("capture",side);start()};
-    start();
+    const dispose=window.PhoneCamera.mount({
+      ...phonePhotoAPI(),locked:lockedCamera,putPhotoRecord,haptic:hapticFeedback,
+      exit:goHome,toast:showToast,scope:WALLPAPER_DB_NAME
+    });
+    releasePhoneCamera=()=>{releasePhoneCamera=null;dispose()};
   }
-  const clockStore=phoneNotePrefix.replace("phone-note:","clock");
+    const clockStore=phoneNotePrefix.replace("phone-note:","clock");
   let clockState={zones:[],alarms:[],elapsed:0,since:0,laps:[],end:0,remaining:0};
   try{Object.assign(clockState,JSON.parse(localStorage.getItem(clockStore)||"{}"))}catch{}
   let clockTab=0;
@@ -15952,6 +15901,7 @@ function bshopProductCard(id,item){
     frame.src="./instagram.html?v=19";
   }
   function renderApp(id,payment=null){
+    if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
     if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
@@ -16047,6 +15997,7 @@ function bshopProductCard(id,item){
     }
   } 
   function goHome(){
+    if(lockedCamera){lockPhone();return}
     // Voice Memos must always be dismissible, even if a stale call flag exists.
     if(activeApp==="voice-memos"){
       try{window.VoiceMemoApp?.stop()}catch(error){console.warn("Voice Memos stop skipped:",error)}
@@ -16069,7 +16020,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){lockedCamera=false;if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}

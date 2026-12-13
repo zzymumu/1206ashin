@@ -615,3 +615,28 @@ html.ios-home-launch #appWindow.ph-flow .ph-grid{
 .ph-root .ph-memories{color:#fff}
 .ph-root .ph-viewer .pv-group:has([data-pv=info]):not(:has([data-pv=edit])){width:auto}
 
+
+.ph-viewer .pv-motion-clip{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;
+  max-width:none;max-height:none;transform-origin:center;opacity:0;pointer-events:none;
+}
+.ph-viewer .pv-motion-clip.is-playing{opacity:1}
+.ph-viewer .pv-motion-badge{
+  position:absolute;left:var(--pv-edge);top:calc(var(--pv-round) + 19px);z-index:1;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  margin:0;padding:0 11px 0 8px;border:0;border-radius:22px;height:32px;
+  color:white;font:600 13px/1 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:none;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  transition:color .15s,transform .14s,opacity .15s;
+}
+.ph-viewer .pv-motion-badge:before{content:"";position:absolute;inset:-6px -3px}
+.ph-viewer .pv-motion-badge:focus-visible{outline:2px solid #63b5ff;outline-offset:2px}
+.ph-viewer .pv-motion-badge:active{transform:scale(.94)}
+.ph-viewer .pv-motion-badge.is-playing{color:#ffda38}
+.ph-viewer.pv-immersive .pv-motion-badge{opacity:0;visibility:hidden;pointer-events:none}
+@container (width < 361px){.ph-viewer .pv-motion-badge{left:10px}}
+@container (height < 485px){.ph-viewer .pv-motion-badge{top:53px}}
+@media(prefers-reduced-motion:reduce){.ph-viewer .pv-motion-badge{transition:none}}
+
+.ph-motion-mark{position:absolute;top:5px;left:5px;text-shadow:0 1px 3px #0008;color:white;font-size:18px}
