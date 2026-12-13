@@ -36,6 +36,7 @@ jobs:
           PY
           node --check /tmp/phone-app.js
           node --check assets/voice-memos.js
+          node --check assets/line-proactive-corpus.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
