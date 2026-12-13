@@ -1,3 +1,6 @@
+/* The live preview can arrive mid-launch. Keep it at its final size from
+   the first frame, whether opened from an icon or the lock screen. */
+#screen #appWindow.visible.device-camera{animation:none}
 /* The shell owns the status and home insets. All other controls share the
    viewfinder coordinates calculated by the camera's layout routine. */
 .cm-root{
@@ -71,10 +74,15 @@
 .cm-wait button{padding:0 17px;min-height:44px;background:#303033;border-radius:26px;font-weight:550;font-size:15px}
 .cm-wait [data-cm=native]{background:#f5f5f7;color:#171718}
 .cm-wait button:active{opacity:.7}
+/* Brief lens warm-ups stay black. Delay only the hint, never the feed or
+   permission errors. */
+.cm-wait:has(>div[hidden]){background:#000}
+.cm-wait:has(>div[hidden])>span{animation:cmHint .1s .4s backwards}
 .cm-wait:has(div[hidden]):before{
   content:"";width:22px;height:22px;border-radius:50%;border:2px solid #fff4;border-top-color:white;
-  animation:cmWait .8s linear infinite;
+  animation:cmWait .8s linear .4s infinite,cmHint .1s .4s backwards;
 }
+@keyframes cmHint{from{opacity:0}to{opacity:1}}
 @keyframes cmWait{to{transform:rotate(360deg)}}
 /* Unboxed status controls above the preview, or directly on a 16:9 feed. */
 .cm-top{
@@ -179,7 +187,7 @@
 .cm-running .cm-bottom{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
   .cm-body :is(button,.cm-actions,.cm-zoom),.cm-body [data-cm=shutter] i{transition:none}
-  .cm-body .cm-wait:before,.cm-body .cm-flare{animation:none}
+  .cm-root .cm-body .cm-wait:before,.cm-root .cm-body .cm-wait>span,.cm-body .cm-flare{animation:none}
 }
 
 /* Manual panorama guides are confined to the camera's live preview. */
