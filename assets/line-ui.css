@@ -997,3 +997,150 @@
     .line-message-read-state,.line-message-time-label,.line-group-message-time,.line-group-message-meta,
     .line-social-message-meta,.line-social-message-stack > small,.role-chat-message-time,.line-call-log-time,
     .line-group-sender,.line-group-message-name) {text-shadow: 0 0 3px #fffe}
+
+/* Inbox, room picker and history search */
+.line-root button.line-search {width: calc(100% - 2 * var(--line-gutter)); cursor: pointer; border: 0; text-align: left}
+.line-root button.line-search:active {background: #e9e9eb}
+.line-window :is(.line-search,.li-face,.li-calendar,.li-tray,.li-latest,.li-reply-bar,.li-pin,.li-hint) svg {
+  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  width: 21px; height: 21px; display: block; flex: none; pointer-events: none;
+}
+.line-root button.line-search svg {width: 17px; height: 17px}
+.line-root .line-room-header button.li-search-btn {flex: 0 0 40px; width: 40px}
+.line-root .line-room-header .li-search-btn svg {width: 23px; height: 23px}
+.line-root .line-list.li-list {padding-inline: 0}
+.line-root .li-slot {position: relative; overflow: hidden; isolation: isolate; touch-action: pan-y pinch-zoom}
+.line-root .line-list .li-entry {
+  position: relative; width: 100%; min-width: 0; padding: 11px var(--line-gutter); background: white;
+  transform: translateX(0); transition: transform .19s ease-out; touch-action: pan-y pinch-zoom;
+}
+.line-root .li-pin {
+  width: 72px; height: 100%; position: absolute; inset: 0 auto 0 0; background: #3087fa; border: 0;
+  padding: 0; color: white; display: grid; place-items: center;
+}
+.line-root .li-pin svg {transform: rotate(38deg); width: 27px; height: 27px}
+.line-root .li-pin:active {background: #1b70d1}
+.line-root .li-pin:focus-visible + .li-entry,.line-root .li-open .li-entry {transform: translateX(72px)}
+.line-root .li-entry:active,.line-root .li-choice:active,.line-root .li-hit:active {background: #f5f5f6}
+.line-root .li-face {display: grid; place-items: center; width: var(--portrait); height: var(--portrait); flex: none; position: relative}
+.line-root .li-face .line-social-avatar img {width: 100%; height: 100%; object-fit: cover}
+.line-root .li-face .li-pinned {
+  position: absolute; z-index: 7; right: 0; bottom: 0; width: 18px; height: 18px;
+  display: grid; place-items: center; border-radius: 50%; background: #eff2f5; color: #5f7083; border: 1.5px solid white;
+}
+.line-root .li-pinned svg {width: 12px; height: 12px; stroke-width: 1.6; transform: rotate(40deg); fill: currentColor}
+.line-root .li-slot em {color: #ea4850; font-style: normal}
+.line-root .li-slot .line-friend-name {font-weight: 600; letter-spacing: -.12px}
+.line-root .li-slot .line-friend-sub {line-height: 20px}
+.line-root .li-findbar {display: flex; align-items: center; padding: 8px var(--line-gutter) 10px; flex: none; gap: 10px}
+.line-root .li-findbar .lr-search {flex: 1; margin: 0; min-width: 0; border-radius: 22px; gap: 5px; padding: 0 12px}
+.line-root .li-findbar .lr-search svg {width: 17px; height: 17px}
+.line-root .li-findbar .lr-search input {width: 0; height: 38px; display: block; -webkit-appearance: none}
+.line-root .li-findbar > button {height: 40px; padding: 0; background: transparent; color: #222; font-size: 15px}
+.line-root .li-calendar {display: grid; place-items: center; position: relative; width: 34px; height: 39px; overflow: hidden}
+.line-root .li-calendar input {position: absolute; inset: 0; margin: 0; width: 100%; min-width: 0; height: 100%; opacity: 0; font-size: 16px}
+.line-root .li-calendar input::-webkit-calendar-picker-indicator {position: absolute; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%}
+.line-root .li-results {--portrait: 44px; padding-bottom: 16px; scroll-padding-bottom: 16px}
+.line-root .li-results h3 {margin: 0; padding: 14px var(--line-gutter) 5px; font-size: 14px; color: #151618; font-weight: 600}
+.line-root .li-results h3 small {color: #888a91; font-size: 13px; font-weight: 400}
+.line-root .li-results :is(.li-day,.li-more) {font-size: 14px; color: #1174d4; padding: 10px var(--line-gutter)}
+.line-root .li-results .li-day {border-radius: 18px; margin-left: var(--line-gutter); background: #eef5ff}
+.line-root .li-results .li-more {width: 100%; padding: 16px}
+.line-root .li-create {margin: 0 0 5px; padding: 0 0 7px; box-shadow: 0 .5px var(--line-hairline)}
+.line-root .li-results :is(.li-choice,.li-hit) {
+  display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; padding: 9px var(--line-gutter);
+  text-align: left; font-size: 16px; color: var(--line-ink);
+}
+.line-root .li-results .li-hit {padding-block: 13px}
+.line-root .li-results .li-hit > span:not(.li-face),.line-root .li-results .li-choice b {min-width: 0; flex: 1}
+.line-root .li-results :is(.li-choice,.li-hit) b {font-weight: 550; font-size: 16px; line-height: 21px}
+.line-root .li-results :is(.li-choice,.li-hit) :is(b,small) {display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden}
+.line-root .li-results .li-hit small {font-size: 14px; color: var(--line-sub); margin-top: 4px; line-height: 19px}
+.line-root .li-results .li-hit time {color: #949599; font-size: 12px; align-self: flex-start; line-height: 21px}
+.line-root .li-results mark {background: none; color: #009c46; font-weight: 600}
+.line-root .li-results .li-face > * {width: var(--portrait); height: var(--portrait); object-fit: cover; border-radius: 50%; flex-shrink: 0}
+.line-root .li-results .li-face .line-group-avatar-stack {border-radius: 0}
+.line-root .li-results .li-face .line-group-stack-avatar {width: 21px; height: 21px; font-size: 11px}
+.line-root .li-hint {display: flex; flex-direction: column; align-items: center; color: #909297; margin: 15vh 0; gap: 12px; font-size: 14px}
+.line-root .li-hint svg {width: 37px; height: 37px; stroke-width: 1.35}
+.line-root .line-chat-date:not(:first-child) {margin-top: 13px}
+.line-root .li-unread {width: 100%; font-size: 12px; font-weight: 500; text-align: center; color: #fff; padding: 4px 12px; margin: 6px 0 15px; border-radius: 20px; background: #19284055; flex-shrink: 0}
+.line-root .li-latest {
+  position: absolute; z-index: 6; right: 12px; width: 38px; height: 38px; color: #283039;
+  border-radius: 50%; box-shadow: 0 1px 6px #24385a33; background: #fffffffa; padding: 0; border: 0;
+}
+.line-root .li-latest:not([hidden]) {display: grid; place-items: center}
+.line-root .li-latest[hidden] {display: none}
+.line-root .li-latest:active {background: #eee}
+.line-root .li-found {border-radius: 10px; animation: li-focus 2s ease-out}
+@keyframes li-focus {0%,48% {box-shadow: 0 0 0 4px #2e476733; background-color: #2e476733}100% {box-shadow: none; background: transparent}}
+.line-root .li-mark {background: #ffe378; color: #141417; border-radius: 3px}
+.line-root .li-reply-bar {display: flex; flex: none; align-items: center; gap: 11px; padding: 7px 8px 5px 15px; min-height: 54px; border-top: .5px solid #dcdfe4; background: white}
+.line-root .li-reply-bar .li-tiny,.line-root .li-quote .li-tiny {width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; font-size: 13px}
+.line-root .li-reply-bar button {width: 41px; height: 41px; color: #87898d; display: grid; place-items: center; background: transparent}
+.line-root :is(.li-reply-bar,.li-quote)>span:not(.li-tiny) {flex: 1; min-width: 0}
+.line-root :is(.li-reply-bar,.li-quote) :is(b,small) {font-size: 14px; text-align: left; font-weight: 600; display: block; color: #202224; line-height: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.line-root :is(.li-reply-bar,.li-quote) small {color: #757980; font-weight: 400}
+.line-root .li-quote {display: flex; align-items: flex-start; gap: 7px; width: 100%; min-width: 124px; max-width: min(204px,100%); margin: 0 0 6px; padding: 0 0 6px; background: none; border: 0; border-bottom: .5px solid #0c211c32; border-radius: 0; text-align: left}
+.line-root .li-quote .li-tiny {width: 25px; height: 25px; font-size: 11px}
+.line-root .li-quote b {font-size: 13px; line-height: 17px}
+.line-root .li-quote small {font-size: 13px; color: #1d3027ac; line-height: 17px; max-width: 170px}
+.line-root .li-quoted:not(.line-text-bubble) > .li-quote {background: #fff; border: 0; padding: 7px 10px; border-radius: 13px; margin: 0 0 5px}
+.line-root .mine .li-quoted:not(.line-text-bubble) > .li-quote {background: var(--line-own)}
+.line-root .line-voice-bubble.li-quoted {flex-wrap: wrap}
+.line-root .li-badge {display: block; min-height: 24px; border: 1px solid #fff; border-radius: 17px; box-shadow: 0 .5px 2px #0001; background: #fff; padding: 2px 5px; font-size: 15px; line-height: 18px; margin: 3px 0 0 3px; grid-column: 1 / -1; grid-row: 3; justify-self: start}
+.line-window #lineMessageActionMenu {padding: 0; background: #0b172640}
+.line-window .li-tray {position: absolute; width: min(308px,100% - 24px); background: none; padding: 0; filter: drop-shadow(0 3px 9px #0b192326)}
+.line-window .li-tray :is(.li-reactions,.li-commands) {display: flex; align-items: center; justify-content: space-around; padding: 4px 6px; background: white; color: #111; gap: 0; border-radius: 17px}
+.line-window .li-tray .li-reactions {border-radius: 28px; margin-bottom: 7px}
+.line-window .li-tray button {border: none; font: inherit; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0; gap: 5px; background: transparent; color: inherit; border-radius: 12px; flex: 1; font-size: 12px; height: 58px}
+.line-window .li-tray .li-reactions button {font-size: 26px; height: 42px; border-radius: 24px}
+.line-window .li-tray button:active,.line-window .li-reactions button[aria-pressed="true"] {background: #edf0f3}
+.line-window .li-tray .line-message-action-delete {color: #da3d42}
+.line-root .li-selected {position: relative; z-index: 30; pointer-events: none}
+.line-root .li-moving {transition: none !important}
+.line-root .li-moving:not(.li-entry) {position: relative}
+.line-root .li-pulling::after {content: "↩"; position: absolute; left: calc(100% + 14px); top: calc(50% - 14px); color: white; background: #2633435e; width: 28px; line-height: 28px; font-size: 19px; text-align: center; border-radius: 50%}
+@media(max-width:359px){
+  .line-root .line-room-header button.li-search-btn {width: 34px; flex-basis: 34px}
+  .line-root .li-quote {max-width: 150px}
+}
+@media(prefers-reduced-motion:reduce) {.line-root .li-entry {transition: none} .line-root .li-found {animation: none; background: #30496839}}
+
+/* Hold a conversation to see a snapshot without opening it. */
+.line-root .li-entry {-webkit-touch-callout: none; -webkit-user-select: none; user-select: none}
+.line-root .line-social-notification-prompt .li-notice-close {flex: none; width: 34px; height: 34px; background: transparent; color: #888b90; padding: 7px}
+.line-root :is(.li-notice-close,.li-peek-actions) svg {width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; pointer-events: none}
+.line-root .li-peek {
+  position: absolute; inset: 0; z-index: 90; background: #252e3b38; -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px); display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center; touch-action: none; -webkit-touch-callout: none;
+}
+.line-root .li-pane {width: min(90%,398px); height: 78%; display: flex; flex-direction: column; gap: 11px; align-items: start}
+.line-root .li-peek.li-short .li-pane {height: min(65%,335px)}
+.line-root .li-peek-room {
+  width: 100%; flex: 1; min-height: 0; overflow: hidden; cursor: pointer; position: relative;
+  display: flex; flex-direction: column; background: var(--line-clouds),#8eacd7; background-size: cover; background-position: center;
+  border-radius: 23px; box-shadow: 0 6px 26px #14182038; color: #283647;
+}
+.line-root .li-peek-room > b {
+  display: block; padding: 12px 15px; font-size: 17px; background: #fff3; white-space: nowrap; text-overflow: ellipsis;
+  overflow: hidden; flex: none; color: #161a21; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.line-root .li-wall .li-peek-room {color: white; text-shadow: 0 1px 3px #111c}
+.line-root .li-wall .li-peek-room > b {background: #fffb; text-shadow: none}
+.line-root .li-recent {display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-height: 0; padding: 0 10px 6px; overflow: hidden}
+.line-root .li-recent > *,.line-root .li-recent time {flex: none}
+.line-root .li-recent time {white-space: nowrap}
+.line-root .li-recent .lb-chat:not(.mine)>div {min-width: 0}
+.line-root .li-recent .li-follow {margin-top: -6px}
+.line-root .li-recent .li-mini {align-self: flex-start; width: 30px; height: 30px; flex: none; margin-right: 4px}
+.line-root .li-recent .li-mini > * {width: 30px; height: 30px; border-radius: 50%; object-fit: cover; font-size: 12px}
+.line-root .li-recent .line-text-bubble,.line-root .li-single {
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; text-shadow: none; font-size: 15px; overflow-wrap: anywhere;
+}
+.line-root .li-single {align-self: flex-start; margin: 12px 2px; background: white; color: #16181a; border-radius: 17px; padding: 8px 13px}
+.line-root .li-empty {margin: auto; font-size: 14px}
+.line-root .li-peek-actions {width: min(240px,80%); background: #fffffff2; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px #1113}
+.line-root .li-peek-actions button {display: flex; align-items: center; justify-content: space-between; width: 100%; height: 47px; padding: 0 17px; font-size: 16px; border: 0; background: transparent; color: #171717}
+.line-root .li-peek-actions button+button {border-top: .5px solid #20222826}
+.line-root .li-peek-actions button:active {background: #0001}
