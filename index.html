@@ -2932,6 +2932,21 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   user-select:text!important;
   touch-action:manipulation;
 }
+
+.line-chat-load-older{
+  display:block;
+  margin:0 auto 14px;
+  padding:7px 13px;
+  border:1px solid #ffffffaa;
+  border-radius:16px;
+  background:#ffffffd9;
+  color:#63717b;
+  font-size:11px;
+  line-height:1.3;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.line-group-message-list .line-chat-load-older{align-self:center;flex:0 0 auto}
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=14">
 </head>
@@ -3710,6 +3725,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineView="tabs",linePreviousTab="home",lineFriendProfilePreviousView="chat",lineSending=false,linePendingMessage=null;
   const lineComposerDrafts=Object.create(null),lineSocialComposerDrafts=Object.create(null);
   let lineGroupComposerDraft="";
+  const lineChatVisibleCounts=Object.create(null);
+  const LINE_CHAT_INITIAL_VISIBLE=120,LINE_CHAT_VISIBLE_STEP=80;
   let lineSocialSession=loadLineSocialSession(),lineSocialProfile=lineSocialSession?.profile||null,lineSocialRecoveryCode="";
   let lineSocialFriends=[],lineSocialIncoming=[],lineSocialOutgoing=[],lineSocialConversations=[];
   let lineSocialSearchResult=null,lineSocialSearchQuery="",lineSocialSearchStatus="idle",lineSocialAddMenuOpen=false;
@@ -5731,7 +5748,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return '<div class="line-group-message-row '+(mine?"mine":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span></div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
-    const messages=lineGroupMessages.map(lineGroupMessageRow).join("");
+    const groupVisibleCount=lineChatVisibleCountFor("__mayday_group__",lineGroupMessages.length);
+    const groupStartIndex=Math.max(0,lineGroupMessages.length-groupVisibleCount);
+    const messages=lineGroupMessages.slice(groupStartIndex).map((message,offset)=>lineGroupMessageRow(message,groupStartIndex+offset)).join("");
+    const older=groupStartIndex>0?'<button type="button" class="line-chat-load-older" data-line-action="load-older-chat" data-chat-scope="group">載入更早訊息</button>':"";
     const empty=messages?"":'<div class="line-group-empty">群組還沒有訊息<br>先跟大家打個招呼吧 ♡</div>';
     const typing=lineGroupSending?'<div class="line-group-typing">團員正在輸入⋯</div>':"";
     const customStickerTiles=lineCustomStickerRecords.map(record=>{
@@ -5739,7 +5759,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineGroupComposerDraft)+'" placeholder="傳送訊息到群組"><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineGroupAvatarHtml("line-group-header-avatar")+'<button class="line-group-header-title" data-line-action="open-mayday-group-info"><strong>'+lineEscape(lineGroupProfile.title)+'</strong><small>6 位成員</small></button><button data-line-action="open-mayday-group-info" aria-label="群組資料" style="font-size:22px;padding:4px">ⓘ</button></div><div class="line-group-chat"><div class="line-chat-messages line-group-chat-messages line-group-message-list"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("group-chat"))+' id="lineGroupMessageList"><div class="line-chat-date">今天</div>'+older+empty+messages+typing+'</div>'+stickerPanel+'<form class="line-chat-composer line-group-composer" id="lineGroupComposer"><div class="line-mention-picker" id="lineGroupMentionPicker" hidden></div><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-mention-trigger" data-mention-trigger="mayday" aria-label="艾特群組成員" '+(lineGroupSending?"disabled":"")+'>@</button><input class="line-chat-input" id="lineGroupMessageInput" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineGroupComposerDraft)+'" placeholder="傳送訊息到群組"><button class="line-chat-send" type="submit" '+(lineGroupSending?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form></div>'+linePhotoPickerHtml();
   }
   function lineGroupInfoPage(){
     const avatarControls='<div class="line-group-avatar-controls"><button type="button" data-line-action="pick-mayday-group-avatar">更換群組頭像</button>'+(lineGroupAvatarUrl?'<button type="button" class="secondary" data-line-action="reset-mayday-group-avatar">恢復預設頭像</button>':"")+'</div><input id="lineGroupAvatarInput" type="file" accept="image/*" hidden>';
@@ -8594,6 +8614,37 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const deleteAttributes=index>=0&&lineMessageCanBeCopied(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
+  function lineChatVisibleCountFor(key,total){
+    const saved=lineChatVisibleCounts[key];
+    if(Number.isInteger(saved)&&saved>0){
+      lineChatVisibleCounts[key]=Math.min(total,saved);
+      return lineChatVisibleCounts[key];
+    }
+    const initial=Math.min(total,LINE_CHAT_INITIAL_VISIBLE);
+    lineChatVisibleCounts[key]=initial;
+    return initial;
+  }
+  function loadOlderLineChatMessages(scope){
+    const isGroup=scope==="group";
+    const key=isGroup?"__mayday_group__":lineActiveCharacterId;
+    const messages=isGroup?lineGroupMessages:lineState.messages;
+    const current=lineChatVisibleCountFor(key,messages.length);
+    if(current>=messages.length)return;
+    const list=isGroup?($("#lineGroupChatMessages")||$("#lineGroupMessageList")):$("#lineChatMessages");
+    const oldHeight=list?.scrollHeight||0,oldTop=list?.scrollTop||0;
+    lineChatVisibleCounts[key]=Math.min(messages.length,current+LINE_CHAT_VISIBLE_STEP);
+    if(isGroup){
+      if(typeof lineGroupScrollPosition!=="undefined")lineGroupScrollPosition=oldTop;
+    }else lineScrollPositions[key]=oldTop;
+    renderLine();
+    const nextList=isGroup?($("#lineGroupChatMessages")||$("#lineGroupMessageList")):$("#lineChatMessages");
+    if(nextList){
+      nextList.scrollTop=Math.max(0,nextList.scrollHeight-oldHeight+oldTop);
+      if(isGroup)lineGroupScrollPosition=nextList.scrollTop;
+      else lineScrollPositions[key]=nextList.scrollTop;
+    }
+  }
+
 function lineChatPage(){
     const messages=lineState.messages.map((message,index)=>lineMessageRow(message,index)).join("");
     const pending=linePendingMessage?lineMessageRow(linePendingMessage,-1):"";
@@ -15824,6 +15875,7 @@ function bshopProductCard(id,item){
       const action=e.target.closest("[data-line-action]");
       if(action){
         const name=action.dataset.lineAction;
+        if(name==="load-older-chat"){loadOlderLineChatMessages(action.dataset.chatScope||"direct");return}
         if(name==="open-chat"){openLineChat(action.dataset.characterId||"chen");return}
         if(name==="open-mayday-group"){openLineGroupChat();return}
         if(name==="open-mayday-member-profile"){openLineMaydayMemberProfile(action.dataset.memberId||"");return}
@@ -17018,7 +17070,10 @@ function bshopProductCard(id,item){
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
 function lineChatPage(){
-    const messages=lineState.messages.map((message,index)=>lineMessageRow(message,index)).join("");
+    const visibleCount=lineChatVisibleCountFor(lineActiveCharacterId,lineState.messages.length);
+    const startIndex=Math.max(0,lineState.messages.length-visibleCount);
+    const messages=lineState.messages.slice(startIndex).map((message,offset)=>lineMessageRow(message,startIndex+offset)).join("");
+    const older=startIndex>0?'<button type="button" class="line-chat-load-older" data-line-action="load-older-chat" data-chat-scope="direct">載入更早訊息</button>':"";
     const pending=linePendingMessage?lineMessageRow(linePendingMessage,-1):"";
     const typing=lineSending?'<div class="line-message-row theirs line-typing">'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar")+'<div class="line-message-bubble">正在輸入⋯</div></div>':"";
     const empty=messages?"":'<div class="line-chat-empty">傳訊息給'+lineEscape(lineDisplayName())+'，開始今天的聊天吧。<br>'+(lineActiveCharacterId==="masa"?"有八卦、日常或小秘密都可以丟給他":"有空就來聊聊天，今天也可以從一件小事開始")+'</div>';
@@ -17030,7 +17085,7 @@ function lineChatPage(){
     const chenOnly=lineActiveCharacterId==="chen";
     const callButton=chenOnly?'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button>':"";
     const micButton=chenOnly?'<button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button>':"";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中，點紅色按鈕結束":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+callButton+'<button data-line-action="open-friend-profile" aria-label="好友資料" style="font-size:23px;line-height:1;padding:0 4px">⋯</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+older+empty+messages+pending+typing+'</div>'+stickerPanel+'<form class="line-chat-composer" id="lineComposer"><button type="button" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.add+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" type="text" maxlength="1200" autocomplete="off" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中，點紅色按鈕結束":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"輸入訊息")+'" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'><button class="line-chat-send" type="submit" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>送出</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
