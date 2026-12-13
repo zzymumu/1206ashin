@@ -2767,7 +2767,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
-  <script src="assets/iphone.js?v=20261214sb1"></script>
+  <script src="assets/iphone.js?v=20261214d1"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261214sb1">
   <script src="assets/story-book.js?v=20261214sb1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
@@ -2792,12 +2792,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/weather-sky.js?v=20261213w1"></script>
   <script defer src="assets/weather-chart.js?v=20261213w1"></script>
   <script defer src="assets/weather-map.js?v=20261213w1"></script>
-  <script defer src="assets/weather.js?v=20261213w1"></script>
+  <script defer src="assets/weather.js?v=20261214d1"></script>
   <link rel="stylesheet" href="assets/date-ui.css?v=20261214f2">
   <script defer src="assets/date-ui.js?v=20261214f2"></script>
   <link rel="stylesheet" href="assets/shop-ui.css?v=20261213-1">
   <script defer src="assets/shop-catalog.js?v=20261213-1"></script>
   <script defer src="assets/shop-ui.js?v=20261213-1"></script>
+  <link rel="stylesheet" href="assets/home-screen.css?v=20261214d1">
+  <script defer src="assets/home-screen.js?v=20261214d1"></script>
 </head>
 <body>
 <div id="stage">
@@ -2853,8 +2855,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
       <section class="home-screen" id="homeScreen">
         <div class="wallpaper home-wallpaper"></div>
-        <div class="home-widgets" id="homeWidgets" aria-label="桌面小工具"></div>
-        <div class="app-grid" id="appGrid"><div class="app-pages" id="appPages"></div></div>
+        <div id="homePager" aria-label="主畫面"></div>
         <div class="page-dots" id="pageDots" aria-label="主畫面頁面" hidden></div>
         <div class="dock" id="dock"></div>
       </section>
@@ -3033,81 +3034,42 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">');
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(app.id==="line"?'<span class="app-icon-badge" data-app-badge="line" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
-  const appGrid=$("#appGrid"),appPages=$("#appPages"),pageDots=$("#pageDots");
-  const homeApps=apps.filter(a=>!dockIds.includes(a.id));
-  let homePageIndex=0,homePageCount=1,homeGridPointer=null,suppressHomeGridClickUntil=0;
-  let pageCapacity=0,otherCapacity=0;
-  function homePageCapacity(){
-    const item=appPages.querySelector(".app-icon-wrap");
-    if(!item?.offsetHeight||!appGrid.clientHeight)return pageCapacity||12;
-    const height=item.offsetHeight;
-    const available=appGrid.clientHeight-parseFloat(getComputedStyle(item.parentElement).paddingTop);
-    const gap=window.fitPhoneGrid?.(appPages,available,height)
-      ?? parseFloat(getComputedStyle(item.parentElement).rowGap);
-    return Math.max(1,Math.floor((available+gap)/(height+gap)))*4;
-  }
-  function updateHomePagePosition(){
-    appPages.style.transform="translate3d(-"+(homePageIndex*100)+"%,0,0)";
-    pageDots.querySelectorAll(".page-dot").forEach((dot,index)=>{
-      dot.classList.toggle("active",index===homePageIndex);
-      if(index===homePageIndex)dot.setAttribute("aria-current","page");
-      else dot.removeAttribute("aria-current");
-    });
-  }
-  function goToHomePage(index){
-    const next=Math.max(0,Math.min(homePageCount-1,index));
-    if(next===homePageIndex)return;
-    homePageIndex=next;
-    updateHomePagePosition();
-    hapticFeedback(5);
-  }
-  function renderHomePages(){
-    const capacity=homePageCapacity();
-    const widgets=$("#homeWidgets");
-    const item=appPages.querySelector(".app-icon-wrap");
-    const gap=item?parseFloat(getComputedStyle(item.parentElement).rowGap):0;
-    const rows=item?.offsetHeight?Math.floor((appGrid.clientHeight-widgets.offsetTop+gap)/(item.offsetHeight+gap)):0;
-    const nextCapacity=Math.max(capacity,4*rows);
-    if(pageCapacity===capacity&&otherCapacity===nextCapacity)return;
-    otherCapacity=nextCapacity;
-    pageCapacity=capacity;
-    const groups=[homeApps.slice(0,capacity)];
-    for(let i=capacity;i<homeApps.length;i+=otherCapacity)groups.push(homeApps.slice(i,i+otherCapacity));
-    homePageCount=groups.length;
-    homePageIndex=Math.min(homePageIndex,homePageCount-1);
-    appPages.innerHTML=groups.map((group,index)=>
-      '<div class="app-page" role="group" aria-label="第'+(index+1)+'頁">'+group.map(app=>iconWrap(app,false)).join("")+'</div>'
-    ).join("");
-    appPages.firstElementChild.prepend(widgets);
-    pageDots.innerHTML=homePageCount>1?groups.map((_,index)=>
-      '<button type="button" class="page-dot'+(index===homePageIndex?' active':'')+'" data-home-page="'+index+'" aria-label="第'+(index+1)+'頁"'+(index===homePageIndex?' aria-current="page"':'')+'></button>'
-    ).join(""):"";
-    pageDots.hidden=homePageCount<=1;
-    updateHomePagePosition();
-  }
-  $("#dock").innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
-  renderHomePages();
-  const phoneGridObserver=new ResizeObserver(()=>{renderHomePages();lineUpdateAppUnreadBadge()});
-  phoneGridObserver.observe(appGrid);
-  window.addEventListener("resize",renderHomePages);
-  window.addEventListener("orientationchange",()=>setTimeout(renderHomePages,120));
+  let desktop=null;
+  document.addEventListener("DOMContentLoaded",()=>{
+    const pager=$("#homePager"),tray=$("#dock");
+    function open(id,widget){
+      if(widget&&id==="notes"){homeScreen.classList.remove("visible");renderApp(id,null,true)}
+      else launchApp(id);
+    }
+    function note(now){
+      try{
+        const item=JSON.parse(localStorage.getItem(phoneNotePrefix+"reminder"));
+        if(item?.trash||item?.hidden)return "備忘錄\n打開備忘錄";
+        if(item&&!item.dynamic&&typeof item.text==="string")return item.text.slice(0,220);
+      }catch{}
+      const n=getBirthdayReminderData(now);
+      return n.title+"\n"+n.detail;
+    }
+    try{
+      desktop=window.PhoneDesktop.mount({
+        home:homeScreen,project:"1206",apps,dockIds,iconWrap,open,note,
+        nextEvent:findNextTimelineEventForPhone,month:buildMonthCells,
+        photo:getPhotoRecord,photos:async()=>{await ensureStarterPhotos();return getPhotoRecords(false)},weather:()=>weatherApp,
+        unread:lineAppUnreadCount,toast:showToast,tap:hapticFeedback
+      });
+    }catch(error){
+      console.error("Unable to initialize desktop",error);
+      homeScreen.classList.remove("hd-ready");
+      pager.style.cssText="position:absolute;inset:var(--widget-top) 0 var(--hd-bottom,155px);overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 0";
+      pager.innerHTML=apps.filter(a=>!dockIds.includes(a.id)).map(a=>iconWrap(a,false)).join("");
+      tray.innerHTML=dockIds.map(id=>iconWrap(apps.find(a=>a.id===id),true)).join("");
+      for(const region of [pager,tray])region.onclick=e=>{const item=e.target.closest("[data-app]");if(item)launchApp(item.dataset.app)};
+      lineUpdateAppUnreadBadge();
+    }
+  },{once:true});
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
   const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"long"});
-  function getBirthdayReminderData(now){
-    const year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
-    const todayUtc=Date.UTC(year,month,day);
-    const birthdayUtc=Date.UTC(year,10,28);
-    const isBirthday=month===10&&day===28;
-    const nextYear=todayUtc>birthdayUtc?year+1:year;
-    const daysUntil=Math.round((Date.UTC(nextYear,10,28)-todayUtc)/86400000);
-    return {
-      isBirthday,
-      daysUntil,
-      title:isBirthday?"今天是阿信的生日！":"阿信生日提醒",
-      detail:isBirthday?"記得跟他說生日快樂，再給他一個大大的親親 ♡":(daysUntil===1?"明天就是阿翊生日，記得準備驚喜 ♡": "距離 11 月 28 日還有 "+daysUntil+" 天，記得準備驚喜 ♡")
-    };
-  }
   function readTimelineEventsForPhone(){
     try{
       const raw=localStorage.getItem("1206ashin_shared_timeline_v1");
@@ -3169,27 +3131,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return '<span class="'+cellClass+(today?' today':'')+(hasEvent?' event-day':'')+'">'+day+'</span>';
     }).join("");
   }
-  function renderHomeWidgets(){
-    const host=$("#homeWidgets");
-    if(!host)return;
-    const now=new Date(),birthday=getBirthdayReminderData(now);
-    const weekday=new Intl.DateTimeFormat("zh-TW",{weekday:"long"}).format(now);
-    const year=now.getFullYear(),month=now.getMonth()+1;
-    const weekdays=["日","一","二","三","四","五","六"].map(day=>'<span>'+day+'</span>').join("");
-    const nextEvent=findNextTimelineEventForPhone(now);
-    const nextLabel=nextEvent?(nextEvent.days===0?"今天":"還有 "+nextEvent.days+" 天")+" · "+nextEvent.event.title:"把重要日子收藏進共同紀念日 ♡";
-    host.innerHTML=
-      '<button class="home-widget home-note-widget" data-home-widget="notes" aria-label="開啟備忘錄：'+birthday.title+'">'+
-        '<span class="home-note-icon" aria-hidden="true"></span>'+
-        '<span class="home-note-copy"><span class="home-note-eyebrow">備忘錄</span><strong class="home-note-title">'+birthday.title+'</strong><span class="home-note-detail">'+birthday.detail+'</span></span>'+
-        '<span class="home-note-chevron" aria-hidden="true">›</span>'+
-      '</button>'+
-      '<button class="home-widget home-calendar-widget" data-home-widget="calendar" aria-label="開啟行事曆">'+
-        '<span class="home-calendar-left"><span class="home-calendar-weekday">'+weekday+'</span><strong class="home-calendar-date">'+now.getDate()+'</strong></span>'+
-        '<span class="home-calendar-right"><span class="home-calendar-month">'+year+'年 '+month+'月</span><span class="home-calendar-weekdays">'+weekdays+'</span><span class="home-calendar-days">'+buildMonthCells(now,"")+'</span><span class="home-calendar-next">♡ '+lineEscape(nextLabel)+'</span></span>'+
-      '</button>';
-  }
-
+  function renderHomeWidgets(){desktop?.refresh("calendar")}
   function updateClock(){
     const now=new Date();
     const time=phoneTimeFormat.format(now);
@@ -14387,7 +14329,7 @@ function bshopProductCard(id,item){
     if(!weatherApp&&window.PhoneWeather){
       weatherApp=window.PhoneWeather.create({
         key:phoneNotePrefix.replace("phone-note:","weather"),appWindow,toast:showToast,
-        haptic:hapticFeedback,widget:!!document.getElementById("weatherPlace")
+        haptic:hapticFeedback,widget:window.PhoneDesktop?.hasWeather("1206")??true
       });
     }
     return weatherApp;
@@ -15565,30 +15507,6 @@ function bshopProductCard(id,item){
   window.__phoneGoHome=()=>goHome();
   function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.DateBook?.unmount();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
-  appGrid.addEventListener("click",e=>{
-    if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
-    const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app);
-  });
-  appGrid.addEventListener("pointerdown",e=>{
-    if(!e.isPrimary||(e.pointerType==="mouse"&&e.button!==0))return;
-    homeGridPointer={x:e.clientX,y:e.clientY,id:e.pointerId};
-  });
-  document.addEventListener("pointerup",e=>{
-    if(!homeGridPointer||e.pointerId!==homeGridPointer.id)return;
-    const dx=e.clientX-homeGridPointer.x,dy=e.clientY-homeGridPointer.y;
-    homeGridPointer=null;
-    if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.2){
-      suppressHomeGridClickUntil=Date.now()+450;
-      goToHomePage(homePageIndex+(dx<0?1:-1));
-    }
-  });
-  document.addEventListener("pointercancel",()=>{homeGridPointer=null});
-  pageDots.addEventListener("click",e=>{
-    const dot=e.target.closest("[data-home-page]");
-    if(dot)goToHomePage(Number(dot.dataset.homePage));
-  });
-  homeScreen.addEventListener("click",e=>{const widget=e.target.closest("[data-home-widget]");if(widget?.dataset.homeWidget==="notes"){homeScreen.classList.remove("visible");renderApp("notes",null,true)}else if(widget)launchApp(widget.dataset.homeWidget)});
-  $("#dock").addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app)});
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';
   function lineTypingDots(){
@@ -16823,7 +16741,7 @@ function bshopProductCard(id,item){
     }
     if(passcodeScreen.classList.contains("visible"))return;
     if(activeApp){goHome();return}
-    if(homeScreen.classList.contains("visible")){lockPhone();return}
+    if(homeScreen.classList.contains("visible")){if(!desktop?.goBack())lockPhone();return}
     showPasscode();
   },true);
   // A single target for mouse, touch, switch control, and swiping home.
@@ -17903,35 +17821,6 @@ function linePageHtml(){
   }
 
   
-  /* Restore the 1206 home-screen layout while keeping the migrated apps and data features. */
-  function updateHomeCalendar(){
-    const now=new Date();
-    const month=document.getElementById("calendarMonth"),day=document.getElementById("calendarDay");
-    if(month)month.textContent=(now.getMonth()+1)+"月 "+new Intl.DateTimeFormat("zh-TW",{weekday:"long"}).format(now);
-    if(day)day.textContent=String(now.getDate());
-  }
-  function renderHomeWidgets(){
-    const host=document.getElementById("homeWidgets");if(!host)return;
-    host.innerHTML=
-      '<div class="widget weather-widget" data-home-widget="weather"><div class="widget-label"><span id="weatherPlace">選擇城市</span><button class="weather-refresh" id="weatherRefresh" type="button" aria-label="更新位置和天氣">↻</button></div><div class="weather-main" id="weatherTemp">--°</div><div class="weather-desc" id="weatherDesc">選擇城市</div><div class="weather-low" id="weatherLow">點一下查看當地天氣</div><div class="weather-credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>'+
-      '<div class="widget calendar-widget" data-home-widget="calendar"><div class="widget-label">日历</div><div class="calendar-date" id="calendarMonth"></div><div class="calendar-day" id="calendarDay"></div><div class="event"><b>10:00</b> 今日待办事项</div><div class="event"><b>14:30</b> 与朋友见面</div></div>';
-    updateHomeCalendar();
-    document.getElementById("weatherRefresh").addEventListener("click",event=>{event.stopPropagation();prepareWeather()?.reloadWidget()});
-    host.querySelector(".weather-credit").onclick=event=>event.stopPropagation();
-    weatherApp?.syncWidget();
-  }
-  function updateClock(){
-    const now=new Date(),time=phoneTimeFormat.format(now);
-    const parts=phoneDatePartsFormat.formatToParts(now);
-    const part=name=>parts.find(item=>item.type===name)?.value||"";
-    const date=part("month")+"月"+part("day")+"日 "+part("weekday");
-    const lockTime=document.getElementById("lockTime"),statusTime=document.getElementById("statusTime"),lockDate=document.getElementById("lockDate");
-    if(lockTime)displayLockTime(lockTime,time);if(statusTime)statusTime.textContent=time;if(lockDate)lockDate.textContent=date;
-    updateHomeCalendar();
-  }
-  renderHomeWidgets();
-  updateClock();
-
   })();
 </script></body>
 </html>

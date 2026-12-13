@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
   find.type='button';find.className='phone-find';find.setAttribute('aria-label','搜尋 App');
   home.append(find);
   // At rest iOS displays Search. On a page turn the same capsule becomes a pager.
-  find.innerHTML=lens+'<span>搜索</span>';
+  find.innerHTML=lens+'<span>搜尋</span>';
   let pageTimer,initialPoint;
   function showPages(){
     if(dots.children.length<2)return;
@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }).observe(home,{attributes:true,attributeFilter:['class']});
   let drag;
   home.addEventListener('touchstart',e=>{
-    drag=e.touches.length===1&&!e.target.closest('#dock,.page-dots,.phone-find')?e.touches[0]:null;
+    drag=e.touches.length===1&&!home.matches('.hd-edit,.hd-modal,.hd-open')&&!e.target.closest('#dock,.page-dots,.phone-find')?e.touches[0]:null;
   },{passive:true});
   home.addEventListener('touchmove',e=>{
     if(!drag)return;
@@ -310,7 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(!drag)return;
     const t=e.changedTouches[0],dx=Math.abs(t.clientX-drag.clientX),dy=t.clientY-drag.clientY;
     drag=null;
-    if(dy>62&&dy>1.6*dx){
+    if(dy>62&&dy>1.6*dx&&!home.matches('.hd-edit,.hd-modal,.hd-open,.hd-hold,.hd-pulling')){
       if(e.cancelable)e.preventDefault();
       openSearch();
     }

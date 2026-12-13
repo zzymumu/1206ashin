@@ -114,20 +114,28 @@ function create({key,appWindow:app,toast,haptic,widget}){
   let view;
   const service=D.create(key,reason=>{syncWidget();view?.changed(reason)});
   const {state:s,selected,list,get,load,save,errors,pending}=service;
-  function syncWidget(){
-    if(!widget)return;
-    const by=id=>document.getElementById(id),el=by('weatherPlace');
-    if(!el)return;
+  // The lock screen, gallery and all instances use the same selected city.
+  function desktop(){
     const p=selected(),rec=get(p),d=rec?.d,c=d?.current,u=units(s.opt),error=p&&errors.has(p.id),old=rec&&Date.now()-rec.at>service.ttl;
-    el.textContent=p?.name||(s.locating?'正在定位…':'天氣');
-    by('weatherTemp').textContent=c?u.deg(c.temperature_2m):'—°';
-    by('weatherDesc').innerHTML=c?symbol(c.weather_code,c.is_day,21)+'<span>'+desc(c.weather_code)+'</span>':error?'無法取得天氣':p?'更新中…':s.locating?'我的位置':'選擇城市';
-    by('weatherLow').textContent=old||error&&d?'上次更新 '+localTime(d.timezone,rec.at):d?degreeRange(d.daily,u):error?'點一下重試':p?'':s.locating?'':'點一下查看天氣';
-    by('weatherRefresh').innerHTML=icon('reload',16);
-    const box=el.closest('.weather-widget');box.style.background=gradient(d);
-    const lock=by('lockWeatherLabel'),glyph=by('lockWeatherEmoji');
-    if(lock)lock.textContent=c?p.name+' · '+u.deg(c.temperature_2m):s.locating?'正在定位…':p?.name||'選擇城市';
-    if(glyph)glyph.innerHTML=c?symbol(c.weather_code,c.is_day,16):icon('cloud',14);
+    const h=d?.hourly,base=c&&h?baseHour(d):0;
+    const hours=h?.time?.slice(base+1,base+5).map((t,j)=>{
+      const i=base+j+1;
+      return {time:t.slice(11,13)+"時",temp:u.deg(h.temperature_2m[i]),glyph:symbol(h.weather_code?.[i],h.is_day?.[i]??c?.is_day,20)};
+    })||[];
+    return {
+      place:p?.name||(s.locating?"正在定位…":"天氣"),temp:c?u.deg(c.temperature_2m):"—°",
+      label:c?desc(c.weather_code):error?"無法取得天氣":p?"更新中…":s.locating?"我的位置":"選擇城市",
+      range:old||error&&d?"上次更新 "+localTime(d.timezone,rec.at):d?degreeRange(d.daily,u):error?"點一下重試":p?"":"點一下查看天氣",
+      glyph:c?symbol(c.weather_code,c.is_day,21):icon("cloud",21),background:gradient(d),hours
+    };
+  }
+  function syncWidget(){
+    document.getElementById("homeScreen")?.dispatchEvent(new Event("hd-weather"));
+    if(!widget)return;
+    const p=selected(),c=get(p)?.d?.current,u=units(s.opt);
+    const lock=document.getElementById("lockWeatherLabel"),glyph=document.getElementById("lockWeatherEmoji");
+    if(lock)lock.textContent=c?p.name+" · "+u.deg(c.temperature_2m):s.locating?"正在定位…":p?.name||"選擇城市";
+    if(glyph)glyph.innerHTML=c?symbol(c.weather_code,c.is_day,16):icon("cloud",14);
   }
   function reloadWidget(){
     if(!selected()||selected().id==='here')service.locate(true,true);
@@ -526,7 +534,7 @@ function create({key,appWindow:app,toast,haptic,widget}){
     }};
   }
   syncWidget();service.boot(widget);
-  return {open,close,syncWidget,reloadWidget};
+  return {open,close,syncWidget,reloadWidget,desktop,refreshDesktop:()=>selected()&&load(selected())};
 }
 window.PhoneWeather={create};
 })();
