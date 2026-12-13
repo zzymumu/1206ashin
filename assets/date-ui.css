@@ -1,0 +1,291 @@
+/* A little illustrated travel diary. All controls live inside the date app. */
+.app-icon .date-icon{
+  position:relative;display:grid;width:100%;height:100%;place-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 47% 12%,#fff2cd44,transparent 56%),linear-gradient(165deg,#ffd2cb,#ff9ca9 58%,#f77891)
+}
+.app-icon .date-icon img{display:block;position:absolute;width:98%;height:98%;object-fit:contain;top:3%;left:1%;filter:drop-shadow(0 1.5px 1px #972f3d36)}
+.app-icon .date-icon:before,.app-icon .date-icon:after{
+  content:"";position:absolute;top:19%;left:14%;width:11%;height:13%;
+  background:#fff6df;clip-path:polygon(50% 0,63% 35%,100% 50%,63% 62%,50% 100%,36% 63%,0 50%,35% 36%)
+}
+.app-icon .date-icon:after{left:78%;top:12%;width:7%;height:8%}
+html #screen #appWindow.app-window:has(>.date-page){
+  --edge-top:#ffece8;--edge-bottom:#fffcf8;color:#443335;background:var(--edge-bottom)
+}
+html #screen #appWindow.app-window:has(>.dt-reading){--edge-top:#fffcf8}
+#screen #appWindow:has(>.date-page)>.app-status-spacer{background:var(--edge-top)}
+#screen #appWindow:has(>.date-page)>.app-homebar{background:var(--edge-bottom);color:#513a38}
+#screen #appWindow>.date-page.dt-typing+.app-homebar{display:none!important}
+.date-page{
+  --peach:#e35d6a;--rose:#bb4054;--ink:#423032;--sub:#8a6d6b;--paper:#fffcf8;
+  --pad:clamp(16px,5.1cqw,25px);--line:#efdeda;
+  position:relative;flex:1;min-width:0;min-height:0;container:date-ui / size;
+  display:flex;flex-direction:column;color-scheme:light;overflow:hidden;isolation:isolate;
+  color:var(--ink);background:var(--paper);font:400 15px/1.5 -apple-system,BlinkMacSystemFont,'PingFang TC','Helvetica Neue',sans-serif;
+  -webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none
+}
+.date-page :where(h1,h2,h3,p,legend,fieldset){padding:0;margin:0;min-width:0;border:0}
+.date-page [hidden]{display:none!important}
+.date-page :is(button,input,textarea){appearance:none;-webkit-appearance:none;background:none;border:none;color:inherit;min-width:0;letter-spacing:inherit;margin:0;padding:0;font:inherit;border-radius:0}
+.date-page :is(button,label){cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
+.date-page button{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}
+.date-page :is(button,label){transition:transform .16s,opacity .16s}
+.date-page :is(button:enabled,label):active{transform:scale(.97)}
+.date-page button:disabled{cursor:default}
+.date-page :is(input[type=text],textarea){font-size:16px;caret-color:var(--peach);outline:none;-webkit-user-select:text;user-select:text}
+.date-page :is(input,textarea)::placeholder{color:#a58987;opacity:1}
+.date-page :is(img,svg){display:block;pointer-events:none;flex:none}
+.date-page :is(input[type=checkbox],input[type=radio]),.date-page .dt-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;overflow:hidden}
+.date-page :is(input[type=checkbox],input[type=radio]):focus-visible+span,.date-page button:focus-visible{outline:3px solid #7f5665;outline-offset:4px}
+.dt-stack{display:flex;flex-direction:column;min-height:0;flex:1}
+.date-page>.dt-scroll,.dt-stack>.dt-scroll{
+  background:transparent;flex:1;min-height:0;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-block:12px
+}
+.dt-scroll::-webkit-scrollbar{display:none}
+.dt-wrap{position:relative;margin:0 auto;max-width:570px;padding:0 var(--pad) 22px}
+.dt-planner .dt-scroll,.dt-history{
+  background:radial-gradient(ellipse 65% 136px at 93% 13%,#ffd9b961,transparent 93%),linear-gradient(180deg,#ffece8 0,#fff5ec 115px,#fffcf8 275px)
+}
+.dt-dayline,.dt-section,.dt-hello,.dt-dayline>div,.date-page .date-history-open,.dt-section h2,.dt-own span{display:flex;align-items:center}
+.dt-dayline,.dt-hello,.dt-section{justify-content:space-between}
+.dt-dayline{padding-top:7px;min-height:51px;color:#935358;font-size:13px;font-weight:580}
+.dt-dayline>div{gap:7px}
+.dt-dayline svg,.dt-section h2 svg{color:var(--peach)}
+.date-page .date-history-open{
+  position:relative;min-height:34px;padding:0 13px 0 10px;gap:5px;border:1px solid #fff9f6;
+  background:#ffffffb5;box-shadow:0 2px 7px #8a4b4210;border-radius:19px;color:#8a4348;font-size:13px;font-weight:570
+}
+.date-history-open:before{content:"";position:absolute;inset:-6px -2px}
+.date-history-open span{color:var(--rose);font-size:12px;font-variant-numeric:tabular-nums}
+.dt-hello{min-height:clamp(86px,12.1cqh,107px);margin-bottom:14px;position:relative}
+.dt-hello>div:first-child{min-width:0;flex:1;max-width:72%}
+.dt-hello h1{white-space:nowrap;position:relative;font-size:clamp(20px,6.48cqw,30px);font-weight:690;letter-spacing:.015em;line-height:1.5}
+.dt-hello h1 span{position:relative;z-index:1}
+.dt-ink{width:115%;height:.45em;position:absolute;bottom:-.14em;left:-7%;z-index:-1;color:#ffb7ac}
+.dt-hello p{line-height:1.6;color:var(--sub);margin-top:9px;font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-pals{position:absolute;right:5px;top:48%;transform:translateY(-50%) rotate(4deg);width:26%;max-width:110px}
+.dt-duo{width:100%;filter:drop-shadow(0 3px 2px #bb624316)}
+.dt-pals:before,.dt-pals:after{content:"";position:absolute;height:3px;width:13%;background:#f79572;border-radius:100%;transform:rotate(32deg);left:3%;top:27%}
+.dt-pals:after{transform:rotate(2deg);top:36%;left:0;width:8%}
+.date-people{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.9cqw,12px);margin-inline:-4px}
+.date-person,.date-ticket,.date-mode,.dt-own{position:relative;display:block;min-width:0}
+.date-person>span{display:flex;align-items:center;flex-direction:column;gap:9px}
+.date-person i{display:block;position:relative;width:clamp(43px,14.05cqw,63px);aspect-ratio:1;border-radius:50%;background:#ffe6df;padding:2px;transition:box-shadow .2s,transform .2s}
+.date-person img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px #fff,0 3px 8px #81585129}
+.date-person b,.date-cast strong,.dt-hist-cast{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.date-person b{color:#654f4d;font-size:clamp(12px,3.38cqw,15px);font-weight:530}
+.date-person em,.dt-shot i{
+  position:absolute;right:-2px;bottom:-2px;background:var(--peach);color:#fff;display:grid;place-items:center;
+  width:21px;height:21px;border:2px solid var(--paper);border-radius:50%;opacity:0;transform:scale(.52);transition:opacity .2s,transform .24s cubic-bezier(.3,1.75,.6,1)
+}
+.date-person input:checked+span i{transform:translateY(-2px);box-shadow:0 0 0 2.5px var(--peach),0 4px 10px #e8687230}
+.date-person input:checked+span em,.date-ticket input:checked+span i{opacity:1;transform:none}
+.date-person input:checked+span b{font-weight:680;color:var(--rose)}
+#dateModeFieldset{margin-top:18px}
+#dateModeFieldset legend{font-size:15px;font-weight:620;color:var(--ink);margin-bottom:9px}
+.date-modes,.date-tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3.25cqw,15px)}
+.date-mode span{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 7px;text-align:start;min-height:66px;padding:10px 11px;background:#fff;border:1px solid #efdfd8;border-radius:16px}
+.date-mode svg{color:#e96976}
+.date-mode+.date-mode svg{color:#e99642}
+.date-mode strong{font-size:14px;font-weight:600}
+.date-mode small{grid-column:1/-1;font-size:clamp(10px,2.96cqw,13px);color:#886763}
+.date-mode input:checked+span{color:#aa354d;background:#fff0ec;border:1px solid #ea7880;box-shadow:0 0 0 .5px #ea7880}
+.dt-where{margin-top:clamp(10px,2.4cqh,24px)}
+.dt-section{min-height:47px;margin-bottom:6px}
+.dt-section h2{font-weight:660;font-size:clamp(17px,4.6cqw,20px);gap:5px}
+.dt-own span{color:var(--rose);font-size:13px;font-weight:560;gap:4px;min-height:44px;padding-inline:5px;border-radius:10px}
+.dt-own input:checked+span{font-weight:650;color:#9d3745}
+.dt-custom,.dt-input{display:flex;align-items:center;background:#fff;border-radius:17px;border:1px solid #ebdcd7}
+.dt-custom{height:48px;padding:0 4px 0 14px;margin-bottom:14px}
+.dt-custom:focus-within,.dt-input:focus-within{border-color:#f2a0a0;box-shadow:0 0 0 3px #fae2dc8a}
+.dt-custom input{flex:1;min-height:42px}
+.dt-custom button{width:40px;height:42px;color:var(--sub)}
+/* Each illustration covers its own frame, regardless of that frame's shape. */
+.dt-art{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;background-color:#e8b59e}
+.dt-photo{container-type:size}
+.dt-photo:before{
+  content:"";position:absolute;top:50%;left:50%;width:max(100%,225cqh);aspect-ratio:2.25;
+  transform:translate(-50%,-50%) scale(1.018);background:url(date-postcards.webp) var(--pos,0 0)/200% 300% no-repeat
+}
+.dt-photo-1{--pos:100% 0;background-color:#ba837b}
+.dt-photo-2{--pos:0 50%;background-color:#75434e}
+.dt-photo-3{--pos:100% 50%;background-color:#5b98b7}
+.dt-photo-4{--pos:0 100%;background-color:#e8a17f}
+.dt-photo-5{--pos:100% 100%;background-color:#769874}
+.dt-private{background:radial-gradient(circle at 82% 24%,#fff8e2,transparent 39%),linear-gradient(132deg,#da777e,#ffc4ae 70%,#ffdba6)}
+.dt-private .dt-duo{position:absolute;height:94%;width:auto;right:1%;top:3%}
+.dt-shot{
+  display:block;position:relative;border-radius:17px;height:clamp(91px,min(30.5cqw,15cqh),136px);
+  box-shadow:0 3px 9px #54262012;transition:box-shadow .2s
+}
+.dt-shot .dt-art{border-radius:inherit}
+.dt-shot:before,.dt-cover:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 35%,#26162a21 52%,#1d1229b8 100%);z-index:1}
+.dt-shot b{
+  position:absolute;left:13px;bottom:10px;font-size:clamp(15px,4cqw,18px);font-weight:600;letter-spacing:.03em;
+  z-index:2;color:#fff;text-shadow:0 1px 5px #1a1011a6
+}
+.dt-shot i{z-index:3;right:8px;top:8px;border-width:1.6px;width:22px;height:22px;box-shadow:0 1px 4px #632e3444}
+.date-ticket input:checked+span{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--peach),0 3px 11px #bf564835}
+.dt-dock{position:relative;flex:none;padding:10px var(--pad) 5px;background:var(--paper)}
+.dt-dock:before{content:"";position:absolute;inset:-14px 0 100%;pointer-events:none;background:linear-gradient(transparent,var(--paper))}
+.date-page .dt-cta,.date-page .dt-send{
+  color:#fff;background:linear-gradient(105deg,#f37674,#e55b70 75%);font-weight:620;border-radius:24px;gap:10px;
+  box-shadow:inset 0 1px 1px #ffffff61,0 4px 11px #ce4c5d26
+}
+.date-page .dt-cta{height:49px;width:100%;max-width:510px;margin:auto;font-size:16px;letter-spacing:.04em}
+.date-page .dt-cta:disabled{box-shadow:none;background:#fae2de;color:#a8595a;font-size:15px;font-weight:560}
+.date-go:disabled svg{opacity:.7}
+
+/* The travel journal and its illustrated index */
+.dt-bar{display:grid;grid-template-columns:1fr minmax(0,1.8fr) 1fr;gap:6px;flex:none;align-items:center;height:54px;padding:4px var(--pad) 0}
+.dt-bar h1{font-size:17px;font-weight:620;text-align:center;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-bar h1 b,.dt-scrolled .dt-bar h1 span{display:none}
+.dt-scrolled .dt-bar h1 b{display:inline;font-weight:620}
+.date-page .dt-round{position:relative;justify-self:start;width:37px;height:37px;border-radius:50%;background:#fff9f7ab;border:1px solid #fcf1ea}
+.dt-round:before{content:"";position:absolute;inset:-5px}
+.dt-history .dt-round{border-color:#ffffffbc;background:#ffffffa6}
+.dt-total,#dateEnd{justify-self:end;color:var(--rose);font-size:13px;white-space:nowrap;font-weight:540}
+#dateEnd{min-height:44px}
+.dt-scrolled .dt-bar{box-shadow:0 1px 0 #a065601a}
+.date-history-list{display:grid;gap:14px;padding-top:15px}
+.date-page .date-history-card{
+  position:relative;display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:18px;
+  width:100%;padding:15px 13px;background:#ffffffe3;border:1px solid #f5e8de;
+  box-shadow:0 4px 13px #8045280a;border-radius:19px;text-align:left;line-height:1.5
+}
+.dt-print{
+  position:relative;display:block;aspect-ratio:1.13;width:100%;background:#fff;border-radius:5px;
+  box-shadow:0 2px 6px #44302f24,0 0 0 1px #7042400a;transform:rotate(-4deg)
+}
+.dt-print .dt-art{inset:5% 5% 12%;border-radius:3px}
+.dt-print:after{
+  position:absolute;content:"";height:14%;width:43%;background:#ffdac9dc;
+  top:-5%;left:28%;transform:rotate(-4deg);
+  clip-path:polygon(2% 0,100% 0,97% 20%,100% 46%,97% 75%,99% 100%,1% 100%,4% 72%,0 41%,4% 24%)
+}
+.date-history-card:nth-child(2n) .dt-print{transform:rotate(3deg)}
+.date-history-card:nth-child(3n+2) .dt-print:after{background:#d1e3d7d9;transform:rotate(6deg)}
+.date-history-card:nth-child(3n+3) .dt-print:after{background:#ddd3f3d9}
+.dt-caption{display:flex;flex-direction:column;min-width:0;gap:2px}
+.dt-caption time,.date-cast time{font:450 11.5px/1.5 -apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;color:#957b76;letter-spacing:.015em}
+.dt-caption strong{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:17px;overflow-wrap:anywhere;font-weight:650;line-height:1.38;margin:2px 0}
+.dt-hist-cast{color:#b56163;font-size:12px}
+.dt-summary{color:#7b6462;font-size:12px;line-height:1.65;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.date-history-empty{min-height:90%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px var(--pad);text-align:center}
+.dt-empty-art{position:relative;width:58%;max-width:206px;margin:0 0 30px}
+.dt-empty-art .dt-print{margin-inline-start:2%;width:80%;transform:rotate(-8deg);aspect-ratio:1.32}
+.dt-empty-art .dt-print .dt-art{inset:5% 4% 15%}
+.dt-empty-art .dt-duo{position:absolute;width:48%;bottom:-10%;right:-3%;transform:rotate(7deg)}
+.date-history-empty h2{font-size:20px;font-weight:640;letter-spacing:.02em}
+.date-history-empty p{max-width:19em;margin:9px auto 26px;font-size:13px;color:var(--sub);line-height:1.85}
+.date-history-empty .dt-cta{width:145px;height:45px;font-size:15px;margin:0 auto}
+.dt-reading .dt-wrap{padding-top:10px;padding-bottom:20px}
+.dt-cover{position:relative;display:flex;flex-direction:column;justify-content:flex-end;
+  border-radius:20px;min-height:clamp(120px,40cqw,207px);padding:22px 18px 16px;overflow:hidden;isolation:isolate}
+.dt-cover:before{background:linear-gradient(20deg,#231325ac,transparent 75%),linear-gradient(transparent 43%,#150c2659)}
+.dt-cover>div{position:relative;z-index:1;color:#fff;text-shadow:0 1px 8px #39112477}
+.dt-cover small{display:flex;align-items:center;gap:4px;font-size:12px;letter-spacing:.04em;font-weight:550}
+.dt-cover h2{font:650 clamp(21px,6.25cqw,28px)/1.35 -apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;letter-spacing:.045em;margin-top:4px;overflow-wrap:anywhere}
+.dt-cover:has(.dt-private) .dt-duo{height:auto;width:39%;top:auto;bottom:4%;right:3%;transform:rotate(5deg)}
+.dt-cover:has(.dt-private)>div{max-width:59%}
+.dt-cover:has(.dt-private) h2{font-size:clamp(18px,5.45cqw,23px);text-wrap:balance;line-height:1.45}
+.dt-cover.dt-long:has(.dt-private)>div{max-width:100%}
+.dt-cover.dt-long:has(.dt-private) .dt-duo{display:none}
+.dt-cover.dt-long:has(.dt-private):before{background:linear-gradient(115deg,#693541ad,#884f4d99)}
+.dt-cover.dt-long h2{font-size:18px;letter-spacing:.01em}
+.dt-cover:has(.dt-private):before{background:linear-gradient(94deg,#7633449e,transparent 71%)}
+.date-cast{display:flex;gap:12px;align-items:center;padding:16px 2px;border-bottom:1px solid #eee1dc}
+.dt-faces{display:flex;flex:none;padding-left:2px}
+.dt-faces img{width:36px;height:36px;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px var(--paper)}
+.dt-faces img+img{margin-left:-12px}
+.dt-faces:has(img:nth-child(4)) img{width:30px;height:30px}
+.date-cast>div{min-width:0;line-height:1.35;display:grid;gap:4px}
+.date-cast strong{font-size:13px;white-space:normal;overflow-wrap:anywhere;font-weight:590}
+.date-cast strong span{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.dt-reading article{padding-inline:2px;-webkit-user-select:text;user-select:text}
+.date-prose,.date-player{
+  overflow-wrap:anywhere;white-space:pre-wrap;text-align:left;
+  font:400 clamp(14px,3.76cqw,16px)/1.98 'Songti TC','Songti SC','Noto Serif TC','PingFang TC',serif;
+  letter-spacing:.045em;line-break:strict;color:#49393a
+}
+.date-prose{margin-top:21px}
+.date-prose p+p{margin-top:.92em}
+.date-prose .date-speech{color:#8e4052}
+.date-player{
+  position:relative;color:#9c4a55;display:flex;gap:9px;padding:14px 16px;margin:21px 0 4px;
+  background:linear-gradient(95deg,#fdefe9,#fef4ed);border-radius:4px 16px 16px 16px
+}
+.date-player i{flex:none;margin-top:.45em;color:#d77676}
+.date-player p{min-width:0;white-space:pre-wrap}
+.dt-mark{display:flex;justify-content:center;align-items:center;gap:10px;color:#ea9d9c;margin:33px auto}
+.dt-mark:before,.dt-mark:after{content:"";height:1px;width:32px;background:#efd1c8}
+.date-page .date-replay-back{font-size:14px;color:var(--rose);margin:0 auto;min-height:44px}
+.dt-loading{display:flex;justify-content:center;padding:clamp(28px,10cqh,90px) 0 18px}
+.dt-loading .dt-duo{width:90px;align-self:start}
+.dt-first-try{text-align:center;padding:32px 0 18px;color:var(--sub);font-size:14px}
+.dt-wait{height:50px;color:#aa525b;display:flex;align-items:center;justify-content:center;font-size:14px;gap:4px}
+.dt-wait span{margin-right:2px}
+.dt-wait i{width:5px;height:5px;border-radius:50%;background:#e9928e}
+.dt-input{max-width:510px;margin:auto;min-height:52px;gap:10px;align-items:flex-end;padding:6px 6px 6px 15px;border-radius:24px;box-shadow:0 2px 10px #68434307}
+.dt-input textarea{
+  flex:1;line-height:23px;letter-spacing:.02em;padding-block:0;min-height:23px;max-height:min(130px,29cqh);
+  margin-block:7.5px;resize:none;overflow:auto;overscroll-behavior:contain;font-family:inherit
+}
+.dt-input textarea::placeholder{font-size:14px}
+.dt-input .dt-send{width:38px;height:38px;flex:none}
+.dt-input .dt-send:disabled{background:#f9e8e4;color:#c38c89;box-shadow:none}
+.dt-typing .dt-dock{padding-bottom:12px}
+.dt-typing.dt-planner .dt-dock{display:none}
+@container date-ui (max-width:355px){
+  .dt-pals{width:24%}
+  .dt-hello h1{font-size:6.5cqw}
+  .dt-hello p{font-size:12px}
+  .date-people{gap:3px}
+  .dt-shot{border-radius:14px}
+  .dt-shot b{left:10px;bottom:8px}
+  .date-mode span{gap:4px;padding-inline:8px}
+  .dt-bar{grid-template-columns:1fr minmax(0,1.65fr) 1fr;padding-inline:12px}
+  .date-page .date-history-card{gap:12px}
+  .dt-faces:has(img:nth-child(4)) img{width:27px;height:27px}
+  .dt-summary{font-size:11px}
+}
+@container date-ui (max-height:700px){
+  .dt-hello{min-height:72px;margin-bottom:8px}
+  .dt-pals{width:22%}
+  .dt-dayline{min-height:43px;padding-top:3px}
+  .dt-where{margin-top:10px}
+  .dt-section{min-height:40px;margin-bottom:3px}
+  .date-person>span{gap:6px}
+  .dt-dock{padding-top:6px}
+  .dt-dock .dt-cta{height:44px}
+  .dt-bar{height:47px}
+  .dt-cover{min-height:110px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .dt-pals{animation:dt-hi .52s ease-out}
+  #dateModeFieldset,.dt-custom,.dt-history .dt-wrap,.date-prose:last-child{animation:dt-fade .25s ease-out}
+  .dt-wait i{animation:dt-bounce 1.22s ease-in-out infinite}
+  .dt-wait i:nth-of-type(2){animation-delay:.12s}
+  .dt-wait i:nth-of-type(3){animation-delay:.24s}
+  .date-person input:checked+span em,.date-ticket input:checked+span i{animation:dt-pop .3s ease-out}
+}
+@keyframes dt-hi{from{opacity:.2;transform:translateY(-39%) rotate(-7deg)}}
+@keyframes dt-fade{from{opacity:.18}}
+@keyframes dt-pop{0%{transform:scale(.65)}60%{transform:scale(1.13)}100%{transform:none}}
+@keyframes dt-bounce{0%,44%,100%{transform:translateY(0)}22%{transform:translateY(-4px)}}
+
+.dt-problem{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:510px;
+  margin:0 auto 8px;padding:6px 3px 6px 14px;background:#fff0eb;
+  color:#9a3b4d;border-radius:16px;font-size:13px;line-height:1.55;overflow-wrap:anywhere
+}
+.dt-problem span{max-height:min(94px,21cqh);overflow:auto;overscroll-behavior:contain}
+.dt-problem button{width:36px;height:36px;flex:none}
+@container date-ui (max-height:700px){
+  .dt-shot{height:clamp(73px,calc(21cqh - 43px),103px)}
+}
+@container date-ui (min-height:701px){
+  #dateModeFieldset:not([hidden])~.dt-where .dt-shot{height:clamp(83px,calc(25cqh - 113px),115px)}
+}
+
