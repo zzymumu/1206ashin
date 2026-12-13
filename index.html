@@ -2093,11 +2093,6 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .camera-album img{width:100%;height:100%;object-fit:cover}.cam-flip{border-radius:50%;font-size:30px}
 .cam-review{position:absolute;inset:0 0 29px;background:black;display:grid;grid-template-rows:auto 1fr;z-index:20;padding:54px 12px 0}
 .cam-review img{width:100%;height:100%;min-height:0;object-fit:contain}.cam-review button{justify-self:start;color:white;background:transparent;font-size:17px}
-.clk-main{overflow:auto;flex:1;padding:12px 20px}.clk-main header{min-height:80px}.clk-main h1{font-size:34px;margin:26px 0 16px;letter-spacing:-1px}.clk-add{float:right;font-size:28px}
-.clk-main button,.clk-tabs button{color:#ff9f0a;background:transparent}.clk-body{color:#ababaf}.clk-row{border-top:1px solid #38383a;display:flex;align-items:center;gap:10px;min-height:74px}.clk-row span{flex:1;color:white}.clk-row strong{font-size:36px;font-weight:300;color:white}.clk-switch[aria-pressed=true]{background:#308644;color:white;border-radius:20px;padding:5px 10px}
-.clock-dial{text-align:center;font-size:clamp(44px,14vw,74px);font-weight:200;letter-spacing:-2px;color:white;margin:12vh 0 8vh;font-variant-numeric:tabular-nums}
-.clk-buttons,.clk-tabs,.clk-picker{display:flex;justify-content:space-between;align-items:center}.clk-buttons button{width:74px;height:74px;border-radius:50%;background:#333;color:white}.clk-buttons .clk-go{background:#12381d;color:#68de84}.clk-buttons .clk-stop{background:#401819;color:#ff655d}
-.clk-main select,.clk-main input{color-scheme:dark;font:inherit;background:#222;color:white;border:0;border-radius:8px;padding:8px;max-width:100%}.clk-picker{margin-top:30px}.clk-tabs{padding:7px 8px 2px;background:#151516}.clk-tabs button{flex:1;color:#999;font-size:11px}.clk-tabs b{display:block;font-size:24px}.clk-tabs [aria-pressed=true]{color:#ff9f0a}
 .device-weather,.device-weather .app-content,.device-weather .app-status-spacer,.device-weather .app-homebar{background:#346988;color:white}.device-weather .app-content{background:linear-gradient(#427aa1,#77a5bf);color:white}.device-weather .app-nav{display:none}.device-weather .phone-weather{color:white;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}.device-weather .forecast-card{grid-column:1/-1;grid-row:1;background:transparent;padding:32px 0 10px}.device-weather .forecast-card strong{font-size:82px;font-weight:200}.device-weather .forecast-card h3{font-size:29px;font-weight:450}.device-weather .phone-weather small,.device-weather .city-results{grid-column:1/-1}.phone-weather a{color:inherit}.device-weather .phone-weather button,.device-weather .phone-weather input{background:#224c6b;color:white}.device-weather .phone-weather input::placeholder{color:#cfdfeb}.weather-details{text-align:left;margin-top:24px}.weather-details section{background:#244c6680;border-radius:15px;margin-bottom:10px;padding:12px}.weather-details h4{font-size:12px;font-weight:550;color:#dfebf1;margin:0 0 8px}.wx-hours{display:flex;overflow-x:auto;gap:16px}.wx-hours div{display:grid;gap:7px;text-align:center;flex:none}.wx-days div{display:flex;justify-content:space-between;padding:9px 2px;border-top:1px solid #ffffff30}.wx-days span:last-child{font-variant-numeric:tabular-nums}
 :is(.device-clock,.device-camera,.device-notes,.device-weather) .app-homebar{touch-action:none;cursor:pointer}
 .device-weather:has(.night-weather),.device-weather:has(.night-weather) :is(.app-content,.app-status-spacer,.app-homebar){background:linear-gradient(#172b47,#293e5f)} .device-weather .forecast-card{grid-row:auto;order:2}.device-weather .phone-weather>small{order:3}.device-weather .city-results{order:1}.device-weather .weather-locate{font-size:13px}.device-camera{display:none}.device-camera.visible{display:flex}
@@ -2205,29 +2200,6 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .weather-menu summary{cursor:pointer;list-style:none;text-align:right;font-weight:600}
 .weather-menu[open] summary{margin-bottom:10px}
 .weather-menu .weather-locate{margin-top:8px}
-/* Clock */
-.clk-main header{position:relative;padding-top:34px;min-height:78px}
-.clk-main header h1{margin:0 0 14px}
-.clk-add,.clk-edit{position:absolute;top:0;line-height:30px}
-.clk-edit{left:0;font-size:16px}.clk-add{right:0}
-.clk-row{min-height:85px}.clk-row>strong{font-size:clamp(42px,12vw,59px);letter-spacing:-2px;line-height:1.05;font-variant-numeric:tabular-nums}
-.clk-row .clk-zone{font-size:22px;line-height:1.2}.clk-zone small,.clk-alarm-time small{display:block;font-size:13px;letter-spacing:0;color:#aaa;margin-bottom:3px}
-.clk-alarm-time{margin-right:auto}.clk-alarm-time small{margin-top:3px}
-.clk-row .clk-switch{width:50px;height:30px;position:relative;border-radius:18px;background:#39393d;padding:0;border:0}
-.clk-row .clk-switch[aria-pressed=true]{background:#34c759}
-.clk-switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;background:white;border-radius:50%}
-.clk-switch[aria-pressed=true]:after{left:23px}
-.clk-main:not(.clk-editing) .clk-remove{display:none}
-.clk-main .clk-remove{color:#ff6961}
-.clk-buttons button{outline:1px solid #555;outline-offset:2px}
-.clk-body .lap-row{display:flex;justify-content:space-between;margin:0;padding:12px 0;color:white;border-top:1px solid #333;font-variant-numeric:tabular-nums}
-.clk-buttons:has(+.lap-row){margin-bottom:22px}
-.clk-picker{padding:9px 6px;border-radius:10px;background:#232325}
-.clk-picker label{color:white;white-space:nowrap}.clk-picker select{font-size:22px;padding:4px}
-.clk-body:has(.clk-picker) .clock-dial{display:none}.clk-body:has(.clk-picker) .clk-buttons{margin:44px 0 0}
-.clk-body .timer-ring{position:relative;display:grid;place-items:center;width:min(64vw,245px);aspect-ratio:1;margin:18px auto 34px;font-size:clamp(38px,10vw,56px)}
-.timer-ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff9f0a var(--sweep,360deg),#303033 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),black 0);mask:radial-gradient(farthest-side,transparent calc(100% - 5px),black 0)}
-.clk-tabs svg{display:block;margin:0 auto 3px}
 
 /* Use the installed window as the viewport, including the display cutout area. */
 html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
@@ -2919,6 +2891,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/notes.css?v=20261213a">
   <script defer src="assets/notes-paper.js?v=20261213a"></script>
   <script defer src="assets/notes.js?v=20261213a"></script>
+  <link rel="stylesheet" href="assets/clock.css?v=20261213a">
+  <script defer src="assets/clock-places.js?v=20261213a"></script>
+  <script defer src="assets/clock-engine.js?v=20261213a"></script>
+  <script defer src="assets/clock.js?v=20261213a"></script>
 </head>
 <body>
 <div id="stage">
@@ -14566,133 +14542,27 @@ function bshopProductCard(id,item){
     });
     releasePhoneCamera=()=>{releasePhoneCamera=null;dispose()};
   }
-    const clockStore=phoneNotePrefix.replace("phone-note:","clock");
-  let clockState={zones:[],alarms:[],elapsed:0,since:0,laps:[],end:0,remaining:0};
-  try{Object.assign(clockState,JSON.parse(localStorage.getItem(clockStore)||"{}"))}catch{}
-  let clockTab=0;
-  const clockTabs=["世界時鐘","鬧鐘","碼錶","計時器"];
-  function saveClock(){try{localStorage.setItem(clockStore,JSON.stringify(clockState))}catch{showToast("時鐘設定無法儲存")}}
-  function duration(ms,fractions=false){
-    const t=Math.max(0,Math.floor(ms/1000)),pad=n=>String(n).padStart(2,"0");
-    const hours=Math.floor(t/3600);
-    return (hours?hours+":":"")+pad(Math.floor(t/60)%60)+":"+pad(t%60)+(fractions?"."+pad(Math.floor(ms/10)%100):"");
-  }
-  function updateDial(){
-    if(activeApp!=="clock")return;
-    for(const el of appWindow.querySelectorAll("[data-zone]"))el.textContent=new Date().toLocaleTimeString("zh-TW",{timeZone:el.dataset.zone,hour:"2-digit",minute:"2-digit",hour12:false});
-    const dial=appWindow.querySelector(".clock-dial");if(!dial)return;
-    const s=clockState;
-    if(clockTab===3&&s.timerLength>0){
-      const fraction=(s.end?Math.max(0,s.end-Date.now()):s.remaining)/s.timerLength;
-      dial.style.setProperty("--sweep",Math.min(1,fraction)*360+"deg");
+  const clockStore=phoneNotePrefix.replace("phone-note:","clock");
+  let deviceClock=null;
+  function prepareClock(){
+    if(!deviceClock&&window.PhoneClockEngine&&window.PhoneClock){
+      deviceClock=window.PhoneClockEngine.start({
+        key:clockStore,screen:document.getElementById("screen"),lockScreen,
+        haptic:hapticFeedback,toast:showToast
+      });
     }
-    dial.textContent=clockTab===2?duration(s.elapsed+(s.since?Date.now()-s.since:0),true):duration(s.end?Math.max(0,s.end-Date.now()+999):s.remaining);
+    return deviceClock;
   }
-  let clockAudio;
-  function enableClockTone(){
-    try{
-      const Audio=window.AudioContext||window.webkitAudioContext;
-      if(!Audio)return;
-      clockAudio=clockAudio||new Audio();
-      if(clockAudio.state!=="running")clockAudio.resume().catch(()=>{});
-    }catch{}
-  }
-  function playClockTone(){
-    if(clockAudio?.state!=="running")return;
-    const start=clockAudio.currentTime;
-    for(let i=0;i<3;i++){
-      const oscillator=clockAudio.createOscillator(),volume=clockAudio.createGain(),at=start+0.32*i;
-      oscillator.frequency.value=880;volume.gain.setValueAtTime(0.001,at);volume.gain.exponentialRampToValueAtTime(0.12,at+0.02);
-      volume.gain.exponentialRampToValueAtTime(0.001,at+0.22);oscillator.connect(volume);volume.connect(clockAudio.destination);
-      oscillator.onended=()=>{oscillator.disconnect();volume.disconnect()};oscillator.start(at);oscillator.stop(at+0.24);
-    }
-  }
-  function tickClock(){
-    const s=clockState,now=Date.now(),due=s.alarms.filter(a=>a.enabled&&a.at<=now);
-    const timerDue=s.end&&s.end<=now;
-    if(timerDue||due.length){
-      if(timerDue){s.end=0;s.remaining=0}
-      due.forEach(a=>a.enabled=false);saveClock();
-      if(activeApp==="clock")renderDeviceClock();
-      playClockTone();showToast(timerDue?"計時結束":"鬧鐘時間到了");navigator.vibrate?.([250,100,250]);
-    }
-    updateDial();
-  }
-  setInterval(tickClock,1000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){tickClock();lineFlushPendingMessageNotifications();scheduleLineProactiveMessages()}});
-  const clockTabArtwork=[
-    '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7.5h14M5 16.5h14"/>',
-    '<circle cx="12" cy="13" r="7.5"/><path d="M12 8v5l3 2M3 6l4-3m10 0 4 3M6.5 19l-2 2m13-2 2 2"/>',
-    '<circle cx="12" cy="14" r="7.8"/><path d="M12 2v4M9.5 2h5M18 7l2-2m-8 5v5"/>',
-    '<path d="M12 3a9 9 0 1 1-7.8 4.5M12 3v4m-4 8 4-4"/><circle cx="12" cy="12" r="1"/>'
-  ].map(paths=>'<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>');
   function renderDeviceClock(){
-    const s=clockState;
-    const add=clockTab<2?'<button class="clk-add" aria-label="新增">＋</button>':"";
-    appWindow.innerHTML='<div class="app-status-spacer"></div><main class="clk-main"><header>'+(clockTab===0&&s.zones.length||clockTab===1&&s.alarms.length?'<button class="clk-edit">編輯</button>':"")+add+'<h1>'+clockTabs[clockTab]+'</h1></header><section class="clk-body"></section></main><nav class="clk-tabs">'+clockTabs.map((label,i)=>'<button aria-pressed="'+(i===clockTab)+'"><b aria-hidden="true">'+clockTabArtwork[i]+'</b>'+label+'</button>').join("")+'</nav><div class="app-homebar"></div>';
-    const body=appWindow.querySelector(".clk-body"),addBtn=appWindow.querySelector(".clk-add");
-    appWindow.querySelectorAll(".clk-tabs button").forEach((button,i)=>button.onclick=()=>{clockTab=i;renderDeviceClock()});
-    function button(parent,label,action,cls){
-      const b=document.createElement("button");b.textContent=label;b.className=cls||"";parent.append(b);b.onclick=action;return b;
+    const engine=prepareClock();
+    if(!engine||!window.PhoneClock){
+      appWindow.innerHTML=appShell("時鐘",'<p style="padding:20px;color:#999">無法載入時鐘，請重新整理。</p>');
+      return;
     }
-    const edit=appWindow.querySelector(".clk-edit");
-    if(edit)edit.onclick=()=>{const on=body.closest(".clk-main").classList.toggle("clk-editing");edit.textContent=on?"完成":"編輯"};
-    function changed(){saveClock();renderDeviceClock()}
-    if(clockTab===0){
-      const local=Intl.DateTimeFormat().resolvedOptions().timeZone;
-      [local,...s.zones].forEach((zone,i)=>{
-        const row=document.createElement("div");row.className="clk-row";body.append(row);
-        const name=document.createElement("span");name.textContent=i?zone.split("/").pop().replaceAll("_"," "):"當地時間";name.className="clk-zone";const caption=document.createElement("small");caption.textContent=i?"世界時鐘":"目前時區";name.prepend(caption);row.append(name);
-        const time=document.createElement("strong");time.dataset.zone=zone;row.append(time);
-        if(i)button(row,"移除",()=>{s.zones.splice(i-1,1);changed()},"clk-remove");
-      });
-      addBtn.onclick=()=>{
-        if(body.querySelector("select"))return;
-        const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Asia/Taipei","Asia/Tokyo","Asia/Shanghai","Asia/Singapore","Europe/London","America/New_York"];
-        const select=document.createElement("select");select.setAttribute("aria-label","選擇時區");
-        zones.filter(z=>z!==local&&!s.zones.includes(z)).forEach(z=>select.add(new Option(z.replaceAll("_"," "),z)));
-        body.prepend(select);button(body,"加入城市",()=>{if(select.value)s.zones.push(select.value);changed()});
-      };
-    }else if(clockTab===1){
-      function next(value){const [h,m]=value.split(":").map(Number),d=new Date();d.setHours(h,m,0,0);if(+d<=Date.now())d.setDate(d.getDate()+1);return +d}
-      s.alarms.forEach((alarm,i)=>{
-        const row=document.createElement("div");row.className="clk-row";body.append(row);
-        const time=document.createElement("strong");time.className="clk-alarm-time";time.textContent=alarm.time;const label=document.createElement("small");label.textContent="鬧鐘";time.append(label);row.append(time);
-        const toggle=button(row,"",()=>{enableClockTone();alarm.enabled=!alarm.enabled;alarm.at=next(alarm.time);changed()},"clk-switch");toggle.setAttribute("aria-pressed",String(alarm.enabled));toggle.setAttribute("aria-label",alarm.time+" 鬧鐘");
-        button(row,"刪除",()=>{s.alarms.splice(i,1);changed()},"clk-remove");
-      });
-      if(!s.alarms.length)body.textContent="沒有鬧鐘";
-      addBtn.onclick=()=>{
-        if(body.querySelector("input"))return;
-        const input=document.createElement("input");input.type="time";input.value="07:00";input.setAttribute("aria-label","鬧鐘時間");body.append(input);
-        button(body,"儲存",()=>{if(input.value){enableClockTone();s.alarms.push({time:input.value,at:next(input.value),enabled:true});changed()}});
-      };
-    }else{
-      body.innerHTML='<div class="clock-dial"></div><div class="clk-buttons"></div>';
-      const buttons=body.querySelector(".clk-buttons");
-      if(clockTab===2){
-        const elapsed=()=>s.elapsed+(s.since?Date.now()-s.since:0);
-        button(buttons,s.since?"分圈":"重置",()=>{if(s.since)s.laps.push(elapsed());else{s.elapsed=0;s.laps=[]}changed()});
-        button(buttons,s.since?"停止":"開始",()=>{if(s.since){s.elapsed=elapsed();s.since=0}else s.since=Date.now();changed()},s.since?"clk-stop":"clk-go");
-        s.laps.forEach((lap,i)=>{const row=document.createElement("p");row.className="lap-row";row.textContent="第 "+(i+1)+" 圈";const time=document.createElement("span");time.textContent=duration(lap-(s.laps[i-1]||0),true);row.append(time);buttons.after(row)});
-        if(s.since){const dial=body.querySelector(".clock-dial");function frame(){if(activeApp==="clock"&&dial.isConnected&&!document.hidden){updateDial();requestAnimationFrame(frame)}}requestAnimationFrame(frame)}
-      }else{
-        if(s.end||s.remaining)body.querySelector(".clock-dial").classList.add("timer-ring");
-        let fields=[];
-        if(!s.end&&!s.remaining){
-          const picker=document.createElement("div");picker.className="clk-picker";body.prepend(picker);
-          ["小時","分鐘","秒"].forEach((unit,i)=>{const label=document.createElement("label"),select=document.createElement("select");for(let n=0;n<(i?60:24);n++)select.add(new Option(String(n),String(n)));select.value=i===1?"1":"0";label.append(select,unit);picker.append(label);fields.push(select)});
-        }
-        button(buttons,"取消",()=>{s.end=0;s.remaining=0;changed()});
-        button(buttons,s.end?"暫停":s.remaining?"繼續":"開始",()=>{
-          if(s.end){s.remaining=Math.max(0,s.end-Date.now());s.end=0}
-          else{enableClockTone();const ms=s.remaining||fields.reduce((sum,f,i)=>sum+Number(f.value)*[3600000,60000,1000][i],0);if(!ms)return;if(!s.remaining)s.timerLength=ms;s.end=Date.now()+ms;s.remaining=0}
-          changed();
-        },s.end?"clk-stop":"clk-go");
-      }
-    }
-    updateDial();
+    engine.mount(appWindow);
   }
+  document.addEventListener("DOMContentLoaded",prepareClock,{once:true});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineFlushPendingMessageNotifications();scheduleLineProactiveMessages()}});
   const datePlaces=["士林夜市","饒河街夜市","電影院","花蓮","墾丁","環島旅行"];
   let dateScene=null;
   let datePending=null;
@@ -15746,7 +15616,7 @@ function bshopProductCard(id,item){
     window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
-    closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -15851,7 +15721,7 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
-    closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     if(activeApp==="instagram")appWindow.replaceChildren();
     appWindow.classList.remove("visible");
     activeApp=null;
@@ -15860,7 +15730,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
