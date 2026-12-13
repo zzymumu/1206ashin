@@ -2070,10 +2070,7 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 
 .phone-tools{padding:16px 20px;color:#21252b}
 .phone-tools button{font:inherit;background:#fff;color:#755400;border-radius:10px;padding:10px 14px;text-align:left}
-#phoneNoteRows button,.city-results button{display:block;width:100%;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#phoneNoteRows:empty,.phone-tools:has(>#phoneNoteRows:empty){display:none}
-#phoneNoteText{box-sizing:border-box;width:100%;min-height:44vh;resize:vertical;background:white;color:#222;border:0;border-radius:12px;padding:14px;font-family:inherit;font-size:16px;line-height:1.6}
-#phoneDeleteNote{display:block;color:#bb292e;margin-top:12px}
+.city-results button{display:block;width:100%;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phone-weather{display:grid;gap:12px}
 .phone-weather form{display:flex;gap:8px}
 .phone-weather input{flex:1;min-width:0;border:1px solid #ccd3dc;border-radius:10px;padding:10px;font-size:16px}
@@ -2101,12 +2098,9 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .clock-dial{text-align:center;font-size:clamp(44px,14vw,74px);font-weight:200;letter-spacing:-2px;color:white;margin:12vh 0 8vh;font-variant-numeric:tabular-nums}
 .clk-buttons,.clk-tabs,.clk-picker{display:flex;justify-content:space-between;align-items:center}.clk-buttons button{width:74px;height:74px;border-radius:50%;background:#333;color:white}.clk-buttons .clk-go{background:#12381d;color:#68de84}.clk-buttons .clk-stop{background:#401819;color:#ff655d}
 .clk-main select,.clk-main input{color-scheme:dark;font:inherit;background:#222;color:white;border:0;border-radius:8px;padding:8px;max-width:100%}.clk-picker{margin-top:30px}.clk-tabs{padding:7px 8px 2px;background:#151516}.clk-tabs button{flex:1;color:#999;font-size:11px}.clk-tabs b{display:block;font-size:24px}.clk-tabs [aria-pressed=true]{color:#ff9f0a}
-.device-notes,.device-notes .app-content,.device-notes .app-nav,.device-notes .app-status-spacer,.device-notes .app-homebar{background:#f6f5f0;color:#171717}
-.device-notes .app-nav{border:0;height:auto;padding:18px 20px 4px}.device-notes .app-nav h2{font-size:34px;letter-spacing:-1px}.device-notes .nav-action{color:#956900}.device-notes #phoneNoteRows{border-radius:14px;overflow:hidden}.device-notes #phoneNoteRows button{border-radius:0;margin:0;border-bottom:1px solid #eceae4;font-weight:600;color:#171717;padding:13px 16px}.device-notes #phoneNoteRows small{display:block;font-weight:400;color:#777;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
-.device-notes .note-find{width:100%;padding:9px 12px;background:#e5e4df;border:0;border-radius:10px;font-size:16px;margin-bottom:14px}.device-notes #phoneNoteText{background:transparent;padding:0;min-height:55vh}.device-notes .phone-tools:has(.note-find){display:block}
 .device-weather,.device-weather .app-content,.device-weather .app-status-spacer,.device-weather .app-homebar{background:#346988;color:white}.device-weather .app-content{background:linear-gradient(#427aa1,#77a5bf);color:white}.device-weather .app-nav{display:none}.device-weather .phone-weather{color:white;grid-template-columns:1fr auto;gap:8px;padding:12px 16px}.device-weather .forecast-card{grid-column:1/-1;grid-row:1;background:transparent;padding:32px 0 10px}.device-weather .forecast-card strong{font-size:82px;font-weight:200}.device-weather .forecast-card h3{font-size:29px;font-weight:450}.device-weather .phone-weather small,.device-weather .city-results{grid-column:1/-1}.phone-weather a{color:inherit}.device-weather .phone-weather button,.device-weather .phone-weather input{background:#224c6b;color:white}.device-weather .phone-weather input::placeholder{color:#cfdfeb}.weather-details{text-align:left;margin-top:24px}.weather-details section{background:#244c6680;border-radius:15px;margin-bottom:10px;padding:12px}.weather-details h4{font-size:12px;font-weight:550;color:#dfebf1;margin:0 0 8px}.wx-hours{display:flex;overflow-x:auto;gap:16px}.wx-hours div{display:grid;gap:7px;text-align:center;flex:none}.wx-days div{display:flex;justify-content:space-between;padding:9px 2px;border-top:1px solid #ffffff30}.wx-days span:last-child{font-variant-numeric:tabular-nums}
 :is(.device-clock,.device-camera,.device-notes,.device-weather) .app-homebar{touch-action:none;cursor:pointer}
- .notes-footer{display:flex;align-items:center;justify-content:center;min-height:42px;position:relative;background:#f6f5f0}.notes-footer button{position:absolute;right:18px;color:#b48208;font-size:29px;background:transparent}.device-weather:has(.night-weather),.device-weather:has(.night-weather) :is(.app-content,.app-status-spacer,.app-homebar){background:linear-gradient(#172b47,#293e5f)} .device-weather .forecast-card{grid-row:auto;order:2}.device-weather .phone-weather>small{order:3}.device-weather .city-results{order:1}.device-weather .weather-locate{font-size:13px}.device-camera{display:none}.device-camera.visible{display:flex}
+.device-weather:has(.night-weather),.device-weather:has(.night-weather) :is(.app-content,.app-status-spacer,.app-homebar){background:linear-gradient(#172b47,#293e5f)} .device-weather .forecast-card{grid-row:auto;order:2}.device-weather .phone-weather>small{order:3}.device-weather .city-results{order:1}.device-weather .weather-locate{font-size:13px}.device-camera{display:none}.device-camera.visible{display:flex}
 
 .cam-review{grid-template-rows:auto minmax(0,1fr) auto}
 .cam-review footer{display:flex;justify-content:flex-end;padding:4px 6px}
@@ -2192,26 +2186,6 @@ button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent
 .market-meituan .market-checkout{background:#303030;color:white}
 .market-meituan .market-checkout button,.market-taobao .market-checkout button{border-radius:22px}
 .market-shopee .market-checkout button{border-radius:0}
-/* Notes */
-.device-notes .app-nav,.device-notes .app-content,.device-notes .app-status-spacer,.device-notes .app-homebar,.device-notes .notes-footer{background:#f2f2f7}
-.device-notes .app-nav h2{font-size:34px;line-height:1.12;letter-spacing:-1.3px}
-.device-notes .phone-tools{padding:9px 16px}
-.device-notes .note-find{background:#e3e3e8;padding-left:14px}
-.device-notes #phoneNoteRows{overflow:visible;display:block}
-.device-notes .note-group{overflow:hidden;border-radius:11px;background:white}
-.device-notes .note-group-title{font-size:21px;margin:15px 0 8px;padding:0 3px}
-.device-notes #phoneNoteRows button{min-height:60px;padding:10px 15px;font-size:16px}
-.device-notes #phoneNoteRows button:last-child{border:0}
-.device-notes #phoneNoteRows small{font-size:13px}
-.device-notes .notes-footer{font-size:14px;min-height:44px}
-.device-notes:has(#phoneNoteText) :is(.app-nav,.app-content,.app-status-spacer,.app-homebar){background:#fff}
-.device-notes:has(#phoneNoteText) .app-nav{padding:7px 14px;min-height:44px}
-.device-notes .note-back{color:#a96d00;background:none;border:0;font-size:17px;font-weight:400}
-.device-notes .note-date{display:block;color:#85858b;text-align:center;font-size:12px;margin:8px 0 20px}
-.device-notes #phoneNoteText{width:100%;font-size:17px;line-height:1.55;resize:none}
-.device-notes .note-pin{margin:0 16px 12px}
-.device-notes .note-pin summary{cursor:pointer;font-weight:600;background:white;border-radius:11px;padding:15px}
-.device-notes .note-pin>div{padding:0!important}
 /* Weather */
 .device-weather .app-content{background:linear-gradient(165deg,#397ab5,#75a9cb 56%,#a2c5d9)}
 .device-weather:has(.night-weather) .app-content{background:linear-gradient(165deg,#142643,#385274 65%,#617791)}
@@ -2938,6 +2912,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/photos.js?v=20261213c"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
+  <link rel="stylesheet" href="assets/notes.css?v=20261213a">
+  <script defer src="assets/notes-paper.js?v=20261213a"></script>
+  <script defer src="assets/notes.js?v=20261213a"></script>
 </head>
 <body>
 <div id="stage">
@@ -14443,77 +14420,22 @@ function bshopProductCard(id,item){
   function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";gameShopLoad(id,state.query);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
 
   const phoneNotePrefix="1206ashin:phone-note:";
-  function renderPhoneNotes(reminderCard){
-    const actions='<button class="nav-action" id="phoneNewNote" aria-label="新增備忘錄"><span aria-hidden="true">✎</span></button>';
-    appWindow.innerHTML=appShell("備忘錄",'<section class="phone-tools"><input type="search" class="note-find" aria-label="搜尋備忘錄" placeholder="搜尋"><div id="phoneNoteRows"></div></section><details class="note-pin"><summary>生日提醒</summary>'+reminderCard+'</details>',actions);
-    const rows=$("#phoneNoteRows");
-    const footer=document.createElement("div");footer.className="notes-footer";appWindow.insertBefore(footer,appWindow.querySelector(".app-homebar"));
-    const count=document.createElement("small");footer.append(count,$("#phoneNewNote"));
-    const pinned=appWindow.querySelector(".note-pin");
-    appWindow.querySelector(".note-find").oninput=e=>{
-      const term=e.target.value.trim().toLocaleLowerCase();
-      for(const group of rows.querySelectorAll(".note-group")){
-        let matches=0;
-        for(const row of group.children){
-          const match=row.searchText.includes(term);
-          row.style.display=match?"":"none";
-          if(match)matches++;
-        }
-        group.hidden=group.previousElementSibling.hidden=!matches;
-      }
-      pinned.hidden=!pinned.textContent.toLocaleLowerCase().includes(term);
-    };
-    function edit(key,initial,updated=Date.now()){
-      appWindow.innerHTML=appShell('<button class="note-back" type="button">‹ 備忘錄</button>','<section class="phone-tools"><time class="note-date"></time><textarea id="phoneNoteText" aria-label="備忘錄內容" placeholder="新增備忘錄"></textarea><small role="status"></small><button id="phoneDeleteNote">刪除備忘錄</button></section>','<button class="nav-action" id="phoneNoteDone">完成</button>');
-      appWindow.querySelector(".note-date").textContent=new Date(updated).toLocaleString("zh-TW",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
-      const field=$("#phoneNoteText"),status=appWindow.querySelector("[role=status]");
-      field.value=initial;
-      let saved=initial;
-      function save(){
-        if(saved===field.value)return true;
-        try{
-          localStorage.setItem(key,JSON.stringify({text:field.value,updated:Date.now()}));
-          saved=field.value;status.textContent="已儲存";return true;
-        }catch{status.textContent="儲存失敗，請確認瀏覽器的儲存空間";return false}
-      }
-      field.oninput=save;
-      $("#phoneNoteDone").onclick=appWindow.querySelector(".note-back").onclick=()=>{if(save())renderApp("notes")};
-      $("#phoneDeleteNote").onclick=()=>{
-        if(!confirm("刪除這則備忘錄？"))return;
-        try{localStorage.removeItem(key);renderApp("notes")}catch{status.textContent="刪除失敗，請再試一次"}
-      };
-      field.focus();
+  let disposeNotes=null;
+  function closePhoneNotes(){
+    if(!disposeNotes)return;
+    disposeNotes();
+    disposeNotes=null;
+  }
+  function renderPhoneNotes(fromWidget){
+    if(!window.PhoneNotes||!window.PhoneNotesPaper){
+      appWindow.innerHTML=appShell("備忘錄",'<p style="padding:20px">無法載入備忘錄，請重新整理。</p>');
+      return;
     }
-    $("#phoneNewNote").onclick=()=>edit(phoneNotePrefix+crypto.randomUUID(),"");
-    try{
-      const notes=[];
-      for(let i=0;i<localStorage.length;i++){
-        const key=localStorage.key(i);
-        if(!key?.startsWith(phoneNotePrefix))continue;
-        const note=JSON.parse(localStorage.getItem(key));
-        if(typeof note?.text==="string")notes.push({key,...note});
-      }
-      count.textContent=String(notes.length+1)+" 則備忘錄";
-      const today=new Date();today.setHours(0,0,0,0);
-      const yesterday=new Date(today);yesterday.setDate(today.getDate()-1);
-      const week=new Date(today);week.setDate(today.getDate()-7);
-      let lastGroup,group;
-      for(const note of notes.sort((a,b)=>b.updated-a.updated)){
-        const row=document.createElement("button");
-        row.textContent=note.text.trim().split(/\r?\n/)[0]||"未命名備忘錄";
-        const detail=document.createElement("small");
-        const date=new Date(note.updated).toLocaleDateString("zh-TW");
-        detail.textContent=date+"　"+(note.text.trim().split(/\r?\n/).slice(1).join(" ").trim()||"沒有其他文字");
-        row.searchText=note.text.toLocaleLowerCase();row.append(detail);
-        row.onclick=()=>edit(note.key,note.text,note.updated);
-        const label=note.updated>=+today?"今天":note.updated>=+yesterday?"昨天":note.updated>=+week?"過去 7 天":"較早的備忘錄";
-        if(label!==lastGroup){
-          const heading=document.createElement("h3");heading.className="note-group-title";heading.textContent=label;
-          group=document.createElement("div");group.className="note-group";rows.append(heading,group);lastGroup=label;
-        }
-        group.append(row);
-      }
-    }catch{rows.textContent="暫時無法讀取備忘錄"}
+    disposeNotes=window.PhoneNotes.mount({
+      appWindow,prefix:phoneNotePrefix,haptic:hapticFeedback,fromWidget,
+      reminder:getBirthdayReminderData(new Date()),signature:"阿信",
+      photos:async()=>{await ensureStarterPhotos();return getPhotoRecords(false)}
+    });
   }
   async function phoneWeatherJson(url){
     const controller=new AbortController();
@@ -15809,10 +15731,10 @@ function bshopProductCard(id,item){
     };
     frame.src="./instagram.html?v=19";
   }
-  function renderApp(id,payment=null){
+  function renderApp(id,payment=null,fromWidget=false){
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
-    if(disposePhotos){disposePhotos();disposePhotos=null}
+    closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -15887,11 +15809,7 @@ function bshopProductCard(id,item){
     }
     if(id==="clock"){renderDeviceClock();return}
     if(id==="voice-memos"){window.VoiceMemoApp.render(appWindow,{apiBase:LINE_API_URL.replace(/\/chat$/,""),project:"1206"});return;}
-    if(id==="notes"){
-      const reminder=getBirthdayReminderData(new Date());
-      const body='<div style="padding:24px 20px"><div style="font-size:13px;color:#999;margin-bottom:12px">今天</div><article style="background:#fff;border-radius:14px;padding:17px 16px;box-shadow:0 2px 10px #0000000a"><div style="font-size:11px;color:#a68b32;font-weight:650">備忘錄</div><div style="font-size:18px;font-weight:750;color:#202329;margin-top:10px">'+reminder.title+'</div><p style="font-size:14px;line-height:1.65;color:#555d66;margin:9px 0 0">'+reminder.detail+'</p><div style="font-size:11px;color:#a0a5ac;margin-top:16px">♡　阿信</div></article></div>';
-      renderPhoneNotes(body);return;
-    }
+    if(id==="notes"){renderPhoneNotes(fromWidget);return}
     if(id==="maps"){
       const body='<div style="height:100%;min-height:400px;background-color:#e8eee5;background-image:linear-gradient(28deg,transparent 47%,#fff 48%,#fff 51%,transparent 52%),linear-gradient(112deg,transparent 42%,#fff 43%,#fff 46%,transparent 47%),linear-gradient(0deg,transparent 70%,#c6dded 71%,#c6dded 78%,transparent 79%);display:grid;place-items:center;color:#89938e"><div style="background:#fff;padding:10px 15px;border-radius:20px;box-shadow:0 2px 8px #0001">搜尋地點</div></div>';
       appWindow.innerHTML=appShell("地圖",body);return;
@@ -15920,7 +15838,7 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
-    if(disposePhotos){disposePhotos();disposePhotos=null}
+    closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     if(activeApp==="instagram")appWindow.replaceChildren();
     appWindow.classList.remove("visible");
     activeApp=null;
@@ -15929,7 +15847,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){lockedCamera=false;if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){lockedCamera=false;closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   appGrid.addEventListener("click",e=>{
     if(Date.now()<suppressHomeGridClickUntil){e.preventDefault();e.stopPropagation();return;}
@@ -15953,7 +15871,7 @@ function bshopProductCard(id,item){
     const dot=e.target.closest("[data-home-page]");
     if(dot)goToHomePage(Number(dot.dataset.homePage));
   });
-  homeScreen.addEventListener("click",e=>{const widget=e.target.closest("[data-home-widget]");if(widget)launchApp(widget.dataset.homeWidget)});
+  homeScreen.addEventListener("click",e=>{const widget=e.target.closest("[data-home-widget]");if(widget?.dataset.homeWidget==="notes"){homeScreen.classList.remove("visible");renderApp("notes",null,true)}else if(widget)launchApp(widget.dataset.homeWidget)});
   $("#dock").addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)launchApp(b.dataset.app)});
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';
