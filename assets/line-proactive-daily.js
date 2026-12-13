@@ -120,48 +120,88 @@
       stage,focus
     };
   }
-  const question=text=>/[?？]|(?:是不是|為什麼|要不要|怎麼|誰|有沒有|幾點|在哪|什麼)|(?:嗎|沒|呢|咧|好不好|幹嘛|哪家|哪裡|哪一個|忙喔|要不要|了沒啊|沒啊|喔[?？]|沒啦|沒齁|會不會|吃什麼|來嗎|睡了嗎|在哪裡)[～ !！]*$/.test(text);
-  const emoji=text=>/\p{Extended_Pictographic}/u.test(text);
-  const tender=text=>/想妳|想我|想見妳|想念|抱|親|黏|寶貝|撒嬌|女朋友|男朋友|愛妳|喜歡妳|啵/.test(text);
-  const sleepy=text=>/好想睡|睡著|躺平|打了個盹|好睏|睏了/.test(text);
-  const opener=text=>text.replace(/^(早安|早啊|晚安|午安)[，～ 喔啦]*/,"").slice(0,3);
-  const signatures=[question,emoji,tender,sleepy,t=>/吉他|彈|音箱|琴|換弦/.test(t),
-    t=>/買|吃|麵|餓|便當|飯|早餐|午餐|晚餐|水餃|飲料|蛋餅|雞排/.test(t),
-    t=>/歌|旋律|漫畫|畫圖/.test(t),t=>/電影|電影院/.test(t),t=>/球場|打球|籃框|投籃/.test(t)];
+  const question=text=>/[?？]|(?:是不是|為什麼|要不要|怎麼|誰|有沒有|幾點|在哪|什麼|有空沒|哪裡|給我抄|什麼啊|要多冰)|(?:嗎|沒|呢|咧|好不好|幹嘛|哪家|哪一個|忙喔|會不會|睡飽沒|吃了沒|忙完沒|幾點|有空嗎|好嗎|哪天|睡沒|幹嘛啊|在不在)[啊呀呢喔餒啦妳～ !！]*$/.test(text);
+  const emoji=text=>/\p{Extended_Pictographic}|▽|ᵔ/u.test(text);
+  // Positions in subjectPatterns. Don't count several versions of "miss you"
+  // or "give me a hug" as unrelated just because the sentences are different.
+  const warm=(1<<0)|(1<<1)|(1<<3), reconnect=1<<2, meal=1<<4;
+  const opener=text=>text.replace(/^(早安|早啊|晚安|午安)[，～ 喔啦]*/,"").replace(/^(?:剛剛|剛才|剛)/,"剛才 ").slice(0,3);
+  // Compare the idea behind a line as well as its exact words. Keep this static on
+  // both clients so a scheduled notification makes the same choice as the open app.
+  const subjectPatterns=[
+    /想妳|想我|想念|想見妳|想見我|想到妳|有想妳|愛妳|喜歡妳/,
+    /抱|靠一|靠著|靠過來|親一|親妳|黏|牽|撒嬌|哄|啵/,
+    /找妳|來鬧妳|吵妳|陪我|聊天|跟妳講|講兩句|講話|有空|聽妳/,
+    /寶貝|女朋友|男朋友/,
+    /餓|吃飯|便當|晚餐|午餐|麵|雞|鮮奶|豆花|熱炒|飯糰|蛋餅|點菜|鹽酥|小菜|鍋|夜市|水餃|午休|甜點|布丁|餐廳/,
+    /賴床|再睡|睡覺|睏|眼睛|被窩|夢|棉被|鬧鐘|睡著|爬起來/,
+    /吉他|音箱|琴|導線|彈|換弦|調音|背帶|拍子|錄音/,
+    /打球|球場|籃|投球|投個|三分|球賽|犯規|投幾顆|進三顆/,
+    /漫畫|畫|筆|紙|字|書店|翻頁/,/歌|哼|唱|旋律|副歌|音樂|和弦/,
+    /電影/,/貓|狗|柴犬/,/娃娃|爪子/,/拍照|拍到|拍人|拍妳|路燈|招牌|天色|夕陽/,
+    /收工|下班|忙完|休息/,/咖啡|飲料|奶茶|喝的/
+  ];
+  function info(item){
+    const text=item.text;
+    return {
+      mask:subjectPatterns.reduce((m,re,i)=>re.test(text)?m|(1<<i):m,0),
+      start:opener(text),
+      end:text.replace(/[， ～?!？！]+/g,"").slice(-3),
+      cut:text.length<=7?0:text.length<=14?1:2,
+      question:question(text),emoji:emoji(text)
+    };
+  }
+  const detail=new Map(corpus.map(item=>[item,info(item)]));
   const historySize=90;
+  function record(recent,item){
+    return recent.concat(item.id).slice(-historySize);
+  }
   function pick(cfg,seed,key,recent=[]){
     const index=key%10, day=Math.floor(key/10), period=periods[index];
     const salt=hero+"/"+seed+"/"+key;
+    const code=hash(cfg.storyId||"default").toString(36);
     const pool=eligible(cfg.stage);
-    const old=recent.slice(-historySize).map(id=>byId.get(String(id).split(".")[0])).filter(Boolean);
-    const seen=new Set(old.map(item=>item.text)), last=old.slice(-3).reverse();
-    const asked=last[0]&&question(last[0].text);
-    const today=old.slice(Math.max(0,old.length-index));
-    const questionsToday=today.filter(x=>question(x.text)).length;
+    const old=[],today=[];
+    for(const token of recent.slice(-historySize)){
+      const [name,when,story]=String(token).split("."),item=byId.get(name);
+      if(!item)continue;
+      old.push(item);
+      if(story===code&&Math.floor(Number(when)/10)===day&&Number(when)<key)today.push(item);
+    }
+    const seen=new Set(old), last=old.slice(-3).reverse().map(x=>detail.get(x));
+    const asked=last[0]?.question;
+    const personalChat=["close","romantic","dating"].includes(cfg.stage);
+    const lastTwo=today.slice(-2);
+    const reconnectNow=personalChat&&lastTwo.length===2&&lastTwo.every(x=>
+      !detail.get(x).question&&!/[妳你]|一起|陪我|寶貝|女朋友|男朋友/.test(x.text));
+    const questionsToday=today.filter(x=>detail.get(x).question).length;
+    const personalToday=today.filter(x=>detail.get(x).mask&warm).length;
     const focus=(cfg.focus||[]).filter(id=>id.startsWith(key+":")).map(id=>id.split(":")[1]);
     let busy=focus.includes("busy");
-    const sameSlot=old.filter(x=>x.category===period).slice(-1)[0];
-    const code=hash(cfg.storyId||"default").toString(36);
+    const sameSlot=old.filter(x=>x.category===period).slice(-3).map(x=>detail.get(x));
     const draw=(list,purpose)=>list[hash(salt+"/"+purpose)%list.length];
     function varied(candidates){
       if(!candidates.length)return null;
-      // Prefer a fresh line and a different rhythm, without forcing a joke or a question.
-      let options=candidates.filter(item=>!seen.has(item.text));
+      let options=candidates.filter(item=>!seen.has(item));
       if(!options.length){
-        const oldest=candidates.map(item=>[item,old.findLastIndex(prev=>prev.text===item.text)]).sort((a,b)=>a[1]-b[1]);
-        options=oldest.slice(0,Math.max(1,Math.floor(oldest.length/3))).map(pair=>pair[0]);
+        const oldest=candidates.slice().sort((a,b)=>old.lastIndexOf(a)-old.lastIndexOf(b));
+        options=oldest.slice(0,Math.max(1,Math.floor(oldest.length/3)));
       }
-      let best=Infinity, choices=[];
+      let best=Infinity,choices=[];
       for(const item of options){
-        const text=item.text;
+        const note=detail.get(item);
         let cost=0;
-        if(question(text) && (asked||busy||questionsToday>=2))cost+=25;
-        if(busy&&/醒了|睡飽|還醒|睡了|早安|在忙|在幹嘛|還沒睡|有空|剛才想|忙完/.test(text))cost+=15;
-        if(sameSlot&&opener(sameSlot.text)===opener(text))cost+=4;
+        if(note.question&&(asked||busy||questionsToday>=2))cost+=35;
+        if((note.mask&warm)&&personalToday>=2)cost+=14;
+        if(sameSlot.some(x=>x.start===note.start||x.end===note.end))cost+=6;
+        if(sameSlot.at(-1)?.mask&note.mask&~meal)cost+=2;
         for(const [n,prev] of last.entries()){
-          if(opener(prev.text)===opener(text))cost+=6;
-          if(n===0&&Math.abs(prev.text.length-text.length)<3)cost++;
-          for(const match of signatures)if(match(text)&&match(prev.text))cost+=3-n;
+          const shared=note.mask&prev.mask;
+          if(shared)cost+=(3-n)*((shared&(warm|reconnect))?5:2);
+          if(prev.start===note.start||prev.end===note.end)cost+=8;
+          if(n===0&&prev.cut===note.cut)cost++;
+          if(note.emoji&&prev.emoji)cost+=5;
+          if(note.question&&prev.question)cost+=3;
         }
         if(cost<best){best=cost;choices=[]}
         if(cost===best)choices.push(item);
@@ -172,7 +212,7 @@
     const replies=pool.filter(item=>focus.includes(item.id)&&item.category.startsWith("reply-"));
     if(replies.length){
       // A recurring cue (e.g. lunch every day) should not sound like a canned reply.
-      const recentCue=/^reply-(earlyMeal|lunchDone|dinnerDone|offWork|meeting|home|cat|dog|music|drawing|travel)$/.test(replies[0].category)
+      const recentCue=/^reply-(earlyMeal|lunchDone|dinnerDone|offWork|meeting|home|cat|dog|music|drawing|travel|cute|handsome|tease|claw|milkTea|hotPot|sing|guitar|hug|affection|breakfast)$/.test(replies[0].category)
         && old.slice(-7).some(prev=>prev.category===replies[0].category);
       const fresh=replies.filter(item=>!old.slice(-10).some(prev=>prev.text===item.text));
       const gentle=fresh.filter(x=>!question(x.text));
@@ -186,16 +226,16 @@
     if(!chosen && !busy && Number(slot)===key-1 && code===story && lastItem?.category.startsWith("open-")){
       chosen=pool.find(item=>item.category==="end-"+prior);
     }
-    if(!chosen&&!busy && !["new","conflict","reunion"].includes(cfg.stage)){
+    if(!chosen&&!busy&&!reconnectNow && !["new","conflict","reunion"].includes(cfg.stage)){
       const thread=hash(hero+seed+"/"+day+"/thread")%10;
       if(thread===index && index>=1 && index<=3){
-        const openings=pool.filter(x=>x.category==="open-"+index&&!seen.has(x.text));
+        const openings=pool.filter(x=>x.category==="open-"+index&&!seen.has(x));
         if(openings.length)chosen=varied(openings);
       }
     }
     if(!chosen){
       const available=pool.filter(item=>item.category===period);
-      const fresh=available.filter(x=>!seen.has(x.text));
+      const fresh=available.filter(x=>!seen.has(x));
       const all=fresh.length?fresh:available;
       const specific=all.filter(x=>x.stages.includes(cfg.stage));
       const affectionate=all.filter(x=>x.stages.includes("romantic")||x.stages.includes("dating"));
@@ -207,10 +247,17 @@
         : hash(salt+"/personal")%100<(index===4?80:38);
       const base=all.filter(x=>!personal.includes(x));
       let prefer=drawPersonal&&personal.length?personal:base.length?base:all;
-      const repeated=last[0] && tender(last[0].text);
-      if(repeated && index!==4){
-        const lighter=all.filter(x=>!tender(x.text)&&!x.stages.includes("dating")&&!x.stages.includes("romantic"));
+      const repeated=(last[0]?.mask&warm)||personalToday>=2;
+      if(repeated){
+        const lighter=all.filter(x=>!(detail.get(x).mask&warm)
+          &&(!delicate||drawPersonal||!x.stages.includes(cfg.stage)));
         if(lighter.length)prefer=lighter;
+      }
+      // Don't spend several slots in a row narrating unrelated errands.
+      if(reconnectNow&&!busy){
+        const together=all.filter(x=>/妳|一起|陪我|寶貝|女朋友|男朋友/.test(x.text)
+          &&(!repeated||!(detail.get(x).mask&warm))&&!detail.get(x).question);
+        if(together.length)prefer=together;
       }
       if(busy){
         const soft=available.filter(x=>!question(x.text)&&!/醒|剛睡|睡了|早安|在忙|在幹嘛|還沒睡|有空|忙完|下班|理我|吃飯了|記得吃|要吃|吃飽一點/.test(x.text));
@@ -223,8 +270,8 @@
       const quiet=available.filter(x=>!question(x.text));
       chosen=varied(selectable.length?selectable:noMoreQuestions&&quiet.length?quiet:prefer);
     }
-    const id=chosen.category.startsWith("open-")?chosen.id+"."+key+"."+code:chosen.id;
+    const id=chosen.id+"."+key+"."+code;
     return {id,text:chosen.text};
   }
-  globalThis.LINE_DAILY=Object.freeze({hero,clock,quiet,times,next,expires,normalize,pick,historySize});
+  globalThis.LINE_DAILY=Object.freeze({hero,clock,quiet,times,next,expires,normalize,pick,record,historySize});
 })();

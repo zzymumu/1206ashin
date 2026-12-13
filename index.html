@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/voice-memos.js?v=9"></script>
-<script src="assets/line-proactive-corpus.js?v=5"></script>
-<script src="assets/line-proactive-daily.js?v=2"></script>
+<script src="assets/line-proactive-corpus.js?v=6"></script>
+<script src="assets/line-proactive-daily.js?v=3"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -9852,9 +9852,41 @@ function linePageHtml(){
       if(day>=today && i>=0 && slots(day)[i]>=0)hints.set(day*10+i,tag);
     };
     const clear=(...tags)=>{for(const [key,tag] of hints)if(tags.includes(tag))hints.delete(key)};
+    // Only unambiguous first-person wishes or a direct, playful remark to this contact.
+    // No free text or names leave this function. Newer plans and changes of mind win.
+    const asides=new Map();
+    const words={
+      handsome:/^你(?:今天|剛剛|刚刚|也)?(?:真的|真|也)?(?:好|很|超|太|有夠|有够|蠻|蛮|真|真是|真有夠)?[帥帅]$/,
+      cute:/^你(?:今天|剛剛|刚刚|也)?(?:真的|真|也)?(?:好|很|超|太|有夠|有够|蠻|蛮|真|真是)?可[愛爱]$/,
+      tease:/^(?:[哈嘿]{2,}|笑死我了)你(?:真的|也)?(?:好|很|超|太|有夠|有够)?幼稚$|^你(?:真的|也)?(?:好|很|超|太|有夠|有够)?幼稚[欸喔哦啦啊耶]*(?:[哈嘿]{2,}|[😂🤣😆]+)$/,
+      affection:/^我(?:真的|也|好|很|超|最|真的很|好好)?[愛爱]你$/,
+      hug:/^(?:我)?(?:好想|想|要|想要|好想要)?(?:你抱我(?:一下|抱)?|抱抱你|抱抱)$/,
+      claw:/^(?:我|好想)(?:也|剛才|刚才|今天|又|好|好想|想|要|想要|正在|在|剛剛|刚刚)?(?:去|在)?[夾夹抓]娃娃(?:機|机)?$/,
+      sing:/^(?:我)?(?:好想|超想|想|想要|很想)[聽听]你唱(?:歌|一首歌)?$/,
+      guitar:/^(?:我)?(?:好想|超想|想|想要|很想)[聽听]你[彈弹](?:木|電|电)?吉他$/,
+      milkTea:/^(?:我)?(?:好想|超想|想|很想|想要)喝(?:一杯|杯)?(?:珍珠)?奶茶$/,
+      hotPot:/^(?:我)?(?:好想|超想|想|很想|想要)(?:去)?吃火[鍋锅]$/,
+      breakfast:/^(?:我)?(?:早餐|明早|明天早上|明天早餐|明天)?(?:我)?(?:好想|超想|想|很想|想要|要)吃(?:起司|原味)?蛋[餅饼]$/
+    };
+    const aside=(line,day,minutes)=>{
+      const plain=line.replace(/[，,。!！~～]+/g,"").replace(/[餒馁欸哦唷哎啊呀呢喔嘛啦耶了诶]+$/u,"");
+      if(/算了|改成|改吃|改喝|不想|不要|不用|騙你|骗你|開玩笑|开玩笑|收回|說錯|说错|沒有啦|没有啦|算啦|吃好了|吃完|喝到了|喝完|喝了|吃了|不是你|說的是|说的是|我說他|我说他|我指他|瞎說|瞎说|逗你/.test(line))asides.clear();
+      if(plain.length>22||/[?？]/.test(line))return;
+      const tag=Object.keys(words).find(k=>words[k].test(plain));
+      if(!tag)return;
+      let target=day;
+      if(tag==="breakfast"&&(minutes>=1260||/明/.test(plain)))target++;
+      if(target<today)return;
+      const i=tag==="breakfast"?0:slots(day).findIndex(t=>t>=minutes);
+      if(i<0||slots(target)[i]<0)return;
+      const gap=slots(target)[i]+(target-day)*1440-minutes;
+      if(gap<15||gap>(tag==="breakfast"?900:180))return;
+      asides.set(target*10+i,tag);
+    };
     for(const m of turns){
       const {day,minutes}=daily.clock(zone,m.time),line=m.content.trim().replace(/\s+/g,"").slice(-220);
       if(!line||/https?:|[「」『』“”]|(?:朋友|同事|同學|同学|室友|家人|妹妹|弟弟|姐姐|哥哥|他|她)(?:明早|今天|明天|昨晚|說|说|在|要|又|剛|刚|正在|還|还)/.test(line))continue;
+      aside(line,day,minutes);
       if(/[?？]|(?:你|妳)(?:是|有|在|會|会|要|今天|明天|怎麼|怎么|還|还|想)|假如|假設|假设|如果|要是|比如|是不是|[嗎吗]$/.test(line))continue;
       if(/生病|不舒服|走了|去世|過世|过世|死|不見|不见|醫院|医院|受傷|受伤|送走/.test(line))clear("cat","dog");
       if(/不用加班|不加班|不必加班|加班取消|下班|到家/.test(line))clear("workLate");
@@ -9915,6 +9947,13 @@ function linePageHtml(){
       else if(/我家(?:的|那隻|那只)?狗/.test(line))remember(day,i,"dog");
       else if(/我(?:剛|刚|現|现)?(?:在|聽|听)(?:聽|听)?(?:歌|音樂|音乐)/.test(line))remember(day,i,"music");
       else if(/我(?:剛|刚|現|现|正)?在[畫画](?:[畫画]|圖|图|插[畫画])/.test(line))remember(day,i,"drawing");
+    }
+    for(const [key,tag] of asides){
+      if(hints.has(key))continue;
+      // Don't bring up earlier banter mid-conversation, even if the newest turn is a question.
+      const last=daily.clock(zone,turns.at(-1).time);
+      if(last.day===Math.floor(key/10)&&slots(last.day)[key%10]-last.minutes<15)continue;
+      hints.set(key,tag);
     }
     // Even if the latest turn was a question, avoid another check-in during a live chat.
     const active=slots(today).findIndex(m=>m>=wall.minutes);
@@ -10057,7 +10096,7 @@ function linePageHtml(){
       chat.messages.push({id:messageId,role:"assistant",content:item.text,time:now,proactiveMessage:true,proactiveTest:false});
       if(lineActiveCharacterId===id)lineState=chat;
       entry.lastSentAt=now;
-      entry.recentCorpusIds=entry.recentCorpusIds.concat(item.id).slice(-window.LINE_DAILY.historySize);
+      entry.recentCorpusIds=window.LINE_DAILY.record(entry.recentCorpusIds,item);
       settings.recentSentAt=settings.recentSentAt.concat(now).slice(-10);
       store.proactiveSettings=settings;
       saveLineMetadata();

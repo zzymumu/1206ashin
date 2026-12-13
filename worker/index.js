@@ -5157,7 +5157,7 @@ async function lineDeliverDailyPush(row, env) {
     };
     try {
       await linePushSendWebPush(JSON.parse(row.subscription_json),payload,env);
-      recent = recent.concat(item.id).slice(-dailyClock.historySize);
+      recent = dailyClock.record(recent,item);
     } catch (error) {
       if (error.status===404 || error.status===410) {
         await db.prepare("DELETE FROM line_push_devices WHERE device_id=? AND subscription_json=?")
