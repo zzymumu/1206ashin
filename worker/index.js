@@ -5074,6 +5074,18 @@ function linePushSafeCharacterId(value) {
   const id = String(value || "");
   return ["monster", "ashin", "masa", "stone", "guanyou", "chen"].includes(id) ? id : "";
 }
+// Only the authenticated device may inspect its schedule. Never return chat or subscription data.
+async function linePushSchedule(db, deviceId) {
+  const { results } = await db.prepare(
+    "SELECT id, character_id, story_id, send_at, sent_at, created_at, json_extract(payload_json, '$.lastActivityAt') AS activity FROM line_push_queue " +
+    "WHERE device_id = ? AND character_id != '__test__' AND (sent_at IS NULL OR sent_at > ?) ORDER BY send_at"
+  ).bind(deviceId, Date.now() - 72 * 3600000).all();
+  return (results || []).map(row => ({
+    id: row.id, characterId: row.character_id, storyId: row.story_id,
+    sendAt: row.send_at, sentAt: row.sent_at, createdAt: row.created_at,
+    lastActivityAt: Number(row.activity) || 0
+  }));
+}
 async function handleLinePushRequest(request, env, url, origin, respond) {
   const db = env && env.DB;
   const path = url.pathname;
@@ -5113,7 +5125,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
       "INSERT INTO line_push_devices (device_id, token_hash, subscription_json, enabled, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?) " +
       "ON CONFLICT(device_id) DO UPDATE SET subscription_json = excluded.subscription_json, enabled = 1, updated_at = excluded.updated_at WHERE line_push_devices.token_hash = excluded.token_hash"
     ).bind(deviceId, tokenHash, subscriptionJson, Date.now(), Date.now()).run();
-    return respond({ ok: true, subscribed: true, configured: true }, 200);
+    return respond({ ok: true, subscribed: true, configured: true, schedule: await linePushSchedule(db, deviceId) }, 200);
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
@@ -5136,44 +5148,61 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
     if (!result.meta.changes) return respond({ error: "剛剛已排定測試，請間隔兩分鐘再試" }, 429);
     return respond({ ok: true, sendAt }, 201);
   }
+  if (path === "/push/status") {
+    return respond({ ok: true, schedule: await linePushSchedule(db, deviceId) }, 200);
+  }
   if (path === "/push/queue") {
-    const items = Array.isArray(body.items) ? body.items.slice(0, 1) : [];
-    if (!items.length) return respond({ error: "No push message to schedule" }, 400);
-    const now = Date.now();
-    const item = items[0] && typeof items[0] === "object" ? items[0] : {};
-    const id = String(item.id || "").slice(0, 80);
-    const characterId = linePushSafeCharacterId(item.characterId);
-    const storyId = String(item.storyId || "").replace(/[\u0000-\u001f]/g, "").slice(0, 80);
-    const title = String(item.title || "LINE").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 48);
-    const parts = Array.isArray(item.parts) ? item.parts.slice(0, 2).map(part => String(part || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 280)).filter(Boolean) : [];
-    const messageBody = String(item.body || parts.join(" ")).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 320);
-    const icon = String(item.icon || "").slice(0, 500);
-    const sendAt = Number(item.sendAt);
-    const lastActivityAt = Number(item.lastActivityAt) || 0;
-    if (!/^[a-zA-Z0-9_-]{12,80}$/.test(id) || id.startsWith("test-") || !characterId || !parts.length || !messageBody || !Number.isFinite(sendAt) || sendAt < now + 30000 || sendAt > now + 48 * 60 * 60 * 1000) {
-      return respond({ error: "Invalid scheduled push message" }, 400);
+    // Accept the entire batch in one request before the phone suspends the game.
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length || items.length > 5) return respond({ error: "Invalid push batch size" }, 400);
+    const now = Date.now(), gap = 3 * 3600000, rows = [], ids = new Set();
+    for (const item of items) {
+      if (!item || typeof item !== "object") return respond({ error: "Invalid push item" }, 400);
+      const id = String(item.id || "").slice(0, 80);
+      const characterId = linePushSafeCharacterId(item.characterId);
+      const storyId = String(item.storyId || "").replace(/[\u0000-\u001f]/g, "").slice(0, 80);
+      const title = String(item.title || "LINE").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 48);
+      const parts = Array.isArray(item.parts) ? item.parts.slice(0, 2).map(part => String(part || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 280)).filter(Boolean) : [];
+      const messageBody = String(item.body || parts.join(" ")).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 320);
+      const icon = String(item.icon || "").slice(0, 500);
+      const sendAt = Number(item.sendAt);
+      const lastActivityAt = Number(item.lastActivityAt) || 0;
+      if (!/^[a-zA-Z0-9_-]{12,80}$/.test(id) || id.startsWith("test-") || !characterId || !parts.length || !messageBody || !Number.isFinite(sendAt) || sendAt < now + 30000 || sendAt > now + 48 * 60 * 60 * 1000) {
+        return respond({ error: "Invalid scheduled push message" }, 400);
+      }
+      if (icon && !icon.startsWith("/") && !icon.startsWith("https://")) return respond({ error: "Invalid notification icon" }, 400);
+      if (ids.has(id) || (rows.length && sendAt < rows.at(-1).sendAt + gap)) {
+        return respond({ error: "Invalid push batch order" }, 400);
+      }
+      ids.add(id);
+      const payload = { id, title, body: messageBody, icon, characterId, storyId, parts, sendAt, lastActivityAt };
+      rows.push(payload);
     }
-    if (icon && !icon.startsWith("/") && !icon.startsWith("https://")) return respond({ error: "Invalid notification icon" }, 400);
-    const limits = await db.prepare(
-      "SELECT COUNT(*) AS n, MAX(send_at) AS latest FROM line_push_queue WHERE device_id = ? AND character_id != '__test__' AND created_at > ?"
-    ).bind(deviceId, now - 86400000).first();
-    if (Number(limits && limits.n || 0) >= 5) return respond({ error: "Daily proactive message limit reached" }, 429);
-    const latest = Number(limits && limits.latest || 0);
-    if (latest && sendAt < latest + 3 * 60 * 60 * 1000) return respond({ error: "Messages must be spaced at least three hours apart", earliestAt: latest + 3 * 60 * 60 * 1000 }, 429);
-    const payload = { id, title, body: messageBody, icon, characterId, storyId, parts, sendAt, lastActivityAt };
-    await db.prepare(
-      "INSERT INTO line_push_queue (id, device_id, character_id, story_id, title, body, payload_json, send_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(id, deviceId, characterId, storyId, title, messageBody, JSON.stringify(payload), sendAt, now).run();
-    return respond({ ok: true, id, sendAt }, 201);
+    // Admission and insertion share a single write, including concurrent restores of the same device.
+    const columns = "id, device_id, character_id, story_id, title, body, payload_json, send_at, created_at";
+    const values = rows.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+    const bindings = rows.flatMap(row => [row.id, deviceId, row.characterId, row.storyId, row.title, row.body, JSON.stringify(row), row.sendAt, now]);
+    const result = await db.prepare(
+      "WITH incoming (" + columns + ") AS (VALUES " + values + ") " +
+      "INSERT INTO line_push_queue (" + columns + ") SELECT * FROM incoming WHERE " +
+      "(SELECT COUNT(*) + ? <= 5 AND COALESCE(MAX(COALESCE(sent_at, send_at)), 0) <= ? " +
+      "FROM line_push_queue WHERE device_id = ? AND character_id != '__test__' AND (sent_at IS NULL OR sent_at > ?))"
+    ).bind(...bindings, rows.length, rows[0].sendAt - gap, deviceId, now - 86400000).run();
+    if (!result.meta.changes) return respond({ error: "Push quota or spacing changed", schedule: await linePushSchedule(db, deviceId) }, 429);
+    return respond({ ok: true, id: rows[0].id, sendAt: rows[0].sendAt, schedule: await linePushSchedule(db, deviceId) }, 201);
   }
   if (path === "/push/cancel") {
     const characterId = linePushSafeCharacterId(body.characterId);
-    if (characterId) {
+    if (Object.hasOwn(body, "storyId")) {
+      if (!characterId) return respond({ error: "Invalid push character" }, 400);
+      await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND character_id = ? AND story_id = ? AND sent_at IS NULL")
+        .bind(deviceId, characterId, String(body.storyId || "").slice(0, 80)).run();
+    } else if (characterId) {
       await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND character_id = ? AND sent_at IS NULL").bind(deviceId, characterId).run();
     } else {
       await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND sent_at IS NULL").bind(deviceId).run();
     }
-    return respond({ ok: true }, 200);
+    return respond({ ok: true, schedule: await linePushSchedule(db, deviceId) }, 200);
   }
   if (path === "/push/unsubscribe") {
     await db.prepare("DELETE FROM line_push_devices WHERE device_id = ? AND token_hash = ?").bind(deviceId, tokenHash).run();
