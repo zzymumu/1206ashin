@@ -9604,7 +9604,7 @@ function linePageHtml(){
 
 
   function lineProactiveCorpusStage(storySettings,characterId){
-    let relation=characterId==="ashin"&&typeof lineAshinRelationshipStatus!=="undefined"?lineAshinRelationshipStatus:storySettings&&storySettings.relationship;
+    let relation=["ashin","chen"].includes(characterId)&&typeof lineAshinRelationshipStatus!=="undefined"?lineAshinRelationshipStatus:storySettings&&storySettings.relationship;
     if(relation&&typeof relation==="object")relation=relation.status||relation.id||relation.value||relation.type;
     relation=String(relation||"friends").trim().toLowerCase();
     if(["strangers","acquaintances"].includes(relation))return "new";
@@ -9641,7 +9641,7 @@ function linePageHtml(){
     const groupSource=typeof lineProactiveGroupMessages==="function"
       ?lineProactiveGroupMessages()
       :(Array.isArray(lineGroupMessages)?lineGroupMessages:[]);
-    const group=groupSource.map(message=>({
+    const group=(Array.isArray(groupSource)?groupSource:[]).map(message=>({
       time:Number(message.time)||0,
       isUser:message.role==="user"||message.speaker==="you"||message.speaker==="user",
       text:String(message.content||message.text||"").trim()
