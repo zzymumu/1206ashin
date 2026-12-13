@@ -2847,6 +2847,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .line-group-message-list .line-chat-load-older{align-self:center;flex:0 0 auto}
 </style>
   <link rel="stylesheet" href="assets/voice-memos.css?v=20261213a">
+  <link rel="stylesheet" href="assets/delivery.css?v=20261213a">
+  <script defer src="assets/delivery-menu.js?v=20261213a"></script>
+  <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261213-2"></script>
@@ -14037,7 +14040,11 @@ function gameShopStableProductId(market,product){
   }
   function bshopSave(id){const s=bshopState(id);try{localStorage.setItem(BRAND_COMMERCE_STORAGE_PREFIX+id,JSON.stringify({cart:s.cart,orders:s.orders}));return true}catch(_){showToast("這個 App 的資料暫時無法儲存，請檢查手機儲存空間");return false}}
   function bshopMoney(id,amount){const cfg=BRAND_COMMERCE_CONFIG[id],code=String(cfg.currency||"").toUpperCase(),symbol=code==="TWD"?"NT$ ":code==="CNY"?"CNY ":code==="SGD"?"S$ ":code+" ",n=Number(amount)||0;return symbol+n.toLocaleString("en-US",{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})}
-  function bshopStores(id){return BRAND_COMMERCE_CONFIG[id].stores||[]}
+  function bshopStores(id){
+    const cfg=BRAND_COMMERCE_CONFIG[id];
+    if(cfg.mode==="food")window.DeliveryMenus?.install(cfg);
+    return cfg.stores||[];
+  }
   function bshopAllProducts(id){const cfg=BRAND_COMMERCE_CONFIG[id];if(cfg.mode==="shop")return cfg.products||[];return bshopStores(id).flatMap(store=>store.items.map(item=>Object.assign({},item,{storeId:store.id,storeName:store.name,category:store.category,storeImage:store.image,deliveryFee:store.fee})))}
   function bshopFindProduct(id,productId,storeId){if(String(productId).startsWith("game-"))return gameShopRead(gameShopKey(id,"item",productId));return bshopAllProducts(id).find(item=>item.id===productId&&(!storeId||item.storeId===storeId))||null}
   function bshopVisualEmoji(item){
@@ -14196,6 +14203,24 @@ function bshopProductCard(id,item){
   function bshopTabs(id){if(id==="hungrypanda")return [["home","⌂","首頁"],["pickup","⌖","自取"],["orders","▤","訂單"],["profile","♙","帳戶"]];if(id==="meituan")return [["home","⌂","首頁"],["orders","▤","訂單"],["profile","♙","我的"]];if(id==="shopee")return [["home","⌂","首頁"],["feed","♡","Feed"],["notifications","♧","通知"],["cart","🛒","購物車"],["profile","♙","我的"]];return [["home","⌂","首頁"],["feed","✦","逛逛"],["messages","✉","消息"],["cart","🛒","購物車"],["profile","♙","我的"]]}
   function bshopRender(id){
     const cfg=BRAND_COMMERCE_CONFIG[id],state=bshopState(id),tabs=bshopTabs(id);
+    if(cfg.mode==="food"&&window.GameDelivery&&window.DeliveryMenus){
+      if(activeApp!==id)return;
+      bshopStores(id);
+      return window.GameDelivery.render(appWindow,id,cfg,state,{
+        logo:iconSvg[id],key:BRAND_COMMERCE_STORAGE_PREFIX+id,
+        find:(product,store)=>bshopFindProduct(id,product,store),photo:bshopPhoto,
+        products:()=>bshopAllProducts(id),allowed:p=>bshopCanUseGamePrice(p,cfg.currency),
+        draw:()=>bshopRender(id),save:()=>bshopSave(id),toast:showToast,
+        money:val=>bshopMoney(id,val),status:status=>bshopStatus(id,status),
+        query:q=>gameShopLoad(id,q),importPanel:bshopImportPanel,share:gameShopControls,
+        wallet:val=>({amount:lineFormatTWD(shopWalletAmount(id,val)),balance:lineFormatTWD(loadLineWallet().balance),rate:shopWalletRates[cfg.currency]}),
+        orders:()=>{
+          const receipts=loadLineWallet().shopReceipts;
+          return [...state.orders,...gameShopOrders(id)].map(o=>receipts[o.id]?
+            {...o,paid:true,status:o.status==="pending"?"preparing":o.status}:o);
+        }
+      });
+    }
     const tabBar='<nav class="bshop-bottom" style="--bshop-tabs:'+tabs.length+'">'+tabs.map(tab=>'<button type="button" class="'+(state.page===tab[0]?"active":"")+'" data-bshop-action="nav" data-page="'+tab[0]+'"><span>'+tab[1]+'</span>'+tab[2]+'</button>').join("")+'</nav>';
     const primaryPage=tabs.some(tab=>tab[0]===state.page)||["category","search"].includes(state.page);
     const body='<div class="bshop-app market-'+id+'" style="--bshop-brand:'+cfg.accent+';--bshop-brand-dark:'+cfg.dark+';--bshop-soft:'+cfg.soft+'">'+bshopHeader(id,state)+'<div class="bshop-page">'+bshopPage(id,state)+'</div>'+(primaryPage?tabBar:"")+""+'</div>';
@@ -14342,12 +14367,16 @@ function bshopProductCard(id,item){
     const saved=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+id);
     if(!saved||JSON.stringify(saved.cart)!==JSON.stringify(state.cart)){showToast("購物車已更新，請重新整理後確認");return}
     const order={id:id.toUpperCase()+"-"+crypto.randomUUID(),createdAt:Date.now(),status:payment==="cod"?"preparing":"pending",recipient:recipient,phone:phone,note:note,payment:payment,total:subtotal+fee,items:state.cart.map(item=>Object.assign({},item))};
+    if(cfg.mode==="food"){
+      order.fulfillment=id==="hungrypanda"&&state.fulfillment==="pickup"?"pickup":"delivery";
+      if(state.food){state.food.orderTab="全部";state.food.saved.orders=0}
+    }
     const cart=state.cart;
     state.orders=[...(saved.orders||[]),order];state.cart=[];
     if(!bshopSave(id)){state.orders.pop();state.cart=cart;return}
     state.page="orders";
     if(payment==="wallet"){bshopRender(id);askToOpenShopPayment(id,order.id);return}
-    bshopRender(id);showToast("貨到付款訂單已建立");
+    bshopRender(id);showToast(order.fulfillment==="pickup"?"取餐付款訂單已建立":"貨到付款訂單已建立");
   }
   async function bshopImportLink(id,form){
   const state=bshopState(id),cfg=BRAND_COMMERCE_CONFIG[id],url=lineSafeCommerceUrl(form.querySelector("#bshop-link-input").value);
@@ -16420,6 +16449,7 @@ function bshopProductCard(id,item){
     const shared=e.target.closest("[data-game-market]");
     if(shared&&BRAND_COMMERCE_APP_IDS.includes(shared.dataset.gameMarket)){
       const id=shared.dataset.gameMarket,state=bshopState(id);
+      if(state.food){state.food.history=[];state.food.panel="";state.food.orderTab="全部";state.food.saved={}}
       state.page=shared.dataset.gamePaid==="yes"?"orders":"detail";
       state.selectedId=shared.dataset.gameItem;state.selectedStoreId=shared.dataset.gameStore;state.selectedVariant=shared.dataset.gameVariant;state.quantity=Number(shared.dataset.gameCount)||1;
       renderApp(id);
