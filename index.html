@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/voice-memos.js?v=9"></script>
-<script src="assets/line-proactive-corpus.js?v=4"></script>
-<script src="assets/line-proactive-daily.js?v=1"></script>
+<script src="assets/line-proactive-corpus.js?v=5"></script>
+<script src="assets/line-proactive-daily.js?v=2"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -4106,7 +4106,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const value=raw&&typeof raw==="object"?raw:{},source=value.characters&&typeof value.characters==="object"?value.characters:{},characters={};
     LINE_CHARACTERS.forEach(character=>{
       const item=source[character.id]&&typeof source[character.id]==="object"?source[character.id]:{},frequency=Number(item.frequencyHours);
-      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastBatchAt=Number.isFinite(Number(item.lastBatchAt))?Number(item.lastBatchAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0,pendingPushAt=Number.isFinite(Number(item.pendingPushAt))?Number(item.pendingPushAt):0,pendingPushId=typeof item.pendingPushId==="string"?item.pendingPushId.slice(0,80):"";const recentCorpusIds=Array.isArray(item.recentCorpusIds)?item.recentCorpusIds.map(value=>String(value).slice(0,100)).filter(Boolean).slice(-20):[],lastCorpusCategory=typeof item.lastCorpusCategory==="string"?item.lastCorpusCategory.slice(0,40):"",lastCorpusId=typeof item.lastCorpusId==="string"?item.lastCorpusId.slice(0,100):"";
+      const lastSentAt=Number.isFinite(Number(item.lastSentAt))?Number(item.lastSentAt):0,lastBatchAt=Number.isFinite(Number(item.lastBatchAt))?Number(item.lastBatchAt):0,lastEvaluatedContextAt=Number.isFinite(Number(item.lastEvaluatedContextAt))?Number(item.lastEvaluatedContextAt):0,nextCheckAt=Number.isFinite(Number(item.nextCheckAt))?Number(item.nextCheckAt):0,pendingPushAt=Number.isFinite(Number(item.pendingPushAt))?Number(item.pendingPushAt):0,pendingPushId=typeof item.pendingPushId==="string"?item.pendingPushId.slice(0,80):"";const recentCorpusIds=Array.isArray(item.recentCorpusIds)?item.recentCorpusIds.map(value=>String(value).slice(0,100)).filter(Boolean).slice(-(window.LINE_DAILY?.historySize||90)):[],lastCorpusCategory=typeof item.lastCorpusCategory==="string"?item.lastCorpusCategory.slice(0,40):"",lastCorpusId=typeof item.lastCorpusId==="string"?item.lastCorpusId.slice(0,100):"";
       const legacyDefault=frequency===48&&item.frequencyUserSet!==true;
       characters[character.id]={enabled:item.enabled!==false,frequencyHours:legacyDefault?24:[12,24,48,72].includes(frequency)?frequency:24,frequencyUserSet:item.frequencyUserSet===true||(!legacyDefault&&[12,24,48,72].includes(frequency)),lastSentAt,lastBatchAt,lastEvaluatedContextAt,nextCheckAt,pendingPushAt,pendingPushId,recentCorpusIds,lastCorpusCategory,lastCorpusId};
     });
@@ -9833,53 +9833,109 @@ function linePageHtml(){
     if(["friends","朋友","好友"].includes(relation))return "friends";
     return "new";
   }
-  const LINE_PROACTIVE_TOPIC_RULES = [
-    ["music", /音樂|歌曲|歌單|旋律|吉他|貝斯|鼓|練團|錄音|專輯|演唱會|唱片/],
-    ["food", /吃飯|吃到|早餐|午餐|晚餐|宵夜|咖啡|飲料|甜點|便當|蛋餅|飯糰|炸雞|餐廳|餐點|家常菜|菜單|小吃|食物/],
-    ["work", /工作|上班|下班|同事|會議|加班|案子|忙完|排練|工作室/],
-    ["study", /考試|上課|作業|報告|論文|讀書|課程|學校|聯考|功課/],
-    ["rest", /累|睡覺|休息|熬夜|失眠|疲倦|感冒|身體|頭痛|壓力/],
-    ["travel", /旅行|旅遊|出門|搭車|捷運|火車|飛機|民宿|海邊|散步|騎車|走走/],
-    ["weather", /天氣|下雨|太陽|很冷|很熱|風大|颱風|溫度/],
-    ["creative", /畫畫|塗鴉|創作|靈感|寫詞|歌詞|照片|拍照|相機|設計|畫圖/],
-    ["pets", /寵物|貓|狗|倉鼠|小動物|餵食/],
-    ["shopping", /買東西|購物|網購|衣服|鞋子|包包|商店|超商|便利商店/],
-    ["family", /家人|爸爸|媽媽|父親|母親|哥哥|妹妹|弟弟|姐姐/],
-    ["sports", /打球|投籃|籃球|球場|運動|健身|跑步|游泳|練球/],
-    ["relationship", /想到妳|想念妳|想妳|想到你|想念你|想你|約會|告白|戀愛|分手|吵架|冷戰|見面|在一起|喜歡妳|喜歡你/],
-    ["humor", /好笑|吐槽|冷笑話|笑話|諧音|梗|哈哈|盒盒/]
-  ];
-  function lineProactiveContextTopics(characterId){
-    const direct=(lineStore.chats[characterId]?.messages||[]).slice(-16).filter(message=>!message.proactiveTest).map(message=>({
-      time:Number(message.time)||0,
-      isUser:message.role==="user",
-      text:String(message.content||message.text||"").trim()
-    }));
-    const groupSource=typeof lineProactiveGroupMessages==="function"
-      ?lineProactiveGroupMessages()
-      :(Array.isArray(lineGroupMessages)?lineGroupMessages:[]);
-    const group=(Array.isArray(groupSource)?groupSource:[]).slice(-16).map(message=>({
-      time:Number(message.time)||0,
-      isUser:message.role==="user"||message.speaker==="you"||message.speaker==="user",
-      text:String(message.content||message.text||"").trim()
-    }));
-    const recent=direct.concat(group).filter(item=>item.text).sort((a,b)=>a.time-b.time).slice(-16);
-    if(!recent.length)return new Set();
-    const userContext=recent.filter(item=>item.isUser).slice(-8).map(item=>item.text).join("\n");
-    const allContext=recent.map(item=>item.text).join("\n");
-    const context=(userContext+"\n"+allContext).slice(-5000);
-    return new Set(LINE_PROACTIVE_TOPIC_RULES.filter(([,pattern])=>pattern.test(context)).map(([topic])=>topic));
-  }
-  function lineProactiveCorpusItemTags(item){
-    if(Array.isArray(item&&item.tags)&&item.tags.length)return item.tags;
-    const text=String(item&&item.text||"");
-    const tags=LINE_PROACTIVE_TOPIC_RULES.filter(([,pattern])=>pattern.test(text)).map(([topic])=>topic);
-    const categoryDefaults={
-      daily:["daily"],sharing:["daily"],humor:["humor"],teasing:["relationship"],
-      affection:["relationship"],reassure:["relationship"],reunion:["relationship"]
+  // Only the player's own recent, delivered messages in this private chat can supply a cue.
+  // Return catalog IDs scoped to a single calendar slot, never the text or a chat excerpt.
+  function lineDailyHints(id,zone,quietStart,quietEnd,seed){
+    const daily=window.LINE_DAILY,now=Date.now(),wall=daily.clock(zone,now),today=wall.day;
+    const turns=(lineStore.chats[id]?.messages||[]).slice(-32).filter(m=>
+      m?.role==="user" && (!m.type||m.type==="text") && typeof m.content==="string" &&
+      !m.proactiveMessage && !["pending","failed","sending","reply-failed"].includes(m.deliveryStatus) &&
+      m.time>now-36*3600000 && m.time<=now+30000
+    ).slice(-12);
+    if(!turns.length)return [];
+    const cfg={start:quietStart,end:quietEnd},hints=new Map(),cache=new Map();
+    const slots=day=>{
+      if(!cache.has(day))cache.set(day,daily.times(cfg,day,seed));
+      return cache.get(day);
     };
-    return tags.length?tags:(categoryDefaults[item&&item.category]||[]);
+    const remember=(day,i,tag)=>{
+      if(day>=today && i>=0 && slots(day)[i]>=0)hints.set(day*10+i,tag);
+    };
+    const clear=(...tags)=>{for(const [key,tag] of hints)if(tags.includes(tag))hints.delete(key)};
+    for(const m of turns){
+      const {day,minutes}=daily.clock(zone,m.time),line=m.content.trim().replace(/\s+/g,"").slice(-220);
+      if(!line||/https?:|[「」『』“”]|(?:朋友|同事|同學|同学|室友|家人|妹妹|弟弟|姐姐|哥哥|他|她)(?:明早|今天|明天|昨晚|說|说|在|要|又|剛|刚|正在|還|还)/.test(line))continue;
+      if(/[?？]|(?:你|妳)(?:是|有|在|會|会|要|今天|明天|怎麼|怎么|還|还|想)|假如|假設|假设|如果|要是|比如|是不是|[嗎吗]$/.test(line))continue;
+      if(/生病|不舒服|走了|去世|過世|过世|死|不見|不见|醫院|医院|受傷|受伤|送走/.test(line))clear("cat","dog");
+      if(/不用加班|不加班|不必加班|加班取消|下班|到家/.test(line))clear("workLate");
+      if(/考完|不用考|不考|取消|改期|延[後后]|推[遲迟]|考試結束|考试结束/.test(line))clear("examMorning","interview");
+      if(/到家|回到家|到了|到站/.test(line))clear("travel");
+      if(/會開完|会开完|開完會|开完会|會議取消|会议取消|不用開會|不用开会/.test(line))clear("meeting");
+      if(/不想你|沒有想你|没有想你/.test(line))clear("miss");
+      if(/不想聽|不想听|不聽|不听/.test(line))clear("music");
+      if(/好多了|好很多|沒事了|没事了|不累|不難過|不难过|心情好|開心了|开心了/.test(line))clear("tired","low","softNight","poorSleep");
+      if(/不放假|不休假|要上班|取消休假|取消放假/.test(line))clear("dayOff");
+      if(/昨天|前天|後天|后天/.test(line))continue;
+      const tomorrow=/明天|明早|明[兒儿]|明日/.test(line);
+      const target=day+(tomorrow?1:0);
+      if(!/不用考|不考|還沒決定|还没决定|改期|取消|不必考|延[後后]|考完/.test(line)&&
+         /(?:明天|明早|今天|早上|上午|今早|明日).{0,8}(?:考[試试]|期中考|期末考|要考|小考|大考|面[試试])/.test(line)){
+        if(tomorrow||minutes<480)remember(target,0,/面[試试]/.test(line)?"interview":"examMorning");
+      }
+      if(!/不休假|不放假|取消|沒放假|没放假|沒休假|没休假|不能休假|不能放假/.test(line)&&/(明天|今天|明日)(?:我|終於|终于|可以|能|是)?(放假|休假|休息日|不用上班|不用上[課课])/.test(line)){
+        if(tomorrow||minutes<480)remember(target,0,"dayOff");
+      }
+      if(/(?:我|今天|今晚|明天|晚上|待會|等下).{0,6}(加班|得忙到很晚)/.test(line)&&
+         !/下班|不用|不加班|不必|不要|不需要|不想|取消|沒加班|没加班|加班完|加完班|到家|加班結束|加班结束|別加班|别加班/.test(line)){
+        if(tomorrow||minutes<=slots(day)[3])remember(target,3,"workLate");
+      }
+      if(tomorrow)continue;
+      if(!/好多了|好很多|睡飽了|睡饱了/.test(line)&&/失眠|睡不著|睡不着|沒睡好|没睡好|沒睡飽|没睡饱|睡不好|熬夜了/.test(line)&&!/沒失眠|没失眠|不是|沒有睡不|没有睡不/.test(line)){
+        if(minutes>=1260||minutes<480)remember(day+(minutes>=1260?1:0),0,"poorSleep");
+      }
+      const i=slots(day).findIndex(t=>t>=minutes);
+      if(i<0 || day<today)continue;
+      const diff=slots(day)[i]-minutes;
+      if(/(?:我要|我想|我先|準備|准备|要去)睡|不想聊天|想[靜静][靜静]|別吵|别吵/.test(line)){
+        remember(day,i,i===4?"softNight":"chatting");
+        continue;
+      }
+      if(!/吃不|[還还][沒没]|[沒没]吃|不吃|不想吃|吃完了[嗎吗]|[沒没]有吃|想吃|吃不[飽饱]|等[一會会下]|吃完再|吃完[就要去]|如果/.test(line)&&
+        /吃[飽饱]|吃[過过完](?:了|啦|飯|饭|囉|咯|早餐|午餐|晚餐|中[飯饭]|午[飯饭]|晚[飯饭]|$)|吃了(?:早餐|午餐|晚餐|午[飯饭]|晚[飯饭])|[早中午晚](?:餐|[飯饭]).{0,3}吃了/.test(line)){
+        const meal=/早餐|早[飯饭]/.test(line)?0:/午餐|午[飯饭]|中[飯饭]/.test(line)?1:/晚餐|晚[飯饭]/.test(line)?3:i;
+        if(meal===i&&diff<=115&&[0,1,3].includes(i))remember(day,i,["earlyMeal","lunchDone","","dinnerDone"][i]);
+      }
+      if(!/不想|別|不要|不用|[還还][沒没]|[沒没]有|不累|不難過|不难过|已經好了|已经好了|好多了|好很多|好了|沒事了|没事了/.test(line)){
+        if(diff<=210 && /我(?:好|很|有點|有点|真的|超|今天)?(?:難過|难过|不開心|不开心|心情不好|心情很差|想哭|委屈)|心情(?:真的|很|好|有點|有点)?(?:差|糟|不好)|我哭了/.test(line)){
+          remember(day,i,i===4?"softNight":"low");continue;
+        }
+        if(diff<=210 && /累死|累[壞坏]了|好累|好疲倦|今天很累|累到|超累|我累了/.test(line)){
+          remember(day,i,i===4?"softNight":"tired");continue;
+        }
+        if(diff<=165&&/我.{0,4}(剛|刚|才|已經|已经)?下班(?:了|啦|囉|咯|$)|^下班[了啦囉咯]/.test(line)&&!/要下班|等我下班|快下班|[點点]下班|等下班|才[會会]下班/.test(line))remember(day,i,"offWork");
+        if(diff<=80 && /(?:我|剛|刚|已經|已经)到家|^到家了/.test(line))remember(day,i,"home");
+        if(diff<=120&&/我.{0,4}(?:在|要|得)開會|我.{0,4}(?:在|要|得)开会/.test(line)&&!/開完|开完|不用|取消|明天/.test(line))remember(day,i,"meeting");
+        if(diff<=85 && /我在(?:車上|车上|路上|捷運|地鐵|地铁|公車|公交|火車|火车)|我[剛刚]上[車车]/.test(line))remember(day,i,"travel");
+        if(diff<=210&&/考完[了啦囉咯]|我.{0,4}考完[試试]/.test(line))remember(day,i,"examDone");
+        if(diff<=130&&/(?:我|好|很|超|特別|特别)想你(?:了|啦|欸|喔|啊|$|[，！!])/.test(line)&&!/不想你|想你[去帮幫]/.test(line))remember(day,i,"miss");
+      }
+      if(diff>180||i===0||(hints.has(day*10+i)&&hints.get(day*10+i)!=="chatting"))continue;
+      if(/不聽|不听|沒在|没在|沒有|没有|生病|不舒服|走了|去世|過世|过世|死|不見|不见|難過|难过|醫院|医院|受傷|受伤|送走/.test(line))continue;
+      if(/我家(?:的|那隻|那只)?(?:貓|猫|喵)/.test(line))remember(day,i,"cat");
+      else if(/我家(?:的|那隻|那只)?狗/.test(line))remember(day,i,"dog");
+      else if(/我(?:剛|刚|現|现)?(?:在|聽|听)(?:聽|听)?(?:歌|音樂|音乐)/.test(line))remember(day,i,"music");
+      else if(/我(?:剛|刚|現|现|正)?在[畫画](?:[畫画]|圖|图|插[畫画])/.test(line))remember(day,i,"drawing");
+    }
+    // Even if the latest turn was a question, avoid another check-in during a live chat.
+    const active=slots(today).findIndex(m=>m>=wall.minutes);
+    if(active>=0&&!hints.has(today*10+active)){
+      const last=daily.clock(zone,turns.at(-1).time),gap=slots(today)[active]-last.minutes;
+      if(last.day===today&&gap>=0&&gap<=12)remember(today,active,"chatting");
+    }
+    const catalog=window.LINE_PROACTIVE_CORPUS[id],focus=[];
+    // No more than one reminder of the same event in any given day.
+    const seen=new Set();
+    for(const [key,tag] of hints){
+      const identity=Math.floor(key/10)+"/"+tag;
+      if(seen.has(identity))continue;
+      if(tag!=="chatting")seen.add(identity);
+      if(tag==="chatting"){focus.push(key+":busy");continue}
+      const choices=catalog.filter(x=>x.category==="reply-"+tag);
+      for(const item of choices)focus.push(key+":"+item.id);
+    }
+    return focus;
   }
+
   // The five slots belong to this installation, not to a particular chat or story.
   const linePushStoryId=()=>lineActiveStoryId;
   const lineDailyStorageKey=LINE_PUSH_DEVICE_STORAGE_KEY+"_calendar";
@@ -9900,17 +9956,27 @@ function linePageHtml(){
     try{localStorage.setItem(lineDailyStorageKey,JSON.stringify(lineDailyMemory))}catch(_){}
   }
   function lineProactiveCharacterIsContact(id){return id==="chen"&&lineMaydayIsContact("ashin")}
-  function lineProactiveGroupMessages(){return lineGroupLoadedStoryId===lineActiveStoryId&&Array.isArray(lineGroupMessages)?lineGroupMessages:[]}
+  function lineDailySeed(){
+    let seed=linePushLoadDevice()?.deviceId;
+    if(!seed){
+      try{
+        const key=lineDailyStorageKey+"_seed";
+        seed=localStorage.getItem(key)||crypto.randomUUID();
+        localStorage.setItem(key,seed);
+      }catch(_){seed="local"}
+    }
+    return seed;
+  }
   function lineDailyConfig(){
     const id="chen",entry=lineStore.proactiveSettings.characters[id];
     if(!entry?.enabled||!lineProactiveCharacterIsContact(id))return {enabled:false};
     const quiet=normalizeLineCallSettings(lineStore.callSettings);
     const minute=value=>Number(value.slice(0,2))*60+Number(value.slice(3));
-    const topics=lineProactiveContextTopics(id);
-    const focus=topics.size?window.LINE_PROACTIVE_CORPUS[id].filter(item=>lineProactiveCorpusItemTags(item).some(tag=>topics.has(tag))).map(item=>item.id):[];
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Taipei";
+    const start=minute(quiet.dndStart),end=minute(quiet.dndEnd);
+    const focus=lineDailyHints(id,zone,start,end,lineDailySeed());
     return window.LINE_DAILY.normalize({
-      enabled:true,zone:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Taipei",
-      start:minute(quiet.dndStart),end:minute(quiet.dndEnd),
+      enabled:true,zone,start,end,
       storyId:linePushStoryId(),title:lineDisplayNameFor(id),icon:getLineCharacter(id).avatar,
       stage:lineProactiveCorpusStage(lineCurrentStorySettings(),id),focus
     });
@@ -9929,7 +9995,7 @@ function linePageHtml(){
     linePushSyncing=true;
     try{
       const plan=lineDailyConfig(),fingerprint=JSON.stringify(plan);
-      // Conversation activity never moves a slot. Sync only a change in the player's preferences.
+      // Sync only a change in preferences or in the upcoming slot’s catalog IDs.
       if(fingerprint===lineDailyFingerprint)return;
       const result=await linePushApi("/push/daily",{plan,lastSlot:lineDailyState().last||0});
       if(!result.ok)throw new Error("LINE 通知設定尚未同步");
@@ -9961,14 +10027,7 @@ function linePageHtml(){
     const cfg=lineDailyConfig();
     if(!cfg.enabled){lineNextLocalSlot=null;return}
     const now=Date.now(),last=lineDailyState().last||0;
-    let seed=linePushLoadDevice()?.deviceId;
-    if(!seed){
-      try{
-        const key=lineDailyStorageKey+"_seed";
-        seed=localStorage.getItem(key)||crypto.randomUUID();
-        localStorage.setItem(key,seed);
-      }catch(_){seed="local"}
-    }
+    const seed=lineDailySeed();
     const clock=window.LINE_DAILY, signature=[cfg.zone,cfg.start,cfg.end,cfg.storyId,seed].join("|");
     let next=lineNextLocalSlot;
     if(!next||next.signature!==signature||next.key<=last||now>=clock.expires(cfg,next.at)){
@@ -9998,7 +10057,7 @@ function linePageHtml(){
       chat.messages.push({id:messageId,role:"assistant",content:item.text,time:now,proactiveMessage:true,proactiveTest:false});
       if(lineActiveCharacterId===id)lineState=chat;
       entry.lastSentAt=now;
-      entry.recentCorpusIds=entry.recentCorpusIds.concat(item.id).slice(-20);
+      entry.recentCorpusIds=entry.recentCorpusIds.concat(item.id).slice(-window.LINE_DAILY.historySize);
       settings.recentSentAt=settings.recentSentAt.concat(now).slice(-10);
       store.proactiveSettings=settings;
       saveLineMetadata();
