@@ -1,3 +1,4 @@
+import { sharedAlbums } from "./shared-albums.js";
 import "../assets/line-proactive-corpus.js";
 import "../assets/line-proactive-daily.js";
 // Dedicated 1206 endpoint; this Worker does not share 1128 secrets or prompt state.
@@ -3007,6 +3008,12 @@ async function handleSocialRequest(request, env, url, origin) {
     if (!player) return reply({ error: "請先登入 LINE 玩家帳號。" }, 401, origin);
     const playerId = player.id;
 
+    if (method === "POST" && path === "/social/albums") {
+      if (body.op === "post" && !await socialRateAllowed(db, request, "photo-post:" + playerId, 120, 3600000)) {
+        return reply({error:"加入的照片太多，請稍後再試"},429);
+      }
+      return await sharedAlbums(db,playerId,body,reply);
+    }
     if (method === "POST" && path === "/social/ig") return await instagramSocial(db,request,reply,playerId,body);
     if (method === "GET" && path === "/social/me") {
       return reply({ ok: true, profile: socialPublicPlayer(player) }, 200, origin);

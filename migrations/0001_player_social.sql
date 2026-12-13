@@ -244,3 +244,50 @@ CREATE TABLE IF NOT EXISTS line_daily_push (
   version INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_line_daily_due ON line_daily_push(wake_at) WHERE wake_at > 0;
+
+-- Shared Albums in Photos. Each game uses its own player database.
+CREATE TABLE IF NOT EXISTS photo_albums (
+  id TEXT PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  posting INTEGER NOT NULL DEFAULT 1,
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS photo_album_owner ON photo_albums(owner);
+CREATE TABLE IF NOT EXISTS photo_subscribers (
+  album TEXT NOT NULL REFERENCES photo_albums(id) ON DELETE CASCADE,
+  player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK(status IN ('pending','member')),
+  updated INTEGER NOT NULL,
+  PRIMARY KEY(album,player)
+);
+CREATE INDEX IF NOT EXISTS photo_invites ON photo_subscribers(player,status);
+CREATE TABLE IF NOT EXISTS shared_photos (
+  id TEXT PRIMARY KEY,
+  album TEXT NOT NULL REFERENCES photo_albums(id) ON DELETE CASCADE,
+  author TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  caption TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  thumb TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS shared_photo_order ON shared_photos(album,created);
+CREATE TABLE IF NOT EXISTS shared_photo_media (
+  photo TEXT PRIMARY KEY REFERENCES shared_photos(id) ON DELETE CASCADE,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shared_photo_notes (
+  id TEXT PRIMARY KEY,
+  photo TEXT NOT NULL REFERENCES shared_photos(id) ON DELETE CASCADE,
+  author TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  comment TEXT,
+  created INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS shared_photo_like ON shared_photo_notes(photo,author) WHERE comment IS NULL;
+CREATE INDEX IF NOT EXISTS shared_photo_comments ON shared_photo_notes(photo,created);
+CREATE TABLE IF NOT EXISTS photo_characters (
+  album TEXT NOT NULL REFERENCES photo_albums(id) ON DELETE CASCADE,
+  character TEXT NOT NULL,
+  joined INTEGER NOT NULL,
+  PRIMARY KEY(album,character)
+);
