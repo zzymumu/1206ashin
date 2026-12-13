@@ -5050,7 +5050,6 @@ async function linePushSendWebPush(subscription, payload, env) {
     || host === "fcm.googleapis.com" || host.endsWith(".fcm.googleapis.com")
     || host === "updates.push.services.mozilla.com";
   if (url.protocol !== "https:" || !allowed) throw new Error("Unsupported Web Push endpoint");
-  const shortLived = !!(payload.testCharacterId || payload.proactiveTest);
   const body = await linePushEncryptPayload(subscription, payload);
   const authorization = await linePushVapidAuthorization(endpoint, env);
   const response = await fetch(endpoint, {
@@ -5059,8 +5058,8 @@ async function linePushSendWebPush(subscription, payload, env) {
       "Authorization": authorization,
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      "TTL": shortLived ? "120" : "86400",
-      "Urgency": shortLived ? "high" : "normal"
+      "TTL": "86400",
+      "Urgency": "normal"
     },
     body
   });
@@ -5130,38 +5129,6 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
-  if (path === "/push/test" || path === "/push/test-chat") {
-    const chatTest = path === "/push/test-chat";
-    const testCharacterId = linePushSafeCharacterId(body.characterId);
-    if (!testCharacterId) return respond({ error: "找不到要測試的角色" }, 400);
-    const title = String(body.title || "LINE").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 48) || "LINE";
-    const storyId = String(body.storyId || "").slice(0, 80);
-    const now = Date.now(), sendAt = now + 60000;
-    // One slot per test type and device. Each chat delivery has its own ID for history deduplication.
-    const id = chatTest ? "chat-test:" + deviceId : "test-" + deviceId;
-    let payload;
-    if (chatTest) {
-      const text = String(body.message || "").replace(/[\x00-\x1f]/g, " ").trim().slice(0, 280);
-      if (!text) return respond({ error: "沒有可傳送的角色訊息" }, 400);
-      const icon = String(body.icon || "").slice(0, 500);
-      payload = {
-        id: "test-chat-" + crypto.randomUUID(), proactiveTest: true, characterId: testCharacterId,
-        storyId, title, body: text, parts: [text], sendAt,
-        icon: icon.startsWith("/" + LINE_PUSH_APP_ID + "/") ? icon : ""
-      };
-    } else {
-      payload = { id, testCharacterId, storyId, title, body: "收到這則訊息，就表示鎖屏推播測試成功囉！", sendAt };
-    }
-    const result = await db.prepare(
-      "INSERT INTO line_push_queue (id,device_id,character_id,story_id,title,body,payload_json,send_at,created_at) " +
-      "VALUES (?,?,'__test__',?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET " +
-      "story_id=excluded.story_id,title=excluded.title,body=excluded.body,payload_json=excluded.payload_json," +
-      "send_at=excluded.send_at,created_at=excluded.created_at,sent_at=NULL,attempts=0,next_attempt_at=0,last_error='' " +
-      "WHERE device_id=excluded.device_id AND character_id='__test__' AND created_at<=?"
-    ).bind(id,deviceId,storyId,title,payload.body,JSON.stringify(payload),sendAt,now,now-120000).run();
-    if (!result.meta.changes) return respond({ error: "剛剛已排定測試，請間隔兩分鐘再試" }, 429);
-    return respond(chatTest ? { ok: true, sendAt, id: payload.id } : { ok: true, sendAt }, 201);
-  }
   if (path === "/push/status") {
     return respond({ ok: true, schedule: await linePushSchedule(db, deviceId) }, 200);
   }
@@ -5232,30 +5199,13 @@ async function processLinePushQueue(env) {
     "SELECT q.id, q.device_id, q.payload_json, q.attempts, d.subscription_json " +
     "FROM line_push_queue q JOIN line_push_devices d ON d.device_id = q.device_id " +
     "WHERE q.sent_at IS NULL AND q.next_attempt_at <= ? AND d.enabled = 1 " +
-    "AND (q.send_at <= ? OR (q.character_id = '__test__' AND q.id LIKE 'chat-test:%' AND q.send_at <= ?)) " +
+    "AND q.send_at <= ? AND q.character_id != '__test__' " +
     "ORDER BY q.send_at ASC LIMIT 25"
-  ).bind(now, now, now + 60000).all();
+  ).bind(now, now).all();
   for (const item of result.results || []) {
-    let subscription, payload;
     try {
-      subscription = JSON.parse(item.subscription_json);
-      payload = JSON.parse(item.payload_json);
-      // Handle already-due messages first. Wake at the requested second for one-minute chat tests.
-      if (payload.proactiveTest) {
-        const wait = payload.sendAt - Date.now();
-        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-        const due = Date.now();
-        if (due < payload.sendAt) continue;
-        // The next minute's trigger may see this same slot. Only one invocation may send it.
-        const claim = await db.prepare(
-          "UPDATE line_push_queue SET next_attempt_at = ? WHERE id = ? AND send_at = ? AND sent_at IS NULL AND next_attempt_at <= ?"
-        ).bind(due + 120000, item.id, payload.sendAt, due).run();
-        if (!claim.meta.changes) continue;
-      }
-      if ((payload.testCharacterId || payload.proactiveTest) && Date.now() > payload.sendAt + 120000) {
-        await db.prepare("DELETE FROM line_push_queue WHERE id = ? AND send_at = ?").bind(item.id, payload.sendAt).run();
-        continue;
-      }
+      const subscription = JSON.parse(item.subscription_json);
+      const payload = JSON.parse(item.payload_json);
       payload.sentAt = Date.now();
       await linePushSendWebPush(subscription, payload, env);
       await db.prepare("UPDATE line_push_queue SET sent_at = ?, attempts = attempts + 1, last_error = '' WHERE id = ? AND send_at = ? AND sent_at IS NULL").bind(payload.sentAt, item.id, payload.sendAt).run();
@@ -5266,9 +5216,7 @@ async function processLinePushQueue(env) {
         await db.prepare("DELETE FROM line_push_queue WHERE device_id = ? AND sent_at IS NULL").bind(item.device_id).run();
       } else {
         const attempts = Number(item.attempts || 0) + 1;
-        if (payload?.proactiveTest) {
-          await db.prepare("DELETE FROM line_push_queue WHERE id = ? AND send_at = ?").bind(item.id, payload.sendAt).run();
-        } else if (payload?.testCharacterId || attempts >= 5) {
+        if (attempts >= 5) {
           await db.prepare("DELETE FROM line_push_queue WHERE id = ?").bind(item.id).run();
         } else {
           const nextAttempt = now + Math.min(60 * 60 * 1000, attempts * 5 * 60 * 1000);
@@ -5327,7 +5275,7 @@ export default {
     const isOwnerTestRoute = isOwnerTestSession || isOwnerTestChat || isOwnerTestApi;
     if (isOwnerTestRoute) {
       if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
-        return jsonResponse(request, { ok: false, error: "私人測試登入已失效，請重新登入" }, 401);
+        return jsonResponse(request, { ok: false, error: "管理者登入已失效，請重新登入" }, 401);
       }
       if (isOwnerTestSession && request.method === "GET") {
         return jsonResponse(request, { ok: true, ownerTest: true });
@@ -5340,7 +5288,7 @@ export default {
       return jsonResponse(request, {
         ok: false,
         maintenance: true,
-        error: "1206 目前暫停開放，AI 聊天與 API 測試暫時無法使用，請稍後再回來"
+        error: "1206 目前暫停開放，AI 聊天與 API 連線檢查暫時無法使用，請稍後再回來"
       }, 503);
     }
 
@@ -5395,7 +5343,7 @@ export default {
     if ((url.pathname === "/test-api" || isOwnerTestApi) && request.method === "POST") {
       let testBody;
       try { testBody = await readJsonBody(request, 16000); }
-      catch { return jsonResponse(request, { error: "測試資料格式不正確" }, 400); }
+      catch { return jsonResponse(request, { error: "連線資料格式不正確" }, 400); }
       let apiConfig;
       try { apiConfig = normalizePlayerApiConfig(testBody.apiConfig); }
       catch (error) { return jsonResponse(request, { error: error.message || "API 設定不正確" }, 400); }
@@ -5440,7 +5388,7 @@ export default {
       } catch (error) {
         const timedOut = Boolean(error && error.code === "PLAYER_API_TIMEOUT");
         return jsonResponse(request, {
-          error: timedOut ? "AI 服務等待超過時間，請稍後再測試一次" : (error && error.message ? error.message : "API 連線失敗，請稍後再試")
+          error: timedOut ? "AI 服務等待超過時間，請稍後再試" : (error && error.message ? error.message : "API 連線失敗，請稍後再試")
         }, timedOut ? 504 : 502);
       }
     }

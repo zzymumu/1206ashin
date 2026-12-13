@@ -799,7 +799,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-call-settings-frequency{display:block;margin-top:7px}
 .line-call-settings-note{margin:13px 1px 0;color:#9a9fa6;font-size:11px;line-height:1.6}
 .line-call-settings-save{width:100%;height:43px;margin-top:17px;border-radius:11px;background:#06c755;color:#fff;font-size:14px;font-weight:650}
-.line-call-settings-test{width:100%;height:40px;margin-top:9px;border:1px solid #e4e7eb;border-radius:11px;background:#fff;color:#59616b;font-size:13px;font-weight:600}
 .line-daily-note-label{display:inline-flex;align-items:center;gap:5px;margin:0 0 5px 2px;color:#a7834f;font-size:10px;font-weight:650;letter-spacing:.2px}
 .line-daily-note-label:before{content:"";width:5px;height:5px;border-radius:50%;background:#d5ad70}
 .line-daily-note-label.anniversary-reminder-label{color:#b47c6c}
@@ -809,14 +808,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-message-row.daily-note .line-message-bubble{background:#fff9ed;border:1px solid #f0e5ca;color:#514635}
 .line-message-row.daily-note .line-voice-bubble{background:#fff9ed}
 .line-note-settings-page{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:17px 16px calc(32px + env(safe-area-inset-bottom,0px))}
-.line-note-settings-page [data-proactive-status]{font-size:13px;line-height:1.55;color:#087d36;margin:12px 0 0}
-.line-note-settings-page [data-push-status]{font-size:12px;line-height:1.55;color:#53616d;margin:8px 0 0}
-.line-note-settings-page [data-push-status][data-ok]{color:#087d36}
-.line-chat-push-test{padding:12px 0;border-bottom:1px solid #eceef0}
-.line-chat-push-test [data-chat-push-test]{color:#067837;background:#edfbf3;border-color:#a9e9c3;margin-top:0}
-.line-chat-push-test [data-chat-push-test]:disabled{opacity:.65}
-.line-chat-push-test [data-chat-push-status]{margin:7px 1px 0;font-size:12px;line-height:1.5;color:#53616d}
-.line-chat-push-test [data-chat-push-status][data-ok]{color:#087d36}
 .line-note-settings-intro{margin:0 2px 15px;color:#858b94;font-size:13px;line-height:1.65}
 .line-note-settings-form{padding:0 15px 16px;border:1px solid #eceef0;border-radius:15px;background:#fff}
 .line-note-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #f0f0f0}
@@ -828,7 +819,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-note-settings-frequency{display:block;width:100%;height:41px;margin-top:7px;padding:0 10px;border:1px solid #e7e9ec;border-radius:9px;background:#fafafa;color:#25282d;font-size:14px}
 .line-note-settings-note{margin:13px 1px 0;color:#9a9fa6;font-size:11px;line-height:1.6}
 .line-note-settings-save{width:100%;height:43px;margin-top:17px;border-radius:11px;background:#06c755;color:#fff;font-size:14px;font-weight:650}
-.line-note-settings-test{width:100%;height:40px;margin-top:9px;border:1px solid #e4e7eb;border-radius:11px;background:#fff;color:#59616b;font-size:13px;font-weight:600}
+.line-note-settings-notifications{width:100%;height:40px;margin-top:9px;border:1px solid #e4e7eb;border-radius:11px;background:#fff;color:#59616b;font-size:13px;font-weight:600}
 .line-incoming-call-actions{left:30px;right:30px;bottom:max(42px,env(safe-area-inset-bottom));justify-content:space-between;padding:0 34px}
 .line-incoming-call-action{width:76px;gap:10px;font-size:13px;font-weight:500;letter-spacing:.3px}
 .line-incoming-call-action span{width:68px;height:68px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px #0003}
@@ -1767,8 +1758,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-social-notification-prompt button{border:0;border-radius:8px;padding:7px 11px;background:#06c755;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
 
 .line-message-notification{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:120;display:flex;align-items:center;gap:11px;box-sizing:border-box;width:auto;min-height:72px;padding:11px 13px;border:1px solid rgba(255,255,255,.78);border-radius:18px;background:rgba(255,255,255,.96);color:#202329;text-align:left;box-shadow:0 9px 28px rgba(20,28,36,.2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);cursor:pointer;animation:lineMessageNotificationIn .22s ease both}
-[data-line-notification-test]{touch-action:manipulation}
-[data-line-notification-test][data-preview]{background:#effbf2;color:#087d36;border-color:#aae3bc}
 .line-message-notification:active{transform:scale(.985)}
 .line-message-notification-avatar-wrap{width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#edf0f3}
 .line-message-notification-avatar{display:block;width:44px;height:44px;object-fit:cover;border-radius:50%}
@@ -3041,12 +3030,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     document.head.appendChild(ownerStyle);
     const ownerGate = document.createElement("div");
     ownerGate.id = "ownerTestGate";
-    ownerGate.innerHTML = '<div class="owner-test-card"><div class="owner-test-mark">♡</div><h1>1206 私人測試入口</h1><p>僅供專案管理者使用。請輸入原本的創作者管理密碼。<br>一般玩家仍維持暫停開放。</p><form id="ownerTestLoginForm"><input id="ownerTestPassword" type="password" autocomplete="current-password" placeholder="創作者管理密碼" required><button id="ownerTestLoginButton" type="submit">進入私人測試</button></form><div class="owner-test-status" id="ownerTestStatus" role="status" aria-live="polite">請先完成管理者驗證</div></div>';
+    ownerGate.innerHTML = '<div class="owner-test-card"><div class="owner-test-mark">♡</div><h1>1206 管理者入口</h1><p>僅供專案管理者使用。請輸入原本的創作者管理密碼。<br>一般玩家仍維持暫停開放。</p><form id="ownerTestLoginForm"><input id="ownerTestPassword" type="password" autocomplete="current-password" placeholder="創作者管理密碼" required><button id="ownerTestLoginButton" type="submit">管理者登入</button></form><div class="owner-test-status" id="ownerTestStatus" role="status" aria-live="polite">請先完成管理者驗證</div></div>';
     document.body.appendChild(ownerGate);
     const ownerBadge = document.createElement("button");
     ownerBadge.id = "ownerTestBadge";
     ownerBadge.type = "button";
-    ownerBadge.textContent = "私人測試模式 · 登出";
+    ownerBadge.textContent = "管理者模式 · 登出";
     ownerBadge.hidden = true;
     document.body.appendChild(ownerBadge);
     const ownerStatus = ownerGate.querySelector("#ownerTestStatus");
@@ -3096,14 +3085,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if (!response.ok || !data.token) throw new Error(data.error || "登入失敗，請確認密碼");
         ownerTestToken = data.token;
         try { sessionStorage.setItem(OWNER_TEST_SESSION_KEY, ownerTestToken); } catch (_) {}
-        if (!await verifyOwnerTestToken()) throw new Error("私人測試權限驗證失敗，請重新登入");
+        if (!await verifyOwnerTestToken()) throw new Error("管理者權限驗證失敗，請重新登入");
         ownerPassword.value = "";
         unlockOwnerTest();
       } catch (error) {
         lockOwnerTest(error.message || "登入失敗，請稍後再試");
       }
     });
-    ownerBadge.addEventListener("click", () => lockOwnerTest("已登出私人測試模式"));
+    ownerBadge.addEventListener("click", () => lockOwnerTest("已登出管理者模式"));
     if (ownerTestToken) {
       setOwnerStatus("正在確認登入狀態…", true);
       verifyOwnerTestToken().then(valid => {
@@ -3745,7 +3734,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineCallActive=false,lineCallSending=false,lineCallStartedAt=0,lineCallTimer=null,lineCallAttemptTimer=null,lineCallAttemptId=0,lineCallPhase="idle",lineCallRoundCount=0,lineCallOutcome="",lineCallDraft="",lineCallStatus="通話中",lineCallLastReply="",lineCallAudioData=null,lineCallAudio=null,lineCallAudioPlaying=false,lineCallAudioContext=null,lineCallAudioSource=null,lineCallAudioUnlockPromise=Promise.resolve(false),lineCallPlaybackId=0,lineCallTurnId=0,lineCallConversation=[],lineCallRecording=[];
   let lineCallRecordPlaybackAudio=null,lineCallRecordPlaybackUrls=[],lineCallRecordPlaybackId=0,lineCallRecordPlaybackIndex=0,lineCallRecordPlaybackMessageIndex=-1,lineCallRecordPlaybackState="idle";
   let lineCallHistory=[],lineCallHistoryLoaded=false,lineCallHistoryLoadedId="",lineCallHistoryLoading=null,lineCallHistoryDbPromise=null,lineCallHistoryUsingFallback=false,lineCallHistoryError="";
-  let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null,lineIncomingCallTestMode=false;
+  let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null;
   let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
   let lineProactiveTimer=null,lineProactiveSending=false,lineProactiveSendingCharacterId="",lineProactiveSettingsCharacterId="",lineProactiveSettingsPreviousView="friend-profile";
   let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryDbConnection=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
@@ -6088,7 +6077,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!device)throw new Error("尚未建立這台手機的推播識別");
     const response=await fetch(LINE_PUSH_API_BASE+path,{
       method:"POST",headers:{"Content-Type":"application/json"},
-      keepalive:path==="/push/queue"||path==="/push/cancel"||path==="/push/test-chat",
+      keepalive:path==="/push/queue"||path==="/push/cancel",
       signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined,
       body:JSON.stringify({deviceId:device.deviceId,token:device.token,...(payload||{})})
     });
@@ -6156,13 +6145,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const fresh=chat.lastPushId!==data.pushId;
     if(Array.isArray(stored.messages))chat.messages=normalizeLineMessages(stored.messages);
     linePushApplyStoredRecord(id,stored,true);
-    if(lineChatTestReceipt?.id===data.pushId){
-      lineChatTestReceipt.received=true;
-      if(lineView==="proactive-settings"&&lineProactiveSettingsCharacterId===id){
-        const status=document.querySelector("[data-chat-push-status]");
-        if(status)status.textContent=lineChatTestHint(id);
-      }
-    }
     if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id){
       lineMarkCharacterChatRead(id);
       if(fresh&&!lineSending){
@@ -6180,7 +6162,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
   }
   function linePushHasDevice(){return !!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
-  lineSocialRegisterServiceWorker().then(()=>linePushRestoreSubscription()).then(()=>{linePushUpdateStatus();scheduleLineProactiveMessages()}).catch(()=>{});
+  lineSocialRegisterServiceWorker().then(()=>linePushRestoreSubscription()).then(()=>scheduleLineProactiveMessages()).catch(()=>{});
   window.addEventListener("online",()=>{
     linePushRetryAt=0;linePushCheckedAt=0;
     if(!linePushReady)linePushRestoreAttempted=false;
@@ -6232,7 +6214,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     openLineChat(id);
   }
   let linePendingMessageNotifications=[];
-  function lineShowCharacterMessageNotification(characterId,messageText,force,messageCount,testButton){
+  function lineShowCharacterMessageNotification(characterId,messageText,force,messageCount){
     const id=String(characterId||"");
     if(!LINE_CHARACTERS.some(character=>character.id===id))return;
     const viewingThisChat=!force&&!document.hidden&&activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id;
@@ -6241,7 +6223,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const name=lineDisplayNameFor(id);
     const preview=String(messageText||"有新訊息").replace(/\s+/g," ").trim().slice(0,110);
     const data={type:"LINE_OPEN_CHARACTER_CHAT",characterId:id,storyId:lineActiveStoryId,icon:lineCharacterAvatarSrc(id)};
-    if(document.hidden&&!testButton){
+    if(document.hidden){
       linePendingMessageNotifications.push({characterId:id,messageText:preview});
       if(linePendingMessageNotifications.length>20)linePendingMessageNotifications=linePendingMessageNotifications.slice(-20);
       lineSocialNotify(name,preview,"line-character-"+id,data);
@@ -6255,12 +6237,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     banner.setAttribute("aria-label",name+"傳來新訊息，點擊開啟聊天");
     banner.innerHTML='<span class="line-message-notification-avatar-wrap">'+lineCharacterAvatarHtml(id,"line-message-notification-avatar")+'</span><span class="line-message-notification-copy"><strong>'+lineEscape(name)+'</strong><span>'+lineEscape(preview)+'</span><small>LINE · 現在</small></span><span class="line-message-notification-chevron">›</span>';
     banner.addEventListener("click",()=>{lineDismissMessageNotification();lineOpenCharacterChatFromNotification(id,data.storyId||"").catch(error=>showToast(error.message||"無法開啟聊天"))});
-    if(testButton)banner.style.animation="none";
     phoneScreen.appendChild(banner);
     lineMessageNotificationTimer=setTimeout(()=>{
       lineDismissMessageNotification();
       lineFlushPendingMessageNotifications();
-    },testButton?10000:6500);
+    },6500);
     return banner;
   }
   function lineFlushPendingMessageNotifications(){
@@ -6915,104 +6896,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return '<div class="line-chat-header"><button data-social-action="close-add-menu" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友邀請</span><span class="line-social-request-total">'+lineSocialIncoming.length+'</span></div><div class="line-social-page"><div class="line-social-section-title">新的好友邀請 <span>'+lineSocialIncoming.length+'</span></div>'+(incoming||'<div class="line-social-empty-small">目前沒有新的好友邀請</div>')+'</div>';
   }
 
-  // Handle the local preview before the shared LINE click dispatcher.
-  appWindow.addEventListener("click",event=>{
-    const button=event.target.closest("[data-line-notification-test]");
-    if(!button)return;
-    event.preventDefault();
-    event.stopPropagation();
-    const id=lineProactiveSettingsCharacterId||lineActiveCharacterId;
-    if(button.dataset.preview==="inline"){
-      lineOpenCharacterChatFromNotification(id,lineActiveStoryId).catch(()=>showToast("無法開啟聊天"));
-      return;
-    }
-    const reset=()=>{
-      delete button.dataset.preview;
-      button.textContent="測試遊戲內通知彈窗";
-    };
-    clearTimeout(button.previewTimer);
-    button.previewTimer=setTimeout(reset,10000);
-    const fallback=()=>{
-      button.dataset.preview="inline";
-      button.textContent="LINE 測試通知 · 點此開啟聊天室";
-    };
-    try{
-      const banner=lineShowCharacterMessageNotification(id,"這是一則 LINE 通知測試，點擊即可開啟聊天",true,0,button);
-      if(!banner){fallback();return}
-      button.dataset.preview="shown";
-      button.textContent="已顯示遊戲內通知 · 再測一次";
-      requestAnimationFrame(()=>{
-        if(!button.isConnected||!banner.isConnected)return;
-        const rect=banner.getBoundingClientRect();
-        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
-        if(!rect.width||!rect.height||!banner.contains(hit)||getComputedStyle(banner).opacity==="0")fallback();
-      });
-    }catch(error){console.warn("LINE notification preview",error);fallback()}
-  },true);
   function lineSocialNotificationPrompt(){
     if(typeof window.Notification!=="function")return "";
     if(window.Notification.permission==="denied")return '<div class="line-social-notification-prompt"><span>瀏覽器目前封鎖了 LINE 通知，可到網站設定中允許通知</span></div>';
     if(window.Notification.permission==="granted"&&linePushReady)return "";
     return '<div class="line-social-notification-prompt"><span>'+(window.Notification.permission==="granted"?"系統通知已允許，再完成鎖屏推播設定":"開啟系統通知，角色在背景傳訊息時也能提醒妳")+'</span><button data-social-action="enable-notifications">'+(window.Notification.permission==="granted"?"完成設定":"開啟通知")+'</button></div>';
   }
-  let lineChatTestReceipt=null;
-  function lineChatTestHint(id){
-    const receipt=lineChatTestReceipt;
-    if(receipt&&receipt.characterId===id&&receipt.storyId===linePushStoryId()&&Date.now()<receipt.sendAt+120000){
-      if(receipt.received)return "已收到測試訊息，打開聊天室就能看到";
-      const time=new Date(receipt.sendAt).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
-      return "已排定，預計 "+time+" 送出。現在可以鎖上手機了";
-    }
-    return "角色會傳一則 LINE 到聊天室，鎖屏也能收到。這次不占每日額度，也不改動正式排程";
-  }
-  async function lineQueueChatTest(characterId,storyId){
-    if(!lineHistoryLoaded)await hydrateLineHistories();
-    if(storyId!==linePushStoryId()||!lineProactiveCharacterIsContact(characterId))throw new Error("請重新開啟這位好友的主動訊息設定");
-    const entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[characterId];
-    if(!entry?.enabled)throw new Error("請先允許這位好友主動私訊並儲存設定");
-    const storySettings={...lineCurrentStorySettings(),interactionMode:"line"};
-    const picked=lineProactiveSelectCorpusMessage(characterId,storySettings,entry);
-    if(!picked?.text)throw new Error("角色訊息還沒載入，請重新開啟遊戲");
-    const result=await linePushApi("/push/test-chat",{
-      characterId,storyId,title:lineDisplayNameFor(characterId),icon:getLineCharacter(characterId).avatar,message:picked.text
-    });
-    if(!result.ok||!result.sendAt||!result.id)throw new Error("後台尚未確認測試時間，請稍後再試");
-    lineChatTestReceipt={id:result.id,characterId,storyId,sendAt:result.sendAt,received:false};
-    return result;
-  }
-  appWindow.addEventListener("click",async event=>{
-    const button=event.target.closest("[data-lock-push-test],[data-chat-push-test]");
-    if(!button||button.disabled)return;
-    event.preventDefault();
-    event.stopPropagation();
-    const chatTest=button.hasAttribute("data-chat-push-test");
-    const status=button.form.querySelector(chatTest?"[data-chat-push-status]":"[data-push-status]");
-    const report=text=>{status.textContent=text;status.scrollIntoView({block:"nearest"})};
-    delete status.dataset.ok;
-    if(lineNeedsHomeScreenForPush())return report("請先在 Safari 點分享 → 加入主畫面，再從主畫面圖示開啟遊戲");
-    if(window.Notification?.permission==="denied")return report("請到手機的通知設定允許此遊戲傳送通知，並勾選鎖定畫面");
-    if(window.Notification?.permission!=="granted")return report("請先點「開啟鎖屏通知」並允許通知");
-    const characterId=lineProactiveSettingsCharacterId||lineActiveCharacterId;
-    const storyId=linePushStoryId();
-    button.disabled=true;
-    report("正在確認推播訂閱與排程…");
-    try{
-      if(!linePushReady&&!await linePushRestoreSubscription())return report("未能確認這台裝置的訂閱，請重新點「開啟鎖屏通知」");
-      if(chatTest){
-        await lineQueueChatTest(characterId,storyId);
-        status.dataset.ok="true";
-        report(lineChatTestHint(characterId));
-        return;
-      }
-      const result=await linePushApi("/push/test",{characterId,storyId,title:lineDisplayNameFor(characterId)});
-      if(!result.ok||!result.sendAt)throw new Error();
-      status.dataset.ok="true";
-      report("已排定，現在可以鎖上手機了！預計約 1～2 分鐘後送出測試通知");
-      scheduleLineProactiveMessages();
-    }catch(error){
-      report(/[一-鿿]/.test(error.message)?error.message:"未能排定測試，請確認網路並重新開啟鎖屏通知");
-    }finally{button.disabled=false}
-  },true);
   function lineNeedsHomeScreenForPush(){
     const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     return isIOS&&!navigator.standalone&&!window.matchMedia("(display-mode: standalone)").matches&&!window.matchMedia("(display-mode: fullscreen)").matches;
@@ -8449,7 +8338,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   }
   function lineCallSettingsPage(){
     const settings=normalizeLineCallSettings(lineStore.callSettings);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動來電設定</span></div><div class="line-call-settings-page"><p class="line-call-settings-intro">讓'+lineEscape(lineDisplayNameFor("chen"))+'偶爾主動打電話給妳。接聽後會直接進入 LINE 語音通話，妳打字，他用妳設定的自訂音色回答。</p><form class="line-call-settings-form" id="lineCallSettingsForm"><label class="line-call-settings-toggle" for="lineIncomingEnabled"><span><strong>允許'+lineEscape(lineDisplayNameFor("chen"))+'主動來電</strong><small>關閉後，他就不會主動打來</small></span><input id="lineIncomingEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><div class="line-call-settings-heading"><strong>勿擾時間</strong><small>這段時間不會收到主動來電</small></div><div class="line-call-settings-times"><label>開始時間<input id="lineDndStart" type="time" value="'+lineEscape(settings.dndStart)+'"></label><label>結束時間<input id="lineDndEnd" type="time" value="'+lineEscape(settings.dndEnd)+'"></label></div><label class="line-call-settings-frequency-wrap">來電頻率<select id="lineCallFrequency" class="line-call-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>每天最多一次</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-call-settings-note">至少有 3 則妳發出的訊息和 3 則'+lineEscape(lineDisplayNameFor("chen"))+'回覆後，才會開始安排來電；首次約 20–45 分鐘內隨機出現。來電只會在手機模擬器網頁開啟且目前可見時出現，關閉網頁或切到背景時不支援系統推播。妳也可以隨時拒接。</p><button class="line-call-settings-save" type="submit">儲存設定</button><button class="line-call-settings-test" type="button" data-line-call-test>立即測試來電</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動來電設定</span></div><div class="line-call-settings-page"><p class="line-call-settings-intro">讓'+lineEscape(lineDisplayNameFor("chen"))+'偶爾主動打電話給妳。接聽後會直接進入 LINE 語音通話，妳打字，他用妳設定的自訂音色回答。</p><form class="line-call-settings-form" id="lineCallSettingsForm"><label class="line-call-settings-toggle" for="lineIncomingEnabled"><span><strong>允許'+lineEscape(lineDisplayNameFor("chen"))+'主動來電</strong><small>關閉後，他就不會主動打來</small></span><input id="lineIncomingEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><div class="line-call-settings-heading"><strong>勿擾時間</strong><small>這段時間不會收到主動來電</small></div><div class="line-call-settings-times"><label>開始時間<input id="lineDndStart" type="time" value="'+lineEscape(settings.dndStart)+'"></label><label>結束時間<input id="lineDndEnd" type="time" value="'+lineEscape(settings.dndEnd)+'"></label></div><label class="line-call-settings-frequency-wrap">來電頻率<select id="lineCallFrequency" class="line-call-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>每天最多一次</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-call-settings-note">至少有 3 則妳發出的訊息和 3 則'+lineEscape(lineDisplayNameFor("chen"))+'回覆後，才會開始安排來電；首次約 20–45 分鐘內隨機出現。來電只會在手機模擬器網頁開啟且目前可見時出現，關閉網頁或切到背景時不支援系統推播。妳也可以隨時拒接。</p><button class="line-call-settings-save" type="submit">儲存設定</button></form></div>';
   }
   function openLineCallSettings(){
     // The setting is opened from Chen's own friend profile; explicitly bind the page
@@ -8480,7 +8369,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   }
   function lineNoteSettingsPage(){
     const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">每日小紙條</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(lineDisplayNameFor("chen"))+'偶爾把生活裡的小事寫給妳，也會記得你們共同時間軸上的重要日子。訊息會依照他的日常節奏挑適合的時間傳，不會和主動來電連著打擾妳。</p><form class="line-note-settings-form" id="lineNoteSettingsForm"><label class="line-note-settings-toggle" for="lineNotesEnabled"><span><strong>允許'+lineEscape(lineDisplayNameFor("chen"))+'傳小紙條</strong><small>關閉後就不會收到主動分享</small></span><input id="lineNotesEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineAnniversaryRemindersEnabled"><span><strong>紀念日前一天提醒我</strong><small>妳手動收藏的紀念日或行程，前一天上午 10 點左右由'+lineEscape(lineDisplayNameFor("chen"))+'在 LINE 提起</small></span><input id="lineAnniversaryRemindersEnabled" type="checkbox" '+(settings.anniversaryReminderEnabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineTopicFollowUpEnabled"><span><strong>接續上次沒聊完的話題</strong><small>有真正還沒聊完的事時，'+lineEscape(lineDisplayNameFor("chen"))+'會自然接著問；沒有就照常分享日常，不會硬找話題</small></span><input id="lineTopicFollowUpEnabled" type="checkbox" '+(settings.topicFollowUpEnabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>傳送頻率</strong><small>設定日常小紙條的最短間隔，實際時間會有隨機變化</small></div><label class="line-note-settings-frequency-wrap">小紙條頻率<select id="lineNoteFrequency" class="line-note-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>大約每天一次（最多）</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-note-settings-note">至少有 3 則妳發出的訊息和 3 則'+lineEscape(lineDisplayNameFor("chen"))+'回覆後，才會開始安排小紙條。首次約 45–90 分鐘內隨機出現；之後依照設定的間隔隨機安排。若剛好在工作或練團，會等到行程告一段落；主動來電與小紙條至少間隔 30 分鐘。沿用 23:00–08:00 勿擾時間，只在模擬器網頁開啟且目前可見時送達；關閉網頁或切到背景時不支援系統推播。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-line-note-test>立即測試小紙條</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">每日小紙條</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(lineDisplayNameFor("chen"))+'偶爾把生活裡的小事寫給妳，也會記得你們共同時間軸上的重要日子。訊息會依照他的日常節奏挑適合的時間傳，不會和主動來電連著打擾妳。</p><form class="line-note-settings-form" id="lineNoteSettingsForm"><label class="line-note-settings-toggle" for="lineNotesEnabled"><span><strong>允許'+lineEscape(lineDisplayNameFor("chen"))+'傳小紙條</strong><small>關閉後就不會收到主動分享</small></span><input id="lineNotesEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineAnniversaryRemindersEnabled"><span><strong>紀念日前一天提醒我</strong><small>妳手動收藏的紀念日或行程，前一天上午 10 點左右由'+lineEscape(lineDisplayNameFor("chen"))+'在 LINE 提起</small></span><input id="lineAnniversaryRemindersEnabled" type="checkbox" '+(settings.anniversaryReminderEnabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineTopicFollowUpEnabled"><span><strong>接續上次沒聊完的話題</strong><small>有真正還沒聊完的事時，'+lineEscape(lineDisplayNameFor("chen"))+'會自然接著問；沒有就照常分享日常，不會硬找話題</small></span><input id="lineTopicFollowUpEnabled" type="checkbox" '+(settings.topicFollowUpEnabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>傳送頻率</strong><small>設定日常小紙條的最短間隔，實際時間會有隨機變化</small></div><label class="line-note-settings-frequency-wrap">小紙條頻率<select id="lineNoteFrequency" class="line-note-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>大約每天一次（最多）</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-note-settings-note">至少有 3 則妳發出的訊息和 3 則'+lineEscape(lineDisplayNameFor("chen"))+'回覆後，才會開始安排小紙條。首次約 45–90 分鐘內隨機出現；之後依照設定的間隔隨機安排。若剛好在工作或練團，會等到行程告一段落；主動來電與小紙條至少間隔 30 分鐘。沿用 23:00–08:00 勿擾時間，只在模擬器網頁開啟且目前可見時送達；關閉網頁或切到背景時不支援系統推播。</p><button class="line-note-settings-save" type="submit">儲存設定</button></form></div>';
   }
   function openLineNoteSettings(){
     if(lineActiveCharacterId!=="chen"){showToast("每日小紙條目前只適用於阿信");return}
@@ -8512,7 +8401,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   }
   function lineProactiveSettingsPage(){
     const id=lineProactiveSettingsCharacterId||lineActiveCharacterId,entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id]||{enabled:true,frequencyHours:24},name=lineDisplayNameFor(id);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在適合的時候主動傳 LINE 給妳，會依照角色個性、你們的關係和聊天節奏挑選訊息。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><p data-proactive-status role="status">'+lineEscape(linePushStatusText(id))+'</p><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-chat-push-test"><button class="line-note-settings-test" type="button" data-chat-push-test>1 分鐘後傳一則</button><p data-chat-push-status role="status">'+lineEscape(lineChatTestHint(id))+'</p></div><div class="line-note-settings-heading"><strong>下一輪主動分享的最短間隔</strong><small>同一輪會分散傳送數則訊息，不會連續轟炸</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="12" '+(entry.frequencyHours===12?'selected':'')+'>至少間隔半天</option><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天（預設）</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">上次聊天至少 2 小時後才會送出，並避開妳設定的勿擾時段。每輪預計收到 3～5 則，彼此至少間隔 3 小時。所有角色合計每 24 小時最多 5 則，額度不足時會減少。開啟鎖屏通知後，已排定的訊息在關閉遊戲後也能送出。測試不占正式訊息的額度。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-test" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button><button class="line-note-settings-test" type="button" data-lock-push-test>測試鎖屏推播</button><p data-push-status role="status">排定後請鎖上手機，約 1～2 分鐘後送出，不計入每日額度，也不會寫入聊天紀錄</p>'+(lineNeedsHomeScreenForPush()?'<p class="line-note-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'<button class="line-note-settings-test" type="button" data-line-proactive-test>依目前上下文測試一則</button><button class="line-note-settings-test" type="button" data-line-notification-test aria-live="polite">測試遊戲內通知彈窗</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(name)+'在適合的時候主動傳 LINE 給妳，會依照角色個性、你們的關係和聊天節奏挑選訊息。</p><form class="line-note-settings-form" id="lineProactiveSettingsForm"><label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+lineEscape(name)+'主動私訊</strong><small>關閉後，這位團員就不會主動傳訊息</small></span><input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>下一輪主動分享的最短間隔</strong><small>同一輪會分散傳送數則訊息，不會連續轟炸</small></div><label class="line-note-settings-frequency-wrap">主動訊息頻率<select id="lineProactiveFrequency" class="line-note-settings-frequency"><option value="12" '+(entry.frequencyHours===12?'selected':'')+'>至少間隔半天</option><option value="24" '+(entry.frequencyHours===24?'selected':'')+'>至少間隔一天（預設）</option><option value="48" '+(entry.frequencyHours===48?'selected':'')+'>至少間隔兩天</option><option value="72" '+(entry.frequencyHours===72?'selected':'')+'>至少間隔三天</option></select></label><p class="line-note-settings-note">彼此聊過天後，至少間隔 2 小時才會收到主動訊息，並避開妳設定的勿擾時段。每輪預計收到 3～5 則，彼此至少間隔 3 小時。所有角色合計每 24 小時最多 5 則，額度不足時會減少。開啟鎖屏通知後，離開遊戲也能收到訊息。</p><button class="line-note-settings-save" type="submit">儲存設定</button><button class="line-note-settings-notifications" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button>'+(lineNeedsHomeScreenForPush()?'<p class="line-note-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'</form></div>';
   }
   function openLineProactiveSettings(characterId){
     const id=LINE_CHARACTERS.some(item=>item.id===characterId)?characterId:lineActiveCharacterId,memberId=lineMaydayMemberIdForCharacter(id);
@@ -9839,9 +9728,8 @@ function linePageHtml(){
     const state=lineStore.chats[characterId]||{remark:""};
     return String(state.remark||"").trim()||character.name;
   }
-  function showLineIncomingCall(testMode){
+  function showLineIncomingCall(){
     if(lineIncomingCallActive||!phoneScreen)return;
-    lineIncomingCallTestMode=!!testMode;
     lineIncomingCallActive=true;
     phoneScreen.insertAdjacentHTML("beforeend",lineIncomingCallHtml());
     hapticFeedback(24);
@@ -9854,18 +9742,14 @@ function linePageHtml(){
     clearTimeout(lineIncomingCallRingTimer);
     lineIncomingCallRingTimer=null;
     phoneScreen?.querySelector(".line-incoming-call")?.remove();
-    const isTest=lineIncomingCallTestMode;
-    lineIncomingCallTestMode=false;
-    if(!isTest){
-      const settings=normalizeLineCallSettings(lineStore.callSettings);
-      const now=Date.now();
-      settings.lastIncomingAt=now;
-      settings.nextIncomingAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*6*60*60*1000);
-      lineStore.callSettings=settings;
-      saveLineMetadata();
-    }
-    if(outcome==="declined")showToast(isTest?"測試來電已拒接":"妳拒接了阿信的來電");
-    if(outcome==="missed")showToast(isTest?"測試來電已結束":"阿信的來電未接聽");
+    const settings=normalizeLineCallSettings(lineStore.callSettings);
+    const now=Date.now();
+    settings.lastIncomingAt=now;
+    settings.nextIncomingAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*6*60*60*1000);
+    lineStore.callSettings=settings;
+    saveLineMetadata();
+    if(outcome==="declined")showToast("妳拒接了阿信的來電");
+    if(outcome==="missed")showToast("阿信的來電未接聽");
     scheduleLineIncomingCall();
     scheduleLineDailyNote();
   }
@@ -10004,31 +9888,6 @@ function linePageHtml(){
     linePushCheckedAt=Date.now();
     linePushRetryAt=0;
   }
-  function linePushStatusText(id){
-    const entry=lineStore.proactiveSettings.characters[id];
-    if(!entry?.enabled)return "已關閉這位好友的主動訊息";
-    if(!linePushReady)return linePushRestorePromise?"正在確認鎖屏通知…":"尚未連上鎖屏推播，請開啟鎖屏通知";
-    if(linePushRetryAt>Date.now())return "暫時無法確認正式排程，稍後會自動重試";
-    if(!lineHistoryLoaded||!linePushRows)return "正在確認正式排程…";
-    const next=linePushRows.find(row=>row.storyId===linePushStoryId()&&row.characterId===id&&!row.sentAt);
-    if(next){
-      if(next.sendAt<=Date.now())return "已到預定時間，正在等候後台送出";
-      const time=new Date(next.sendAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
-      return "已排定下一則主動訊息，預計 "+time+" 送出";
-    }
-    const counts=lineProactiveContextCounts(id);
-    if(!counts.users||!counts.assistants)return "先和角色聊一來一回，才會安排主動訊息";
-    if(linePushSyncing||lineSending||lineGroupSending)return "正在安排下一則主動訊息…";
-    const used=linePushRows.filter(row=>!row.sentAt||row.sentAt>Date.now()-86400000).length;
-    if(used>=LINE_PROACTIVE_DAILY_LIMIT)return "這 24 小時的額度已排滿，稍後會自動再確認";
-    if(lineProactiveLastActivityAt(id)<=entry.lastSentAt)return "這輪已送出，再聊聊就能安排下一輪";
-    return "目前尚未排定，會依照訊息間隔和每日額度自動再確認";
-  }
-  function linePushUpdateStatus(){
-    if(lineView!=="proactive-settings")return;
-    const el=document.querySelector("[data-proactive-status]");
-    if(el)el.textContent=linePushStatusText(lineProactiveSettingsCharacterId||lineActiveCharacterId);
-  }
   function linePushRememberReceipts(settings,storyId){
     let changed=false;
     for(const {id} of LINE_CHARACTERS){
@@ -10105,10 +9964,9 @@ function linePageHtml(){
     if(linePushSyncing){linePushAgain=true;return}
     if(linePushRetryAt>Date.now()){
       lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,linePushRetryAt-Date.now());
-      linePushUpdateStatus();return;
+      return;
     }
     linePushSyncing=true;
-    linePushUpdateStatus();
     const store=lineStore,storyId=linePushStoryId();
     const current=()=>store===lineStore&&storyId===linePushStoryId();
     try{
@@ -10152,7 +10010,6 @@ function linePageHtml(){
       console.warn("LINE proactive schedule will be checked again:",error);
     }finally{
       linePushSyncing=false;
-      linePushUpdateStatus();
       if(linePushAgain||!current()){
         linePushAgain=false;queueMicrotask(scheduleLineProactiveMessages);
       }else{
@@ -10201,27 +10058,27 @@ function linePageHtml(){
     });
     if(changed){lineStore.proactiveSettings=settings;saveLineMetadata()}
     if(!due.length){lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,Math.max(60000,Math.min(nextDueAt-now,2147480000)));return}
-    due.sort((a,b)=>a.dueAt-b.dueAt||a.lastActivityAt-b.lastActivityAt);sendLineProactiveMessage(due[0].id,false);
+    due.sort((a,b)=>a.dueAt-b.dueAt||a.lastActivityAt-b.lastActivityAt);sendLineProactiveMessage(due[0].id);
   }
-  async function sendLineProactiveMessage(characterId,isTest){
+  async function sendLineProactiveMessage(characterId){
     const id=String(characterId||""),storyIdAtStart=lineActiveStoryId;
-    if(lineProactiveSending){if(isTest)showToast("另一則主動訊息正在準備，等一下喔");return}
-    if(!LINE_CHARACTERS.some(item=>item.id===id)||!lineProactiveCharacterIsContact(id)){if(isTest)showToast("只有已加入好友的團員才能主動私訊");return}
+    if(lineProactiveSending)return;
+    if(!LINE_CHARACTERS.some(item=>item.id===id)||!lineProactiveCharacterIsContact(id))return;
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(lineGroupLoadedStoryId!==storyIdAtStart)await hydrateLineGroupHistory();
-    if(lineActiveStoryId!==storyIdAtStart||!lineProactiveCharacterIsContact(id)){if(isTest)showToast("故事或好友狀態已變更，請再試一次");return}
+    if(lineActiveStoryId!==storyIdAtStart||!lineProactiveCharacterIsContact(id))return;
     const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]}),counts=lineProactiveContextCounts(id);
-    if(counts.users<1||counts.assistants<1){if(isTest)showToast("再和這位團員多聊幾輪，才有足夠上下文可以測試喔");return}
+    if(counts.users<1||counts.assistants<1)return;
     const lastActivityAt=lineProactiveLastActivityAt(id);
-    if(!lastActivityAt){if(isTest)showToast("目前還沒有可參考的聊天內容");return}
+    if(!lastActivityAt)return;
     const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings),entry=settings.characters[id];
-    if(!entry||!entry.enabled){if(isTest)showToast("先開啟這位團員的主動訊息功能喔");return}
+    if(!entry||!entry.enabled)return;
     const now=Date.now();
-    if(!isTest&&(lastActivityAt<=entry.lastEvaluatedContextAt||now-lastActivityAt<LINE_PROACTIVE_IDLE_MS||now<entry.lastSentAt+entry.frequencyHours*3600000))return;
-    if(!isTest&&settings.lockUntil>now)return;
+    if(lastActivityAt<=entry.lastEvaluatedContextAt||now-lastActivityAt<LINE_PROACTIVE_IDLE_MS||now<entry.lastSentAt+entry.frequencyHours*3600000)return;
+    if(settings.lockUntil>now)return;
     const storySettings={...lineCurrentStorySettings(),interactionMode:"line"};
     lineProactiveSending=true;lineProactiveSendingCharacterId=id;
-    if(!isTest){settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata()}
+    settings.lockUntil=now+180000;lineStore.proactiveSettings=settings;saveLineMetadata();
     try{
       const picked=lineProactiveSelectCorpusMessage(id,storySettings,entry);
       const parts=[String(picked&&picked.text||"").trim().slice(0,280)].filter(Boolean);
@@ -10230,22 +10087,20 @@ function linePageHtml(){
       const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);
       if(!lineProactiveCharacterIsContact(id)||!latest.characters[id].enabled)return;
       const sentAt=Date.now();
-      parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true,proactiveTest:!!isTest}));
+      parts.forEach((part,index)=>chat.messages.push({id:"proactive-"+sentAt+"-"+index+"-"+Math.random().toString(36).slice(2,7),role:"assistant",content:part,time:sentAt+index,proactiveMessage:true,proactiveTest:false}));
       lineStore.chats[id]=chat;if(lineActiveCharacterId===id)lineState=chat;
       const target=latest.characters[id];
-      if(!isTest){
-        target.lastSentAt=sentAt;target.lastEvaluatedContextAt=sentAt;target.nextCheckAt=0;
-        latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;
-      }
+      target.lastSentAt=sentAt;target.lastEvaluatedContextAt=sentAt;target.nextCheckAt=0;
+      latest.recentSentAt=latest.recentSentAt.concat([sentAt]).slice(-10);latest.lockUntil=0;
       target.recentCorpusIds=Array.from(new Set([...(target.recentCorpusIds||[]),picked.id])).slice(-20);
       target.lastCorpusCategory=picked.category;target.lastCorpusId=picked.id;
       lineStore.proactiveSettings=latest;saveLineMetadata();
       try{await writeLineHistory(lineStoryHistoryId(id),chat.messages)}catch(error){lineHistoryFallback=true;saveLineMetadata();console.warn("1206 proactive message history fallback:",error)}
-      if(isTest){lineShowCharacterMessageNotification(id,parts.join(" "),true);showToast(lineDisplayNameFor(id)+"傳來一則語料測試訊息 ♡")}
-      else{if(activeApp==="line")renderLine();lineShowCharacterMessageNotification(id,parts.join(" "),false,parts.length)}
+      if(activeApp==="line")renderLine();
+      lineShowCharacterMessageNotification(id,parts.join(" "),false,parts.length);
     }catch(error){
-      if(!isTest&&lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;latest.characters[id].nextCheckAt=Date.now()+1800000;lineStore.proactiveSettings=latest;saveLineMetadata()}
-      if(isTest)showToast(error.message||"主動訊息測試失敗");else console.warn("1206 proactive message skipped:",error)
+      if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;latest.characters[id].nextCheckAt=Date.now()+1800000;lineStore.proactiveSettings=latest;saveLineMetadata()}
+      console.warn("1206 proactive message skipped:",error)
     }finally{
       lineProactiveSending=false;lineProactiveSendingCharacterId="";
       if(lineActiveStoryId===storyIdAtStart){const latest=normalizeLineProactiveSettings(lineStore.proactiveSettings);latest.lockUntil=0;lineStore.proactiveSettings=latest;saveLineMetadata()}
@@ -10363,27 +10218,24 @@ function linePageHtml(){
       lineNoteTimer=setTimeout(scheduleLineDailyNote,Math.min(untilAvailable,2147480000));
       return;
     }
-    if(reminderDue){sendLineDailyNote(false,nextReminder.events);return}
-    sendLineDailyNote(false);
+    if(reminderDue){sendLineDailyNote(nextReminder.events);return}
+    sendLineDailyNote();
   }
-  async function sendLineDailyNote(isTest,anniversaryEvents){
-    const isAnniversaryReminder=!isTest&&Array.isArray(anniversaryEvents)&&anniversaryEvents.length>0;
+  async function sendLineDailyNote(anniversaryEvents){
+    const isAnniversaryReminder=Array.isArray(anniversaryEvents)&&anniversaryEvents.length>0;
     if(lineNoteSending){showToast("阿信正在準備另一張小紙條，等一下喔");return}
     if(lineCallActive||lineIncomingCallActive||phoneCallMode){showToast("通話結束後再收小紙條吧");return}
     if(!lineHistoryLoaded)await hydrateLineHistories();
     const currentNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
-    if(!isTest&&(!currentNoteSettings.enabled||(isAnniversaryReminder&&!currentNoteSettings.anniversaryReminderEnabled)))return;
+    if(!currentNoteSettings.enabled||(isAnniversaryReminder&&!currentNoteSettings.anniversaryReminderEnabled))return;
     const chenChat=lineStore.chats.chen;
     if(!chenChat){showToast("阿信的聊天記錄還沒準備好");return}
-    if(!isTest){
-      const userTurns=chenChat.messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
-      const assistantTurns=chenChat.messages.filter(message=>message.role==="assistant").length;
-      if(userTurns<3||assistantTurns<3){showToast("再和阿信多聊幾次，小紙條就會開啟喔");return}
-    }
+    const userTurns=chenChat.messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
+    const assistantTurns=chenChat.messages.filter(message=>message.role==="assistant").length;
+    if(userTurns<3||assistantTurns<3){showToast("再和阿信多聊幾次，小紙條就會開啟喔");return}
     lineNoteSending=true;
     clearTimeout(lineNoteTimer);
     lineNoteTimer=null;
-    if(isTest)showToast("阿信正在寫小紙條…");
     const eventSummary=isAnniversaryReminder?anniversaryEvents.map(event=>lineTimelineTypeLabel(event.type)+"「"+event.title+"」"+(event.detail?"（備註："+event.detail+"）":"")).join("；"):"";
     const currentLifeStatus=lineChenCurrentStatus(new Date());
     const currentLifeMoment=lineChenDailyMoment(new Date());
@@ -10401,7 +10253,7 @@ function linePageHtml(){
     const history=buildLineApiHistory(chenChat.messages).concat([{role:"user",content:notePrompt}]);
     const allowVoice=!isAnniversaryReminder&&Math.random()<0.35;
     let requestContext;
-    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;if(isTest)showToast(error.message||"請先設定自己的 API");scheduleLineDailyNote();return}
+    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;scheduleLineDailyNote();return}
     try{
       const response=await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",
@@ -10421,7 +10273,7 @@ function linePageHtml(){
       const replyText=String(data.reply||"").trim();
       if(!replyText)throw new Error("阿信這次沒有寫下內容，稍後再試試看");
       const latestNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
-      if(!isTest&&(!latestNoteSettings.enabled||(isAnniversaryReminder&&!latestNoteSettings.anniversaryReminderEnabled))){
+      if(!latestNoteSettings.enabled||(isAnniversaryReminder&&!latestNoteSettings.anniversaryReminderEnabled)){
         lineNoteSending=false;
         scheduleLineDailyNote();
         return;
@@ -10459,29 +10311,22 @@ function linePageHtml(){
         showToast("小紙條已收到，但聊天記錄儲存空間暫時有問題");
       }
       const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-      if(!isTest){
-        settings.lastNoteAt=now;
-        settings.nextNoteAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*4*60*60*1000);
-        if(isAnniversaryReminder){
-          const sentKeys=anniversaryEvents.map(event=>event.id+":"+event.occurrenceDate);
-          settings.sentAnniversaryReminders=Array.from(new Set(settings.sentAnniversaryReminders.concat(sentKeys))).slice(-100);
-        }
-        lineStore.noteSettings=settings;
-        saveLineMetadata();
-      }else if(settings.nextNoteAt<=now){
-        settings.nextNoteAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*4*60*60*1000);
-        lineStore.noteSettings=settings;
-        saveLineMetadata();
+      settings.lastNoteAt=now;
+      settings.nextNoteAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*4*60*60*1000);
+      if(isAnniversaryReminder){
+        const sentKeys=anniversaryEvents.map(event=>event.id+":"+event.occurrenceDate);
+        settings.sentAnniversaryReminders=Array.from(new Set(settings.sentAnniversaryReminders.concat(sentKeys))).slice(-100);
       }
+      lineStore.noteSettings=settings;
+      saveLineMetadata();
       lineNoteSending=false;
       if(activeApp==="line")renderLine();
-      showToast(isTest?"收到阿信的測試小紙條 ♡":isAnniversaryReminder?"阿信提前跟妳約好了 ♡":"阿信傳來一張小紙條 ♡");
+      showToast(isAnniversaryReminder?"阿信提前跟妳約好了 ♡":"阿信傳來一張小紙條 ♡");
       scheduleLineDailyNote();
       scheduleLineIncomingCall();
     }catch(error){
       lineNoteSending=false;
-      if(isTest){showToast(error.message||"小紙條測試失敗");scheduleLineDailyNote();}
-      else lineNoteTimer=setTimeout(scheduleLineDailyNote,15*60*1000);
+      lineNoteTimer=setTimeout(scheduleLineDailyNote,15*60*1000);
     }
   }
   function endLineVoiceCall(){
@@ -15986,12 +15831,6 @@ function bshopProductCard(id,item){
       }
       const adminAction=e.target.closest("[data-line-admin-action]");
       if(adminAction&&adminAction.dataset.lineAdminAction==="logout"){logoutLineCreator();return}
-      const testIncomingCall=e.target.closest("[data-line-call-test]");
-      if(testIncomingCall){if(lineCallActive||phoneCallMode){showToast("目前有通話進行中，暫時不能測試");return;}showLineIncomingCall(true);return;}
-      const testDailyNote=e.target.closest("[data-line-note-test]");
-      if(testDailyNote){sendLineDailyNote(true);return;}
-      const testProactiveMessage=e.target.closest("[data-line-proactive-test]");
-       if(testProactiveMessage){sendLineProactiveMessage(lineProactiveSettingsCharacterId||lineActiveCharacterId,true);return;}
       const callAction=e.target.closest("[data-line-call-action]");
       if(callAction){const action=callAction.dataset.lineCallAction;if(action==="hangup"){endLineVoiceCall();return;}if(action==="replay"){replayLineCallVoice();return;}}
       const callRecordPlay=e.target.closest("[data-line-call-record-play]");
@@ -16748,7 +16587,7 @@ function bshopProductCard(id,item){
   function playerApiFormConfig(){return normalizePlayerApiSettings({provider:$("#playerApiProvider")?.value||"deepseek",apiKey:$("#playerApiKey")?.value||"",baseUrl:$("#playerApiBaseUrl")?.value||"",model:$("#playerApiModel")?.value||"",visionModel:$("#playerApiVisionModel")?.value||"",ttsApiKey:$("#playerTtsApiKey")?.value||"",ttsVoiceId:$("#playerTtsVoiceId")?.value||"",ttsGroupId:$("#playerTtsGroupId")?.value||"",ttsProvider:$("#playerTtsProvider")?.value||"gulugulu",ttsBaseUrl:$("#playerTtsBaseUrl")?.value||"https://api.minimax.io",ttsModel:$("#playerTtsModel")?.value||"speech-2.8-turbo",ttsSpeed:$("#playerTtsSpeed")?.value||"0.85"})}
   function renderAISettings(){
     const config=loadPlayerApiSettings(),configured=!!(config.apiKey&&config.model);
-    const body='<div class="line-story-page"><div class="line-story-intro"><strong>使用自己的 AI API</strong><p>每位玩家都可以使用自己的模型帳戶。聊天費用由你選擇的服務商計算，不會使用網站管理者的模型 Key。</p><div class="line-story-hint">目前狀態：'+(configured?"已設定自己的 API":"尚未設定 API")+'</div></div><form class="line-story-form" id="playerApiForm"><h3>01 · 模型服務</h3><label class="line-story-label" for="playerApiProvider">API 服務商</label><select class="line-story-select" id="playerApiProvider"><option value="deepseek" '+(config.provider==="deepseek"?"selected":"")+'>DeepSeek</option><option value="openai" '+(config.provider==="openai"?"selected":"")+'>OpenAI</option><option value="custom" '+(config.provider==="custom"?"selected":"")+'>自訂 OpenAI 相容接口</option></select><label class="line-story-label" for="playerApiBaseUrl">API Base URL（自訂服務商使用）</label><input class="line-story-input" id="playerApiBaseUrl" value="'+lineEscape(config.baseUrl)+'" placeholder="https://api.example.com/v1" '+(config.provider!=="custom"?"readonly":"")+'><label class="line-story-label" for="playerApiModel">模型名稱</label><input class="line-story-input" id="playerApiModel" maxlength="120" value="'+lineEscape(config.model)+'" placeholder="填入服務商提供的模型 ID" required><label class="line-story-label" for="playerApiVisionModel">圖片理解模型（選填）</label><input class="line-story-input" id="playerApiVisionModel" maxlength="120" value="'+lineEscape(config.visionModel)+'" placeholder="留空則沿用聊天模型"><label class="line-story-label" for="playerApiKey">API Key</label><div style="display:flex;gap:8px;align-items:center"><input class="line-story-input" style="flex:1;min-width:0" id="playerApiKey" type="password" autocomplete="off" value="'+lineEscape(config.apiKey)+'" placeholder="貼上自己的 API Key" required><button type="button" class="line-story-secondary" data-ai-api-action="toggle-key">顯示</button></div><h3 style="margin-top:20px">02 · 語音服務（選填）</h3><label class="line-story-label" for="playerTtsProvider">語音服務商</label><select class="line-story-select" id="playerTtsProvider"><option value="gulugulu" '+(config.ttsProvider==="gulugulu"?"selected":"")+'>GuluGulu／FuwaFuwa</option><option value="minimax" '+(config.ttsProvider==="minimax"?"selected":"")+'>MiniMax</option></select><label class="line-story-label" for="playerTtsApiKey">語音 API Key</label><input class="line-story-input" id="playerTtsApiKey" type="password" autocomplete="off" value="'+lineEscape(config.ttsApiKey)+'" placeholder="填入所選語音服務商的 API Key"><label class="line-story-label" for="playerTtsVoiceId">語音音色 ID／Voice ID</label><input class="line-story-input" id="playerTtsVoiceId" value="'+lineEscape(config.ttsVoiceId)+'" placeholder="貼上 MiniMax 克隆成功後返回的 voice_id（不是暱稱）"><label class="line-story-label" for="playerTtsGroupId">MiniMax Group ID（如控制台提供）</label><input class="line-story-input" id="playerTtsGroupId" value="'+lineEscape(config.ttsGroupId||"") + '" placeholder="部分帳戶／區域需要填寫 Group ID"><label class="line-story-label" for="playerTtsBaseUrl">MiniMax 服務區域</label><select class="line-story-select" id="playerTtsBaseUrl"><option value="https://api.minimax.io" '+(config.ttsBaseUrl==="https://api.minimax.io"?"selected":"")+'>海外站（api.minimax.io）</option><option value="https://api.minimaxi.com" '+(config.ttsBaseUrl==="https://api.minimaxi.com"?"selected":"")+'>中國站（api.minimaxi.com）</option><option value="https://api-uw.minimax.io" '+(config.ttsBaseUrl==="https://api-uw.minimax.io"?"selected":"")+'>美國西部（api-uw.minimax.io）</option></select><label class="line-story-label" for="playerTtsModel">MiniMax 語音模型</label><input class="line-story-input" id="playerTtsModel" value="'+lineEscape(config.ttsModel)+'" placeholder="speech-2.8-turbo"><label class="line-story-label" for="playerTtsSpeed">語速（MiniMax 0.5–2.0）</label><input class="line-story-input" id="playerTtsSpeed" type="number" min="0.5" max="2" step="0.05" value="'+lineEscape(String(config.ttsSpeed))+'"><div class="line-story-actions"><button class="line-story-primary" type="submit">儲存 API 設定</button><button class="line-story-secondary" type="button" data-ai-api-action="test">測試連線</button></div><button type="button" class="line-story-secondary" style="width:100%" data-ai-api-action="clear">清除本機 API 設定</button><p class="line-story-note">MiniMax Voice ID 必須使用克隆成功後返回的英數 ID，不能填音色暱稱（例如「陳信宏」）。如 MiniMax 控制台提供 Group ID，請一併填寫。API Key 只保存在這台裝置的瀏覽器，發送時會經過 1206 專用 Worker 暫時轉送至你選擇的服務商，不會寫入 GitHub 或保存為 Worker 設定。請使用可撤銷、可限額的專用 Key。自訂接口必須使用 HTTPS 和 OpenAI 相容的 Chat Completions 格式。若使用 Google Gemini，Base URL 請填 https://generativelanguage.googleapis.com/v1beta/（不要加 /openai），系統會自動補上 /chat/completions。語音 Key 與音色 ID 獨立設定，不填寫也能使用文字聊天。</p></form></div>';
+    const body='<div class="line-story-page"><div class="line-story-intro"><strong>使用自己的 AI API</strong><p>每位玩家都可以使用自己的模型帳戶。聊天費用由你選擇的服務商計算，不會使用網站管理者的模型 Key。</p><div class="line-story-hint">目前狀態：'+(configured?"已設定自己的 API":"尚未設定 API")+'</div></div><form class="line-story-form" id="playerApiForm"><h3>01 · 模型服務</h3><label class="line-story-label" for="playerApiProvider">API 服務商</label><select class="line-story-select" id="playerApiProvider"><option value="deepseek" '+(config.provider==="deepseek"?"selected":"")+'>DeepSeek</option><option value="openai" '+(config.provider==="openai"?"selected":"")+'>OpenAI</option><option value="custom" '+(config.provider==="custom"?"selected":"")+'>自訂 OpenAI 相容接口</option></select><label class="line-story-label" for="playerApiBaseUrl">API Base URL（自訂服務商使用）</label><input class="line-story-input" id="playerApiBaseUrl" value="'+lineEscape(config.baseUrl)+'" placeholder="https://api.example.com/v1" '+(config.provider!=="custom"?"readonly":"")+'><label class="line-story-label" for="playerApiModel">模型名稱</label><input class="line-story-input" id="playerApiModel" maxlength="120" value="'+lineEscape(config.model)+'" placeholder="填入服務商提供的模型 ID" required><label class="line-story-label" for="playerApiVisionModel">圖片理解模型（選填）</label><input class="line-story-input" id="playerApiVisionModel" maxlength="120" value="'+lineEscape(config.visionModel)+'" placeholder="留空則沿用聊天模型"><label class="line-story-label" for="playerApiKey">API Key</label><div style="display:flex;gap:8px;align-items:center"><input class="line-story-input" style="flex:1;min-width:0" id="playerApiKey" type="password" autocomplete="off" value="'+lineEscape(config.apiKey)+'" placeholder="貼上自己的 API Key" required><button type="button" class="line-story-secondary" data-ai-api-action="toggle-key">顯示</button></div><h3 style="margin-top:20px">02 · 語音服務（選填）</h3><label class="line-story-label" for="playerTtsProvider">語音服務商</label><select class="line-story-select" id="playerTtsProvider"><option value="gulugulu" '+(config.ttsProvider==="gulugulu"?"selected":"")+'>GuluGulu／FuwaFuwa</option><option value="minimax" '+(config.ttsProvider==="minimax"?"selected":"")+'>MiniMax</option></select><label class="line-story-label" for="playerTtsApiKey">語音 API Key</label><input class="line-story-input" id="playerTtsApiKey" type="password" autocomplete="off" value="'+lineEscape(config.ttsApiKey)+'" placeholder="填入所選語音服務商的 API Key"><label class="line-story-label" for="playerTtsVoiceId">語音音色 ID／Voice ID</label><input class="line-story-input" id="playerTtsVoiceId" value="'+lineEscape(config.ttsVoiceId)+'" placeholder="貼上 MiniMax 克隆成功後返回的 voice_id（不是暱稱）"><label class="line-story-label" for="playerTtsGroupId">MiniMax Group ID（如控制台提供）</label><input class="line-story-input" id="playerTtsGroupId" value="'+lineEscape(config.ttsGroupId||"") + '" placeholder="部分帳戶／區域需要填寫 Group ID"><label class="line-story-label" for="playerTtsBaseUrl">MiniMax 服務區域</label><select class="line-story-select" id="playerTtsBaseUrl"><option value="https://api.minimax.io" '+(config.ttsBaseUrl==="https://api.minimax.io"?"selected":"")+'>海外站（api.minimax.io）</option><option value="https://api.minimaxi.com" '+(config.ttsBaseUrl==="https://api.minimaxi.com"?"selected":"")+'>中國站（api.minimaxi.com）</option><option value="https://api-uw.minimax.io" '+(config.ttsBaseUrl==="https://api-uw.minimax.io"?"selected":"")+'>美國西部（api-uw.minimax.io）</option></select><label class="line-story-label" for="playerTtsModel">MiniMax 語音模型</label><input class="line-story-input" id="playerTtsModel" value="'+lineEscape(config.ttsModel)+'" placeholder="speech-2.8-turbo"><label class="line-story-label" for="playerTtsSpeed">語速（MiniMax 0.5–2.0）</label><input class="line-story-input" id="playerTtsSpeed" type="number" min="0.5" max="2" step="0.05" value="'+lineEscape(String(config.ttsSpeed))+'"><div class="line-story-actions"><button class="line-story-primary" type="submit">儲存 API 設定</button><button class="line-story-secondary" type="button" data-ai-api-action="test">檢查連線</button></div><button type="button" class="line-story-secondary" style="width:100%" data-ai-api-action="clear">清除本機 API 設定</button><p class="line-story-note">MiniMax Voice ID 必須使用克隆成功後返回的英數 ID，不能填音色暱稱（例如「陳信宏」）。如 MiniMax 控制台提供 Group ID，請一併填寫。API Key 只保存在這台裝置的瀏覽器，發送時會經過 1206 專用 Worker 暫時轉送至你選擇的服務商，不會寫入 GitHub 或保存為 Worker 設定。請使用可撤銷、可限額的專用 Key。自訂接口必須使用 HTTPS 和 OpenAI 相容的 Chat Completions 格式。若使用 Google Gemini，Base URL 請填 https://generativelanguage.googleapis.com/v1beta/（不要加 /openai），系統會自動補上 /chat/completions。語音 Key 與音色 ID 獨立設定，不填寫也能使用文字聊天。</p></form></div>';
     appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" data-ai-api-action="back">設定</button>');
     $("#playerApiProvider")?.addEventListener("change",()=>{
       const provider=$("#playerApiProvider").value,base=$("#playerApiBaseUrl"),model=$("#playerApiModel"),vision=$("#playerApiVisionModel");
@@ -16773,14 +16612,14 @@ function bshopProductCard(id,item){
     if(!config.apiKey||!config.model){showToast("請先填入 API Key 和模型名稱");return}
     if(config.provider==="custom"&&!isSafePlayerApiBaseUrl(config.baseUrl)){showToast("自訂 API 地址必須是有效的公開 HTTPS URL");return}
     const button=appWindow.querySelector('[data-ai-api-action="test"]');
-    if(button){button.disabled=true;button.textContent="測試中…"}
+    if(button){button.disabled=true;button.textContent="檢查中…"}
     try{
       const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:config})});
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||"API 連線失敗，請檢查設定");
       showToast("連線成功！模型："+(data.model||config.model));
     }catch(error){showToast(error.message||"API 連線失敗，請稍後再試")}
-    finally{if(button){button.disabled=false;button.textContent="測試連線"}}
+    finally{if(button){button.disabled=false;button.textContent="檢查連線"}}
   }
   function savePlayerApiSettings(){
     const config=playerApiFormConfig();
