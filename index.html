@@ -2767,7 +2767,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
-  <script src="assets/iphone.js?v=20261214d1"></script>
+  <script src="assets/iphone.js?v=20261214maps1"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261214sb1">
   <script src="assets/story-book.js?v=20261214sb1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
@@ -2802,6 +2802,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/shop-ui.js?v=20261213-1"></script>
   <link rel="stylesheet" href="assets/home-screen.css?v=20261214d1">
   <script defer src="assets/home-screen.js?v=20261214d1"></script>
+  <link rel="stylesheet" href="./assets/maps/maps.css?v=1">
+  <script defer src="./assets/maps/maps.js?v=1"></script>
 </head>
 <body>
 <div id="stage">
@@ -3007,6 +3009,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"photos",name:"照片",icon:"photos"},
     {id:"camera",name:"相機",icon:"camera"},
     {id:"weather",name:"天氣",icon:"weather"},
+    {id:"maps",name:"地圖",icon:"maps"},
     {id:"music",name:"音乐",icon:"music"},
     {id:"notes",name:"備忘錄",icon:"notes"},
     {id:"clock",name:"時鐘",icon:"clock"},
@@ -15592,7 +15595,7 @@ function bshopProductCard(id,item){
     window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
-    window.DateBook?.unmount();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    window.DateBook?.unmount();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
     const app=apps.find(a=>a.id===id);
@@ -15674,8 +15677,8 @@ function bshopProductCard(id,item){
     if(id==="voice-memos"){window.VoiceMemoApp.render(appWindow,{apiBase:LINE_API_URL.replace(/\/chat$/,""),project:"1206"});return;}
     if(id==="notes"){renderPhoneNotes(fromWidget);return}
     if(id==="maps"){
-      const body='<div style="height:100%;min-height:400px;background-color:#e8eee5;background-image:linear-gradient(28deg,transparent 47%,#fff 48%,#fff 51%,transparent 52%),linear-gradient(112deg,transparent 42%,#fff 43%,#fff 46%,transparent 47%),linear-gradient(0deg,transparent 70%,#c6dded 71%,#c6dded 78%,transparent 79%);display:grid;place-items:center;color:#89938e"><div style="background:#fff;padding:10px 15px;border-radius:20px;box-shadow:0 2px 8px #0001">搜尋地點</div></div>';
-      appWindow.innerHTML=appShell("地圖",body);return;
+      if(!window.PhoneMaps){goHome();showToast("地圖尚未載入，請重新整理");return}
+      window.PhoneMaps.open({host:appWindow,project:"1206ashin",tap:hapticFeedback,avatar:lineStore.avatar||""});return;
     }
     if(id==="appstore"){
       const body='<div class="generic-title">探索</div><div style="margin:0 18px;padding:24px;border-radius:18px;background:linear-gradient(130deg,#4b75c9,#9c9de5);color:#fff"><div style="font-size:12px;opacity:.8">今日推薦</div><div style="font-size:25px;font-weight:700;margin-top:8px">探索更多精彩</div><div style="font-size:13px;margin-top:7px">App Store</div></div><p class="settings-note">精選 App 與遊戲</p>';
@@ -15702,7 +15705,7 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
-    window.DateBook?.unmount();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    window.DateBook?.unmount();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     if(activeApp==="instagram")appWindow.replaceChildren();
     appWindow.classList.remove("visible");
     activeApp=null;
@@ -15711,7 +15714,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.DateBook?.unmount();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.DateBook?.unmount();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';

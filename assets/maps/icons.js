@@ -1,0 +1,37 @@
+export const paths={
+  straight:'M12 21V3m-6 6 6-6 6 6',uturn:'M19 21V9A7 7 0 0 0 5 9v8m-4-4 4 4 4-4',left:'M19 20v-7q0-5-5-5H4m5-5-5 5 5 5',
+  search:'M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6',
+  locate:'M3 11 21 3l-8 18-2-8Z', pin:'M12 21C8 16 5 13 5 9a7 7 0 1 1 14 0c0 4-3 7-7 12ZM14 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  layers:'M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15',
+  person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a8 5 0 0 1 16 0v1Z',
+  home:'M2 11 12 3l10 8M5 9v11h5v-6h4v6h5V9',
+  work:'M3 7h18v13H3ZM8 7V4h8v3m-13 5h18m-9 0v2',
+  school:'M2 9 12 4l10 5-10 5ZM6 12v5q6 4 12 0v-5m3-2v7',
+  add:'M5 12h14M12 5v14', minus:'M5 12h14', back:'m15 4-8 8 8 8', next:'m9 5 7 7-7 7',
+  close:'M6 6l12 12M6 18 18 6',check:'m4 12 5 5L20 6',more:'M5 12h.01M12 12h.01M19 12h.01',
+  drive:'M3 18v-6l2-6q.5-1 2-1h10q1.5 0 2 1l2 6v6ZM3 11h18M5 18v2m14-2v2M6 14h2m8 0h2',
+  walk:'M16 4a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0M5 13l2-4 5-2 3 5 4 1m-7-6-2 7 4 2 2 6M9 17l-4 5',
+  bike:'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0m14 0a4 4 0 1 1-8 0 4 4 0 1 1 8 0M19 16l-4-12h-3M16 8H8l-3 8h7l4-8M12 16 7 6H5',
+  train:'M8 3h8q3 0 3 3v9q0 3-3 3H8q-3 0-3-3V6q0-3 3-3M5 11h14M9 18l-3 3m9-3 3 3M9 14h.1m6 0h.1',
+  bank:'M3 9l9-6 9 6ZM6 12v5m6-5v5m6-5v5M3 20h18',
+  star:'m12 3 2.8 5.8 6.3 1-4.5 4.5 1 6.3-5.6-3-5.6 3 1-6.3-4.5-4.5 6.3-1Z',
+  bag:'M5 8h14l1 12H4ZM9 10V7a3 3 0 0 1 6 0v3',
+  fork:'M8 3v18M4 3v6q0 3 4 3t4-3V3m7 18V3q-4 3-4 10h4',
+  coffee:'M3 6h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 8h2a3 3 0 0 1 0 6h-2',
+  leaf:'M5 17Q1 6 20 3q1 19-14 15M3 21l11-11',
+  parking:'M8 21V4h6a5 5 0 0 1 0 10H8',cross:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+  bed:'M3 5v15m18 0v-9q0-2-2-2h-7v6M3 15h18M9 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
+  road:'M4 21 7 3m10 0 3 18M12 4v2m0 5v2m0 5v2',
+  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+  heart:'M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6Z',
+  library:'M4 4v16m5-16v16m5-15 6 14',
+  share:'M5 10H3.8v11h16.4V10H19m-7 4V2m-4 4 4-4 4 4',
+  swap:'M8 20V4L4 8m12-4v16l4-4', route:'M5 20v-7q0-5 5-5h10m-5-5 5 5-5 5',
+  history:'M4 7a9 9 0 1 1-1 8M2 3v6h6m4-2v6l4 2',
+  open:'M10 5H4v15h15v-6M10 14 21 3m-8 0h8v8',
+  layersStack:'M2 8 12 3l10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  copy:'M8 8h12v13H8ZM4 16V3h11',flag:'M5 21V4c4-4 10 4 15 0v10c-5 4-11-4-15 0'
+};
+export function icon(name,size=22,filled=false){
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='more'?4:2}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.pin}"/></svg>`;
+}
