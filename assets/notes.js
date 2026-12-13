@@ -547,7 +547,11 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
       const box=root.getBoundingClientRect();
       const top=keyboard?Math.max(0,Math.round(v.offsetTop-box.top)):0;
       const bottom=keyboard?Math.max(0,Math.round(box.bottom-v.offsetTop-v.height)):0;
-      overlay.style.top=top+'px';
+      // In portrait, WebKit can report the keyboard shift above *and*
+      // below the editor. If both exceed the remaining viewport while the
+      // phone's top is still on screen, trust the keyboard edge only.
+      const doubleShift=keyboard&&rect.height>rect.width&&box.top>=0&&Math.min(top,bottom)>v.height;
+      overlay.style.top=(doubleShift?0:top)+'px';
       overlay.style.bottom=bottom+'px';
       return;
     }
