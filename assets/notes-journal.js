@@ -231,6 +231,16 @@ function create(host){
     if(state?.v!==1||!Array.isArray(state.folders)||!state.folders.every(f=>
       typeof f.id==='string'&&Array.isArray(f.members)&&Array.isArray(f.notes)&&f.last&&typeof f.last==='object'
     ))throw Error('無法讀取共享檔案夾，原本的資料仍保留在手機裡');
+    // Follow contact edits for suggested titles. Leave player-entered titles alone.
+    let names;
+    for(const f of state.folders){
+      if(f.members.length!==1)continue;
+      const member=f.members[0];
+      if(f.autoName===undefined)f.autoName=f.name==='和'+member.name+'的隨筆';
+      if(!f.autoName)continue;
+      names??=new Map(roster().map(p=>[p.id,p.name]));
+      if(names.has(member.id))f.name='和'+names.get(member.id)+'的隨筆';
+    }
     return state.folders;
   }
   function folders(){

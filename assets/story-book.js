@@ -142,7 +142,7 @@
     host.innerHTML='<div class="app-status-spacer"></div><main class="sb-app" aria-label="故事簿"></main><div class="app-homebar"></div>';
     const root=host.querySelector(".sb-app"),q=s=>root.querySelector(s),alive=()=>root.isConnected&&api.visible();
     let busy=false,tab="stories",saves=[],editor=null,filter="manual",error="",dirty=false;
-    const profile=api.profiles, hero=profile?"阿信":"怪獸", schema=groups(api);
+    const profile=api.profiles, hero=()=>api.hero?.()||(profile?"陳信宏":"溫尚翊"), schema=groups(api);
     const fieldMap=new Map(schema.flatMap(([,section,list])=>list.map(f=>[f[0],f])));
     const relation=s=>profile?s.relationship?.status||"未指定關係":s.relationship==="custom"?s.relationshipCustom||"自訂關係":labelFor(fieldMap.get("relationship"),s.relationship);
     const period=s=>!profile&&s.storyWorld!=="modern"?labelFor(fieldMap.get("storyWorld"),s.storyWorld):(s.currentStoryYear||s.storyPeriod||2026)+" 年";
@@ -162,7 +162,7 @@
       const active=current(),s=active.settings;
       const plot=profile?s.currentScene?.event||s.currentScene?.chapter||s.premise:s.currentPlot||s.storyBackground;
       const list=api.stories(saves).filter(item=>item.id!==active.id);
-      const stats=[hero,sub(s)].join(" · ");
+      const stats=[hero(),sub(s)].join(" · ");
       const tools=button("new",svg("plus",19)+"新增","sb-text");
       return header("故事簿",tools)+`<div class="sb-scroll">
         <article class="sb-now">
@@ -241,7 +241,7 @@
     }
     function fields(){
       const st=editor.settings;
-      const details=([g,title,list])=>`<details class="sb-part" data-part="${g}" ${editor.isNew&&g==="world"?"open":""}><summary>${svg(g)}<strong>${title}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
+      const details=([g,title,list])=>`<details class="sb-part" data-part="${g}" ${editor.isNew&&g==="world"?"open":""}><summary>${svg(g)}<strong>${escape(g==="magic"?hero()+"的人設":title)}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
       root.innerHTML=header(editor.isNew?"建立故事":"人設與劇情",'<button class="sb-text" type="submit" form="sb-editor">儲存</button>',"cancel")+
         `<div class="sb-scroll"><form id="sb-editor" class="sb-editor">
           <div class="sb-intro"><small>${editor.isNew?"新故事":editor.id===current().id?"目前故事":"其他故事線"}</small><h2>${escape(nameOf(editor))}</h2>

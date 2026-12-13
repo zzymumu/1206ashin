@@ -407,9 +407,9 @@
         const [title,...lines]=note.split("\n");
         html=`<div class="hd-note-head">${icon("pencil",15)} 備忘錄</div><div class="hd-note-text"><b>${esc(title)}</b><span>${esc(lines.join("\n").trim())}</span></div>`;
       }else if(w==="birthday"){
-        const nov=project==="1128",name=nov?"阿翊":"阿信",mm=nov?11:12,dd=nov?28:6,y=now.getFullYear();
+        const nov=project==="1128",name=env.leadName?.()||(nov?"溫尚翊":"陳信宏"),mm=nov?11:12,dd=nov?28:6,y=now.getFullYear();
         const today=Date.UTC(y,m-1,day),year=y+Number(today>Date.UTC(y,mm-1,dd)),days=(Date.UTC(year,mm-1,dd)-today)/86400000;
-        html=`<div><b>${name}的生日</b><span>${mm} 月 ${dd} 日</span></div>
+        html=`<div><b>${esc(name)}的生日</b><span>${mm} 月 ${dd} 日</span></div>
         <svg class="hd-heart" viewBox="0 0 100 100"><path d="M50 86C39 78 7 56 7 34C7 8 39 6 50 28C61 6 93 8 93 34C93 56 61 78 50 86Z" fill="currentColor"/></svg><strong>${days?`${days} <small>天</small>`:"生日快樂"}</strong>`;
       }else if(w==="clock"){
         html=dial()+(small?"":`<div><b>當地時間</b><span class="hd-time"></span><span>${m} 月 ${day} 日 ${weekday(now)}</span></div>`);

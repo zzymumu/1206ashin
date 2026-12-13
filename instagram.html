@@ -226,19 +226,19 @@ Object.assign(paths,{
 });
 const verified=id=>people[id].band?'<span class="verified"><svg width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0l3 2.1 3.8-.1 1.4 3.5 3.1 2.2-.9 4 1 3.4-3.2 2.6-1.2 3.6h-4L12 24l-3-2.6-4-.1-1.2-3.7L.6 15l1-3.5-.9-3.8 3.1-2.2L5.3 2 9 2.1z"/><path d="M6.5 12l3.7 3.6 7.3-7.4" stroke="white" stroke-width="2.6" fill="none"/></svg></span>':'';
 const display=id=>esc(people[id].name)+verified(id);
-const matches=(id,q)=>{const p=people[id];return [p.name,p.handle,p.nickname,p.realName].join(' ').toLowerCase().includes(q.trim().toLowerCase().replace(/^@/,''))};
+const matches=(id,q)=>{const p=people[id];return [p.name,p.handle,p.nickname,p.realName,p.publicName].join(' ').toLowerCase().includes(q.trim().toLowerCase().replace(/^@/,''))};
 function populate(){
  const strangers=[['yuu','yu.daylight','小悠',5],['cat','alley.miao','巷口貓咪觀察員',6],['sea','island.071','小島日記',15],['lin','lin.onfilm','小林',14]];
  people={me:{name:api.name,handle:'my.days',avatar:api.avatar,bio:'',...d.profile}};if(d.portrait)people.me.avatar=url(d.portrait);if(selfIG)people.me={...people.me,...selfIG,avatar:selfIG.avatar||people.me.avatar};
  for(const [id,handle,name,pic] of strangers)people[id]={handle,name,pic};
  for(const p of api.people){
  const [handle,name,bio]=publicIG[p.id];
- people[p.id]={...p,realName:p.name,name,handle,bio,avatar:'assets/ig/'+p.id+(p.id==='ashin'?'.webp':'.jpg'),band:true}
+ people[p.id]={...p,realName:p.name,publicName:name,name:p.displayName||p.name,handle,bio,avatar:'assets/ig/'+p.id+(p.id==='ashin'?'.webp':'.jpg'),band:true}
  }
  for(const id of api.friends){
   if(!people[id])continue;
   const base=people[id];
-  people['alt_'+id]={...base,handle:handles[id].split('.')[0]+'.afterhours',name:base.nickname+'的小帳',bio:'私人帳號  ·  只給熟人看',band:false,alt:id};
+  people['alt_'+id]={...base,handle:handles[id].split('.')[0]+'.afterhours',name:base.name+'的小帳',bio:'私人帳號  ·  只給熟人看',band:false,alt:id};
  }
  const first=api.lead==='ashin'?[1,6,0,5]:[0,6,1,5];
  const order=first.concat([2,8,3,7,4,9,10,13,11,14,12,15]);
@@ -424,7 +424,7 @@ function profile(id){
  const ownStories=me?d.own.filter(p=>d.pins.includes(p.id)):[];
  const st=stories().find(p=>p.owner===id);
  return '<header>'+(me?btn('create:post',ico('create')):btn('back',ico('back')))+'<span class="handle">'+handle(id)+'</span>'+btn(me?'settings':'profileMenu:'+id,me?ico('menu'):'•••')+'</header>'+main('<div class="pad"><div class="stats">'+btn(st?'story:'+st.id:me?'create:story':'photo:'+id,av(id,84),st?'ring':'')+'<div class="profileInfo"><b>'+esc(u.name)+'</b><div class="stats counts">'+btn('gridtop','<b>'+arr.filter(p=>!isReel(p)).length+'</b>貼文')+btn('followers:'+id,'<b>'+(me?d.fans.length+fansIG().length:igFans[id]||followers(id).length)+'</b>粉絲')+btn('following:'+id,'<b>'+(me?d.following.length+friendsIG().length:followingList(id).length)+'</b>追蹤中')+'</div></div></div><div class="bio">'+esc(u.bio||'')+'</div><div class="row equal">'+(me?btn('open:edit','編輯個人檔案','pill')+(selfIG?btn('publicGrid',route.shared?'所有貼文':'公開貼文','pill'):btn('shareProfile:me','分享個人檔案','pill'))+btn('open:saved',ico('bookmark',18),'pill mini','珍藏'):btn('follow:'+id,following?'追蹤中':d.fans.includes(id)?'回追':'追蹤',following?'pill':'primary')+btn('dm:'+(u.alt||id),'發訊息','pill')+btn('shareProfile:'+id,ico('share',17),'pill mini','分享'))+'</div></div>'+
- (people['alt_'+id]?list('alt_'+id,'profile:alt_'+id,'私人帳號  ·  '+people[id].nickname+'的小帳'):'')+(u.alt&&!following?empty('這是私人帳號','追蹤後即可查看貼文'):'')+(me?'<div class="row" style="padding:0 14px 10px;overflow:auto">'+btn('open:archive','<span class="av" style="width:56px;height:56px">'+ico('plus')+'</span>新增精選','highlight')+ownStories.map(p=>btn('story:'+p.id,'<span class="av" style="width:56px;height:56px">'+media(p)+'</span>精選','highlight')).join('')+'</div>':'')+
+ (people['alt_'+id]?list('alt_'+id,'profile:alt_'+id,'私人帳號  ·  '+people[id].name+'的小帳'):'')+(u.alt&&!following?empty('這是私人帳號','追蹤後即可查看貼文'):'')+(me?'<div class="row" style="padding:0 14px 10px;overflow:auto">'+btn('open:archive','<span class="av" style="width:56px;height:56px">'+ico('plus')+'</span>新增精選','highlight')+ownStories.map(p=>btn('story:'+p.id,'<span class="av" style="width:56px;height:56px">'+media(p)+'</span>精選','highlight')).join('')+'</div>':'')+
  (me&&route.shared?'<div id="gallery"></div>':'<div class="tabs">'+btn('gridtop',ico('grid'),!route.video&&!route.tagged?'on':'')+btn('videos',ico('reels'),route.video?'on':'')+btn('tagged',ico('tagged'),route.tagged?'on':'','標註')+'</div>'+profileGrid(arr,u)))
 }
 function profileGrid(arr,u){
@@ -1364,7 +1364,7 @@ async function networkAction(act,id,el){
 async function respondIG(id,kind,p,text,parent,file){
  busy.add(id);if(route.page==='dm'&&route.id===id)redraw();
  const privateChat=kind!=='comment',context=(d.chats[id]||[]).slice(-8).map(m=>(m.mine?'玩家':'你')+'：'+m.text).join('\n');
- const source=p?'動態作者 '+people[p.owner].name+'，內容 '+(p.text||'照片')+' '+(p.place||''):'';
+ const source=p?'動態作者 '+(people[p.owner].realName||people[p.owner].name)+'，內容 '+(p.text||'照片')+' '+(p.place||''):'';
  const relation='你'+(d.fans.includes(id)?'已':'尚未')+'追蹤她，她'+(d.following.includes(id)?'已':'尚未')+'追蹤你。追蹤不等於交往，不要主動解釋追蹤狀態或編造操作。';
  const prompt=(privateChat?'這是 Instagram 私訊。'+relation:'這是公開的 Instagram 貼文留言區。別提及任何私下的事。')+'只用繁體中文回一句自然的短話，符合你的口吻和關係，不加名字、標記、旁白或句號。沒提供的照片細節不猜。\n'+source+'\n'+(privateChat?context:'')+'\n'+text;
  try{

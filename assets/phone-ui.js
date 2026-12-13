@@ -29,7 +29,7 @@
   };
   const icon = id => `<svg class="telui-icon telui-i-${id}" viewBox="0 0 24 24" aria-hidden="true">${icons[id]}</svg>`;
   function avatar(p) {
-    const fallback = p.self ? icon('user') : escape(Array.from(p.canonical || p.name)[0]);
+    const fallback = p.self ? icon('user') : escape(Array.from(p.name)[0]);
     return `<span class="telui-avatar" aria-hidden="true">${fallback}${p.avatar ?
       `<img alt="" ${p.self?'':'data-telui-portrait'} src="${escape(p.avatar)}" onerror="this.hidden=true">`:''}</span>`;
   }
@@ -70,8 +70,7 @@
       <div class="telui-hero">${avatar(p)}<h2>${escape(p.name)}</h2>
       ${!p.self && p.canCall ? `<button data-phone-action="outgoing">${icon('phone')}通話</button>` : ''}</div>
       ${item ? `<div class="telui-group">${field(direction(item),timeStamp(item.time,true))}</div>` : ''}
-      <div class="telui-group">${field(p.self?'我的名片':'姓名',p.canonical || p.name)}
-      ${p.alias && p.alias!==p.name ? field('暱稱',p.alias):''}</div>
+      <div class="telui-group">${field(p.self?'我的名片':'姓名',p.name)}</div>
     </section>`;
   }
   const keyLabels = ['','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ','','+',''];
@@ -137,7 +136,7 @@
       if (contacts) {
         if (matches(self.name)) rows += `<button class="telui-person telui-self" data-telui-info="self">${avatar(self)}
           <span class="telui-label"><strong>${escape(self.name)}</strong><small>我的名片</small></span></button>`;
-        if (found) rows += `<div class="telui-letter">${escape(Array.from(p.canonical)[0])}</div>
+        if (found) rows += `<div class="telui-letter">${escape(Array.from(p.name)[0])}</div>
           <button class="telui-entry" data-telui-info="">${escape(p.name)}</button>`;
       } else if (recent) {
         history.forEach((item,index)=>{

@@ -1772,7 +1772,7 @@ function normalize(s){
  s.coins=Math.max(0,Number(s.coins)||0);
  s.logs=Array.isArray(s.logs)?s.logs:[];
  s.inventory={treat:0,toy:0,ribbon:0,...s.inventory};
- s.ownerId=s.ownerId||'solo';s.ownerName=s.ownerName||owner()?.name||'妳';
+ s.ownerId=s.ownerId||'solo';s.ownerName=owner()?.name||s.ownerName||'妳';
  for(const [k] of stats)s.stats[k]=clamp(s.stats[k]??80,20);
  s.lastSimulatedAt=+s.lastSimulatedAt||now();s.lastPartnerCareAt=+s.lastPartnerCareAt||now();
  s.accessory??=s.inventory.ribbon?'ribbon':'';

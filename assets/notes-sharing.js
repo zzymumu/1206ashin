@@ -49,12 +49,12 @@ function attach(j,ui){
     const contacts=[...people,...(f?.members||[]).filter(m=>!people.some(p=>p.id===m.id))];
     const tile=m=>{
       const available=people.some(p=>p.id===m.id),label=m.name;
-      const caption=!available?'已不在好友名單，不再更新':m.canonical&&m.canonical!==m.name?m.canonical:'';
+      const caption=!available?'已不在好友名單，不再更新':'';
       return button('jn-pick',label,avatar(m)+'<span class="jn-name">'+esc(label)+
         (caption?'<small>'+esc(caption)+'</small>':'')+'</span>'+mark(selected.has(m.id)),m.id,'nt-opt jn-pick');
     };
     const panel=layer(sheetHeader(f?'管理共享檔案夾':'新增共享檔案夾',button('jn-save',f?'完成':'邀請','','','jn-commit'))+
-      '<label class="jn-titlefield">'+icon('sharedFolder',25)+'<input id="jn-name" aria-label="共享檔案夾名稱" maxlength="40" autocomplete="off" value="'+esc(f?.name)+'"></label>'+
+      '<label class="jn-titlefield">'+icon('sharedFolder',25)+'<input id="jn-name" aria-label="共享檔案夾名稱" maxlength="40" autocomplete="off" value="'+esc(f?.autoName?'':f?.name)+'"></label>'+
       '<h3>邀請 LINE 角色好友</h3><div class="nt-group">'+contacts.map(tile).join('')+'</div>'+
       (!contacts.length?'<p class="jn-info">先在 LINE 加入角色好友，就可以邀請對方一起寫了</p>':'')+
       '<p class="jn-info" id="jn-who"></p>'+
@@ -86,7 +86,7 @@ function attach(j,ui){
       update();haptic(4);
     });
     save.onclick=()=>{
-      const members=picked(),name=field.value.trim()||field.placeholder;
+      const members=picked(),autoName=!field.value.trim(),name=field.value.trim()||field.placeholder;
       const target=f?.id||j.uid();
       if(!f&&!members.length)return;
       if(!change(list=>{
@@ -95,8 +95,8 @@ function attach(j,ui){
           const original=list.find(x=>x.id===target);
           if(!original||original.rev!==f.rev)throw Error('成員已變更，請重新開啟這個檔案夾');
           if(j.audience(original)!==j.audience({members})||original.name!==name)original.rev=j.uid();
-          Object.assign(original,{name,members});
-        }else list.unshift({id:target,rev:j.uid(),name,members,at:Date.now(),notes:[],last:{}});
+          Object.assign(original,{name,members,autoName});
+        }else list.unshift({id:target,rev:j.uid(),name,members,autoName,at:Date.now(),notes:[],last:{}});
       }))return;
       const added=members.filter(m=>!f?.members.some(old=>old.id===m.id));
       openFolder(target);haptic(8);

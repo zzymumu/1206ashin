@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const caption=lock.querySelector('.lock-note,#lockWeatherPill');
   const widgets=document.createElement('div');
   widgets.className='lock-widgets';
-  widgets.innerHTML='<div><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v5M17 3v5M3 11h18"/></svg><span></span></strong><div>'+(isNovember?'阿翊的生日':'阿信的生日')+'</div><i></i></div><div><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+(isNovember?'<path d="M5 4h14v16H5Z M8 9h8M8 13h8"/>':'<path d="M6 19a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8Z"/>')+'</svg>'+(isNovember?'備忘錄':'天氣')+'</strong><i></i></div>';
+  widgets.innerHTML='<div><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v5M17 3v5M3 11h18"/></svg><span></span></strong><div data-lock-birthday></div><i></i></div><div><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+(isNovember?'<path d="M5 4h14v16H5Z M8 9h8M8 13h8"/>':'<path d="M6 19a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8Z"/>')+'</svg>'+(isNovember?'備忘錄':'天氣')+'</strong><i></i></div>';
   widgets.lastChild.insertBefore(caption,widgets.lastChild.lastChild);
   lock.append(widgets);
   let lastDate;
