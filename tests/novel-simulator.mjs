@@ -60,6 +60,8 @@ try{
   assert(JSON.stringify(last).includes("去橋下找人"));
   out=await send({...dynamic,mode:"custom"},{...base,stats:[m("其他",10)]});
   assert.deepEqual(out.stats,[m("體力",45)]);
+  const openReply=await send({...own,script:"只接受自由回覆，不列選項"},{...base,choices:[]});
+  assert.deepEqual(openReply.choices,[]);
   await send(own,"broken",502);
   await send(own,{...base,choices:["a","a","a"]},502);
   status=401;await send(own,base,502);status=null;
@@ -110,11 +112,19 @@ try{
   await send(raw,{...base,ending:"HE"},502);
   raw=start("priest");
   await send(raw,base,400);
+  await send({...raw,cards:{g0f1:"17",g1f1:"36"}},base,400);
   raw.cards={g0f1:"27",g1f1:"36"};
   for(const beat of [0,1,2,3,4,4,4,6,6]){
     out=await send(raw,{...base,choices:[],scene:"虛構場景".repeat(30),next:true,axes:{"信任":10}});
     assert.equal(out.progress.beat,beat);assert(!out.choices.length&&!out.stats.length);
     if(raw.progress?.beat===3)assert(out.scene.endsWith("祝你祷告愉快。"));
+    assert.equal(Object.keys(out.progress.axes).length,22);
+    if(raw.turn===6){
+      for(const sentence of ["如果明天去教堂，天會亮嗎？","我不想去教堂","先不要快進","繼續"]){
+        const same=await send(resume(raw,out,sentence),{...base,choices:[],next:true});
+        assert.equal(same.progress.beat,4);
+      }
+    }
     raw=resume(raw,out,raw.turn===6?"到明天":"繼續");
   }
   raw={...start("school"),cards:{g0f0:"小花",g1f0:"曖昧",g1f1:"吉他社"}};

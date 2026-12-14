@@ -15,7 +15,15 @@ function tracks(obj,base={}) {
   return Object.fromEntries(axes.map(k=>[k,typeof obj?.[k]==="number"?Math.max(0,Math.min(100,obj[k])):base[k]??0]));
 }
 export function cloisterContext(state,progress) {
-  const skip=/(?:快[進进]|到明天|明天|隔天|翌日|次日|第二天|下一次見面|下次[见見]面|去教堂|推[進进]|到下[週周])/.test(state.action);
+  // A reference to tomorrow in dialogue is not permission to skip the rest of tonight.
+  const command=state.action.trim().replace(/^[【［(（\[]|[！!。 】］)）\]]+$/g,"")
+    .replace(/^(?:請|请|那就|直接|時間|时间|劇情|剧情|我[們们]?|現在|现在|先)+/,"");
+  const skip=!/[?？]$/.test(command)&&[
+    /^(?:快[進进]|跳(?:[轉转])?到|推[進进](?:到|幾天|几天|一天))/,
+    /^(?:[來来轉转]?到)(?:明天|隔天|翌日|次日|第二天|下[一週周]|教堂)/,
+    /^(?:明天|隔天|翌日|次日|第二天)(?:$|[一清]?早|上午|下午|去|前往|出發|出发|到)/,
+    /^(?:前往|去|走[進进]|抵達|抵达)教堂|^下一?次[见見]面/
+  ].some(pattern=>pattern.test(command));
   let beat=Math.max(0,Math.min(6,Math.trunc(+progress.beat)||0));
   if(beat===4&&progress.ready&&skip)beat=5;
   state.beat=beat;
@@ -26,6 +34,7 @@ export function cloisterContext(state,progress) {
   return [
     "本冊專屬格式覆蓋通用選項與數值要求。無標題，不給任何選項、判定、數字、階段或任務，choices 與 stats 均為空陣列。正文使用第二人稱「你」，中文敘事。這一回合只寫下列場景。",
     state.paused?"決定已經做出。停留當晚，不重複決定或讀信，在必須回應處停下，不能跳日。":paragraphs[beat],
+    "skip 只表示玩家是否下了前進時間的指令，不能跳過序章或重要停點。留白的角色卡欄位在第一輪自然補齊並寫入 privateRecord，已設定的性格、人生經歷、能力與界線不可自行修改。",
     "next 是是否已自然演完這一小幕的布林值。不能一次跨越兩個節點。玩家說繼續只從上一秒接，非明確同意不能跳日期。每個關鍵動作留在玩家能回應的位置。",
     "JSON 另有 axes（鍵同輸入 22 項，0 至 100 的絕對值，可升可降），privateRecord（完整滾動紀錄，不可出現在正文）。記錄角色留白處生成的固定設定、日期、時間、天氣、地點、每次到訪及實際交流、雙方已知與未知、記住的習慣、不同接近方式、主動與被動、來信和夢境變化、拒絕和承諾、尚未解決的話。"
   ].join("\n");

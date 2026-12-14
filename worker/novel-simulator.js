@@ -74,7 +74,7 @@ function prepare(raw) {
   })) : [];
   if (turn && !recent.length) return;
   const state={turn, number:turn+1, stats, recap:text(raw.recap,2000), recent, notes:text(raw.notes,2000), action:turn?action:"開始第一幕"};
-  const extra=book?storyContext(raw,state,book):"";
+  const extra=book?storyContext(raw,state,book):"自訂劇本若明確要求不提供選項、只讓玩家自由回覆，請遵守該設定，choices 輸出空陣列，不在正文內提供選項。其餘情況提供 3 到 5 個選項。";
   const manuscript=book?{...book,mode}:{title:text(raw.title,80),script,player:text(raw.player,800),mode};
   return {manuscript,state,extra};
 }
@@ -99,7 +99,8 @@ function readChapter(row,input,convert,id) {
   const ending = convert(text(row.ending,60));
   const options = Array.isArray(row.choices) ? row.choices.slice(0,8) : [];
   const choices = ending ? [] : [...new Set(options.map(s=>convert(text(s,180)).replace(/^[A-EＡ-Ｅ][.．、:：)）]\s*/i,"")).filter(Boolean))].slice(0,id==="years"||id==="marriage"?3:5);
-  if (id!=="priest" && !ending && choices.length < 3 && !(id==="yellow"&&(row.mode==="dialog"||input.finished))) return;
+  const openReply=!id && Array.isArray(row.choices) && row.choices.length===0;
+  if (!openReply && id!=="priest" && !ending && choices.length < 3 && !(id==="yellow"&&(row.mode==="dialog"||input.finished))) return;
   const stats = resolveMeters(input,row.stats,convert);
   const chapter={...years,
     heading:convert(text(row.heading,48)), scene, choices, stats, ending,

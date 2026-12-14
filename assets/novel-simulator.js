@@ -209,11 +209,14 @@
     function field(f){
       if(f.options)return selectField(f);
       const value=run.cards[f.key]||"";
+      if(run.book==="priest"&&f.name.startsWith("年齡")){
+        return `<label class="nv-field">${esc(f.name)}<input type="text" inputmode="numeric" data-card="${f.key}" required maxlength="4" placeholder="請輸入年齡，須滿 18 歲" value="${esc(value)}"></label>`;
+      }
       return `<label class="nv-field">${esc(f.name)}<textarea rows="${value.length>40?3:1}" data-card="${f.key}" maxlength="800" placeholder="${run.book==="years"?"請填寫，或交給 DM":"選填"}">${esc(value)}</textarea></label>`;
     }
     function roleCards(){
       const b=bookOf(run.book);
-      if(b.id==="priest")return `<p class="nv-tip">妳和神父的成年年齡請親自填寫。其他欄位可以留白，保留固定前提，其餘由系統自然生成</p>${b.groups.map(([g],i)=>`<details class="nv-form" ${i<2?"open":""}><summary>${g}</summary>${fields(b.id).filter(f=>f.index===i).map(field).join("")}</details>`).join("")}`;
+      if(b.id==="priest")return `<p class="nv-tip">請填寫妳和神父的年齡，兩人都須滿 18 歲。其他欄位可留白，保留固定前提，其餘由系統自然生成</p>${b.groups.map(([g],i)=>`<details class="nv-form" ${i<2?"open":""}><summary>${g}</summary>${fields(b.id).filter(f=>f.index===i).map(field).join("")}</details>`).join("")}`;
       return `<div class="nv-intro">${cover(b.id)}<div><small>${b.genre}</small><h2>${b.title}</h2><p>${b.note}</p></div></div>
         <p class="nv-note">人物與情節均屬虛構，主要角色限成年人${b.by?"　"+b.by:""}</p>
         ${b.id==="years"?'<p class="nv-tip">四組角色卡都可自行填寫。留白的項目會交給 DM 補齊，確認後才開始第一回合</p>':""}
@@ -255,7 +258,8 @@
       if(view==="setup"){
         if(run.book){
           for(const f of fields(run.book)){
-            const raw=find(`[data-card="${f.key}"]`).value.trim();
+            const control=find(`[data-card="${f.key}"]`);
+            const raw=control.getAttribute("inputmode")==="numeric"?control.value.normalize("NFKC").trim():control.value.trim();
             run.cards[f.key]=raw==="__other"?find(`[data-other="${f.key}"]`).value.trim():raw;
           }
           if(run.book==="yellow"){
@@ -337,7 +341,7 @@
       picks=picks.filter(c=>t.choices.includes(c));
       const multi=t.progress?.step==="free";
       const talk=t.progress?.mode==="dialog";
-      const options=run.book==="priest"&&!t.ending?`<div class="nv-options"><textarea data-input maxlength="1200" rows="2" aria-label="自由回覆" placeholder="寫下動作、對話，或輸入「繼續」">${esc(run.draft)}</textarea>${button("send","送出"+glyph("send",17),"nv-primary")}</div>`:t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
+      const options=(run.book==="priest"||(!run.book&&!t.choices.length))&&!t.ending?`<div class="nv-options"><textarea data-input maxlength="1200" rows="2" aria-label="自由回覆" placeholder="寫下動作、對話，或輸入「繼續」">${esc(run.draft)}</textarea>${button("send","送出"+glyph("send",17),"nv-primary")}</div>`:t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
         `<div class="nv-options"><h3>${multi?"自由行動 · 可選三項":talk?"輪到妳說了":"妳想怎麼做？"}</h3>
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}
@@ -476,8 +480,16 @@
         collect();validate();
         if(a==="prepare"){
           if(["stage","yellow"].includes(run.book)&&!run.cards.g1f0)throw problem("請先選一位成員");
-          if(run.book==="priest" && !["g0f1","g1f1"].every(k=>/^(?:1[89]|[2-9]\d|1\d\d)(?:歲|岁)?$/.test(run.cards[k])))throw problem("請親自填寫妳和神父的成年年齡");
-          if(run.book==="priest")return generate("turn");
+          if(run.book==="priest"){
+            for(const key of ["g0f1","g1f1"]){
+              if(/^(?:1[89]|[2-9]\d|1\d\d)(?:歲|岁)?$/.test(run.cards[key]))continue;
+              const control=find(`[data-card="${key}"]`);
+              control.closest("details").open=true;
+              control.focus();
+              throw problem(key==="g0f1"?"請填寫妳的年齡，須滿 18 歲":"請填寫神父的年齡，須滿 18 歲");
+            }
+            return generate("turn");
+          }
           if(["years","stage"].includes(run.book))return generate("plan");
           if(!run.book)return generate("turn");
         }
