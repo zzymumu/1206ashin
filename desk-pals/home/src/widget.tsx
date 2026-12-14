@@ -15,12 +15,13 @@ const height = Widget.displaySize.height
 
 // WidgetKit can defer JS reloads. Sample the center of a native countdown
 // as a non-repeating visibility mask. It begins at the tap, crosses center
-// just before expiry, then stays empty. The next snapshot removes the button.
-function timedMask(width: number, height: number, line: string, expiresAt: number) {
+// just before expiry, then stays empty. The inverse reveals the resting
+// portrait at the same instant, even before the next snapshot.
+function timedMask(width: number, height: number, line: string, expiresAt: number, inverse = false) {
   const span = bubbleDuration(line)
   return (
     <ZStack frame={{width,height}} luminanceToAlpha={true} accessibilityHidden={true} allowsHitTesting={false}>
-      <ZStack frame={{width,height}} contrast={10}>
+      <ZStack frame={{width,height}} contrast={inverse ? -10 : 10}>
         <ZStack frame={{width,height}} clipped={true} compositingGroup={true}>
           <Rectangle fill="#000000" frame={{width,height}} />
           <ProgressView timerFrom={new Date(expiresAt - span)} timerTo={new Date(expiresAt + span - 320)}
@@ -85,15 +86,17 @@ function companion(id: Person) {
   const side = Math.round(width * 0.5 - Math.min(width, h * 0.84) * 0.08)
   const shirt = Math.round(lower * 0.53)
   let image: UIImage
+  let idle: UIImage | null = null
   try {
+    if (reply) idle = portrait(id)
     image = portrait(id, pose === 'sleep', frame)
   } catch {
     return <Text font={12} multilineTextAlignment="center" frame={{width, height}}>請在 Scripting 執行一次 PocketPals</Text>
   }
 
-  function area(spot: Spot, label: string, w: number, tall: number) {
+  function area(spot: Spot, label: string, w: number, tall: number, after = spot) {
     return (
-      <Button intent={PocketTap({ id, spot })} buttonStyle="plain" accessibilityLabel={name + '，' + label}>
+      <Button intent={PocketTap(after === spot ? { id, spot } : { id, spot, after, expiresAt })} buttonStyle="plain" accessibilityLabel={name + '，' + label}>
         <Rectangle fill="rgba(0,0,0,0.001)" frame={{width: w, height: tall}} contentShape="rect" />
       </Button>
     )
@@ -113,18 +116,28 @@ function companion(id: Person) {
   }
 
   const onLeft = propAtLeft(id, frame)
+  // One wink puts the microphone in the opposite hand. Hit areas must still
+  // follow it when the timer reveals the idle portrait before a JS reload.
+  const swaps = !!reply && onLeft !== propAtLeft(id, -1)
   const item = area('prop', bear ? '摸小熊' : '碰麥克風', side, lower)
+  const bodyWidth = width - side * (swaps ? 2 : 1)
   const clothes = (
     <VStack spacing={0}>
-      {area('body', bear ? '戳紅襯衫' : '戳小星星', width - side, shirt)}
-      {area('foot', '碰小腳', width - side, lower - shirt)}
+      {area('body', bear ? '戳紅襯衫' : '戳小星星', bodyWidth, shirt)}
+      {area('foot', '碰小腳', bodyWidth, lower - shirt)}
     </VStack>
   )
   return (
     <VStack spacing={0}>
       {reply ? bubble(id, reply, width, caption, expiresAt) : null}
       <ZStack frame={{width, height: h}}>
-        <Image key={id + '-' + frame} image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+        {idle ? (
+          <Image key={id + '-idle-' + expiresAt} image={idle} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+            mask={timedMask(width, h, reply, expiresAt, true)}
+            frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
+        ) : null}
+        <Image key={id + '-' + frame + '-' + expiresAt} image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+          mask={reply ? timedMask(width, h, reply, expiresAt) : undefined}
           contentTransition="opacity" frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
         <VStack spacing={0}>
           {area('hair', '摸摸頭', width, top)}
@@ -132,10 +145,24 @@ function companion(id: Person) {
             {area('left', '戳左臉', width / 2, cheek)}
             {area('right', '戳右臉', width / 2, cheek)}
           </HStack>
-          <HStack spacing={0}>
-            {onLeft ? item : clothes}
-            {onLeft ? clothes : item}
-          </HStack>
+          {swaps ? (
+            <HStack spacing={0}>
+              <VStack spacing={0}>
+                {area('prop', '碰麥克風', side, shirt, 'body')}
+                {area('prop', '碰麥克風', side, lower - shirt, 'foot')}
+              </VStack>
+              {clothes}
+              <VStack spacing={0}>
+                {area('body', '戳小星星', side, shirt, 'prop')}
+                {area('foot', '碰小腳', side, lower - shirt, 'prop')}
+              </VStack>
+            </HStack>
+          ) : (
+            <HStack spacing={0}>
+              {onLeft ? item : clothes}
+              {onLeft ? clothes : item}
+            </HStack>
+          )}
         </VStack>
       </ZStack>
     </VStack>

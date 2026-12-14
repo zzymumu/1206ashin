@@ -228,9 +228,8 @@ const dialogue: Record<Person, Record<string,string[]>> = {
   }
 }
 const minute = 60000
-// Reactions and conversation have different lifetimes. Expiring a line never
-// writes back to Storage, counts as a tap, or starts a new idle timer.
-const expressionFor = 5 * minute
+// Some visits lead to an early peek. This idle timer is independent of speech.
+const firstPeekAfter = 5 * minute
 export function bubbleDuration(line: string) {
   return line.length <= 11 ? 4000 : 6000
 }
@@ -266,15 +265,15 @@ export function scene(id: Person, now: number) {
   const asleep = elapsed >= sleepAfter
   const expiresAt = current.at + bubbleDuration(current.text)
   const text = current.text && now < expiresAt ? current.text : ''
-  const reacting = !!current.text && elapsed < expressionFor
   const count = current.next.visits || 0
   const phase = count + (elapsed >= peekAfter ? 1 : 0) + (id === '1206' ? 1 : 0)
-  const hide = !reacting && !asleep && (elapsed >= peekAfter || (count > 0 && count % 4 !== 0))
+  const firstPeek = count > 0 && count % 4 !== 0 ? firstPeekAfter : peekAfter
+  const hide = !asleep && elapsed >= firstPeek
   const pose = asleep ? 'sleep' : hide ? ['left','right','bottom'][phase % 3] : 'front'
-  const idleDeadline = current.at + (reacting ? expressionFor : elapsed < peekAfter ? peekAfter : sleepAfter)
+  const idleDeadline = current.at + (elapsed < firstPeek ? firstPeek : elapsed < peekAfter ? peekAfter : sleepAfter)
   const deadline = asleep ? null : text ? expiresAt : idleDeadline
   // Old installations retain their timers and can display the current reply after updating.
-  const frame = reacting ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
+  const frame = text ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
   return { pose, text, deadline, frame, expiresAt }
 }
 
@@ -286,21 +285,21 @@ export function react(id: Person, spot: Spot, expectedExpiry = 0) {
     if (!prev?.text) return
     const expiresAt = prev.at + bubbleDuration(prev.text)
     if (now >= expiresAt || (expectedExpiry && expectedExpiry !== expiresAt)) return
+    // Dismissing speech ends the pose without restarting the idle clock.
+    Storage.set(key(id), { ...prev, text: '', frame: -1, spot, streak: 0 })
+    return
   }
   const next = prev?.next ?? {}
-  let text = ''
-  const streak = prev && prev.spot === spot && now - prev.at < 6500 ? prev.streak + 1 : 1
-  if (spot !== 'dismiss') {
-    const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
-    const pool = dialogue[id][group]
-    let index = (next[group] ?? 0) % pool.length
-    if (prev?.text === pool[index]) index = (index + 1) % pool.length
-    text = pool[index]
-    next[group] = (index + 1) % pool.length
-    next.visits = (next.visits ?? 0) + 1
-  }
-  const previous = prev && now - prev.at < expressionFor ? prev.frame ?? -1 : -1
-  const frame = responseFrame(id, spot, streak, previous)
+  const active = prev && prev.text && now >= prev.at && now < prev.at + bubbleDuration(prev.text) ? prev : null
+  const streak = active && active.spot === spot ? active.streak + 1 : 1
+  const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
+  const pool = dialogue[id][group]
+  let index = (next[group] ?? 0) % pool.length
+  if (prev?.text === pool[index]) index = (index + 1) % pool.length
+  const text = pool[index]
+  next[group] = (index + 1) % pool.length
+  next.visits = (next.visits ?? 0) + 1
+  const frame = responseFrame(id, spot, streak, active?.frame ?? -1)
   Storage.set(key(id), { text, at: now, spot, streak, next, frame })
 }
 
