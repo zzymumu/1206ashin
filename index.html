@@ -5504,7 +5504,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     })();
     return lineHistoryLoading;
   }
-  function buildLineApiHistory(sourceMessages,maxMessages,maxChars){
+  function buildLineApiHistory(sourceMessages,maxMessages,maxChars,deepSeekText){
     const grouped=[];
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
     const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(600,Math.floor(Number(maxMessages)))):600;
@@ -5516,8 +5516,20 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       else grouped.push({role:message.role,content:content});
     });
     const selected=[];
+    let start=Math.max(0,grouped.length-messageLimit);
     let totalChars=0;
-    for(let i=grouped.length-1;i>=Math.max(0,grouped.length-messageLimit);i--){
+    // Keep the same first turn across a block of sends. Only extend text
+    // history, by at most 15 messages, without raising the character limit.
+    if(typeof deepSeekText==="string"&&messageLimit===600){
+      const merge=grouped.at(-1)?.role==="user";
+      const first=Math.max(0,grouped.length+(merge?0:1)-messageLimit);
+      const aligned=first-first%16;
+      if(grouped.slice(aligned).every(item=>typeof item.content==="string"&&item.content.length<=8000)){
+        start=aligned;
+        totalChars=deepSeekText.length+(merge?2:0);
+      }
+    }
+    for(let i=grouped.length-1;i>=start;i--){
       const item=grouped[i];
       const size=typeof item.content==="string"
         ? item.content.length
@@ -6029,8 +6041,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     return merged.every(part=>part.type==="text")?merged.map(part=>part.text).join(""):merged;
   }
-  function buildLineGroupApiHistory(){
-    const source=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed").slice(-1500);
+  function buildLineGroupApiHistory(cacheText){
+    const valid=lineGroupMessages.filter(item=>item.deliveryStatus!=="failed");
+    const first=Math.max(0,valid.length-1500);
+    const aligned=first-first%16;
+    const source=valid.slice(cacheText&&!valid.slice(aligned).some(m=>m.imageData||m.stickerImageData)?aligned:first);
     const imageMessages=new Set(source.filter(item=>(item.type==="image"&&item.imageData)||(item.type==="sticker"&&item.stickerImageData)).slice(-2));
     const result=[];
     for(const message of source){
@@ -6083,7 +6098,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     pending=lineGroupMessages.find(message=>message&&message.id===pending.id)||pending;
     lineGroupPendingMessage=pending;
     if(activeApp==="line")renderLine();
-    const messages=buildLineGroupApiHistory();
+    const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek");
     const historyRecallContext=[buildLineHistoryRecallContext(lineGroupMessages,content,"五月天群聊","五月天團員",1500),buildLineCrossSurfaceMemoryContext("group",true,content)].filter(Boolean).join("\n\n").slice(-12000);
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
@@ -9355,8 +9370,9 @@ function linePageHtml(){
     let pending,messages,historyRecallContext;
     try{
       pending={...payload,replyTo:payload.replyTo||lineTakeQuote(false),role:"user",deliveryStatus:"sending",time:Date.now()};
-      messages=buildLineApiHistory();
       const currentUserContent=lineApiContent(pending);
+      const cacheText=requestContext.apiConfig.provider==="deepseek"&&!pending.requestSongRecommendation&&!pending.commerce?.gameShop?.ask;
+      messages=buildLineApiHistory(lineState.messages,600,90000,cacheText?currentUserContent:undefined);
       const lastHistoryMessage=messages[messages.length-1];
       if(lastHistoryMessage&&lastHistoryMessage.role==="user")lastHistoryMessage.content=mergeLineApiContent(lastHistoryMessage.content,currentUserContent);
       else messages.push({role:"user",content:currentUserContent});
