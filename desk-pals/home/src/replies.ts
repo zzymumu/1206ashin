@@ -268,3 +268,9 @@ export function react(id: Person, spot: Spot) {
   }
   Storage.set(key(id), { text, at: now, spot, streak, next })
 }
+
+// Opt-in shortcut in the setup screen. Preserve the character's reply counters.
+export function bedtime(id: Person) {
+  const old = Storage.get<Reaction>(key(id))
+  Storage.set(key(id), { at: Date.now() - sleepAfter, text: '', spot: 'dismiss', streak: 0, next: old?.next ?? {} })
+}

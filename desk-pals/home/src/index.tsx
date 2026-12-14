@@ -1,18 +1,27 @@
 import { Script, Widget } from 'scripting'
 import { portrait } from './art'
+import { bedtime } from './replies'
 
 async function prepare() {
   try {
     portrait('1128')
     portrait('1206')
-    Widget.reloadAll()
-    await Dialog.alert({
-      title: '兩位都準備好了',
-      message: '回到主畫面，長按空白處 → 編輯 → 加入小工具。選 Scripting 的「透明背景小組件」，再長按它，編輯並選 PocketPals。\n\n小型預設 1128，參數填 1206 可換人。中型兩位一起。輕點頭髮、臉頰、小熊或麥克風，點台詞就能收起來。他偶爾會探頭，半小時沒被戳就能在下次刷新時睡著。輕點就能叫醒他。',
-      buttonLabel: '知道了'
+    portrait('1128', true)
+    portrait('1206', true)
+    const nap = await Dialog.confirm({
+      title: '兩位都準備好了 · 1.1.0',
+      message: '想現在就試試叫醒他們嗎？選「讓他們先睡」，回主畫面輕點小人就會醒來。平常沒戳他約半小時，他會在下一次系統刷新時睡著。\n\n還沒加入？長按主畫面 → 編輯 → 加入小工具 → Scripting → 透明背景小組件，腳本選 PocketPals。小型預設 1128，參數填 1206 可以換人，中型兩位一起。',
+      confirmLabel: '讓他們先睡',
+      cancelLabel: '維持原樣'
     })
+    if (nap) {
+      bedtime('1128')
+      bedtime('1206')
+      await new Promise<void>(resolve => setTimeout(() => resolve(), 200))
+    }
+    Widget.reloadAll()
   } catch (error) {
-    await Dialog.alert('請更新 Scripting 並重新匯入 PocketPals。\n' + String(error))
+    await Dialog.alert('PocketPals 1.1.0 載入失敗。\n' + String(error))
   } finally {
     Script.exit()
   }

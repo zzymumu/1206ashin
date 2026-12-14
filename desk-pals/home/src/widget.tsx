@@ -2,7 +2,7 @@ import { Button, HStack, Image, Rectangle, Text, VStack, Widget, ZStack } from '
 import { PocketTap } from './app_intents'
 import { portrait } from './art'
 import { scene } from './replies'
-import { sleeping, peeking } from './poses'
+import { peeking } from './poses'
 import type { Person, Spot } from './replies'
 
 const now = Date.now()
@@ -26,7 +26,7 @@ function companion(id: Person) {
   const shirt = Math.round(lower * 0.53)
   let image: UIImage
   try {
-    image = portrait(id)
+    image = portrait(id, pose === 'sleep')
   } catch {
     return <Text font={12} multilineTextAlignment="center" frame={{width, height}}>請在 Scripting 執行一次 PocketPals</Text>
   }
@@ -44,10 +44,8 @@ function companion(id: Person) {
     return (
       <ZStack frame={{width,height}} clipped={true}>
         {nap ? (
-          <ZStack frame={{width,height}} allowsHitTesting={false}>
-            <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height}} />
-            {sleeping(id, width, height)}
-          </ZStack>
+          <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+            frame={{width,height}} offset={{x:0, y:height*0.09}} allowsHitTesting={false} accessibilityHidden={true} />
         ) : peeking(image, pose, width, height)}
         {nap ? area('wake', '輕輕叫醒他', width, height) : area('found', '找到你了', width, height)}
       </ZStack>
