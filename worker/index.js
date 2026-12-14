@@ -5672,7 +5672,7 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // Novel prose preferences are scoped to the simulator. No LINE context or writing cues enter character setup.
+    // Novel retries use the state before the turn, isolated from LINE and player story profiles.
     if (body.novelSimulator != null) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, messages => callPlayerApi(apiConfig, messages, {

@@ -8,28 +8,33 @@
     if(part) obj[k]={...obj[k],[part]:value}; else obj[k]=value;
   }
   const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#f6efdf"/>
-    <g transform="rotate(5 32 32)">
-      <path fill="#5f4932" opacity=".13" d="M19 13h32v40a3 3 0 0 1-3 3H19q-5 0-5-5V18q0-5 5-5"/>
-      <path fill="#284d42" d="M13 14q0-5 5-5h30q2 0 2 2v41a2 2 0 0 1-2 2H18q-5 0-5-5Z"/>
-      <path fill="#fffbeb" d="M18 46h30v6H18q-3 0-3-3t3-3"/>
-      <path d="M18 49.7h29.8" stroke="#d8ccae" stroke-width=".85"/>
-      <path fill="#c7553e" d="M37.5 48.9H43v9.5l-2.8-2.3-2.7 2.3z"/>
-      <path fill="#588373" d="M13 14q0-5 5-5h30q2 0 2 2v34q0 1.7-2 1.7H17.8q-3.4 0-4.8 2Z"/>
-      <path fill="#406858" d="M18.6 9v37.7q-4 0-5.6 2V14q0-5 5-5Z"/>
-      <path d="M16 12v33" stroke="#9fb799" stroke-width="1.1" stroke-linecap="round" opacity=".65"/>
-      <path d="M20.5 9v37.7" stroke="#d6e3c6" stroke-width=".8" opacity=".5"/>
-      <path d="M32 40.8q3.8-5.6 2.2-14" fill="none" stroke="#ecdb9d" stroke-width="1.3" stroke-linecap="round"/>
-      <path d="M34.4 37.8q1-5.6 8.8-5.6-2 5.4-8.8 5.6M33.7 39.1q-6.6.5-8.4-5.5 6.4-.5 8.4 5.5" fill="#d6dfa9"/>
-      <path fill="#fff9e9" d="M34 23.5q-5.8-4.8-1.4-9.3L34 17l1.3-1.3Q40 19 34 25m0 0q2.6-7 8.3-4.3l-.8 1.8 1.7.8Q41.2 28.6 34 25m0 0q7.6.6 6.7 6.1l-2-.1-.3 1.7Q32 33 34 25m0 0q2 8-4.4 7.7l-.3-1.7-2 .1Q26.4 25.6 34 25m0 0q-7.2 3.6-9.2-1.7l1.7-.8-.8-1.8Q31.4 18 34 25"/>
-      <circle cx="34" cy="23.5" r="2.3" fill="#e5a540"/>
+    <rect width="64" height="64" rx="14" fill="#192e4b"/>
+    <path fill="#ffdf96" d="M13.5 9q.5 4.2 4.8 4.8-4.3.6-4.8 4.8-.6-4.2-4.8-4.8Q13 13.2 13.5 9M49 45q.6 4 4.7 4.7-4.1.6-4.7 4.6-.6-4-4.7-4.6Q48.4 49 49 45"/>
+    <circle cx="22" cy="8" r="1.25" fill="#fdf6dd"/>
+    <circle cx="8.5" cy="26" r="1" fill="#fdf6dd"/>
+    <circle cx="55" cy="39.5" r="1.35" fill="#fdf6dd"/>
+    <ellipse cx="32" cy="34" rx="30.5" ry="8" transform="rotate(-30 32 34)" fill="none" stroke="#8fa9c5" stroke-width="1.55"/>
+    <g transform="rotate(17 32 34)">
+      <circle cx="32" cy="8" r="4.7" fill="none" stroke="#eec07f" stroke-width="2.2"/>
+      <rect x="28.2" y="10" width="7.6" height="6" rx="1.2" fill="#c58d4e"/>
+      <rect x="27.3" y="10" width="9.4" height="2.6" rx="1" fill="#ffe1a4"/>
     </g>
+    <circle cx="32" cy="35.3" r="20" fill="#ac713e"/>
+    <circle cx="32" cy="34" r="20" fill="#efbc75"/>
+    <circle cx="32" cy="34" r="17.7" fill="#fff5d9" stroke="#f9d89e" stroke-width="1.2"/>
+    <path d="M32 18.8v2M47.2 34h-2M32 49.2v-2M16.8 34h2" stroke="#263951" stroke-width="2" stroke-linecap="round"/>
+    <path d="m24.4 20.8.8 1.4m-6.4 4.2 1.4.8m19.4-6.4-.8 1.4m6.4 4.2-1.4.8m-19.4 20 .8-1.4m-6.4-4.2 1.4-.8m19.4 6.4-.8-1.4m6.4-4.2-1.4-.8" stroke="#a37951" stroke-width="1.25" stroke-linecap="round"/>
+    <path d="M25.7 28.8 32 34l8.8-7.6" fill="none" stroke="#223953" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/>
+    <path d="m32 34-3.2 9.8" fill="none" stroke="#c54834" stroke-width="1.25" stroke-linecap="round"/>
+    <circle cx="32" cy="34" r="2.25" fill="#ca4b35"/>
+    <path d="M58.4 18.75C64 28.25 10.7 59 5.6 49.25" stroke="#192e4b" fill="none" stroke-width="3.2"/>
+    <path d="M58.4 18.75C64 28.25 10.7 59 5.6 49.25" stroke="#f9e5aa" fill="none" stroke-linecap="round" stroke-width="1.85"/>
+    <circle cx="14.7" cy="49.3" r="2.8" fill="#f29a70"/>
   </svg>`;
   const glyphs={
     back:"m15 5-7 7 7 7", next:"m9 5 7 7-7 7", plus:"M12 4v16M4 12h16",
     close:"M5 5l14 14M19 5 5 19", down:"m6 9 6 6 6-6",
     book:"M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
-    shelf:"M5 4v16M9 4v16M14 5l5 14M4 8h6M4 16h6",
     save:"M5 3h14v18l-7-5-7 5zM9 8h6", ok:"m4.5 12 5 5 10-11",
     person:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0Z",
     world:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20",
@@ -139,7 +144,7 @@
       changes.push([at,section+"・"+title+"　"+(value?labelFor(field,value):"已取消此設定，不再沿用舊值")]);
     }
     if(changes.length&&settings.currentStoryYear&&edits.storyPeriod>=latest)changes.push([edits.storyPeriod,"故事當前年份　"+settings.currentStoryYear]);
-    const amendment=changes.length?["【故事簿最新修訂】","以下各項由新到舊排列，取代文件中的舊版本，未修改的內容繼續沿用。"+rule,...changes.sort((a,b)=>b[0]-a[0]).map(p=>p[1]),"【原文】",""].join("\n"):"";
+    const amendment=changes.length?["【故事設定最新修訂】","以下各項由新到舊排列，取代文件中的舊版本，未修改的內容繼續沿用。"+rule,...changes.sort((a,b)=>b[0]-a[0]).map(p=>p[1]),"【原文】",""].join("\n"):"";
     const result=[];let left=36000;
     for(const d of active){
       if(left<=0||result.length>=8)break;
@@ -150,7 +155,7 @@
   }
 
   function open(host,api){
-    host.innerHTML='<div class="app-status-spacer"></div><main class="sb-app" aria-label="故事簿"></main><div class="app-homebar"></div>';
+    host.innerHTML='<div class="app-status-spacer"></div><main class="sb-app" aria-label="時光機"></main><div class="app-homebar"></div>';
     const root=host.querySelector(".sb-app"),q=s=>root.querySelector(s),alive=()=>root.isConnected&&api.visible();
     let busy=false,tab="stories",saves=[],editor=null,filter="manual",error="",dirty=false;
     const profile=api.profiles, hero=()=>api.hero?.()||(profile?"陳信宏":"溫尚翊"), schema=groups(api);
@@ -162,12 +167,12 @@
     const nameOf=p=>p.name||"原本的故事";
     const byId=id=>saves.find(r=>r.id===id);
     const status=()=>error?`<p class="sb-note sb-danger">${escape(error)} ${button("retry","重新讀取")}</p>`:"";
-    const cover=(small=false)=>`<div class="sb-cover${small?" sb-compact":""}" aria-hidden="true"><div class="sb-sky"></div><div class="sb-hills"></div><i></i><b></b><span></span>${svg("magic",17)}</div>`;
+    const cover=(small=false)=>`<div class="sb-cover${small?" sb-compact":""}" aria-hidden="true">${icon}</div>`;
     function header(title,action="",back="home"){
       return `<header>${button(back,svg(back==="home"?"home":"back",22),"sb-icon","",back==="home"?"回桌面":"返回")}<h1>${title}</h1><div>${action}</div></header>`;
     }
     function tabs(){
-      return `<nav>${[["stories","shelf","故事線"],["edit","person","人設與劇情"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,23)+name,tab===id?"selected":"",id)).join("")}</nav>`;
+      return `<nav>${[["stories","restore","故事線"],["edit","person","人設與劇情"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,23)+name,tab===id?"selected":"",id)).join("")}</nav>`;
     }
     function stories(){
       const active=current(),s=active.settings;
@@ -175,7 +180,7 @@
       const list=api.stories(saves).filter(item=>item.id!==active.id);
       const stats=[hero(),sub(s)].join(" · ");
       const tools=button("new",svg("plus",19)+"新增","sb-text");
-      return header("故事簿",tools)+`<div class="sb-scroll">
+      return header("時光機",tools)+`<div class="sb-scroll">
         <article class="sb-now">
           <div class="sb-main">${cover()}<div><small><i></i>目前故事</small><h2>${escape(nameOf(active))}</h2><p>${escape(stats)}</p>${plot?'<p class="sb-preview">'+escape(plot)+'</p>':""}</div></div>
           <div class="sb-actions">${button("edit",svg("edit",17)+"人設與劇情","sb-solid",active.id)}${button("save",svg("save",17)+"儲存進度","sb-soft")}</div>

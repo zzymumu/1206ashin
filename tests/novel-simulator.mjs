@@ -83,6 +83,17 @@ try{
   assert.equal(out.stats[0].value,100);
   assert.doesNotMatch(JSON.stringify(last),/文風測試/);
   assert(JSON.stringify(last).includes("去橋下找人"));
+  assert(!JSON.stringify(last).includes("重寫同一回合"));
+  const beforeRetry=requestCount;
+  const retry=await send({...dynamic,rewrite:1},{...base,scene:"橋邊的鐘響了一次",stats:[m("體力",42)]});
+  assert.equal(requestCount,beforeRetry+1);
+  assert.equal(retry.stats[0].value,42);
+  const state=JSON.parse(last.messages.at(-1).content.split("本局進度與行動").at(-1));
+  assert.equal(state.number,2);
+  assert.equal(state.action,"去橋下找人");
+  assert.equal(state.stats[0].value,45);
+  assert.match(state.rewrite,/重寫同一回合/);
+  assert.equal(state.recent.length,1);
   out=await send({...dynamic,mode:"custom"},{...base,stats:[m("其他",10)]});
   assert.deepEqual(out.stats,[m("體力",45)]);
   const openReply=await send({...own,script:"只接受自由回覆，不列選項"},{...base,choices:[]});
@@ -93,8 +104,8 @@ try{
   let raw=start("years");
   raw.cards.g0f0="小雲";
   const fill=Object.fromEntries(fields("years").map(f=>[f.key,f.name.startsWith("年齡")?"25":"代填"]));
-  const plan=await send({...raw,task:"plan",writing},{fill,plan:"相遇之前"});
-  assert.doesNotMatch(JSON.stringify(last),/文風測試|寫作基調/);
+  const plan=await send({...raw,task:"plan",writing,rewrite:1},{fill,plan:"相遇之前"});
+  assert.doesNotMatch(JSON.stringify(last),/文風測試|寫作基調|重寫同一回合/);
   assert.equal(plan.cards.g0f0,"小雲");
   const view={date:"2026-12-14",time:"17:00",place:"街口",text:"暮色從窗口落進來"};
   const views={future:{...view,date:"2031-12-14"},man:view,woman:view,bonus:view};

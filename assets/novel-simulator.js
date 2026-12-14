@@ -2,27 +2,23 @@
   "use strict";
   const {books,fields,initial,writingStyles,writingLimit,writingPreference}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
-  const icon=`<svg class="nv-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#182c46"/>
-    <path fill="#ffe7ac" d="M15 9q.6 4 4.6 4.6-4 .6-4.6 4.6-.6-4-4.6-4.6Q14.4 13 15 9m34 37q.6 3.5 4.1 4.1-3.5.6-4.1 4.1-.6-3.5-4.1-4.1Q48.4 49.5 49 46"/>
-    <circle cx="21.7" cy="10.6" r="1.1" fill="#fff6e6"/>
-    <circle cx="42.5" cy="52.8" r="1" fill="#fff6e6"/>
-    <g transform="rotate(-20 32 32)">
-      <path fill="#fff4d9" d="M10 17.5h31a2 2 0 0 0 4 0h9q2.5 0 2.5 2.5v8a4 4 0 1 0 0 8v8q0 2.5-2.5 2.5h-9a2 2 0 0 0-4 0H10q-2.5 0-2.5-2.5v-8a4 4 0 1 0 0-8v-8q0-2.5 2.5-2.5Z"/>
-      <path d="M43 21v22" stroke="#987c61" stroke-dasharray="2 1.9" stroke-width="1.3"/>
-      <path d="M46.6 25.9h6.3m-6.3 2.2h4.6m-4.6 5.5h4.6m-4.6 2.9h4.6m-4.6 5.2h6.3" stroke="#243349" stroke-width="1.15"/>
-      <path d="M46.6 23h6.3m-6.3 7.9h4.6m-4.6 8.2h6.3" stroke="#243349" stroke-width="2.1"/>
-      <path d="M13 21h26.5v22H13Z" fill="#f4d3a9"/>
-      <circle cx="31.3" cy="28.5" r="6.2" fill="#e5573f"/>
-      <path fill="#fff9e7" d="M14.5 24H24v1.15h-9.5zm3.6 2.35h9v1h-9z"/>
-      <path fill="#668da2" d="M13 34q7-5 16-.3 4-.4 10.5-3V43H13Z"/>
-      <path fill="#274965" d="M13 36q5.5-1.1 10.4-7.7h3.8Q33 35.5 39.5 36v7H13Z"/>
-      <path fill="#fffae9" d="m20 32.2 3.4-3.9h3.8l4.2 4.4-3.6-1-1.5 1.4-2.1-1.8-1.4 1.4-1-.9z"/>
-      <path d="M13 37h26.5v6H13Z" fill="#58809b"/>
-      <path d="M27.8 38.4h7.4m-5.5 2.1h3.5" stroke="#ffebbe" stroke-width="1.25" stroke-linecap="round"/>
-    </g>
+  const icon=`<svg class="nv-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="14" fill="#f4ecda"/>
+    <path d="M6 16h52v33q-12-1-22.5 3.8h-7Q18 48 6 49Z" fill="#224d50" stroke="#224d50" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 14q12-2 24 4 12-6 24-4v33q-13-1-24 4-11-5-24-4Z" fill="#d4c29f"/>
+    <path d="M9 11.7Q21 10.1 32 16q11-5.9 23-4.3v33q-12-.9-23 4.4-11-5.3-23-4.4Z" fill="#fffdf3" stroke="#51655e" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M10.8 15Q21 14 32 19.2q11-5.2 21.2-4.2v23.3Q43 37 32 42.7q-11-5.7-21.2-4.4Z" fill="#f5d7b1"/>
+    <circle cx="20" cy="23.6" r="5.3" fill="#e15a40"/>
+    <path d="M10.8 25.8q6.8-1.9 16.5 3.8l4.7 1.5 9-3 12.2-3.4v13.6Q43 37 32 42.7q-11-5.7-21.2-4.4Z" fill="#85adb0"/>
+    <path d="M10.8 28q9 .2 15 3.5 5-1.6 12.7-10.1h4Q48 28 53.2 28.3v10Q43 37 32 42.7q-11-5.7-21.2-4.4Z" fill="#396c83"/>
+    <path d="m33 27.1 5.5-5.7h4l5.2 5.4-4.1-1.4-1.4 1.5-2.5-1.7-2.1 2.2-1.2-1.4Z" fill="#fffdf3"/>
+    <path d="M10.8 31Q21 30 32 35q11-5 21.2-4v7.3Q43 37 32 42.7q-11-5.7-21.2-4.4Z" fill="#578c95"/>
+    <path d="m14 33 9 .8m-6.6 1.9 3.7.3m21.4-1.3 7.4-1.2" fill="none" stroke="#ffeab7" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M32 16v33" stroke="#1e3836" opacity=".32" stroke-width="1.2"/>
+    <path d="M43 40.7q2.7-.7 5.5-.7v15l-2.8-2.4-2.7 3Z" fill="#c44b36"/>
   </svg>`;
   const paths={
+    rewrite:"M3 11a9 9 0 1 1 2 7M3 4v7h7",
     back:"M15.5 4.5 8 12l7.5 7.5",next:"m9 5 7 7-7 7",up:"M12 16V3m-5 5 5-5 5 5M3.5 14v4.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V14",
     home:"M2.5 10.7 12 3l9.5 7.7M4.6 9.4v10.1q0 1 1 1h4V14h4.8v6.5h4q1 0 1-1V9.4",books:"M5 20.5h14V3.5H6.5a2.5 2.5 0 0 0-2.5 2.5v12a2.5 2.5 0 0 1 2.5-2.5h12M13 3.5v7l2-1.5 2 1.5v-7M4 18a2.5 2.5 0 0 0 2.5 2.5",
     edit:"M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9Z",
@@ -51,25 +47,68 @@
 
   // This database is scoped by project and by the current StoryPhone. It is not part of a game snapshot.
   function storage(env){
-    const open=()=>new Promise((resolve,reject)=>{
-      const request=env.db.open(env.dbName,1);
-      request.onupgradeneeded=()=>{
-        const db=request.result;
-        db.createObjectStore("runs",{keyPath:"id"});
-        db.createObjectStore("shelf",{keyPath:"id"});
+    // Only source text is reusable. Shelf entries store lightweight metadata, never the body.
+    function addOriginal(originals,shelf,{title,script,updated},done){
+      title=title.trim().slice(0,80)||"未命名劇本";
+      script=script.trim().replace(/\r\n?/g,"\n");
+      const matches=originals.index("byTitle").getAll(title);
+      matches.onsuccess=()=>{
+        const found=matches.result.find(item=>item.script===script);
+        if(found)return done(found);
+        const id="original-"+crypto.randomUUID();
+        const item={id,title,script};
+        originals.add(item);
+        shelf.add({id,kind:"original",title,size:script.length,updated:updated||Date.now()});
+        done(item);
       };
-      request.onsuccess=()=>resolve(request.result);
-      request.onblocked=request.onerror=()=>reject(problem("無法開啟劇本殺書架，請確認裝置儲存空間"));
+    }
+    const open=()=>new Promise((resolve,reject)=>{
+      const request=env.db.open(env.dbName,2);
+      let blocked=false;
+      request.onupgradeneeded=event=>{
+        const db=request.result;
+        if(event.oldVersion<1){
+          db.createObjectStore("runs",{keyPath:"id"});
+          db.createObjectStore("shelf",{keyPath:"id"});
+        }
+        const originals=db.createObjectStore("originals",{keyPath:"id"});
+        originals.createIndex("byTitle","title");
+        if(event.oldVersion!==1)return;
+        // One pass through old custom runs. Read one at a time and leave all saves untouched.
+        const tx=request.transaction, shelf=tx.objectStore("shelf"), runs=tx.objectStore("runs");
+        const previous=shelf.getAll();
+        previous.onsuccess=()=>{
+          const queue=previous.result.filter(row=>!row.book).sort((a,b)=>a.updated-b.updated);
+          function next(){
+            if(!queue.length)return;
+            const row=queue.pop(), read=runs.get(row.id);
+            read.onsuccess=()=>{
+              const item=read.result;
+              if(item?.book||typeof item?.script!=="string"||!item.script.trim()||item.script.length>60000)return next();
+              addOriginal(originals,shelf,{title:row.title||"",script:item.script,updated:row.updated},next);
+            };
+          }
+          next();
+        };
+      };
+      request.onsuccess=()=>{
+        const db=request.result;
+        if(blocked)return db.close();
+        db.onversionchange=()=>db.close();
+        resolve(db);
+      };
+      request.onblocked=()=>{blocked=true;reject(problem("請先關閉其他開著劇本殺的分頁，再重新開啟"))};
+      request.onerror=()=>reject(problem("無法開啟劇本殺書架，請確認裝置儲存空間"));
     });
-    async function transact(mode,work) {
+    async function transact(mode,work,store="runs") {
       const db=await open();
       try{
         return await new Promise((resolve,reject)=>{
-          const tx=db.transaction(["runs","shelf"],mode);
+          const tx=db.transaction([store,"shelf"],mode);
           let answer,error;
           tx.oncomplete=()=>resolve(answer);
           tx.onabort=()=>reject(error||problem("儲存失敗，請確認裝置空間，原本的進度仍保留"));
-          work(tx.objectStore("runs"),tx.objectStore("shelf"),value=>{answer=value},message=>{
+          work(tx.objectStore(store),tx.objectStore("shelf"),value=>{answer=value},message=>{
             error=problem(message);tx.abort();
           });
         });
@@ -95,7 +134,18 @@
         done(copy);
       };
     });
-    return {get,save};
+    const collectOriginal=({title,script})=>transact("readwrite",(store,shelf,done,fail)=>{
+      if(!script.trim()||script.length>60000)return fail("請確認原稿有內容且不超過 60,000 字");
+      addOriginal(store,shelf,{title,script},done);
+    },"originals");
+    const original=(id,remove=false)=>transact(remove?"readwrite":"readonly",(store,shelf,done)=>{
+      const read=store.get(id);
+      read.onsuccess=()=>{
+        if(remove&&read.result){store.delete(id);shelf.delete(id)}
+        done(read.result);
+      };
+    },"originals");
+    return {get,save,collectOriginal,original};
   }
 
   function fresh(book="",script="",title=""){
@@ -153,7 +203,7 @@
     close();
     host.innerHTML='<div class="app-status-spacer"></div><section class="nv-app" aria-label="劇本殺"></section><div class="app-homebar"></div>';
     const root=host.querySelector(".nv-app"), find=q=>root.querySelector(q), db=storage(env);
-    let run=null, rows=[], view="", busy=false, controller, alive=true, serial=0, picks=[];
+    let run=null, rows=[], originals=[], baseline=null, view="", busy=false, controller, alive=true, serial=0, picks=[];
     const visible=()=>alive&&env.visible()&&root.isConnected;
     const current=()=>run.history.at(-1);
     const home=()=>env.home();
@@ -313,6 +363,35 @@
     let catalogTop=0, listView=false;
     const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(row.label)}　${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",15),"nv-resume",i);
     const filePicker='<input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">';
+    // Originals deliberately skip replay(), which restores preferences for an existing player.
+    const openOriginal=item=>{
+      run=fresh("",item.script,item.title);
+      run.originalId=item.id;
+      baseline=item;
+      catalogTop=0;
+      setup();
+    };
+    function originalRow(item,manage=false){
+      const caption=item.size.toLocaleString("en-US")+" 字"+(manage?"　"+timestamp(item.updated):"");
+      const label=`<span class="nv-spine" aria-hidden="true"></span>
+        <span class="nv-copy"><strong>${esc(item.title)}</strong><small>${caption}</small></span>
+        <span class="nv-from-start">從頭開始 ${glyph("next",14)}</span>`;
+      return `<div class="nv-original-row">${button("original",label,"nv-original",item.id,"從頭開始《"+item.title+"》")}
+        ${manage?button("remove-original",glyph("bin",16),"nv-round",item.id,"移除原稿《"+item.title+"》"):""}</div>`;
+    }
+    function myScripts(){
+      if(!originals.length)return "";
+      return `<section class="nv-originals"><div class="nv-section"><h2>我的劇本</h2>
+        ${button("originals","全部 "+originals.length+glyph("next",14),"nv-link","","查看全部我的劇本")}</div>
+        ${originals.slice(0,2).map(item=>originalRow(item)).join("")}</section>`;
+    }
+    function originalList(){
+      view="originals";
+      page(nav("我的劇本","library"),
+        `<p class="nv-summary">每次都從原稿開新局，玩過的進度可以在「我的書架」接著讀</p>`+
+        originals.map(item=>originalRow(item,true)).join("")+filePicker,
+        button("upload",glyph("up",18)+"匯入劇本","nv-primary")+button("paste",glyph("edit",17)+"貼上文字","nv-soft"));
+    }
     function cards(){
       return books.map((b,i)=>button("book",
         `<span class="nv-photo">${cover(b.id)}</span>
@@ -328,8 +407,8 @@
         ${button("shelf",glyph("books",18)+"我的書架","nv-link")}</header>`,
         `<div class="nv-imprint"><h1>劇本殺</h1><i>文庫</i><span aria-hidden="true">Interactive Fiction</span></div>
         ${rows.length?`<div class="nv-latest"><div class="nv-section"><h2>接著讀</h2>${button("shelf","全部進度 "+glyph("next",14),"nv-link")}</div>${slide(rows[0],0)}</div>`:""}
-        ${headings()}<div class="nv-titles ${listView?"is-list":""}">${cards()}</div>
-        <p class="nv-note">支援 TXT、MD、DOCX、文字 PDF、JSON、CSV<br>劇本進度只存於這台裝置，與故事簿及 LINE 分開</p>${filePicker}`,
+        ${myScripts()}${headings()}<div class="nv-titles ${listView?"is-list":""}">${cards()}</div>
+        <p class="nv-note">支援 TXT、MD、DOCX、文字 PDF、JSON、CSV<br>匯入的原稿會自動加入「我的劇本」<br>原稿和進度只存於這台裝置，與時光機及 LINE 分開</p>${filePicker}`,
         button("upload",glyph("up",18)+"匯入劇本","nv-primary")+button("paste",glyph("edit",17)+"貼上文字","nv-soft"));
       const scroll=find(".nv-scroll");
       scroll.scrollTop=catalogTop;
@@ -345,7 +424,10 @@
       const ticket=++serial;
       const saved=await db.get();
       if(!visible()||ticket!==serial)return;
-      rows=saved.sort((a,b)=>b.updated-a.updated);
+      saved.sort((a,b)=>b.updated-a.updated);
+      rows=saved.filter(row=>row.kind!=="original");
+      originals=saved.filter(row=>row.kind==="original");
+      if(target==="originals"&&originals.length)return originalList();
       if(target==="shelf")shelf();else library();
     }
 
@@ -394,11 +476,38 @@
         <div class="nv-rows">${statRows()}</div>${button("add",glyph("plus",16)+"新增指標","nv-link")}</div>
         <p>可分開記錄不同角色的好感，也能設定信任、體力或其他數值</p></details>`;
     }
+    function originalInfo(){
+      return `<div class="nv-source-info">${glyph("check",15)}原稿已收錄在「我的劇本」，這裡的修改只套用到本局</div>`;
+    }
+    async function keepOriginal(){
+      const item=run;
+      if(item.book||item.originalId||item.rev)return;
+      if(!item.script)throw problem("請先匯入或貼上劇本");
+      if(item.script.length>60000)throw problem("原稿超過 60,000 字，請分段或縮短內容");
+      busy=true;
+      try{
+        const source=await db.collectOriginal(item);
+        if(!visible()||run!==item)return;
+        baseline=source;item.originalId=source.id;catalogTop=0;
+        find(".nv-collect")?.remove();
+        find(".nv-manuscript")?.insertAdjacentHTML("beforebegin",originalInfo());
+      }finally{busy=false}
+    }
+    function hasSetupChanges(){
+      if(run.rev)return false;
+      if(run.writing||run.player||Object.values(run.cards).some(Boolean))return true;
+      if(run.book)return false;
+      if(run.originalId&&run.originalId===baseline?.id){
+        return run.title!==baseline.title||run.script!==baseline.script||run.mode!=="auto";
+      }
+      return Boolean(run.script);
+    }
     function customFields(){
-      return `<div class="nv-form nv-manuscript"><label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
-        <label class="nv-field">劇本內容<textarea data-script rows="7" placeholder="貼上世界觀、角色、開局情境或玩法規則">${esc(run.script)}</textarea></label>
+      return `${run.originalId&&!run.rev?originalInfo():""}<div class="nv-form nv-manuscript"><label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
+        <label class="nv-field">劇本內容<textarea data-script rows="7" placeholder="貼上世界觀、角色、開局情境或玩法規則"></textarea></label>
         <small data-count>${run.script.length.toLocaleString()} / 60,000 字</small>
-        <label class="nv-field">妳想扮演誰？<textarea data-player rows="2" maxlength="800" placeholder="姓名、身分或想補充的設定，選填">${esc(run.player)}</textarea></label></div>${statSettings()}`;
+        ${!run.originalId&&!run.rev?button("collect-original","只收錄原稿，不開局","nv-link nv-collect"):""}
+        <label class="nv-field">妳想扮演誰？<textarea data-player rows="2" maxlength="800" placeholder="姓名、身分或想補充的設定，選填"></textarea></label></div>${statSettings()}`;
     }
     const privacy='<p class="nv-note">進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務，依服務商用量計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
@@ -407,6 +516,10 @@
       const label=run.book==="priest"?"進入劇情":run.book==="years"?"整理角色卡":run.book?"確認設定":"開始模擬";
       page(nav(run.book?"建立角色":"我的劇本","library",writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
         button("save","先儲存","nv-soft")+button("prepare",label+glyph("next",16),"nv-primary"));
+      if(!run.book){
+        find("[data-script]").value=run.script;
+        find("[data-player]").value=run.player;
+      }
     }
     function collect(){
       if(!run)return;
@@ -476,11 +589,11 @@
       if(run.book==="yellow")return `<small>${esc(p.when)}　${esc(p.place)}</small><div class="nv-date">${esc(p.mode==="dialog"?"近距離對話":p.mode==="farewell"?"對話結束":"日常快轉")}${p.finances?" · "+esc(p.finances):""}</div>`;
       return "";
     }
-    function article(t,i){
+    function article(t,i,preview=false){
       const msg=t.mail||[];
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
-        `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"?messages(msg):""}`;
+        `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"||preview?messages(msg):""}`;
       const header=run.book==="priest"?"":`<div class="nv-meta">第 ${t.progress?.round||i+1} 回合</div>${details(t)}`;
       return `<article>
         <div class="nv-scene">${cover(run.book)}</div>
@@ -490,10 +603,10 @@
         ${parts}
         ${t.events?.map(e=>`<div class="nv-tip">${e.kind==="week"?"本週事件":"本月意外"} · ${esc(e.date)}<p>${esc(e.cause)}　${esc(e.result)}</p></div>`).join("")||""}
         ${t.summary?`<div class="nv-form"><h3>第 ${i+1} 回合 · 階段摘要</h3><div class="nv-prose">${esc(t.summary)}</div></div>`:""}
-        ${run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
+        ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
     function reader(){
-      view="reader";
+      view="reader";editions=[];scrolls=[];
       const t=current();
       picks=picks.filter(c=>t.choices.includes(c));
       const multi=t.progress?.step==="free";
@@ -510,8 +623,10 @@
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
       const actions=writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
-      page(nav(run.title,"library",actions),article(t,run.history.length-1)+options+(!env.configured()?configure():"")+
-        '<p class="nv-note nv-synced">'+glyph("check",14)+'已儲存</p>',controls);
+      const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}已儲存</small>
+        ${button("rewrite",glyph("rewrite",16)+"重新生成","nv-link")}</div>`;
+      page(nav(run.title,"library",actions),article(t,run.history.length-1)+controlsForTurn+options+
+        (!env.configured()?configure():""),controls);
       if(find("[data-input]"))grow(find("[data-input]"));
 
     }
@@ -542,6 +657,49 @@
       if(t.progress.mode==="farewell")return "";
       return `<div class="nv-tabs">${["半天","一天","三天"].map(n=>button("jump","快轉"+n,"nv-soft",n)).join("")}</div>`;
     }
+    // Candidates stay in memory until the player picks one. Index 0 is always the saved turn.
+    let editions=[],edition=0,scrolls=[],readerTop=0,attempt=0;
+    function compare(index){
+      view="versions";
+      edition=index;
+      const t=editions[index];
+      const choices=t.choices.length?`<div class="nv-preview-choices"><h3>這一版的選項</h3>
+        ${t.choices.map((s,i)=>`<p>${String.fromCharCode(65+i)}　${esc(s)}</p>`).join("")}</div>`:"";
+      const posts=(t.posts||[]).map(p=>`<div class="nv-form">${esc(p)}</div>`).join("");
+      const tabs=editions.map((_,i)=>button("edition",i?"版本 "+(i+1):"原版",i===index?"nv-selected":"",i)).join("");
+      page(nav("挑選版本","keep",button("font","Aa","nv-round nv-size","","切換文字大小")),
+        `<p class="nv-version-note">只重寫這一回合，採用後才會更新存檔</p>`+
+          article(t,run.history.length-1,true)+posts+choices,
+        button("rewrite",glyph("rewrite",16)+"再生成","nv-soft")+
+        (index?button("keep","保留原版","nv-soft")+button("adopt","採用這版","nv-primary"):button("keep","保留原版","nv-primary")));
+      const bar=document.createElement("div");
+      bar.className="nv-editions";
+      bar.innerHTML=tabs;
+      const area=find(".nv-scroll");
+      root.insertBefore(bar,area);
+      const selected=bar.querySelector(".nv-selected");
+      selected.setAttribute("aria-pressed","true");
+      bar.scrollLeft=Math.max(0,selected.offsetLeft-bar.clientWidth/2+selected.offsetWidth/2);
+      area.scrollTop=scrolls[index]||0;
+    }
+    function rewrite(){
+      if(view==="reader"){
+        collect();
+        readerTop=find(".nv-scroll").scrollTop;
+        editions=[current()];edition=0;scrolls=[];
+      }else scrolls[edition]=find(".nv-scroll").scrollTop;
+      return generate("rewrite",current().action||"");
+    }
+    async function adoptEdition(){
+      const choice=editions[edition];
+      if(!choice||!edition)return;
+      busy=true;
+      try{
+        await persist({...run,history:[...run.history.slice(0,-1),choice]});
+        if(!visible())return;
+        picks=[];reader();env.toast?.("已採用這一版");
+      }finally{busy=false}
+    }
     async function persist(item){
       const next=await db.save(item);
       if(visible()&&run?.id===item.id)run=next;
@@ -551,27 +709,43 @@
       if(action.length>1200)throw problem("請把這次的行動縮短至 1,200 字內");
       const ticket=++serial;
       const valid=()=>visible()&&ticket===serial;
-      const plan=task==="plan";
-      setWait(plan?"正在整理角色卡":run.history.length?"正在續寫這一幕":"正在翻開第一頁");
+      const plan=task==="plan",redraft=task==="rewrite";
+      setWait(redraft?"正在重寫這一回合":plan?"正在整理角色卡":run.history.length?"正在續寫這一幕":"正在翻開第一頁");
       controller=new AbortController();
       const ctrl=controller;
       const timeout=setTimeout(()=>ctrl.abort(),160000);
       try{
-        await persist({...run,draft:action});
+        // Reconstruct the state *before* this chapter, including its original player action.
+        // No current recap, meter, message, event or hidden progress can become its own input.
+        if(!redraft)await persist({...run,draft:action});
         if(!valid())return;
-        const response=await env.request(submission(run,task,shelfWriting),ctrl.signal);
+        const source=redraft?{...run,history:run.history.slice(0,-1),draft:action}:run;
+        const input=submission(source,redraft?"turn":task,shelfWriting);
+        if(redraft){
+          input.rewrite=++attempt;
+          if(run.book==="marriage"&&!source.history.length)input.secret=current().secret;
+        }
+        const response=await env.request(input,ctrl.signal);
         const body=await response.json().catch(()=>null);
         if(!valid())return;
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
+        const chapter=plan?null:{...body.chapter,action,notesAtTurn:run.notes,writingAtTurn:run.writing||null};
+        if(redraft){
+          if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
+            throw problem("這次的正文和已有版本相同，原文已保留，可以再試一次");
+          }
+          editions.push(chapter);
+          return compare(editions.length-1);
+        }
         const item=plan?{...run,cards:body.setup.cards,plan:body.setup.plan}:
-          {...run,draft:"",history:run.history.concat({...body.chapter,action,notesAtTurn:run.notes,writingAtTurn:run.writing||null})};
+          {...run,draft:"",history:run.history.concat(chapter)};
         find(".nv-wait button")?.remove();
         await persist(item);
         if(valid()){picks=[];plan?review():reader()}
       }catch(error){
         if(valid()){
-          if(view==="reader"&&find("[data-input]")){
+          if(!redraft&&view==="reader"&&find("[data-input]")){
             picks=[];
             root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
             find("[data-input]").value=action;
@@ -601,6 +775,18 @@
       if(busy||!visible()||find(".nv-writing"))return;
       if(a==="writing")return writingEditor(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
+      if(a==="rewrite"&&["reader","versions"].includes(view))return rewrite();
+      if(view==="versions"){
+        if(a==="keep"){
+          reader();find(".nv-scroll").scrollTop=readerTop;return;
+        }
+        if(a==="adopt")return adoptEdition();
+        if(a==="edition"&&editions[Number(v)]){
+          scrolls[edition]=find(".nv-scroll").scrollTop;
+          return compare(Number(v));
+        }
+        if(a!=="font")return;
+      }
       if(a==="home")return home();
       if(a==="layout"){
         listView=!listView;
@@ -622,9 +808,26 @@
       if(a==="library"||a==="shelf"){
         if(view==="setup"){
           collect();
-          if((run.writing||run.script||Object.values(run.cards).some(Boolean))&&!run.rev&&!confirm("要放棄這次還沒儲存的設定嗎？"))return;
+          if(hasSetupChanges()&&!confirm("要放棄這次還沒儲存的設定嗎？"))return;
         }
         return refresh(a);
+      }
+      if(a==="originals")return refresh("originals");
+      if(a==="original"||a==="remove-original"){
+        const item=originals.find(row=>row.id===v);
+        if(!item)return refresh();
+        const remove=a==="remove-original";
+        if(remove&&!confirm("要從「我的劇本」移除《"+item.title+"》的原稿嗎？玩過的存檔都會保留"))return;
+        const ticket=++serial, source=await db.original(v,remove);
+        if(!visible()||ticket!==serial)return;
+        if(remove||!source)return refresh("originals");
+        return openOriginal(source);
+      }
+      if(a==="collect-original"){
+        collect();
+        await keepOriginal();
+        if(visible())env.toast?.("已加入我的劇本");
+        return;
       }
       if(a==="upload"){serial++;find("input[type=file]").click();return}
       if(a==="book"){serial++;return beginBook(v)}
@@ -661,6 +864,10 @@
       }
       if(["prepare","settings","save"].includes(a)){
         collect();validate();
+        if(!run.book&&!run.originalId&&!run.rev){
+          await keepOriginal();
+          if(!visible())return;
+        }
         if(a==="prepare"){
           if(["stage","yellow"].includes(run.book)&&!run.cards.g1f0)throw problem("請先選一位成員");
           if(run.book==="priest"){
@@ -746,8 +953,14 @@
         try{
           const item=await extract(file,env);
           if(token!==serial||!visible())return;
-          run=item;setup();
-          if(item.script.length>60000)report("劇本超過 60,000 字，請分段或縮短內容");
+          if(item.script.length>60000){
+            run=item;setup();
+            report("原稿超過 60,000 字，請分段或縮短後再收錄");
+            return;
+          }
+          const source=await db.collectOriginal(item);
+          if(token!==serial||!visible())return;
+          openOriginal(source);
         }catch(error){if(token===serial)failed(error)}
         finally{if(token===serial)stop()}
       }else if(input.matches("[data-mode]")){

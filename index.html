@@ -2710,12 +2710,12 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
-  <script src="assets/iphone.js?v=20261214maps2"></script>
-  <link rel="stylesheet" href="assets/novel-simulator.css?v=5">
+  <script src="assets/iphone.js?v=20261214time1"></script>
+  <link rel="stylesheet" href="assets/novel-simulator.css?v=6">
   <script src="assets/novel-books.js?v=3"></script>
-  <script src="assets/novel-simulator.js?v=6"></script>
-  <link rel="stylesheet" href="assets/story-book.css?v=20261214sb1">
-  <script src="assets/story-book.js?v=20261214sakura1"></script>
+  <script src="assets/novel-simulator.js?v=7"></script>
+  <link rel="stylesheet" href="assets/story-book.css?v=20261214time1">
+  <script src="assets/story-book.js?v=20261214time1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -2954,7 +2954,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   iconSvg.storyBook=window.StoryBook?.icon||iconSvg.notes;
   const apps=[
     {id:"date",name:"約會",icon:"date"},
-    {id:"story-book",name:"故事簿",icon:"storyBook"},
+    {id:"story-book",name:"時光機",icon:"storyBook"},
     {id:"simulator",name:"劇本殺",icon:"simulator"},
     {id:"encore",name:"練團室大逃脫",icon:"encore"},
     {id:"flight",name:"飛行棋",icon:"flight"},
@@ -15629,7 +15629,7 @@ function bshopProductCard(id,item){
       return;
     }
     if(id==="story-book"){
-      if(!window.StoryBook){goHome();showToast("故事簿尚未載入，請重新整理");return}
+      if(!window.StoryBook){goHome();showToast("時光機尚未載入，請重新整理");return}
       openStoryBook();return;
     }
     if(id==="instagram"){launchInstagram();return}

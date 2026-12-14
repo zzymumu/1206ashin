@@ -94,6 +94,14 @@ function prepare(raw) {
   const state={turn, number:turn+1, stats, recap:text(raw.recap,2000), recent, notes:text(raw.notes,2000), action:turn?action:"開始第一幕"};
   const extra=book?storyContext(raw,state,book):"自訂劇本若明確要求不提供選項、只讓玩家自由回覆，請遵守該設定，choices 輸出空陣列，不在正文內提供選項。其餘情況提供 3 到 5 個選項。";
   const manuscript=book?{...book,mode}:{title:text(raw.title,80),script,player:text(raw.player,800),mode};
+  if(Number.isSafeInteger(raw.rewrite)&&raw.rewrite>0){
+    const emphasis=[
+      "從另一個合乎現場的細節切入，換一種有因果的回應。",
+      "試試不同的對白和敘事節奏，保留人物本來的口吻。",
+      "讓角色依自己的動機作出另一種合理反應，不刻意加戲。"
+    ];
+    state.rewrite="重寫同一回合，以上進度是本回合開始前的唯一紀錄。沿用本次玩家行動，維持原定回合、視角、停點與固定情節。只計算一次本回合的變化，勿提及重寫。"+emphasis[(raw.rewrite-1)%emphasis.length];
+  }
   return {manuscript,state,extra};
 }
 
