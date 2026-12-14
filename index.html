@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261213a"></script>
-<script src="assets/line-proactive-corpus.js?v=6"></script>
-<script src="assets/line-proactive-daily.js?v=3"></script>
+<script src="assets/line-proactive-corpus.js?v=7"></script>
+<script src="assets/line-proactive-daily.js?v=5"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -8696,11 +8696,11 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const id="chen",entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id];
     const name=lineEscape(lineDisplayNameFor(id));
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div>'+
-      '<div class="line-note-settings-page"><p class="line-note-settings-intro">'+name+'會在早上、中午和晚上來找妳，也會在下午和傍晚分享生活裡的小事。</p>'+
+      '<div class="line-note-settings-page"><p class="line-note-settings-intro">'+name+'會在早上、中午、下午和傍晚來找妳。晚上 9 點陪妳聊聊，午夜 12 點再跟妳說晚安。</p>'+
       '<form class="line-note-settings-form" id="lineProactiveSettingsForm">'+
-      '<label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+name+'主動私訊</strong><small>每天 5 則，依照妳手機的當地時間傳送</small></span>'+
+      '<label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+name+'主動私訊</strong><small>每天 6 則，依照妳手機的當地時間傳送</small></span>'+
       '<input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label>'+
-      '<p class="line-note-settings-note">會避開「主動來電設定」裡的勿擾時間。開啟鎖屏通知後，離開遊戲也能收到訊息。</p>'+
+      '<p class="line-note-settings-note">主動訊息全天傳送，不受來電勿擾時間影響。開啟鎖屏通知後，離開遊戲也能收到訊息。</p>'+
       '<button class="line-note-settings-save" type="submit">儲存設定</button>'+
       '<button class="line-note-settings-notifications" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button>'+
       (lineNeedsHomeScreenForPush()?'<p class="line-note-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'</form></div>';
@@ -10181,7 +10181,7 @@ function linePageHtml(){
   }
   // Only the player's own recent, delivered messages in this private chat can supply a cue.
   // Return catalog IDs scoped to a single calendar slot, never the text or a chat excerpt.
-  function lineDailyHints(id,zone,quietStart,quietEnd,seed){
+  function lineDailyHints(id,zone,seed){
     const daily=window.LINE_DAILY,now=Date.now(),wall=daily.clock(zone,now),today=wall.day;
     const turns=(lineStore.chats[id]?.messages||[]).slice(-32).filter(m=>
       m?.role==="user" && (!m.type||m.type==="text") && typeof m.content==="string" &&
@@ -10189,9 +10189,10 @@ function linePageHtml(){
       m.time>now-36*3600000 && m.time<=now+30000
     ).slice(-12);
     if(!turns.length)return [];
-    const cfg={start:quietStart,end:quietEnd},hints=new Map(),cache=new Map();
+    // Topic follow-ups stay with the five conversation slots. Midnight is a sign-off.
+    const hints=new Map(),cache=new Map();
     const slots=day=>{
-      if(!cache.has(day))cache.set(day,daily.times(cfg,day,seed));
+      if(!cache.has(day))cache.set(day,daily.times({zone},day,seed).slice(0,daily.goodnightSlot));
       return cache.get(day);
     };
     const remember=(day,i,tag)=>{
@@ -10241,7 +10242,7 @@ function linePageHtml(){
       if(/會開完|会开完|開完會|开完会|會議取消|会议取消|不用開會|不用开会/.test(line))clear("meeting");
       if(/不想你|沒有想你|没有想你/.test(line))clear("miss");
       if(/不想聽|不想听|不聽|不听/.test(line))clear("music");
-      if(/好多了|好很多|沒事了|没事了|不累|不難過|不难过|心情好|開心了|开心了/.test(line))clear("tired","low","softNight","poorSleep");
+      if(/好多了|好很多|沒事了|没事了|不累|不難過|不难过|心情好|開心了|开心了/.test(line))clear("tired","low","poorSleep");
       if(/不放假|不休假|要上班|取消休假|取消放假/.test(line))clear("dayOff");
       if(/昨天|前天|後天|后天/.test(line))continue;
       const tomorrow=/明天|明早|明[兒儿]|明日/.test(line);
@@ -10265,7 +10266,7 @@ function linePageHtml(){
       if(i<0 || day<today)continue;
       const diff=slots(day)[i]-minutes;
       if(/(?:我要|我想|我先|準備|准备|要去)睡|不想聊天|想[靜静][靜静]|別吵|别吵/.test(line)){
-        remember(day,i,i===4?"softNight":"chatting");
+        remember(day,i,"chatting");
         continue;
       }
       if(!/吃不|[還还][沒没]|[沒没]吃|不吃|不想吃|吃完了[嗎吗]|[沒没]有吃|想吃|吃不[飽饱]|等[一會会下]|吃完再|吃完[就要去]|如果/.test(line)&&
@@ -10275,10 +10276,10 @@ function linePageHtml(){
       }
       if(!/不想|別|不要|不用|[還还][沒没]|[沒没]有|不累|不難過|不难过|已經好了|已经好了|好多了|好很多|好了|沒事了|没事了/.test(line)){
         if(diff<=210 && /我(?:好|很|有點|有点|真的|超|今天)?(?:難過|难过|不開心|不开心|心情不好|心情很差|想哭|委屈)|心情(?:真的|很|好|有點|有点)?(?:差|糟|不好)|我哭了/.test(line)){
-          remember(day,i,i===4?"softNight":"low");continue;
+          remember(day,i,"low");continue;
         }
         if(diff<=210 && /累死|累[壞坏]了|好累|好疲倦|今天很累|累到|超累|我累了/.test(line)){
-          remember(day,i,i===4?"softNight":"tired");continue;
+          remember(day,i,"tired");continue;
         }
         if(diff<=165&&/我.{0,4}(剛|刚|才|已經|已经)?下班(?:了|啦|囉|咯|$)|^下班[了啦囉咯]/.test(line)&&!/要下班|等我下班|快下班|[點点]下班|等下班|才[會会]下班/.test(line))remember(day,i,"offWork");
         if(diff<=80 && /(?:我|剛|刚|已經|已经)到家|^到家了/.test(line))remember(day,i,"home");
@@ -10355,13 +10356,10 @@ function linePageHtml(){
   function lineDailyConfig(){
     const id="chen",entry=lineStore.proactiveSettings.characters[id];
     if(!entry?.enabled||!lineProactiveCharacterIsContact(id))return {enabled:false};
-    const quiet=normalizeLineCallSettings(lineStore.callSettings);
-    const minute=value=>Number(value.slice(0,2))*60+Number(value.slice(3));
     const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Taipei";
-    const start=minute(quiet.dndStart),end=minute(quiet.dndEnd);
-    const focus=lineDailyHints(id,zone,start,end,lineDailySeed());
+    const focus=lineDailyHints(id,zone,lineDailySeed());
     return window.LINE_DAILY.normalize({
-      enabled:true,zone,start,end,
+      enabled:true,zone,
       storyId:linePushStoryId(),title:lineDisplayNameFor(id),icon:getLineCharacter(id).avatar,
       stage:lineProactiveCorpusStage(lineCurrentStorySettings(),id),focus
     });
@@ -10413,7 +10411,7 @@ function linePageHtml(){
     if(!cfg.enabled){lineNextLocalSlot=null;return}
     const now=Date.now(),last=lineDailyState().last||0;
     const seed=lineDailySeed();
-    const clock=window.LINE_DAILY, signature=[cfg.zone,cfg.start,cfg.end,cfg.storyId,seed].join("|");
+    const clock=window.LINE_DAILY, signature=[cfg.zone,cfg.storyId,seed].join("|");
     let next=lineNextLocalSlot;
     if(!next||next.signature!==signature||next.key<=last||now>=clock.expires(cfg,next.at)){
       next=clock.next(cfg,seed,Math.floor(now/60000)*60000,last);
@@ -10424,7 +10422,6 @@ function linePageHtml(){
     if(lineStorySaveBusy||lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||phoneCallMode){
       lineDailyLater(15000);return;
     }
-    if(clock.quiet(cfg,clock.clock(cfg.zone,now).minutes)){lineNextLocalSlot=null;lineDailyLater(60000);return}
     lineNextLocalSlot=null;
     lineDeliverLocalDaily(cfg,seed,next.key).catch(error=>console.warn("Local LINE message unavailable",error));
   }

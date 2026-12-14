@@ -5206,7 +5206,7 @@ const dailyClock = globalThis.LINE_DAILY;
 async function lineSetDailyPush(db, deviceId, body, respond) {
   let cfg;
   try { cfg = dailyClock.normalize(body.plan); }
-  catch { return respond({ error: "無法讀取手機時區或勿擾設定" }, 400); }
+  catch { return respond({ error: "無法讀取手機時區或主動訊息設定" }, 400); }
   const config = JSON.stringify(cfg);
   for (let n = 0; n < 4; n++) {
     const now = Date.now(), minute = Math.floor(now/60000)*60000;
@@ -5216,16 +5216,17 @@ async function lineSetDailyPush(db, deviceId, body, respond) {
       const wall = dailyClock.clock(cfg.zone, now);
       const today = wall.day*10;
       // Carry over a delivery made in the foreground before notifications were enabled.
-      if (Number.isInteger(body.lastSlot) && body.lastSlot >= today && body.lastSlot <= today+4) {
+      if (Number.isInteger(body.lastSlot) && body.lastSlot % 10 <= dailyClock.goodnightSlot &&
+          dailyClock.deliveryDay(body.lastSlot) === wall.day) {
         last = Math.max(last, body.lastSlot);
       }
       if (!prev) {
-        // Leave previously delivered slots counted on the day of the upgrade.
+        // The legacy queue only covered the five daytime slots.
         const rows = await db.prepare(
           "SELECT sent_at FROM line_push_queue WHERE device_id=? AND sent_at>? AND character_id!='__test__'"
         ).bind(deviceId,now-27*3600000).all();
         const used = rows.results.filter(r => dailyClock.clock(cfg.zone,r.sent_at).day===wall.day).length;
-        if (used) last = Math.max(last, today+Math.min(used,5)-1);
+        if (used) last = Math.max(last, today+Math.min(used,dailyClock.goodnightSlot)-1);
       }
     }
     if (prev && prev.config_json===config && prev.last_slot===last) {
@@ -5253,7 +5254,7 @@ async function lineDeliverDailyPush(row, env) {
   const expires = dailyClock.expires(cfg,row.send_at);
   const wall = dailyClock.clock(cfg.zone,now);
   const valid = cfg.enabled && row.next_slot > row.last_slot && now >= row.send_at &&
-    now < expires && !dailyClock.quiet(cfg,wall.minutes) && Math.floor(row.next_slot/10)===wall.day;
+    now < expires && dailyClock.deliveryDay(row.next_slot)===wall.day;
   // A short lease prevents two overlapping scheduled events from sending the same slot.
   const claim = await db.prepare(
     "UPDATE line_daily_push SET wake_at=?, version=version+1 WHERE device_id=? AND version=? AND wake_at>0 AND wake_at<=?"

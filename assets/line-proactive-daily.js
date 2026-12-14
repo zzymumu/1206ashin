@@ -43,39 +43,33 @@
     value^=value>>>16;
     return value>>>0;
   }
-  function quiet(cfg,m) {
-    const {start,end}=cfg;
-    return start<end ? m>=start && m<end : start>end && (m>=start || m<end);
+  // Keep the five existing IDs. Midnight closes the previous evening (slot 5),
+  // so a saved 21:00 delivery still sorts before 00:00 and the next 08:00.
+  const goodnightSlot=5;
+  function deliveryDay(key) {
+    return Math.floor(key/10)+(key%10===goodnightSlot?1:0);
   }
-  function times(cfg,day,seed) {
-    // Do not re-roll the two flexible slots when a player chats or changes stories.
+  function times(_cfg,day,seed) {
     const key = hero+"/"+seed+"/"+day;
-    const times = [480,720,870+hash("a"+key)%61,1065+hash("b"+key)%61,1260];
-    const latest = [660,810,990,1185,1379];
-    return times.map((m,i)=>{
-      if (!quiet(cfg,m)) return m;
-      // A quiet morning may start later. Never pile missed greetings up at wake-up.
-      return cfg.end>m && cfg.end<=latest[i] ? cfg.end : -1;
-    });
+    return [480,720,870+hash("a"+key)%61,1065+hash("b"+key)%61,1260,1440];
   }
   function next(cfg,seed,from,after=0) {
     if (!cfg.enabled) return null;
     const today=clock(cfg.zone,from);
-    for (let day=today.day;day<=today.day+2;day++) {
+    const first=today.minutes===0?today.day-1:today.day;
+    for (let day=first;day<=today.day+2;day++) {
       const list=times(cfg,day,seed);
-      for (let i=0;i<list.length;i++) {
+      for (let i=day<today.day?goodnightSlot:0;i<list.length;i++) {
         const key=day*10+i, m=list[i];
-        if (m<0 || key<=after || (day===today.day && m<today.minutes)) continue;
+        if (key<=after || (day===today.day && m<today.minutes)) continue;
         const at=timestamp(cfg.zone,day,m);
         if (at && at>=from) return {key,at};
       }
     }
     return null;
   }
-  function expires(cfg,at) {
-    const m=clock(cfg.zone,at).minutes;
-    const left=cfg.start===cfg.end ? 30 : (cfg.start-m+1440)%1440;
-    return at+Math.min(30,left)*minute;
+  function expires(_cfg,at) {
+    return at+30*minute;
   }
   const stages = {
     new:["all"], friends:["all","friends"], close:["all","friends","close"],
@@ -83,7 +77,7 @@
     dating:["all","friends","close","romantic","dating"],
     conflict:["all","conflict"], reunion:["all","friends","reunion"]
   };
-  const periods=["morning","lunch","afternoon","dusk","night"];
+  const periods=["morning","lunch","afternoon","dusk","night","goodnight"];
   const byId=new Map(corpus.map(item=>[item.id,item]));
   const pools=new Map();
   function eligible(stage){
@@ -105,15 +99,12 @@
     if (!input.enabled) return {enabled:false};
     if (typeof input.zone!=="string" || !input.zone || input.zone.length>80) throw Error("Missing time zone");
     formatter(input.zone);
-    for (const m of [input.start,input.end]) {
-      if (!Number.isInteger(m)||m<0||m>=1440) throw Error("Invalid quiet hours");
-    }
     const stage=typeof input.stage==="string"&&Object.hasOwn(stages,input.stage)?String(input.stage):"new";
     const focus=scopedFocus(stage,input.focus);
     const clean=(s,n)=>String(s||"").replace(/[\x00-\x1f]/g,"").trim().slice(0,n);
     const icon=clean(input.icon,500);
     return {
-      enabled:true,zone:input.zone,start:input.start,end:input.end,
+      enabled:true,zone:input.zone,
       storyId:hero==="chen"?clean(input.storyId,80)||"default":"",
       title:clean(input.title,48)||"陳信宏",
       icon:icon.startsWith("/1206ashin/") ? icon : "",
@@ -176,7 +167,7 @@
       !detail.get(x).question&&!/[妳你]|一起|陪我|寶貝|女朋友|男朋友/.test(x.text));
     const questionsToday=today.filter(x=>detail.get(x).question).length;
     const personalToday=today.filter(x=>detail.get(x).mask&warm).length;
-    const focus=(cfg.focus||[]).filter(id=>id.startsWith(key+":")).map(id=>id.split(":")[1]);
+    const focus=index===goodnightSlot?[]:(cfg.focus||[]).filter(id=>id.startsWith(key+":")).map(id=>id.split(":")[1]);
     let busy=focus.includes("busy");
     const sameSlot=old.filter(x=>x.category===period).slice(-3).map(x=>detail.get(x));
     const draw=(list,purpose)=>list[hash(salt+"/"+purpose)%list.length];
@@ -223,7 +214,7 @@
     // Continue a short anecdote only after a confirmed preceding slot from this story today.
     const [prior,slot,story]=String(recent.at(-1)||"").split(".");
     const lastItem=byId.get(prior);
-    if(!chosen && !busy && Number(slot)===key-1 && code===story && lastItem?.category.startsWith("open-")){
+    if(!chosen && !busy && index!==goodnightSlot && Number(slot)===key-1 && code===story && lastItem?.category.startsWith("open-")){
       chosen=pool.find(item=>item.category==="end-"+prior);
     }
     if(!chosen&&!busy&&!reconnectNow && !["new","conflict","reunion"].includes(cfg.stage)){
@@ -243,8 +234,8 @@
       const delicate=cfg.stage==="reunion"||cfg.stage==="conflict";
       const alreadyPersonal=today.filter(x=>x.stages.includes(cfg.stage)).length;
       const drawPersonal=delicate
-        ? index===(hash(seed+hero+day+"/near")%2?4:2) && !alreadyPersonal
-        : hash(salt+"/personal")%100<(index===4?80:38);
+        ? (index===goodnightSlot || index===(hash(seed+hero+day+"/near")%2?4:2)) && !alreadyPersonal
+        : hash(salt+"/personal")%100<(index>=4?80:38);
       const base=all.filter(x=>!personal.includes(x));
       let prefer=drawPersonal&&personal.length?personal:base.length?base:all;
       const repeated=(last[0]?.mask&warm)||personalToday>=2;
@@ -273,5 +264,5 @@
     const id=chosen.id+"."+key+"."+code;
     return {id,text:chosen.text};
   }
-  globalThis.LINE_DAILY=Object.freeze({hero,clock,quiet,times,next,expires,normalize,pick,record,historySize});
+  globalThis.LINE_DAILY=Object.freeze({hero,clock,goodnightSlot,deliveryDay,times,next,expires,normalize,pick,record,historySize});
 })();
