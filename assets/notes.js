@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const symbols = {
+  bubble:'M21.5 11c0 4.6-4.3 8-9.6 8a12 12 0 0 1-3.3-.5L3.1 21l1.4-4.7A7.2 7.2 0 0 1 2.4 11c0-4.5 4.3-8 9.5-8s9.6 3.5 9.6 8Z',
   people:'M14.3 7.3a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20c0-4.2 4-6.6 8.2-6.6s8.1 2.4 8.1 6.6ZM17.2 4.2c4 .4 4 6.1.2 6.5m2 3c2 .9 3 2.5 3 4.4',
   personAdd:'M12.7 7.1a3.9 3.9 0 1 1-7.8 0 3.9 3.9 0 0 1 7.8 0ZM1.5 20c0-4.2 3.5-6.6 7.4-6.6s7.5 2.4 7.5 6.6ZM16 9h7m-3.5-3.5v7',
   sharedFolder:'M2 9V6q0-2 2-2h5l2.5 2.4H20q2 0 2 2V18q0 2-2 2H4q-2 0-2-2V9Zm0 0h20M13.6 13a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 1 1 3.2 0ZM8.7 17.7q3.3-3.9 6.6 0',
@@ -542,7 +543,9 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     app.classList.toggle('nt-keyboard',keyboard);
     // The shared editor fills the visible part of the phone. Keep its host at
     // natural size so Safari panning and the keyboard never consume height twice.
-    if(overlay.classList.contains('nt-jneditor')){
+    const editor=overlay.classList.contains('nt-jneditor');
+    if(editor||one('.jn-commentbox')){
+      const pane=editor?overlay:stage;
       root.style.marginBottom=root.style.marginTop='';
       const box=root.getBoundingClientRect();
       const top=keyboard?Math.max(0,Math.round(v.offsetTop-box.top)):0;
@@ -551,8 +554,9 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
       // below the editor. If both exceed the remaining viewport while the
       // phone's top is still on screen, trust the keyboard edge only.
       const doubleShift=keyboard&&rect.height>rect.width&&box.top>=0&&Math.min(top,bottom)>v.height;
-      overlay.style.top=(doubleShift?0:top)+'px';
-      overlay.style.bottom=bottom+'px';
+      pane.style.setProperty('--jn-top',(doubleShift?0:top)+'px');
+      pane.style.setProperty('--jn-bottom',bottom+'px');
+      if(!editor&&keyboard)journal?.reveal();
       return;
     }
     root.style.marginBottom=keyboard?Math.max(inset,0)+'px':'';

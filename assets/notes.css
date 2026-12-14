@@ -354,3 +354,51 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
   .nt-root .nt-jneditor .nt-panel{background:#000}
   .nt-root .nt-jnform .nt-panel{--nt-bg:#1c1c1e;--nt-card:#2c2c2e;--nt-gray:#b2b2b8}
 }
+
+/* Shared checklists and replies */
+.nt-root .nt-jneditor,.nt-root .nt-stage:has(>.jn-paper){top:var(--jn-top,0);bottom:var(--jn-bottom,0)}
+.nt-root .nt-stage:has(>.jn-paper){display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);container:jn-reader / size}
+.nt-root .nt-stage:has(>.jn-paper)>:is(.nt-nav,.nt-bottom,.jn-paper){position:relative;inset:auto}
+.nt-root .nt-stage>.jn-paper{padding:11px var(--nt-gutter) 20px;scroll-padding:0}
+.nt-root .nt-stage>.jn-paper+.nt-bottom{align-items:flex-end;gap:9px;padding:8px 15px 10px}
+.jn-row .nt-copy .jn-count{display:flex;gap:4px;align-items:center;flex:none;margin:0 6px 0 auto}
+.nt-root .jn-checklist{width:43px;height:34px;margin:-5px 0 -5px auto;border-radius:20px;flex:none}
+.nt-root .jn-checklist[aria-pressed=true]{background:var(--nt-gold)}
+.jn-checklist[aria-pressed=true] svg{color:#342606}
+.nt-root .jn-task{display:flex;width:100%;gap:10px;text-align:left;justify-content:flex-start;align-items:flex-start;line-height:1.42;font-size:18px;min-height:41px;padding:8px 0}
+.jn-task span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.jn-task i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;border:1.5px solid var(--nt-lite);flex:none;margin-top:1px}
+.jn-task[aria-checked=true] span{color:var(--nt-gray);text-decoration:line-through}
+.jn-task[aria-checked=true] i{background:var(--nt-gold);color:#302400;border-color:transparent}
+.jn-task i svg{stroke-width:3}
+.jn-thread:not(:empty){border-top:.5px solid var(--nt-sep);padding-top:15px}
+.jn-thread h2{display:flex;align-items:center;gap:7px;font-size:18px;line-height:24px;margin:0 0 13px}
+.jn-thread h2 span{font-size:14px;font-weight:450;color:var(--nt-gray)}
+.jn-comment{display:flex;gap:11px;align-items:flex-start;margin:14px 0 0}
+.jn-comment>.jn-avatar{width:33px;height:33px}
+.jn-comment>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.jn-comment+.jn-comment>div{position:relative}
+.jn-comment+.jn-comment>div:before{content:"";position:absolute;inset:-7px 0 auto;height:.5px;background:var(--nt-sep)}
+.jn-meta{display:flex;align-items:center;gap:8px;font-size:15px;line-height:21px}
+.jn-meta strong{font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.jn-meta time{font-size:12px;color:var(--nt-gray);margin-left:auto;flex:none}
+.jn-comment p{font-size:16px;line-height:1.45;padding:3px 0 7px;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.jn-quote,.jn-target span{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.jn-quote{font-size:14px;color:var(--nt-gray);margin:6px 0 2px;padding-left:8px;border-left:2px solid var(--nt-accent)}
+.nt-root .jn-answer{margin:-9px 0 -2px -8px;padding:0 8px;min-height:34px;font-size:14px;font-weight:550;color:var(--nt-accent)}
+@media(prefers-color-scheme:light){.nt-root .jn-answer,.jn-thread .jn-status{color:#936400}}
+.jn-commentbox{min-width:0;flex:1}
+.jn-entry{display:flex;align-items:center;background:var(--nt-fill);border:1px solid var(--nt-sep);padding:5px 6px 5px 15px;border-radius:26px;min-height:48px}
+.jn-entry input{flex:1;width:0;min-width:0;height:35px}
+.nt-root .jn-send{background:var(--nt-gold);color:#312407;width:34px;height:34px;border-radius:50%;flex:none}
+.jn-send svg{stroke-width:2.6}
+.jn-target,.jn-to{display:flex;gap:6px;align-items:center;font-size:14px;line-height:20px;min-height:36px;color:var(--nt-gray);padding:0 4px}
+.jn-target button{width:32px;height:32px;flex:none;margin-left:auto}
+.jn-to select{background:none;font:inherit;font-size:16px;max-width:65%;color:var(--nt-ink);border:0;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.nt-keyboard .jn-commentbox+.nt-compose{display:none}
+@container jn-reader (height < 320px){
+  .nt-root .nt-stage>.jn-paper+.nt-bottom{padding-block:3px}
+  .nt-root .nt-stage>.nt-nav{min-height:44px;padding-block:1px}
+  .jn-target,.jn-to{min-height:28px}
+  .nt-root .jn-entry{padding-block:2px;min-height:40px}
+}
