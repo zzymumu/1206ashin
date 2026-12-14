@@ -1,3 +1,4 @@
+import { novelTurn } from "./novel-simulator.js";
 import { relayEndpoints, validRelayKey } from "../assets/relay-url.js";
 import { listRelayModels, adaptRelayParameters, relayTestError } from "./relay.js";
 import { marketSearch } from "./market-search.js";
@@ -5671,6 +5672,12 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
+    if (body.novelSimulator != null) {
+      if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
+      return novelTurn(body.novelSimulator, messages => callPlayerApi(apiConfig, messages, {
+        maxTokens:body.novelSimulator?.book==="years"?6500:3800, jsonMode:true, timeoutMs:125000
+      }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
+    }
     if(body.roleFriendChat===true){
       try{return jsonResponse(request,await roleFriendReplies(body,apiConfig,env),200);}
       catch(error){return jsonResponse(request,{error:error.message},502);}
