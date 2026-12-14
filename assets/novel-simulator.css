@@ -288,3 +288,36 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app .nv-source-info{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--fine);padding-bottom:14px;margin-bottom:16px;font-size:12px;line-height:1.65;color:var(--muted)}
 .nv-app .nv-source-info svg{flex:none}
 .nv-app .nv-manuscript .nv-collect{font-size:13px;text-decoration:underline;text-underline-offset:4px}
+
+/* Story pace is set per save. One-off destinations stay out of the reply field. */
+.nv-app[data-view=setup]>header,.nv-app[data-view=review]>header{grid-template-columns:88px minmax(0,1fr) 88px}
+.nv-app[data-view=reader]>header{grid-template-columns:44px minmax(0,1fr) 176px}
+.nv-app .nv-tempo-button{position:relative}
+.nv-app .nv-tempo-button.is-set:after{content:"";width:14px;height:2px;position:absolute;bottom:5px;background:var(--red)}
+.nv-app .nv-turn-tools{gap:9px}
+.nv-app .nv-turn-tools small{margin-right:auto}
+.nv-app .nv-turn-tools [data-nv=advance]{margin-right:6px}
+.nv-app .nv-turn-tools .nv-link{gap:5px;font-size:13px;white-space:nowrap}
+.nv-app .nv-tempo-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.nv-app .nv-tempo-tabs button[aria-pressed=true]:after{inset-inline:22%;background:var(--red)}
+.nv-app .nv-speed{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) 18px;gap:16px;text-align:left;align-items:center;min-height:74px;padding:15px 2px;border-bottom:1px solid var(--fine)}
+.nv-app .nv-speed strong{font:500 17px/1.45 var(--type);letter-spacing:.06em}
+.nv-app .nv-speed span{font:400 13px/1.7 var(--sans);color:var(--muted)}
+.nv-app .nv-speed svg{visibility:hidden}
+.nv-app .nv-speed[aria-pressed=true] svg{visibility:visible;color:var(--red);stroke-width:2}
+.nv-app .nv-speed[aria-pressed=true] strong{color:var(--red)}
+.nv-app .nv-tempo [data-jump-pane] label{display:block;margin:24px 0 14px}
+.nv-app .nv-goals{display:flex;gap:7px;margin-bottom:12px}
+.nv-app .nv-goals button{flex:1 1 auto;padding:6px 9px;min-height:42px;font-size:13px;border:1px solid var(--fine);border-radius:3px;white-space:nowrap}
+.nv-app .nv-goals [aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+.nv-app .nv-tempo .nv-writing-help{margin-top:17px}
+.nv-app .nv-pending{margin-top:19px;padding:12px 0;border-block:1px solid var(--fine)}
+.nv-app .nv-pending p{font:400 15px/1.7 var(--type);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px}
+@container novel (max-width:351px){
+  .nv-app[data-view=reader]>header{grid-template-columns:40px minmax(0,1fr) 156px}
+  .nv-app[data-view=reader]>header .nv-round{width:39px}
+  .nv-app .nv-speed{gap:12px}
+  .nv-app .nv-turn-tools{gap:6px}
+  .nv-app .nv-turn-tools [data-nv=advance]{margin-right:2px}
+  .nv-app .nv-goals button{padding-inline:5px;letter-spacing:0}
+}

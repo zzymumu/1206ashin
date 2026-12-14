@@ -5673,7 +5673,8 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // Novel retries use the state before the turn, isolated from LINE and player story profiles.
+    // Pace and one-off jumps stay within a single novel request, isolated from LINE.
+    // Retries use the state before the turn, never a second automatic continuation.
     if (body.novelSimulator != null) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, messages => callPlayerApi(apiConfig, messages, {

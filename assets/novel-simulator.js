@@ -18,6 +18,7 @@
     <path d="M43 40.7q2.7-.7 5.5-.7v15l-2.8-2.4-2.7 3Z" fill="#c44b36"/>
   </svg>`;
   const paths={
+    advance:"M4 5l9 7-9 7ZM14 5l8 7-8 7Z",
     rewrite:"M3 11a9 9 0 1 1 2 7M3 4v7h7",
     back:"M15.5 4.5 8 12l7.5 7.5",next:"m9 5 7 7-7 7",up:"M12 16V3m-5 5 5-5 5 5M3.5 14v4.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V14",
     home:"M2.5 10.7 12 3l9.5 7.7M4.6 9.4v10.1q0 1 1 1h4V14h4.8v6.5h4q1 0 1-1V9.4",books:"M5 20.5h14V3.5H6.5a2.5 2.5 0 0 0-2.5 2.5v12a2.5 2.5 0 0 1 2.5-2.5h12M13 3.5v7l2-1.5 2 1.5v-7M4 18a2.5 2.5 0 0 0 2.5 2.5",
@@ -151,7 +152,7 @@
   function fresh(book="",script="",title=""){
     const stats=initial(book);
     return {id:crypto.randomUUID(),rev:0,title:bookOf(book)?.title||title,book,script,player:"",cards:{},plan:"",
-      stats,mode:stats.length?"custom":book?"off":"auto",notes:"",writing:null,history:[],draft:""};
+      stats,mode:stats.length?"custom":book?"off":"auto",notes:"",writing:null,pace:"normal",history:[],draft:""};
   }
   async function extract(file,env) {
     const ext=file.name.split(".").at(-1).toLowerCase();
@@ -176,7 +177,10 @@
     const input={task,book:run.book,title:run.title,player:run.player,mode:run.mode,stats:last?.stats||run.stats,
       turn:run.history.length,action:run.draft,recap:last?.recap,notes:run.notes,
       recent:run.history.slice(-10).map(({scene,action})=>({scene,action}))};
-    if(task!=="plan")input.writing=(run.writing&&writingPreference(run.writing))||shelfWriting();
+    if(task!=="plan"){
+      input.writing=(run.writing&&writingPreference(run.writing))||shelfWriting();
+      input.pace=run.pace||"normal";
+    }
     if(!run.book)return {...input,script:run.script};
     return {...input,cards:run.cards,plan:run.plan==="已確認"?"":run.plan,progress:last?.progress,secret:last?.secret,
       mail:run.history.slice(-12).flatMap(t=>t.mail||[]).slice(-12),
@@ -222,6 +226,124 @@
     const nav=(title,action="home",end="")=>`<header>${button(action,glyph(action==="home"?"home":"back",22),"nv-round","",action==="home"?"回桌面":"返回")}<h1>${esc(title)}</h1><div>${end}</div></header>`;
     const writingKey=env.dbName+"-writing";
     const writingButton=()=>button("writing","文筆","nv-round nv-pen","","本局文筆");
+    // Tempo belongs to the active run. A destination is a one-off direction, never character dialogue.
+    const speeds=[
+      ["slow","慢寫","留在當下，細寫一次互動，讓妳一句一句接"],
+      ["normal","原速","跟著劇本原來的安排走"],
+      ["fast","加快","略過重複的鋪陳，這一回合就讓事情有進展"],
+      ["skip","快轉","帶過日常和等待，直接寫到下個重要選擇"]
+    ];
+    const speedOf=value=>speeds.find(s=>s[0]===value)||speeds[1];
+    const tempoButton=()=>button("pace","節奏","nv-round nv-pen nv-tempo-button"+(speedOf(run.pace)[0]==="normal"?"":" is-set"),"","劇情節奏");
+    const jumpButton=()=>button("advance",glyph("advance",16)+"快轉一次","nv-link");
+    let jumpDraft="";
+    function pacePanel(opener,once){
+      const reading=view==="reader", canJump=reading&&!current().ending;
+      if(once&&!canJump)return;
+      const [original]=speedOf(run.pace);
+      let selected=original, saving=false;
+      const dialog=document.createElement("section");
+      dialog.className="nv-writing nv-tempo";
+      dialog.setAttribute("role","dialog");
+      dialog.setAttribute("aria-modal","true");
+      dialog.setAttribute("aria-label","劇情節奏");
+      const destinations=["下一個轉折","下次見面","隔天"];
+      const pending=reading?picks.concat(find("[data-input]")?.value.trim()).filter(Boolean).join("；"):"";
+      const progress=reading?current().progress:null;
+      const needsAction=progress?.step==="free"||progress?.mode==="farewell";
+      const reason=progress?.mode==="dialog"?"一對一對話中，請先回覆或按「結束對話」，回到日常後就能快轉":
+        needsAction&&!pending?"這裡需要妳先決定，請先選擇行動或寫下回覆，再來快轉":"";
+      dialog.innerHTML=`<header>
+        <button type="button" data-tempo="cancel">取消</button><h1>劇情節奏</h1><span></span>
+      </header>
+      <div class="nv-scroll">
+        ${canJump?`<div class="nv-styles nv-tempo-tabs" role="group" aria-label="套用範圍">
+          <button type="button" data-tempo="run">本局節奏</button>
+          <button type="button" data-tempo="once">快轉一次</button>
+        </div>`:""}
+        <div data-speeds>
+          <div role="group" aria-label="本局節奏">${speeds.map(([key,title,description])=>
+            `<button type="button" class="nv-speed" data-speed="${key}"><strong>${title}</strong><span>${description}</span>${glyph("check",17)}</button>`).join("")}</div>
+          <p class="nv-writing-help">${reading?"下次續寫或重新生成時生效，調整節奏不會增加回合":"開局後也能隨時調整，每局分開記住妳選的節奏"}。快轉會保留必經情節，重要決定由妳來做</p>
+        </div>
+        ${canJump?`<div data-jump-pane hidden>
+          ${reason?`<p class="nv-tip">${reason}</p>`:`<label for="nv-destination">想快轉到哪裡？</label>
+          <div class="nv-goals">${destinations.map(d=>`<button type="button" data-goal="${d}">${d}</button>`).join("")}</div>
+          <input id="nv-destination" type="text" maxlength="120" autocomplete="off" placeholder="或自己寫，例如「簽售會開始前」">
+          ${pending?`<div class="nv-pending"><small>會一起送出的行動</small><p>${esc(pending)}</p></div>`:""}
+          <p class="nv-writing-help">只推進一回合，之後回到「${speedOf(original)[1]}」。如果途中需要妳決定，會先停在那裡</p>`}
+        </div>`:""}
+      </div>
+      <footer><p role="alert" hidden></p><button type="button" class="nv-primary" data-tempo="apply"></button></footer>`;
+      const get=q=>dialog.querySelector(q), apply=get('[data-tempo="apply"]'), alert=get('[role="alert"]');
+      const field=get("#nv-destination");
+      let goal=jumpDraft||destinations[0];
+      if(field&&!destinations.includes(goal))field.value=goal;
+      const siblings=Array.from(root.children);
+      siblings.forEach(el=>el.setAttribute("inert",""));
+      root.append(dialog);
+      function exit(){
+        dialog.remove();
+        siblings.forEach(el=>el.removeAttribute("inert"));
+        opener.focus?.({preventScroll:true});
+        update();
+      }
+      function preview(){
+        get("[data-speeds]").hidden=once;
+        if(canJump){
+          get("[data-jump-pane]").hidden=!once;
+          get('[data-tempo="run"]').setAttribute("aria-pressed",String(!once));
+          get('[data-tempo="once"]').setAttribute("aria-pressed",String(once));
+        }
+        for(const btn of dialog.querySelectorAll("[data-speed]"))btn.setAttribute("aria-pressed",String(btn.dataset.speed===selected));
+        for(const btn of dialog.querySelectorAll("[data-goal]"))btn.setAttribute("aria-pressed",String(btn.dataset.goal===(field.value.trim()||goal)));
+        apply.textContent=!once?"套用到這一局":reason?"回到故事":pending?"送出行動並快轉":"立即快轉";
+        alert.hidden=true;
+      }
+      field?.addEventListener("input",()=>{goal="";preview()});
+      dialog.addEventListener("keydown",e=>{
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!saving)exit()}
+      });
+      dialog.addEventListener("click",async e=>{
+        e.stopPropagation();
+        const btn=e.target.closest("button");
+        if(!btn||saving)return;
+        if(btn.dataset.speed){selected=btn.dataset.speed;preview();return}
+        if(btn.dataset.goal){goal=btn.dataset.goal;field.value="";preview();return}
+        const cmd=btn.dataset.tempo;
+        if(cmd==="cancel")return exit();
+        if(cmd==="run"||cmd==="once"){once=cmd==="once";preview();return}
+        if(cmd!=="apply")return;
+        if(once){
+          if(reason)return exit();
+          const target=field.value.trim()||goal;
+          if(!target||target.length>120){
+            alert.textContent="選一個時間點，或用 120 字以內寫下想快轉到哪裡";
+            alert.hidden=false;field.focus();return;
+          }
+          jumpDraft=target;
+          collect();
+          exit();
+          return generate("turn",pending,target).catch(failed);
+        }
+        if(selected===original)return exit();
+        saving=true;apply.disabled=true;
+        try{
+          if(reading)collect();
+          if(run.rev)await persist({...run,pace:selected});
+          else run.pace=selected;
+          if(!visible())return;
+          exit();
+          find(".nv-tempo-button")?.classList.toggle("is-set",selected!=="normal");
+          env.toast?.("本局節奏已調為「"+speedOf(selected)[1]+"」");
+        }catch(err){
+          alert.textContent=err.explain?err.message:"節奏未儲存，請確認裝置空間後重試";
+          alert.hidden=false;
+        }finally{saving=false;apply.disabled=false}
+      });
+      preview();
+      get('[data-tempo="cancel"]').focus?.({preventScroll:true});
+    }
     function shelfWriting(){
       try{
         return writingPreference(JSON.parse(env.preferences?.getItem(writingKey)||"null"))||writingPreference();
@@ -495,7 +617,7 @@
     }
     function hasSetupChanges(){
       if(run.rev)return false;
-      if(run.writing||run.player||Object.values(run.cards).some(Boolean))return true;
+      if((run.pace&&run.pace!=="normal")||run.writing||run.player||Object.values(run.cards).some(Boolean))return true;
       if(run.book)return false;
       if(run.originalId&&run.originalId===baseline?.id){
         return run.title!==baseline.title||run.script!==baseline.script||run.mode!=="auto";
@@ -514,7 +636,7 @@
     function setup(){
       view="setup";picks=[];
       const label=run.book==="priest"?"進入劇情":run.book==="years"?"整理角色卡":run.book?"確認設定":"開始模擬";
-      page(nav(run.book?"建立角色":"我的劇本","library",writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
+      page(nav(run.book?"建立角色":"我的劇本","library",tempoButton()+writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
         button("save","先儲存","nv-soft")+button("prepare",label+glyph("next",16),"nv-primary"));
       if(!run.book){
         find("[data-script]").value=run.script;
@@ -576,7 +698,7 @@
     }
     function review(){
       view="review";
-      page(nav("確認開局","edit",writingButton()),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
+      page(nav("確認開局","edit",tempoButton()+writingButton()),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
         (run.book==="yellow"?'<label class="nv-accept"><input type="checkbox">我已確認五位角色、初始好感與互動規則</label>':""),
         button("edit","修改","nv-soft")+button("begin","進入劇情"+glyph("next",16),"nv-primary"));
     }
@@ -606,7 +728,7 @@
         ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
     function reader(){
-      view="reader";editions=[];scrolls=[];
+      view="reader";editions=[];scrolls=[];jumpDraft="";
       const t=current();
       picks=picks.filter(c=>t.choices.includes(c));
       const multi=t.progress?.step==="free";
@@ -616,18 +738,19 @@
       const hint=openReply?"寫下動作、對話，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+t.choices.length)+"　自由輸入";
       const controls=t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
         `<div class="nv-compose">
-        <textarea data-input maxlength="1200" rows="1" aria-label="自由回覆" placeholder="${hint}">${esc(run.draft)}</textarea>
+        <textarea data-input maxlength="1200" rows="1" aria-label="自由回覆" placeholder="${hint}"></textarea>
         ${button("send",multi?label:glyph("send",21),"nv-send"+(multi?" is-multi":""),"",label)}</div>`;
       const options=openReply||t.ending?"":`<div class="nv-options">
         ${t.choices.length?`<h3>${multi?"自由行動 · 可選三項":"妳想怎麼做？"}</h3>`:""}
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
-      const actions=writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
+      const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
       const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}已儲存</small>
-        ${button("rewrite",glyph("rewrite",16)+"重新生成","nv-link")}</div>`;
+        ${t.ending?"":jumpButton()}${button("rewrite",glyph("rewrite",16)+"重新生成","nv-link")}</div>`;
       page(nav(run.title,"library",actions),article(t,run.history.length-1)+controlsForTurn+options+
         (!env.configured()?configure():""),controls);
-      if(find("[data-input]"))grow(find("[data-input]"));
+      const reply=find("[data-input]");
+      if(reply){reply.value=run.draft||"";grow(reply)}
 
     }
     function journal(){
@@ -688,7 +811,7 @@
         readerTop=find(".nv-scroll").scrollTop;
         editions=[current()];edition=0;scrolls=[];
       }else scrolls[edition]=find(".nv-scroll").scrollTop;
-      return generate("rewrite",current().action||"");
+      return generate("rewrite",current().action||"",current().jumpTo||"");
     }
     async function adoptEdition(){
       const choice=editions[edition];
@@ -704,23 +827,24 @@
       const next=await db.save(item);
       if(visible()&&run?.id===item.id)run=next;
     }
-    async function generate(task,action=""){
+    async function generate(task,action="",jumpTo=""){
       if(!env.configured())throw problem("請先在設定連接 AI 模型，妳的劇本可以先儲存");
       if(action.length>1200)throw problem("請把這次的行動縮短至 1,200 字內");
       const ticket=++serial;
       const valid=()=>visible()&&ticket===serial;
       const plan=task==="plan",redraft=task==="rewrite";
-      setWait(redraft?"正在重寫這一回合":plan?"正在整理角色卡":run.history.length?"正在續寫這一幕":"正在翻開第一頁");
+      setWait(redraft?"正在重寫這一回合":plan?"正在整理角色卡":jumpTo?"正在快轉劇情":run.history.length?"正在續寫這一幕":"正在翻開第一頁");
       controller=new AbortController();
       const ctrl=controller;
       const timeout=setTimeout(()=>ctrl.abort(),160000);
       try{
         // Reconstruct the state *before* this chapter, including its original player action.
         // No current recap, meter, message, event or hidden progress can become its own input.
-        if(!redraft)await persist({...run,draft:action});
+        if(!redraft&&!jumpTo)await persist({...run,draft:action});
         if(!valid())return;
-        const source=redraft?{...run,history:run.history.slice(0,-1),draft:action}:run;
+        const source={...run,history:redraft?run.history.slice(0,-1):run.history,draft:action};
         const input=submission(source,redraft?"turn":task,shelfWriting);
+        if(jumpTo)input.jumpTo=jumpTo;
         if(redraft){
           input.rewrite=++attempt;
           if(run.book==="marriage"&&!source.history.length)input.secret=current().secret;
@@ -730,7 +854,7 @@
         if(!valid())return;
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
-        const chapter=plan?null:{...body.chapter,action,notesAtTurn:run.notes,writingAtTurn:run.writing||null};
+        const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,writingAtTurn:run.writing||null};
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
             throw problem("這次的正文和已有版本相同，原文已保留，可以再試一次");
@@ -745,7 +869,7 @@
         if(valid()){picks=[];plan?review():reader()}
       }catch(error){
         if(valid()){
-          if(!redraft&&view==="reader"&&find("[data-input]")){
+          if(!redraft&&!jumpTo&&view==="reader"&&find("[data-input]")){
             picks=[];
             root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
             find("[data-input]").value=action;
@@ -775,6 +899,8 @@
       if(busy||!visible()||find(".nv-writing"))return;
       if(a==="writing")return writingEditor(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
+      if(a==="pace"&&["setup","review","reader"].includes(view))return pacePanel(el,false);
+      if(a==="advance"&&view==="reader")return pacePanel(el,true);
       if(a==="rewrite"&&["reader","versions"].includes(view))return rewrite();
       if(view==="versions"){
         if(a==="keep"){
@@ -907,7 +1033,7 @@
       }
       if(a==="fork"){
         const h=run.history.slice(0,Number(v)+1);
-        const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
+        const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
         if(visible()){run=next;picks=[];reader()}return;
       }
       if(a==="restart")return replay(run);

@@ -79,6 +79,44 @@ try{
   }
   assert.equal(requestCount,beforeWriting+writingStyles.length);
   const dynamic=resume(own,out,"去橋下找人");
+  // One-off pacing is a direction to the narrator, never an action or extra request.
+  const stateOf=()=>JSON.parse(last.messages.at(-1).content.split("本局進度與行動").at(-1));
+  const beforePace=requestCount;
+  for(const bad of [{pace:"once"},{pace:{}},{pace:"unknown"},{jumpTo:""},{jumpTo:" "},{jumpTo:42},{jumpTo:"山".repeat(121)}]){
+    await send({...dynamic,...bad},base,400);
+  }
+  await send({...own,jumpTo:"隔天"},base,400);
+  await send({...dynamic,action:"",pace:"skip"},base,400);
+  assert.equal(requestCount,beforePace);
+  const uniqueGuides=new Set();
+  let fixed;
+  for(const pace of ["normal","slow","fast","skip"]){
+    await send({...dynamic,pace,paceGuide:"DO-NOT-INCLUDE"});
+    const details=stateOf();
+    assert.equal(details.action,dynamic.action);
+    assert.equal(details.number,2);
+    assert.equal(details.pace,pace==="normal"?undefined:pace);
+    if(pace!=="normal")assert(details.paceGuide);
+    uniqueGuides.add(details.paceGuide);
+    fixed??=last.messages[0].content;
+    assert.equal(last.messages[0].content,fixed);
+  }
+  assert.equal(uniqueGuides.size,4);
+  const target="旅館門口與好友重逢";
+  await send({...dynamic,pace:"slow",action:"",jumpTo:target});
+  assert.equal(stateOf().action,"");
+  assert.equal(stateOf().jumpTo,target);
+  assert.equal(stateOf().pace,"once");
+  assert.equal(last.messages[0].content,fixed);
+  assert(!fixed.includes(target));
+  assert.equal(requestCount,beforePace+5);
+  await send({...dynamic,pace:"fast",rewrite:1,jumpTo:target});
+  assert.equal(stateOf().jumpTo,target);
+  assert.equal(stateOf().action,dynamic.action);
+  assert(stateOf().rewrite);
+  await send({...dynamic,pace:"slow"});
+  assert(!JSON.stringify(last).includes(target));
+  assert.equal(stateOf().pace,"slow");
   out=await send(dynamic,{...base,stats:[m("體力",150)]});
   assert.equal(out.stats[0].value,100);
   assert.doesNotMatch(JSON.stringify(last),/文風測試/);
@@ -162,6 +200,17 @@ try{
     if(raw.progress?.beat===3)assert(out.scene.endsWith("祝你祷告愉快。"));
     assert.equal(Object.keys(out.progress.axes).length,22);
     if(raw.turn===6){
+      const rest=resume(raw,out);
+      for(const opts of [{pace:"skip"},{pace:"slow",action:"",jumpTo:"下次見面"}]){
+        const moved=await send({...rest,...opts},{...base,next:true});
+        assert.equal(moved.progress.beat,6);
+        assert.deepEqual(moved.choices,[]);
+        assert.deepEqual(moved.stats,[]);
+      }
+      for(const opts of [{pace:"fast"},{pace:"skip",action:"先不要快轉"},{pace:"slow"}]){
+        const held=await send({...rest,...opts},{...base,next:true});
+        assert.equal(held.progress.beat,4);
+      }
       for(const sentence of ["如果明天去教堂，天會亮嗎？","我不想去教堂","先不要快進","繼續"]){
         const same=await send(resume(raw,out,sentence),{...base,choices:[],next:true});
         assert.equal(same.progress.beat,4);
