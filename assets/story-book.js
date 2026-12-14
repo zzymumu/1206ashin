@@ -167,12 +167,30 @@
     const nameOf=p=>p.name||"原本的故事";
     const byId=id=>saves.find(r=>r.id===id);
     const status=()=>error?`<p class="sb-note sb-danger">${escape(error)} ${button("retry","重新讀取")}</p>`:"";
-    const cover=(small=false)=>`<div class="sb-cover${small?" sb-compact":""}" aria-hidden="true">${icon}</div>`;
+    const pad=n=>String(n).padStart(2,"0");
+    const today=()=>{
+      const d=new Date(),iso=[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join("-");
+      return `<time class="sb-today" datetime="${iso}" aria-label="今天 ${iso}">${iso.replaceAll("-",".")} <span lang="ja">${"日月火水木金土"[d.getDay()]}</span></time>`;
+    };
+    // Use a stable, local photo for each story. No extra fields in the player's save.
+    function photo(id,style="",still=""){
+      const first=profile?"years":"stage";
+      const others=[profile?"stage":"years","marriage","yellow"];
+      const code=Array.from(String(id||"")).reduce((n,c)=>(31*n+c.codePointAt(0))>>>0,0);
+      const scene=still||(!id||id==="main"||id==="default"?first:others[code%others.length]);
+      return `<img class="sb-photo ${style}" src="assets/novel-scenes/${scene}.webp" alt="" draggable="false">`;
+    }
+    function frontispiece(id){
+      return `<div class="sb-front">${photo(id)}
+        <div class="sb-title"><h1>時光機</h1><span aria-hidden="true" class="sb-seal">${profile?"12<br>06":"11<br>28"}</span></div>
+        <span class="sb-kana" aria-hidden="true" lang="ja">あの日の記録</span>
+      </div>`;
+    }
     function header(title,action="",back="home"){
-      return `<header>${button(back,svg(back==="home"?"home":"back",22),"sb-icon","",back==="home"?"回桌面":"返回")}<h1>${title}</h1><div>${action}</div></header>`;
+      return `<header>${button(back,svg(back==="home"?"home":"back",22),"sb-icon","",back==="home"?"回桌面":"返回")}${title?`<h1>${title}</h1>`:today()}<div>${action}</div></header>`;
     }
     function tabs(){
-      return `<nav>${[["stories","restore","故事線"],["edit","person","人設與劇情"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,23)+name,tab===id?"selected":"",id)).join("")}</nav>`;
+      return `<nav>${[["stories","restore","故事線"],["edit","edit","人設與劇情"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,21)+name,tab===id?"selected":"",id)).join("")}</nav>`;
     }
     function stories(){
       const active=current(),s=active.settings;
@@ -180,22 +198,23 @@
       const list=api.stories(saves).filter(item=>item.id!==active.id);
       const stats=[hero(),sub(s)].join(" · ");
       const tools=button("new",svg("plus",19)+"新增","sb-text");
-      return header("時光機",tools)+`<div class="sb-scroll">
+      return header("",tools)+`<div class="sb-scroll sb-stories">
         <article class="sb-now">
-          <div class="sb-main">${cover()}<div><small><i></i>目前故事</small><h2>${escape(nameOf(active))}</h2><p>${escape(stats)}</p>${plot?'<p class="sb-preview">'+escape(plot)+'</p>':""}</div></div>
+          ${frontispiece(active.id)}
+          <div class="sb-main"><div><small class="sb-label">目前故事</small><h2>${escape(nameOf(active))}</h2><p>${escape(stats)}</p>${plot?'<p class="sb-preview">'+escape(plot)+'</p>':""}</div></div>
           <div class="sb-actions">${button("edit",svg("edit",17)+"人設與劇情","sb-solid",active.id)}${button("save",svg("save",17)+"儲存進度","sb-soft")}</div>
         </article>
         <div class="sb-flex"><h2>切換故事線</h2>${button("tab","讀取存檔"+svg("next",15),"sb-text","saves")}</div>
         ${status()}
         ${list.length?list.map(p=>`<article class="sb-row">
-           <div class="sb-main">${cover(true)}<div><h3>${escape(p.name)}</h3><p>${escape(sub(p.settings||{}))}</p><p>${escape(date(p.updatedAt||p.createdAt))}</p></div>
+           <div class="sb-main">${photo(p.id,"sb-mini")}<div><h3>${escape(p.name)}</h3><p>${escape(sub(p.settings||{}))}</p><p>${escape(date(p.updatedAt||p.createdAt))}</p></div>
              ${button("switch","切換","sb-soft",p.id,"切換到"+p.name)}</div>
            ${profile?'<div class="sb-right">'+button("edit","編輯人設","sb-text",p.id)+(p.id!=="default"?button("remove","刪除故事","sb-text sb-danger",p.id):"")+'</div>':byId(p.id)?.branch?'<div class="sb-right">'+button("remove","刪除故事","sb-text sb-danger",p.id)+'</div>':""}
           </article>`).join(""):""}
         ${button("new",svg("plus",18)+"建立新故事","sb-create")}
-        <p class="sb-note">每條故事線都有自己的手機。新故事會從初始桌面開始，切回來就能接著用原本的手機。只有 API、語音服務和真人玩家帳號會沿用</p>
+        <p class="sb-note">新故事會從全新的手機開始，切回來就能接續原本的進度。只有 API、語音服務和真人玩家帳號會沿用</p>
         <div class="sb-flex"><h2>最近存檔</h2>${button("tab","查看全部"+svg("next",15),"sb-text","saves")}</div>
-        ${saves.filter(r=>!r.branch).slice(0,2).map(r=>saveCard(r,false)).join("")||'<p class="sb-note">想留住這一刻，可以先儲存進度</p>'}
+        ${saves.filter(r=>!r.branch).slice(0,2).map(r=>saveCard(r,false)).join("")||'<p class="sb-note">按「儲存進度」，就能在這裡回到這一刻</p>'}
       </div>`+tabs();
     }
     function saveCard(r,full){
@@ -209,13 +228,13 @@
       const list=saves.filter(r=>!r.branch&&Boolean(r.auto)===(filter==="auto"));
       return header("進度存檔",button("save",svg("plus",19)+"存檔","sb-text"))+`<div class="sb-scroll">
         <div class="sb-tabs">${button("filter","手動存檔",filter==="manual"?"on":"","manual")}${button("filter","自動備份",filter==="auto"?"on":"","auto")}</div>
-        <p class="sb-note">目前故事　${escape(nameOf(current()))}</p>${status()}
-        ${list.length?list.map(r=>saveCard(r,true)).join(""):`<div class="sb-empty">${svg(filter==="manual"?"save":"restore",35)}<h3>${filter==="manual"?"還沒有手動存檔":"還沒有自動備份"}</h3><p>${filter==="manual"?"先替今天的進度取個名字":"讀檔前會自動備份現在的進度"}</p>${filter==="manual"?button("save","儲存目前進度","sb-solid"):""}</div>`}
+        <p class="sb-caption"><span class="sb-label">目前故事</span>${escape(nameOf(current()))}</p>${status()}
+        ${list.length?list.map(r=>saveCard(r,true)).join(""):`<div class="sb-empty">${photo(null,"sb-still",filter==="manual"?"marriage":"yellow")}<h3>${filter==="manual"?"還沒有手動存檔":"還沒有自動備份"}</h3><p>${filter==="manual"?"先替今天的進度取個名字":"讀檔前會自動備份現在的進度"}</p>${filter==="manual"?button("save","儲存目前進度","sb-solid"):""}</div>`}
         <p class="sb-note">存檔保存在這台裝置的瀏覽器內。${profile?"最多 30 個手動存檔":"故事線與手動存檔共用 30 個位置"}。每條故事線另保留最近一次開新線前的存檔。一般自動備份保留最近 5 次</p></div>`+tabs();
     }
     function promptName(branch){
       root.insertAdjacentHTML("beforeend",`<div class="sb-shade" data-book="dismiss"></div><section class="sb-sheet" role="dialog" aria-modal="true" aria-label="${branch?"新增故事線":"儲存進度"}">
-        <div class="sb-flex"><h2>${branch?"新增故事線":"儲存進度"}</h2>${button("dismiss",svg("close"),"sb-icon","","取消")}</div>
+        <div class="sb-flex"><h2><span class="sb-dot" aria-hidden="true"></span>${branch?"新增故事線":"儲存進度"}</h2>${button("dismiss",svg("close"),"sb-icon","","取消")}</div>
         <p>${branch?"會先替目前的故事自動存檔，再開啟全新的手機。可在「存檔」的「自動備份」中讀取":"保留目前的人設、對話與故事進度"}</p>
         <form data-create="${branch?"branch":"save"}"><input type="text" name="name" maxlength="60" required autocomplete="off" placeholder="${branch?"替新故事取名":"例如　重逢前一晚"}" aria-label="${branch?"故事名稱":"存檔名稱"}">
         <button class="sb-solid" type="submit">${branch?"建立並切換":"儲存進度"}</button></form></section>`);
@@ -257,14 +276,15 @@
     }
     function fields(){
       const st=editor.settings;
-      const details=([g,title,list])=>`<details class="sb-part" data-part="${g}" ${editor.isNew&&g==="world"?"open":""}><summary>${svg(g)}<strong>${escape(g==="magic"?hero()+"的人設":title)}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
+      const number=i=>`<span aria-hidden="true" class="sb-number">${pad(i+1)}</span>`;
+      const details=([g,title,list],i)=>`<details class="sb-part" data-part="${g}" ${editor.isNew&&g==="world"?"open":""}><summary>${number(i)}<strong>${escape(g==="magic"?hero()+"的人設":title)}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
       root.innerHTML=header(editor.isNew?"建立故事":"人設與劇情",'<button class="sb-text" type="submit" form="sb-editor">儲存</button>',"cancel")+
         `<div class="sb-scroll"><form id="sb-editor" class="sb-editor">
-          <div class="sb-intro"><small>${editor.isNew?"新故事":editor.id===current().id?"目前故事":"其他故事線"}</small><h2>${escape(nameOf(editor))}</h2>
+          <div class="sb-intro">${photo(editor.id,"sb-mini")}<small class="sb-label">${editor.isNew?"新故事":editor.id===current().id?"目前故事":"其他故事線"}</small><h2>${escape(nameOf(editor))}</h2>
             <p>${editor.isNew?"會先替目前的故事自動存檔，再開啟全新的手機。可在「存檔」的「自動備份」中讀取":editor.id===current().id?"儲存後，下一則 LINE 回覆就會依新設定接續。已經聊過的內容會保留":"這次編輯只會套用到這條故事線"}</p></div>
           ${profile?"":'<datalist id="sb-identities">'+api.identities.map(v=>'<option value="'+escape(v)+'">').join("")+'</datalist>'}
           ${schema.map(details).join("")}
-          <details class="sb-part" data-part="files"><summary>${svg("files")}<strong>設定文件</strong>${svg("down",17)}</summary><div>
+          <details class="sb-part" data-part="files"><summary>${number(schema.length)}<strong>設定文件</strong>${svg("down",17)}</summary><div>
             <p>勾選的文件會隨請求送給設定的 AI 服務。儲存後，較晚修改的人設欄位會更新文件裡對應的設定</p>
             <div class="sb-docs"></div>
             <label class="sb-create" for="sb-files">${svg("plus",17)}加入設定文件</label>
