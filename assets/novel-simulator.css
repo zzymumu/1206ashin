@@ -132,7 +132,7 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app .nv-tip{border-left:2px solid #adb8bb;background:#f6f8f8;padding:11px 14px;margin:15px 0;line-height:1.85;color:#424849;font-size:13px;white-space:pre-wrap}
 
 /* Reader */
-.nv-app[data-view=reader]>header{grid-template-columns:44px minmax(0,1fr) 86px;text-align:left}
+.nv-app[data-view=reader]>header{grid-template-columns:44px minmax(0,1fr) 132px;text-align:left}
 .nv-app[data-view=reader]>header h1{font-size:15px}
 .nv-app .nv-size{font:17px/1 Georgia,serif}
 .nv-app .nv-scene{margin:9px auto 21px;width:min(64%,230px);aspect-ratio:3/2}
@@ -222,3 +222,36 @@ html #screen #appWindow.visible:has(>.nv-app){
   .nv-app>footer{padding-top:7px}
 }
 
+/* Writing settings stay above the current page, including unfinished role cards. */
+.nv-app .nv-series{display:flex;justify-content:flex-end;padding-right:10px}
+.nv-app .nv-pen{font-size:13px}
+.nv-app .nv-writing{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:white;color:var(--ink)}
+.nv-app .nv-writing>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;flex:none;padding:1px var(--pad) 4px}
+.nv-app .nv-writing>header button{justify-self:start;min-height:44px;font-size:14px}
+.nv-app .nv-writing>header button:last-child{justify-self:end;font-size:13px;color:#555b57}
+.nv-app .nv-writing .nv-scope{font-size:12px;text-align:center;letter-spacing:.035em}
+.nv-app .nv-styles{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--fine);margin:17px 0 0}
+.nv-app .nv-styles button{font-size:14px;letter-spacing:.02em;color:var(--muted);min-height:46px;position:relative;white-space:nowrap}
+.nv-app .nv-styles button[aria-pressed=true]{color:var(--ink);font-weight:500}
+.nv-app .nv-styles button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;inset-inline:10%;height:2px;background:var(--ink)}
+.nv-app .nv-specimen{padding:24px 0 22px;border-bottom:1px solid var(--fine)}
+.nv-app .nv-specimen small{display:flex;align-items:center;gap:9px;letter-spacing:.16em;font-size:11px}
+.nv-app .nv-specimen small:before{content:"";width:18px;height:1px;background:var(--rule)}
+.nv-app .nv-specimen blockquote{white-space:pre-line;margin:12px 0 0;font:400 16px/1.95 var(--type);letter-spacing:.045em}
+.nv-app .nv-writing .nv-section{margin:15px 0 0;min-height:40px}
+.nv-app .nv-writing label{font:500 16px/1.6 var(--type);letter-spacing:.04em}
+.nv-app .nv-writing [data-length]{font:11px var(--num)}
+.nv-app .nv-writing textarea{min-height:143px;field-sizing:fixed;line-height:1.65}
+.nv-app .nv-writing .nv-writing-help{font-size:12px;line-height:1.8;margin-top:12px}
+.nv-app .nv-writing>footer{border-top:1px solid var(--fine);padding:13px var(--pad) 3px;background:#fff;flex:none}
+.nv-app .nv-writing .nv-primary{width:100%}
+.nv-app .nv-writing [role=alert]{color:var(--red);margin-bottom:8px}
+@container novel (max-width:351px){
+  .nv-app .nv-styles button{font-size:13px;letter-spacing:0}
+  .nv-app .nv-specimen blockquote{font-size:15px}
+  .nv-app .nv-series{padding-right:3px}
+}
+@container novel (max-height:440px){
+  .nv-app .nv-writing>footer{padding-top:6px}
+  .nv-app .nv-writing textarea{min-height:98px;height:100px}
+}

@@ -5672,7 +5672,7 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // The simulator resolves built-in titles from the catalogue, even for older saves.
+    // Novel prose preferences are scoped to the simulator. No LINE context or writing cues enter character setup.
     if (body.novelSimulator != null) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, messages => callPlayerApi(apiConfig, messages, {

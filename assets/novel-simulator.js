@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const {books,fields,initial}=window.NovelBooks;
+  const {books,fields,initial,writingStyles,writingLimit,writingPreference}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <rect width="64" height="64" rx="14" fill="#faf9f4"/>
@@ -90,7 +90,7 @@
   function fresh(book="",script="",title=""){
     const stats=initial(book);
     return {id:crypto.randomUUID(),rev:0,title:bookOf(book)?.title||title,book,script,player:"",cards:{},plan:"",
-      stats,mode:stats.length?"custom":book?"off":"auto",notes:"",history:[],draft:""};
+      stats,mode:stats.length?"custom":book?"off":"auto",notes:"",writing:null,history:[],draft:""};
   }
   async function extract(file,env) {
     const ext=file.name.split(".").at(-1).toLowerCase();
@@ -110,11 +110,12 @@
     if(!script.trim()||script.includes("\x00"))throw problem("沒有讀到劇本文字，掃描檔請先轉成文字");
     return fresh("",script.trim(),file.name.replace(/\.[^.]+$/,"").slice(0,80));
   }
-  function submission(run,task){
+  function submission(run,task,shelfWriting){
     const last=run.history.at(-1);
     const input={task,book:run.book,title:run.title,player:run.player,mode:run.mode,stats:last?.stats||run.stats,
       turn:run.history.length,action:run.draft,recap:last?.recap,notes:run.notes,
       recent:run.history.slice(-10).map(({scene,action})=>({scene,action}))};
+    if(task!=="plan")input.writing=(run.writing&&writingPreference(run.writing))||shelfWriting();
     if(!run.book)return {...input,script:run.script};
     return {...input,cards:run.cards,plan:run.plan==="已確認"?"":run.plan,progress:last?.progress,secret:last?.secret,
       mail:run.history.slice(-12).flatMap(t=>t.mail||[]).slice(-12),
@@ -158,6 +159,121 @@
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
     cleanup=()=>{alive=false;serial++;controller?.abort();window.visualViewport?.removeEventListener("resize",update);root.remove()};
     const nav=(title,action="home",end="")=>`<header>${button(action,glyph(action==="home"?"home":"back",22),"nv-round","",action==="home"?"回桌面":"返回")}<h1>${esc(title)}</h1><div>${end}</div></header>`;
+    const writingKey=env.dbName+"-writing";
+    const writingButton=()=>button("writing","文筆","nv-round nv-pen","","本局文筆");
+    function shelfWriting(){
+      try{
+        return writingPreference(JSON.parse(env.preferences?.getItem(writingKey)||"null"))||writingPreference();
+      }catch{return writingPreference()}
+    }
+    // Keep the form, its scroll position, consent checkbox and any unsent reply in place.
+    function writingEditor(opener){
+      if(find(".nv-writing"))return;
+      const global=view==="library";
+      const custom=global?null:run.writing&&writingPreference(run.writing);
+      const initial=custom||shelfWriting();
+      let follow=!global&&!custom, style=initial.style, saving=false;
+      const dialog=document.createElement("section");
+      dialog.className="nv-writing";
+      dialog.setAttribute("role","dialog");
+      dialog.setAttribute("aria-modal","true");
+      dialog.setAttribute("aria-label",global?"書架文筆設定":"本局文筆設定");
+      dialog.innerHTML=`<header>
+        <button type="button" data-pen="cancel">取消</button>
+        <h1>${global?"文筆設定":"本局文筆"}</h1>
+        <button type="button" data-pen="reset">${global?"還原預設":"沿用書架"}</button>
+      </header>
+      <div class="nv-scroll">
+        <p class="nv-scope" aria-live="polite"></p>
+        <div class="nv-styles" role="group" aria-label="敘事風格">${writingStyles.map(s=>
+          `<button type="button" data-style="${s.id}">${s.label}</button>`).join("")}</div>
+        <div class="nv-specimen"><small></small><blockquote></blockquote></div>
+        <div class="nv-section">
+          <label for="nv-writing-prompt">我的文筆提示詞</label>
+          <button type="button" class="nv-link" data-pen="example">${glyph("plus",13)}填入範例</button>
+          <small data-length></small>
+        </div>
+        <textarea id="nv-writing-prompt" rows="5" maxlength="${writingLimit}" placeholder="可以寫妳喜歡的敘事方式、想少用的詞，也可以貼一小段喜歡的文字"></textarea>
+        <p class="nv-writing-help">可填 2,000 字，留空就用上方的風格。寫正文時，妳選的模型會收到提示詞，劇本視角和互動規則照舊</p>
+      </div>
+      <footer><p role="alert" hidden></p>
+        <button type="button" class="nv-primary" data-pen="apply">${global?"儲存為書架預設":"套用到這一局"}</button>
+      </footer>`;
+      const get=q=>dialog.querySelector(q);
+      const field=get("textarea"), apply=get('[data-pen="apply"]'), alert=get('[role="alert"]');
+      field.value=initial.prompt;
+      const children=Array.from(root.children);
+      children.forEach(el=>el.setAttribute("inert",""));
+      root.append(dialog);
+      function exit(){
+        dialog.remove();
+        children.forEach(el=>el.removeAttribute("inert"));
+        opener.focus?.({preventScroll:true});
+        update();
+      }
+      function count(){
+        const hasText=field.value.length>0;
+        get('[data-pen="example"]').hidden=hasText;
+        const label=get("[data-length]");
+        label.hidden=!hasText;
+        label.textContent=field.value.length.toLocaleString("en-US")+" / "+writingLimit.toLocaleString("en-US");
+        get(".nv-scope").textContent=global?"用於這個書架的新故事和沿用預設的存檔":
+          (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"從下次續寫生效":"從第一幕生效");
+        alert.hidden=true;
+      }
+      function preview(){
+        for(const b of dialog.querySelectorAll("[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
+        const chosen=writingStyles.find(s=>s.id===style);
+        get(".nv-specimen small").textContent=chosen.sample?"風格試讀":"劇本原調";
+        get(".nv-specimen blockquote").textContent=chosen.sample||"保留劇本自己的語氣和節奏。沒有指定文風時，就延續故事原來的寫法";
+        count();
+      }
+      field.addEventListener("input",()=>{follow=false;count()});
+      dialog.addEventListener("keydown",e=>{
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!saving)exit()}
+      });
+      dialog.addEventListener("click",async e=>{
+        e.stopPropagation();
+        const el=e.target.closest("button");
+        if(!el||saving)return;
+        if(el.dataset.style){
+          if(style!==el.dataset.style)follow=false;
+          style=el.dataset.style;preview();return;
+        }
+        const cmd=el.dataset.pen;
+        if(cmd==="cancel")return exit();
+        if(cmd==="reset"){
+          const base=global?writingPreference():shelfWriting();
+          follow=!global;style=base.style;field.value=base.prompt;preview();return;
+        }
+        if(cmd==="example"){
+          field.value="讓我自己發現，他還記得我隨口說過的話。寫曖昧時，讓他嘴上說的和手上做的偶爾有點出入。對白裡留一點玩笑，別急著解釋他為什麼這樣做，也別替我說出心意。";
+          follow=false;count();field.focus();return;
+        }
+        if(cmd!=="apply")return;
+        const preference=writingPreference({style,prompt:field.value});
+        if(!preference){alert.hidden=false;alert.textContent="請把文筆提示詞縮短至 2,000 字以內";return}
+        saving=true;apply.disabled=true;field.readOnly=true;
+        try{
+          if(global)env.preferences.setItem(writingKey,JSON.stringify(preference));
+          else{
+            if(view==="reader")collect();
+            const writing=follow?null:preference;
+            if(run.rev)await persist({...run,writing});
+            else run.writing=writing;
+          }
+        }catch(err){
+          alert.textContent=err.explain?err.message:"文筆設定未儲存，請確認裝置的儲存空間後重試";
+          alert.hidden=false;return;
+        }finally{saving=false;apply.disabled=false;field.readOnly=false}
+        if(visible()){
+          exit();
+          env.toast?.(global?"書架文筆已儲存":follow?"已沿用書架文筆":"已套用本局文筆");
+        }
+      });
+      preview();
+      get('[data-pen="cancel"]').focus?.({preventScroll:true});
+    }
     function grow(input){
       input.style.height="auto";
       if(input.scrollHeight)input.style.height=Math.min(input.scrollHeight,112)+"px";
@@ -197,7 +313,7 @@
     function library() {
       view="library";
       page(`<header class="nv-catalog-nav">${button("home",glyph("home",20),"nv-round","","回桌面")}
-        <span class="nv-series"></span>
+        <span class="nv-series">${button("writing",glyph("edit",16)+"文筆設定","nv-link")}</span>
         ${button("shelf",glyph("books",18)+"我的書架","nv-link")}</header>`,
         `<div class="nv-imprint"><h1>劇本殺</h1><i>文庫</i><span aria-hidden="true">Interactive Fiction</span></div>
         ${rows.length?`<div class="nv-latest"><div class="nv-section"><h2>接著讀</h2>${button("shelf","全部進度 "+glyph("next",14),"nv-link")}</div>${slide(rows[0],0)}</div>`:""}
@@ -278,7 +394,7 @@
     function setup(){
       view="setup";picks=[];
       const label=run.book==="priest"?"進入劇情":run.book==="years"?"整理角色卡":run.book?"確認設定":"開始模擬";
-      page(nav(run.book?"建立角色":"我的劇本","library"),(run.book?roleCards():customFields())+privacy+configure(),
+      page(nav(run.book?"建立角色":"我的劇本","library",writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
         button("save","先儲存","nv-soft")+button("prepare",label+glyph("next",16),"nv-primary"));
     }
     function collect(){
@@ -336,7 +452,7 @@
     }
     function review(){
       view="review";
-      page(nav("確認開局","edit"),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
+      page(nav("確認開局","edit",writingButton()),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
         (run.book==="yellow"?'<label class="nv-accept"><input type="checkbox">我已確認五位角色、初始好感與互動規則</label>':""),
         button("edit","修改","nv-soft")+button("begin","進入劇情"+glyph("next",16),"nv-primary"));
     }
@@ -382,7 +498,7 @@
         ${t.choices.length?`<h3>${multi?"自由行動 · 可選三項":"妳想怎麼做？"}</h3>`:""}
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
-      const actions=button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
+      const actions=writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
       page(nav(run.title,"library",actions),article(t,run.history.length-1)+options+(!env.configured()?configure():"")+
         '<p class="nv-note nv-synced">'+glyph("check",14)+'已儲存</p>',controls);
       if(find("[data-input]"))grow(find("[data-input]"));
@@ -432,13 +548,13 @@
       try{
         await persist({...run,draft:action});
         if(!valid())return;
-        const response=await env.request(submission(run,task),ctrl.signal);
+        const response=await env.request(submission(run,task,shelfWriting),ctrl.signal);
         const body=await response.json().catch(()=>null);
         if(!valid())return;
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
         const item=plan?{...run,cards:body.setup.cards,plan:body.setup.plan}:
-          {...run,draft:"",history:run.history.concat({...body.chapter,action,notesAtTurn:run.notes})};
+          {...run,draft:"",history:run.history.concat({...body.chapter,action,notesAtTurn:run.notes,writingAtTurn:run.writing||null})};
         find(".nv-wait button")?.remove();
         await persist(item);
         if(valid()){picks=[];plan?review():reader()}
@@ -457,7 +573,7 @@
       }
     }
     function replay(item){
-      run={...fresh(item.book,item.script,item.title),cards:{...item.cards},player:item.player,
+      run={...fresh(item.book,item.script,item.title),cards:{...item.cards},player:item.player,writing:item.writing||null,
         ...(["","years"].includes(item.book)?{stats:structuredClone(item.stats),mode:item.mode}:{})};
       if(run.book==="yellow")run.stats=initial("yellow",run.cards.g1f0);
       setup();
@@ -471,7 +587,8 @@
     }
     async function act(a,v,el){
       if(a==="stop"){stop();return}
-      if(busy||!visible())return;
+      if(busy||!visible()||find(".nv-writing"))return;
+      if(a==="writing")return writingEditor(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
       if(a==="home")return home();
       if(a==="layout"){
@@ -494,7 +611,7 @@
       if(a==="library"||a==="shelf"){
         if(view==="setup"){
           collect();
-          if((run.script||Object.values(run.cards).some(Boolean))&&!run.rev&&!confirm("要放棄這次還沒儲存的設定嗎？"))return;
+          if((run.writing||run.script||Object.values(run.cards).some(Boolean))&&!run.rev&&!confirm("要放棄這次還沒儲存的設定嗎？"))return;
         }
         return refresh(a);
       }
@@ -572,7 +689,7 @@
       }
       if(a==="fork"){
         const h=run.history.slice(0,Number(v)+1);
-        const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,notes:h.at(-1)?.notesAtTurn||"",draft:""});
+        const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
         if(visible()){run=next;picks=[];reader()}return;
       }
       if(a==="restart")return replay(run);

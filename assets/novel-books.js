@@ -73,5 +73,26 @@
   }
   const bands = [[15,"陌生人"],[30,"有印象"],[50,"產生興趣"],[65,"曖昧期"],[80,"確認關係"],[90,"熱戀期"],[100,"考驗期"]];
   const phases = ["","舊日醒來","說漏的半句話","另一個記得的人","此後的日子"];
-  globalThis.NovelBooks={books,fields,initial,bands,phases};
+  // The page displays the examples locally. Only a trusted guide and the player's own note reach the narrator.
+  const writingLimit=2000;
+  const writingStyles=[
+    {id:"immersive",label:"細膩沉浸",
+      guide:"把鏡頭放在當下的視角人物身邊。從此人此刻會注意到的細節落筆，讓聲音、光線、物件或觸感牽動動作、記憶與下一句話。挑最有分量的一兩筆就好，別逐項列感官。用順手做的小事、和平常不同的習慣或說出口的岔題，讓情意與矛盾自己浮現。情緒轉折處放慢，瑣碎過場從簡，長短句隨人物呼吸起伏，保留自然連貫的段落。",
+      sample:"公車一轉彎，窗上的雨珠齊齊往後滑。廣播才唸了站名的頭一個字，他就把膝上的書包背了起來\n「妳家那條巷子，路燈修好了沒？」\n離他平常下車的地方，還有三站"},
+    {id:"quiet",label:"克制留白",
+      guide:"省下情緒標籤與解釋，選準一個看似尋常、卻和人物說法有落差的細節。容許答非所問與沉默，讓話外之意留在讀者心裡。句子乾淨，段落有疏密，避免把每個動作切成一行刻意製造停頓。",
+      sample:"「順路」\n他也下了車，撐開傘\n車尾的紅燈漸漸遠了。站牌上，他家還在三站以外"},
+    {id:"dialogue",label:"日常對白",
+      guide:"讓交談帶著故事走。依交情、場合和各自忙著做的事，寫出人物各有的選字、語速、改口與玩笑。把小動作穿進真正需要停頓的地方。對話要回應對方，也容許理解偏差，別輪流交代背景或每句都拋問題。",
+      sample:"「我喔？我今天想走路回家啊」\n車門一開，雨就斜著潑進來。他往後躲了一步，自己先笑了\n「好啦，送妳到巷口」"},
+    {id:"script",label:"劇本原調",
+      guide:"依劇本原有的文風、敘事距離和段落節奏寫作。若未指定，沿用本局已建立的語氣，不另套用固定文風。"}
+  ];
+  function writingPreference(value){
+    const {style=writingStyles[0].id,prompt=""}=value??{};
+    if(value!=null&&(typeof value!=="object"||Array.isArray(value)))return null;
+    if(typeof prompt!=="string"||prompt.length>writingLimit||!writingStyles.some(s=>s.id===style))return null;
+    return {style,prompt:prompt.trim()};
+  }
+  globalThis.NovelBooks={books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference};
 })();
