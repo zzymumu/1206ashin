@@ -1,5 +1,5 @@
 import { Path, Script } from 'scripting'
-import { restingFrame } from './layout'
+import { restingFrame, actionBox } from './layout'
 import type { Person } from './replies'
 
 // Portraits are ordinary transparent PNGs, usable with older Scripting releases.
@@ -11,7 +11,43 @@ function asset(name: string): UIImage {
 
 let sheet: UIImage | null = null
 
-export function portrait(id: Person, asleep = false): UIImage {
+function posePath(id: Person, frame: number) {
+  return Path.join(FileManager.appGroupDocumentsDirectory, 'PocketPals-1.2-' + id + '-' + frame + '.png')
+}
+
+// Keep only a single 418 point tile per speaker in the Home Screen extension.
+// The app can prepare this cache once. It is optional and never required at runtime.
+export function prepareFaces(id: Person) {
+  const faces = asset(id + '-faces')
+  for (let frame = 0; frame < 9; frame++) {
+    const tile = faces.croppedTo(actionBox(frame, faces.width, faces.height))
+    if (!tile) throw new Error(id + ' 表情圖檔無法讀取。')
+    try {
+      const png = tile.toPNGData()
+      if (png) FileManager.writeAsDataSync(posePath(id, frame), png)
+    } catch {
+      // Some extensions can't access the cache. Use the bundled sheet directly.
+    }
+  }
+}
+
+function expression(id: Person, frame: number) {
+  try {
+    const path = posePath(id, frame)
+    const cached = FileManager.existsSync(path) ? UIImage.fromFile(path) : null
+    if (cached) return cached
+  } catch {}
+  const faces = asset(id + '-faces')
+  return faces.croppedTo(actionBox(frame, faces.width, faces.height))
+}
+
+export function portrait(id: Person, asleep = false, frame = -1): UIImage {
+  if (!asleep && frame >= 0 && frame < 9) {
+    try {
+      const reaction = expression(id, frame)
+      if (reaction) return reaction
+    } catch {}
+  }
   if (!asleep) return asset(id + '-front')
   if (!sheet) sheet = asset('rest')
   const box = restingFrame(id)

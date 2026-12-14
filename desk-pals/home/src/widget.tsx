@@ -1,8 +1,9 @@
-import { Button, HStack, Image, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
+import { Button, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
 import { PocketTap } from './app_intents'
 import { portrait } from './art'
 import { scene } from './replies'
 import { peeking } from './poses'
+import { propAtLeft } from './layout'
 import type { Person, Spot } from './replies'
 
 const now = Date.now()
@@ -12,21 +13,60 @@ const selected: Person = String(Widget.parameter || '').trim() === '1206' ? '120
 const width = Widget.displaySize.width / (pair ? 2 : 1)
 const height = Widget.displaySize.height
 
+// Keep both the tail and the label inside a single accessible dismiss button.
+function bubble(id: Person, line: string, width: number, height: number) {
+  const bear = id === '1128'
+  const w = Math.min(width - 14, Math.max(76, 25 + line.length * 12))
+  const h = height - 9
+  const r = Math.min(14, h / 2)
+  const tail = w * (bear ? 0.57 : 0.43)
+  const p = new Path2D()
+  p.move({x:r,y:0})
+  p.addLine({x:w-r,y:0})
+  p.addQuadCurve({x:w,y:r},{x:w,y:0})
+  p.addLine({x:w,y:h-r})
+  p.addQuadCurve({x:w-r,y:h},{x:w,y:h})
+  p.addLine({x:tail+7,y:h})
+  p.addQuadCurve({x:tail,y:h+6},{x:tail+3,y:h+5})
+  p.addQuadCurve({x:tail-7,y:h},{x:tail-4,y:h+4})
+  p.addLine({x:r,y:h})
+  p.addQuadCurve({x:0,y:h-r},{x:0,y:h})
+  p.addLine({x:0,y:r})
+  p.addQuadCurve({x:r,y:0},{x:0,y:0})
+  p.closeSubpath()
+  const box = {width:w, height:h+6}
+  return (
+    <Button key={id + line} intent={PocketTap({id, spot:'dismiss'})} buttonStyle="plain"
+      accessibilityLabel={line + '，點一下收起'} transition={Transition.opacity().combined(Transition.scale(0.84, 'bottom'))}>
+      <ZStack frame={{width,height}} contentShape="rect">
+        <PathShape path={p} frame={box} fill={bear ? '#FFF4F5' : '#EFF6FF'}
+          shadow={{color:'rgba(41,24,30,0.18)',radius:1.5,y:1}} />
+        <PathShape path={p} frame={box}
+          stroke={{shapeStyle:bear ? '#E8ABB8' : '#ABC4EB',strokeStyle:{lineWidth:0.85,lineJoin:'round'}}} />
+        <Text font={12} fontWeight="semibold" lineLimit={2} minScaleFactor={0.75} contentTransition="opacity"
+          foregroundStyle={bear ? '#76233B' : '#203D72'} multilineTextAlignment="center"
+          frame={{width:w-18,height:h-2}} offset={{x:0,y:-3}}>{line}</Text>
+      </ZStack>
+    </Button>
+  )
+}
+
 function companion(id: Person) {
   const bear = id === '1128'
   const name = bear ? '怪獸' : '阿信'
-  const {pose, text: reply, deadline} = scene(id, now)
+  const {pose, text: reply, deadline, frame} = scene(id, now)
   if (deadline !== null) refreshAt = Math.min(refreshAt, deadline)
-  const caption = reply ? Math.min(39, Math.round(height * 0.21)) : 0
+  const short = reply.length <= Math.floor((width - 38) / 12)
+  const caption = !reply ? 0 : short ? 34 : Math.min(48, Math.max(41, Math.round(height * 0.29)))
   const h = height - caption
-  const top = Math.round(h * 0.46)
-  const cheek = Math.round(h * 0.66) - top
+  const top = Math.round(h * (frame >= 0 ? 0.455 : 0.46))
+  const cheek = Math.round(h * (frame >= 0 ? 0.65 : 0.66)) - top
   const lower = h - top - cheek
   const side = Math.round(width * 0.5 - Math.min(width, h * 0.84) * 0.08)
   const shirt = Math.round(lower * 0.53)
   let image: UIImage
   try {
-    image = portrait(id, pose === 'sleep')
+    image = portrait(id, pose === 'sleep', frame)
   } catch {
     return <Text font={12} multilineTextAlignment="center" frame={{width, height}}>請在 Scripting 執行一次 PocketPals</Text>
   }
@@ -52,6 +92,7 @@ function companion(id: Person) {
     )
   }
 
+  const onLeft = propAtLeft(id, frame)
   const item = area('prop', bear ? '摸小熊' : '碰麥克風', side, lower)
   const clothes = (
     <VStack spacing={0}>
@@ -61,9 +102,10 @@ function companion(id: Person) {
   )
   return (
     <VStack spacing={0}>
+      {reply ? bubble(id, reply, width, caption) : null}
       <ZStack frame={{width, height: h}}>
-        <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
-          frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
+        <Image key={id + '-' + frame} image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+          contentTransition="opacity" frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
         <VStack spacing={0}>
           {area('hair', '摸摸頭', width, top)}
           <HStack spacing={0}>
@@ -71,21 +113,11 @@ function companion(id: Person) {
             {area('right', '戳右臉', width / 2, cheek)}
           </HStack>
           <HStack spacing={0}>
-            {bear ? item : clothes}
-            {bear ? clothes : item}
+            {onLeft ? item : clothes}
+            {onLeft ? clothes : item}
           </HStack>
         </VStack>
       </ZStack>
-      {reply ? (
-        <Button intent={PocketTap({id, spot: 'dismiss'})} buttonStyle="plain"
-          accessibilityLabel={reply + '，點一下收起'}>
-          <Text font={12} fontWeight="semibold" lineLimit={2} minScaleFactor={0.75}
-            foregroundStyle={bear ? '#7F2335' : '#233D77'}
-            shadow={{color: '#FFFFFF', radius: 1.7}}
-            multilineTextAlignment="center" frame={{width: width - 16, height: caption}}
-            padding={{horizontal: 8}} contentShape="rect">{reply}</Text>
-        </Button>
-      ) : null}
     </VStack>
   )
 }

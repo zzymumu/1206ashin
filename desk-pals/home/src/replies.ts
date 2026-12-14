@@ -1,7 +1,7 @@
 // Companion text is bundled. There is no model, remote service or speech API.
 export type Person = '1128' | '1206'
 export type Spot = 'hair' | 'left' | 'right' | 'prop' | 'body' | 'foot' | 'dismiss' | 'wake' | 'found'
-type Reaction = { text: string, at: number, spot: Spot, streak: number, next: Record<string, number> }
+type Reaction = { frame?: number, text: string, at: number, spot: Spot, streak: number, next: Record<string, number> }
 const dialogue: Record<Person, Record<string,string[]>> = {
   "1128": {
     "hair": [
@@ -233,6 +233,23 @@ export const peekAfter = 12 * minute
 export const sleepAfter = 30 * minute
 const key = (id: Person) => 'pocket.reaction.v1.' + id
 
+// Frames 0–8 are pet, left wink, right wink, accessory, laugh, kick, yawn, wave and pout.
+function responseFrame(id: Person, spot: Spot, streak: number, last: number) {
+  const choices = {
+    hair: [0, 4, 0, 7],
+    left: [1, 4, 8],
+    right: [2, 0, 8],
+    prop: id === '1128' ? [3, 8, 3, 0] : [3, 7, 3, 2],
+    body: [4, 8, 7],
+    foot: [5, 4, 5, 8],
+    wake: [6],
+    found: [7],
+    dismiss: [-1]
+  }[spot]
+  const n = (streak - 1) % choices.length
+  return choices[n] === last ? choices[(n + 1) % choices.length] : choices[n]
+}
+
 // This only knows when someone last tapped THIS character. It has no device usage data.
 export function scene(id: Person, now: number) {
   let current = Storage.get<Reaction>(key(id))
@@ -248,7 +265,9 @@ export function scene(id: Person, now: number) {
   const hide = !text && !asleep && (elapsed >= peekAfter || (count > 0 && count % 4 !== 0))
   const pose = asleep ? 'sleep' : hide ? ['left','right','bottom'][phase % 3] : 'front'
   const deadline = asleep ? null : current.at + (text ? visibleFor : elapsed < peekAfter ? peekAfter : sleepAfter)
-  return { pose, text, deadline }
+  // Old installations retain their timers and can display the current reply after updating.
+  const frame = text ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
+  return { pose, text, deadline, frame }
 }
 
 export function react(id: Person, spot: Spot) {
@@ -266,7 +285,9 @@ export function react(id: Person, spot: Spot) {
     next[group] = (index + 1) % pool.length
     next.visits = (next.visits ?? 0) + 1
   }
-  Storage.set(key(id), { text, at: now, spot, streak, next })
+  const previous = prev && now - prev.at < visibleFor ? prev.frame ?? -1 : -1
+  const frame = responseFrame(id, spot, streak, previous)
+  Storage.set(key(id), { text, at: now, spot, streak, next, frame })
 }
 
 // Opt-in shortcut in the setup screen. Preserve the character's reply counters.
