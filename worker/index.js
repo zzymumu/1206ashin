@@ -1,3 +1,5 @@
+import { relayEndpoints, validRelayKey } from "../assets/relay-url.js";
+import { listRelayModels, adaptRelayParameters, relayTestError } from "./relay.js";
 import { marketSearch } from "./market-search.js";
 import { sharedAlbums } from "./shared-albums.js";
 import "../assets/line-proactive-corpus.js";
@@ -2282,30 +2284,14 @@ async function readJsonBody(request, maxBytes = 64000) {
   return JSON.parse(raw);
 }
 
-function isSafePublicHttpsBaseUrl(value) {
-  try {
-    const url = new URL(String(value || "").trim());
-    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (url.protocol !== "https:" || url.username || url.password || url.hash || url.search) return false;
-    if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".test") || host.endsWith(".invalid") || host.endsWith(".example")) return false;
-    if (host.includes(":")) return false;
-    const octets = host.split(".");
-    if (octets.length === 4 && octets.every(part => /^\d{1,3}$/.test(part) && Number(part) <= 255)) {
-      const [a,b,c] = octets.map(Number);
-      if (a===0 || a===10 || a===127 || a>=224 || (a===169&&b===254) || (a===172&&b>=16&&b<=31) || (a===192&&b===168) || (a===100&&b>=64&&b<=127) || (a===192&&b===0) || (a===198&&(b===18||b===19||b===51)) || (a===203&&b===0&&c===113)) return false;
-    }
-    return true;
-  } catch (_) { return false; }
-}
-
 function normalizePlayerApiConfig(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("請先設定自己的 API Key 和模型名稱");
   const provider = ["deepseek", "openai", "custom"].includes(raw.provider) ? raw.provider : "";
   const apiKey = String(raw.apiKey || "").trim().slice(0, 512);
   const model = String(raw.model || "").trim().slice(0, 120);
   if (!provider || !apiKey || !model) throw new Error("請先設定有效的 API 服務商、API Key 和模型名稱");
-  const baseUrl = provider === "deepseek" ? "https://api.deepseek.com" : provider === "openai" ? "https://api.openai.com/v1" : String(raw.baseUrl || "").trim().replace(/\/+$/, "");
-  if (provider === "custom" && !isSafePublicHttpsBaseUrl(baseUrl)) throw new Error("自訂 API 必須是公開的 HTTPS Base URL，不能使用本機或內網地址");
+  const baseUrl = provider === "deepseek" ? "https://api.deepseek.com" : provider === "openai" ? "https://api.openai.com/v1" : relayEndpoints(raw.baseUrl)?.base;
+  if (provider === "custom" && (!baseUrl || !validRelayKey(String(raw.apiKey).trim()))) throw new Error("請確認中轉站的公開 HTTPS 網址和 API Key");
   return {
     provider,
     apiKey,
@@ -2371,6 +2357,7 @@ async function callPlayerApi(config, messages, options = {}) {
       "Authorization": "Bearer " + config.apiKey,
       "Content-Type": "application/json"
     },
+    ...(config.provider === "custom" ? {redirect:"manual"} : {}),
     body: JSON.stringify(requestBody)
   };
   const send = () => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
@@ -2378,6 +2365,11 @@ async function callPlayerApi(config, messages, options = {}) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await send();
+      if (attempt === 0 && config.provider === "custom" && await adaptRelayParameters(response, requestBody)) {
+        init.body = JSON.stringify(requestBody);
+        await response.body?.cancel().catch(() => {});
+        continue;
+      }
       if (attempt === 0 && await rejectedSystemLayout(response, requestBody.messages)) {
         requestBody.messages = singleSystemLayout(requestBody.messages);
         init.body = JSON.stringify(requestBody);
@@ -5517,7 +5509,8 @@ export default {
     const isOwnerTestSession = url.pathname === "/owner-test/session";
     const isOwnerTestChat = url.pathname === "/owner-test/chat";
     const isOwnerTestApi = url.pathname === "/owner-test/test-api";
-    const isOwnerTestRoute = isOwnerTestSession || isOwnerTestChat || isOwnerTestApi;
+    const isOwnerModels = url.pathname === "/owner-test/models";
+    const isOwnerTestRoute = isOwnerTestSession || isOwnerTestChat || isOwnerTestApi || isOwnerModels;
     if (isOwnerTestRoute) {
       if (!env.ADMIN_PASSWORD || !await verifyAdminSession(request, env.ADMIN_PASSWORD)) {
         return jsonResponse(request, { ok: false, error: "管理者登入已失效，請重新登入" }, 401);
@@ -5529,7 +5522,7 @@ export default {
 
     // TEMPORARY MAINTENANCE: public chat and public API testing stay closed.
     // The separate owner-test routes above require a valid signed creator session.
-    if ((url.pathname === "/chat" || url.pathname === "/test-api") && PLAYER_AI_MAINTENANCE) {
+    if (["/chat","/test-api","/models"].includes(url.pathname) && PLAYER_AI_MAINTENANCE) {
       return jsonResponse(request, {
         ok: false,
         maintenance: true,
@@ -5585,6 +5578,13 @@ export default {
       return jsonResponse(request, { ok: true, config: config });
     }
 
+    if ((url.pathname === "/models" || isOwnerModels) && request.method === "POST") {
+      if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) {
+        return jsonResponse(request, {error:"Forbidden"}, 403);
+      }
+      return listRelayModels(request, (body, status) => jsonResponse(request, body, status));
+    }
+
     if ((url.pathname === "/test-api" || isOwnerTestApi) && request.method === "POST") {
       let testBody;
       try { testBody = await readJsonBody(request, 16000); }
@@ -5593,7 +5593,12 @@ export default {
       try { apiConfig = normalizePlayerApiConfig(testBody.apiConfig); }
       catch (error) { return jsonResponse(request, { error: error.message || "API 設定不正確" }, 400); }
       try {
-        const upstream = await callPlayerApi(apiConfig, [{ role: "user", content: "Reply with OK only." }], { maxTokens: 24 });
+        const upstream = await callPlayerApi(apiConfig, [{ role: "user", content: "Reply with OK only." }],
+          apiConfig.provider === "custom" ? {maxTokens:64, timeoutMs:30000} : {maxTokens:24});
+        if (apiConfig.provider === "custom" && !upstream.ok) {
+          await upstream.body?.cancel().catch(() => {});
+          return jsonResponse(request, {error:relayTestError(upstream.status), upstreamStatus:upstream.status}, 502);
+        }
         const result = await upstream.json().catch(() => ({}));
         if (!upstream.ok) {
           const rawError = result && result.error;
@@ -5603,19 +5608,10 @@ export default {
             : typeof rawError === "string" ? rawError : "HTTP " + upstream.status;
           const upstreamCode = String(providerError.code || providerError.type || result.code || "").slice(0, 80);
           const requestId = String(upstream.headers.get("x-request-id") || "").slice(0, 120);
-          const isGeminiOpenAICompatible = apiConfig.provider === "custom" && (() => {
-            try {
-              return new URL(apiConfig.baseUrl).hostname.toLowerCase() === "generativelanguage.googleapis.com";
-            } catch (_) { return false; }
-          })();
           const hint = upstream.status === 404
             ? apiConfig.provider === "openai"
-              ? "；OpenAI 404 通常是模型 ID 不存在，或 API Key 所屬 Project 沒有該模型權限；請確認模型名稱與 Project 權限"
-              : isGeminiOpenAICompatible
-                ? "；Google Gemini 的 OpenAI 相容接口正確 Base URL 是 https://generativelanguage.googleapis.com/v1beta/（不是 /v1beta/openai/）；系統會自動補上 /chat/completions。請確認模型 ID 與 API Key 權限"
-                : apiConfig.provider === "custom"
-                  ? "；自訂接口 404：請確認 Base URL 路徑正確；系統會自動補上 /chat/completions，並確認模型 ID 與 API Key 權限"
-                  : "；請確認服務商提供的 API 地址與模型 ID"
+              ? " 請確認模型 ID 和 API Key 所屬專案的權限"
+              : " 請確認服務商提供的 API 地址與模型 ID"
             : "";
           const label = "API 連線失敗（上游 HTTP " + upstream.status + (upstreamCode ? " / " + upstreamCode : "") + "）：";
           return jsonResponse(request, {
@@ -5631,6 +5627,7 @@ export default {
         }
         return jsonResponse(request, { ok: true, provider: apiConfig.provider, model: apiConfig.model });
       } catch (error) {
+        if (apiConfig.provider === "custom") return jsonResponse(request, {error:"中轉站沒有回應，請確認 API 網址或稍後再試"}, 502);
         const timedOut = Boolean(error && error.code === "PLAYER_API_TIMEOUT");
         return jsonResponse(request, {
           error: timedOut ? "AI 服務等待超過時間，請稍後再試" : (error && error.message ? error.message : "API 連線失敗，請稍後再試")
@@ -5880,7 +5877,7 @@ export default {
               ? providerError.message
               : "";
         } catch (_) {}
-        providerDetail = String(providerDetail || "").replace(/Bearer\\s+[^\\s]+/gi, "Bearer [hidden]").slice(0, 150);
+        providerDetail = apiConfig.provider === "custom" ? "" : String(providerDetail || "").replace(/Bearer\\s+[^\\s]+/gi, "Bearer [hidden]").slice(0, 150);
         console.error("Player-selected AI provider request failed:", {
           status: upstream.status,
           groupMode: groupMode,

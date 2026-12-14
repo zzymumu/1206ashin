@@ -1,0 +1,35 @@
+#appWindow #playerApiForm [data-model-service] [hidden] {display:none}
+#playerApiForm [data-model-service] {min-width:0}
+#playerApiForm .relay-row {display:flex;align-items:center;gap:9px}
+#appWindow #playerApiForm .relay-row input {flex:1;min-width:0}
+#appWindow #playerApiForm .relay-row button {flex:none;padding:0 16px;border-radius:13px}
+#appWindow #playerApiForm #relayLoad {width:100%;margin-top:4px;border-radius:13px}
+#playerApiForm #relayLoad:disabled {opacity:.6}
+#playerApiForm .relay-note {margin:7px 2px 9px;line-height:1.5;color:#63636b;font-size:13px;overflow-wrap:anywhere}
+#playerApiForm .relay-note:empty {display:none}
+#playerApiForm .relay-note.relay-error {color:#b52c21}
+#relayPicker {
+  position:fixed;inset:0;box-sizing:border-box;margin:auto;width:min(90vw,392px);max-width:none;
+  max-height:78vh;max-height:min(76dvh,590px);padding:10px 16px 14px;
+  border:0;border-radius:22px;background:#fff;color:#151518;
+  box-shadow:0 10px 50px #0b122423;text-align:left;overflow:hidden;
+}
+#relayPicker[open] {display:flex;flex-direction:column}
+#relayPicker::backdrop {background:rgb(15 18 32 / .38)}
+#relayPicker .relay-header {display:flex;justify-content:space-between;align-items:center;margin:0 0 6px 2px}
+#relayPicker .relay-header strong {font-size:17px;letter-spacing:-.3px}
+#appWindow #playerApiForm #relayPicker button {background:transparent;border:0;border-radius:0;padding:0 4px;outline-offset:-2px;font-weight:500}
+#appWindow #playerApiForm #relayPicker [data-close] {min-width:44px}
+#appWindow #playerApiForm #relayPicker #relaySearch {flex:none}
+#relayPicker #relayCount {margin:10px 4px 6px}
+#relayPicker #relayResults {min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#appWindow #playerApiForm #relayResults button {
+  width:100%;min-height:46px;display:flex;gap:10px;align-items:center;
+  padding:11px 5px;border-top:.5px solid #dfe1e7;font-size:15px;line-height:1.36;
+  text-align:left;overflow-wrap:anywhere;color:#1b1b20;font-weight:400;
+}
+#appWindow #playerApiForm #relayResults button:active {background:#f2f2f7}
+#appWindow #playerApiForm #relayResults button[aria-pressed="true"] {color:#0065cc;font-weight:600}
+#relayResults button[aria-pressed="true"]::after {content:"✓";margin-left:auto;flex:none}
+@media (max-height:440px) { #relayPicker {max-height:94dvh} }
+[data-active-model] {font-weight:500;overflow-wrap:anywhere}
