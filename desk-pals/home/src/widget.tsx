@@ -1,10 +1,10 @@
 import { Button, EmptyView, ProgressView, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
 import { PocketTap } from './app_intents'
-import { portrait, tailor } from './art'
-import { bubbleDuration, scene, outfitOf, outfitName } from './replies'
+import { portrait, tailor, bathLayer, bathHead } from './art'
+import { bubbleDuration, scene, outfitOf, outfitName, bathAction } from './replies'
 import { peeking } from './poses'
-import { propAtLeft } from './layout'
-import type { Person, Spot } from './replies'
+import { propAtLeft, washLayout } from './layout'
+import type { Person, Spot, Tap, Bath, BathTap } from './replies'
 
 const now = Date.now()
 let refreshAt = Infinity
@@ -72,13 +72,118 @@ function bubble(id: Person, line: string, width: number, height: number, expires
   )
 }
 
+// A bath always has its own single tap surface. Only the buttons in the
+// separate bottom row advance the wash or leave a wet scene.
+function bathroom(id: Person, bath: Bath, stamp: number, label: string, caption: number, expires: number, frame: number) {
+  const bear = id === '1128'
+  const who = bear ? '怪獸' : '阿信'
+  const phase = bath.phase
+  const wet = phase >= 0 && phase < 3
+  const buttons = 31
+  const h = height - caption - buttons
+  const size = Math.min(width,h)
+  const unit = size / 384
+  const wear = tailor(id, phase < 0 ? outfitOf(id) : 0)
+  const tile = phase >= 0 ? bathLayer(washLayout(id,phase,bath.mode==='spray',false).slot) : null
+
+  function action(spot: BathTap, title: string, w: number, primary = true) {
+    const tall = buttons - 4, r = tall / 2
+    const p = new Path2D()
+    p.move({x:r,y:0})
+    p.addLine({x:w-r,y:0})
+    p.addQuadCurve({x:w,y:r},{x:w,y:0})
+    p.addQuadCurve({x:w-r,y:tall},{x:w,y:tall})
+    p.addLine({x:r,y:tall})
+    p.addQuadCurve({x:0,y:r},{x:0,y:tall})
+    p.addQuadCurve({x:r,y:0},{x:0,y:0})
+    p.closeSubpath()
+    const dims = {width:w,height:tall}
+    return (
+      <Button buttonStyle="plain" intent={PocketTap({id,spot,expiresAt:stamp})}
+        accessibilityLabel={who + '，' + (title === '×' ? '下次再洗' : title)}>
+        <ZStack frame={{width:w,height:buttons}} contentShape="rect">
+          <PathShape path={p} frame={dims} fill={primary ? (bear ? '#933B54' : '#335A89') : '#F5F9FF'} />
+          <Text font={title === '×' ? 17 : 12} fontWeight="semibold" lineLimit={1} minScaleFactor={0.68}
+            frame={{width:w-6,height:tall}} foregroundStyle={primary ? '#FFFFFF' : '#344563'}>{title}</Text>
+        </ZStack>
+      </Button>
+    )
+  }
+  function picture(talking: boolean) {
+    const dims = {width:size,height:size}
+    if (phase < 0) {
+      const f = talking ? frame : -1
+      const outfit = wear(false,f)
+      return (
+        <ZStack frame={dims}>
+          <Image image={portrait(id,false,f)} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} />
+          {outfit ? <Image image={outfit} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} /> : null}
+        </ZStack>
+      )
+    }
+    if (bath.shy && talking) return <Image image={bathLayer(8)} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} />
+    const d = washLayout(id,phase,bath.mode==='spray',talking)
+    return (
+      <ZStack frame={dims} clipped={true}>
+        <Image image={bathHead(id,d.face)} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+          frame={{width:d.width*unit,height:d.height*unit}}
+          offset={{x:(d.x+d.width/2-192)*unit,y:(d.y+d.height/2-192)*unit}} />
+        {tile ? <Image image={tile} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} /> : null}
+      </ZStack>
+    )
+  }
+  const pick = phase === -3
+  const quit = Math.min(34, width * 0.22)
+  const half = (width - quit - 6) / 2
+  const left = Math.round(width * 0.36)
+  const step: BathTap = phase < 0 ? 'coax' : 'suds'
+  const target: Tap = pick ? 'dismiss' : wet ? 'curtain' : step
+  return (
+    <VStack spacing={0}>
+      {label ? bubble(id,label,width,caption,expires) : null}
+      <ZStack frame={{width,height:h}}>
+        <ZStack frame={{width,height:h}} allowsHitTesting={false} accessibilityHidden={true}
+          mask={label ? timedMask(width,h,label,expires,true) : undefined}>
+          {picture(false)}
+        </ZStack>
+        {label ? (
+          <ZStack frame={{width,height:h}} allowsHitTesting={false} accessibilityHidden={true}
+            mask={timedMask(width,h,label,expires)}>
+            {picture(true)}
+          </ZStack>
+        ) : null}
+        <Button buttonStyle="plain" intent={PocketTap({id,spot:target,expiresAt:pick ? expires : stamp})}
+          accessibilityLabel={who + '，' + (pick ? '收起對話' : wet ? '拉上浴簾' : bathAction(id,bath))}>
+          <Rectangle fill="rgba(0,0,0,0.001)" frame={{width,height:h}} contentShape="rect" />
+        </Button>
+      </ZStack>
+      {pick ? (
+        <HStack spacing={3}>
+          {action('leave','×',quit,false)}
+          {action('tub','泡泡浴',half)}
+          {action('spray','淋浴',half)}
+        </HStack>
+      ) : phase === 3 ? action('suds','穿好衣服',width-10) : (
+        <HStack spacing={4}>
+          {action('leave',phase < 0 ? '下次' : '結束',left,false)}
+          {action(step,bathAction(id,bath),width-left-4)}
+        </HStack>
+      )}
+    </VStack>
+  )
+}
+
 function companion(id: Person) {
   const bear = id === '1128'
   const name = bear ? '怪獸' : '阿信'
-  const {pose, text: reply, deadline, frame, expiresAt} = scene(id, now)
+  const {pose, text: reply, deadline, frame, expiresAt, bath, stepAt} = scene(id, now)
   if (deadline !== null) refreshAt = Math.min(refreshAt, deadline)
   const short = reply.length <= Math.floor((width - 38) / 12)
   const caption = !reply ? 0 : short ? 34 : Math.min(48, Math.max(41, Math.round(height * 0.29)))
+  if (bath) {
+    try { return bathroom(id,bath,stepAt,reply,caption,expiresAt,frame) }
+    catch { return <Text font={12} multilineTextAlignment="center" frame={{width,height}}>請重新匯入 PocketPals 1.4.0</Text> }
+  }
   const h = height - caption
   const top = Math.round(h * (frame >= 0 ? 0.455 : 0.46))
   const cheek = Math.round(h * (frame >= 0 ? 0.65 : 0.66)) - top
@@ -132,7 +237,7 @@ function companion(id: Person) {
   const clothes = (
     <VStack spacing={0}>
       {area('body', shirtLabel, bodyWidth, shirt)}
-      {area('foot', '碰小腳', bodyWidth, lower - shirt)}
+      {area('foot', '碰小腳，對話時再點一次選擇洗澡方式', bodyWidth, lower - shirt)}
     </VStack>
   )
   return (
@@ -168,7 +273,7 @@ function companion(id: Person) {
               {clothes}
               <VStack spacing={0}>
                 {area('body', shirtLabel, side, shirt, 'prop')}
-                {area('foot', '碰小腳', side, lower - shirt, 'prop')}
+                {area('foot', '碰小腳，對話時再點一次選擇洗澡方式', side, lower - shirt, 'prop')}
               </VStack>
             </HStack>
           ) : (

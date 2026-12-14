@@ -1,7 +1,10 @@
 // Companion text is bundled. There is no model, remote service or speech API.
 export type Person = '1128' | '1206'
 export type Spot = 'hair' | 'left' | 'right' | 'prop' | 'body' | 'foot' | 'dismiss' | 'wake' | 'found'
-type Reaction = { frame?: number, text: string, at: number, spot: Spot, streak: number, next: Record<string, number> }
+export type BathTap = 'tub' | 'spray' | 'coax' | 'suds' | 'curtain' | 'leave'
+export type Tap = Spot | BathTap
+export type Bath = { mode: 'tub' | 'spray', phase: number, shy?: boolean }
+type Reaction = { bath?: Bath, frame?: number, text: string, at: number, spot: Spot, streak: number, next: Record<string, number> }
 const dialogue: Record<Person, Record<string,string[]>> = {
   "1128": {
     "hair": [
@@ -263,6 +266,109 @@ export const peekAfter = 12 * minute
 export const sleepAfter = 30 * minute
 const key = (id: Person) => 'pocket.reaction.v1.' + id
 
+// Bathing is a short interaction, independent for each member of the pair.
+// -3 is the picker, -2 and -1 are optional negotiations. 0–3 are the wash.
+const bathIdle = 4 * minute
+const bathButtons: string[] = ['tub','spray','coax','suds','curtain','leave']
+export function bathAction(id: Person, bath: Bath) {
+  const bear = id === '1128'
+  switch (bath.phase) {
+    case -2: return bear ? '說好洗快點' : '先拉好簾子'
+    case -1: return bear ? '讓他自己洗' : '答應在外面等'
+    case 0: return '搓泡泡'
+    case 1: return '沖乾淨'
+    case 2: return '裹浴巾'
+    case 3: return '穿好衣服'
+    default: return '選一下'
+  }
+}
+
+function currentBath(prev: Reaction | null | undefined, now: number) {
+  const b = prev?.bath
+  if (!prev || !b || !Number.isFinite(prev.at) || now < prev.at || now - prev.at >= bathIdle) return null
+  if ((b.mode !== 'tub' && b.mode !== 'spray') || !Number.isInteger(b.phase) || b.phase < -3 || b.phase > 3) return null
+  return b
+}
+
+function washStep(id: Person, prev: Reaction | null | undefined, now: number, action: BathTap | 'start', expected: number) {
+  const b = currentBath(prev, now)
+  const bear = id === '1128'
+  const next: Record<string, number> = { ...prev?.next }
+  // Never advance two steps from the same iOS snapshot.
+  if (action !== 'start' && (!b || !prev || expected !== prev.at)) return
+  if (prev && now <= prev.at && action !== 'start') return
+  function say(bath: Bath | undefined, text: string, frame: number) {
+    next.visits = (next.visits ?? 0) + 1
+    const out: Reaction = { at: now, text, frame, spot: 'dismiss', streak: 0, next }
+    if (bath) out.bath = bath
+    Storage.set(key(id), out)
+  }
+  function line(items: string[], slot: string) {
+    const n = next[slot] ?? 0
+    next[slot] = (n + 1) % items.length
+    return items[n % items.length]
+  }
+  if (action === 'start') {
+    if (!b) say({phase:-3, mode:'tub'}, bear ? '等一下，誰說我今天要洗？' : '要洗澡喔？那個……', bear ? 8 : 2)
+    return
+  }
+  if (!b) return
+  if (action === 'leave') {
+    if (b.phase < 0) say(undefined, bear ? '好。那這件事明天再討論。' : '那……等一下再叫我喔。', 0)
+    else say(undefined, bear ? '擦好了。我自己會穿啦。' : '好了，可以轉過來了。', 7)
+    return
+  }
+  if (action === 'curtain') {
+    if (b.phase < 0 || b.phase > 2) return
+    const quip = bear
+      ? line(['不給看啦！我自己會洗。','人在洗了，不用監工啦。','我有洗耳朵後面。兩邊都有。','講好洗一下，一下到了沒？'], 'bathPrivacy')
+      : line(['不給看啦……我會害羞。','等我說好了才可以喔。','妳在外面就好。也別走太遠喔。','噓，這場演唱會不開放入場。'], 'bathPrivacy')
+    say({ ...b, shy:true }, quip, 8)
+    return
+  }
+  let phase = b.phase
+  let mode = b.mode
+  if (phase === -3) {
+    if (action !== 'tub' && action !== 'spray') return
+    mode = action
+    const visits = next.bathVisits ?? 0
+    next.bathVisits = visits + 1
+    // First meeting shows their personalities. Later visits sometimes skip bargaining.
+    phase = visits === 0 || Math.random() < (bear ? 0.73 : 0.59) ? -2 : 0
+  } else if (phase < 0) {
+    if (action !== 'coax') return
+    phase = phase === -2 && Math.random() < (bear ? 0.52 : 0.38) ? -1 : 0
+  } else {
+    if (action !== 'suds') return
+    phase++
+  }
+  const step = { phase, mode }
+  if (phase === -2) {
+    const words = bear
+      ? ['我昨天洗過了。妳查一下。','我評估過，今天沒有流汗。','先講好，洗頭跟洗澡算兩件事。','我是說可以放水，沒說我要洗。']
+      : ['簾子……可以先拉好嗎？','等一下，那邊還有一條縫耶。','耳朵紅是因為水太熱了啦。','小聲一點，被大家聽到了耶。']
+    say(step, line(words, 'bathProtest'), bear ? 8 : 2)
+  } else if (phase === -1) {
+    say(step, bear ? '我自己來。計時從水碰到才算。' : '那妳在外面等我，好不好？', bear ? 5 : 8)
+  } else if (phase === 0) {
+    const words = mode === 'tub'
+      ? (bear ? '我就坐一下。一下喔。' : '好暖喔……簾子有拉好吧？')
+      : (bear ? '水開小一點。我有在洗啦。' : '水聲這麼大，妳還聽得到我嗎？')
+    say(step, words, 5)
+  } else if (phase === 1) {
+    say(step, bear ? '洗個頭而已，怎麼變成蛋糕了？' : '我頭上好像有一朵雲耶。', 4)
+  } else if (phase === 2) {
+    say(step, bear ? '好了，泡泡數量是零。可以了吧？' : '沖好了……浴巾可以掛門邊嗎？', 0)
+  } else if (phase === 3) {
+    say(step, bear ? '我自己包的。很整齊吧。' : '現在是……一顆熱呼呼的麻糬。', 0)
+  } else {
+    next.bathDone = (next.bathDone ?? 0) + 1
+    say(undefined, bear
+      ? line(['香是滿香的。明天再說。','洗完了。這樣可以去玩了吧？','先說喔，我還是不喜歡洗澡。'], 'bathClean')
+      : line(['我好了。第一個給妳聞，香嗎？','剛才在裡面唱的，妳有聽到嗎？','頭髮吹好了，妳可以摸一下。'], 'bathClean'), 7)
+  }
+}
+
 // Frames 0–8 are pet, left wink, right wink, accessory, laugh, kick, yawn, wave and pout.
 function responseFrame(id: Person, spot: Spot, streak: number, last: number) {
   const choices = {
@@ -297,15 +403,21 @@ export function scene(id: Person, now: number) {
   const hide = !asleep && elapsed >= firstPeek
   const pose = asleep ? 'sleep' : hide ? ['left','right','bottom'][phase % 3] : 'front'
   const idleDeadline = current.at + (elapsed < firstPeek ? firstPeek : elapsed < peekAfter ? peekAfter : sleepAfter)
-  const deadline = asleep ? null : text ? expiresAt : idleDeadline
+  const bath = currentBath(current, now)
+  const deadline = bath ? (text ? expiresAt : current.at + bathIdle) : asleep ? null : text ? expiresAt : idleDeadline
   // Old installations retain their timers and can display the current reply after updating.
   const frame = text ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
-  return { pose, text, deadline, frame, expiresAt }
+  return { pose, text, deadline, frame, expiresAt, bath, stepAt: current.at }
 }
 
-export function react(id: Person, spot: Spot, expectedExpiry = 0) {
+export function react(id: Person, target: Tap, expectedExpiry = 0) {
   const now = Date.now()
   const prev = Storage.get<Reaction>(key(id))
+  if (bathButtons.includes(target)) {
+    washStep(id, prev, now, target as BathTap, expectedExpiry)
+    return
+  }
+  const spot = target as Spot
   // WidgetKit may deliver a button action from an older snapshot.
   if (spot === 'dismiss') {
     if (!prev?.text) return
@@ -315,8 +427,13 @@ export function react(id: Person, spot: Spot, expectedExpiry = 0) {
     Storage.set(key(id), { ...prev, text: '', frame: -1, spot, streak: 0 })
     return
   }
+  if (currentBath(prev, now)) return
   const next = prev?.next ?? {}
   const active = prev && prev.text && now >= prev.at && now < prev.at + bubbleDuration(prev.text) ? prev : null
+  if (spot === 'foot' && active?.spot === 'foot') {
+    washStep(id, prev, now, 'start', 0)
+    return
+  }
   const streak = active && active.spot === spot ? active.streak + 1 : 1
   const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
   // A second shirt tap within the visible bubble cycles the wardrobe.

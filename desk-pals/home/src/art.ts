@@ -1,5 +1,5 @@
 import { Path, Script } from 'scripting'
-import { restingFrame, actionBox, outfitBox } from './layout'
+import { restingFrame, actionBox, outfitBox, bathBox } from './layout'
 import type { Person } from './replies'
 
 // Portraits are ordinary transparent PNGs, usable with older Scripting releases.
@@ -75,4 +75,20 @@ export function tailor(id: Person, look: number) {
       return clothes.croppedTo({x:b.x*u, y:b.y*u, width:b.width*u, height:b.height*u}) ?? null
     } catch { return null }
   }
+}
+
+let bathSheet: UIImage | null = null
+export function bathLayer(slot: number) {
+  if (!bathSheet) bathSheet = asset('bath')
+  const r = bathBox(slot)
+  const u = bathSheet.width / 1152
+  const image = bathSheet.croppedTo({x:r.x*u,y:r.y*u,width:r.width*u,height:r.height*u})
+  if (!image) throw new Error('浴室素材無法讀取。')
+  return image
+}
+export function bathHead(id: Person, face: number) {
+  const p = portrait(id, false, face)
+  const head = p.croppedTo({x:0,y:0,width:p.width,height:Math.round(p.height*241/350)})
+  if (!head) throw new Error('表情素材無法讀取。')
+  return head
 }

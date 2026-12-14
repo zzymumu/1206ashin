@@ -42,3 +42,16 @@ export function outfitBox(id: Person, asleep: boolean, frame: number) {
   if (frame < 0 || frame >= 9) return {x:0,y:864,width:bear?248:246,height:294}
   return {x:frame%3*288,y:Math.floor(frame/3)*288,width:288,height:288}
 }
+
+// Head and bath decorations share a 384-unit square on the web and in WidgetKit.
+// Never place a full-length, undressed sprite behind the water.
+export function washLayout(id: Person, phase: number, shower: boolean, talking: boolean) {
+  const bear = id === '1128'
+  const slot = phase === 3 ? (bear ? 6 : 7) : (shower ? 3 : 0) + phase
+  const face = (talking ? [5,4,0,0] : [0,0,4,4])[phase]
+  const x = bear ? (face === 0 ? -3 : 0) : (face === 4 ? 6 : 8)
+  return { slot, face, x, y: face === 0 ? -3 : 5, width: 350, height: 241 }
+}
+export function bathBox(slot: number) {
+  return {x:slot % 3 * 384, y:Math.floor(slot / 3) * 384, width:384, height:384}
+}
