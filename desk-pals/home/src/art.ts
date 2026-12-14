@@ -92,3 +92,11 @@ export function bathHead(id: Person, face: number) {
   if (!head) throw new Error('表情素材無法讀取。')
   return head
 }
+
+// Only water, bubbles and the toy change. One small atlas for both companions.
+let waterSheet: UIImage | null = null
+export function waterLayer(slot: number, beat: number) {
+  if (!waterSheet) waterSheet = asset('water')
+  const cell = waterSheet.width / 3
+  return waterSheet.croppedTo({x:cell*beat, y:cell*slot, width:cell, height:cell})
+}

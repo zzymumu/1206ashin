@@ -48,6 +48,10 @@ export function outfitBox(id: Person, asleep: boolean, frame: number) {
 export function washLayout(id: Person, phase: number, shower: boolean, talking: boolean) {
   const bear = id === '1128'
   const slot = phase === 3 ? (bear ? 6 : 7) : (shower ? 3 : 0) + phase
+  if (shower && phase < 3) {
+    const face = (talking ? [0,5,4] : [4,0,0])[phase]
+    return {slot,face,x:bear?28:39,y:face===0?44:49,width:285,height:196}
+  }
   const face = (talking ? [5,4,0,0] : [0,0,4,4])[phase]
   const x = bear ? (face === 0 ? -3 : 0) : (face === 4 ? 6 : 8)
   return { slot, face, x, y: face === 0 ? -3 : 5, width: 350, height: 241 }

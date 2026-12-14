@@ -275,9 +275,9 @@ export function bathAction(id: Person, bath: Bath) {
   switch (bath.phase) {
     case -2: return bear ? '說好洗快點' : '先拉好簾子'
     case -1: return bear ? '讓他自己洗' : '答應在外面等'
-    case 0: return '搓泡泡'
-    case 1: return '沖乾淨'
-    case 2: return '裹浴巾'
+    case 0: return bath.mode === 'tub' ? '拍拍水' : '關水洗頭'
+    case 1: return bath.mode === 'tub' ? '堆泡泡帽' : '開水沖洗'
+    case 2: return bath.mode === 'tub' ? '起身擦乾' : '關水擦乾'
     case 3: return '穿好衣服'
     default: return '選一下'
   }
@@ -356,9 +356,15 @@ function washStep(id: Person, prev: Reaction | null | undefined, now: number, ac
       : (bear ? '水開小一點。我有在洗啦。' : '水聲這麼大，妳還聽得到我嗎？')
     say(step, words, 5)
   } else if (phase === 1) {
-    say(step, bear ? '洗個頭而已，怎麼變成蛋糕了？' : '我頭上好像有一朵雲耶。', 4)
+    const words = mode === 'tub'
+      ? (bear ? '地板怎麼濕了？剛剛是鴨子拍的。' : '噗通！小鴨飛起來了耶！')
+      : (bear ? '水先關好。洗髮精一下就夠了。' : '先關水喔。泡泡要跑到鼻子了。')
+    say(step, words, mode === 'tub' ? 4 : 5)
   } else if (phase === 2) {
-    say(step, bear ? '好了，泡泡數量是零。可以了吧？' : '沖好了……浴巾可以掛門邊嗎？', 0)
+    const words = mode === 'tub'
+      ? (bear ? '這頂帽子太高了。鴨子倒是很滿意。' : '頭上這朵雲，住了一隻小鴨。')
+      : (bear ? '好了，泡泡數量是零。可以了吧？' : '沖好了……浴巾可以掛門邊嗎？')
+    say(step, words, mode === 'tub' ? 0 : 4)
   } else if (phase === 3) {
     say(step, bear ? '我自己包的。很整齊吧。' : '現在是……一顆熱呼呼的麻糬。', 0)
   } else {

@@ -1,6 +1,6 @@
 import { Button, EmptyView, ProgressView, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
 import { PocketTap } from './app_intents'
-import { portrait, tailor, bathLayer, bathHead } from './art'
+import { portrait, tailor, bathLayer, bathHead, waterLayer } from './art'
 import { bubbleDuration, scene, outfitOf, outfitName, bathAction } from './replies'
 import { peeking } from './poses'
 import { propAtLeft, washLayout } from './layout'
@@ -17,14 +17,14 @@ const height = Widget.displaySize.height
 // as a non-repeating visibility mask. It begins at the tap, crosses center
 // just before expiry, then stays empty. The inverse reveals the resting
 // portrait at the same instant, even before the next snapshot.
-function timedMask(width: number, height: number, line: string, expiresAt: number, inverse = false) {
-  const span = bubbleDuration(line)
+function timedMask(width: number, height: number, line: string, expiresAt: number, inverse = false, beatMs = 0) {
+  const span = beatMs || bubbleDuration(line)
   return (
     <ZStack frame={{width,height}} luminanceToAlpha={true} accessibilityHidden={true} allowsHitTesting={false}>
       <ZStack frame={{width,height}} contrast={inverse ? -10 : 10}>
         <ZStack frame={{width,height}} clipped={true} compositingGroup={true}>
           <Rectangle fill="#000000" frame={{width,height}} />
-          <ProgressView timerFrom={new Date(expiresAt - span)} timerTo={new Date(expiresAt + span - 320)}
+          <ProgressView timerFrom={new Date(expiresAt - span)} timerTo={new Date(expiresAt + span - (beatMs ? 0 : 320))}
             countsDown={true} progressViewStyle="linear" tint="#FFFFFF" labelsHidden
             label={<EmptyView />} currentValueLabel={<EmptyView />}
             frame={{width,height:4}} scaleEffect={{x:20,y:height,anchor:'center'}} />
@@ -70,6 +70,37 @@ function bubble(id: Person, line: string, width: number, height: number, expires
       </ZStack>
     </Button>
   )
+}
+
+// WidgetKit advances native progress bars without a full script reload.
+// Reveal three water poses from the same tap clock. The illustration, controls
+// and hit target stay still. With a delayed update, render only the remaining beats.
+function waterMotion(slot: number, size: number, stamp: number, moving: boolean) {
+  if (slot < 0 || slot > 5) return null
+  const dims = {width:size,height:size}
+  const elapsed = now - stamp
+  function layer(beat: number) {
+    const tile = waterLayer(slot,beat)
+    return tile ? <Image image={tile} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} /> : null
+  }
+  function gate(ms: number, inverse: boolean) {
+    return timedMask(size,size,'',stamp+ms,inverse,ms)
+  }
+  try {
+    if (!moving || elapsed >= 2900) return layer(2)
+    return (
+      <ZStack key={'water-' + slot + '-' + stamp} frame={dims} allowsHitTesting={false} accessibilityHidden={true}>
+        {elapsed < 1450 ? <ZStack frame={dims} mask={gate(1450,false)}>{layer(0)}</ZStack> : null}
+        <ZStack frame={dims} mask={elapsed < 1450 ? gate(1450,true) : undefined}>
+          <ZStack frame={dims} mask={gate(2900,false)}>{layer(1)}</ZStack>
+          <ZStack frame={dims} mask={gate(2900,true)}>{layer(2)}</ZStack>
+        </ZStack>
+      </ZStack>
+    )
+  } catch {
+    // The underlying scene is complete even if the effects atlas is unavailable.
+    return null
+  }
 }
 
 // A bath always has its own single tap surface. Only the buttons in the
@@ -129,6 +160,7 @@ function bathroom(id: Person, bath: Bath, stamp: number, label: string, caption:
           frame={{width:d.width*unit,height:d.height*unit}}
           offset={{x:(d.x+d.width/2-192)*unit,y:(d.y+d.height/2-192)*unit}} />
         {tile ? <Image image={tile} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={dims} /> : null}
+        {wet ? waterMotion(d.slot,size,stamp,talking) : null}
       </ZStack>
     )
   }
@@ -182,7 +214,7 @@ function companion(id: Person) {
   const caption = !reply ? 0 : short ? 34 : Math.min(48, Math.max(41, Math.round(height * 0.29)))
   if (bath) {
     try { return bathroom(id,bath,stepAt,reply,caption,expiresAt,frame) }
-    catch { return <Text font={12} multilineTextAlignment="center" frame={{width,height}}>請重新匯入 PocketPals 1.4.0</Text> }
+    catch { return <Text font={12} multilineTextAlignment="center" frame={{width,height}}>請重新匯入 PocketPals 1.5.0</Text> }
   }
   const h = height - caption
   const top = Math.round(h * (frame >= 0 ? 0.455 : 0.46))
