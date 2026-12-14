@@ -110,6 +110,13 @@ svg,canvas{display:block;flex-shrink:0}
 .chips,.levels,.choices{display:grid;gap:8px;grid-template-columns:1fr 1fr}
 .chips button,.levels button,.quick{border:2px solid #c38049;border-radius:15px;background:#ffe2a3;box-shadow:0 2px #c38049;padding:8px;font-size:clamp(12px,3.7cqw,17px)}
 .levels button{display:flex;background:#ffe9b9;gap:6px;align-items:center;text-align:left;font-size:clamp(11px,3.3cqw,15px);padding:5px 3px;line-height:1.5}
+.levels button:disabled{opacity:1;color:#846c59;-webkit-text-fill-color:currentColor;border-color:#cbaf88;background:#ecdbbc;box-shadow:0 2px #baa27d}
+.levels .seal{width:33%;position:relative;display:grid;place-items:center;flex:none}
+.levels .seal .map{width:100%;filter:grayscale(.9);opacity:.52}
+.seal svg{position:absolute;width:62%;height:auto;filter:drop-shadow(0 1px 1px #55341e50)}
+.arrow:disabled{opacity:.38}
+.arrow svg{width:16px;height:18px;vertical-align:middle}
+.paper .unlocked{color:#076960;background:#c3efdb;border-radius:14px;font-weight:900;padding:5px}
 .levels canvas.map{width:33%;height:auto}.levels button.on{background:#a3efdc;border-color:#217974;box-shadow:0 2px #217974}
 .steps{background:#f8e1ad;padding:8px 10px;border-radius:16px}
 .steps .row{justify-content:flex-start;text-align:left;font-size:clamp(12px,3.5cqw,16px);gap:8px;margin:3px 0}
@@ -184,9 +191,9 @@ svg,canvas{display:block;flex-shrink:0}
 <div class="legend"><b>選擇搭檔</b><i></i><button id="mode" data-do="mode"></button></div>
 <div id="roster"></div>
 <div id="choice">
-<button data-do="prev" aria-label="上一關" class="arrow">‹</button>
+<button id="prevLevel" data-do="prev" aria-label="上一關" class="arrow">‹</button>
 <button id="level" data-do="levels"></button>
-<button data-do="next" aria-label="下一關" class="arrow">›</button>
+<button id="nextLevel" data-do="next" aria-label="下一關" class="arrow">›</button>
 </div>
 <div class="buttons"><button data-do="levels" class="goldButton" id="mapBtn"></button><button id="launch" data-do="start" class="primary">開張啦！</button></div>
 </div>
@@ -222,7 +229,7 @@ const stages=[
       '=.....=',
       '=X=W==='
     ],
-    menu:['soup','grill'],time:120,patience:60,targets:[5,8,12],variant:0,gimmick:'none'
+    menu:['soup','grill'],time:120,patience:60,targets:[5,8,12],variant:0,swapEvery:0
   },
   {
     name:'白飯加碼',note:'炒飯要加番茄，米飯在長桌上。',
@@ -235,7 +242,7 @@ const stages=[
       '=.....S',
       '==P=P=='
     ],
-    menu:['soup','grill','fried'],time:125,patience:58,targets:[6,9,12],variant:0,gimmick:'none'
+    menu:['fried','grill','soup'],time:125,patience:58,targets:[6,9,12],variant:0,swapEvery:0
   },
   {
     name:'順風快線',note:'上排往右送，下排搭便車回來！',
@@ -248,103 +255,106 @@ const stages=[
       'F.....W',
       '=B=X==='
     ],
-    menu:['soup','grill','stew','fried'],time:135,patience:56,targets:[6,9,13],variant:1,gimmick:'belt'
+    menu:['soup','grill','stew','fried'],time:135,patience:56,targets:[6,9,13],variant:1,swapEvery:0
   },
   {
-    name:'漁市大風吹',note:'食材箱會換位，別憑記憶拿喔。',
+    name:'漁市大風吹',note:'輸送帶還在，食材箱也會換位！',
     map:[
       '=TP=PF=',
-      '=.....W',
+      '=..>>.W',
       '=.B.B.D',
       'R.....=',
       '=..=..=',
       'X.....=',
       '===S==='
     ],
-    menu:['fried','grill','stew','soup'],time:140,patience:54,targets:[7,10,13],variant:2,gimmick:'swap'
+    menu:['fried','grill','stew','soup'],time:140,patience:54,targets:[7,10,13],variant:2,swapEvery:32
   },
   {
     name:'潮間帶野餐',note:'踩水會變慢，試試沿岸的乾地。',
     map:[
       '=BP=PB=',
-      '=.....=',
+      '=.>>>.=',
       'T.~~~.F',
       '=..P..=',
       'R.~~~.D',
-      'X.....W',
+      'X.<<<.W',
       '===S==='
     ],
-    menu:['feast','grill','fried','stew','soup'],time:150,patience:52,targets:[7,10,12],variant:0,gimmick:'tide'
+    menu:['feast','grill','fried','stew','soup'],time:150,patience:52,targets:[7,10,13],variant:0,swapEvery:30
   },
   {
     name:'渡口抄捷徑',note:'中央閘門一關，改走上下兩側。',
     map:[
       '=FB=WP=',
-      '=.....=',
-      'R..B..D',
+      '=.>>>.=',
+      'R~.B..D',
       '=..|..S',
-      'T..=..P',
+      'T..=.~P',
       'X.....=',
       '====P=='
     ],
-    menu:['stew','feast','soup','fried'],time:155,patience:50,targets:[7,10,13],variant:1,gimmick:'gate'
+    menu:['stew','feast','soup','fried'],time:155,patience:50,targets:[8,10,13],variant:1,swapEvery:28
   },
   {
     name:'逆行碼頭',note:'切菜台隔得遠，跟著箭頭走。',
     map:[
       '=TR=WF=',
-      '=.....B',
-      '=>>>..=',
+      '=.~...B',
+      '=>>>|.=',
       'P..P..P',
       '=..<<<=',
-      'B.....X',
+      'B...~.X',
       '==DS==='
     ],
-    menu:['grill','feast','stew','fried'],time:160,patience:47,targets:[8,10,13],variant:2,gimmick:'belt'
+    menu:['grill','feast','stew','fried'],time:160,patience:47,targets:[8,11,14],variant:2,swapEvery:27
   },
   {
     name:'雙島跳跳鍋',note:'鍋子分兩島，食材箱還會換位！',
     map:[
       '=TB=PX=',
-      '=.....R',
-      'W.=P..=',
-      'D.....S',
-      '=..P=.=',
-      'F.....=',
+      '=.>>>.R',
+      'W.=P.~=',
+      'D..|..S',
+      '=~.P=.=',
+      'F.<<<.=',
       '==B===='
     ],
-    menu:['feast','fried','stew'],time:165,patience:45,targets:[8,11,14],variant:0,gimmick:'swap'
+    menu:['feast','fried','stew'],time:165,patience:45,targets:[9,11,14],variant:0,swapEvery:26
   },
   {
     name:'雙閘大排長龍',note:'兩道閘門一起關，沿兩側繞路。',
     map:[
       '=R=T=F=',
-      '=.....=',
-      'B.=|=.B',
-      '=.....=',
+      '=.>>>.=',
+      'B..|=.B',
+      '=~....=',
       'P.=|=.P',
-      '=.....X',
+      '=.<<<.X',
       '=WD=SP='
     ],
-    menu:['stew','feast','fried'],time:170,patience:42,targets:[8,11,14],variant:1,gimmick:'gate'
+    menu:['stew','feast','fried'],time:170,patience:42,targets:[9,12,14],variant:1,swapEvery:24
   },
   {
-    name:'午夜安可場',note:'換箱、關閘、輸送帶，一起來！',
+    name:'午夜安可場',note:'換箱、閘門、潮水和輸送帶！',
     map:[
       '=TP=BW=',
-      'B.....D',
+      'B.~...D',
       '=..<<.R',
-      '=..|..S',
+      '=..|.~S',
       'F.>>..=',
-      'X.....P',
+      'X...~.P',
       '===P==='
     ],
-    menu:['feast','stew','fried'],time:180,patience:39,targets:[9,12,15],variant:2,gimmick:'finale'
+    menu:['feast','stew','fried'],time:180,patience:39,targets:[11,13,15],variant:2,swapEvery:22
   }
 ];
 
 const chatter = {
   monster: {
+    mixup: ["欸，拿錯了。我去換，妳先切","看錯單啦，這個算我的"],
+    forgot: ["啊，盤子咧？我跑一趟","手上少一樣。對啦，盤子！"],
+    swamped: ["欸，鍋幫我看一下，我手上都是泡泡","這盤我洗，妳先幫我起鍋！"],
     start: ['圍裙綁好，今天咱們搭檔', '欸，開店了，先看第一張單', '有我在啦，放心開火', '袖子捲起來，來真的了喔'],
     chop: ['切慢一點啦，我看了手會縮', '這個右手速度，可以練吉他了', '欸，大小差不多就很漂亮了', '聽這個刀聲就知道有練過'],
     cook: ['有喔，這個下鍋聲很爽', '火開了，等下記得回來嘿', '這個香味，隔壁要來排隊了', '欸先別走遠，這鍋很快喔'],
@@ -372,6 +382,9 @@ const chatter = {
     idle: ['吃飽再練團，不然一直彈錯', '誰把我的撥片放在蔥旁邊', '海風這麼大，瀏海都白弄了', '欸，忙完要不要去投個球', '我沒有偷吃，我是試一下鹹淡']
   },
   ashin: {
+    mixup: ["我跟這個食材，沒有緣分。拿錯了","剛才那一趟，就當是散步好了"],
+    forgot: ["主角都到了，盤子還在後台","我有一雙手，卻忘了一個盤子"],
+    swamped: ["我被泡泡包圍了，鍋就拜託妳了","下一首是，請妳幫我顧一下鍋"],
     start: ['今晚的舞台有點香喔', '歡迎光臨，今天的主廚是妳', '圍裙穿好了，夢想也綁好了', '海風點了一桌菜，開工囉'],
     chop: ['叩叩叩，砧板在寫前奏耶', '這個節奏，讓我哼兩句嘛', '切小塊一點，快樂就變好多份', '我剛剛有跟著刀聲點頭欸'],
     cook: ['滋一聲，這首歌就開始了', '香味比我先跑到門口了耶', '鍋子開始唱歌了，噓，聽一下', '原來幸福下鍋是這個聲音'],
@@ -399,6 +412,9 @@ const chatter = {
     idle: ['如果海有味道，應該不用加鹽', '番茄臉那麼紅，誰跟它告白了', '我在想，炒飯能不能當早餐', '偷偷跟妳說，我想吃兩碗', '剛想到一句歌詞，餓到忘了']
   },
   masa: {
+    mixup: ["誰拿錯了？好啦，是我","這箱跟我有仇是不是，又走錯"],
+    forgot: ["我表演一個徒手端菜。好啦去拿盤","誰把我的盤子⋯⋯喔我沒拿"],
+    swamped: ["再洗下去我都要發芽了，幫我顧鍋","鍋快好了啦，妳先救它，我救碗"],
     start: ['先講好，試吃的缺我報名', '各位，今天靠廚藝繳房租了', '開張了喔，親友也要付錢', '廚師就位，餓鬼也就位了'],
     chop: ['切得好細，顯微鏡有帶嗎', '這刀工，有考慮接代切嗎', '切得比我分帳還要仔細欸', '好啦，砧板知道妳很厲害了'],
     cook: ['有下鍋就好，我以為要吃生的', '誰說我餓了，肚子自己叫的', '這鍋很香，先扣掉我的一口', '聞起來有戲，先給它一點掌聲'],
@@ -426,6 +442,9 @@ const chatter = {
     idle: ['貝斯手的好處是手長，搶菜快', '我是不挑食啦，但一口不夠', '有人知道這邊員工餐幾點嗎', '隔壁那隻海鷗一直在看我的飯', '我有在幫忙啊，我負責吃啊']
   },
   stone: {
+    mixup: ["看岔了，我去換回來","走錯邊了，等我一下喔"],
+    forgot: ["我回去拿盤子，馬上好","少帶了一個盤子，我補上"],
+    swamped: ["騰不出手，幫我看一下火好嗎","我把這個洗完，鍋先交給妳喔"],
     start: ['先把袖子捲好，慢慢來', '今天海風剛好，來煮頓好吃的', '看好第一張單，一起開工吧', '站穩囉，今天也請多指教'],
     chop: ['這一刀一刀的，聽起來真舒服', '手指收好，切慢一點沒關係', '切得一樣厚，等下比較好熟', '這個刀工，帶便當一定很好看'],
     cook: ['剛下鍋的香氣，我最喜歡了', '這個聲音讓人想起家裡的廚房', '有香味了，記得留意火候', '鍋子熱了，手別靠得太近喔'],
@@ -453,6 +472,9 @@ const chatter = {
     idle: ['海風吹起來，很適合彈木吉他', '番茄湯留到明天，味道會更甜', '剛才那艘小船慢慢靠岸了', '有空想把這個味道帶回家', '忙歸忙，還是要記得喝水喔']
   },
   guanyou: {
+    mixup: ["欸，剛才那張單我看反了","等一下，我再確認一次，拿錯了"],
+    forgot: ["等我一下，我漏拿盤子了","奇怪，明明記得要拿盤子的"],
+    swamped: ["等一下，這邊洗不完，鍋麻煩妳了","妳先顧那鍋，我把盤子補齊"],
     start: ['一二三四，開店，拍子抓好喔', '先講一下，今天有算加班嗎', '帳本帶了，鼓棒也帶了', '今天的目標是不要賠錢喔'],
     chop: ['一二三四，這個拍子很準喔', '切成這樣，一顆可以分幾份', '這個砧板敲起來像小鼓耶', '欸，剛剛是不是多切了半拍'],
     cook: ['開始計時，這次不要多一秒', '火開下去了，瓦斯費也開始了', '這個油聲很像我的鈸喔', '下鍋了，我幫忙數拍子'],
@@ -1242,6 +1264,31 @@ function drawBay(ctx, variant=0) {
 }
 
 // One grid and one set of interactions for touch, keyboard and the sous-chef.
+// The original free picker saved scores even for stages played out of order.
+// Preserve those scores, but require a continuous path through the campaign.
+class KitchenRoute {
+ constructor(pref={}){
+  this.record=Array.isArray(pref.record)?pref.record.slice(0,stages.length):[];
+  const limit=Number.isInteger(pref.cleared)&&pref.cleared>=0?Math.min(pref.cleared,stages.length):stages.length;
+  this.cleared=0;
+  while(this.cleared<limit){
+   const stars=this.record[this.cleared]?.stars;
+   if(!Number.isInteger(stars)||stars<1||stars>3)break;
+   this.cleared++
+  }
+ }
+ get frontier(){return Math.min(this.cleared,stages.length-1)}
+ open(i){return Number.isInteger(i)&&i>=0&&i<=this.frontier}
+ resume(i){return this.open(i)?i:this.frontier}
+ finish(i,stars,score){
+  if(!this.open(i)||!Number.isInteger(stars)||stars<0||stars>3)return false;
+  const old=this.record[i];
+  this.record[i]={score:Math.max(old?.score||0,score),stars:Math.max(old?.stars||0,stars)};
+  if(stars<1||i!==this.cleared)return false;
+  this.cleared++;
+  return true
+ }
+}
 const menu={
  soup:{name:'番茄湯',parts:['cutTomato'],seconds:5},
  grill:{name:'香煎魚',parts:['cutFish'],seconds:5.6},
@@ -1259,9 +1306,9 @@ const facing=(x,y)=>Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up';
 class Kitchen {
  constructor(level,mate,duo,notify=()=>{},rand=Math.random){
   this.level=level;this.spec=stages[level];this.mate=mate;this.duo=duo;
-  this.notify=notify;this.rand=rand;this.t=0;this.done=false;this.twist=this.spec.gimmick;
+  this.notify=notify;this.rand=rand;this.t=0;this.done=false;
   this.points=0;this.served=0;this.involved=0;this.combo=0;this.best=0;this.misses=0;this.burns=0;
-  this.clean=level<3?4:3;this.dirty=0;this.rinse=0;this.returns=[];this.gate=false;this.swapAt=22;this.gateAt=12;
+  this.clean=level<3?4:3;this.dirty=0;this.rinse=0;this.returns=[];this.gate=false;this.swapAt=this.spec.swapEvery||Infinity;this.gateAt=this.spec.map.some(row=>row.includes('|'))?16-level*.45:Infinity;
   this.tiles=this.spec.map.flatMap((row,y)=>[...row].map((type,x)=>({x,y,type})));
   this.tables=this.tiles.filter(o=>titles[o.type]);
   this.pans=this.list('P');this.pans.forEach(p=>this.clearPan(p));
@@ -1270,6 +1317,7 @@ class Kitchen {
   this.serial=0;this.deck=[];this.orders=[];
   for(let i=0;i<(level<2?2:3);i++)this.order(i,true);
   this.crew[0].focus=this.orders[0].uid;this.crew[1].focus=this.orders[1].uid;
+  this.crew[1].slipAt=16+this.rand()*10;
   this.nextIdle=14;this.hint='';this.hintUntil=0;
  }
  list(type){return this.tables.filter(t=>t.type===type)}
@@ -1327,14 +1375,56 @@ class Kitchen {
   a.route=seq;a.dest=s;
   if(!a.ai&&seq.length===0)this.arrive(a);
  }
- stop(a){a.dest=null;a.route=[];a.wait=0}
+ stop(a){a.dest=null;a.route=[];a.wait=0;a.detour=null}
+ // A busy partner can misread a ticket or spend too long on the dishes.
+ // Only reconsider empty-handed decisions. Never take away a player's delivery.
+ underPressure(a,dest){
+  if(!dest||a.hold||!a.ai||a.task||this.t<a.slipAt||a.rush>this.t||this.left<6||this.pans.some(p=>p.fire))return dest;
+  const pot=this.pan(a.focus);
+  const busy=this.orders.filter(o=>o.due-this.t<16).length+this.pans.filter(p=>p.phase==='ready'||p.phase==='hot').length+Number(this.dirty>=2);
+  const chance=Math.min(.72,.26+.09*busy+.018*this.level);
+  if(!crates[dest.type]&&!(dest.type==='D'&&pot&&['ready','hot'].includes(pot.phase)))return dest;
+  a.slipAt=this.t+5;
+  if(this.rand()>chance)return dest;
+  a.slipAt=this.t+34+this.rand()*14-this.level;
+  if(crates[dest.type]){
+   const wrong=this.nearest(a,this.tables.filter(x=>crates[x.type]&&x!==dest));
+   if(!wrong)return dest;
+   a.detour={type:'mixup',cell:wrong,need:crates[dest.type]};
+   return wrong
+  }
+  if(this.dirty&&busy>=2&&this.rand()<.7){
+   a.sinkUntil=this.t+5.5;a.sinkTicket=pot.uid;a.job='忙著洗盤';
+   this.event('swamped',a,pot);
+   return this.nearest(a,this.list('W'))
+  }
+  a.detour={type:'forgot',cell:pot,uid:pot.uid};a.job='趕著起鍋';
+  return pot
+ }
+ regroup(a){
+  if(a.mistakenItem&&a.hold===a.mistakenItem)a.hold=null;
+  a.mistakenItem=null;a.detour=null;a.sinkUntil=0
+ }
  arrive(a){
-  const s=a.dest;this.stop(a);
+  const s=a.dest,detour=a.detour;this.stop(a);
   if(!s||!titles[s.type])return;
   a.dir=facing(s.x-a.x,s.y-a.y);
+  if(a.ai&&detour?.cell===s&&!a.hold&&!this.pans.some(p=>p.fire)){
+   if(detour.type==='mixup'&&crates[s.type]&&crates[s.type]!==detour.need){
+    this.use(a,s);
+    if(a.hold){
+     a.mistakenItem=a.hold;a.job='拿錯了';a.wait=1+this.rand()*.65;
+     this.event('mixup',a,s);return
+    }
+   }else if(detour.type==='forgot'&&s.uid===detour.uid){
+    a.job='忘拿盤子';a.wait=.75+this.rand()*.5;
+    this.event('forgot',a,s);return
+   }
+  }
   if(a.ai&&this.think(a)!==s){a.wait=.12;return}
   this.use(a,s);
-  if(a.ai)a.wait=.44;
+  if(a.ai)a.wait=.34+this.rand()*.24;
+  if(a.ai&&s.type==='W'&&this.rinse===0)a.sinkUntil=0;
  }
  nearest(a,list){return list.slice().sort((x,y)=>dist(x,a)-dist(y,a))[0]}
  adjacent(a,s){return s&&dist(a,s)<1.32&&Math.min(Math.abs(s.x-a.x),Math.abs(s.y-a.y))<.66}
@@ -1442,6 +1532,7 @@ class Kitchen {
   const from=a.hold?a:b,to=from===a?b:a;
   if(dist(a,b)>4.4)return this.say('靠近一點再傳給搭檔',a);
   this.stop(b);to.hold=from.hold;from.hold=null;to.hold.team|=1<<to.i;
+  if(b.ai){b.mistakenItem=null;b.sinkUntil=0;b.slipAt=Math.max(b.slipAt,this.t+5)}
   if(to.hold.uid||cut[to.hold.id]||raw[to.hold.id]){
    const order=this.orders.find(o=>o.uid===to.hold.uid)||[this.find(from.focus),this.find(to.focus),...this.orders].find(o=>o&&!this.carried(o.uid)&&this.missing(o).includes(cut[to.hold.id]||to.hold.id));
    if(order)this.choose(to,order.uid)
@@ -1453,9 +1544,10 @@ class Kitchen {
  command(cmd){
   const [a,b]=this.crew;
   if(this.duo)return;
-  if(cmd==='roast'){b.rush=this.t+6;return}
+  if(cmd==='roast'){b.rush=this.t+6;this.stop(b);this.regroup(b);return}
   if(!['yesHelp','yesWash','yesFire'].includes(cmd))return;
   this.stop(b);
+  this.regroup(b);b.slipAt=Math.max(b.slipAt,this.t+10);
   b.task=cmd;b.taskUntil=this.t+9;
   if(cmd==='yesHelp'){
    this.choose(b,a.focus);b.rush=this.t+13;b.taskUntil=b.rush;
@@ -1468,11 +1560,15 @@ class Kitchen {
  }
  think(a){
   const nearest=list=>this.nearest(a,list), station=k=>nearest(this.list(k));
+  // Put back only our own mispick, never an item just handed to us.
+  if(a.mistakenItem)this.regroup(a);
   const me=this.crew[0],h=a.hold, k=h?.id;
   const fire=nearest(this.pans.filter(p=>p.fire>0));
   const go=(name,dest)=>{a.job=name;return dest};
   if(a.taskUntil<=this.t)a.task=null;
   if(fire&&(a.task==='yesFire'||fire.uid===a.focus||this.t-fire.since>3))return go('滅火',fire);
+  if(fire)a.sinkUntil=0;
+  if(this.t<a.sinkUntil&&this.dirty&&!h&&this.pan(a.sinkTicket))return go('忙著洗盤',station('W'));
   if(a.task==='yesWash'&&this.dirty)return go('洗盤',station('W'));
   if(a.task==='yesWash'&&!this.dirty&&!this.returns.length)a.task=null;
   if(h?.uid)return go('出餐',station('S'));
@@ -1571,13 +1667,13 @@ class Kitchen {
   if(a.dest&&!a.route.length)this.arrive(a)
  }
  shift(){
-  if(['swap','finale'].includes(this.twist)&&this.t>=this.swapAt){
+  if(this.t>=this.swapAt){
    const items=this.tables.filter(s=>crates[s.type]),types=items.map(f=>f.type);
-   items.forEach((f,i)=>f.type=types[(i+1)%items.length]);this.swapAt+=22;
+   items.forEach((f,i)=>f.type=types[(i+1)%items.length]);this.swapAt+=this.spec.swapEvery;
    this.event('shift',null,null,'食材換位！')
   }
-  if(['gate','finale'].includes(this.twist)&&this.t>=this.gateAt){
-   this.gate=!this.gate;this.gateAt+=this.gate?8:12;
+  if(this.t>=this.gateAt){
+   this.gate=!this.gate;this.gateAt+=this.gate?4+this.level*.45:16-this.level*.45;
    for(const a of this.crew){
     if(this.gate&&this.tiles.some(f=>f.type==='|'&&Math.abs(f.x-a.x)<.77&&Math.abs(f.y-a.y)<.76)){
      const r=this.nearest(a,this.tiles.filter(f=>this.floor(f.x,f.y)));a.x=r.x;a.y=r.y;
@@ -1617,7 +1713,7 @@ class Kitchen {
   for(const a of this.crew){
    a.boost=Math.max(0,a.boost-dt);a.cool=Math.max(0,a.cool-dt);
    if(a.ai&&!a.dest&&(a.wait-=dt)<=0){
-    const dest=this.think(a);
+    const dest=this.underPressure(a,this.think(a));
     if(dest)this.moveTo(a,dest);else a.wait=.24;
    }
    this.move(a,dt);
@@ -1893,12 +1989,13 @@ function portrait(id){
  return img
 }
 try{pref=JSON.parse(localStorage.getItem(savedKey)||'{}')||{}}catch{canSave=false}
-let level=Number.isInteger(pref.level)&&stages[pref.level]?pref.level:0;
+const route=new KitchenRoute(pref);
+let level=route.resume(pref.level);
 let mate=cast.includes(params.get('mate'))?params.get('mate'):cast.includes(pref.mate)?pref.mate:defaults;
 let duo=false,sound=pref.sound!==false,comments=pref.comments!==false;
-const record=Array.isArray(pref.record)?pref.record:[];
-function save(){
- try{if(canSave)localStorage.setItem(savedKey,JSON.stringify({level,mate,sound,comments,record}))}catch{canSave=false}
+const record=route.record;
+function save(resume=level){
+ try{if(canSave)localStorage.setItem(savedKey,JSON.stringify({level:resume,mate,sound,comments,record,cleared:route.cleared}))}catch{canSave=false}
 }
 let audio;
 function unlock(){
@@ -1928,7 +2025,14 @@ function speak(event,who=mate){
 }
 let game=null,overlay='',fx=[],startTime=0,last=0,quoteTime=0,feedback=0,seq=0,replies=[],actors={},lastMsg=-10,popupUntil=0,lastDisplay='';
 const down=new Set();
+const padlock='<svg aria-hidden="true" viewBox="0 0 32 34" fill="none" stroke="#70432e" stroke-width="2.5"><path d="M8 15V10a8 8 0 0116 0v5" stroke-width="5"/><path d="M8 15V10a8 8 0 0116 0v5" stroke="#fff7db" stroke-width="2.1"/><rect x="3" y="13" width="26" height="19" rx="5" fill="#ffc85e"/><circle cx="16" cy="21" r="2" fill="#70432e"/><path d="M16 22v5" stroke-linecap="round"/></svg>';
 function home(){
+ level=route.resume(level);
+ $('prevLevel').disabled=!route.open(level-1);
+ $('nextLevel').disabled=!route.open(level+1);
+ const lockedNext=level<stages.length-1&&!route.open(level+1);
+ $('nextLevel').innerHTML=lockedNext?padlock:'›';
+ $('nextLevel').setAttribute('aria-label',lockedNext?'通過本關即可解鎖下一關':'下一關');
  game=null;resetControls();hide();$('play').hidden=true;$('home').hidden=false;
  $('back').hidden=!host;$('app').classList.toggle('embed',!!host);
  $('mode').innerHTML=svg('team',18)+(duo?'雙人鍵盤':'單人＋搭檔')+' ▾';
@@ -1957,13 +2061,19 @@ function modal(id,title,body,exit=true){
 }
 function hide(){overlay='';$('popup').hidden=true;$('popup').replaceChildren();$('popup').className='';pauseMovement(false);last=performance.now()}
 function levels(){
- modal('mapPicker','港口營業路線','<div class="levels">'+stages.map((s,i)=>'<button class="'+(level===i?'on':'')+'" data-do="level:'+i+'"><span><strong>'+label(i)+' '+s.name+'</strong><span class="stars">'+stars(record[i]?.stars||0,16)+'</span><small>'+timer(s.time)+' · '+(record[i]?.score||0)+' 分</small></span></button>').join('')+'</div><p>每關皆可挑戰，星星和最佳成績會留在這台裝置。</p>');
- $('popup').querySelectorAll('[data-do^="level:"]').forEach((el,i)=>el.prepend(mini(stages[i])))
+ const cards=stages.map((s,i)=>{
+  const locked=!route.open(i);
+  const details=locked?'<small>先通過第 '+label(i-1)+' 關</small>':'<span class="stars">'+stars(record[i]?.stars||0,16)+'</span><small>'+timer(s.time)+' · '+(record[i]?.score||0)+' 分</small>';
+  return '<button class="'+(level===i?'on':'')+'" data-do="level:'+i+'"'+(locked?' disabled':'')+'>'+(locked?'<span class="seal">'+padlock+'</span>':'')+'<span><strong>'+label(i)+' '+s.name+'</strong>'+details+'</span></button>'
+ }).join('');
+ const hint=route.cleared===stages.length?'全線通關！回頭挑戰每一關的三星吧。':'每關至少一星，依序解鎖下一關。';
+ modal('mapPicker','港口營業路線','<div class="levels">'+cards+'</div><p>已通關 '+route.cleared+' / '+stages.length+'　'+hint+'</p>');
+ $('popup').querySelectorAll('[data-do^="level:"]').forEach((el,i)=>(el.querySelector('.seal')||el).prepend(mini(stages[i])))
 }
 function how(){
  const msg=duo?'一號 WASD 移動、空白鍵操作、Shift 衝刺。二號用方向鍵、Enter 操作、/ 衝刺。按 E 傳遞。':'點搭檔可以傳接食物。點「彈幕」喊他洗盤、救火或接單，也能自己打字吐槽。';
  const step=(id,text)=>'<div class="row">'+art(id,35)+'<span>'+text+'</span></div>';
- modal('how','雙廚上工手冊','<div class="steps">'+step('tomato','點訂單認領，直接<b>點食材箱</b>跑去拿料，也能用左下搖桿和操作鍵。')+step('board','拿番茄或魚，<b>點砧板三下</b>切好。白飯不用切。')+step('pan','點鍋放食材，照單加齊就會煮。指針進綠色時點鍋翻面，獎勵 40 分。')+step('plate','去盤架拿空盤，點熟食盛盤，再<b>點鈴鐺出餐</b>。空盤不夠就點水槽三下。')+step('fire','鍋子著火連點四下。木檯能暫放食材，垃圾桶可丟掉手中物。')+'</div><p>'+msg+'</p><p>三顆星最多漏一單。'+(duo?'兩人合計出餐。':'每份餐點只要妳有幫忙拿料、切菜、翻鍋、盛盤或送餐，就算參與。')+'</p>'+btn('close',game?'繼續營業':'我知道了','primary'))
+ modal('how','雙廚上工手冊','<div class="steps">'+step('tomato','點訂單認領，直接<b>點食材箱</b>跑去拿料，也能用左下搖桿和操作鍵。')+step('board','拿番茄或魚，<b>點砧板三下</b>切好。白飯不用切。')+step('pan','點鍋放食材，照單加齊就會煮。指針進綠色時點鍋翻面，獎勵 40 分。')+step('plate','去盤架拿空盤，點熟食盛盤，再<b>點鈴鐺出餐</b>。空盤不夠就點水槽三下。')+step('fire','鍋子著火連點四下。木檯能暫放食材，垃圾桶可丟掉手中物。')+'</div><p>'+msg+'</p><p>一顆星解鎖下一關，三顆星最多漏一單。'+(duo?'兩人合計出餐。':'每份餐點只要妳有幫忙拿料、切菜、翻鍋、盛盤或送餐，就算參與。')+'</p>'+btn('close',game?'繼續營業':'我知道了','primary'))
 }
 function modes(){
  modal('mode','今天怎麼玩？',btn('solo','單人 ＋ 自動搭檔','primary')+'<p>手機或電腦都能玩。搭檔會自己跑單，妳也能發彈幕指揮他。</p>'+btn('duo','雙人同機 · 需實體鍵盤','primary')+'<p>一號 WASD ＋ 空白鍵，Shift 衝刺。<br>二號方向鍵 ＋ Enter，/ 衝刺。<br>兩人靠近後按 E 傳接食材。</p>')
@@ -1978,6 +2088,7 @@ function pause(){
 }
 window.pausePier=()=>{if(overlay==='talk')hide();pause()};
 function begin(){
+ if(!route.open(level))return home();
  unlock();hide();$('home').hidden=true;$('play').hidden=false;$('lanes').replaceChildren();
  fx=[];feedback=0;popupUntil=0;lastDisplay='';seq=0;actors={};replies=[];lastMsg=-10;resetControls();
  game=new Kitchen(level,mate,duo,onEvent);game.bg=floorArt(game);
@@ -1990,12 +2101,16 @@ function begin(){
 function finish(){
  const g=game,n=g.stars,a=g.crew[0],b=g.crew[1],prev=record[level]||{};
  const fresh=g.points>(prev.score||0);
- record[level]={score:Math.max(prev.score||0,g.points),stars:Math.max(prev.stars||0,n)};save();
+ const firstClear=route.finish(level,n,g.points);
+ const canAdvance=n>0&&route.open(level+1);
+ const notice=firstClear?(canAdvance?'解鎖第 '+label(level+1)+' 關 · '+stages[level+1].name:'十關全通！今晚的港口由妳掌廚！'):'';
+ save(firstClear?route.frontier:level);
 
  modal('result',!n?'再試一輪吧':n===3?'三星大滿貫！':'順利打烊！','<canvas id="resultArt" width="660" height="272"></canvas><div class="row">'+stars(n,35)+'</div><div class="miniStats"><span><b>'+g.points+'</b>'+(fresh?'新紀錄':'得分')+'</span><span><b>'+g.served+' 份</b>出餐</span><span><b>×'+g.best+'</b>最高連擊</span><span><b>'+g.misses+'</b>漏單</span></div><p>妳送了 '+a.served+' 份，'+names[mate]+' 送了 '+b.served+' 份<br>合計切菜 '+(a.cut+b.cut)+' 次，洗了 '+(a.washed+b.washed)+' 個盤子</p>'+
+ (notice?'<p class="unlocked">'+notice+'</p>':'')+
  (!canSave?'<p>裝置儲存不可用，成績只保留到關閉。</p>':'')+
  (!n||n===2&&g.misses>1?goals():'<p><b>'+names[mate]+'</b>　'+speak('finish')+'</p>')+
- '<div class="buttons">'+(n&&level<9?btn('advance','下一關　›','primary'):'')+btn('retry','再戰一場',n&&level<9?'goldButton':'primary')+'</div>'+btn('home','返回選關桌','quiet'),false);
+ '<div class="buttons">'+(canAdvance?btn('advance','下一關　›','primary'):'')+btn('retry','再戰一場',canAdvance?'goldButton':'primary')+'</div>'+btn('home','返回選關桌','quiet'),false);
  const c=$('resultArt').getContext('2d');drawChef(c,210,263,252,'player','down',.2,n?'cheer':'idle',false);drawChef(c,450,263,252,mate,'down',.6,n?'cheer':'idle',false);
  tune(n?[523,659,784,1046]:[392,349,330])
 }
@@ -2039,6 +2154,12 @@ function onEvent({name,actor:a,target:s,value}){
  const x=s?cx(s.x):210,y=s?cy(s.y):180;
  const word=(text,life=.8)=>fx.push({at:g.t,word:text,x,y,life});
  if(name==='error'){ping(180);return}
+ if(name==='mixup'||name==='forgot'||name==='swamped'){
+  word(name==='mixup'?'拿錯了！':name==='forgot'?'盤子呢？':'幫我顧鍋！',1.15);
+  tune([488,342]);
+  if(g.t>=feedback)comment(name,mate,true);
+  return
+ }
  if(s&&name!=='dash')for(let i=0;i<7;i++)fx.push({at:g.t,x,y,vx:Math.random()*75-36,vy:Math.random()*50-85,life:.48,color:['#fff4cf','#ffbe40','#82ffca','#f86043'][i%4]});
  if(name==='chop'||name==='rinse'||name==='spray'){
   ping(name==='chop'?350:590,.07,0,'triangle');word(name==='spray'?String(value):value+'/3',.36)
@@ -2094,8 +2215,8 @@ function setGuide(g,step){
  let guide=step.m,alert=g.t<g.hintUntil;
  if(startTime>0)guide='目標 '+g.spec.targets[0]+' 份'+(duo?'':'，其中妳要參與 '+g.required+' 份');
  else if(alert)guide=g.hint;
- else if(g.gateAt-g.t<3&&['gate','finale'].includes(g.twist)&&!g.gate)guide='注意！閘門 '+Math.ceil(g.gateAt-g.t)+' 秒後關閉';
- else if(g.swapAt-g.t<3&&['swap','finale'].includes(g.twist))guide='食材箱 '+Math.ceil(g.swapAt-g.t)+' 秒後換位';
+ else if(g.gateAt-g.t<3&&!g.gate)guide='注意！閘門 '+Math.ceil(g.gateAt-g.t)+' 秒後關閉';
+ else if(g.swapAt-g.t<3)guide='食材箱 '+Math.ceil(g.swapAt-g.t)+' 秒後換位';
  showText('guide',guide);$('guide').classList.toggle('bad',alert);
 }
 function control(op){
@@ -2111,10 +2232,16 @@ function control(op){
  if(cmd==='mode')return modes();
  if(cmd==='solo'||cmd==='duo'){duo=cmd==='duo';return home()}
  if(cmd==='levels')return levels();
- if(cmd==='level'){level=Number(arg);return home()}
- if(cmd==='prev'||cmd==='next'){level=(level+(cmd==='prev'?9:1))%10;return home()}
+ if(cmd==='level'||cmd==='prev'||cmd==='next'){
+  const to=cmd==='level'?Number(arg):level+(cmd==='prev'?-1:1);
+  if(!game&&route.open(to)){level=to;home()}
+  return
+ }
  if(cmd==='mate'){mate=arg;return home()}
- if(cmd==='advance'){level=(level+1)%10;return begin()}
+ if(cmd==='advance'){
+  if(overlay==='result'&&game?.done&&game.level===level&&game.stars>0&&route.open(level+1)){level++;begin()}
+  return
+ }
  if(cmd==='start'||cmd==='retry')return begin();
  if(cmd==='send')return sendMessage(arg);
  if(!game||game.done||overlay)return;
