@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fcfaf7"><title>口袋小伙伴 · 在主屏幕戳戳我</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color:#302825;background:#fcfaf7;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-text-size-adjust:100%}
+body{--accent:#a82e48;--blush:#ffdfde;--glow:#ffebe8;margin:0}
+body[data-id="1206"]{--accent:#365795;--blush:#dfe8fc;--glow:#e8eeff}
+a{color:var(--accent);text-underline-offset:4px}a,button{touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button{color:inherit;border:0;background:none;font:inherit;cursor:pointer;padding:0}
+main{max-width:490px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;letter-spacing:.03em}
+header a{text-decoration:none;display:flex;align-items:center;gap:6px;padding:8px 0}
+header svg{width:20px}
+.tag{color:#867670;font-size:12px;font-weight:500}
+.hero{text-align:center;padding:24px 0 20px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,7.4vw,32px);line-height:1.25;letter-spacing:-.04em}
+.hero p{font-size:14px;margin:6px 0 18px;color:#706360}
+.switch{border-radius:28px;box-shadow:inset 0 0 0 1px #39251708;display:inline-flex;background:#f0ede9;padding:4px}
+.switch button{min-width:108px;padding:7px 15px;line-height:1.5;font-weight:600;font-size:14px;border-radius:24px;color:#716967}
+.switch [aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 5px #44250816}
+.stage{position:relative;width:min(100%,310px);margin:14px auto 0;isolation:isolate}
+.stage:before{content:"";position:absolute;inset:-10px -6% -4%;background:radial-gradient(ellipse,var(--blush),var(--glow) 43%,transparent 70%);z-index:-1}
+.pet{position:relative;height:clamp(177px,29svh,248px);width:100%;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0px 6px 5px #7d4c3412)}
+.pet button{position:absolute;overflow:hidden;border-radius:14px}
+.pet button:active{background:#fff2}
+[data-spot=hair]{inset:0 0 54%}
+[data-spot=left]{inset:46% 50% 34% 0}
+[data-spot=right]{inset:46% 0 34% 50%}
+[data-spot=prop]{inset:66% 55% 0 0}
+[data-spot=body]{inset:66% 0 16% 45%}
+[data-spot=foot]{inset:84% 0 0 45%}
+[data-id="1206"] [data-spot=prop]{inset:66% 0 0 55%}
+[data-id="1206"] [data-spot=body]{inset:66% 45% 16% 0}
+[data-id="1206"] [data-spot=foot]{inset:84% 45% 0 0}
+#reply{font-size:16px;font-weight:600;color:var(--accent);display:block;width:100%;min-height:52px;line-height:1.42;margin:4px auto 0}
+#reply:disabled{font-size:13px;font-weight:500;color:#736360;cursor:default}
+.primary,.store{display:flex;align-items:center;justify-content:center;font-weight:600;border-radius:18px;text-decoration:none;padding:13px 12px;min-height:52px}
+.primary{color:white;background:var(--accent);box-shadow:0 5px 14px #46281912;margin:0 0 10px}
+.store{background:white;box-shadow:inset 0 0 0 1px #42301224;color:#302825}
+h2{font-size:20px;letter-spacing:-.03em;margin:25px 0 14px}
+.steps{list-style:none;padding:0;margin:0;counter-reset:ordinal}
+.steps li{position:relative;counter-increment:ordinal;padding:0 0 19px 38px;font-size:15px}
+.steps li:before{content:counter(ordinal);position:absolute;top:0;left:0;border-radius:50%;font-size:13px;font-weight:650;color:var(--accent);background:var(--glow);width:26px;text-align:center;line-height:26px}
+small,.note{font-size:13px;color:#776b65;display:block;line-height:1.65;margin:5px 0}
+details{border-top:1px solid #49261318;font-size:14px}
+summary{cursor:pointer;padding:14px 0;font-weight:600}
+details p{padding-bottom:16px;color:#675c58}
+footer{margin-top:26px}
+footer a{display:inline-block;padding:5px 0}
+@media(max-height:680px){.hero{padding:10px 0}.pet{height:165px}}
+.pet{aspect-ratio:1;width:auto;margin:auto;overflow:hidden;isolation:isolate}
+#accessory{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.moods{display:flex;justify-content:center;gap:8px}
+.moods button{font-size:14px;font-weight:550;line-height:32px;padding:3px 17px;border-radius:20px;color:#6c5e57}
+.moods [aria-pressed=true]{background:var(--glow);color:var(--accent)}
+[hidden]{display:none!important}
+.pet .whole{position:absolute;inset:0}
+@media (max-width:355px){.moods button{padding:3px 13px}.pet{max-height:210px}}
+</style></head>
+<body data-id="1206"><main>
+<header><a href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>口袋小伙伴</a><span class="tag">iPhone 主屏幕版</span></header>
+<section class="hero">
+<h1>戳戳我，我就在这里回你</h1>
+<p>先在这里试试，两个小人装一次就好。</p>
+<div class="switch" role="group" aria-label="选择预览人物">
+<button data-who="1128" aria-pressed="false">1128 怪兽</button><button data-who="1206" aria-pressed="true">1206 阿信</button></div>
+<div class="stage"><div class="pet">
+<canvas id="portrait" width="420" height="500" aria-hidden="true"></canvas><svg id="accessory" viewBox="0 0 200 200" aria-hidden="true"></svg><button class="whole" hidden></button>
+<button data-spot="hair" aria-label="摸头发"></button><button data-spot="left" aria-label="戳左脸"></button><button data-spot="right" aria-label="戳右脸"></button>
+<button data-spot="prop" aria-label="碰小熊"></button><button data-spot="body" aria-label="戳衣服"></button><button data-spot="foot" aria-label="碰小脚"></button>
+</div>
+<button id="reply" disabled aria-live="polite">正在准备小人…</button></div>
+<div class="moods" role="group" aria-label="预览不同状态">
+<button data-mode="front">坐好</button><button data-mode="peek">探头</button><button data-mode="sleep">睡着</button>
+</div>
+</section>
+<a class="primary" href="scripting://import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2FPocketPals.scripting%22%5D">用 Scripting 导入 PocketPals</a>
+<a class="store" rel="noopener" href="https://apps.apple.com/app/id6479691128">还没装 Scripting？去 App Store ↗</a>
+<h2>把小人放到壁纸上</h2>
+<ol class="steps">
+<li>在 Safari 打开本页。先安装并打开 <b>Scripting</b>，回来点上面的导入按钮。<small>之前的 Scriptable 可以保留。这两个 App 的脚本不能混用。</small></li>
+<li>在 Scripting 里确认导入，点一次 <b>PocketPals</b> 准备图片。等看到「兩位都準備好了」再回到主屏幕。</li>
+<li>长按桌面空白处 → 编辑 → 添加小组件 → <b>Scripting</b>。左右滑动，选<b>「透明背景小组件」</b>，添加小号。</li>
+<li>长按新组件 → 编辑小组件 → 脚本选 <b>PocketPals</b>。<div id="param"></div><small>中号会同时显示两个人，分别回应。切换网页预览不会修改手机设置。</small></li>
+<li>轻点头发、脸颊、衣服、小脚、小熊或麦克风。<b>再点文字就能收起。</b>探头时点他会回到中间，睡着时点他就醒了。<small>预览里的三个状态按钮只供试用，桌面上由他自己切换。原来的白底组件可以单独移除。</small></li>
+</ol>
+<details><summary>他什么时候会探头和睡觉？</summary><p>收起文字后，他有时会躲到组件边缘。大约 12 分钟没戳他，他会探头找你。30 分钟后他会戴上眼罩打盹，点一下就醒。两人的时间分开算。iOS 决定刷新时机，变化可能晚些出现。桌宠看不到你用没用手机，也不知道你打开了哪个 App。</p></details>
+<details><summary>导入按钮没反应？</summary><p>请用 Safari 打开。也可以<a href="./PocketPals.scripting" download="PocketPals.scripting">下载安装包</a>（约 2.5 MB），在「文件」中长按它，选择分享给 Scripting。或试试<a href="https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2FPocketPals.scripting%22%5D">官方导入页</a>。</p></details>
+<details><summary>还有白框，或看不到透明选项？</summary><p>先看组件下方是不是还写着 Scriptable。新版要重新添加 Scripting 的「透明背景小组件」。如果你的版本没有，先更新 Scripting。也可以在该应用里按引导用空白主屏幕截图配置「用图片模拟透明背景」，选择组件实际摆放的位置。换壁纸或移动位置后需要重新匹配。</p></details>
+<details><summary>点了没反应，或者跳进了 App？</summary><p>直接点图案，轻点一下，等系统刷新。桌面交互需要 iOS 17 或更高版本及支持该功能的 Scripting。长按、组件边缘和标题归系统处理。若每次都跳转，请确认选中 PocketPals 和透明组件，并在 Scripting 里重新运行一次。</p></details>
+<details><summary>可以在图标之间自由走动吗？</summary><p>iOS 会给小人保留一块固定的位置，也可能显示应用名称。小人不能悬浮在其他 App 上，或跟着手指在整个桌面跑动。预览演示的是分区轻点，实际刷新与透明效果取决于设备和系统。</p></details>
+<footer class="note">图片和预设台词随包提供。脚本只在本机记录互动进度，不发语音，也不需要登录。<br><a href="https://github.com/zzymumu/1206ashin/tree/main/desk-pals/home/src">查看组件源码</a></footer>
+</main>
+<script>
+(()=>{
+'use strict';
+// Relative to the displayed portrait. The sleep mask is a separate accessory view.
+const outline = [
+  [0,18], [0,4,10,0,22,0], [34,0,40,3,50,3], [60,3,66,0,78,0],
+  [90,0,100,4,100,18], [100,30,92,40,78,40], [60,40,60,29,50,29],
+  [40,29,40,40,22,40], [8,40,0,30,0,18]
+]
+const lids = [[13,18],[17,26,29,26,33,18],[67,18],[71,26,83,26,87,18]]
+function maskLayout(id, width, height) {
+  const bear = id === '1128'
+  const ratio = bear ? 748/887 : 1050/1254
+  const w = Math.min(width, height * ratio), h = w / ratio
+  return {
+    w: w * (bear ? 0.55 : 0.60), h: h * (bear ? 0.183 : 0.172),
+    x: w * (bear ? 0.036 : -0.033), y: h * (bear ? 0.063 : 0.039)
+  }
+}
+
+function peekLayout(pose, width, height) {
+  const sign = pose === 'left' ? -1 : pose === 'right' ? 1 : 0
+  const size = Math.min(width, height)
+  return {
+    angle: -sign * 26, x: width * sign * 0.37, y: sign ? height * 0.01 : height * 0.245,
+    size, handWidth: size * 0.135, handHeight: size * 0.115,
+    ax: sign ? sign * (width / 2 - size * 0.045) : -size * 0.20,
+    ay: sign ? size * 0.18 : height / 2 - size * 0.042,
+    bx: sign ? sign * (width / 2 - size * 0.045) : size * 0.20,
+    by: sign ? size * 0.33 : height / 2 - size * 0.042
+  }
+}
+// Companion text is bundled. There is no model, remote service or speech API.
+
+
+
+const dialogue = {
+  "1128": {
+    "hair": [
+      "欸！才剛弄好欸。",
+      "那一撮喔？天生的，壓不下去啦。",
+      "早知道請妳弄就好了，還買什麼髮蠟。",
+      "怎樣，今天有比較帥齁？",
+      "欸，後面那撮留著。那個有弄過。",
+      "妳又揉。算了，反正也壓不下去。",
+      "我低一點。這樣有沒有比較好摸？",
+      "弄亂要負責喔。明天妳來梳。",
+      "沒睡著啦。妳手停了我就知道了。",
+      "等一下，這邊也要。",
+      "妳很忙喔，一撮一撮弄。",
+      "好啦，今天給妳當造型師。",
+      "好啦，給妳摸。等一下我要綁鞋帶。",
+      "妳手放著就好。滿舒服的。",
+      "我沒睡。妳繼續啊。"
+    ],
+    "left": [
+      "欸，妳偷襲喔。",
+      "這邊要留給熊靠啦。",
+      "怎樣？剛剛有酒窩喔？",
+      "臉借妳戳一下而已喔。",
+      "哈啾！好啦，裝的。",
+      "欸，妳手上有薯條的味道。",
+      "什麼味道？妳偷吃東西沒揪。",
+      "嗯，手怎麼這麼冰？另外一隻也拿來。",
+      "就靠一下啦。妳不要偷笑。",
+      "好，停這。剛好幫我擋風。"
+    ],
+    "right": [
+      "又這邊。妳是不是特別順手？",
+      "我臉上有東西？啊妳直接拿掉啦。",
+      "好啦，我有在笑。",
+      "欸，這邊也沒按鈕好不好。",
+      "欸欸，這是我的臉耶。",
+      "妳揉麵糰喔？差不多可以下鍋了。",
+      "妳弄完了齁？來，換我。",
+      "欸，這邊沒戴耳機。妳講。",
+      "我耳朵紅？熱啦。"
+    ],
+    "prop": [
+      "欸，妳又先摸牠。我咧？",
+      "借妳抱。欸，沒說可以帶走喔。",
+      "妳先跟牠講。牠嘴巴很緊，我也是。",
+      "牠有名字啦。怎樣，妳又要幫牠取一個？",
+      "手往這邊放，牠爪子會勾到妳袖子。",
+      "結果妳是來找牠的。好，知道了。",
+      "牠還沒回妳？來，我幫妳問。",
+      "我數了喔。妳今天找牠比較多次。",
+      "牠剛剛說，換妳摸我啦。",
+      "妳摸牠摸那麼久。我咧？",
+      "突然對牠這麼好？是不是又想借走。",
+      "欸，牠頭都被妳摸扁了。來，我弄一下。",
+      "好啦，借妳抱久一點。我坐這等。",
+      "牠今天歸妳。明天我自己去拿。",
+      "連熊一起抱喔？可以啦，來。",
+      "欸，小心爪子。手給我，我看一下。",
+      "牠這個比我的 Pick 還尖。",
+      "妳跟牠擊掌喔？那我也要。"
+    ],
+    "body": [
+      "欸，襯衫扣子有扣好啦。",
+      "欸，妳在幹嘛？我剛練完。",
+      "找東西喔？Pick 在口袋。",
+      "這件紅的好看齁，妳挑的啊。",
+      "噓。妳剛剛聽到的是我肚子在叫。",
+      "嗯？要去哪？走啊。",
+      "來，擊個掌。",
+      "指尖這個喔？練吉他長的繭。",
+      "換妳伸手。打勾喔。",
+      "過來啦。熊先放旁邊。",
+      "好，抱一下。妳要講再講。",
+      "可以啊。欸，包包先給我，很重。",
+      "好啦，我沒要走。再一下。",
+      "喔。那剛好，我也是。",
+      "這麼巧？我剛拿起手機。",
+      "妳直接講啊。害我剛剛笑一下。",
+      "我有空啦，不用每次都先問。",
+      "欸，妳在幹嘛？",
+      "晚點想吃什麼？",
+      "今天過得怎樣？"
+    ],
+    "foot": [
+      "欸！很癢啦。",
+      "妳踩到我的拍子了，重來。",
+      "這隻腳等一下要踩效果器，先借我一下。",
+      "好好好，算妳贏。腳放過我啦。",
+      "妳這樣我哪踩得到踏板。",
+      "等一下，我先把鞋帶綁緊。",
+      "等一下啦！我剛坐好欸。",
+      "欸，妳有完沒完。好啦，再一次。",
+      "有夠癢。妳笑得很開心齁？"
+    ],
+    "again": [
+      "一、二、三、四！好，換我進吉他。",
+      "太快了啦，鼓手要跑掉了。",
+      "停。換手。妳那隻手不痠喔？",
+      "是要安可幾次？好啦，最後一首。",
+      "欸，妳這樣要算拍子喔。來，再一下。",
+      "還來啊？妳手指借我一下。",
+      "妳是不是覺得我不會戳回去？",
+      "好，再一下。說好一下喔。"
+    ],
+    "wake": [
+      "嗯？我沒睡啦。熊睡了。",
+      "欸，妳回來啦。幾點了？",
+      "我剛夢到安可，妳就把我叫醒。",
+      "有聽到啦。再讓我靠五分鐘。",
+      "噓，牠還在睡。妳先坐我旁邊。"
+    ],
+    "found": [
+      "欸，才剛躲好耶。",
+      "我在看妳有沒有偷偷加班啦。",
+      "熊說妳回來了。我就看一下。",
+      "妳在幹嘛？我又沒在偷看。",
+      "這麼快就找到？換妳躲。"
+    ]
+  },
+  "1206": {
+    "hair": [
+      "妳是不是在找頭頂那兩根？",
+      "今天有乖乖梳頭喔。雖然看不太出來。",
+      "欸，妳再摸一下，我看看會不會翹回來。",
+      "剛才那是早安的摸摸嗎？",
+      "再摸一下好不好？剛剛忘記閉眼睛。",
+      "欸，妳的手好暖。我可以借久一點嗎？",
+      "我才沒有往妳手心靠。好啦，有一點。",
+      "這樣好舒服喔。下一句歌詞要等一下了。",
+      "啊，又翹起來了。那要麻煩妳再來一次。",
+      "這個服務可以每天預約嗎？",
+      "我往前一點。這樣妳比較好摸。",
+      "原來我的頭，剛好是妳手心的大小耶。",
+      "我可以閉一下眼睛嗎？一下就好。",
+      "妳手先不要走，我再靠一下喔。"
+    ],
+    "left": [
+      "這裡有偷偷藏一顆糖。妳怎麼知道？",
+      "欸，被妳發現我在偷笑了。",
+      "咦，是在叫我嗎？我有聽到喔。",
+      "剛剛是誰戳的？我沒有看清楚，再一次。",
+      "叮咚。歡迎光臨陳信宏，今天想點什麼？",
+      "欸，鼻子怎麼也有開關？",
+      "剛剛有一秒，我看得到自己的鼻尖耶。",
+      "啊……原來妳是要讓我靠一下喔。",
+      "這個枕頭有一點小，可是我很喜歡。",
+      "我剛剛本來有話要講。現在想再靠一下。"
+    ],
+    "right": [
+      "這邊笑起來會有一個小洞，妳找到了嗎？",
+      "我有忍住喔。好啦，沒有。",
+      "咦，我今天臉上也有飯粒嗎？",
+      "妳這樣，我就沒辦法假裝很酷了耶。",
+      "好啦，先不要揉，我會講不清楚話。",
+      "這樣會變成麻糬耶。妳要什麼口味的？",
+      "妳有發現嗎？嘴巴被妳揉成貓咪了。",
+      "嗯，妳說。我把這邊的耳機拿掉了。",
+      "靠這麼近，會聽到我在偷笑喔。",
+      "這個祕密我只收一份，不轉寄。"
+    ],
+    "prop": [
+      "試音，試音。第一排的妳好。",
+      "喂，喂。聽得到的話，眨一下眼睛。",
+      "今天只有一個位子。第一排，給妳。",
+      "麥克風換妳拿。我幫妳唱和聲，好嗎？",
+      "試音，試音。前面那位聽得到嗎？",
+      "再敲兩下，就要請妳幫我數拍子囉。",
+      "安可嗎？那我就多留一首。",
+      "這個聲音可以留下來當間奏耶。",
+      "妳拿著，我把第一句讓給妳。"
+    ],
+    "body": [
+      "妳也喜歡這顆小星星嗎？",
+      "妳在忙嗎？我有點想妳了。",
+      "這件衣服洗了好多次，星星還在耶。",
+      "欸，這裡會癢。我先笑一下。",
+      "妳有聽到咚咚咚嗎？好像快了一點。",
+      "妳伸手了，那我就當妳答應了喔。",
+      "這隻手寫字寫到一半，剛好想休息。",
+      "要不要偷偷在妳手心寫一個字？",
+      "我先伸小指。妳知道要做什麼吧？",
+      "過來一點，我想兩隻手都抱到。",
+      "好喔。那我先把麥克風放下來。",
+      "今天想安靜一下嗎？那我就這樣陪妳。",
+      "真的嗎？那我可以偷偷開心久一點了。",
+      "我也有。只是妳比我早一點點說出來。",
+      "妳在幹嘛呀？可以分我一點時間嗎？",
+      "今天有什麼想跟我說的嗎？",
+      "如果現在可以點一首，妳想聽哪一種？",
+      "剛才在想，明天要不要早一點起來？"
+    ],
+    "foot": [
+      "欸！腳底是我的弱點耶。",
+      "這兩隻小腳已經很努力在跟上妳了。",
+      "糟糕，襪子穿反的事被妳發現了。",
+      "等一下，讓我先笑完再跟妳講。",
+      "可以申請把腳藏起來嗎？",
+      "我都縮得這麼小了，妳還找得到喔。",
+      "哇，妳還記得這裡會癢！",
+      "我往這邊躲……咦，怎麼又遇到妳了？",
+      "再一次我就要笑到唱不下去了。"
+    ],
+    "again": [
+      "哎唷，我只有兩邊臉頰，妳要輪流喔。",
+      "好嘛好嘛，我把注意力都給妳了。",
+      "原來妳要找的是這邊的臉頰喔。",
+      "再一下就好。我說我想再一下。"
+    ],
+    "wake": [
+      "咦，妳怎麼從夢裡跑出來了？",
+      "妳回來啦。剛才夢裡也有妳。",
+      "早安……欸，已經不是早上了嗎？",
+      "那一句剛夢到的旋律，妳等我一下。",
+      "醒了。第一眼就看到妳耶。"
+    ],
+    "found": [
+      "被發現了。那我可以坐近一點嗎？",
+      "我只露出一點點耶。",
+      "剛才這裡有一雙眼睛在等妳。",
+      "我在等妳看過來。剛好，現在。",
+      "噓，這是第一排才看得到的彩蛋。"
+    ]
+  }
+}
+const minute = 60000
+const visibleFor = 5 * minute
+const peekAfter = 12 * minute
+const sleepAfter = 30 * minute
+const key = (id) => 'pocket.reaction.v1.' + id
+
+// This only knows when someone last tapped THIS character. It has no device usage data.
+function scene(id, now) {
+  let current = Storage.get(key(id))
+  if (!current || !Number.isFinite(current.at) || current.at > now) {
+    current = { at: now, text: '', spot: 'dismiss', streak: 0, next: {} }
+    Storage.set(key(id), current)
+  }
+  const elapsed = now - current.at
+  const asleep = elapsed >= sleepAfter
+  const text = current.text && elapsed < visibleFor ? current.text : ''
+  const count = current.next.visits || 0
+  const phase = count + (elapsed >= peekAfter ? 1 : 0) + (id === '1206' ? 1 : 0)
+  const hide = !text && !asleep && (elapsed >= peekAfter || (count > 0 && count % 4 !== 0))
+  const pose = asleep ? 'sleep' : hide ? ['left','right','bottom'][phase % 3] : 'front'
+  const deadline = asleep ? null : current.at + (text ? visibleFor : elapsed < peekAfter ? peekAfter : sleepAfter)
+  return { pose, text, deadline }
+}
+
+function react(id, spot) {
+  const now = Date.now()
+  const prev = Storage.get(key(id))
+  const next = prev?.next ?? {}
+  let text = ''
+  const streak = prev && prev.spot === spot && now - prev.at < 6500 ? prev.streak + 1 : 1
+  if (spot !== 'dismiss') {
+    const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
+    const pool = dialogue[id][group]
+    let index = (next[group] ?? 0) % pool.length
+    if (prev?.text === pool[index]) index = (index + 1) % pool.length
+    text = pool[index]
+    next[group] = (index + 1) % pool.length
+    next.visits = (next.visits ?? 0) + 1
+  }
+  Storage.set(key(id), { text, at: now, spot, streak, next })
+}
+// Mask only the white area connected to the outside of the printed portrait.
+// Do not key out enclosed whites, e.g. the glints in the eyes and the shoes.
+function exteriorMask(width, height, rgba) {
+  if (rgba.length !== width * height * 4) throw new Error('無法讀取圖像色彩')
+  const queue = new Int32Array(width * height)
+  let head = 0, tail = 0
+  function mark(p) {
+    const i = p * 4
+    if (rgba[i + 3] && Math.min(rgba[i], rgba[i+1], rgba[i+2]) >= 188) {
+      rgba[i+3] = 0
+      queue[tail++] = p
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    mark(x)
+    mark((height - 1) * width + x)
+  }
+  for (let y = 0; y < height; y++) {
+    mark(width * y)
+    mark(width * (y + 1) - 1)
+  }
+  while (head < tail) {
+    const p = queue[head++]
+    if (p % width !== 0) mark(p - 1)
+    if (p % width !== width - 1) mark(p + 1)
+    if (p >= width) mark(p - width)
+    if (p + width < width * height) mark(p + width)
+  }
+  if (tail < 0.02 * width * height || tail > 0.76 * width * height) throw new Error('圖像邊界不完整')
+}
+
+
+const state = new Map()
+const Storage = {get:key=>state.get(key),set:(key,value)=>state.set(key,value)}
+const $ = selector=>document.querySelector(selector)
+const reply = $('#reply')
+const canvas = $('#portrait')
+let id, pending = 0, hint = ''
+let variation=0
+const layer=$('#accessory')
+const whole=$('.whole')
+function setMode(pose,line=''){
+  const nap=pose==='sleep', peek=pose!=='front'&&!nap
+  const mode=peek?'peek':pose
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)))
+  document.querySelectorAll('[data-spot]').forEach(b=>b.hidden=nap||peek)
+  whole.hidden=!nap&&!peek
+  whole.setAttribute('aria-label',nap?'戳醒他':'找到他')
+  whole.onclick=()=>touch(nap?'wake':'found')
+  canvas.style.transform='none'
+  layer.innerHTML=''
+  if(nap){
+    const m=maskLayout(id,200,200), bear=id==='1128'
+    const path=rows=>rows.map(r=> (r.length===2?'M':'C')+r.map((v,i)=>v*(i%2?m.h/40:m.w/100)).join(' ')).join(' ')
+    const left=100+m.x-m.w/2,top=100+m.y-m.h/2
+    layer.innerHTML='<g transform="translate('+left+' '+top+')"><path d="'+path(outline)+' Z" fill="'+(bear?'#BC4860':'#354774')+'" stroke="#251c28" stroke-width="2"/><path d="'+path(lids)+'" fill="none" stroke="#fff4dc" stroke-width="3.2" stroke-linecap="round"/><text x="'+m.w/2+'" y="'+(m.h*.53)+'" text-anchor="middle" font-size="12" fill="#ffe5a6">'+(bear?'♥':'★')+'</text></g><text x="167" y="30" text-anchor="middle" transform="rotate(-12 167 30)" fill="'+(bear?'#9b2b4e':'#374f8e')+'" font-size="24" font-weight="750" stroke="#fff" stroke-width="2" paint-order="stroke">zZ</text>'
+  }else if(peek){
+    const d=peekLayout(pose,200,200)
+    canvas.style.transform='translate('+d.x/2+'%,'+d.y/2+'%) rotate('+d.angle+'deg)'
+    const hand=(x,y)=>'<ellipse cx="'+(100+x)+'" cy="'+(100+y)+'" rx="'+d.handWidth/2+'" ry="'+d.handHeight/2+'" fill="#ffe2d7" stroke="#211b22" stroke-width="2.4"/>'
+    layer.innerHTML=hand(d.ax,d.ay)+hand(d.bx,d.by)
+  }
+  reply.textContent=line||(nap?'睡着了，轻轻戳一下叫醒他':peek?'找到他了吗？戳一下，或再按「探头」换个方向':hint)
+  reply.disabled=!line
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  if(canvas.style.visibility!=='visible')return
+  const mode=b.dataset.mode
+  setMode(mode==='peek'?['left','right','bottom'][variation++%3]:mode)
+})
+function change(who) {
+  id = document.body.dataset.id = who
+  document.querySelectorAll('[data-who]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.who === id)))
+  const bear = who === '1128', ticket = ++pending
+  hint = bear ? '试试摸摸头，或戳一下他抱的小熊' : '试试戳戳脸，或碰一下麦克风'
+  $('[data-spot=prop]').setAttribute('aria-label',bear ? '碰小熊' : '碰麦克风')
+  $('#param').textContent = bear ? '想放怪兽，参数留空或填 1128。想放阿信，填 1206。' : '想放阿信，参数填 1206。留空或填 1128 是怪兽。'
+  const image = new Image()
+  setMode('front')
+  canvas.style.visibility='hidden'
+  reply.disabled=true
+  reply.textContent='正在准备小人…'
+  image.onerror=()=>{if(ticket===pending)reply.textContent='预览暂时无法载入，可直接导入离线安装包。'}
+  image.onload=()=>{
+    if(ticket!==pending)return
+    try{
+      const sw = bear?748:1050
+      canvas.width=420
+      canvas.height=Math.round(image.naturalHeight*canvas.width/sw)
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(image,bear?162:123,0,sw,image.naturalHeight,0,0,canvas.width,canvas.height)
+      const buffer=ctx.getImageData(0,0,canvas.width,canvas.height)
+      exteriorMask(buffer.width,buffer.height,buffer.data)
+      ctx.putImageData(buffer,0,0)
+      canvas.style.visibility='visible'
+      const current=scene(id,Date.now())
+      setMode(current.pose,current.text)
+    }catch(error){image.onerror()}
+  }
+  image.src=bear?'../bear-v1.png':'../singer-v1.png'
+}
+function touch(spot) {
+  if(canvas.style.visibility!=='visible')return
+  react(id,spot)
+  const current=scene(id,Date.now())
+  setMode(current.pose,current.text)
+}
+document.querySelectorAll('[data-who]').forEach(button=>button.onclick=()=>change(button.dataset.who))
+document.querySelectorAll('[data-spot]').forEach(button=>button.onclick=()=>touch(button.dataset.spot))
+reply.onclick=()=>touch('dismiss')
+change(document.body.dataset.id)
+})();
+</script>
+</body></html>

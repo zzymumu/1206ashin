@@ -247,7 +247,9 @@ function runPage(boot,C,icons,companion,touchManager,expression){
  function install(){
   modal('把他們帶到 iPhone 桌面');
   const p=$('panel');
-  line('用 Scriptable 放上主畫面。小型顯示一位，中型可以讓兩位坐在一起。');
+  line('想在主畫面直接戳他，可以用 Scripting 的透明背景小組件。戳一戳叫醒他，也能碰小熊或麥克風。');
+  p.insertAdjacentHTML('beforeend','<a class="strong" href="./home/">預覽與安裝透明互動版 ↗</a>');
+  line('以下為原本的 Scriptable 版。小型顯示一位，中型兩位一起。點擊會進入 App。');
   p.insertAdjacentHTML('beforeend','<ol><li>在 Safari 開啟這頁，先安裝 <a href="https://apps.apple.com/app/id1405459188" target="_blank" rel="noopener">Scriptable</a> 並開啟一次。</li><li>下載下方檔案。在「檔案」的下載項目打開它，或分享給 Scriptable，選擇加入。第一次按 ▶︎ 會先顯示小型小工具預覽。關閉預覽後就可以回主畫面加入。若曾安裝舊版，請改選這次的 Home 腳本。</li><li>長按手機主畫面空白處 → 編輯 → 加入小工具 → Scriptable，選小型或中型。</li><li>長按小工具 → 編輯小工具。Script 選 <b>'+C.filename+'Home</b>，When Interacting 選 Run Script。小型預設 '+C.who+'，在 Parameter 填 1128 或 1206 就能換人。</li></ol><a class="strong" href="'+C.filename+'Home.scriptable" download="'+C.filename+'Home.scriptable">下載 '+C.filename+'Home.scriptable</a>');
   line('若打開只看到文字，請改用下方複製，打開 Scriptable → ＋ → 貼上 → 執行，再回列表取名為 '+C.filename+'Home。','note');
   const b=btn('複製腳本',async()=>{
