@@ -1,37 +1,40 @@
 (() => {
   "use strict";
   const {books,fields,initial}=window.NovelBooks;
-  const icon=`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#153e45"/><path d="M14 52V27a18 18 0 1 1 36 0v25" fill="#87b4a5"/>
-    <path d="M18 52V27a14 14 0 1 1 28 0v25" fill="#153e45"/>
-    <path d="M23 49V26a9 9 0 0 1 9-9v25z" fill="#fbddb0"/><circle cx="28.8" cy="32" r="1.2" fill="#805235"/>
-    <path fill="#ffe9be" d="M43 14q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10M11 22q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
-    <path d="M32 42l-9 7 19 2-21 13h25l7-14-22-2 6-6" fill="#fff1d4"/></svg>`;
+  const artRoot="assets/novel-scenes/";
+  const icon=`<svg class="nv-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect width="64" height="64" rx="14" fill="#faf9f4"/>
+    <path d="M10 13.5 32 17l22-3.5v35L32 53l-22-4.5Z" fill="#1f252b"/>
+    <path d="M12 12q10.8-.4 19.3 4.1v34Q22 45.9 12 46ZM52 12q-10.8-.4-19.3 4.1v34Q42 45.9 52 46Z" fill="#fffef9" stroke="#212931" stroke-width="1.35" stroke-linejoin="round"/>
+    <path d="M13 19q10-.3 17.5 3v20Q21 38.5 13 39ZM51 19q-10-.3-17.5 3v20Q43 38.5 51 39Z" fill="#a8d1dd"/>
+    <path d="M13 32q9-.5 17.5 2.9V42Q21 38.5 13 39ZM51 32q-10-.5-17.5 2.9V42Q43 38.5 51 39Z" fill="#3d7494"/>
+    <circle cx="21.7" cy="26.5" r="3.8" fill="#fffefa"/>
+    <path d="M42 11.9q2.6-.65 5.2-.81V27l-2.6-2.6L42 27Z" fill="#be4338"/>
+  </svg>`;
   const paths={
-    back:"M15 5l-7 7 7 7",next:"M9 5l7 7-7 7",up:"M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5",
-    home:"M3 11l9-8 9 8M5 10v11h5v-7h4v7h5V10",books:"M4 4v16M9 4v16M14 5l5 15M4 8h5M4 16h5",
-    edit:"M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M9 15l1-4L19 2l3 3-9 9Z",
-    bin:"M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7",clock:"M12 7v5l3 2M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0",
-    check:"M4 12l5 5L20 6",close:"M6 6l12 12M6 18 18 6",star:"M12 2Q11 11 2 12q9 1 10 10 1-9 10-10Q13 11 12 2Z",
-    menu:"M4 6h16M4 12h16M4 18h16",plus:"M12 4v16M4 12h16",send:"M12 4v16M4 12l8-8 8 8",
+    back:"M15.5 4.5 8 12l7.5 7.5",next:"m9 5 7 7-7 7",up:"M12 16V3m-5 5 5-5 5 5M3.5 14v4.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V14",
+    home:"M2.5 10.7 12 3l9.5 7.7M4.6 9.4v10.1q0 1 1 1h4V14h4.8v6.5h4q1 0 1-1V9.4",books:"M5 20.5h14V3.5H6.5a2.5 2.5 0 0 0-2.5 2.5v12a2.5 2.5 0 0 1 2.5-2.5h12M13 3.5v7l2-1.5 2 1.5v-7M4 18a2.5 2.5 0 0 0 2.5 2.5",
+    edit:"M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9Z",
+    bin:"M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7M14 10v7",clock:"M12 7v5l3 2M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0",
+    check:"M4 12l5 5L20 6",close:"M6 6l12 12M6 18 18 6",star:"M5 4q5-2.5 7 1 2-3.5 9-1v15q-6-2-9 1-3-3-9-1V4h2M12 5v15",
+    menu:"M4 6h16M4 12h16M4 18h16",plus:"M12 4v16M4 12h16",send:"M12 20V4M5 11l7-7 7 7",
+    list:"M3 5h3v3H3zM10 6.5h11M3 11h3v3H3zM10 12.5h11M3 17h3v3H3zM10 18.5h11",
+    grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    arrow:"M3 12h18m-7-7 7 7-7 7",down:"m5 9 7 7 7-7",
     phone:"M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 18h4"
   };
-  const glyph=(key,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
+  const glyph=(key,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const button=(a,label,c="",value="",aria="")=>`<button type="button" data-nv="${a}" data-value="${esc(value)}" class="${c}" ${aria?'aria-label="'+esc(aria)+'"':""}>${label}</button>`;
   const bookOf=id=>books.find(b=>b.id===id);
-  const stars=`<g fill="#ffecb9"><path d="M68 9q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M17 20q.5 4 4 5-3.5 1-4 5-.5-4-4-5 3.5-1 4-5"/><circle cx="51" cy="11" r="1.2"/><circle cx="27" cy="14" r="1.3"/><circle cx="81" cy="38" r="1.2"/></g>`;
-  const hills=`<path fill="#567b75" d="M0 83L28 55l21 18 22-20 25 18v60H0Z"/><path fill="#214949" d="M0 76L30 91 59 66 96 86v46H0Z"/><path fill="#c2cec0" d="M46 87h26l-32 9 43 4-60 30H0l62-28-36-5Z"/>`;
-  const covers={
-    years:`<rect width="96" height="130" fill="#285269"/>${stars}<circle cx="47" cy="41" r="19" fill="#ffda99"/><path d="M0 54Q20 49 43 52T96 47v78H0" fill="#cc9884"/>${hills}<path d="M13 125V4M81 125V4M49 3v83M13 68h68" stroke="#152e39" stroke-width="4"/><path d="M0 0h96v130H0Zm16 109h64V19H16Z" fill="#152e39" fill-rule="evenodd"/><path d="M12 109h73" stroke="#e7bd83" stroke-width="2"/>`,
-    stage:`<rect width="96" height="130" fill="#342643"/><path d="M12 14l70 91-53-2L9 14M79 9L7 105h44L87 9" fill="#ad7390"/><path d="M49 12L20 100h58L53 12" fill="#ffc593" opacity=".8"/>${stars}<path d="M2 100h96v36H0M41 100l3-30q-3-14 2-17a6 6 0 1 1 9 0l4 20-4 3 3 24Z" fill="#271e36"/><path stroke="#271e36" d="M64 100V58l-12 1" stroke-width="2"/><path d="M0 114l14-6 16 4 12-7 14 11 17-9 23 5v20H0" fill="#533457"/>${Array.from({length:38},(_,i)=>`<circle r="1.3" cx="${(i*17+3)%96}" cy="${106+i*i%23}" fill="${i%3?'#f8debc':'#afaefc'}"/>`).join("")}`,
-    marriage:`<rect width="96" height="130" fill="#d59a85"/><path d="M3 0h56L0 91ZM84 0h12v45l-47 69H11Z" fill="#efc0a5"/><path d="M-8 86Q51 51 101 76v55H0" fill="#894c48"/><ellipse cx="34" cy="97" rx="25" ry="7" fill="#b97969"/><path d="M44 74q25-6 9 12l-9 3M73 59q18-2 8 12l-9 4" fill="none" stroke="#fff0d2" stroke-width="4"/><path fill="#fff1dc" d="M17 71q0 28 16 28t16-28M51 58q0 24 13 24t13-24"/><ellipse cx="33" cy="71" rx="16" ry="5" fill="#f6e1c8"/><ellipse cx="33" cy="71" rx="13" ry="3.4" fill="#63362b"/><ellipse cx="64" cy="58" rx="13" ry="4" fill="#804e37"/><g stroke="#ffefd2" fill="none" stroke-width="2"><path d="M29 59q7-10 1-16t0-14M60 47q7-8 1-14t0-12"/><ellipse cx="65" cy="108" rx="9" ry="4"/><ellipse cx="76" cy="105" rx="9" ry="4"/></g>`,
-    yellow:`<rect width="96" height="130" fill="#daa13f"/><path fill="#ffe8ac" d="M0 0h96v46L0 92Z"/><circle cx="64" cy="37" r="20" fill="#eb753f"/><path fill="#272e30" d="M0 79l30-12v11l26-11v8l40-22v77H0Z"/><g fill="#e5b354"><path d="M12 83h8v11h-8ZM31 99h9v16h-9ZM67 81h8v12h-8ZM81 75h6v11h-6ZM46 88h7v9h-7ZM62 101h21v15H62Z"/></g><path stroke="#633323" d="M2 35l94 52M3 34l94 38"/>`,
-    priest:`<rect width="96" height="130" fill="#302c43"/><path fill="#b6858e" d="M10 105V48Q10 19 48 4q38 15 38 44v57Z"/><path fill="#7f7097" d="M17 98V49Q17 26 48 11q31 15 31 38v49Z"/><circle cx="48" cy="44" r="21" fill="#f4c690"/><path fill="none" stroke="#463651" stroke-width="4" d="M48 10v92M12 49h73M28 23l41 43m-41 0 41-43"/><path fill="#312d44" d="M0 70l13 8 12-6 26 15 21-10 25 2v53H0Z"/><path d="M32 115V96h5v19m8 0V87h5v28m10 0v-14h4v14" fill="#f7b785"/><path d="M34 93q-5-2 1-10 4 8-1 10m13-9q-5-3 1-12 5 9-1 12m15 15q-6-3 0-10 4 7 0 10" fill="#ffe6a6"/>`,
-    own:`<rect width="96" height="130" fill="#18393c"/>${stars}<circle cx="49" cy="37" r="14" fill="#f6dba2"/>${hills}`
-  };
-  const cover=(id,cls="")=>`<svg class="nv-cover ${cls}" viewBox="0 0 96 130" aria-hidden="true">${covers[id]||covers.own}</svg>`;
-  const landscape=`<svg viewBox="0 0 150 144" aria-hidden="true"><circle cx="95" cy="49" r="31" fill="#ffd7a2"/><path fill="#204b50" d="M49 80L143 52l31 83H0"/><path fill="#62918a" d="M0 112l42-31 15 6 41-24 52 33v52H0"/><path fill="#336463" d="M0 121l70-25 27 5 53-26v76H0"/><path fill="#ffdeae" d="M42 108h24l42 13-43 23H39l53-22"/><path d="M41 108V59a19 19 0 0 1 38 0v49h-7V59a12 12 0 0 0-24 0v49" fill="#f4d8a6"/><path fill="#193e43" d="M48 108V59a12 12 0 0 1 24 0v49Z"/><path fill="#ecc18e" d="M48 109V59q0-11 14-12v49Z"/>${stars}</svg>`;
+  const cover=(id,cls="")=>`<img class="nv-cover ${cls}" alt="" draggable="false" decoding="async" src="${artRoot}${bookOf(id)?.id||"years"}.webp">`;
+  const prose=value=>String(value||"").split(/\r?\n/).map(line=>{
+    const words=line.trim().match(/^([^「」“”！？。，、：:\s]{0,18})[：:]?\s*[「“](.+)[」”]$/);
+    if(!words)return line.trim()?`<p>${esc(line)}</p>`:"";
+    const own=["妳","你","我"].includes(words[1]);
+    return `<blockquote class="${own?"nv-self":""}">${words[1]?`<b>${esc(words[1])}</b>`:""}<span>「${esc(words[2])}」</span></blockquote>`;
+  }).join("");
+
   const timestamp=n=>new Date(n).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
   const problem=message=>Object.assign(Error(message),{explain:true});
 
@@ -153,7 +156,14 @@
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
     cleanup=()=>{alive=false;serial++;controller?.abort();window.visualViewport?.removeEventListener("resize",update);root.remove()};
     const nav=(title,action="home",end="")=>`<header>${button(action,glyph(action==="home"?"home":"back",22),"nv-round","",action==="home"?"回桌面":"返回")}<h1>${esc(title)}</h1><div>${end}</div></header>`;
+    function grow(input){
+      input.style.height="auto";
+      if(input.scrollHeight)input.style.height=Math.min(input.scrollHeight,112)+"px";
+    }
     function page(header,body,foot=""){
+      root.dataset.view=view;
+      root.dataset.book=run?.book||"";
+
       root.innerHTML=header+'<div role="alert" class="nv-alert" hidden></div><div class="nv-scroll">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':"");
       keyboard();
     }
@@ -171,26 +181,39 @@
     function stop(){
       serial++;controller?.abort();controller=null;busy=false;find(".nv-wait")?.remove();
     }
-    const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(row.label)} · ${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",16),"nv-resume",i);
+    let catalogTop=0, listView=false;
+    const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(row.label)}　${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",15),"nv-resume",i);
+    const filePicker='<input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">';
+    function cards(){
+      return books.map((b,i)=>button("book",
+        `<span class="nv-photo">${cover(b.id)}</span>
+        <span class="nv-copy"><small><i>${String(i+1).padStart(2,"0")}</i>${esc(b.genre)}</small><strong>${esc(b.title)}</strong><p>${esc(b.intro)}</p></span>`,
+        "nv-title",b.id,b.title)).join("");
+    }
+    const headings=()=>`<div class="nv-section"><h2>精選劇本</h2>
+      ${button("layout",glyph(listView?"grid":"list",17)+(listView?"格狀":"列表"),"nv-link","",listView?"切換為格狀":"切換為列表")}</div>`;
     function library() {
-      page(nav("劇本殺","home",button("shelf",glyph("books",21),"nv-round","","我的書架")),
-        `<div class="nv-hero"><div><span>互動小說</span><h2>故事由妳落筆</h2>${button("upload",glyph("up",17)+"匯入劇本","nv-import")}</div>${landscape}</div>
-        <input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">
-        <div class="nv-formats"><small>TXT、MD、DOCX、PDF、JSON、CSV</small>${button("paste","貼上文字","nv-link")}</div>
-        ${rows.length?`<div class="nv-section"><h2>接著玩</h2>${button("shelf","全部進度 "+glyph("next",13),"nv-link")}</div>${slide(rows[0],0)}`:""}
-        <div class="nv-section"><h2>精選劇本</h2><small>共 ${books.length} 本</small></div>
-        <div class="nv-titles">${books.map(b=>button("book",cover(b.id)+`<span class="nv-copy"><small>${b.genre}</small><strong>${b.title}</strong><p>${b.intro}</p></span>`+glyph("next",16),"nv-title",b.id)).join("")}</div>
-        <p class="nv-note">本局的進度與指標獨立保存在這台裝置，不會寫入故事簿或 LINE</p>`);
+      view="library";
+      page(`<header class="nv-catalog-nav">${button("home",glyph("home",20),"nv-round","","回桌面")}
+        <span class="nv-series"></span>
+        ${button("shelf",glyph("books",18)+"我的書架","nv-link")}</header>`,
+        `<div class="nv-imprint"><h1>劇本殺</h1><i>文庫</i><span aria-hidden="true">Interactive Fiction</span></div>
+        ${rows.length?`<div class="nv-latest"><div class="nv-section"><h2>接著讀</h2>${button("shelf","全部進度 "+glyph("next",14),"nv-link")}</div>${slide(rows[0],0)}</div>`:""}
+        ${headings()}<div class="nv-titles ${listView?"is-list":""}">${cards()}</div>
+        <p class="nv-note">支援 TXT、MD、DOCX、文字 PDF、JSON、CSV<br>劇本進度只存於這台裝置，與故事簿及 LINE 分開</p>${filePicker}`,
+        button("upload",glyph("up",18)+"匯入劇本","nv-primary")+button("paste",glyph("edit",17)+"貼上文字","nv-soft"));
+      const scroll=find(".nv-scroll");
+      scroll.scrollTop=catalogTop;
+      scroll.addEventListener("scroll",()=>{if(scroll.isConnected&&view==="library")catalogTop=scroll.scrollTop},{passive:true});
     }
     function shelf(){
+      view="shelf";
       page(nav("我的書架","library",button("library",glyph("plus"),"nv-round","","新增劇本")),
-        rows.length?rows.map((r,i)=>`<div class="nv-saved">${slide(r,i)}<div>${button("replay","另開一局","nv-link",i)}${button("remove",glyph("bin",17)+"移除","nv-link",i)}</div></div>`).join(""):
-          `<div class="nv-empty">${glyph("books",44)}<h2>書架還是空的</h2><p>匯入劇本或挑一本小說開始，進度會自動留在這裡</p>${button("library","去選劇本","nv-primary")}</div>`);
+        rows.length?`<div class="nv-summary">共 ${rows.length} 份存檔 · 最近更新的排在前面</div>`+rows.map((r,i)=>`<div class="nv-saved">${slide(r,i)}<div>${button("replay","另開一局","nv-link",i)}${button("remove",glyph("bin",15)+"移除","nv-link",i)}</div></div>`).join(""):
+          `<div class="nv-empty">${cover("")}<h2>還沒開始第一本</h2><p>選一本劇本開始，進度會自動留在這裡</p>${button("library","去選劇本"+glyph("arrow",16),"nv-primary")}</div>`);
     }
     async function refresh(target="library"){
       const ticket=++serial;
-      view=target;run=null;picks=[];
-      if(target==="shelf")shelf();else library();
       const saved=await db.get();
       if(!visible()||ticket!==serial)return;
       rows=saved.sort((a,b)=>b.updated-a.updated);
@@ -214,10 +237,13 @@
       }
       return `<label class="nv-field">${esc(f.name)}<textarea rows="${value.length>40?3:1}" data-card="${f.key}" maxlength="800" placeholder="${run.book==="years"?"請填寫，或交給 DM":"選填"}">${esc(value)}</textarea></label>`;
     }
+    function folio(b){
+      return `<div class="nv-folio">${cover(b.id)}<div><small>${esc(b.genre)}</small><h2>${esc(b.title)}</h2></div></div>`;
+    }
     function roleCards(){
       const b=bookOf(run.book);
-      if(b.id==="priest")return `<p class="nv-tip">請填寫妳和神父的年齡，兩人都須滿 18 歲。其他欄位可留白，保留固定前提，其餘由系統自然生成</p>${b.groups.map(([g],i)=>`<details class="nv-form" ${i<2?"open":""}><summary>${g}</summary>${fields(b.id).filter(f=>f.index===i).map(field).join("")}</details>`).join("")}`;
-      return `<div class="nv-intro">${cover(b.id)}<div><small>${b.genre}</small><h2>${b.title}</h2><p>${b.note}</p></div></div>
+      if(b.id==="priest")return folio(b)+`<p class="nv-tip">請填寫妳和神父的年齡，兩人都須滿 18 歲。其他欄位可留白，保留固定前提，其餘由系統自然生成</p>${b.groups.map(([g],i)=>`<details class="nv-form" ${i<2?"open":""}><summary>${g}</summary>${fields(b.id).filter(f=>f.index===i).map(field).join("")}</details>`).join("")}`;
+      return folio(b)+`<p class="nv-lede">${esc(b.note)}</p>
         <p class="nv-note">人物與情節均屬虛構，主要角色限成年人${b.by?"　"+b.by:""}</p>
         ${b.id==="years"?'<p class="nv-tip">四組角色卡都可自行填寫。留白的項目會交給 DM 補齊，確認後才開始第一回合</p>':""}
         ${b.groups.map(([group],i)=>`<details class="nv-form" ${i===0||b.id!=="years"?"open":""}><summary>${group}</summary>
@@ -240,7 +266,7 @@
         <p>可分開記錄不同角色的好感，也能設定信任、體力或其他數值</p></details>`;
     }
     function customFields(){
-      return `<div class="nv-form"><label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
+      return `<div class="nv-form nv-manuscript"><label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
         <label class="nv-field">劇本內容<textarea data-script rows="7" placeholder="貼上世界觀、角色、開局情境或玩法規則">${esc(run.script)}</textarea></label>
         <small data-count>${run.script.length.toLocaleString()} / 60,000 字</small>
         <label class="nv-field">妳想扮演誰？<textarea data-player rows="2" maxlength="800" placeholder="姓名、身分或想補充的設定，選填">${esc(run.player)}</textarea></label></div>${statSettings()}`;
@@ -308,7 +334,7 @@
     }
     function review(){
       view="review";
-      page(nav("確認開局","edit"),summaryCards()+privacy+configure()+
+      page(nav("確認開局","edit"),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
         (run.book==="yellow"?'<label class="nv-accept"><input type="checkbox">我已確認五位角色、初始好感與互動規則</label>':""),
         button("edit","修改","nv-soft")+button("begin","進入劇情"+glyph("next",16),"nv-primary"));
     }
@@ -324,12 +350,14 @@
     function article(t,i){
       const msg=t.mail||[];
       const prev=i?run.history[i-1].stats:run.stats;
-      const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${esc(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
-        `<div class="nv-prose">${esc(t.scene)}</div>${run.book!=="marriage"?messages(msg):""}`;
-      return `<article>${run.book==="priest"?"":`<div class="nv-meta">第 ${t.progress?.round||i+1} 回合</div>`}${details(t)}
-        ${t.ending||t.heading?`<h2>${esc(t.ending||t.heading)}</h2>`:""}
-        ${meters(t.stats,prev,true)}
-        ${t.action?`<div class="nv-action">妳的行動　${esc(t.action)}</div>`:""}
+      const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
+        `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"?messages(msg):""}`;
+      const header=run.book==="priest"?"":`<div class="nv-meta">第 ${t.progress?.round||i+1} 回合</div>${details(t)}`;
+      return `<article>
+        <div class="nv-scene">${cover(run.book)}</div>
+        <div class="nv-chapter">${header}${t.ending||t.heading?`<h2>${esc(t.ending||t.heading)}</h2>`:""}</div>
+        ${meters(t.stats,prev,false)}
+        ${t.action?`<div class="nv-action">${esc(t.action)}</div>`:""}
         ${parts}
         ${t.events?.map(e=>`<div class="nv-tip">${e.kind==="week"?"本週事件":"本月意外"} · ${esc(e.date)}<p>${esc(e.cause)}　${esc(e.result)}</p></div>`).join("")||""}
         ${t.summary?`<div class="nv-form"><h3>第 ${i+1} 回合 · 階段摘要</h3><div class="nv-prose">${esc(t.summary)}</div></div>`:""}
@@ -341,14 +369,22 @@
       picks=picks.filter(c=>t.choices.includes(c));
       const multi=t.progress?.step==="free";
       const talk=t.progress?.mode==="dialog";
-      const options=(run.book==="priest"||(!run.book&&!t.choices.length))&&!t.ending?`<div class="nv-options"><textarea data-input maxlength="1200" rows="2" aria-label="自由回覆" placeholder="寫下動作、對話，或輸入「繼續」">${esc(run.draft)}</textarea>${button("send","送出"+glyph("send",17),"nv-primary")}</div>`:t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
-        `<div class="nv-options"><h3>${multi?"自由行動 · 可選三項":talk?"輪到妳說了":"妳想怎麼做？"}</h3>
+      const openReply=run.book==="priest"||(!run.book&&!t.choices.length);
+      const label=multi?"執行行動":"送出";
+      const hint=openReply?"寫下動作、對話，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+t.choices.length)+"　自由輸入";
+      const controls=t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
+        `<div class="nv-compose">
+        <textarea data-input maxlength="1200" rows="1" aria-label="自由回覆" placeholder="${hint}">${esc(run.draft)}</textarea>
+        ${button("send",multi?label:glyph("send",21),"nv-send"+(multi?" is-multi":""),"",label)}</div>`;
+      const options=openReply||t.ending?"":`<div class="nv-options">
+        ${t.choices.length?`<h3>${multi?"自由行動 · 可選三項":"妳想怎麼做？"}</h3>`:""}
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
-        ${run.book==="yellow"?yellowControls(t):""}
-        <label class="nv-field">${talk?"回覆":String.fromCharCode(65+t.choices.length)+"　自由輸入"}<textarea data-input maxlength="1200" rows="2" placeholder="寫下妳想說的話，或直接採取行動">${esc(run.draft)}</textarea></label>
-        ${button("send",(multi?"執行行動":"送出")+glyph("send",17),"nv-primary")}</div>`;
-      page(nav(run.title,"library",button("journal",glyph("menu"),"nv-round","","本局紀錄")),article(t,run.history.length-1)+options+(!env.configured()?configure():"")+
-        '<p class="nv-note">本回合已儲存</p>');
+        ${run.book==="yellow"?yellowControls(t):""}</div>`;
+      const actions=button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
+      page(nav(run.title,"library",actions),article(t,run.history.length-1)+options+(!env.configured()?configure():"")+
+        '<p class="nv-note nv-synced">'+glyph("check",14)+'已儲存</p>',controls);
+      if(find("[data-input]"))grow(find("[data-input]"));
+
     }
     function journal(){
       view="journal";
@@ -436,6 +472,23 @@
       if(busy||!visible())return;
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
       if(a==="home")return home();
+      if(a==="layout"){
+        listView=!listView;
+        const gallery=find(".nv-titles");
+        gallery.classList.toggle("is-list",listView);
+        el.innerHTML=glyph(listView?"grid":"list",17)+(listView?"格狀":"列表");
+        el.setAttribute("aria-label",listView?"切換為格狀":"切換為列表");
+        return;
+      }
+      if(a==="font"){
+        const scroll=find(".nv-scroll");
+        const ratio=scroll.scrollTop/Math.max(1,scroll.scrollHeight-scroll.clientHeight);
+        const sizes=[17,19,21,15];
+        const next=sizes[(sizes.indexOf(Number(root.dataset.size||17))+1)%sizes.length];
+        root.dataset.size=String(next);root.style.setProperty("--reading",next+"px");
+        scroll.scrollTop=ratio*Math.max(0,scroll.scrollHeight-scroll.clientHeight);
+        return;
+      }
       if(a==="library"||a==="shelf"){
         if(view==="setup"){
           collect();
@@ -550,6 +603,7 @@
       act(el.dataset.nv,el.dataset.value,el).catch(failed);
     });
     root.addEventListener("input",e=>{
+      if(e.target.matches("[data-input]"))grow(e.target);
       if(e.target.matches("[data-script]"))find("[data-count]").textContent=e.target.value.length.toLocaleString()+" / 60,000 字";
     });
     root.addEventListener("change",async e=>{
