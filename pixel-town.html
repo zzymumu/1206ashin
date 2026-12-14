@@ -2029,7 +2029,7 @@ function drawFish(ctx,id,x,y){
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let payload={};try{payload=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}'))||{}}catch{}
-const project=String(payload.project||'town'),saveKey='seabreeze-town-v1:'+project;
+const project=String(payload.project||'town'),saveKey=(payload.phonePrefix||'')+'seabreeze-town-v1:'+project;
 const residents=(Array.isArray(payload.residents)?payload.residents:[]).filter(r=>r?.id&&r.id!=='user').map((r,index)=>({id:String(r.id),name:String(r.name||'小鎮居民'),index}));
 if(!residents.length)residents.push({id:'resident-a',name:'小鎮居民',index:0},{id:'resident-b',name:'散步的人',index:1});
 const bitmap=file=>{const i=new Image();i.src='./assets/seabreeze/'+file+'.webp';return i};
@@ -2426,7 +2426,7 @@ function plant(id){
 }
 
 // Guests are read-only snapshots. A walk never touches the pet app's active save.
-const guestKey='little-companion-v1-'+project;
+const guestKey=(payload.phonePrefix||'')+'little-companion-v1-'+project;
 const petLabels={parrot:'小鸚鵡',dog:'狗狗',cat:'貓咪',rabbit:'兔兔',bear:'小熊'};
 const petAge={egg:'暖蛋期',baby:'寶寶期',young:'幼年期',teen:'少年期',adult:'成熟期'};
 let guests=[],guest=null,hasEgg=false,petSource='',buddyFrames=new Map();

@@ -174,10 +174,10 @@
         ${list.length?list.map(p=>`<article class="sb-row">
            <div class="sb-main">${cover(true)}<div><h3>${escape(p.name)}</h3><p>${escape(sub(p.settings||{}))}</p><p>${escape(date(p.updatedAt||p.createdAt))}</p></div>
              ${button("switch","切換","sb-soft",p.id,"切換到"+p.name)}</div>
-           ${profile?'<div class="sb-right">'+button("edit","編輯人設","sb-text",p.id)+(p.id!=="default"?button("remove","刪除故事","sb-text sb-danger",p.id):"")+'</div>':byId(p.id)?.branch?'<div class="sb-right">'+button("remove","刪除分支","sb-text sb-danger",p.id)+'</div>':""}
+           ${profile?'<div class="sb-right">'+button("edit","編輯人設","sb-text",p.id)+(p.id!=="default"?button("remove","刪除故事","sb-text sb-danger",p.id):"")+'</div>':byId(p.id)?.branch?'<div class="sb-right">'+button("remove","刪除故事","sb-text sb-danger",p.id)+'</div>':""}
           </article>`).join(""):""}
-        ${button("new",svg("plus",18)+(profile?"建立新故事":"從目前進度建立分支"),"sb-create")}
-        <p class="sb-note">${profile?"每條故事線都有自己的人設、對話與記憶":"分支會保留此刻的設定與對話。切換前會保存目前進度，舊版存檔也可以從這裡開啟"}</p>
+        ${button("new",svg("plus",18)+"建立新故事","sb-create")}
+        <p class="sb-note">每條故事線都有自己的手機。新故事會從初始桌面開始，切回來就能接著用原本的手機。只有 API、語音服務和真人玩家帳號會沿用</p>
         <div class="sb-flex"><h2>最近存檔</h2>${button("tab","查看全部"+svg("next",15),"sb-text","saves")}</div>
         ${saves.filter(r=>!r.branch).slice(0,2).map(r=>saveCard(r,false)).join("")||'<p class="sb-note">想留住這一刻，可以先儲存進度</p>'}
       </div>`+tabs();
@@ -195,12 +195,12 @@
         <div class="sb-tabs">${button("filter","手動存檔",filter==="manual"?"on":"","manual")}${button("filter","自動備份",filter==="auto"?"on":"","auto")}</div>
         <p class="sb-note">目前故事　${escape(nameOf(current()))}</p>${status()}
         ${list.length?list.map(r=>saveCard(r,true)).join(""):`<div class="sb-empty">${svg(filter==="manual"?"save":"restore",35)}<h3>${filter==="manual"?"還沒有手動存檔":"還沒有自動備份"}</h3><p>${filter==="manual"?"先替今天的進度取個名字":"讀檔前會自動備份現在的進度"}</p>${filter==="manual"?button("save","儲存目前進度","sb-solid"):""}</div>`}
-        <p class="sb-note">存檔保存在這台裝置的瀏覽器內。${profile?"最多 30 個手動存檔":"分支與手動存檔共用 30 個位置"}，另保留最近 5 次自動備份</p></div>`+tabs();
+        <p class="sb-note">存檔保存在這台裝置的瀏覽器內。${profile?"最多 30 個手動存檔":"故事線與手動存檔共用 30 個位置"}，另保留最近 5 次自動備份</p></div>`+tabs();
     }
     function promptName(branch){
       root.insertAdjacentHTML("beforeend",`<div class="sb-shade" data-book="dismiss"></div><section class="sb-sheet" role="dialog" aria-modal="true" aria-label="${branch?"新增故事線":"儲存進度"}">
         <div class="sb-flex"><h2>${branch?"新增故事線":"儲存進度"}</h2>${button("dismiss",svg("close"),"sb-icon","","取消")}</div>
-        <p>${branch?"從現在的設定和進度分出一條新故事線，妳可以隨時切回來":"保留目前的人設、對話與故事進度"}</p>
+        <p>${branch?"新故事會使用初始設定和全新的手機。這支手機會先保存，之後隨時可以切回來":"保留目前的人設、對話與故事進度"}</p>
         <form data-create="${branch?"branch":"save"}"><input type="text" name="name" maxlength="60" required autocomplete="off" placeholder="${branch?"替新故事取名":"例如　重逢前一晚"}" aria-label="${branch?"故事名稱":"存檔名稱"}">
         <button class="sb-solid" type="submit">${branch?"建立並切換":"儲存進度"}</button></form></section>`);
       q(".sb-sheet input").focus({preventScroll:true});
@@ -245,7 +245,7 @@
       root.innerHTML=header(editor.isNew?"建立故事":"人設與劇情",'<button class="sb-text" type="submit" form="sb-editor">儲存</button>',"cancel")+
         `<div class="sb-scroll"><form id="sb-editor" class="sb-editor">
           <div class="sb-intro"><small>${editor.isNew?"新故事":editor.id===current().id?"目前故事":"其他故事線"}</small><h2>${escape(nameOf(editor))}</h2>
-            <p>${editor.isNew?"儲存後切換到新故事，從新設定開始":editor.id===current().id?"儲存後，下一則 LINE 回覆就會依新設定接續。已經聊過的內容會保留":"這次編輯只會套用到這條故事線"}</p></div>
+            <p>${editor.isNew?"儲存後會開啟全新的手機，舊故事的資料會保留":editor.id===current().id?"儲存後，下一則 LINE 回覆就會依新設定接續。已經聊過的內容會保留":"這次編輯只會套用到這條故事線"}</p></div>
           ${profile?"":'<datalist id="sb-identities">'+api.identities.map(v=>'<option value="'+escape(v)+'">').join("")+'</datalist>'}
           ${schema.map(details).join("")}
           <details class="sb-part" data-part="files"><summary>${svg("files")}<strong>設定文件</strong>${svg("down",17)}</summary><div>
@@ -361,6 +361,7 @@
           (a==="switch"?"切換到故事線":"讀取存檔")+"「"+story.name+"」嗎？會先自動備份現在的進度";
         if(!confirm(message))return;
         if(switching)await api.switchProfile(id);else await api.restore(id,a==="switch");
+        if(!alive())return;
         tab="stories";await refresh();api.toast((a==="load"?"已讀取":"已切換到")+"「"+story.name+"」");
       }
     }

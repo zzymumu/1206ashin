@@ -19,11 +19,27 @@ function linePushOpenHistoryDb() {
     request.onblocked = () => reject(new Error("LINE history database is busy"));
   });
 }
+async function linePushIsActive(storyId) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open(LINE_PUSH_APP_PREFIX + "-push-route-v1", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("routing");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  try {
+    const active = await new Promise((resolve, reject) => {
+      const req = db.transaction("routing").objectStore("routing").get("active");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return active === undefined || active === storyId;
+  } finally { db.close(); }
+}
 async function linePushPersistMessage(data) {
   const characterId = String(data.characterId || "");
   if (!LINE_PUSH_CHARACTER_IDS.includes(characterId)) return 0;
   const historyId = linePushHistoryId(characterId, data.storyId);
-  const db = await linePushOpenHistoryDb();
+  const db = await linePushOpenHistoryDb(data.storyId);
   try {
     const record = await new Promise((resolve, reject) => {
       const tx = db.transaction("chats", "readonly");
@@ -69,15 +85,9 @@ async function linePushPersistMessage(data) {
       request.onerror = () => reject(request.error || new Error("Unable to count unread LINE messages"));
     });
     const totalUnread = all.reduce((sum, item) => {
-      if (!item || !LINE_PUSH_CHARACTER_IDS.some(id => item.id === id || String(item.id || "").startsWith(id + "::story::"))) return sum;
+      if (!item || !LINE_PUSH_CHARACTER_IDS.some(id => item.id === linePushHistoryId(id, data.storyId))) return sum;
       return sum + Math.max(0, Number(item.unreadCount) || 0);
     }, 0);
-    try {
-      if (self.navigator && typeof self.navigator.setAppBadge === "function") {
-        if (totalUnread > 0) await self.navigator.setAppBadge(totalUnread);
-        else if (typeof self.navigator.clearAppBadge === "function") await self.navigator.clearAppBadge();
-      }
-    } catch (_) {}
     return totalUnread;
   } finally {
     db.close();
@@ -87,6 +97,8 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    data.storyId = String(data.storyId || "default");
+    if (data.storyId && !/^[\w-]{1,80}$/.test(data.storyId)) return;
     const characterId = String(data.testCharacterId || data.characterId || "");
     const title = String(data.title || "LINE").slice(0, 48);
     const body = String(data.body || "有新訊息").slice(0, 320);
@@ -103,16 +115,26 @@ self.addEventListener("push", event => {
       }
     };
     if (icon) options.icon = icon;
-    await self.registration.showNotification(title, options);
-    if (data.testCharacterId) return;
+    if (data.testCharacterId) return self.registration.showNotification(title, options);
+    let totalUnread;
     try {
-      await linePushPersistMessage(data);
+      totalUnread = await linePushPersistMessage(data);
     } catch (error) {
       console.warn(LINE_PUSH_APP_PREFIX + " push message could not be persisted:", error);
     }
+    // A queued delivery may arrive after a switch. Keep it in its own chat
+    // without showing the old message or badge over the newly active phone.
+    if (!await linePushIsActive(data.storyId).catch(() => true)) return;
+    await self.registration.showNotification(title, options);
+    try {
+      if (totalUnread !== undefined && self.navigator && typeof self.navigator.setAppBadge === "function") {
+        if (totalUnread > 0) await self.navigator.setAppBadge(totalUnread);
+        else if (typeof self.navigator.clearAppBadge === "function") await self.navigator.clearAppBadge();
+      }
+    } catch (_) {}
     const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of clientsList) {
-      if (typeof client.postMessage === "function") {
+      if (client.url?.startsWith(self.registration.scope) && typeof client.postMessage === "function") {
         client.postMessage({ type: "LINE_PUSH_RECEIVED", characterId, storyId: String(data.storyId || ""), pushId: String(data.id || "") });
       }
     }

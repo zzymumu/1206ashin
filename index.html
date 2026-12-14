@@ -10,6 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="assets/story-phone.js?v=1"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261213a"></script>
@@ -2711,7 +2712,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261214maps2"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261214sb1">
-  <script src="assets/story-book.js?v=20261214sb2"></script>
+  <script src="assets/story-book.js?v=20261214phone1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -3030,7 +3031,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"long"});
   function readTimelineEventsForPhone(){
     try{
-      const raw=localStorage.getItem("1206ashin_shared_timeline_v1");
+      const raw=localStorage.getItem(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY))||
+        (lineActiveStoryId==="default"?localStorage.getItem(LINE_TIMELINE_STORAGE_KEY):null);
       const parsed=raw?JSON.parse(raw):{};
       return Array.isArray(parsed.events)?parsed.events.filter(item=>item&&typeof item.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))):[];
     }catch(_){return []}
@@ -3493,10 +3495,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     return profiles;
   }
   let lineStoryProfiles=loadLineStoryProfiles();
-  let lineActiveStoryId=(()=>{
-    let id="default";try{id=localStorage.getItem(LINE_ACTIVE_STORY_KEY)||"default"}catch(_){}
-    return lineStoryProfiles.some(item=>item.id===id)?id:"default";
-  })();
+  const lineActiveStoryId=StoryPhone.id;
   let lineAdminMessage="",linePublicCreatorConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
   let lineAdminToken="";try{lineAdminToken=sessionStorage.getItem("1206ashin_creator_session_v1")||""}catch(_){}
   let lineAdminConfig={characterNotes:"",globalStoryRules:"",storyTemplates:[]};
@@ -3531,7 +3530,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function saveLineStoryProfiles(){
     try{
       localStorage.setItem(LINE_STORY_INDEX_KEY,JSON.stringify({profiles:lineStoryProfiles,updatedAt:Date.now()}));
-      localStorage.setItem(LINE_ACTIVE_STORY_KEY,lineActiveStoryId);
       return true;
     }catch(error){showToast("故事設定儲存空間不足");return false}
   }
@@ -6286,7 +6284,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     let localFingerprint=lineSocialAvatarFingerprint(localAvatar);
     const remoteFingerprint=lineSocialAvatarFingerprint(remoteAvatar);
     const syncedFingerprint=String(lineSocialSession.avatarSyncedFingerprint||"");
-    const localChanged=!!localAvatar&&(!syncedFingerprint||localFingerprint!==syncedFingerprint);
+    // Once a phone is paired with an account, an older cached avatar must
+    // not overwrite a newer real-player profile just because a story reopened.
+    const localChanged=!!localAvatar&&!syncedFingerprint&&!remoteAvatar;
     if(localChanged){
       if(localAvatar.length>100000){
         const blob=await (await fetch(localAvatar)).blob();
@@ -6301,7 +6301,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       saveLineSocialSession();
       return updated.profile||profile;
     }
-    if(remoteFingerprint!==syncedFingerprint){
+    if(remoteFingerprint!==syncedFingerprint||remoteFingerprint!==localFingerprint){
       lineStore.avatar=remoteAvatar;
       await saveLineState();
       lineSocialSession.avatarSyncedFingerprint=remoteFingerprint;
@@ -6497,7 +6497,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   async function lineOpenCharacterChatFromNotification(characterId,storyId){
     const id=String(characterId||"");
     if(!LINE_CHARACTERS.some(character=>character.id===id))return;
-    if(storyId&&storyId!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
+    if((storyId||"default")!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
     lineDismissMessageNotification();
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(activeApp!=="line")launchApp("line");
@@ -10316,7 +10316,7 @@ function linePageHtml(){
     return focus;
   }
 
-  // The five slots belong to this installation, not to a particular chat or story.
+  // Keep the local schedule with this phone. Web Push still enforces the per-device cap.
   const linePushStoryId=()=>lineActiveStoryId;
   const lineDailyStorageKey=LINE_PUSH_DEVICE_STORAGE_KEY+"_calendar";
   let lineDailyMemory={},lineDailyFingerprint="",linePushSyncing=false,linePushAgain=false,linePushRetryAt=0;
@@ -11458,6 +11458,31 @@ function linePageHtml(){
   }
   document.addEventListener("DOMContentLoaded",()=>window.PhoneWallpaper?.restore(openWallpaperDB),{once:true});
   const WALLPAPER_DB_NAME="1206ashin-phone-wallpapers";
+  // Only the old LINE album already belonged to separate profiles. Migrate
+  // just the matching records once, leaving camera rolls and originals intact.
+  async function importStoryAlbum(db){
+    if(!StoryPhone.prefix||lineCurrentStory()?.phoneDataVersion===1)return;
+    const marker="story-album-import-v1";
+    const done=await new Promise((resolve,reject)=>{
+      const request=db.transaction("wallpapers").objectStore("wallpapers").get(marker);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    if(done)return;
+    const rows=await StoryPhone.withStore(StoryPhone.forStory(StoryPhone.owner),WALLPAPER_DB_NAME,"photos",
+      source=>storyAlbumRows(source,lineActiveStoryId));
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(["photos","wallpapers"],"readwrite");
+      const photos=tx.objectStore("photos");
+      for(const row of rows){
+        const exists=photos.getKey(row.id);
+        exists.onsuccess=()=>{if(exists.result===undefined)photos.put(row)};
+      }
+      tx.objectStore("wallpapers").put(true,marker);
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||Error("共享相片尚未匯入"));
+    });
+  }
   function openWallpaperDB(forceReopen){
     if(!("indexedDB" in window))return Promise.reject(new Error("這個瀏覽器不支援本機照片儲存"));
     if(forceReopen){
@@ -11479,7 +11504,7 @@ function linePageHtml(){
         const invalidate=()=>{if(wallpaperDBConnection===db){wallpaperDBConnection=null;wallpaperDBPromise=null}};
         db.onclose=invalidate;
         db.onversionchange=()=>{invalidate();try{db.close()}catch(_){}};
-        resolve(db);
+        importStoryAlbum(db).then(()=>resolve(db),error=>{invalidate();db.close();reject(error)});
       };
       request.onerror=()=>reject(request.error||new Error("無法開啟照片儲存空間"));
       request.onblocked=()=>reject(new Error("照片儲存空間忙碌中，請重新整理後再試"));
@@ -13890,7 +13915,7 @@ function gameShopStableProductId(market,product){
   }
   function gameShopOrders(id){
     const prefix=gameShopKey(id,"paid","");
-    return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(gameShopRead).filter(Boolean);
+    return localStorage.keys().filter(k=>k.startsWith(prefix)).map(gameShopRead).filter(Boolean);
   }
   function bshopState(id){
     if(brandCommerceStates[id])return brandCommerceStates[id];
@@ -14303,7 +14328,7 @@ function bshopProductCard(id,item){
   function bshopHandleSubmit(event){if(!BRAND_COMMERCE_APP_IDS.includes(activeApp))return false;const id=activeApp;if(event.target&&event.target.id==="bshop-search-form"){event.preventDefault();const state=bshopState(id);state.query=String(event.target.querySelector("#bshop-query").value||"").trim();state.page="search";gameShopLoad(id,state.query);return true}if(event.target&&event.target.id==="bshop-checkout-form"){event.preventDefault();bshopPlaceOrder(id,event.target);return true}if(event.target&&event.target.id==="bshop-import-form"){event.preventDefault();bshopImportLink(id,event.target);return true}return false}
 
   const phoneNotePrefix="1206ashin:phone-note:";
-  // Shared folders use the active story snapshot. Private phone notes stay on the device.
+  // The notes app, journal and attachment store belong to the active phone.
   let phoneJournals=null;
   function getPhoneJournals(){
     if(!window.PhoneJournals)return null;
@@ -15589,7 +15614,7 @@ function bshopProductCard(id,item){
       appWindow.innerHTML='<div class="app-status-spacer" style="--edge-top:#ffffff;background:#ffffff"></div><iframe class="pet-app-frame" title="我們的小日子" style="display:block;width:100%;flex:1;min-height:0;border:0;background:#f3f3f3"></iframe><div class="app-homebar" style="--edge-bottom:#ffffff;background:#ffffff"></div>';
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
       const frame=appWindow.querySelector("iframe");
-      frame.src="./pet-house.html?v=7#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
+      frame.src="./pet-house.html?v=8#"+encodeURIComponent(JSON.stringify({project:"1206",phonePrefix:StoryPhone.prefix,residents}));
       return;
     }
     if(id==="pixel-town"){
@@ -15597,7 +15622,7 @@ function bshopProductCard(id,item){
       const residents=drawGameRoster().map(p=>({id:p.id,name:roleLabel(p)||p.name||"角色"}));
       const frame=appWindow.querySelector("iframe");
       frame.openCompanions=()=>{if(activeApp==="pixel-town")renderApp("pet-house")};
-      frame.src="./pixel-town.html?v=2#"+encodeURIComponent(JSON.stringify({project:"1206",residents}));
+      frame.src="./pixel-town.html?v=3#"+encodeURIComponent(JSON.stringify({project:"1206",phonePrefix:StoryPhone.prefix,residents}));
       return;
     }
     if(id==="encore"){
@@ -16964,6 +16989,26 @@ function bshopProductCard(id,item){
   migrate1206Wallpapers().then(()=>restoreSavedWallpapers()).then(()=>refreshWallpaperStatus());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineSocialPollInbox();scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages()}});
 
+  // Only a successful switch in this tab returns directly to the new desktop.
+  // Ordinary launches and refreshes still use the original lock screen.
+  window.addEventListener("DOMContentLoaded",()=>{
+    const name=StoryPhone.resume();
+    if(!name)return;
+    bookResumeDrafts();
+    lockScreen.style.display="none";
+    passcodeScreen.classList.remove("visible","unlocking","closing","shake");
+    $("#status").classList.add("show-time");
+    homeScreen.classList.add("visible");
+    updateStatusForWallpaper("home");
+    getPhoneJournals()?.wake();
+    const boot=document.getElementById("phoneBoot");
+    const announce=()=>showToast("已切換到「"+name+"」");
+    if(!boot||getComputedStyle(boot).visibility==="hidden")announce();
+    else boot.addEventListener("animationend",event=>{
+      if(event.target===boot)announce();
+    });
+  },{once:true});
+
   const LINE_STORY_SAVE_APP="1206ashin";
   const LINE_STORY_SAVE_IS_1206=true;
   const LINE_STORY_SAVE_DB_NAME=LINE_STORY_SAVE_APP+"-story-saves-v1";
@@ -16991,8 +17036,8 @@ function bshopProductCard(id,item){
         if(!cursor)return;
         const r=cursor.value;
         if(r&&typeof r.id==="string"&&r.app===LINE_STORY_SAVE_APP){
-          const {id,name,auto,branch,branchOf,branchId,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt}=r;
-          list.push({id,name,auto,branch,branchOf,branchId,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt});
+          const {id,name,auto,branch,branchOf,branchId,livePhone,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt}=r;
+          list.push({id,name,auto,branch,branchOf,branchId,livePhone,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt});
         }
         cursor.continue();
       };
@@ -17025,7 +17070,7 @@ function bshopProductCard(id,item){
     return LINE_STORY_SAVE_IS_1206?lineCurrentStorySettings():normalizeLineStorySettings(lineStore.storySettings);
   }
   function lineStorySaveLocalKeyAllowed(key,storyId){
-    if(!key||key===STORY_BRANCH_KEY)return false;
+    if(!key||StoryPhone.shared(key)||key===STORY_BRANCH_KEY)return false;
     if(key===LINE_SOCIAL_STORAGE_KEY||key===PLAYER_API_STORAGE_KEY||key===PHONE_RECENTS_KEY||key.includes("creator_session")||key.startsWith(LINE_STORY_SAVE_APP+"-wallpaper-"))return false;
     if(/(^|[-_])(?:notes?|clock|calendar)(?:[-_]|$)/i.test(key))return false;
     if(LINE_STORY_SAVE_IS_1206){
@@ -17038,7 +17083,7 @@ function bshopProductCard(id,item){
       if(key.startsWith(LINE_STORY_SAVE_APP+":role-friends:")&&(storyId==="default"?!key.includes("::story::"):key.includes(suffix)))return true;
       if(key.endsWith(suffix)||key.includes(suffix+":"))return true;
       if(key==="1206ashin_mayday_group_history::"+storyId)return true;
-      if(key===LINE_CALL_HISTORY_STORAGE_KEY+"::"+lineCallHistoryStorageId())return true;
+      if(key===LINE_CALL_HISTORY_STORAGE_KEY+"::"+LINE_CALL_CHARACTER_ID+(storyId==="default"?"":suffix)+"::call-history")return true;
       return false;
     }
     return key.startsWith(LINE_STORY_SAVE_APP+"_")||key.startsWith(LINE_STORY_SAVE_APP+"-")||key.startsWith(LINE_STORY_SAVE_APP+":role-friends:");
@@ -17089,21 +17134,35 @@ function bshopProductCard(id,item){
     }
     return output;
   }
+  function storyAlbumRows(db,storyId){
+    return new Promise((resolve,reject)=>{
+      const rows=[],tx=db.transaction("photos","readonly"),req=tx.objectStore("photos").openCursor();
+      req.onsuccess=()=>{
+        const cursor=req.result;
+        if(!cursor)return;
+        const row=cursor.value;
+        if(row.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(row.storyId||"default")===storyId))rows.push(row);
+        cursor.continue();
+      };
+      tx.oncomplete=()=>resolve(rows);
+      tx.onabort=()=>reject(tx.error||Error("無法讀取共享相片"));
+    });
+  }
   async function lineStorySaveCollectSnapshot(name,existingId,auto){
     if(lineSending||lineGroupSending||lineCallActive||(typeof lineVoomPosting!=="undefined"&&lineVoomPosting)||(typeof rolePending!=="undefined"&&rolePending.size>0))throw new Error("等目前的訊息、動態或通話結束後再存檔喔");
     if(!lineHistoryLoaded&&typeof hydrateLineHistories==="function")await hydrateLineHistories();
     if(LINE_STORY_SAVE_IS_1206&&typeof hydrateLineGroupHistory==="function")await hydrateLineGroupHistory();
     if(typeof saveLineState==="function"&&!await saveLineState())throw new Error("LINE 私聊記錄尚未成功保存，這次沒有建立存檔");
-    if(typeof saveLineGroupHistory==="function")await saveLineGroupHistory();
-    if(typeof saveLineCallHistory==="function"&&lineCallHistoryLoaded)await saveLineCallHistory();
+    if(!saveLineMetadata())throw Error("未能保存 LINE 設定，原本的手機已保留");
+    if(typeof saveLineGroupHistory==="function"&&await saveLineGroupHistory()===false)throw Error("群組聊天儲存失敗，沒有切換故事");
+    if(typeof saveLineCallHistory==="function"&&lineCallHistoryLoaded&&await saveLineCallHistory()===false)throw Error("通話記錄儲存失敗，沒有切換故事");
     if(typeof saveLineWallet==="function"&&saveLineWallet()===false)throw new Error("LINE 錢包沒有成功保存，這次沒有建立存檔");
     if(typeof saveLinePlaylistSongs==="function"&&saveLinePlaylistSongs()===false)throw new Error("共同歌單沒有成功保存，這次沒有建立存檔");
     if(typeof saveLineTimelineEvents==="function"&&saveLineTimelineEvents()===false)throw new Error("共同時間軸沒有成功保存，這次沒有建立存檔");
 
     const storyId=lineStorySaveCurrentStoryId(),storyName=lineStorySaveCurrentStoryName(),storySettings=lineStorySaveCurrentSettings();
     const localStorageEntries=[];
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
+    for(const key of localStorage.keys()){
       if(lineStorySaveLocalKeyAllowed(key,storyId))localStorageEntries.push([key,localStorage.getItem(key)]);
     }
 
@@ -17112,7 +17171,7 @@ function bshopProductCard(id,item){
     const historyRecords=allHistory.filter(item=>{
       if(!LINE_STORY_SAVE_IS_1206)return true;
       const id=String(item.id||"");
-      return storyId==="default"?!id.includes("::story::"):id.includes("::story::"+storyId);
+      return storyId==="default"?!id.includes("::story::"):id.endsWith("::story::"+storyId);
     });
 
     const voomDb=await openLineVoomDB(LINE_STORY_SAVE_IS_1206);
@@ -17127,8 +17186,7 @@ function bshopProductCard(id,item){
     const storyDocs=LINE_STORY_SAVE_IS_1206?allDocs.filter(item=>item.storyId===storyId||(storyId==="default"&&!item.storyId)):allDocs;
 
     const photoDb=await openWallpaperDB();
-    const allPhotos=await lineStorySaveReadAllFromDb(photoDb,"photos");
-    const sharedPhotos=allPhotos.filter(item=>item.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(item.storyId||"default")===storyId));
+    const sharedPhotos=await storyAlbumRows(photoDb,storyId);
 
     const chatCount=historyRecords.reduce((sum,item)=>sum+(Array.isArray(item.messages)?item.messages.length:0),0);
     return {
@@ -17151,86 +17209,44 @@ function bshopProductCard(id,item){
       updatedAt:Date.now()
     };
   }
-  async function lineStorySaveApplySnapshot(record){
-    phoneJournals?.invalidate();
-    if(!record||record.app!==LINE_STORY_SAVE_APP||record.version!==1)throw new Error("這個存檔格式不相容，無法讀取");
-    const targetId=LINE_STORY_SAVE_IS_1206?(record.sourceStoryId||"default"):"main";
-    if(LINE_STORY_SAVE_IS_1206){
-      let profile=lineStoryProfiles.find(item=>item.id===targetId);
-      if(!profile){
-        if(lineStoryProfiles.length>=20)throw new Error("故事數量已達上限，請先刪除一個故事再讀檔");
-        profile={id:targetId,name:record.sourceStoryName||record.name||"讀取的故事",createdAt:record.createdAt||Date.now(),updatedAt:Date.now(),storySettings:record.storySettings||{}};
-        lineStoryProfiles.push(profile);
-        if(!saveLineStoryProfiles())throw new Error("無法建立故事設定，請確認儲存空間");
-      }
-      if(lineActiveStoryId!==targetId)await switchLineStory(targetId);
-      profile=lineStoryProfiles.find(item=>item.id===targetId);
-      if(profile){
-        profile.storySettings=record.storySettings||profile.storySettings||{};
-        profile.name=record.sourceStoryName||profile.name;
-        profile.updatedAt=Date.now();
-        if(!saveLineStoryProfiles())throw Error("無法儲存故事設定");
-      }
+  // Branch changes reopen the live phone. Only explicit saves and legacy
+  // snapshots need to import their original LINE records.
+  async function lineStorySaveApplySnapshot(record,targetId){
+    const multi=LINE_STORY_SAVE_IS_1206,phone=StoryPhone.forStory(targetId);
+    const storage=phone.localStorage,original=targetId==="default";
+    const suffix="::story::"+targetId;
+    const belongs=row=>!multi||(original?!String(row.id).includes("::story::"):String(row.id).endsWith(suffix));
+    const replace=(name,store,items,match)=>StoryPhone.withStore(phone,name,store,
+      db=>lineStorySaveReplaceRecords(db,store,items,match));
+    const previous=storage.keys().filter(k=>lineStorySaveLocalKeyAllowed(k,targetId))
+      .map(k=>[k,storage.getItem(k)]);
+    const changes=new Map();
+    for(const entry of record.localStorageEntries||[]){
+      if(Array.isArray(entry)&&typeof entry[0]==="string"&&typeof entry[1]==="string"&&
+          lineStorySaveLocalKeyAllowed(entry[0],targetId))changes.set(entry[0],entry[1]);
     }
-
-    dateScene=null;datePending=null;dateReplayRecord=null;dateHistoryView="plan";dateNavState={};
-    for(let i=localStorage.length-1;i>=0;i--){
-      const key=localStorage.key(i);
-      if(lineStorySaveLocalKeyAllowed(key,targetId))localStorage.removeItem(key);
+    if(!multi&&record.storySettings){
+      const meta=JSON.parse(changes.get(LINE_STORAGE_KEY)||"{}");
+      meta.storySettings=normalizeLineStorySettings(record.storySettings);
+      changes.set(LINE_STORAGE_KEY,JSON.stringify(meta));
     }
-    for(const entry of Array.isArray(record.localStorageEntries)?record.localStorageEntries:[]){
-      if(Array.isArray(entry)&&typeof entry[0]==="string"&&typeof entry[1]==="string"&&lineStorySaveLocalKeyAllowed(entry[0],targetId))localStorage.setItem(entry[0],entry[1]);
+    const callId=LINE_CALL_CHARACTER_ID+(multi&&!original?suffix:"")+"::call-history";
+    const voom=LINE_VOOM_DB_NAME+(multi&&!original?"::"+targetId:"");
+    try{
+      for(const [key] of previous)if(!changes.has(key))storage.removeItem(key);
+      for(const [key,value] of changes)storage.setItem(key,value);
+      await replace(LINE_HISTORY_DB_NAME,"chats",(record.historyRecords||[]).filter(belongs),belongs);
+      await replace(voom,"posts",record.voomPosts||[],()=>true);
+      await replace(LINE_CALL_HISTORY_DB_NAME,"calls",(record.callRecords||[]).map(item=>({...item,id:callId})),item=>item.id===callId);
+      await replace(LINE_STORY_DOC_DB_NAME,"documents",(record.storyDocs||[]).map(item=>multi?{...item,storyId:targetId}:item),
+        item=>!multi||(item.storyId||"default")===targetId);
+      await replace(WALLPAPER_DB_NAME,"photos",(record.sharedPhotos||[]).map(item=>multi?{...item,storyId:targetId}:item),
+        item=>item.album==="shared"&&(!multi||(item.storyId||"default")===targetId));
+    }catch(error){
+      for(const key of changes.keys())storage.removeItem(key);
+      for(const [key,value] of previous)storage.setItem(key,value);
+      throw error;
     }
-
-    const historyDb=await openLineHistoryDB(true);
-    await lineStorySaveReplaceRecords(historyDb,"chats",record.historyRecords||[],item=>{
-      if(!LINE_STORY_SAVE_IS_1206)return true;
-      const id=String(item.id||"");
-      return targetId==="default"?!id.includes("::story::"):id.includes("::story::"+targetId);
-    });
-
-    const voomDb=await openLineVoomDB(LINE_STORY_SAVE_IS_1206);
-    await lineStorySaveReplaceRecords(voomDb,"posts",record.voomPosts||[],()=>true);
-
-    const callDb=await openLineCallHistoryDB();
-    const callId=lineCallHistoryStorageId();
-    const callRecords=(record.callRecords||[]).map(item=>({...item,id:callId}));
-    await lineStorySaveReplaceRecords(callDb,"calls",callRecords,item=>item.id===callId);
-
-    const docsDb=await openLineStoryDocumentsDB(LINE_STORY_SAVE_IS_1206);
-    const docs=(record.storyDocs||[]).map(item=>LINE_STORY_SAVE_IS_1206?{...item,storyId:targetId}:item);
-    await lineStorySaveReplaceRecords(docsDb,"documents",docs,item=>!LINE_STORY_SAVE_IS_1206||item.storyId===targetId||(targetId==="default"&&!item.storyId));
-
-    const photoDb=await openWallpaperDB();
-    const photos=(record.sharedPhotos||[]).map(item=>LINE_STORY_SAVE_IS_1206?{...item,storyId:targetId}:item);
-    await lineStorySaveReplaceRecords(photoDb,"photos",photos,item=>item.album==="shared"&&(!LINE_STORY_SAVE_IS_1206||(item.storyId||"default")===targetId));
-
-    lineStore=loadLineStore();
-    refreshContactWidgets();
-    if(LINE_STORY_SAVE_IS_1206)phoneRecents=loadPhoneRecents();
-    lineActiveCharacterId=LINE_STORY_SAVE_IS_1206?"chen":"monster";
-    lineState=lineStore.chats[lineActiveCharacterId]||{remark:"",messages:[]};
-    lineGroupMessages=[];
-    lineHistoryLoaded=false;lineHistoryLoading=null;lineHistoryFallback=false;
-    lineVoomLoaded=false;lineVoomLoading=null;lineVoomContextLoaded=false;lineVoomPosts=[];
-    lineCallHistoryLoaded=false;lineCallHistoryLoading=null;lineCallHistory=[];
-    if(LINE_STORY_SAVE_IS_1206){
-      closeLineVoomDBConnection();
-      lineGroupLoadedStoryId="";
-      lineCallHistoryLoadedId="";
-      lineStoryDocuments=[];lineStoryDocumentsStoryId="";
-    }else{
-      lineStoryDocumentsLoaded=false;lineStoryDocumentsLoading=null;lineStoryDocuments=[];
-    }
-    linePlaylistSongs=loadLinePlaylistSongs();
-    lineTimelineEvents=loadLineTimelineEvents();
-    lineWallet=loadLineWallet();
-    await hydrateLineHistories();
-    if(LINE_STORY_SAVE_IS_1206)await hydrateLineGroupHistory();
-    if(typeof hydrateLineCallHistory==="function")await hydrateLineCallHistory();
-    if(typeof saveLineMetadata==="function")saveLineMetadata();
-    bookResetChatView();
-    scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages();
   }
   // The desktop app owns navigation. Keep LINE's open chat independent of this controller.
   const STORY_BRANCH_KEY="1128hbd_active_story_branch_v1";
@@ -17240,22 +17256,44 @@ function bshopProductCard(id,item){
       identities:LINE_STORY_IDENTITIES.slice(0,-1),tones:LINE_STORY_TONES};
   }
   function bookRequireIdle(){
-    if(lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||lineProactiveSending||
+    StoryPhone.assertCurrent();
+    if((phoneCallMode&&phoneCallMode!=="ended")||datePending||lineSocialSending||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||
+      lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||lineProactiveSending||
       (typeof lineVoomPosting!=="undefined"&&lineVoomPosting)||(typeof rolePending!=="undefined"&&rolePending.size))
       throw Error("等這次訊息、動態或通話結束再切換，就能保留完整進度");
   }
   async function bookOperation(fn){
     if(lineStorySaveBusy)throw Error("正在處理故事進度，請稍候");
     lineStorySaveBusy=true;
-    try{return await fn()}finally{lineStorySaveBusy=false;phoneJournals?.wake()}
+    try{return await fn()}finally{
+      if(StoryPhone.leaving)bookSaveDrafts();
+      else{lineStorySaveBusy=false;phoneJournals?.wake()}
+    }
   }
-  function bookResetChatView(){
-    for(const id of Object.keys(lineComposerDrafts))delete lineComposerDrafts[id];
-    lineGroupComposerDraft="";
-    lineReplyTarget=null;lineReactionPickerIndex=-1;lineForceScrollBottom=true;
-    linePendingMessage=null;lineStickerPanelOpen=false;linePhotoPickerOpen=false;
-    lineScrollPositions={};lineView="tabs";activeLineTab="chat";
-    lineUpdateAppUnreadBadge();
+  // A switch reloads the page. Keep unsent text with its phone in this tab,
+  // outside the save catalog, remote conversations and model context.
+  const bookDraftKey=LINE_STORY_SAVE_APP+":story-line-drafts-v1";
+  function bookSaveDrafts(){
+    try{
+      const account=lineSocialProfile?.id;
+      sessionStorage.setItem(bookDraftKey,JSON.stringify({
+        direct:lineComposerDrafts,group:lineGroupComposerDraft,
+        account,social:account?lineSocialComposerDrafts:{}
+      }));
+    }catch{}
+  }
+  function bookResumeDrafts(){
+    try{
+      const drafts=JSON.parse(sessionStorage.getItem(bookDraftKey)||"null");
+      sessionStorage.removeItem(bookDraftKey);
+      if(!drafts)return;
+      const restore=(target,values)=>{
+        for(const [id,text] of Object.entries(values||{}))if(typeof text==="string")target[id]=text;
+      };
+      restore(lineComposerDrafts,drafts.direct);
+      if(typeof drafts.group==="string")lineGroupComposerDraft=drafts.group;
+      if(drafts.account&&drafts.account===lineSocialProfile?.id)restore(lineSocialComposerDrafts,drafts.social);
+    }catch{}
   }
   function bookRecord(record){
     return {id:record.id,name:record.name,createdAt:record.createdAt,updatedAt:record.updatedAt,settings:record.storySettings||{}};
@@ -17293,7 +17331,7 @@ function bshopProductCard(id,item){
         const at=lineStoryProfiles.findIndex(row=>row.id===editor.id);
         if(at<0&&!editor.isNew)throw Error("這條故事線已經不存在");
         const old=lineStoryProfiles[at];
-        const record={...old,id:editor.id,name:settings.storyName,storySettings:settings,updatedAt:Date.now(),createdAt:old?.createdAt||Date.now()};
+        const record={...old,...(editor.isNew?{phoneDataVersion:1}:{}),id:editor.id,name:settings.storyName,storySettings:settings,updatedAt:Date.now(),createdAt:old?.createdAt||Date.now()};
         if(old)lineStoryProfiles[at]=record;else lineStoryProfiles.push(record);
         if(!saveLineStoryProfiles()){
           if(old)lineStoryProfiles[at]=old;else lineStoryProfiles.pop();
@@ -17305,7 +17343,7 @@ function bshopProductCard(id,item){
         if(!saveLineMetadata()){lineStore.storySettings=old;throw Error("儲存失敗，原本的設定已保留")}
       }
     }catch(e){if(oldDocs)await bookWriteDocs(editor.id,oldDocs);throw e}
-    if(editor.isNew)await switchLineStory(editor.id);
+    if(editor.isNew)return switchLineStory(editor.id);
     if(!multi||editor.id===lineActiveStoryId){
       scheduleLineProactiveMessages();scheduleLineDailyNote();scheduleLineIncomingCall();
     }
@@ -17321,66 +17359,41 @@ function bshopProductCard(id,item){
       catch(error){tx.abort();reject(error)}
     });
   }
-  function bookBranchProgress(snapshot,story){
-    const id=story.id==="main"?"save-"+crypto.randomUUID():story.id;
-    return {...snapshot,id,branchId:id,branchOf:story.branchOf,branch:true,auto:false,name:story.name,
-      sourceStoryName:story.name,createdAt:story.createdAt||snapshot.createdAt};
-  }
-  function bookBranchTarget(story,saved){
-    const row=saved.find(r=>r.id===story.id);
-    if(story.id==="main")return story;
-    if(row?.branch)return {...story,branchOf:row.branchOf};
-    const draft=saved.find(r=>r.branchOf===story.id);
-    return {...story,branchOf:story.id,id:draft?.id||"main"};
-  }
-  async function bookSnapshot(name,id,branch=false){
+  async function bookSnapshot(name,id){
     bookRequireIdle();
     const saved=await readLineStorySaveSlots(),active=bookCurrent(saved),old=saved.find(s=>s.id===id);
     if(id&&(!old||old.auto||old.branch))throw Error("找不到可覆蓋的手動存檔");
-    const createBase=branch&&!saved.some(r=>r.id===active.id&&r.branch);
-    if(!id&&saved.filter(s=>!s.auto).length+(createBase?2:1)>30)throw Error("手動存檔已滿，請先整理存檔");
+    if(!id&&saved.filter(s=>!s.auto).length>=30)throw Error("手動存檔已滿，請先整理存檔");
     const record=await lineStorySaveCollectSnapshot(name,id,false);
-    record.branch=branch;record.branchId=branch?record.id:active.id;
-    record.sourceStoryName=branch?name:active.name;
+    record.branch=false;record.branchId=active.id;record.sourceStoryName=active.name;
     if(old)record.createdAt=old.createdAt;
-    const rows=[record];
-    if(branch){
-      // A legacy manual save is immutable unless the player explicitly overwrites it.
-      rows.push(bookBranchProgress(record,bookBranchTarget(active,saved)));
-    }
-    await bookWriteSlots(rows);
-    if(branch)localStorage.setItem(STORY_BRANCH_KEY,record.id);
+    await bookWriteSlots([record]);
   }
-  async function bookRestore(id,switching){
+  async function bookRestore(id){
     bookRequireIdle();
     const records=await readLineStorySaveSlots(),record=await bookReadSlot(id);
     if(!record||record.app!==LINE_STORY_SAVE_APP||record.version!==1)throw Error("找不到相容的存檔");
-    const previous=bookCurrent(records);
+    const targetId=record.sourceStoryId||"default",previous=lineCurrentStory();
+    let profile=lineStoryProfiles.find(row=>row.id===targetId);
+    if(!profile&&lineStoryProfiles.length>=20)throw Error("故事數量已達上限，請先整理故事再讀檔");
     const snapshot=await lineStorySaveCollectSnapshot("讀檔前自動備份 · "+new Date().toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}),null,true);
     snapshot.branchId=previous.id;snapshot.sourceStoryName=previous.name;
-    const rows=[snapshot];
-    if(!LINE_STORY_SAVE_IS_1206&&previous.id!==id){
-      const target=bookBranchTarget(previous,records);
-      if(target.id!=="main"||(switching&&records.filter(s=>!s.auto).length<30)){
-        const base=bookBranchProgress(snapshot,target);
-        snapshot.branchId=base.id;rows.push(base);
-      }
+    await bookWriteSlots([snapshot],records.filter(s=>s.auto).slice(4).map(r=>r.id));
+    await lineStorySaveApplySnapshot(record,targetId);
+    if(!profile){
+      profile={id:targetId,createdAt:record.createdAt||Date.now()};
+      lineStoryProfiles.push(profile);
     }
-    const expired=records.filter(s=>s.auto).slice(4).map(r=>r.id);
-    await bookWriteSlots(rows,expired);
-    try{
-      await lineStorySaveApplySnapshot(record);
-      if(!LINE_STORY_SAVE_IS_1206){
-        const origin=switching?record.id:record.branchId;
-        const next=records.find(r=>r.branchOf&&r.branchOf===origin)?.id||origin;
-        if(next&&next!=="main"&&records.some(r=>r.id===next&&r.branch!==false&&!r.auto))localStorage.setItem(STORY_BRANCH_KEY,next);
-        else localStorage.removeItem(STORY_BRANCH_KEY);
-      }
-    }catch(e){throw Error((e.message||"讀檔失敗")+"，原進度已保留在自動備份")}
+    profile.name=record.sourceStoryName||profile.name||record.name;
+    profile.storySettings=record.storySettings||profile.storySettings||{};
+    profile.phoneDataVersion=1;
+    profile.updatedAt=Date.now();
+    if(!saveLineStoryProfiles())throw Error("無法儲存故事設定");
+    StoryPhone.enter(targetId,profile.name);
   }
   function openStoryBook(){
     window.StoryBook.open(appWindow,{
-      ...bookConfig(),hero:lineLeadName,home:goHome,toast:showToast,visible:()=>activeApp==="story-book",
+      ...bookConfig(),hero:lineLeadName,home:goHome,toast:showToast,visible:()=>activeApp==="story-book"&&!StoryPhone.leaving,
       slots:readLineStorySaveSlots,current:bookCurrent,stories:bookStories,docs:bookDocs,extract:extractLineStoryDocumentText,
       apply:(editor,settings)=>bookOperation(()=>bookApply(editor,settings)),
       snapshot:(name,id)=>bookOperation(()=>bookSnapshot(name,id)),
@@ -17637,35 +17650,18 @@ function bshopProductCard(id,item){
     await hydrateLineHistories();
     await hydrateLineGroupHistory();
     if(!await saveLineState())throw Error("未能儲存目前的對話，沒有切換故事");
-    await saveLineGroupHistory();
-    if(lineCallHistoryLoaded)await saveLineCallHistory();
-    const previous=lineActiveStoryId;
+    if(await saveLineGroupHistory()===false)throw Error("未能儲存群組聊天，沒有切換故事");
+    if(lineCallHistoryLoaded&&await saveLineCallHistory()===false)throw Error("未能儲存通話記錄，沒有切換故事");
+    if(!saveLineMetadata()||!saveLineWallet()||!saveLinePlaylistSongs()||!saveLineTimelineEvents())
+      throw Error("未能儲存目前的手機，請檢查儲存空間");
     phoneJournals?.invalidate();
-    lineActiveStoryId=storyId;
-    if(!saveLineStoryProfiles()){lineActiveStoryId=previous;throw Error("未能切換故事，請檢查裝置空間")}
-    clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);clearTimeout(lineProactiveTimer);
-    lineIncomingCallTimer=null;lineNoteTimer=null;lineProactiveTimer=null;
-    phoneRecents=loadPhoneRecents();
-    lineStore=loadLineStore();
-    refreshContactWidgets();
-    lineActiveCharacterId="chen";lineState=lineStore.chats.chen;
-    linePlaylistSongs=loadLinePlaylistSongs();lineTimelineEvents=loadLineTimelineEvents();
-    closeLineVoomDBConnection();
-    lineVoomLoaded=false;lineVoomContextLoaded=false;lineVoomLoading=null;lineVoomPosts=[];
-    lineGroupLoadedStoryId="";lineGroupMessages=[];lineGroupScrollPosition=0;
-    lineHistoryFallback=false;lineHistoryLoaded=false;lineHistoryLoading=null;
-    lineCallHistoryLoadedId="";lineCallHistoryLoaded=false;lineCallHistoryLoading=null;lineCallHistory=[];
-    lineStoryDocuments=[];lineStoryDocumentsStoryId="";
-    await hydrateLineHistories();
-    await hydrateLineGroupHistory();
-    bookResetChatView();
-    scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages();
+    StoryPhone.enter(storyId,lineStoryProfiles.find(p=>p.id===storyId).name);
   }
   async function deleteLineStory(storyId){
     const story=lineStoryProfiles.find(item=>item.id===storyId);
     if(!story||storyId==="default")return;
     if(!window.confirm("確定刪除「"+story.name+"」？這個故事的聊天、記憶和時間軸會一併從這台裝置刪除。"))return;
-    if(storyId===lineActiveStoryId)await switchLineStory("default");
+    if(storyId===lineActiveStoryId)throw Error("請先切換至其他故事線");
     await deleteLineHistoryRecord("chen::story::"+storyId);
     await deleteLineHistoryRecord("mayday-group::story::"+storyId);
     try{localStorage.removeItem("1206ashin_mayday_group_history::"+storyId)}catch(_){}
@@ -17675,9 +17671,9 @@ function bshopProductCard(id,item){
     lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
     try{
       const suffix="::story::"+storyId;
-      for(let index=localStorage.length-1;index>=0;index--){
-        const key=localStorage.key(index);
-        if(key?.endsWith(suffix)||key?.startsWith("1206ashin-date-v1"+suffix+":"))localStorage.removeItem(key);
+      const target=StoryPhone.forStory(storyId).localStorage;
+      for(const key of target.keys()){
+        if(key.endsWith(suffix)||key.startsWith("1206ashin-date-v1"+suffix+":"))target.removeItem(key);
       }
     }catch(_){}
     saveLineStoryProfiles();showToast("故事已刪除");

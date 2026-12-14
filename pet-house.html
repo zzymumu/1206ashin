@@ -1717,7 +1717,7 @@ const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,Number(v)||0));
 const H=3600000,DAY=24*H,now=()=>Date.now(),today=()=>new Date(now()).toDateString();
 const shortDate=t=>{const d=new Date(t);return (d.getMonth()+1)+' 月 '+d.getDate()+' 日'};
 let payload={};try{payload=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}'))||{}}catch{}
-const project=String(payload.project||'pet'),key='little-companion-v1-'+project;
+const project=String(payload.project||'pet'),key=(payload.phonePrefix||'')+'little-companion-v1-'+project;
 const people=(Array.isArray(payload.residents)?payload.residents:[]).filter(r=>r&&r.id&&r.id!=='user');
 const kinds={cat:['貓咪','安靜黏人'],dog:['狗狗','熱情活潑'],rabbit:['兔兔','軟萌好奇'],bear:['小熊','溫柔慢熟'],parrot:['小鸚鵡','愛學妳說話']};
 const steps=['egg','baby','young','teen','adult'],names=['暖蛋期','寶寶期','幼年期','少年期','成熟期'];
