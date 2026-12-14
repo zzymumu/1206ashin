@@ -199,6 +199,14 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app .nv-meter u{display:block;height:100%;background:#577a90}
 .nv-app .nv-meter small{font-size:11px}
 @media(prefers-reduced-motion:reduce){.nv-app .nv-wait svg{animation:none}.nv-app .nv-photo img{transition:none}}
+/* Leave a white margin below the third line of titles on a standard phone. */
+@container novel (max-height:810px){
+  .nv-app[data-view=library] .nv-scroll{padding-top:5px}
+  .nv-app .nv-imprint{padding-bottom:14px;margin-bottom:6px}
+  .nv-app .nv-imprint+.nv-section{margin-bottom:6px}
+  .nv-app .nv-titles:not(.is-list){row-gap:20px}
+  .nv-app .nv-title small{margin-top:8px}
+}
 @container novel (max-width:351px){
   .nv-app .nv-titles{column-gap:14px}
   .nv-app .nv-title strong{font-size:14px;letter-spacing:0}
