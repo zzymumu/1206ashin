@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/story-phone.js?v=1"></script>
+<script src="assets/story-phone.js?v=2"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261213a"></script>
@@ -2712,7 +2712,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
   <script src="assets/iphone.js?v=20261214maps2"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261214sb1">
-  <script src="assets/story-book.js?v=20261214phone1"></script>
+  <script src="assets/story-book.js?v=20261214save1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -16992,8 +16992,8 @@ function bshopProductCard(id,item){
   // Only a successful switch in this tab returns directly to the new desktop.
   // Ordinary launches and refreshes still use the original lock screen.
   window.addEventListener("DOMContentLoaded",()=>{
-    const name=StoryPhone.resume();
-    if(!name)return;
+    const resume=StoryPhone.resume();
+    if(!resume)return;
     bookResumeDrafts();
     lockScreen.style.display="none";
     passcodeScreen.classList.remove("visible","unlocking","closing","shake");
@@ -17002,7 +17002,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
     getPhoneJournals()?.wake();
     const boot=document.getElementById("phoneBoot");
-    const announce=()=>showToast("已切換到「"+name+"」");
+    const announce=()=>showToast(resume.backedUp?"上一條故事線已自動存檔":"已切換到「"+resume.name+"」");
     if(!boot||getComputedStyle(boot).visibility==="hidden")announce();
     else boot.addEventListener("animationend",event=>{
       if(event.target===boot)announce();
@@ -17323,6 +17323,11 @@ function bshopProductCard(id,item){
     if(editor.isNew){
       bookRequireIdle();
       if(lineStoryProfiles.length>=20)throw Error("最多可以建立 20 條故事線");
+      // Wait for the old story to be durable before writing new documents or
+      // adding the new profile. A failed backup leaves the editor retryable.
+      const source=bookRecord(lineCurrentStory());
+      const snapshot=await lineStorySaveCollectSnapshot(source.name,null,true);
+      await bookBackupBeforeNew(snapshot,source);
     }
     const oldDocs=editor.changedDocs?await bookDocs(editor.id):null;
     if(oldDocs)await bookWriteDocs(editor.id,editor.docs);
@@ -17343,9 +17348,30 @@ function bshopProductCard(id,item){
         if(!saveLineMetadata()){lineStore.storySettings=old;throw Error("儲存失敗，原本的設定已保留")}
       }
     }catch(e){if(oldDocs)await bookWriteDocs(editor.id,oldDocs);throw e}
-    if(editor.isNew)return switchLineStory(editor.id);
+    if(editor.isNew){
+      // Collecting the backup already flushed this phone's pending changes.
+      phoneJournals?.invalidate();
+      return StoryPhone.enter(editor.id,settings.storyName,{backedUp:true});
+    }
     if(!multi||editor.id===lineActiveStoryId){
       scheduleLineProactiveMessages();scheduleLineDailyNote();scheduleLineIncomingCall();
+    }
+  }
+  // Each source story has its own pre-creation save outside the rotating
+  // restore backups. Reusing the slot only replaces it on a successful commit.
+  const bookBeforeNewPrefix="before-new-";
+  function bookExpiredBackups(records){
+    return records.filter(row=>row.auto&&!row.id.startsWith(bookBeforeNewPrefix)).slice(4).map(row=>row.id);
+  }
+  async function bookBackupBeforeNew(snapshot,source,rows=[]){
+    bookRequireIdle();
+    const backup={...snapshot,id:bookBeforeNewPrefix+source.id,name:"開新線前 · "+source.name,
+      auto:true,branch:false,branchId:source.id,sourceStoryId:source.id,sourceStoryName:source.name};
+    try{
+      await bookWriteSlots([backup,...rows]);
+    }catch(error){
+      if(error?.name==="QuotaExceededError")throw Error("空間不足，未能備份，已保留原故事");
+      throw Error("自動存檔失敗，已留在原故事，請重試");
     }
   }
   // Write a replacement and prune older backups in one transaction. A failed write keeps every previous save.
@@ -17378,7 +17404,7 @@ function bshopProductCard(id,item){
     if(!profile&&lineStoryProfiles.length>=20)throw Error("故事數量已達上限，請先整理故事再讀檔");
     const snapshot=await lineStorySaveCollectSnapshot("讀檔前自動備份 · "+new Date().toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}),null,true);
     snapshot.branchId=previous.id;snapshot.sourceStoryName=previous.name;
-    await bookWriteSlots([snapshot],records.filter(s=>s.auto).slice(4).map(r=>r.id));
+    await bookWriteSlots([snapshot],bookExpiredBackups(records));
     await lineStorySaveApplySnapshot(record,targetId);
     if(!profile){
       profile={id:targetId,createdAt:record.createdAt||Date.now()};

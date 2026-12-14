@@ -117,7 +117,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   function alias(target) {
     if (target !== active && valid(target)) raw.setItem(marker+"@alias/"+target, here.device || "original");
   }
-  function enter(target, name) {
+  function enter(target, name, {backedUp=false}={}) {
     assertCurrent();
     if (!valid(target)) throw Error("找不到這條故事線");
     try {
@@ -127,7 +127,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       throw Error("沒有足夠空間切換故事，原本的手機已保留");
     }
     leaving = true;
-    try { tab.setItem(resumeKey,JSON.stringify({id:target, name, time:Date.now()})); } catch {}
+    try { tab.setItem(resumeKey,JSON.stringify({id:target, name, backedUp, time:Date.now()})); } catch {}
     // Dispose the entire JS context, including any running app and its timers.
     // The old page always writes to its own namespace, even while unloading.
     location.reload();
@@ -136,9 +136,10 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     try {
       const item=JSON.parse(tab.getItem(resumeKey)||"null");
       tab.removeItem(resumeKey);
-      if (item?.id===active && Date.now()-item.time < 30000) return item.name || "故事線";
+      if (item?.id===active && Date.now()-item.time < 30000)
+        return {name:item.name || "故事線",backedUp:item.backedUp===true};
     } catch {}
-    return "";
+    return null;
   }
   window.addEventListener("storage",event=>{
     here.localStorage.invalidate();

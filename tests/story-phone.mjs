@@ -44,12 +44,12 @@ for(const owner of [root,'earlier-story']){
   assert.equal(reloads,0);
   assert.equal(launch().id,owner);
   localStorage.fail=null;
-  first.enter('second','B');
+  first.enter('second','B',{backedUp:true});
   assert.equal(reloads,1);
   assert.throws(()=>first.enter('third'));
   const second=launch();
-  assert.equal(second.resume(),'B');
-  assert.equal(second.resume(),'');
+  assert.deepEqual({...second.resume()},{name:'B',backedUp:true});
+  assert.equal(second.resume(),null);
   assert.equal(second.id,'second');
   assert.equal(second.localStorage.getItem(auth),'model + voice');
   assert.equal(second.localStorage.getItem(login),'player');
@@ -75,6 +75,7 @@ for(const owner of [root,'earlier-story']){
   }
   second.enter(owner,'A');
   const back=launch();
+  assert.deepEqual({...back.resume()},{name:'A',backedUp:false});
   assert.equal(back.localStorage.getItem(key),'old');
   assert.equal(back.localStorage.getItem('late'),'A only');
   assert.equal(back.localStorage.getItem(auth),'changed model + voice');
@@ -85,3 +86,37 @@ for(const owner of [root,'earlier-story']){
   assert.equal(launch().localStorage.getItem(key),null);
 }
 console.log('Story phone isolation, existing owners, late writes and failed switches passed');
+
+// New-story backups are independent of manual saves and the five rotating
+// backups. A failed transaction must keep both the active story and its save.
+const rows=new Map([['save-manual',{id:'save-manual',name:'keep',auto:false}]]);
+let failWrite=false;
+const api=vm.runInNewContext(
+  html.slice(html.indexOf('  const bookBeforeNewPrefix='),html.indexOf('  async function bookWriteSlots('))+
+  '({bookBackupBeforeNew,bookExpiredBackups})',{
+    bookRequireIdle(){},
+    async bookWriteSlots(records){
+      if(failWrite)throw Object.assign(Error('full'),{name:'QuotaExceededError'});
+      for(const record of records)rows.set(record.id,structuredClone(record));
+    }
+  });
+const originalStory={id:root,name:'A'},other={id:'second',name:'B'};
+const snapshot={id:'new-story',name:'new',historyRecords:[{id:'message'}]};
+await api.bookBackupBeforeNew(snapshot,originalStory);
+await api.bookBackupBeforeNew(snapshot,other);
+const backups=()=>[...rows.values()].filter(r=>r.auto);
+assert.equal(backups().length,2);
+assert.deepEqual(backups().map(r=>r.branchId),[root,'second']);
+assert(backups().every(r=>r.branch===false&&r.sourceStoryId===r.branchId&&r.name.includes(r.sourceStoryName)));
+const rotating=Array.from({length:5},(_,i)=>({id:'save-'+i,auto:true}));
+assert.deepEqual([...api.bookExpiredBackups([...rotating,...rows.values()])],['save-4']);
+failWrite=true;
+await assert.rejects(api.bookBackupBeforeNew({...snapshot,historyRecords:[]},originalStory),/空間不足/);
+assert.equal(backups()[0].historyRecords.length,1);
+failWrite=false;
+await api.bookBackupBeforeNew({...snapshot,historyRecords:[]},originalStory);
+assert.equal(backups().length,2);
+assert.equal(backups()[0].historyRecords.length,0);
+assert.equal(backups()[1].historyRecords.length,1);
+assert.equal(rows.get('save-manual').name,'keep');
+console.log('Pre-creation backups, retention and failed refresh passed');
