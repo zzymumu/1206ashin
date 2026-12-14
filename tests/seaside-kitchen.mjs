@@ -16,7 +16,7 @@ for(const id of ['monster','ashin','masa','stone','guanyou']){
 }
 
 for(const [level,spec] of stages.entries()){
-  const make=()=>new Kitchen(level,'monster',false,()=>{},()=>0.413);
+  const make=(notify=()=>{})=>new Kitchen(level,'monster',false,notify,()=>0.413);
   const tick=(g,t)=>{for(let i=0;i<Math.round(30*t);i++)g.tick(1/30)};
   const game=make(),[player,mate]=game.crew;
   for(const gate of [true,false]){
@@ -37,11 +37,13 @@ for(const [level,spec] of stages.entries()){
   rescue.command('yesFire');
   tick(rescue,8);
   assert.equal(rescue.crew[1].saves,1);
-  const wash=make();
+  const progress=[];
+  const wash=make(({name,value})=>{if(name==='rinse')progress.push(value)});
   wash.clean-=2;wash.dirty=2;
   wash.command('yesWash');
   tick(wash,9);
   assert.equal(wash.crew[1].washed,2);
+  assert.deepEqual(progress,[1,2,1,2],spec.name+' wash progress should reset for each plate');
 
   const round=make(),chef=round.crew[0];
   while(!round.done){

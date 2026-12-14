@@ -1382,7 +1382,7 @@ class Kitchen {
    if(!this.dirty)return fail(this.returns.length?'等客人把盤子送回來':'盤子都洗好囉');
    this.rinse++;a.act='wash';a.until=this.t+.32;
    if(this.rinse===3){this.rinse=0;this.dirty--;this.clean++;a.washed++;return done('wash')}
-   return done('rinse')
+   return done('rinse',this.rinse);
   }
   if(s.type==='D'){
    if(k==='plate'){this.clean++;a.hold=null;return done()}
