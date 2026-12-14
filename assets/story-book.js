@@ -8,12 +8,23 @@
     if(part) obj[k]={...obj[k],[part]:value}; else obj[k]=value;
   }
   const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
-    <defs><linearGradient id="book-cover" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#9ea8ff"/><stop offset="1" stop-color="#5553bd"/></linearGradient></defs>
-    <rect width="64" height="64" rx="14" fill="url(#book-cover)"/>
-    <path d="M9 23q13-4 22 3v25q-10-6-22-3zm46 0q-13-4-22 3v25q10-6 22-3z" fill="#cccdfd"/>
-    <path d="M12 20q11-2 19 5v23q-8-6-19-5zm40 0q-11-2-19 5v23q8-6 19-5z" fill="#fffef9"/>
-    <path d="M41 21v13l3-2 3 1V20q-3 0-6 1" fill="#f9b174"/>
-    <path d="M31 6q1 8 8 9-7 1-8 8-1-7-8-8 7-1 8-9M17 10q.5 4 4 4-3.5.5-4 4-.5-3.5-4-4 3.5 0 4-4" fill="#fff7cf"/></svg>`;
+    <rect width="64" height="64" rx="14" fill="#f6efdf"/>
+    <g transform="rotate(5 32 32)">
+      <path fill="#5f4932" opacity=".13" d="M19 13h32v40a3 3 0 0 1-3 3H19q-5 0-5-5V18q0-5 5-5"/>
+      <path fill="#284d42" d="M13 14q0-5 5-5h30q2 0 2 2v41a2 2 0 0 1-2 2H18q-5 0-5-5Z"/>
+      <path fill="#fffbeb" d="M18 46h30v6H18q-3 0-3-3t3-3"/>
+      <path d="M18 49.7h29.8" stroke="#d8ccae" stroke-width=".85"/>
+      <path fill="#c7553e" d="M37.5 48.9H43v9.5l-2.8-2.3-2.7 2.3z"/>
+      <path fill="#588373" d="M13 14q0-5 5-5h30q2 0 2 2v34q0 1.7-2 1.7H17.8q-3.4 0-4.8 2Z"/>
+      <path fill="#406858" d="M18.6 9v37.7q-4 0-5.6 2V14q0-5 5-5Z"/>
+      <path d="M16 12v33" stroke="#9fb799" stroke-width="1.1" stroke-linecap="round" opacity=".65"/>
+      <path d="M20.5 9v37.7" stroke="#d6e3c6" stroke-width=".8" opacity=".5"/>
+      <path d="M32 40.8q3.8-5.6 2.2-14" fill="none" stroke="#ecdb9d" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M34.4 37.8q1-5.6 8.8-5.6-2 5.4-8.8 5.6M33.7 39.1q-6.6.5-8.4-5.5 6.4-.5 8.4 5.5" fill="#d6dfa9"/>
+      <path fill="#fff9e9" d="M34 23.5q-5.8-4.8-1.4-9.3L34 17l1.3-1.3Q40 19 34 25m0 0q2.6-7 8.3-4.3l-.8 1.8 1.7.8Q41.2 28.6 34 25m0 0q7.6.6 6.7 6.1l-2-.1-.3 1.7Q32 33 34 25m0 0q2 8-4.4 7.7l-.3-1.7-2 .1Q26.4 25.6 34 25m0 0q-7.2 3.6-9.2-1.7l1.7-.8-.8-1.8Q31.4 18 34 25"/>
+      <circle cx="34" cy="23.5" r="2.3" fill="#e5a540"/>
+    </g>
+  </svg>`;
   const glyphs={
     back:"m15 5-7 7 7 7", next:"m9 5 7 7-7 7", plus:"M12 4v16M4 12h16",
     close:"M5 5l14 14M19 5 5 19", down:"m6 9 6 6 6-6",

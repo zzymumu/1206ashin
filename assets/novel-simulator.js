@@ -3,13 +3,24 @@
   const {books,fields,initial,writingStyles,writingLimit,writingPreference}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#faf9f4"/>
-    <path d="M10 13.5 32 17l22-3.5v35L32 53l-22-4.5Z" fill="#1f252b"/>
-    <path d="M12 12q10.8-.4 19.3 4.1v34Q22 45.9 12 46ZM52 12q-10.8-.4-19.3 4.1v34Q42 45.9 52 46Z" fill="#fffef9" stroke="#212931" stroke-width="1.35" stroke-linejoin="round"/>
-    <path d="M13 19q10-.3 17.5 3v20Q21 38.5 13 39ZM51 19q-10-.3-17.5 3v20Q43 38.5 51 39Z" fill="#a8d1dd"/>
-    <path d="M13 32q9-.5 17.5 2.9V42Q21 38.5 13 39ZM51 32q-10-.5-17.5 2.9V42Q43 38.5 51 39Z" fill="#3d7494"/>
-    <circle cx="21.7" cy="26.5" r="3.8" fill="#fffefa"/>
-    <path d="M42 11.9q2.6-.65 5.2-.81V27l-2.6-2.6L42 27Z" fill="#be4338"/>
+    <rect width="64" height="64" rx="14" fill="#182c46"/>
+    <path fill="#ffe7ac" d="M15 9q.6 4 4.6 4.6-4 .6-4.6 4.6-.6-4-4.6-4.6Q14.4 13 15 9m34 37q.6 3.5 4.1 4.1-3.5.6-4.1 4.1-.6-3.5-4.1-4.1Q48.4 49.5 49 46"/>
+    <circle cx="21.7" cy="10.6" r="1.1" fill="#fff6e6"/>
+    <circle cx="42.5" cy="52.8" r="1" fill="#fff6e6"/>
+    <g transform="rotate(-20 32 32)">
+      <path fill="#fff4d9" d="M10 17.5h31a2 2 0 0 0 4 0h9q2.5 0 2.5 2.5v8a4 4 0 1 0 0 8v8q0 2.5-2.5 2.5h-9a2 2 0 0 0-4 0H10q-2.5 0-2.5-2.5v-8a4 4 0 1 0 0-8v-8q0-2.5 2.5-2.5Z"/>
+      <path d="M43 21v22" stroke="#987c61" stroke-dasharray="2 1.9" stroke-width="1.3"/>
+      <path d="M46.6 25.9h6.3m-6.3 2.2h4.6m-4.6 5.5h4.6m-4.6 2.9h4.6m-4.6 5.2h6.3" stroke="#243349" stroke-width="1.15"/>
+      <path d="M46.6 23h6.3m-6.3 7.9h4.6m-4.6 8.2h6.3" stroke="#243349" stroke-width="2.1"/>
+      <path d="M13 21h26.5v22H13Z" fill="#f4d3a9"/>
+      <circle cx="31.3" cy="28.5" r="6.2" fill="#e5573f"/>
+      <path fill="#fff9e7" d="M14.5 24H24v1.15h-9.5zm3.6 2.35h9v1h-9z"/>
+      <path fill="#668da2" d="M13 34q7-5 16-.3 4-.4 10.5-3V43H13Z"/>
+      <path fill="#274965" d="M13 36q5.5-1.1 10.4-7.7h3.8Q33 35.5 39.5 36v7H13Z"/>
+      <path fill="#fffae9" d="m20 32.2 3.4-3.9h3.8l4.2 4.4-3.6-1-1.5 1.4-2.1-1.8-1.4 1.4-1-.9z"/>
+      <path d="M13 37h26.5v6H13Z" fill="#58809b"/>
+      <path d="M27.8 38.4h7.4m-5.5 2.1h3.5" stroke="#ffebbe" stroke-width="1.25" stroke-linecap="round"/>
+    </g>
   </svg>`;
   const paths={
     back:"M15.5 4.5 8 12l7.5 7.5",next:"m9 5 7 7-7 7",up:"M12 16V3m-5 5 5-5 5 5M3.5 14v4.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V14",
