@@ -1,7 +1,7 @@
-import { Button, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
+import { Button, EmptyView, ProgressView, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
 import { PocketTap } from './app_intents'
 import { portrait } from './art'
-import { scene } from './replies'
+import { bubbleDuration, scene } from './replies'
 import { peeking } from './poses'
 import { propAtLeft } from './layout'
 import type { Person, Spot } from './replies'
@@ -13,8 +13,28 @@ const selected: Person = String(Widget.parameter || '').trim() === '1206' ? '120
 const width = Widget.displaySize.width / (pair ? 2 : 1)
 const height = Widget.displaySize.height
 
+// WidgetKit can defer JS reloads. Sample the center of a native countdown
+// as a non-repeating visibility mask. It begins at the tap, crosses center
+// just before expiry, then stays empty. The next snapshot removes the button.
+function timedMask(width: number, height: number, line: string, expiresAt: number) {
+  const span = bubbleDuration(line)
+  return (
+    <ZStack frame={{width,height}} luminanceToAlpha={true} accessibilityHidden={true} allowsHitTesting={false}>
+      <ZStack frame={{width,height}} contrast={10}>
+        <ZStack frame={{width,height}} clipped={true} compositingGroup={true}>
+          <Rectangle fill="#000000" frame={{width,height}} />
+          <ProgressView timerFrom={new Date(expiresAt - span)} timerTo={new Date(expiresAt + span - 320)}
+            countsDown={true} progressViewStyle="linear" tint="#FFFFFF" labelsHidden
+            label={<EmptyView />} currentValueLabel={<EmptyView />}
+            frame={{width,height:4}} scaleEffect={{x:20,y:height,anchor:'center'}} />
+        </ZStack>
+      </ZStack>
+    </ZStack>
+  )
+}
+
 // Keep both the tail and the label inside a single accessible dismiss button.
-function bubble(id: Person, line: string, width: number, height: number) {
+function bubble(id: Person, line: string, width: number, height: number, expiresAt: number) {
   const bear = id === '1128'
   const w = Math.min(width - 14, Math.max(76, 25 + line.length * 12))
   const h = height - 9
@@ -36,9 +56,9 @@ function bubble(id: Person, line: string, width: number, height: number) {
   p.closeSubpath()
   const box = {width:w, height:h+6}
   return (
-    <Button key={id + line} intent={PocketTap({id, spot:'dismiss'})} buttonStyle="plain"
+    <Button key={id + '-' + expiresAt} intent={PocketTap({id, spot:'dismiss', expiresAt})} buttonStyle="plain"
       accessibilityLabel={line + '，點一下收起'} transition={Transition.opacity().combined(Transition.scale(0.84, 'bottom'))}>
-      <ZStack frame={{width,height}} contentShape="rect">
+      <ZStack frame={{width,height}} contentShape="rect" mask={timedMask(width, height, line, expiresAt)}>
         <PathShape path={p} frame={box} fill={bear ? '#FFF4F5' : '#EFF6FF'}
           shadow={{color:'rgba(41,24,30,0.18)',radius:1.5,y:1}} />
         <PathShape path={p} frame={box}
@@ -54,7 +74,7 @@ function bubble(id: Person, line: string, width: number, height: number) {
 function companion(id: Person) {
   const bear = id === '1128'
   const name = bear ? '怪獸' : '阿信'
-  const {pose, text: reply, deadline, frame} = scene(id, now)
+  const {pose, text: reply, deadline, frame, expiresAt} = scene(id, now)
   if (deadline !== null) refreshAt = Math.min(refreshAt, deadline)
   const short = reply.length <= Math.floor((width - 38) / 12)
   const caption = !reply ? 0 : short ? 34 : Math.min(48, Math.max(41, Math.round(height * 0.29)))
@@ -102,7 +122,7 @@ function companion(id: Person) {
   )
   return (
     <VStack spacing={0}>
-      {reply ? bubble(id, reply, width, caption) : null}
+      {reply ? bubble(id, reply, width, caption, expiresAt) : null}
       <ZStack frame={{width, height: h}}>
         <Image key={id + '-' + frame} image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
           contentTransition="opacity" frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />

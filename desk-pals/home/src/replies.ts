@@ -228,7 +228,12 @@ const dialogue: Record<Person, Record<string,string[]>> = {
   }
 }
 const minute = 60000
-export const visibleFor = 5 * minute
+// Reactions and conversation have different lifetimes. Expiring a line never
+// writes back to Storage, counts as a tap, or starts a new idle timer.
+const expressionFor = 5 * minute
+export function bubbleDuration(line: string) {
+  return line.length <= 11 ? 4000 : 6000
+}
 export const peekAfter = 12 * minute
 export const sleepAfter = 30 * minute
 const key = (id: Person) => 'pocket.reaction.v1.' + id
@@ -259,20 +264,29 @@ export function scene(id: Person, now: number) {
   }
   const elapsed = now - current.at
   const asleep = elapsed >= sleepAfter
-  const text = current.text && elapsed < visibleFor ? current.text : ''
+  const expiresAt = current.at + bubbleDuration(current.text)
+  const text = current.text && now < expiresAt ? current.text : ''
+  const reacting = !!current.text && elapsed < expressionFor
   const count = current.next.visits || 0
   const phase = count + (elapsed >= peekAfter ? 1 : 0) + (id === '1206' ? 1 : 0)
-  const hide = !text && !asleep && (elapsed >= peekAfter || (count > 0 && count % 4 !== 0))
+  const hide = !reacting && !asleep && (elapsed >= peekAfter || (count > 0 && count % 4 !== 0))
   const pose = asleep ? 'sleep' : hide ? ['left','right','bottom'][phase % 3] : 'front'
-  const deadline = asleep ? null : current.at + (text ? visibleFor : elapsed < peekAfter ? peekAfter : sleepAfter)
+  const idleDeadline = current.at + (reacting ? expressionFor : elapsed < peekAfter ? peekAfter : sleepAfter)
+  const deadline = asleep ? null : text ? expiresAt : idleDeadline
   // Old installations retain their timers and can display the current reply after updating.
-  const frame = text ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
-  return { pose, text, deadline, frame }
+  const frame = reacting ? current.frame ?? responseFrame(id, current.spot, 1, -1) : -1
+  return { pose, text, deadline, frame, expiresAt }
 }
 
-export function react(id: Person, spot: Spot) {
+export function react(id: Person, spot: Spot, expectedExpiry = 0) {
   const now = Date.now()
   const prev = Storage.get<Reaction>(key(id))
+  // WidgetKit may deliver a button action from an older snapshot.
+  if (spot === 'dismiss') {
+    if (!prev?.text) return
+    const expiresAt = prev.at + bubbleDuration(prev.text)
+    if (now >= expiresAt || (expectedExpiry && expectedExpiry !== expiresAt)) return
+  }
   const next = prev?.next ?? {}
   let text = ''
   const streak = prev && prev.spot === spot && now - prev.at < 6500 ? prev.streak + 1 : 1
@@ -285,7 +299,7 @@ export function react(id: Person, spot: Spot) {
     next[group] = (index + 1) % pool.length
     next.visits = (next.visits ?? 0) + 1
   }
-  const previous = prev && now - prev.at < visibleFor ? prev.frame ?? -1 : -1
+  const previous = prev && now - prev.at < expressionFor ? prev.frame ?? -1 : -1
   const frame = responseFrame(id, spot, streak, previous)
   Storage.set(key(id), { text, at: now, spot, streak, next, frame })
 }
