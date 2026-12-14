@@ -90,11 +90,14 @@ try{
   const event={date:"2026-12-17",cause:"邀請",kind:"week"};
   out=await send(raw,{...jumped,events:[event,event]});
   assert.equal(out.events.length,1);
+  assert.equal(books.find(b=>b.id==="yellow").title,"網黃模擬器");
   const cast=fields("yellow").find(f=>f.key==="g1f0").options;
   assert.equal(cast.length,5);
   for(const member of cast){
-    raw={...start("yellow"),cards:{g1f0:member}};
+    raw={...start("yellow"),title:"黃",cards:{g1f0:member}};
     out=await send(raw,{...base,mode:"dialog",choices:[]});
+    assert.match(last.messages.at(-1).content,/網黃模擬器/);
+    assert.doesNotMatch(last.messages.at(-1).content,/《黃》|"title":"黃"/);
     assert.equal(out.stats.filter(s=>s.value===0).length,4);
     assert.equal(out.stats[cast.indexOf(member)].value,-30);
     assert.equal(out.choices.length,0);

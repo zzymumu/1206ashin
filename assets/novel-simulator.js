@@ -66,7 +66,9 @@
     }
     const get=id=>transact("readonly",(runs,shelf,done)=>{
       const req=id?runs.get(id):shelf.getAll();
-      req.onsuccess=()=>done(req.result);
+      // Resolve renamed built-ins by stable ID without rewriting saves or changing imported titles.
+      const currentTitle=row=>row?.book?{...row,title:bookOf(row.book)?.title||row.title}:row;
+      req.onsuccess=()=>done(id?currentTitle(req.result):req.result.map(currentTitle));
     });
     // Check and write in the same transaction. Another tab may have advanced or deleted the run.
     const save=(item,remove=false)=>transact("readwrite",(runs,shelf,done,fail)=>{
