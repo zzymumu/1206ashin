@@ -32,3 +32,13 @@ export function actionBox(frame: number, width: number, height: number) {
 export function propAtLeft(id: Person, frame: number) {
   return id === '1128' || (id === '1206' && frame === 2)
 }
+
+
+// Each optional clothing atlas matches the original poses, including sleep.
+// 9 reactions in the upper grid. The seated and sleeping pieces share the last row.
+export function outfitBox(id: Person, asleep: boolean, frame: number) {
+  const bear = id === '1128'
+  if (asleep) return {x:260,y:864,width:bear?437:491,height:bear?312:306}
+  if (frame < 0 || frame >= 9) return {x:0,y:864,width:bear?248:246,height:294}
+  return {x:frame%3*288,y:Math.floor(frame/3)*288,width:288,height:288}
+}

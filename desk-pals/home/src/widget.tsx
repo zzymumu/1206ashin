@@ -1,7 +1,7 @@
 import { Button, EmptyView, ProgressView, HStack, Image, Path2D, PathShape, Rectangle, Text, VStack, Widget, ZStack } from 'scripting'
 import { PocketTap } from './app_intents'
-import { portrait } from './art'
-import { bubbleDuration, scene } from './replies'
+import { portrait, tailor } from './art'
+import { bubbleDuration, scene, outfitOf, outfitName } from './replies'
 import { peeking } from './poses'
 import { propAtLeft } from './layout'
 import type { Person, Spot } from './replies'
@@ -85,6 +85,9 @@ function companion(id: Person) {
   const lower = h - top - cheek
   const side = Math.round(width * 0.5 - Math.min(width, h * 0.84) * 0.08)
   const shirt = Math.round(lower * 0.53)
+  const look = outfitOf(id)
+  const shirtLabel = '戳' + outfitName(id) + '，在對話泡泡收起前再點一下可以換衣服'
+  const wear = tailor(id, look)
   let image: UIImage
   let idle: UIImage | null = null
   try {
@@ -93,6 +96,9 @@ function companion(id: Person) {
   } catch {
     return <Text font={12} multilineTextAlignment="center" frame={{width, height}}>請在 Scripting 執行一次 PocketPals</Text>
   }
+
+  const garment = wear(pose === 'sleep', frame)
+  const restingGarment = idle ? wear(false, -1) : null
 
   function area(spot: Spot, label: string, w: number, tall: number, after = spot) {
     return (
@@ -107,9 +113,11 @@ function companion(id: Person) {
     return (
       <ZStack frame={{width,height}} clipped={true}>
         {nap ? (
-          <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
-            frame={{width,height}} offset={{x:0, y:height*0.09}} allowsHitTesting={false} accessibilityHidden={true} />
-        ) : peeking(image, pose, width, height)}
+          <ZStack frame={{width,height}} offset={{x:0,y:height*0.09}} allowsHitTesting={false} accessibilityHidden={true}>
+            <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height}} />
+            {garment ? <Image image={garment} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height}} /> : null}
+          </ZStack>
+        ) : peeking(image, garment, pose, width, height)}
         {nap ? area('wake', '輕輕叫醒他', width, height) : area('found', '找到你了', width, height)}
       </ZStack>
     )
@@ -123,7 +131,7 @@ function companion(id: Person) {
   const bodyWidth = width - side * (swaps ? 2 : 1)
   const clothes = (
     <VStack spacing={0}>
-      {area('body', bear ? '戳紅襯衫' : '戳小星星', bodyWidth, shirt)}
+      {area('body', shirtLabel, bodyWidth, shirt)}
       {area('foot', '碰小腳', bodyWidth, lower - shirt)}
     </VStack>
   )
@@ -132,13 +140,19 @@ function companion(id: Person) {
       {reply ? bubble(id, reply, width, caption, expiresAt) : null}
       <ZStack frame={{width, height: h}}>
         {idle ? (
-          <Image key={id + '-idle-' + expiresAt} image={idle} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
-            mask={timedMask(width, h, reply, expiresAt, true)}
-            frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
+          <ZStack key={id + '-idle-' + look + '-' + expiresAt}
+            mask={timedMask(width, h, reply, expiresAt, true)} frame={{width,height:h}}
+            allowsHitTesting={false} accessibilityHidden={true}>
+            <Image image={idle} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height:h}} />
+            {restingGarment ? <Image image={restingGarment} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height:h}} /> : null}
+          </ZStack>
         ) : null}
-        <Image key={id + '-' + frame + '-' + expiresAt} image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor"
+        <ZStack key={id + '-' + look + '-' + frame + '-' + expiresAt}
           mask={reply ? timedMask(width, h, reply, expiresAt) : undefined}
-          contentTransition="opacity" frame={{width, height: h}} allowsHitTesting={false} accessibilityHidden={true} />
+          frame={{width,height:h}} allowsHitTesting={false} accessibilityHidden={true}>
+          <Image image={image} resizable scaleToFit widgetAccentedRenderingMode="fullColor" contentTransition="opacity" frame={{width,height:h}} />
+          {garment ? <Image image={garment} resizable scaleToFit widgetAccentedRenderingMode="fullColor" frame={{width,height:h}} /> : null}
+        </ZStack>
         <VStack spacing={0}>
           {area('hair', '摸摸頭', width, top)}
           <HStack spacing={0}>
@@ -153,7 +167,7 @@ function companion(id: Person) {
               </VStack>
               {clothes}
               <VStack spacing={0}>
-                {area('body', '戳小星星', side, shirt, 'prop')}
+                {area('body', shirtLabel, side, shirt, 'prop')}
                 {area('foot', '碰小腳', side, lower - shirt, 'prop')}
               </VStack>
             </HStack>

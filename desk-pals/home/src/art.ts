@@ -1,5 +1,5 @@
 import { Path, Script } from 'scripting'
-import { restingFrame, actionBox } from './layout'
+import { restingFrame, actionBox, outfitBox } from './layout'
 import type { Person } from './replies'
 
 // Portraits are ordinary transparent PNGs, usable with older Scripting releases.
@@ -58,4 +58,21 @@ export function portrait(id: Person, asleep = false, frame = -1): UIImage {
   })
   if (!image) throw new Error('睡姿圖檔讀取失敗，請重新匯入完整安裝包。')
   return image.preparingThumbnail({width: 570, height: 410}) ?? image
+}
+
+
+// Keep at most one clothing sheet open while resolving a companion's two poses.
+export function tailor(id: Person, look: number) {
+  let clothes: UIImage | null = null
+  if (look > 0) {
+    try { clothes = asset(id + '-look' + look) } catch {}
+  }
+  return (asleep: boolean, frame: number): UIImage | null => {
+    if (!clothes) return null
+    const b = outfitBox(id, asleep, frame)
+    const u = clothes.width / 864
+    try {
+      return clothes.croppedTo({x:b.x*u, y:b.y*u, width:b.width*u, height:b.height*u}) ?? null
+    } catch { return null }
+  }
 }

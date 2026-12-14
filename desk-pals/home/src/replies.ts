@@ -227,6 +227,32 @@ const dialogue: Record<Person, Record<string,string[]>> = {
     ]
   }
 }
+// A garment has a separate save slot. It survives naps and reply expiration.
+const wardrobe = {
+  '1128': [
+    ['紅襯衫', '還是這件最像我，齁？', 'Pick 在口袋，熊在旁邊。', '紅的啦，妳挑的那件。'],
+    ['海風水手服', '船長，熊也要上船欸。', '這個結妳幫我綁的喔？', '海邊練團？先幫我按住譜啦。'],
+    ['閃電棒球外套', '背號喔？十一月二十八啦。', '外套借妳，口袋裡的 Pick 還我。', '穿這件，刷和弦比較有風。'],
+    ['小熊背帶褲', '欸，現在有兩隻熊要顧。', '小隻的縫好了，這隻會跑。', '熊有意見。牠也要穿一件。'],
+    ['薄荷月亮睡衣', '好啦，練完這一段就睡。', '熊睡中間喔？那我咧？', '袖子很軟。給妳靠一下啦。']
+  ],
+  '1206': [
+    ['星星上衣', '小星星回來值班了。', '找到我的星星了嗎？', '這一顆，留給第一排的妳。'],
+    ['晴空水手服', '今天的演唱會，開在海上。', '領結歪了耶。可以請妳幫忙嗎？', '船票只有一張，妳跟我坐。'],
+    ['星光棒球外套', '妳一來，我就有主場了。', '今天想聽第幾局的安可？', '這顆星是我的隊徽，妳也有。'],
+    ['白雲背帶褲', '口袋裡剛好裝得下一朵雲。', '這朵雲跟妳笑起來好像。', '要不要搭我的雲去兜風？'],
+    ['香芋月亮睡衣', '月亮都穿好了，還差一句晚安。', '噓，我在幫妳試唱搖籃曲。', '這件有藏一個很長的好夢。']
+  ]
+}
+const outfitKey = (id: Person) => 'pocket.outfit.v1.' + id
+export function outfitOf(id: Person): number {
+  const n = Storage.get<number>(outfitKey(id))
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < wardrobe[id].length ? n : 0
+}
+export function outfitName(id: Person) {
+  return wardrobe[id][outfitOf(id)][0]
+}
+
 const minute = 60000
 // Some visits lead to an early peek. This idle timer is independent of speech.
 const firstPeekAfter = 5 * minute
@@ -293,13 +319,23 @@ export function react(id: Person, spot: Spot, expectedExpiry = 0) {
   const active = prev && prev.text && now >= prev.at && now < prev.at + bubbleDuration(prev.text) ? prev : null
   const streak = active && active.spot === spot ? active.streak + 1 : 1
   const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
-  const pool = dialogue[id][group]
-  let index = (next[group] ?? 0) % pool.length
+  // A second shirt tap within the visible bubble cycles the wardrobe.
+  // Use the reply's clock so a delayed widget snapshot can't trigger a stale change.
+  const wearing = outfitOf(id)
+  const change = spot === 'body' && active?.spot === 'body'
+  const look = change ? (wearing + 1) % wardrobe[id].length : wearing
+  if (change) Storage.set(outfitKey(id), look)
+  const dressed = spot === 'body' && look !== 0
+  const pool = change ? [wardrobe[id][look][1]]
+    : dressed ? [...wardrobe[id][look].slice(2), ...dialogue[id].body.slice(id === '1128' ? 4 : 3)]
+    : dialogue[id][group]
+  const counter = change ? '' : dressed ? 'shirt' + look : group
+  let index = (next[counter] ?? 0) % pool.length
   if (prev?.text === pool[index]) index = (index + 1) % pool.length
   const text = pool[index]
-  next[group] = (index + 1) % pool.length
+  if (counter) next[counter] = (index + 1) % pool.length
   next.visits = (next.visits ?? 0) + 1
-  const frame = responseFrame(id, spot, streak, active?.frame ?? -1)
+  const frame = change ? (active?.frame === 7 ? 0 : 7) : responseFrame(id, spot, streak, active?.frame ?? -1)
   Storage.set(key(id), { text, at: now, spot, streak, next, frame })
 }
 

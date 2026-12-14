@@ -69,12 +69,26 @@ footer a{display:inline-block;padding:5px 0}
 body[data-id="1206"] #reply:enabled{--paper:#eff6ff;--edge:#abc4eb;color:#203d72}
 #reply:enabled:after{position:absolute;content:"";bottom:-7px;left:57%;width:12px;height:12px;border:solid var(--edge);border-width:0 1px 1px 0;border-bottom-right-radius:4px;transform:translateX(-50%) rotate(45deg);background:var(--paper)}
 body[data-id="1206"] #reply:enabled:after{left:43%}
+.hero{padding-top:15px;padding-bottom:18px}
+.hero p{margin:6px auto 12px;line-height:1.5;font-size:14px}
+.speech{height:68px}
+.stage{margin-bottom:6px}
+#rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:9px 0 8px}
+#rail button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 5px;color:#685a54;font-weight:550;line-height:1.5;font-size:12px;border-radius:16px;border:1.5px solid #ede4db;background:#fff}
+#rail button svg{height:35px;width:100%;display:block}
+#rail button[aria-pressed=true]{color:var(--accent);background:var(--glow);border-color:var(--accent);box-shadow:0 2px 4px #3925170a}
+#rail button[aria-pressed=true]:before{content:"✓";font-size:10px;background:var(--accent);color:white;border-radius:50%;position:absolute;top:-5px;right:-3px;width:16px;height:16px;line-height:16px}
+.railTitle{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:16px;font-weight:650;font-size:15px}
+.railTitle output{font-size:13px;color:var(--accent)}
+.wardrobe small{font-size:12px;margin:0;text-align:center}
+@media(max-width:365px){main{padding-inline:15px}#rail{gap:4px}#rail button{font-size:11px}}
+@media(max-height:730px){.hero{padding-top:6px}.hero p{font-size:13px;margin:4px 0 8px}.pet{height:164px}.railTitle{margin-top:8px}.speech{height:64px}}
 </style></head>
 <body data-id="1206"><main>
-<header><a href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>口袋小伙伴</a><span class="tag">iPhone 主屏幕版 · 1.2.2</span></header>
+<header><a href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>口袋小伙伴</a><span class="tag">iPhone 主屏幕版 · 1.3.0</span></header>
 <section class="hero">
-<h1>戳戳我，我就在这里回你</h1>
-<p>摸摸他的头，再碰一下小熊或麦克风。</p>
+<h1>今天，帮我挑哪一件？</h1>
+<p>选件衣服试试，也可以摸摸头、戳戳脸。</p>
 <div class="switch" role="group" aria-label="选择预览人物">
 <button data-who="1128" aria-pressed="false">1128 怪兽</button><button data-who="1206" aria-pressed="true">1206 阿信</button></div>
 <div class="stage"><div class="speech"><button id="reply" disabled aria-live="polite">正在准备小人…</button></div><div class="pet">
@@ -86,28 +100,36 @@ body[data-id="1206"] #reply:enabled:after{left:43%}
 <div class="moods" role="group" aria-label="预览不同状态">
 <button data-mode="front">坐好</button><button data-mode="peek">探头</button><button data-mode="sleep">睡着</button>
 </div>
+<section class="wardrobe" aria-label="试衣间">
+<div class="railTitle"><b id="railWho">衣柜</b><output id="wearing" aria-live="polite"></output></div>
+<div id="rail" role="group" aria-label="选择试穿的衣服"></div>
+<small>网页只供试穿。桌面上点衣服，等气泡出现，再点衣服就能换。</small>
 </section>
-<a class="primary" href="scripting://import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2Fv1.2.2%2FPocketPals.scripting%22%5D">用 Scripting 导入 1.2.2</a>
+</section>
+<a class="primary" href="scripting://import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2Fv1.3.0%2FPocketPals.scripting%22%5D">用 Scripting 导入 1.3.0</a>
 <a class="store" rel="noopener" href="https://apps.apple.com/app/id6479691128">还没装 Scripting？去 App Store ↗</a>
-<h2>把小人放到壁纸上</h2>
+<h2>桌面怎么换装？</h2><p>等他坐好，轻点胸口。等他说话的气泡出现，再点一次胸口就换下一件。气泡还在时可以继续点，停下来就会记住这套。轮完五套会回到原装。</p><small>两个人分别保存。戳小熊、麦克风和小脚不会换装。点气泡就能提前收起。</small>
+<h2>安装或更新桌宠</h2>
 <ol class="steps">
 <li>在 Safari 打开本页。先安装并打开 <b>Scripting</b>，回来点上面的导入按钮。<small>之前的 Scriptable 可以保留。这两个 App 的脚本不能混用。</small></li>
-<li>在 Scripting 里确认导入，已有旧版就选更新或替换。运行一次 <b>PocketPals</b>，确认弹窗写着 <b>1.2.2</b>。<small>选「讓他們先睡」可以马上试试戳醒他们。选「維持原樣」就照平常的节奏。若导入了两个副本，在桌面编辑组件时选新版。</small></li>
+<li>在 Scripting 里确认导入，已有旧版就选更新或替换。运行一次 <b>PocketPals</b>，确认弹窗写着 <b>1.3.0</b>。<small>选「讓他們先睡」可以马上试试戳醒他们。选「維持原樣」就照平常的节奏。更新后可以保留原来的组件。若导入了两个副本，在桌面编辑组件时选新版。</small></li>
 <li>长按桌面空白处 → 编辑 → 添加小组件 → <b>Scripting</b>。左右滑动，选<b>「透明背景小组件」</b>，添加小号。</li>
 <li>长按新组件 → 编辑小组件 → 脚本选 <b>PocketPals</b>。<div id="param"></div><small>中号会同时显示两个人，分别回应。切换网页预览不会修改手机设置。</small></li>
 <li>轻点头发、脸颊、衣服、小脚、小熊或麦克风。<b>短句约 4 秒、长句约 6 秒。气泡消失时，他也会收起表情和动作，乖乖坐好。</b>探头时点他会回到中间，睡着时点他就醒了。<small>预览里的三个状态按钮只供试用，桌面上由他自己切换。原来的白底组件可以单独移除。</small></li>
 </ol>
 <details><summary>能让他提前坐好吗？</summary><p>点一下气泡，他就会放下小手、恢复平常的表情。再戳他一次，动作和新台词会一起重新计时。两个人互不影响。主屏幕上的实际切换时间取决于 iOS 刷新。</p></details>
 <details><summary>他什么时候会探头和睡觉？</summary><p>有时他会在你停下互动约 5 分钟后，悄悄躲到组件边缘。大约 12 分钟没戳他，他会探头找你。约 30 分钟后，怪兽会侧躺着抱熊睡，阿信会趴在麦克风旁边睡。点谁就叫醒谁。两人的时间分开算。iOS 决定刷新时机，变化可能晚些出现。桌宠看不到你用没用手机，也不知道你打开了哪个 App。</p></details>
-<details><summary>导入按钮没反应？</summary><p>请用 Safari 打开。也可以<a href="./v1.2.2/PocketPals.scripting" download="PocketPals.scripting">下载安装包</a>（约 6.1 MB），在「文件」中长按它，选择分享给 Scripting。或试试<a href="https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2Fv1.2.2%2FPocketPals.scripting%22%5D">官方导入页</a>。</p></details>
+<details><summary>导入按钮没反应？</summary><p>请用 Safari 打开。也可以<a href="./v1.3.0/PocketPals.scripting" download="PocketPals.scripting">下载安装包</a>（约 6.6 MB），在「文件」中长按它，选择分享给 Scripting。或试试<a href="https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fzzymumu.github.io%2F1206ashin%2Fdesk-pals%2Fhome%2Fv1.3.0%2FPocketPals.scripting%22%5D">官方导入页</a>。</p></details>
 <details><summary>还有白框，或看不到透明选项？</summary><p>先看组件下方是不是还写着 Scriptable。新版要重新添加 Scripting 的「透明背景小组件」。如果你的版本没有，先更新 Scripting。也可以在该应用里按引导用空白主屏幕截图配置「用图片模拟透明背景」，选择组件实际摆放的位置。换壁纸或移动位置后需要重新匹配。</p></details>
 <details><summary>点了没反应，或者跳进了 App？</summary><p>直接点图案，轻点一下，等系统刷新。桌面交互需要 iOS 17 或更高版本及支持该功能的 Scripting。长按、组件边缘和标题归系统处理。若每次都跳转，请确认选中 PocketPals 和透明组件，并在 Scripting 里重新运行一次。</p></details>
 <details><summary>可以在图标之间自由走动吗？</summary><p>iOS 会给小人保留一块固定的位置，也可能显示应用名称。小人不能悬浮在其他 App 上，或跟着手指在整个桌面跑动。预览演示的是分区轻点，实际刷新与透明效果取决于设备和系统。</p></details>
-<footer class="note">图片和预设台词随包提供。脚本在本机缓存表情图片、记录互动进度，不发语音，也不需要登录。<br><a href="https://github.com/zzymumu/1206ashin/tree/main/desk-pals/home/src">查看组件源码</a></footer>
+<footer class="note">图片和预设台词随包提供。脚本在本机缓存表情图片、保存穿搭和互动进度，不发语音，也不需要登录。<br><a href="https://github.com/zzymumu/1206ashin/tree/main/desk-pals/home/src">查看组件源码</a></footer>
 </main>
 <script>
 (()=>{
 'use strict';
+
+
 // Integer coordinates in the bundled transparent sprite sheet.
 // The gap at y=627 separates the two sleeping poses.
 function restingFrame(id) {
@@ -140,6 +162,17 @@ function actionBox(frame, width, height) {
 function propAtLeft(id, frame) {
   return id === '1128' || (id === '1206' && frame === 2)
 }
+
+
+// Each optional clothing atlas matches the original poses, including sleep.
+// 9 reactions in the upper grid. The seated and sleeping pieces share the last row.
+function outfitBox(id, asleep, frame) {
+  const bear = id === '1128'
+  if (asleep) return {x:260,y:864,width:bear?437:491,height:bear?312:306}
+  if (frame < 0 || frame >= 9) return {x:0,y:864,width:bear?248:246,height:294}
+  return {x:frame%3*288,y:Math.floor(frame/3)*288,width:288,height:288}
+}
+
 // Companion text is bundled. There is no model, remote service or speech API.
 
 
@@ -369,6 +402,32 @@ const dialogue = {
     ]
   }
 }
+// A garment has a separate save slot. It survives naps and reply expiration.
+const wardrobe = {
+  '1128': [
+    ['紅襯衫', '還是這件最像我，齁？', 'Pick 在口袋，熊在旁邊。', '紅的啦，妳挑的那件。'],
+    ['海風水手服', '船長，熊也要上船欸。', '這個結妳幫我綁的喔？', '海邊練團？先幫我按住譜啦。'],
+    ['閃電棒球外套', '背號喔？十一月二十八啦。', '外套借妳，口袋裡的 Pick 還我。', '穿這件，刷和弦比較有風。'],
+    ['小熊背帶褲', '欸，現在有兩隻熊要顧。', '小隻的縫好了，這隻會跑。', '熊有意見。牠也要穿一件。'],
+    ['薄荷月亮睡衣', '好啦，練完這一段就睡。', '熊睡中間喔？那我咧？', '袖子很軟。給妳靠一下啦。']
+  ],
+  '1206': [
+    ['星星上衣', '小星星回來值班了。', '找到我的星星了嗎？', '這一顆，留給第一排的妳。'],
+    ['晴空水手服', '今天的演唱會，開在海上。', '領結歪了耶。可以請妳幫忙嗎？', '船票只有一張，妳跟我坐。'],
+    ['星光棒球外套', '妳一來，我就有主場了。', '今天想聽第幾局的安可？', '這顆星是我的隊徽，妳也有。'],
+    ['白雲背帶褲', '口袋裡剛好裝得下一朵雲。', '這朵雲跟妳笑起來好像。', '要不要搭我的雲去兜風？'],
+    ['香芋月亮睡衣', '月亮都穿好了，還差一句晚安。', '噓，我在幫妳試唱搖籃曲。', '這件有藏一個很長的好夢。']
+  ]
+}
+const outfitKey = (id) => 'pocket.outfit.v1.' + id
+function outfitOf(id) {
+  const n = Storage.get(outfitKey(id))
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < wardrobe[id].length ? n : 0
+}
+function outfitName(id) {
+  return wardrobe[id][outfitOf(id)][0]
+}
+
 const minute = 60000
 // Some visits lead to an early peek. This idle timer is independent of speech.
 const firstPeekAfter = 5 * minute
@@ -435,13 +494,23 @@ function react(id, spot, expectedExpiry = 0) {
   const active = prev && prev.text && now >= prev.at && now < prev.at + bubbleDuration(prev.text) ? prev : null
   const streak = active && active.spot === spot ? active.streak + 1 : 1
   const group = streak % 3 === 0 && (spot === 'left' || spot === 'right') ? 'again' : spot
-  const pool = dialogue[id][group]
-  let index = (next[group] ?? 0) % pool.length
+  // A second shirt tap within the visible bubble cycles the wardrobe.
+  // Use the reply's clock so a delayed widget snapshot can't trigger a stale change.
+  const wearing = outfitOf(id)
+  const change = spot === 'body' && active?.spot === 'body'
+  const look = change ? (wearing + 1) % wardrobe[id].length : wearing
+  if (change) Storage.set(outfitKey(id), look)
+  const dressed = spot === 'body' && look !== 0
+  const pool = change ? [wardrobe[id][look][1]]
+    : dressed ? [...wardrobe[id][look].slice(2), ...dialogue[id].body.slice(id === '1128' ? 4 : 3)]
+    : dialogue[id][group]
+  const counter = change ? '' : dressed ? 'shirt' + look : group
+  let index = (next[counter] ?? 0) % pool.length
   if (prev?.text === pool[index]) index = (index + 1) % pool.length
   const text = pool[index]
-  next[group] = (index + 1) % pool.length
+  if (counter) next[counter] = (index + 1) % pool.length
   next.visits = (next.visits ?? 0) + 1
-  const frame = responseFrame(id, spot, streak, active?.frame ?? -1)
+  const frame = change ? (active?.frame === 7 ? 0 : 7) : responseFrame(id, spot, streak, active?.frame ?? -1)
   Storage.set(key(id), { text, at: now, spot, streak, next, frame })
 }
 
@@ -450,36 +519,102 @@ function bedtime(id) {
   const old = Storage.get(key(id))
   Storage.set(key(id), { at: Date.now() - sleepAfter, text: '', spot: 'dismiss', streak: 0, next: old?.next ?? {} })
 }
+
 const state = new Map()
-const Storage = {get:key=>state.get(key),set:(key,value)=>state.set(key,value)}
+const Storage = {
+  get(k) {
+    if(state.has(k))return state.get(k)
+    if(k.startsWith('pocket.outfit.v1.')) {
+      try { return Number(localStorage.getItem('pocket.preview.'+k)) } catch {}
+    }
+  },
+  set(k,v) {
+    state.set(k,v)
+    if(k.startsWith('pocket.outfit.v1.')) {
+      try { localStorage.setItem('pocket.preview.'+k,String(v)) } catch {}
+    }
+  }
+}
 const $ = selector=>document.querySelector(selector)
 const reply = $('#reply')
 const canvas = $('#portrait')
 let id, pending = 0, hint = ''
 const photos = new Map()
-function drawPose(pose,frame) {
+const names = {
+  '1128': ['红衬衫','海风水手服','闪电棒球外套','小熊背带裤','薄荷月亮睡衣'],
+  '1206': ['星星上衣','晴空水手服','星光棒球外套','白云背带裤','香芋月亮睡衣']
+}
+const rail = $('#rail')
+function badge(who,i){
+  const bear=who==='1128'
+  const star='<path d="m24 14 2.6 5.2 5.7.8-4.1 4 .9 5.8-5.1-2.7-5.1 2.7.9-5.8-4.1-4 5.7-.8Z" fill="#ffe194"/>'
+  const body=(bear?['c73141','fff1d6','25495a','ffe4a5','62ad97']:['363137','bae3ff','ab2949','ffecca','9384dc'])[i]
+  const decal=[
+    bear?'<path d="M15 6l5 9 4-6 4 6 5-9M24 9v26M28 19h6v5l-3 2-3-2Z" fill="none"/><path stroke="white" stroke-width="2" stroke-dasharray=".4 5" stroke-linecap="round" d="M24 16v17"/>':star,
+    '<path d="m14 6 10 13L34 6l-4-2-6 7-6-7Z" fill="#183768"/><path d="M24 18 16 15v8l6-2-3 9 5-3 5 3-3-9 6 2v-8Z" fill="'+(bear?'#fa4d48':'#ffbb34')+'"/>',
+    '<path d="M14 6 4 17l6 5 5-4Zm20 0 10 11-6 5-5-4Z" fill="#fff0cc"/><path d="M24 9v26M14 31h20" stroke="#fff1d6" fill="none" stroke-width="2"/>'+(bear?'<path d="m24 13 7 0-5 7h5L20 30l3-8h-5Z" fill="#ffd54a"/>':'<g transform="translate(14 5) scale(.6)">'+star+'</g>'),
+    '<path d="M15 6h4v10h10V6h4v14l2 2v13H13V22l2-2Z" fill="'+(bear?'#446ca0':'#259988')+'"/><g fill="'+(bear?'#dda472':'#fffbec')+'"><circle cx="20" cy="21" r="2"/><circle cx="28" cy="21" r="2"/><ellipse cx="24" cy="25" rx="6" ry="5"/></g><path d="M22 24h.1M26 24h.1" stroke-linecap="round" stroke-width="2"/>',
+    '<path d="m14 6 4 8 6-2 6 2 4-8-4-2-6 5-6-5Z" fill="#fff5da"/><path d="M26 16a7 7 0 1 0 5 10 7 7 0 0 1-5-10Z" fill="#ffcf58"/><path d="m31 15 1.2 3.3 3.3 1.2-3.3 1.2L31 24l-1.2-3.3-3.3-1.2 3.3-1.2Z" fill="white" stroke="none"/>'
+  ][i]
+  return '<svg viewBox="0 0 48 40" aria-hidden="true"><g stroke="#3c2526" stroke-width="1.55" stroke-linejoin="round"><path d="M18 4Q24 12 30 4l5 2 10 11-7 6-4-4v16q-10 2-20 0V19l-4 4-7-6L13 6Z" fill="#'+body+'"/>'+decal+'</g></svg>'
+}
+let showing='front'
+function railUpdate(){
+  const n=outfitOf(id), name=names[id][n]
+  $('#wearing').textContent=name
+  $('[data-spot=body]').setAttribute('aria-label','戳'+name+'，气泡出现后再戳一次换装')
+  rail.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))
+}
+function fillRail(){
+  $('#railWho').textContent=id==='1128'?'怪兽的衣柜':'阿信的衣柜'
+  rail.innerHTML=['原装','水手服','棒球衫','背带裤','睡衣'].map((label,i)=>'<button type="button" aria-label="试穿'+names[id][i]+'">'+badge(id,i)+label+'</button>').join('')
+  rail.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+    if(i===outfitOf(id))return
+    const prev=Storage.get(key(id))
+    if(prev?.text) react(id,'dismiss',prev.at+bubbleDuration(prev.text))
+    Storage.set(outfitKey(id),i)
+    setMode(showing)
+  })
+  railUpdate()
+}
+
+function photo(url){
+  if(photos.has(url))return photos.get(url)
+  const image=new Image()
+  const request=new Promise((resolve,reject)=>{
+    image.onload=()=>resolve(image)
+    image.onerror=()=>{photos.delete(url);reject(new Error(url))}
+    image.src=url
+  })
+  photos.set(url,request)
+  return request
+}
+async function drawPose(pose,frame) {
   const asleep = pose === 'sleep'
-  const url = './art/' + (asleep ? 'rest' : id+(frame>=0 ? '-faces' : '-front')) + '.png'
-  const ticket = ++pending
-  function paint(img) {
-    if (ticket!==pending) return
-    const box=asleep?restingFrame(id):frame>=0?actionBox(frame,img.naturalWidth,img.naturalHeight):{x:0,y:0,width:img.naturalWidth,height:img.naturalHeight}
+  const who=id, look=outfitOf(who), ticket=++pending
+  const url = './art/' + (asleep ? 'rest' : who+(frame>=0 ? '-faces' : '-front')) + '.png'
+  const outfitUrl = './art/'+who+'-look'+look+'.png'
+  try {
+    const [img,shirt] = await Promise.all([photo(url),look?photo(outfitUrl):null])
+    if(ticket!==pending)return
+    const box=asleep?restingFrame(who):frame>=0?actionBox(frame,img.naturalWidth,img.naturalHeight):{x:0,y:0,width:img.naturalWidth,height:img.naturalHeight}
     canvas.width=box.width
     canvas.height=box.height
-    canvas.getContext('2d').drawImage(img,box.x,box.y,box.width,box.height,0,0,box.width,box.height)
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(img,box.x,box.y,box.width,box.height,0,0,box.width,box.height)
+    if(shirt) {
+      const b=outfitBox(who,asleep,frame)
+      ctx.drawImage(shirt,b.x,b.y,b.width,b.height,0,0,box.width,box.height)
+    }
     canvas.style.visibility='visible'
-  }
-  if (photos.has(url)) {paint(photos.get(url));return}
-  canvas.style.visibility='hidden'
-  const image=new Image()
-  image.onload=()=>{ photos.set(url,image);paint(image) }
-  image.onerror=()=>{
-    if(ticket===pending) {
+  } catch {
+    if(ticket===pending){
+      canvas.style.visibility='hidden'
       reply.disabled=true
-      reply.textContent='预览暂时无法载入，点「坐好」重试。'
+      reply.hidden=false
+      reply.textContent='试穿图暂时无法载入，请点「坐好」重试。'
     }
   }
-  image.src=url
 }
 let variation=0
 const layer=$('#accessory')
@@ -518,6 +653,8 @@ function showCurrent(quiet=false){
 }
 function setMode(pose,line='',frame=-1,expiresAt=0){
   clearSpeechTimer()
+  showing=pose
+  railUpdate()
   reply.hidden=false
   const nap=pose==='sleep', peek=pose!=='front'&&!nap
   const mode=peek?'peek':pose
@@ -561,9 +698,10 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
 })
 function change(who) {
   id = document.body.dataset.id = who
+  fillRail()
   document.querySelectorAll('[data-who]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.who === id)))
   const bear = who === '1128'
-  hint = bear ? '试试摸摸头，或戳一下他抱的小熊' : '试试戳戳脸，或碰一下麦克风'
+  hint = bear ? '小熊也在等你挑衣服呢。' : '记得帮我的麦克风也留个位置喔。'
   $('[data-spot=prop]').setAttribute('aria-label',bear ? '碰小熊' : '碰麦克风')
   $('#param').textContent = bear ? '想放怪兽，参数留空或填 1128。想放阿信，填 1206。' : '想放阿信，参数填 1206。留空或填 1128 是怪兽。'
   showCurrent()
