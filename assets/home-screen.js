@@ -12,7 +12,7 @@
     ["攝影",["camera","photos","instagram"]],
     ["購物",["shopee","taobao","wallet","hungrypanda","meituan"]],
     ["美食",["hungrypanda","meituan"]],
-    ["遊戲",["flight","drawguess","encore","pixel-town","pet-house"]],
+    ["遊戲",["flight","drawguess","encore","seaside-kitchen","pixel-town","pet-house"]],
     ["工具程式",["clock","settings","weather","voice-memos","maps","safari","appstore"]],
     ["生活",["notes","calendar","date","weather","pet-house"]]
   ];

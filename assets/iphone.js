@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
   sheet.innerHTML='<form><label>'+lens+'<input type="search" placeholder="搜尋 App" aria-label="搜尋 App" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button type="button">取消</button></form><div class="find-list"></div>';
   screen.append(sheet);
   const input=sheet.querySelector('input'),list=sheet.querySelector('.find-list');
-  const aliases={simulator:'剧本杀 模擬器 模拟器 互動小說 互动小说','story-book':'时光机 故事簿 人設 人设 劇情 剧情 存檔 存档 讀檔 读档 故事線 故事线 切換 切换',settings:'设置設定',messages:'信息訊息短信',camera:'相機相机',photos:'照片相册相簿',phone:'电话電話',weather:'天气天氣',maps:'地圖 地图 導航 导航 Apple Maps',music:'音乐音樂',safari:'瀏覽器浏览器',clock:'时钟鬧鐘闹钟',notes:'备忘录笔记',date:'约会',calendar:'日历行事曆',wallet:'钱包','voice-memos':'语音备忘录录音',instagram:'ig',mail:'邮件郵件','pet-house':'宠物','pixel-town':'像素小镇',flight:'飞行棋',encore:'练团室大逃脱',drawguess:'你画我猜'};
+  const aliases={simulator:'剧本杀 模擬器 模拟器 互動小說 互动小说','story-book':'时光机 故事簿 人設 人设 劇情 剧情 存檔 存档 讀檔 读档 故事線 故事线 切換 切换',settings:'设置設定',messages:'信息訊息短信',camera:'相機相机',photos:'照片相册相簿',phone:'电话電話',weather:'天气天氣',maps:'地圖 地图 導航 导航 Apple Maps',music:'音乐音樂',safari:'瀏覽器浏览器',clock:'时钟鬧鐘闹钟',notes:'备忘录笔记',date:'约会',calendar:'日历行事曆',wallet:'钱包','voice-memos':'语音备忘录录音',instagram:'ig',mail:'邮件郵件','pet-house':'宠物','pixel-town':'像素小镇',flight:'飞行棋',encore:'练团室大逃脱',drawguess:'你画我猜','seaside-kitchen':'海风大排档 厨房 廚房 萌爪雙廚 小黑猫 黑貓 兔子 做饭 做飯 cooking kitchen'};
   function results(){
     list.replaceChildren();
     const term=input.value.trim().toLowerCase();
