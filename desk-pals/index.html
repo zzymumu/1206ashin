@@ -228,10 +228,11 @@ function runPage(boot,C,icons,companion,touchManager,expression){
   $('img').alt=d.name+'和'+d.item;
   $('error').textContent='';
   let src=native?boot.images[id]:C.art[id];
+  if(src&&native&&src.indexOf('https://')===0)send({cache:id});
   if(src)$('img').src=src;else{$('img').removeAttribute('src');$('error').textContent='圖片尚未載入，請連網後再開一次。仍可點按互動。'}
   $('img').onerror=()=>{$('error').textContent='圖片載入失敗，請連網重新開啟。'};
   if(action||!model.history[id])say(action||'visit');else draw();
-  busyUntil=model.get(id).sleepUntil||0;user();if(!native){try{let u=new URL(location.href);u.searchParams.set('who',id);u.searchParams.delete('install');history.replaceState(null,'',u)}catch(e){}}
+  busyUntil=model.get(id).sleepUntil||0;user();if(!native){try{let u=new URL(location.href);u.searchParams.set('who',id);u.searchParams.delete('install');u.searchParams.delete('poke');history.replaceState(null,'',u)}catch(e){}}
  }
  function modal(title){
   prev=document.activeElement;$('title').textContent=title;$('panel').textContent='';$('modal').hidden=false;document.querySelector('main').inert=true;$('close').focus();user()
@@ -247,16 +248,16 @@ function runPage(boot,C,icons,companion,touchManager,expression){
   modal('把他們帶到 iPhone 桌面');
   const p=$('panel');
   line('用 Scriptable 放上主畫面。小型顯示一位，中型可以讓兩位坐在一起。');
-  p.insertAdjacentHTML('beforeend','<ol><li>在 Safari 開啟這頁，先安裝 <a href="https://apps.apple.com/app/id1405459188" target="_blank" rel="noopener">Scriptable</a> 並開啟一次。</li><li>下載下方檔案。在「檔案」的下載項目打開它，或分享給 Scriptable，選擇加入。連網執行一次，看到小人就好了。</li><li>長按手機主畫面空白處 → 編輯 → 加入小工具 → Scriptable，選小型或中型。</li><li>長按小工具 → 編輯小工具。Script 選 <b>'+C.filename+'</b>，When Interacting 選 Run Script。小型預設 '+C.who+'，在 Parameter 填 1128 或 1206 就能換人。</li></ol><a class="strong" href="'+C.filename+'.scriptable" download="'+C.filename+'.scriptable">下載 '+C.filename+'.scriptable</a>');
-  line('若打開只看到文字，請改用下方複製，打開 Scriptable → ＋ → 貼上 → 執行，再回列表取名。','note');
+  p.insertAdjacentHTML('beforeend','<ol><li>在 Safari 開啟這頁，先安裝 <a href="https://apps.apple.com/app/id1405459188" target="_blank" rel="noopener">Scriptable</a> 並開啟一次。</li><li>下載下方檔案。在「檔案」的下載項目打開它，或分享給 Scriptable，選擇加入。第一次按 ▶︎ 會先顯示小型小工具預覽。關閉預覽後就可以回主畫面加入。若曾安裝舊版，請改選這次的 Home 腳本。</li><li>長按手機主畫面空白處 → 編輯 → 加入小工具 → Scriptable，選小型或中型。</li><li>長按小工具 → 編輯小工具。Script 選 <b>'+C.filename+'Home</b>，When Interacting 選 Run Script。小型預設 '+C.who+'，在 Parameter 填 1128 或 1206 就能換人。</li></ol><a class="strong" href="'+C.filename+'Home.scriptable" download="'+C.filename+'Home.scriptable">下載 '+C.filename+'Home.scriptable</a>');
+  line('若打開只看到文字，請改用下方複製，打開 Scriptable → ＋ → 貼上 → 執行，再回列表取名為 '+C.filename+'Home。','note');
   const b=btn('複製腳本',async()=>{
     try{if(navigator.clipboard&&navigator.clipboard.writeText&&typeof ClipboardItem!=='undefined'){
-      const item=new ClipboardItem({'text/plain':fetch(C.filename+'.txt').then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>new Blob([blob],{type:'text/plain'}))});
+      const item=new ClipboardItem({'text/plain':fetch(C.filename+'.txt?v=3').then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>new Blob([blob],{type:'text/plain'}))});
       await navigator.clipboard.write([item]);b.textContent='已複製，請到 Scriptable 貼上';return}
     }catch(e){}
-    try{const r=await fetch(C.filename+'.txt');if(!r.ok)throw Error();let a=document.createElement('textarea');a.value=await r.text();a.readOnly=true;p.insertBefore(a,b);a.focus();a.select();a.setSelectionRange(0,a.value.length);b.textContent=document.execCommand('copy')?'已複製':'請長按上方文字，選擇全選並複製'}catch(e){b.textContent='無法讀取檔案，請使用下方原始碼連結'}
+    try{const r=await fetch(C.filename+'.txt?v=3');if(!r.ok)throw Error();let a=document.createElement('textarea');a.value=await r.text();a.readOnly=true;p.insertBefore(a,b);a.focus();a.select();a.setSelectionRange(0,a.value.length);b.textContent=document.execCommand('copy')?'已複製':'請長按上方文字，選擇全選並複製。'}catch(e){b.textContent='無法讀取檔案，請使用下方原始碼連結'}
   },'line');p.append(b);
-  p.insertAdjacentHTML('beforeend','<a href="'+C.filename+'.txt" target="_blank" rel="noopener">查看腳本原始碼</a>');
+  p.insertAdjacentHTML('beforeend','<a href="'+C.filename+'.txt?v=3" target="_blank" rel="noopener">查看腳本原始碼</a>');
   line('小工具會依 iOS 排程換句話。點人物會打開 Scriptable 裡的互動畫面，可以摸摸頭、牽手或回答他的問題。全程純文字。Safari 和 Scriptable 的收藏分開儲存。','note');
  }
  $('close').innerHTML=iconsvg('close');$('close').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal'))close()};
@@ -265,7 +266,7 @@ function runPage(boot,C,icons,companion,touchManager,expression){
 
  $('saved').innerHTML=iconsvg('book');$('saved').onclick=favorites;
  $('save').innerHTML=iconsvg('love');$('save').onclick=()=>{let yes=model.star(who,model.history[who].text);draw();persist();notice(yes?'收進'+C.data[who].alias+'的小本子了':'已取消收藏')};
- $('add').hidden=native;$('add').innerHTML=iconsvg('phone')+'放到桌面';$('add').onclick=install;
+ $('add').hidden=false;$('add').innerHTML=iconsvg('phone')+'放到桌面';$('add').onclick=install;if(native){$('add').textContent='網頁互動';$('add').onclick=()=>send({browser:who})}
  $('back').onclick=()=>{if(native)send({open:who});else location.href='https://zzymumu.github.io/'+(who==='1128'?'1128hbd':'1206ashin')+'/'};
  for(const [label,key,ic] of [['抱一下','hug','hug'],['餵點心','snack','snack'],['聊一聊','ask','chat'],['想你了','miss','love'],['說晚安','sleep','moon']]){
   let b=btn(label,()=>{user();say(key);fx.show(who,key,'tap',.74,.38);if(key==='sleep')busyUntil=Date.now()+1800000},'action'+(key==='ask'?' main':''),ic);
@@ -281,7 +282,7 @@ function runPage(boot,C,icons,companion,touchManager,expression){
   say('ask');user()
  }
  const shouldInstall=!native&&param('install')==='1';
- choose(who,native&&boot.poke?'poke':'visit');
+ choose(who,(native?boot.poke:param('poke')==='1')?'poke':'visit');
  if(shouldInstall)install();
  setInterval(idle,3400);setInterval(()=>{if(!document.hidden&&Date.now()-lastTouch>4500&&!s.quiet)setHint()},12000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)idle()})
