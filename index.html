@@ -2754,7 +2754,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/line-poll.js?v=20261215p2"></script>
   <script src="assets/line-share.js?v=20261215p2-dark1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
-  <link rel="stylesheet" href="assets/app-appearance.css?v=1">
+  <link rel="stylesheet" href="assets/app-appearance.css?v=2">
+  <link rel="stylesheet" href="assets/phone-settings.css?v=1">
+  <script defer src="assets/phone-settings.js?v=1"></script>
   <script src="assets/app-appearance.js?v=1"></script>
 </head>
 <body>
@@ -9247,7 +9249,7 @@ function lineChatPage(){
       return '<div class="line-custom-sticker-item"><button type="button" class="line-sticker-choice line-custom-sticker-choice" data-line-custom-sticker="'+lineEscape(record.id)+'"><img src="'+url+'" alt="自訂貼圖"></button></div>';
     }).join("");
     const stickerPanel=lineStickerPanelOpen?'<div class="line-sticker-panel">'+lineStickerPackHtml()+(customStickerTiles?'<div class="line-custom-sticker-grid">'+customStickerTiles+'</div>':'<div class="line-custom-sticker-empty">還沒有自訂貼圖，點右上角把喜歡的圖片加入吧</div>')+'</div>':"";
-    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+lineFindButton()+'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+lineReplyBar(false)+'<form class="line-chat-composer" id="lineComposer"><button type="button" class="li-plus" data-inbox="tools" aria-expanded="false" aria-label="更多選項">'+lineIcons.add+'</button><button type="button" class="li-camera" data-inbox="camera" aria-label="相機">'+lineCameraGlyph+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(lineVoiceRecording?"錄音中…":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+lineRecordingPanelHtml()+linePhotoPickerHtml();
+    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+lineFindButton()+'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button><button type="button" data-inbox="room-day" aria-label="按日期搜尋">'+lineInboxIcons.calendar+'</button><button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages"><div class="line-chat-date">今天</div>'+empty+messages+pending+typing+'</div>'+stickerPanel+lineReplyBar(false)+'<form class="line-chat-composer" id="lineComposer"><button type="button" class="li-plus" data-inbox="tools" aria-expanded="false" aria-label="更多選項">'+lineIcons.add+'</button><button type="button" class="li-camera" data-inbox="camera" aria-label="相機">'+lineCameraGlyph+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button><button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button><input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(lineVoiceRecording?"錄音中…":lineVoiceStarting?"正在啟動麥克風…":lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+lineRecordingPanelHtml()+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();
@@ -15978,13 +15980,24 @@ function bshopProductCard(id,item){
       return;
     }
     if(id==="settings"){
-      const rows=[["#9299a4","飛航模式"],["#4aa5ef","Wi-Fi"],["#35b6d0","藍牙"],["#3d75dd","行動服務"],["#8b929c","通知"],["#e8b34c","顯示與亮度"],["#8b929c","一般"],["#e85c58","鎖定螢幕"],["#8b78d6","牆紙"],["#627da8","AI 模型設定"],["#d47a68","劇情初始化"]];
-      const body='<div style="padding:10px 0 4px"><div style="margin:12px 16px 18px;padding:17px;background:#fff;border-radius:13px;display:flex;align-items:center;gap:13px"><div style="width:48px;height:48px;border-radius:50%;background:#d7dbe0;display:grid;place-items:center;font-size:24px;color:#fff">☺</div><div><strong style="font-size:17px">iPhone</strong><div style="font-size:12px;color:#8b9099;margin-top:4px">Apple 帳號、iCloud 等</div></div><span style="margin-left:auto;color:#bbb;font-size:23px">›</span></div><div class="settings-group">'+rows.map((r,i)=>'<div class="settings-row" '+(i===7?'id="lockRow"':i===8?'id="wallpaperRow" style="cursor:pointer"':i===9?'id="aiApiRow" style="cursor:pointer"':i===10?'id="storyResetRow" style="cursor:pointer"':'')+'><span class="settings-icon" style="background:'+r[0]+'">'+["✈","◉","ᛒ","▥","◉","☼","⚙","🔒","▧","✧","↻"][i]+'</span>'+r[1]+'<span class="chev">›</span></div>').join("")+'</div><p class="settings-note">1206 '+lineEscape(lineLeadName())+'手機 · 解鎖密碼已設定</p></div>';
-      appWindow.innerHTML=appShell("設定",body);
-      $("#lockRow").addEventListener("click",lockPhone);
-      $("#wallpaperRow").addEventListener("click",renderWallpaperSettings);
-      $("#aiApiRow").addEventListener("click",renderAISettings);
-      $("#storyResetRow").addEventListener("click",initialize1206StoryProgress);
+      const person="chen";
+      window.PhoneSettings.mount(appWindow,{
+        phone:"1206",store:StoryPhone.localStorage,name:linePlayerDisplayName(),
+        avatar:lineStore.avatar,configured:hasPlayerApiSettings(),toast:showToast,
+        ai:renderAISettings,wallpaper:renderWallpaperSettings,lock:lockPhone,
+        reset:initialize1206StoryProgress,
+        profile:()=>{renderApp("line");openLineProfile()},
+        alerts:()=>{
+          if(!lineProactiveCharacterIsContact(person)){showToast("加入 LINE 好友後，即可設定主動訊息");return}
+          renderApp("line");openLineProactiveSettings(person);
+        },
+        apps:apps.filter(app=>app.id!=="settings"),open:launchApp,
+        art:app=>{
+          const tile=document.createElement("template");
+          tile.innerHTML=iconWrap(app,false);
+          return tile.content.querySelector(".app-icon")?.innerHTML||"";
+        }
+      });
       return;
     }
     if(id==="weather"){renderPhoneWeather();return}
@@ -16383,7 +16396,7 @@ function bshopProductCard(id,item){
   }
 
   let lineFindMode="find",lineFindText="",lineFindDay="",lineFindTake=40,lineFindHits=[];
-  function lineFindStart(kind){
+  function lineFindStart(kind,byDay=false){
     lineFindMode=kind;lineFindText="";lineFindDay="";lineFindTake=40;lineFindHits=[];
     if(kind==="room"){
       const origin=lineMenuOrigin(lineView);
@@ -16393,7 +16406,11 @@ function bshopProductCard(id,item){
       lineRoomPane="search";
     }else lineView="line-find";
     renderLine();
-    if(kind!=="create")$("#lineRoomSearch")?.focus({preventScroll:true});
+    if(byDay){
+      const picker=$("#lineFindDay");
+      picker?.focus({preventScroll:true});
+      try{picker?.showPicker?.()}catch{}
+    }else if(kind!=="create")$("#lineRoomSearch")?.focus({preventScroll:true});
   }
   function lineFindPage(){
     const room=lineFindMode==="room",create=lineFindMode==="create";
@@ -16492,6 +16509,7 @@ function bshopProductCard(id,item){
     switch(button.dataset.inbox){
       case "peek-pin":case "peek-close":case "peek-open":lineEndPeek(button,button.dataset.inbox);break;
       case "hide-notice":lineNoticeHidden=true;button.closest(".line-social-notification-prompt")?.remove();break;
+      case "room-day":lineFindStart("room",true);break;
       case "find":case "create":case "room":lineSocialAddMenuOpen=false;lineFindStart(button.dataset.inbox);break;
       case "tools":lineToggleTools();break;
       case "share":lineShareOpen(button);break;
@@ -18050,7 +18068,7 @@ function bshopProductCard(id,item){
     if(!window.RelaySettings){showToast("模型設定尚未載入，請重新整理再試");return}
     const config=loadPlayerApiSettings();
     const body='<div class="line-story-page"><div class="line-story-intro"><strong>使用自己的 AI API</strong><p>選擇 DeepSeek、OpenAI 或中轉站，使用自己的 API Key。費用由妳選擇的服務商計算</p><div class="line-story-hint"><span data-active-model></span></div></div><form class="line-story-form" id="playerApiForm"><h3>01 · 模型服務</h3><div data-model-service></div><h3 style="margin-top:20px">02 · 語音服務（選填）</h3><label class="line-story-label" for="playerTtsProvider">語音服務商</label><select class="line-story-select" id="playerTtsProvider"><option value="gulugulu" '+(config.ttsProvider==="gulugulu"?"selected":"")+'>GuluGulu／FuwaFuwa</option><option value="minimax" '+(config.ttsProvider==="minimax"?"selected":"")+'>MiniMax</option></select><label class="line-story-label" for="playerTtsApiKey">語音 API Key</label><input class="line-story-input" id="playerTtsApiKey" type="password" autocomplete="off" value="'+lineEscape(config.ttsApiKey)+'" placeholder="填入所選語音服務商的 API Key"><label class="line-story-label" for="playerTtsVoiceId">語音音色 ID／Voice ID</label><input class="line-story-input" id="playerTtsVoiceId" value="'+lineEscape(config.ttsVoiceId)+'" placeholder="貼上 MiniMax 克隆成功後返回的 voice_id（不是暱稱）"><label class="line-story-label" for="playerTtsGroupId">MiniMax Group ID（如控制台提供）</label><input class="line-story-input" id="playerTtsGroupId" value="'+lineEscape(config.ttsGroupId||"") + '" placeholder="部分帳戶／區域需要填寫 Group ID"><label class="line-story-label" for="playerTtsBaseUrl">MiniMax 服務區域</label><select class="line-story-select" id="playerTtsBaseUrl"><option value="https://api.minimax.io" '+(config.ttsBaseUrl==="https://api.minimax.io"?"selected":"")+'>海外站（api.minimax.io）</option><option value="https://api.minimaxi.com" '+(config.ttsBaseUrl==="https://api.minimaxi.com"?"selected":"")+'>中國站（api.minimaxi.com）</option><option value="https://api-uw.minimax.io" '+(config.ttsBaseUrl==="https://api-uw.minimax.io"?"selected":"")+'>美國西部（api-uw.minimax.io）</option></select><label class="line-story-label" for="playerTtsModel">MiniMax 語音模型</label><input class="line-story-input" id="playerTtsModel" value="'+lineEscape(config.ttsModel)+'" placeholder="speech-2.8-turbo"><label class="line-story-label" for="playerTtsSpeed">語速（MiniMax 0.5–2.0）</label><input class="line-story-input" id="playerTtsSpeed" type="number" min="0.5" max="2" step="0.05" value="'+lineEscape(String(config.ttsSpeed))+'"><div class="line-story-actions"><button class="line-story-primary" type="submit">儲存 API 設定</button><button class="line-story-secondary" type="button" data-ai-api-action="test">檢查連線</button></div><button type="button" class="line-story-secondary" style="width:100%" data-ai-api-action="clear">清除本機 API 設定</button><p class="line-story-note">MiniMax Voice ID 必須使用克隆成功後返回的英數 ID，不能填音色暱稱（例如「陳信宏」）。如 MiniMax 控制台提供 Group ID，請一併填寫。設定保存在這台裝置的瀏覽器。1206 會透過專用伺服器將請求轉送到妳選擇的服務商，建議使用可限額、可撤銷的專用 Key。檢查連線會送出簡短測試訊息，可能產生費用。語音設定留空也可以文字聊天</p></form></div>';
-    appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" data-ai-api-action="back">設定</button>');
+    appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" aria-label="返回設定" data-ai-api-action="back">設定</button>');
     const form=$("#playerApiForm");
     form.prepareService=window.RelaySettings.mount(form,config,normalizePlayerApiSettings,(apiConfig,signal)=>
       fetch(lineAiEndpoint("models"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
@@ -18414,7 +18432,7 @@ function lineChatPage(){
     const chenOnly=lineActiveCharacterId==="chen";
     const callButton=chenOnly?'<button class="line-chat-call-button" data-line-action="start-voice-call" aria-label="語音通話">'+lineIcons.call+'</button>':"";
     const micButton=chenOnly?'<button type="button" class="line-chat-mic '+(lineVoiceRecording?"recording":"")+'" data-line-action="record-voice" aria-label="'+(lineVoiceRecording?"結束錄音":"錄製語音")+'" '+(lineSending||lineVoiceStarting||lineVoiceFinalizing?"disabled":"")+'>'+(lineVoiceRecording?lineIcons.stop:lineIcons.mic)+'</button>':"";
-    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+lineFindButton()+''+callButton+'<button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages">'+older+empty+messages+pending+typing+'</div>'+stickerPanel+lineReplyBar(false)+'<form class="line-chat-composer" id="lineComposer"><button type="button" class="li-plus" data-inbox="tools" aria-expanded="false" aria-label="更多選項">'+lineIcons.add+'</button><button type="button" class="li-camera" data-inbox="camera" aria-label="相機">'+lineCameraGlyph+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中…":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing)?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+(chenOnly?lineRecordingPanelHtml():"")+linePhotoPickerHtml();
+    return '<div class="line-chat-header line-room-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button>'+lineCharacterAvatarHtml(lineActiveCharacterId,"line-chat-mini-avatar")+'<button class="line-chat-title-button" data-line-action="open-friend-profile" aria-label="好友資料">'+lineEscape(lineDisplayName())+'</button><div class="line-chat-actions">'+lineFindButton()+''+callButton+'<button type="button" data-inbox="room-day" aria-label="按日期搜尋">'+lineInboxIcons.calendar+'</button><button data-room-page="direct" aria-label="聊天室設定">'+lineIcons.menu+'</button></div></div><div class="line-chat-messages"'+lineChatBackgroundStyle(lineChatBackgroundKeyForView("chat"))+' id="lineChatMessages">'+older+empty+messages+pending+typing+'</div>'+stickerPanel+lineReplyBar(false)+'<form class="line-chat-composer" id="lineComposer"><button type="button" class="li-plus" data-inbox="tools" aria-expanded="false" aria-label="更多選項">'+lineIcons.add+'</button><button type="button" class="li-camera" data-inbox="camera" aria-label="相機">'+lineCameraGlyph+'</button><button type="button" data-line-action="pick-photo" aria-label="照片">'+lineIcons.photo+'</button>'+micButton+'<input class="line-chat-input" id="lineMessageInput" aria-label="輸入訊息" data-character-id="'+lineEscape(lineActiveCharacterId)+'" type="text" maxlength="1200" autocomplete="off" value="'+lineEscape(lineComposerDrafts[lineActiveCharacterId]||"")+'" placeholder="'+(chenOnly&&lineVoiceRecording?"錄音中…":chenOnly&&lineVoiceStarting?"正在啟動麥克風…":chenOnly&&lineVoiceFinalizing?"正在整理語音…":"Aa")+'" '+(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing)?"disabled":"")+'><button type="button" class="line-sticker-smile" data-line-action="toggle-stickers" aria-label="貼圖">'+lineIcons.smile+'</button><button class="line-chat-send" type="submit" aria-label="送出" '+(lineSending||(chenOnly&&(lineVoiceRecording||lineVoiceStarting||lineVoiceFinalizing))?"disabled":"")+'>'+lineIcons.send+'</button><input id="linePhotoInput" type="file" accept="image/*" hidden><input id="lineStickerInput" type="file" accept="image/*" multiple hidden></form>'+(chenOnly?lineRecordingPanelHtml():"")+linePhotoPickerHtml();
   }
 function linePageHtml(){
     if(lineView.startsWith("role-"))return rolePage();

@@ -86,25 +86,23 @@ html[data-appearance="dark"] .line-root .sb-settings {--sub:#b5b6bd;--accent:#55
 html[data-appearance="dark"] .line-root .sb-settings>header {background:#1f1f21}
 html[data-appearance="dark"] .line-root .sb-settings .sb-solid {background:var(--accent);color:#0c2718}
 
-/* LINE — layered charcoal lists, blue-black chat wallpaper, green outgoing bubbles. */
+/* LINE. Use neutral room colors, independent of custom photo backgrounds. */
 html[data-appearance="dark"] #appWindow.line-window {
-  --line-base:#141416;
-  --line-panel:#222225;
-  --line-field:#2e2e32;
-  --line-ink:#f0f0f2;
-  --line-sub:#acadb4;
+  --line-base:#111111;
+  --line-panel:#2a2a2a;
+  --line-field:#1f1f1f;
+  --line-ink:#ffffff;
+  --line-sub:#aaaaaa;
   --line-hairline:#ffffff1f;
   --line-green:#50d987;
   --line-link:#79b7ff;
   --line-danger:#ff8387;
-  --line-clock:#b2bfcd;
-  --line-sky:#171f2b;
-  --line-clouds:radial-gradient(ellipse 35% 10% at -5% 35%,#7696b71a,transparent),
-    radial-gradient(ellipse 37% 11% at 105% 74%,#7696b715,transparent),
-    linear-gradient(180deg,transparent 30%,#202a38);
-  --line-own:#77d86e;
-  --line-bubble:#343840;
-  --line-on-own:#101e15;
+  --line-clock:#9b9b9b;
+  --line-sky:#1a1a1a;
+  --line-clouds:none;
+  --line-own:#6de67b;
+  --line-bubble:#2a2a2a;
+  --line-on-own:#000000;
   color-scheme:dark;
   background:var(--line-base);
   color:var(--line-ink);
@@ -116,7 +114,7 @@ html[data-appearance="dark"] #screen #appWindow.line-window {
 }
 html[data-appearance="dark"] #screen #appWindow.line-window:has(>.line-root>.line-room-header) {
   --edge-top:var(--line-sky);
-  --edge-bottom:var(--line-panel);
+  --edge-bottom:var(--line-base);--status-tint:transparent;
 }
 html[data-appearance="dark"] #screen:has(>#appWindow.line-window.visible)>#status.dark {color:#fff;text-shadow:none}
 html[data-appearance="dark"] #screen #appWindow.line-window>.app-status-spacer {background:var(--edge-top)}
@@ -172,7 +170,7 @@ html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.lin
 html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>:is(.line-chat-mic:not(.recording),.line-mention-trigger) {color:var(--line-ink)!important}
 html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>.line-chat-send {color:#75a6ff!important}
 html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>:is(input:placeholder-shown~.line-chat-send,.line-chat-send:disabled) {color:#81848c!important}
-html[data-appearance="dark"] #appWindow.line-window :is(#lineComposer .line-chat-input,#lineSocialMessageInput,.line-chat-input) {background:#36363b;color:var(--line-ink);caret-color:var(--line-link)}
+html[data-appearance="dark"] #appWindow.line-window :is(#lineComposer .line-chat-input,#lineSocialMessageInput,.line-chat-input) {background:var(--line-field);color:var(--line-ink);caret-color:var(--line-link)}
 html[data-appearance="dark"] #appWindow.line-window #lineComposer .line-chat-input:disabled,
 html[data-appearance="dark"] #appWindow.line-window #lineComposer .line-chat-input:disabled::placeholder {color:var(--line-sub)}
 html[data-appearance="dark"] #appWindow.line-window :is(.line-sticker-panel-head button,.line-photo-picker-head button:last-child,.line-photo-picker-empty strong,.li-tools button,.li-reply-bar b,.li-catalog-tabs button[aria-pressed=true]) {color:var(--line-ink)}
@@ -188,6 +186,53 @@ html[data-appearance="dark"] #appWindow.line-window .line-chat-mic.recording {ba
 html[data-appearance="dark"] #appWindow.line-window .lb-stage>.lr-header {background:transparent;color:#18191b}
 html[data-appearance="dark"] #appWindow.line-window .lb-stage.lb-dark>.lr-header {color:white;background:linear-gradient(#0005,transparent)}
 html[data-appearance="dark"] #appWindow.line-window .lb-footer button:first-child {background:var(--line-field);border-color:var(--line-hairline);color:var(--line-ink)}
+
+/* LINE iOS 26.15.1 chat. Neutral bars, small avatars and a tight date divider.
+   Leave player-supplied wallpapers and their per-image labels intact. */
+html[data-appearance=dark] #screen #appWindow.line-window {
+  --edge-clearance:0px;
+}
+
+html[data-appearance=dark] #appWindow.line-window .line-switch h2 {background:white;color:#111}
+html[data-appearance=dark] #appWindow.line-window .line-tabs {
+  background:linear-gradient(170deg,#282828ec,#1c1c1ced);
+  border-color:#ffffff24;box-shadow:0 2px 13px #0007,inset 0 .6px #ffffff21
+}
+html[data-appearance=dark] #appWindow.line-window .line-root .line-search {
+  background:var(--line-field);height:clamp(34px,9.3cqw,40px);color:#979797
+}
+html[data-appearance=dark] #appWindow.line-window .line-room-header {height:44px;flex-basis:44px;background:var(--line-sky)}
+html[data-appearance=dark] #appWindow.line-window .line-room-header .line-chat-actions {gap:0}
+html[data-appearance=dark] #appWindow.line-window .line-room-header .line-chat-actions button {width:clamp(34px,10.2cqw,44px);flex-basis:clamp(34px,10.2cqw,44px)}
+html[data-appearance=dark] #appWindow.line-window .line-room-header .line-chat-actions svg {width:22px;height:22px;stroke-width:1.65}
+html:not([data-appearance=dark]) #appWindow.line-window .line-room-header button[data-inbox=room-day] {display:none}
+html[data-appearance=dark] #appWindow.line-window .line-root .line-chat-date {
+  background:#161616;color:#fff;font-size:11px;
+  line-height:16px;min-height:22px;padding:3px 8px;font-weight:400
+}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-chat-messages,.line-social-message-list) {padding-inline:8px}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-message-row,.line-group-message-row,.line-social-message-row) {gap:6px}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-message-avatar,.line-social-message-avatar,.line-group-message-avatar,.line-group-avatar-button,.line-group-message-avatar-button) {
+  width:32px;height:32px;flex:0 0 32px
+}
+html[data-appearance=dark] #appWindow.line-window .line-root .line-message-content-row {gap:5px}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-message-row,.line-social-message-row,.line-group-message-row) .line-text-bubble {
+  padding:7px 13px;font-size:16px;line-height:1.375;border-radius:18px
+}
+html[data-appearance=dark] #appWindow.line-window .line-chat-messages:not([style*="url("]) :is(.line-message-read-state,.line-message-time-label,.line-message-meta,.line-group-message-meta,.line-group-message-time) {
+  font-size:10px;line-height:12px;color:var(--line-clock);text-shadow:none
+}
+html[data-appearance=dark] #appWindow.line-window .line-chat-messages[style*="url("] .line-chat-date {background:#0006}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-chat-composer,.line-social-composer,.li-reply-bar) {
+  background:var(--line-base);box-shadow:none
+}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-chat-composer,.line-social-composer)>:is(button,.role-photo-tool):not(.line-chat-send,.line-sticker-smile,.recording) {
+  color:#c7c7c7!important
+}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-chat-composer,.line-social-composer) button svg {stroke-width:1.45}
+html[data-appearance=dark] #appWindow.line-window .line-root .line-chat-composer .line-sticker-smile {color:#878787}
+html[data-appearance=dark] #appWindow.line-window .line-root :is(.line-chat-input,#lineSocialMessageInput)::placeholder {color:#868686}
+html[data-appearance=dark] #appWindow.line-window .line-root:has(.line-photo-picker) [data-line-action=pick-photo] {color:var(--line-green)!important}
 
 /* Profiles, shared memories, groups, call logs, VOOM and their form controls. */
 html[data-appearance="dark"] #appWindow.line-window :is(.line-home-section .line-story-entry,.line-story-page,.line-profile-page,.line-memory-page,.line-timeline-page,.line-shared-playlist-page,.line-life-page,.line-voom-page) {background:var(--line-base);color:var(--line-ink)}

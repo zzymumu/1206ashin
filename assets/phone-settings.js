@@ -1,0 +1,275 @@
+// Settings is isolated from iOS. Radio switches only change the simulated phone.
+(() => {
+  "use strict";
+  const tiles = (() => {
+  // Each glyph is a separate image so both search and the list can reuse it.
+  const blue = ["#50afff","#0088ff"], green = ["#72dd87","#34c759"];
+  const gray = ["#b0b0b5","#909095"], red = ["#ff5872","#ff2852"];
+  const indigo = ["#8f83ff","#6151df"];
+  const path = (d,fill = "white") => '<path fill="'+fill+'" d="'+d+'"/>';
+  const line = (d,w=1.6,c="white") =>
+    '<path fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/>';
+  const circle = (x,y,r,c="white") => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+  const rect = (x,y,w,h,r,c="white") =>
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+  const repeat = (n,fn) => Array.from({length:n},(_,i) => fn(i)).join("");
+  const rotate = (deg,part) => '<g transform="rotate('+deg+' 15 15)">'+part+'</g>';
+  function tile(colors,glyph,diagonal=false) {
+    const stops = colors.map((color,i) => '<stop offset="'+(i===colors.length-1 ? 0.86 : i/colors.length)+'" stop-color="'+color+'"/>').join("");
+    const svg = '<svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">'+
+      '<defs><linearGradient id="paint" x2="'+(diagonal?1:0)+'" y2="1">'+stops+'</linearGradient></defs>'+
+      rect(0,0,30,30,0,"url(#paint)")+glyph+'</svg>';
+    return '<img alt="" width="30" height="30" draggable="false" src="data:image/svg+xml,'+encodeURIComponent(svg)+'">';
+  }
+  return {
+    flight: tile(["#ffb269","#ff8d28"],
+      path("M6.5 10.4h1.3l2.7 3.1 3.7-.2-3.25-7.15h1.95q.62.02.98.54l5.27 6.42h3.17q3.11.04 3.11 1.89 0 1.83-3.11 1.88h-3.17l-5.27 6.44q-.36.53-.98.53h-1.95l3.25-7.13-3.7-.22-2.7 3.1H6.5l.68-4.6Z")),
+    wifi: tile(blue,
+      path("M4.65 11.65a14.15 14.15 0 0 1 20.7 0l-2.27 2.34a11.06 11.06 0 0 0-16.16 0ZM8.67 15.82a8.75 8.75 0 0 1 12.66 0l-2.3 2.35a5.64 5.64 0 0 0-8.06 0ZM12.68 19.95a3.2 3.2 0 0 1 4.64 0l-1.99 2.09a.45.45 0 0 1-.66 0Z")),
+    bluetooth: tile(blue,line("M9.9 9.65 20.7 19.7l-6.23 4.28V6.02L20.7 10.3 9.9 20.35",1.48)),
+    cell: tile(green,
+      circle(15,12.1,2.05)+line("M15 13v9.9M10.7 8.4a5.75 5.75 0 0 0-.08 7.35m8.68-7.35a5.75 5.75 0 0 1 .08 7.35M8 6a9.3 9.3 0 0 0-.1 12.04M22 6a9.3 9.3 0 0 1 .1 12.04",1.48)),
+    hotspot: tile(green,
+      line("M9.3 16.55a4.5 4.5 0 0 1 .14-9h5.04a4.5 4.5 0 0 1 .2 9h-1.45m7.47-3.1a4.5 4.5 0 0 1-.14 9h-5.04a4.5 4.5 0 0 1-.2-9h1.45",1.65)),
+    battery: tile(green,
+      '<rect x="5.25" y="10.2" width="17.95" height="9.6" rx="2.4" stroke="white" stroke-width=".95" fill="none"/>'+
+      rect(6.9,11.85,14.65,6.3,1)+path("M24.7 13.23a1.9 1.9 0 0 1 0 3.54Z")),
+    general: tile(gray,
+      repeat(16,i=>rotate(i*22.5,rect(14.03,4.05,1.94,2.7,.46)))+
+      '<circle cx="15" cy="15" r="8.6" fill="none" stroke="white" stroke-width="1.7"/>'+
+      repeat(3,i=>rotate(i*120,line("M17.3 15h6",1.35)))+
+      '<circle cx="15" cy="15" r="2.18" fill="none" stroke="white" stroke-width="1.4"/>'),
+    display: tile(blue,
+      line("m5 20.8 3.08-8.15 3.08 8.15M6.15 18h3.94",1.74)+
+      line("m13.75 20.8 5.12-13.32 5.11 13.32M15.47 16.56h6.8",2.11)),
+    wallpaper: tile(["#66e6e4","#15c3d6","#2e96ff"],
+      repeat(12,i=>rotate(30*i,'<ellipse cx="15" cy="10.3" rx="3.45" ry="5.95" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-width=".8" stroke-opacity=".87"/>'))+circle(15,15,2.22)),
+    lock: tile(indigo,
+      line("M10.36 14V11a4.64 4.64 0 0 1 9.28 0v3",2.15)+rect(7.55,12.9,14.9,10.9,2.55)),
+    notifications: tile(red,
+      path("M13.55 6.95a1.47 1.47 0 1 1 2.9 0c3.86.97 4.61 4.6 4.84 8.18.09 1.51.94 2.46 1.67 3.52.79 1.05.18 2.14-1.02 2.14H8.06c-1.2 0-1.81-1.09-1.02-2.14.73-1.06 1.58-2.01 1.67-3.52.23-3.58.98-7.21 4.84-8.18ZM12.37 22h5.26a2.7 2.7 0 0 1-5.26 0")),
+    ai: tile(["#50cef5","#6f82ff","#a55aff","#fa59a6","#ff9273"],
+      path("M13 7q.48 0 .6.86C14.59 13.64 15.76 14.8 21 16q1.26.25 0 .79C15.58 18 14.42 19.12 13.5 25q-.47 1.13-1 0c-.94-5.88-2.1-7-7.5-8.21q-1.28-.54 0-.79 7.12-1.45 7.4-8.14.12-.86.6-.86Z")+
+      path("M21.66 4.1q.66 3.24 3.77 3.88.94.31 0 .66-3.1.54-3.77 3.96-.34.74-.66 0-.68-3.42-3.82-3.96-.95-.35 0-.66Q20.43 7.35 21 4.1q.32-.77.66 0Z"),true),
+    reset: tile(["#ff7661","#ff3b30"],line("M7.55 10.45A8.45 8.45 0 1 1 6.7 16.8M7.1 5.95v5.04h5.05",2.05)),
+    apps: tile(["#aaaeb8","#818590"],
+      repeat(9,i=>rect(6.22+(i%3)*6.22,6.22+Math.floor(i/3)*6.22,5.12,5.12,1.45))),
+    privacy: tile(blue,
+      path("M9 14.2V8.8a1.19 1.19 0 0 1 2.38 0v5.02a.43.43 0 0 0 .86 0V6.35a1.24 1.24 0 0 1 2.48 0v7.03a.42.42 0 0 0 .84 0V5.6a1.26 1.26 0 0 1 2.52 0v7.8a.42.42 0 0 0 .84 0V7.6a1.23 1.23 0 0 1 2.46 0v9.75c0 4.55-2.14 7.43-6.18 7.43-2.27 0-4.17-.81-5.7-3.11l-4.09-6.43c-.76-1.24.69-2.7 1.93-1.62l2.31 2.02Z")),
+    accessibility: tile(blue,
+      '<circle cx="15" cy="15" r="9.9" stroke="white" stroke-width="1.4" fill="none"/>'+
+      circle(15,9.72,1.64)+line("M9.41 12.82Q15 14 20.59 12.82M15 13.63v3.24m-2.91 4.44L15 16.66l2.91 4.65",1.91)),
+    sounds: tile(red,
+      path("M5.4 12h2.65l4.45-3.66c.65-.51 1.37-.19 1.37.66v12c0 .85-.72 1.17-1.37.66L8.05 18H5.4a.93.93 0 0 1-.94-.95v-4.1A.93.93 0 0 1 5.4 12Z")+
+      line("M16.7 12.12a4.74 4.74 0 0 1 0 5.76M19.48 9.54a8.63 8.63 0 0 1 0 10.92M22.37 7.23a12.33 12.33 0 0 1 0 15.54",1.56)),
+    camera: tile(gray,
+      '<path fill="white" fill-rule="evenodd" d="M5.85 11.88a2.49 2.49 0 0 1 2.5-2.52h2.1L12 7.47h6l1.55 1.89h2.1a2.49 2.49 0 0 1 2.5 2.52v8.69a2.43 2.43 0 0 1-2.5 2.38H8.35a2.43 2.43 0 0 1-2.5-2.38ZM15 11.46a4.46 4.46 0 1 0 0 8.92 4.46 4.46 0 0 0 0-8.92ZM20.8 11.2a.86.86 0 1 0 0 1.72.86.86 0 0 0 0-1.72Z"/>'+circle(15,15.92,3.31)),
+    search: tile(gray,
+      '<circle cx="13.1" cy="13.1" r="6.4" stroke="white" stroke-width="2.25" fill="none"/>'+line("m17.89 17.89 5.21 5.21",2.76)),
+    control: tile(gray,
+      rect(5.48,6.7,19.04,7.16,3.58)+circle(20.83,10.28,2.53,"#9898a0")+
+      rect(5.48,16.14,19.04,7.16,3.58,"#414148")+circle(9.17,19.72,2.53)),
+    focus: tile(indigo,
+      path("M21.58 18.38A9.14 9.14 0 0 1 11.6 6.37c.21-.65-.16-.98-.76-.68A9.73 9.73 0 1 0 23.7 18.77c.3-.65-.1-.99-.76-.73q-.62.24-1.36.34Z")),
+    home: tile(blue,
+      '<rect x="7.38" y="4.55" width="15.24" height="20.9" rx="3.19" stroke="white" stroke-width="1.54" fill="none"/>'+
+      repeat(9,i=>rect(9.58+(i%3)*3.81,7.45+Math.floor(i/3)*3.81,3.07,3.07,.9))+rect(9.55,20.69,10.9,2.25,1.12))
+  };
+})();
+  const path = (d, size=24) => '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+  const chevron = '<i class="ps-chevron" aria-hidden="true"></i>';
+  const back = path("M15.5 4 7.5 12l8 8");
+  const close = path("m5 5 14 14M5 19 19 5");
+  const lens = path("M16.5 9.8a6.8 6.8 0 1 1-13.6 0 6.8 6.8 0 0 1 13.6 0ZM15.1 15l5.8 5.8",22);
+  const mic = path("M9 6a3 3 0 1 1 6 0v5a3 3 0 0 1-6 0zM5.5 10.8a6.5 6.5 0 0 0 13 0M12 17.3V21m-3 0h6",21);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  const icon = name => '<span class="ps-icon">'+tiles[name]+'</span>';
+  const labels = {
+    account:"Apple 帳號", ai:"AI 模型設定", flight:"飛航模式", wifi:"Wi-Fi", bluetooth:"藍牙",
+    cell:"行動服務", hotspot:"個人熱點", battery:"電池", general:"一般", about:"關於本機",
+    display:"螢幕顯示與亮度", wallpaper:"背景圖片", lock:"鎖定螢幕", notifications:"通知",
+    apps:"App", reset:"劇情初始化", profile:"LINE 個人資料", alerts:"LINE 主動訊息", time:"日期與時間"
+  };
+  const icons = {account:"general",about:"general",time:"general",profile:"apps",alerts:"notifications"};
+  const rowIDs = {ai:"aiApiRow",lock:"lockRow",wallpaper:"wallpaperRow",reset:"storyResetRow"};
+  const aliases = {
+    account:"我的帳號 账号 iCloud 暱稱 頭像", ai:"ai模型设定 自訂 API Key 模型设置 語音 中轉站 DeepSeek",
+    flight:"飞行模式 飛航模式 airplane",wifi:"wifi 無線網路 无线局域网 WLAN",bluetooth:"蓝牙 bluetooth",
+    cell:"行動數據 流量 蜂窝网络",hotspot:"热点",battery:"电池 低耗電模式",general:"通用 general",
+    about:"关于本机 裝置 名稱",display:"顯示與亮度 外觀 深色模式 淺色模式 显示与亮度 夜间 暗黑 dark",
+    wallpaper:"桌布 牆紙 墙纸 壁纸 壁紙 背景图片 主畫面 wallpaper",lock:"鎖屏 锁屏 锁定屏幕",
+    notifications:"LINE 訊息 消息",profile:"頭像 头像 暱稱 昵称",reset:"重置 清除 重設 剧情初始化",apps:"應用程式 软件"
+  };
+  const normalize = v => v.normalize("NFKC").toLowerCase().replace(/[\s-]/g,"");
+  const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","apps"],["reset"]];
+  const sub = {about:"general",time:"general",profile:"account",alerts:"notifications"};
+  const boolKeys = ["flight","wifi","bluetooth","cell","hotspot","lowPower","wifiBeforeFlight"];
+  function mount(host, env) {
+    const key="phone-settings-"+env.phone+"-v1";
+    const state={flight:false,wifi:true,bluetooth:true,cell:true,hotspot:false,lowPower:false,wifiBeforeFlight:true};
+    try {
+      const saved=JSON.parse(env.store.getItem(key));
+      for(const k of boolKeys) if(typeof saved?.[k]==="boolean")state[k]=saved[k];
+    } catch {}
+    const title=esc(env.name || "玩家");
+    const avatar = /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(env.avatar || "")
+      ? '<img alt="" src="'+env.avatar+'">' : '<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="21" r="11.5" fill="white"/><path fill="white" d="M9 49C11 33 49 33 51 49Q30 65 9 49Z"/></svg>';
+    const item = (id,content,cls="",attrs="") => '<button type="button" class="ps-row '+cls+'" data-ps="'+id+'" '+attrs+'>'+content+'</button>';
+    const pack = (inner,cls="") => '<div class="ps-section '+cls+'">'+inner+'</div>';
+    const text = content => '<p class="ps-info">'+content+'</p>';
+    const value = label => '<span class="ps-value">'+label+'</span>';
+    const on = b => b ? "開啟" : "關閉";
+    const radio = id => state[id] && (id==="wifi" || !state.flight);
+    const summaries = {
+      wifi:()=>radio("wifi")?"HomeNet":"關閉",bluetooth:()=>on(state.bluetooth),
+      hotspot:()=>on(radio("cell")&&state.hotspot),ai:()=>env.configured?"已設定":"尚未設定"
+    };
+    const toggle = (id,label,image="") => item("toggle-"+id,image+'<span>'+label+'</span><i class="ps-toggle"></i>',"ps-switch",
+      'role="switch" aria-checked="'+state[id]+'" aria-label="'+label+'"');
+    function row(id) {
+      if(id==="flight")return toggle("flight",labels.flight,icon(id));
+      const identifier=rowIDs[id]?'id="'+rowIDs[id]+'"':"";
+      const disabled=(id==="hotspot"&&!radio("cell"))||(id==="cell"&&state.flight);
+      return item(id,(id==="ai"?"":icon(icons[id]||id))+'<span class="ps-name">'+labels[id]+'</span>'+
+        (summaries[id]?value(summaries[id]()):"")+chevron,id==="reset"?"ps-danger":"",identifier+(disabled?' disabled':""));
+    }
+    const menu = () => '<h1>設定</h1>'+pack(item("account",'<span class="ps-avatar">'+avatar+'</span><span class="ps-identity"><b>'+title+
+      '</b><small>Apple 帳號、iCloud+ 和其他內容</small></span>'+chevron,"ps-account"))+pack(row("ai"))+
+      groups.map(group=>pack(group.map(row).join(""))).join("");
+    const info = (label,v) => '<div class="ps-row"><span>'+label+'</span>'+value(v)+'</div>';
+    const connectionNote=text("此處的開關只模擬遊戲內的手機狀態，不會更改裝置連線。");
+    const pages = {
+      account:()=>'<div class="ps-person"><span class="ps-avatar">'+avatar+'</span><b>'+title+'</b></div>'+pack(row("profile"))+pack(row("about")),
+      wifi:()=>pack(toggle("wifi","Wi-Fi")+(radio("wifi")?'<div class="ps-row ps-network">'+path("M4 12l5 5 11-11",20)+'HomeNet'+icon("wifi")+'</div>':""))+connectionNote,
+      bluetooth:()=>pack(toggle("bluetooth",labels.bluetooth))+connectionNote,
+      cell:()=>pack(toggle("cell","行動數據")+row("hotspot"))+connectionNote,
+      hotspot:()=>pack(toggle("hotspot","允許其他人加入"))+connectionNote,
+      battery:()=>pack(toggle("lowPower","低耗電模式"))+text("此開關僅模擬低耗電狀態，不會調整手機亮度或限制背景活動。"),
+      general:()=>pack(row("about"))+pack(row("time"))+pack(row("reset")),
+      about:()=>pack(info("名稱",title+" 的 iPhone")+info("機型名稱","iPhone · "+env.phone)+info("語言","繁體中文")),
+      time:()=>pack(info("自動設定","開啟")+info("時區",esc(Intl.DateTimeFormat().resolvedOptions().timeZone||"裝置時區"))),
+      display:()=>'<h3>外觀</h3>'+pack('<div class="ps-palettes">'+["淺色","深色"].map((name,i)=>'<div class="ps-mode ps-mode-'+i+'"><div aria-hidden="true"><i></i><i></i><i></i></div>'+name+'<span>'+path("M4 12l5 5 11-11",16)+'</span></div>').join("")+'</div>'+info("自動","跟隨裝置"))+text("App 外觀會跟著 iPhone 切換。可在裝置的「設定」中調整外觀與亮度。"),
+      notifications:()=>pack(row("alerts")),
+      apps:()=>pack(env.apps.map((app,i)=>item("app-"+i,'<span class="ps-app-icon">'+env.art(app)+'</span><span class="ps-name">'+esc(app.name)+'</span>'+chevron)).join(""))
+    };
+    const actions={ai:env.ai,lock:env.lock,reset:env.reset,wallpaper:env.wallpaper,profile:env.profile,alerts:env.alerts};
+    host.innerHTML='<div class="app-status-spacer"></div><main class="ps-root"><div class="ps-page" tabindex="-1"></div>'+
+      '<div class="ps-title" aria-hidden="true">設定</div><div class="ps-items" hidden></div>'+
+      '<div class="ps-find"><label>'+lens+'<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="搜尋設定" placeholder="搜尋"></label>'+
+      '<button class="ps-mic" type="button" aria-label="聽寫提示">'+mic+'</button><button type="button" class="ps-clear" hidden aria-label="清除搜尋">'+close+'</button>'+
+      '<button class="ps-cancel" aria-label="取消搜尋" hidden>'+close+'</button></div></main>'+
+      '<div class="app-homebar" role="button" aria-label="回到主畫面"></div>';
+    const root=host.querySelector(".ps-root"),q=s=>root.querySelector(s);
+    const page=q(".ps-page"),results=q(".ps-items"),input=q("input"),find=q(".ps-find"),bar=q(".ps-title");
+    const history=[];
+    let current="", previousScroll=0;
+    const search = () => root.classList.contains("ps-searching");
+    function restoreKeyboard(){
+      root.style.removeProperty("--keyboard");
+      window.visualViewport?.removeEventListener("resize",adjust);
+      window.visualViewport?.removeEventListener("scroll",adjust);
+    }
+    function adjust(){
+      if(!root.isConnected||!host.classList.contains("visible")||!search())return restoreKeyboard();
+      const v=window.visualViewport;
+      const gap=v?Math.max(0,root.getBoundingClientRect().bottom-v.height-v.offsetTop):0;
+      root.style.setProperty("--keyboard",gap>80?gap+"px":"0px");
+      root.classList.toggle("ps-keyboard",gap>80);
+    }
+    function updateTitle(){
+      bar.classList.toggle("ps-show",page.scrollTop>55);
+    }
+    function paint(pos=0){
+      page.innerHTML=current?'<div class="ps-nav"><button aria-label="返回" data-ps="back">'+back+'</button><h2>'+labels[current]+'</h2></div>'+pages[current]():menu();
+      bar.hidden=!!current;
+      find.hidden=!!current;
+      page.scrollTop=pos;
+      updateTitle();
+    }
+    function list(){
+      const term=normalize(input.value);
+      q(".ps-clear").hidden=!input.value;q(".ps-mic").hidden=!!input.value;
+      const entries=Object.keys(labels).filter(id=>(!term||normalize(labels[id]+" "+(aliases[id]||"")+" "+(id==="account"?env.name:"")).includes(term)));
+      results.innerHTML=entries.length?pack(entries.map(id=>{
+        const name=id==="account"?title:labels[id];
+        return item(id,icon(icons[id]||id)+'<span><b>'+name+'</b><small>'+(sub[id]?labels[sub[id]]:id==="account"?labels.account:"設定")+'</small></span>',"ps-result");
+      }).join("")):'<p class="ps-none">找不到相關設定</p>';
+      results.scrollTop=0;
+    }
+    function begin(){
+      if(search())return;
+      previousScroll=page.scrollTop;
+      root.classList.add("ps-searching");
+      page.hidden=bar.hidden=false;
+      page.inert=true;
+      results.hidden=false;
+      q(".ps-cancel").hidden=false;
+      list();
+    }
+    function finish(){
+      if(!search())return;
+      input.blur();input.value="";
+      root.classList.remove("ps-searching","ps-keyboard");
+      restoreKeyboard();
+      page.inert=false;
+      q(".ps-cancel").hidden=results.hidden=q(".ps-clear").hidden=true;
+      q(".ps-mic").hidden=false;
+      results.replaceChildren();
+      page.scrollTop=previousScroll;
+    }
+    function activate(id){
+      if(id==="back"){
+        const entry=history.pop();
+        if(entry){current=entry.id;paint(entry.pos)}
+        return;
+      }
+      if(id==="flight"){finish();id="toggle-flight"}
+      if(id.startsWith("toggle-")){
+        const prop=id.slice(7);
+        if(!boolKeys.includes(prop))return;
+        state[prop]=!state[prop];
+        if(prop==="flight"){
+          if(state.flight){state.wifiBeforeFlight=state.wifi;state.wifi=false}
+          else state.wifi=state.wifi||state.wifiBeforeFlight;
+        }
+        if(!radio("cell"))state.hotspot=false;
+        try{env.store.setItem(key,JSON.stringify(state))}catch{}
+        const pos=page.scrollTop;
+        paint(pos);
+        page.querySelector('[data-ps="'+id+'"]')?.focus({preventScroll:true});
+        return;
+      }
+      if(id.startsWith("app-")){
+        const app=env.apps[Number(id.slice(4))];if(app)env.open(app.id);
+        return;
+      }
+      finish();
+      if(actions[id]){actions[id]();return}
+      if(id==="hotspot"&&!radio("cell")){env.toast("請先開啟行動服務");return}
+      if(!pages[id])return;
+      history.push({id:current,pos:page.scrollTop});current=id;paint();
+    }
+    page.addEventListener("scroll",updateTitle,{passive:true});
+    input.addEventListener("focus",()=>{
+      begin();adjust();
+      window.visualViewport?.addEventListener("resize",adjust);
+      window.visualViewport?.addEventListener("scroll",adjust);
+    });
+    input.addEventListener("blur",()=>{restoreKeyboard();root.classList.remove("ps-keyboard")});
+    input.addEventListener("input",list);
+    input.addEventListener("keydown",event=>{
+      if(event.isComposing)return;
+      if(event.key==="Escape")finish();
+      if(event.key==="Enter")input.blur();
+    });
+    root.addEventListener("click",event=>{
+      const btn=event.target.closest("button");if(!btn||btn.disabled)return;
+      if(btn.classList.contains("ps-cancel"))finish();
+      if(btn.classList.contains("ps-clear")){input.value="";list();input.focus()}
+      if(btn.classList.contains("ps-mic")){input.focus();env.toast("點一下鍵盤上的麥克風即可聽寫")}
+      if(btn.dataset.ps)activate(btn.dataset.ps);
+    });
+    paint();
+  }
+  window.PhoneSettings={mount};
+})();

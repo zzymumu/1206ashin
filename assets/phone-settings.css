@@ -1,0 +1,340 @@
+/* The foreground phone owns its status inset. The search field floats over its list. */
+html #screen #appWindow[data-app=settings] {
+  --ps-bg:#f2f2f7;--ps-card:#fff;--ps-ink:#000;--ps-sub:#77777c;--ps-val:#85858b;
+  --ps-arrow:#c2c2c6;--ps-line:#3c3c4330;--ps-press:#dedee2;--ps-switch:#c5c5c7;
+  --ps-glass:#fafafeaf;--ps-rim:inset 0 0 0 1px #fffd,0 3px 26px #14141b1c,0 0 0 .5px #0001;
+  --ps-tint:#007aff;--ps-red:#d82a25;--ps-radius:26px;--ps-side:clamp(12px,4.07cqw,19px);
+  --ps-gap:clamp(24px,4.23cqh,36px);--ps-bottom:max(14px,calc(var(--phone-bottom) - 6px),var(--phone-gap-bottom,0px));
+  --edge-top:var(--ps-bg);--edge-bottom:var(--ps-bg);--edge-clearance:0px;
+  background:var(--ps-bg);color:var(--ps-ink)
+}
+html.ios-home-launch #screen #appWindow[data-app=settings] {--edge-top:var(--ps-bg);--edge-bottom:var(--ps-bg);--edge-clearance:0px}
+html[data-appearance=dark] #screen #appWindow[data-app=settings] {
+  --ps-bg:#000;--ps-card:#1c1c1e;--ps-ink:#fff;--ps-sub:#a1a1a6;--ps-val:#99999f;
+  --ps-arrow:#626267;--ps-line:#54545899;--ps-press:#3a3a3c;--ps-switch:#39393d;
+  --ps-glass:#29292cb8;--ps-rim:inset 0 .8px 1.2px #fff5,inset 0 -.5px 1px #fff3,0 4px 26px #0006,0 0 0 .5px #ffffff1c;
+  --ps-tint:#409cff;--ps-red:#ff6961;
+  --edge-top:var(--ps-bg);--edge-bottom:var(--ps-bg);--status-tint:transparent;
+  background:var(--ps-bg);color:var(--ps-ink)
+}
+#screen #appWindow[data-app=settings]:has(>.ps-root)>.app-homebar {
+  position:absolute;bottom:0;inset-inline:0;z-index:5;height:var(--ps-bottom)!important;
+  min-height:0!important;background:none!important;padding:0!important
+}
+.ps-root,.ps-root * {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.ps-root [hidden] {display:none!important}
+.ps-root {
+  --ps-blur:blur(22px) saturate(170%);--ps-dock:var(--ps-bottom);
+  flex:1;min-height:0;position:relative;isolation:isolate;color:var(--ps-ink);
+  font:400 17px/1.24 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
+  letter-spacing:-.32px;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+.ps-root :is(button,input) {
+  -webkit-appearance:none;appearance:none;font:inherit;color:inherit;letter-spacing:inherit;
+  padding:0;border:0;margin:0;background:none;min-width:0
+}
+.ps-root button {cursor:pointer;touch-action:manipulation}
+.ps-root button:focus-visible {outline:2px solid var(--ps-tint);outline-offset:-3px}
+.ps-root button:disabled {opacity:.49;cursor:default}
+.ps-root :is(.ps-page,.ps-items) {
+  position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;outline:0;scrollbar-width:none;
+  touch-action:pan-y;padding:0 var(--ps-side) calc(var(--ps-dock) + 86px);
+  scroll-padding:62px 0 calc(var(--ps-dock) + 74px);-webkit-overflow-scrolling:touch
+}
+.ps-root ::-webkit-scrollbar {display:none}
+.ps-root h1 {height:clamp(82px,11.75cqh,108px);padding:0 0 12px;display:flex;align-items:end;
+  margin:0;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.6px}
+.ps-root .ps-section {border-radius:var(--ps-radius);overflow:hidden;background:var(--ps-card);isolation:isolate}
+.ps-root .ps-section+.ps-section {margin-top:var(--ps-gap)}
+.ps-root .ps-row {
+  position:relative;display:flex;align-items:center;text-align:left;min-height:52px;
+  width:100%;padding:8px 18px 8px 16px;gap:11px;color:var(--ps-ink);
+}
+.ps-root button.ps-row:active:not(:disabled) {background:var(--ps-press)}
+.ps-root .ps-row+.ps-row::before {
+  content:"";position:absolute;inset:0 16px auto 16px;height:1px;transform:scaleY(.5);
+  transform-origin:top;background:var(--ps-line)
+}
+.ps-root .ps-row+.ps-row:has(.ps-icon,.ps-app-icon)::before {left:56px}
+.ps-root .ps-icon,.ps-root .ps-app-icon {width:29px;height:29px;flex:none;display:grid;place-items:center;border-radius:7px;overflow:hidden}
+.ps-root .ps-row>.ps-icon,.ps-root .ps-row>.ps-app-icon {margin-left:-2px;margin-right:2px}
+.ps-root :is(.ps-app-icon,.ps-icon) :is(img,svg),.ps-root .ps-app-icon>* {width:100%;height:100%;display:block}
+.ps-root .ps-chevron {width:8px;height:13px;flex:none;margin-left:auto;display:flex;align-items:center}
+.ps-root .ps-chevron::before {
+  content:"";width:7px;height:7px;flex:none;border:solid var(--ps-arrow);
+  border-width:2.1px 2.1px 0 0;border-radius:1px;transform:translateX(-2px) rotate(45deg)
+}
+.ps-root .ps-name {min-width:0}
+.ps-root .ps-value {color:var(--ps-val);margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.ps-root .ps-value+.ps-chevron {margin-left:6px}
+.ps-root .ps-account {min-height:90px;gap:8px}
+.ps-root .ps-avatar {display:grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;width:60px;height:60px;background:linear-gradient(#a7b3c6,#7d889e)}
+.ps-root .ps-avatar>* {width:100%;height:100%;object-fit:cover}
+.ps-root .ps-identity {display:flex;flex-direction:column;gap:2px;min-width:0}
+.ps-root :is(b,small) {display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-root .ps-identity b {font-size:20px;letter-spacing:-.5px}
+.ps-root small {font-weight:400;color:var(--ps-sub);font-size:13px;letter-spacing:-.1px}
+.ps-root .ps-toggle {margin-left:auto;width:63px;height:28px;border-radius:16px;flex:none;position:relative;background:var(--ps-switch);transition:background-color .19s}
+.ps-root .ps-toggle::after {
+  content:"";position:absolute;left:2px;top:2px;width:37px;height:24px;border-radius:14px;
+  background:#fff;box-shadow:0 1px 4px #0002;transition:transform .22s cubic-bezier(.3,.8,.3,1)
+}
+.ps-root [aria-checked=true] .ps-toggle {background:#34c759}
+.ps-root [aria-checked=true] .ps-toggle::after {transform:translateX(22px)}
+.ps-root .ps-danger {color:var(--ps-red)}
+.ps-root .ps-title,.ps-root .ps-nav {
+  display:flex;align-items:center;justify-content:center;font-weight:600;
+  height:55px;z-index:3;background:color-mix(in srgb,var(--ps-bg) 84%,transparent);
+  -webkit-backdrop-filter:var(--ps-blur);backdrop-filter:var(--ps-blur)
+}
+.ps-root .ps-title {position:absolute;inset:0 0 auto;opacity:0;transition:opacity .16s;pointer-events:none}
+.ps-root .ps-title.ps-show {opacity:1}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+  #screen #appWindow[data-app=settings] {--ps-glass:var(--ps-card)}
+}
+.ps-root .ps-find {
+  position:absolute;z-index:4;inset:auto calc(var(--ps-side) + 12px) var(--ps-dock);
+  display:flex;gap:12px;align-items:center;height:48px;isolation:isolate
+}
+.ps-root .ps-find:before {
+  content:"";position:absolute;inset:-23px calc(-12px - var(--ps-side)) calc(-1 * var(--ps-dock));
+  background:linear-gradient(transparent,var(--ps-bg) 98%);pointer-events:none;z-index:-1
+}
+.ps-root .ps-find label,.ps-root .ps-cancel,.ps-root .ps-nav button {
+  display:flex;align-items:center;height:48px;border-radius:28px;
+  box-shadow:var(--ps-rim);background:var(--ps-glass);
+  -webkit-backdrop-filter:var(--ps-blur);backdrop-filter:var(--ps-blur)
+}
+.ps-root .ps-find label {flex:1;min-width:0;padding:0 43px 0 17px;gap:7px;color:var(--ps-sub)}
+.ps-root .ps-find svg {flex:none}
+.ps-root .ps-find input {flex:1;height:100%;width:0;outline:none;color:var(--ps-ink);caret-color:var(--ps-tint)}
+.ps-root .ps-find input::placeholder {color:var(--ps-sub);opacity:1}
+.ps-root input::-webkit-search-cancel-button {display:none}
+.ps-root .ps-find :is(.ps-mic,.ps-clear) {display:grid;place-items:center;position:absolute;right:3px;height:44px;width:44px;color:var(--ps-sub)}
+.ps-root .ps-find .ps-clear svg {background:var(--ps-sub);color:var(--ps-card);padding:3px;width:18px;height:18px;border-radius:50%;stroke-width:3}
+.ps-root .ps-cancel {width:48px;justify-content:center}
+.ps-root.ps-searching :is(.ps-mic,.ps-clear) {right:63px}
+.ps-root.ps-searching :is(.ps-page,.ps-title) {visibility:hidden}
+.ps-root.ps-searching .ps-items {padding-top:clamp(14px,4.15cqh,36px);bottom:var(--keyboard,0px)}
+.ps-root.ps-keyboard {--ps-dock:calc(var(--keyboard) + 8px)}
+.ps-root.ps-keyboard .ps-find:before {bottom:-9px}
+.ps-root.ps-keyboard .ps-items {padding-bottom:86px;scroll-padding-bottom:74px}
+.ps-root .ps-result {min-height:72px}
+.ps-root .ps-result span:last-child {min-width:0}
+.ps-root .ps-result small {margin-top:4px;font-size:15px}
+.ps-root .ps-none {text-align:center;margin:18vh 0 0;color:var(--ps-sub)}
+.ps-root .ps-nav {position:sticky;top:0;margin:0 calc(-1 * var(--ps-side)) 18px}
+.ps-root .ps-nav button {position:absolute;left:var(--ps-side);width:42px;height:42px;justify-content:center}
+.ps-root .ps-nav h2 {font-size:17px;letter-spacing:-.28px;font-weight:600;margin:0}
+.ps-root .ps-person {display:grid;place-items:center;gap:10px;margin-bottom:25px;font-size:24px;overflow-wrap:anywhere}
+.ps-root .ps-person b {max-width:100%}
+.ps-root .ps-person .ps-avatar {width:94px;height:94px}
+.ps-root .ps-info,.ps-root h3 {font-size:13px;font-weight:400;margin:9px 16px;color:var(--ps-sub);line-height:1.5}
+.ps-root .ps-network {color:var(--ps-tint)}
+.ps-root .ps-network .ps-icon {margin-left:auto}
+.ps-root .ps-palettes {display:flex;justify-content:space-evenly;padding:20px 0}
+.ps-root .ps-mode {display:grid;gap:9px;place-items:center;font-size:14px}
+.ps-root .ps-mode div {width:60px;height:104px;border-radius:12px;background:linear-gradient(35deg,#6d7bfa,#79ccff);padding:21px 6px;box-shadow:inset 0 0 0 2px #0006}
+.ps-root .ps-mode i {background:#fff;display:block;height:15px;margin:5px 0;border-radius:4px}
+.ps-root .ps-mode-1 div {background:linear-gradient(35deg,#201862,#314592)}
+.ps-root .ps-mode-1 i {background:#1c1c1e}
+.ps-root .ps-mode span {display:grid;place-items:center;width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ps-arrow);color:transparent}
+html[data-appearance=dark] .ps-root .ps-mode-1 span,html[data-appearance=light] .ps-root .ps-mode-0 span {background:var(--ps-tint);color:#fff;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.ps-root *,.ps-root *:after{transition:none!important}}
+
+/* Model settings reuse the existing form, event handlers and validation. */
+html #screen #appWindow[data-app=settings]>.app-nav {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;flex:none;height:55px;
+  border:0;background:var(--ps-bg);color:var(--ps-ink);padding:0 54px
+}
+html #screen #appWindow[data-app=settings]>.app-nav h2 {font-size:17px;font-weight:600;color:inherit}
+html #screen #appWindow[data-app=settings]>.app-nav>div {position:absolute;left:var(--ps-side);top:6px}
+html #screen #appWindow[data-app=settings] [data-ai-api-action=back] {
+  display:grid;place-items:center;width:42px;height:42px;box-shadow:var(--ps-rim);
+  background:var(--ps-glass);border-radius:50%;color:var(--ps-ink);font-size:0
+}
+#appWindow[data-app=settings] [data-ai-api-action=back]::before {
+  content:"";width:12px;height:12px;transform:translateX(3px) rotate(-45deg);
+  border:solid currentColor;border-width:2.25px 0 0 2.25px;border-radius:1px
+}
+#screen #appWindow[data-app=settings] :is(#playerApiForm .line-story-section,#playerApiForm:has(>h3),.line-story-page:has(#playerApiForm)>.line-story-intro){border-radius:var(--ps-radius)}
+#screen #appWindow[data-app=settings] #playerApiForm {gap:var(--ps-gap)}
+#screen #appWindow[data-app=settings] .line-story-page:has(>#playerApiForm)>.line-story-intro {margin-bottom:var(--ps-gap)}
+
+/* Settings > Wallpaper. The full-screen gallery and both editors use their own layout. */
+#screen > .wp-root[data-view=settings] {
+  --ws-base: #f2f2f7;
+  --ws-card: #fff;
+  --ws-tip: #e5e5ea;
+  --ws-ink: #000;
+  --ws-label: #737378;
+  --ws-muted: #68686e;
+  --ws-tint: #0087ff;
+  --ws-nav: #ffffff8c;
+  --ws-rim: inset 0 1px 1px #fff, 0 0 0 .5px #00000021, 0 2px 14px #00000008;
+  --ws-gap: clamp(18px,4.15cqh,36px);
+  --ws-side: clamp(12px,4.08cqw,20px);
+  --ws-radius: clamp(20px,6cqw,27px);
+  color-scheme: light;
+  background: var(--ws-base);
+}
+@media (prefers-color-scheme: dark) {
+  #screen > .wp-root[data-view=settings] {
+    --ws-base: #000;
+    --ws-card: #1c1c1e;
+    --ws-tip: #1c1c1e;
+    --ws-ink: #fff;
+    --ws-label: #ababaf;
+    --ws-muted: #b2b2b8;
+    --ws-tint: #0a84ff;
+    --ws-nav: #252527d9;
+    --ws-rim: inset 0 1px 1px #ffffff36, inset 0 0 0 .5px #ffffff29, 0 2px 14px #0003;
+    color-scheme: dark;
+  }
+}
+.wp-root[data-view=settings] .wp-main { background: var(--ws-base); color: var(--ws-ink) }
+.wp-root[data-view=settings] .wp-page {
+  display: grid;
+  grid-template: max-content max-content max-content / minmax(0, 1fr);
+  align-content: start;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  padding: 0 var(--ws-side) var(--wb);
+}
+.wp-root[data-view=settings] .wp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: calc(var(--wt) + 1px) 0 6px;
+  background: var(--ws-base);
+}
+.wp-root[data-view=settings] .wp-nav button {
+  box-shadow: var(--ws-rim);
+  background: var(--ws-nav);
+}
+.wp-root[data-view=settings] .wp-nav [data-wp=more] {
+  box-shadow: none;
+  background: none;
+  color: var(--ws-muted);
+}
+.wp-root[data-view=settings] .wp-overview {
+  margin-top: var(--ws-gap);
+  gap: 0;
+  padding: 0 0 15px;
+  border-radius: var(--ws-radius);
+  background: var(--ws-card);
+  overflow: hidden;
+}
+.wp-root[data-view=settings] .wp-label {
+  width: 100%;
+  flex: none;
+  height: clamp(48px,8cqh,70px);
+  padding: 0 6px 5px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ws-label);
+}
+.wp-root[data-view=settings] .wp-label .wp-active { color: inherit }
+.wp-root[data-view=settings] .wp-label .wp-active svg { display: none }
+.wp-root[data-view=settings] .wp-spread { gap: 2.1cqw }
+.wp-root[data-view=settings] .wp-card {
+  height: auto;
+  width: min(33.5cqw,calc(38cqh * var(--wp-ratio)));
+  border-radius: 14% / 6.5%;
+  box-shadow: inset 0 0 0 .5px #8080801a;
+}
+.wp-root[data-view=settings] .wp-card .wp-card-action {
+  z-index: 2;
+  padding-bottom: 6%;
+}
+.wp-root[data-view=settings] .wp-card-action span {
+  width: 76%;
+  justify-content: center;
+  border-radius: 20px;
+  padding: 5px 0;
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  color: white;
+  background: #323238a8;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #0004;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/* Keep the source picture intact. Only simplify the mirrored system overlays. */
+.wp-root[data-view=settings] [data-screen=lock] .wp-mirror { clip-path: inset(0 0 53% 0) }
+.wp-root[data-view=settings] [data-screen=home] .wp-mirror { display: none }
+.wp-root[data-view=settings] [data-screen=home]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 324' preserveAspectRatio='none' fill='white' fill-opacity='.49'%3E%3Crect x='9' y='30' width='132' height='62' rx='10'/%3E%3Crect x='9' y='106' width='62' height='62' rx='10'/%3E%3Crect x='79' y='106' width='62' height='62' rx='10'/%3E%3Cg id='row'%3E%3Crect x='10' y='180' width='24' height='24' rx='6'/%3E%3Crect x='45' y='180' width='24' height='24' rx='6'/%3E%3Crect x='80' y='180' width='24' height='24' rx='6'/%3E%3Crect x='115' y='180' width='24' height='24' rx='6'/%3E%3C/g%3E%3Cuse href='%23row' y='37'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
+.wp-root[data-view=settings] .wp-dots {
+  color: var(--ws-ink);
+  min-height: clamp(40px,6.5cqh,60px);
+}
+.wp-root[data-view=settings] .wp-dots button { width: 18px; height: 40px }
+.wp-root[data-view=settings] .wp-dots button i { width: 8px; height: 8px }
+.wp-root[data-view=settings] .wp-dots button:not(.wp-on) i { opacity: .23 }
+.wp-root[data-view=settings] .wp-command { gap: 14px }
+.wp-root[data-view=settings] .wp-command .wp-primary {
+  position: relative;
+  min-height: 29px;
+  background: var(--ws-tint);
+  font-size: 15px;
+  font-weight: 400;
+  padding: 4px 10px;
+  gap: 1px;
+}
+.wp-root[data-view=settings] .wp-command .wp-primary::after {
+  content: "";
+  position: absolute;
+  inset: -7px 0 -8px;
+}
+.wp-root[data-view=settings] .wp-command .wp-muted {
+  color: var(--ws-ink);
+  background: #76768025;
+}
+.wp-root[data-view=settings] .wp-command .wp-primary svg { width: 14px; height: 14px }
+/* Both text runs share one grid slot, so this hint scrolls with the preview card. */
+.wp-root[data-view=settings] .wp-page::before,
+.wp-root[data-view=settings] .wp-page::after {
+  box-sizing: border-box;
+  grid-area: 3 / 1;
+  margin-top: var(--ws-gap);
+  position: static;
+  padding-left: 14px;
+  padding-right: clamp(85px,27cqw,130px);
+  height: auto;
+  text-align: left;
+  pointer-events: none;
+}
+.wp-root[data-view=settings] .wp-page::before {
+  content: "從鎖定畫面更改背景圖片";
+  align-self: start;
+  z-index: 1;
+  background: none;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  padding-top: 14px;
+}
+.wp-root[data-view=settings] .wp-page::after {
+  content: "觸碰並按住鎖定畫面，即可加入、編輯或切換背景圖片和小工具。";
+  min-height: clamp(127px,38cqw,160px);
+  padding-top: 39px;
+  padding-bottom: 15px;
+  font-size: 15px;
+  line-height: 1.36;
+  color: var(--ws-muted);
+  border-radius: var(--ws-radius);
+  background: var(--ws-tip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 132'%3E%3Crect width='62' height='132' rx='8' fill='%238e8e93' fill-opacity='.55'/%3E%3Ctext x='31' y='33' font-family='Helvetica,Arial,sans-serif' font-size='17' font-weight='600' fill='white' text-anchor='middle'%3E9:41%3C/text%3E%3Cdefs%3E%3CradialGradient id='shade'%3E%3Cstop stop-opacity='.6'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='31' cy='65' r='16' fill='url(%23shade)'/%3E%3Ccircle cx='31' cy='63' r='9' fill='white'/%3E%3C/svg%3E") right 11% center / auto 78% no-repeat;
+}
+@container (width < 360px) {
+  .wp-root[data-view=settings] .wp-page::before,
+  .wp-root[data-view=settings] .wp-page::after { font-size: 14px; padding-right: 79px }
+}
