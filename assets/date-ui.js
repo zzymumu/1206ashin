@@ -48,6 +48,13 @@ function mount(view,page,body){
     function fit(){
       if(signal.aborted||!root.isConnected)return;
       const focused=document.activeElement,editing=root.contains(focused)&&focused.matches('input[type=text],textarea');
+      const panel=find('.dt-writing');
+      if(panel&&window.fitWritingViewport){
+        root.style.marginTop=root.style.marginBottom='';
+        root.classList.remove('dt-typing');
+        window.fitWritingViewport(panel,find('.dt-writing-scroll'));
+        return;
+      }
       const rect=host.getBoundingClientRect();
       const offset=editing?Math.max(0,rect.bottom-viewport.height-viewport.offsetTop):0;
       const top=editing?Math.max(0,viewport.offsetTop-rect.top):0;
@@ -58,15 +65,11 @@ function mount(view,page,body){
         const r=focused.getBoundingClientRect(),box=scroll.getBoundingClientRect();
         if(r.bottom>box.bottom-14)scroll.scrollTop+=r.bottom-box.bottom+14;
         else if(r.top<box.top+14)scroll.scrollTop+=r.top-box.top-14;
-      }else if(editing&&focused.id==='dateWritingPrompt'){
-        const pane=focused.closest('.dt-writing-scroll');
-        const r=focused.getBoundingClientRect(),box=pane.getBoundingClientRect();
-        if(r.bottom>box.bottom-10)pane.scrollTop+=r.bottom-box.bottom+10;
-        else if(r.top<box.top+10)pane.scrollTop+=r.top-box.top-10;
       }
     }
     const sync=()=>{cancelAnimationFrame(tick);tick=requestAnimationFrame(fit)};
     for(const event of ['resize','scroll'])viewport.addEventListener(event,sync,{passive:true,signal});
+    window.addEventListener('resize',sync,{passive:true,signal});
     for(const event of ['focusin','focusout'])root.addEventListener(event,sync,{signal});
     signal.addEventListener('abort',()=>{cancelAnimationFrame(tick);if(root.contains(document.activeElement))document.activeElement.blur()},{once:true});
   }

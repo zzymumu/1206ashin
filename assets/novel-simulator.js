@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const {books,fields,initial,writingStyles,writingLimit,writingPreference,completeChapter}=window.NovelBooks;
+  const {books,fields,initial,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
     <rect width="64" height="64" rx="14" fill="#f4ecda"/>
@@ -246,6 +246,12 @@
     function keyboard(){
       const viewport=window.visualViewport;
       const field=document.activeElement;
+      const editor=find(".nv-writing");
+      if(editor&&window.fitWritingViewport){
+        root.style.marginBottom="0";
+        window.fitWritingViewport(editor,editor.querySelector(".nv-scroll"));
+        return;
+      }
       const inset=viewport&&root.contains(field)&&field.matches("textarea,input")?
         Math.max(0,host.getBoundingClientRect().bottom-viewport.offsetTop-viewport.height):0;
       root.style.marginBottom=inset>80?Math.max(0,inset-30)+"px":"0";
@@ -253,8 +259,16 @@
     }
     const update=()=>requestAnimationFrame(()=>{if(visible())keyboard()});
     window.visualViewport?.addEventListener("resize",update);
+    window.visualViewport?.addEventListener("scroll",update);
+    window.addEventListener("resize",update);
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
-    cleanup=()=>{alive=false;serial++;controller?.abort();window.visualViewport?.removeEventListener("resize",update);root.remove()};
+    cleanup=()=>{
+      alive=false;serial++;controller?.abort();
+      window.visualViewport?.removeEventListener("resize",update);
+      window.visualViewport?.removeEventListener("scroll",update);
+      window.removeEventListener("resize",update);
+      root.remove();
+    };
     const nav=(title,action="home",end="")=>`<header>${button(action,glyph(action==="home"?"home":"back",22),"nv-round","",action==="home"?"回桌面":"返回")}<h1>${esc(title)}</h1><div>${end}</div></header>`;
     const writingKey=env.dbName+"-writing";
     const writingButton=()=>button("writing","文筆","nv-round nv-pen","","本局文筆");
@@ -387,7 +401,7 @@
       const global=view==="library";
       const custom=global?null:run.writing&&writingPreference(run.writing);
       const initial=custom||shelfWriting();
-      let follow=!global&&!custom, style=initial.style, saving=false;
+      let follow=!global&&!custom, style=initial.style, emotion=initial.emotion, balance=initial.balance, saving=false;
       const dialog=document.createElement("section");
       dialog.className="nv-writing";
       dialog.setAttribute("role","dialog");
@@ -403,6 +417,26 @@
         <div class="nv-styles" role="group" aria-label="敘事風格">${writingStyles.map(s=>
           `<button type="button" data-style="${s.id}">${s.label}</button>`).join("")}</div>
         <div class="nv-specimen"><small></small><blockquote></blockquote></div>
+        <div class="nv-tuning">
+          <div class="nv-target-row">
+            <label for="nv-target-words">每章字數</label>
+            <div><input type="text" inputmode="numeric" enterkeyhint="done" id="nv-target-words" aria-describedby="nv-target-help" autocomplete="off" placeholder="自訂"> 字</div>
+          </div>
+          <div class="nv-tuning-options nv-targets" role="group" aria-label="快速選擇字數">
+            ${wordRange.presets.map(n=>`<button type="button" data-words="${n}">${n||"預設"}</button>`).join("")}
+          </div>
+          <p id="nv-target-help" aria-live="polite"></p>
+          <h2 id="nv-emotion-label">情感濃度</h2>
+          <div class="nv-tuning-options" role="group" aria-labelledby="nv-emotion-label">
+            ${emotions.map(item=>`<button type="button" data-emotion="${item.id}">${item.label}</button>`).join("")}
+          </div>
+          <p data-emotion-hint aria-live="polite"></p>
+          <h2 id="nv-balance-label">敘事與對白</h2>
+          <div class="nv-tuning-options" role="group" aria-labelledby="nv-balance-label">
+            ${balances.map(item=>`<button type="button" data-balance="${item.id}">${item.label}</button>`).join("")}
+          </div>
+          <p>只調整寫法，不會直接改變好感度或劇情進度</p>
+        </div>
         <div class="nv-section">
           <label for="nv-writing-prompt">我的文筆提示詞</label>
           <button type="button" class="nv-link" data-pen="example">${glyph("plus",13)}填入範例</button>
@@ -416,6 +450,8 @@
       </footer>`;
       const get=q=>dialog.querySelector(q);
       const field=get("textarea"), apply=get('[data-pen="apply"]'), alert=get('[role="alert"]');
+      const target=get("#nv-target-words");
+      target.value=initial.words||"";
       field.value=initial.prompt;
       const children=Array.from(root.children);
       children.forEach(el=>el.setAttribute("inert",""));
@@ -433,10 +469,40 @@
         label.hidden=!hasText;
         label.textContent=field.value.length.toLocaleString("en-US")+" / "+writingLimit.toLocaleString("en-US");
         get(".nv-scope").textContent=global?"用於這個書架的新故事和沿用預設的存檔":
-          (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"從下次續寫生效":"從第一章生效");
+          (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"續寫或重寫時生效":"從第一章生效");
         alert.hidden=true;
       }
+      function readWords(){
+        const text=target.value.normalize("NFKC").trim();
+        if(!text)return 0;
+        const value=/^(?:\d{3,4}|\d,\d{3})$/.test(text)?Number(text.replace(",","")):NaN;
+        return value>=wordRange.min&&value<=wordRange.max?value:NaN;
+      }
+      function showTarget(){
+        const words=readWords(),invalid=!Number.isFinite(words);
+        target.setAttribute("aria-invalid",String(invalid));
+        apply.disabled=saving||invalid;
+        for(const b of dialog.querySelectorAll("[data-words]")){
+          b.setAttribute("aria-pressed",String(Number(b.dataset.words)===words));
+        }
+        const help=get("#nv-target-help");
+        help.classList.toggle("nv-invalid",invalid);
+        if(invalid)help.textContent="請輸入 300 到 3,000 的整數，或留空使用預設";
+        else if(!words)help.textContent="預設約 1,100～1,600 字，也能自訂 300～3,000 字";
+        else{
+          const {min,max}=chapterBounds(words);
+          help.textContent="每章正文 "+min.toLocaleString("en-US")+"～"+max.toLocaleString("en-US")+" 字，多視角合計。篇幅越長，等待和用量可能越多";
+        }
+      }
+      target.addEventListener("input",()=>{follow=false;showTarget();count()});
+      target.addEventListener("keydown",e=>{
+        if(e.key==="Enter"&&!e.isComposing){e.preventDefault();target.blur()}
+      });
       function preview(){
+        showTarget();
+        for(const b of dialog.querySelectorAll("[data-emotion]"))b.setAttribute("aria-pressed",String(b.dataset.emotion===emotion));
+        for(const b of dialog.querySelectorAll("[data-balance]"))b.setAttribute("aria-pressed",String(b.dataset.balance===balance));
+        get("[data-emotion-hint]").textContent=emotions.find(item=>item.id===emotion).hint;
         for(const b of dialog.querySelectorAll("[data-style]"))b.setAttribute("aria-pressed",String(b.dataset.style===style));
         const chosen=writingStyles.find(s=>s.id===style);
         get(".nv-specimen small").textContent=chosen.sample?"風格試讀":"劇本原調";
@@ -451,6 +517,20 @@
         e.stopPropagation();
         const el=e.target.closest("button");
         if(!el||saving)return;
+        if(el.hasAttribute("data-words")){
+          const words=Number(el.dataset.words);
+          if(words!==readWords())follow=false;
+          target.value=words||"";
+          preview();return;
+        }
+        if(el.dataset.emotion){
+          if(emotion!==el.dataset.emotion)follow=false;
+          emotion=el.dataset.emotion;preview();return;
+        }
+        if(el.dataset.balance){
+          if(balance!==el.dataset.balance)follow=false;
+          balance=el.dataset.balance;preview();return;
+        }
         if(el.dataset.style){
           if(style!==el.dataset.style)follow=false;
           style=el.dataset.style;preview();return;
@@ -459,16 +539,17 @@
         if(cmd==="cancel")return exit();
         if(cmd==="reset"){
           const base=global?writingPreference():shelfWriting();
-          follow=!global;style=base.style;field.value=base.prompt;preview();return;
+          follow=!global;style=base.style;emotion=base.emotion;balance=base.balance;
+          target.value=base.words||"";field.value=base.prompt;preview();return;
         }
         if(cmd==="example"){
           field.value="讓我自己發現，他還記得我隨口說過的話。寫曖昧時，讓他嘴上說的和手上做的偶爾有點出入。對白裡留一點玩笑，別急著解釋他為什麼這樣做，也別替我說出心意。";
           follow=false;count();field.focus();return;
         }
         if(cmd!=="apply")return;
-        const preference=writingPreference({style,prompt:field.value});
-        if(!preference){alert.hidden=false;alert.textContent="請把文筆提示詞縮短至 2,000 字以內";return}
-        saving=true;apply.disabled=true;field.readOnly=true;
+        const preference=writingPreference({style,prompt:field.value,words:readWords(),emotion,balance});
+        if(!preference){alert.hidden=false;alert.textContent="請確認每章字數與文筆提示詞長度";return}
+        saving=true;apply.disabled=true;field.readOnly=target.readOnly=true;
         try{
           if(global)env.preferences.setItem(writingKey,JSON.stringify(preference));
           else{
@@ -480,7 +561,7 @@
         }catch(err){
           alert.textContent=err.explain?err.message:"文筆設定未儲存，請確認裝置的儲存空間後重試";
           alert.hidden=false;return;
-        }finally{saving=false;apply.disabled=false;field.readOnly=false}
+        }finally{saving=false;field.readOnly=target.readOnly=false;showTarget()}
         if(visible()){
           exit();
           env.toast?.(global?"書架文筆已儲存":follow?"已沿用書架文筆":"已套用本局文筆");
@@ -750,7 +831,7 @@
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
         `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"||preview?messages(msg):""}`;
-      const header=`<div class="nv-meta">${chapterLabel(i+1)}</div>${details(t)}`;
+      const header=`<div class="nv-meta">${chapterLabel(i+1)}<span>${chapterSize(t).total.toLocaleString("en-US")} 字</span></div>${details(t)}`;
       return `<article>
         <div class="nv-scene">${cover(run.book)}</div>
         <div class="nv-chapter">${header}${t.ending||t.heading?`<h2>${esc(t.ending||t.heading)}</h2>`:""}</div>
@@ -885,7 +966,7 @@
       setWait(plan?"正在整理角色卡":redraft?"正在重寫"+label:jumpTo?"正在快轉至"+label:"正在寫"+label);
       controller=new AbortController();
       const ctrl=controller;
-      const timeout=setTimeout(()=>ctrl.abort(),265000);
+      const timeout=setTimeout(()=>ctrl.abort(),335000);
       try{
         // Reconstruct the state *before* this chapter, including its original player action.
         // No current recap, meter, message, event or hidden progress can become its own input.
@@ -903,7 +984,7 @@
         if(!valid())return;
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
-        if(!plan&&!completeChapter(body.chapter))
+        if(!plan&&!completeChapter(body.chapter,input.writing))
           throw problem(label+"未寫完整，進度已保留，請再試一次");
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,writingAtTurn:run.writing||null};
         if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);

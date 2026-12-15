@@ -322,3 +322,37 @@ html #screen #appWindow.visible:has(>.nv-app){
   .nv-app .nv-turn-tools [data-nv=advance]{margin-right:2px}
   .nv-app .nv-goals button{padding-inline:5px;letter-spacing:0}
 }
+
+/* Chapter preferences belong to the existing shelf and run writing editor. */
+.nv-app .nv-writing .nv-specimen{padding:16px 0}
+.nv-app .nv-writing .nv-specimen blockquote{margin-top:8px;font-size:15px;line-height:1.8}
+.nv-app .nv-tuning{border-bottom:1px solid var(--fine);padding:15px 0 17px}
+.nv-app .nv-target-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.nv-app .nv-target-row>div{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.nv-app .nv-writing #nv-target-words{
+  margin:0;padding:5px 10px;min-height:36px;width:85px;text-align:center;
+  font:500 16px/1.4 var(--sans);font-variant-numeric:tabular-nums;border:1px solid var(--fine);border-radius:7px;background:white
+}
+.nv-app .nv-writing #nv-target-words:focus{border-color:#466558}
+.nv-app .nv-writing #nv-target-words[aria-invalid=true]{border-color:var(--red)}
+.nv-app .nv-tuning h2{font:500 16px/1.6 var(--type);letter-spacing:.04em;margin:19px 0 8px}
+.nv-app .nv-tuning-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.nv-app .nv-tuning-options button{
+  min-height:42px;border:1px solid var(--fine);border-radius:7px;
+  font-size:14px;white-space:nowrap;letter-spacing:0;color:#424846
+}
+.nv-app .nv-targets button{font-size:13px;font-variant-numeric:tabular-nums}
+.nv-app .nv-tuning-options button[aria-pressed=true]{background:#224d50;border-color:#224d50;color:#fff;font-weight:500}
+.nv-app .nv-tuning p{margin:8px 0 0;font-size:12px;line-height:1.65}
+.nv-app .nv-tuning p.nv-invalid{color:var(--red)}
+.nv-app .nv-meta span{font:400 12px/1.5 var(--sans);letter-spacing:0;color:var(--muted)}
+@container novel (max-width:351px){
+  .nv-app .nv-tuning-options{gap:3px}
+  .nv-app .nv-tuning-options button{font-size:13px}
+  .nv-app .nv-targets button{font-size:12px}
+}
+
+.nv-app .nv-writing.writing-typing{top:var(--writing-top);bottom:auto;height:var(--writing-height)}
+.nv-app .nv-writing.writing-typing .nv-scroll{overflow-anchor:none}
+.nv-app .nv-writing.writing-typing>footer{padding-block:4px}
+.nv-app .nv-writing.writing-typing textarea{min-height:0;height:clamp(60px,calc(var(--writing-height) - 155px),156px);font-size:16px}

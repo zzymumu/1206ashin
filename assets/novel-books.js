@@ -88,20 +88,48 @@
     {id:"script",label:"劇本原調",
       guide:"依劇本原有的文風、敘事距離和段落節奏寫作。若未指定，沿用本局已建立的語氣，不另套用固定文風。"}
   ];
+  // Zero keeps the original chapter policy for existing saves and older clients.
+  const wordRange={min:300,max:3000,presets:[0,500,1000,1500,2000,3000]};
+  const emotions=[
+    {id:"low",label:"清淡",hint:"讓事情本身帶動故事，感情只留一點痕跡",guide:"以事件、對白中的資訊和具體動作為主。情感只留一個細微痕跡，不反覆放大心緒。"},
+    {id:"subtle",label:"含蓄",hint:"把在意藏進停頓、習慣和沒說完的話",guide:"藉改口、短暫沉默、平日習慣的細微改變留下情緒，讓讀者自己察覺，不急著點明。"},
+    {id:"natural",label:"自然",hint:"跟著人物關係和當下情境起伏",guide:"依處境和人物關係安排情緒的輕重，日常處放鬆，到了真正有所觸動的地方才停留。"},
+    {id:"rich",label:"濃厚",hint:"多寫心緒的轉折，以及一件事留下的餘韻",guide:"在關鍵處多停一會，寫出在意如何浮現、被掩飾又留下餘韻，讓人物前後的言行顯出內在波動。"},
+    {id:"intense",label:"強烈",hint:"放大這一幕原有的拉扯、喜悅或不安",guide:"抓住這一幕最強烈的真實感受，寫清觸發、壓抑、流露和餘波。用具體選擇與矛盾帶出張力，不靠喊叫、哭泣或堆疊形容詞。"}
+  ];
+  const balances=[
+    {id:"narration",label:"敘事多",guide:"多用行動、場景變化和可察覺的反應推進，讓少數關鍵台詞落在最有分量的時刻。"},
+    {id:"balanced",label:"均衡",guide:"依照現場節奏自然交替敘述與台詞，不強求固定比例。"},
+    {id:"dialogue",label:"對白多",guide:"當場景允許交談時，讓角色接話、改口和回應來推進，旁白只留下必要的動作與變化。不替玩家補話。"}
+  ];
   function writingPreference(value){
-    const {style=writingStyles[0].id,prompt=""}=value??{};
     if(value!=null&&(typeof value!=="object"||Array.isArray(value)))return null;
+    const {style=writingStyles[0].id,prompt="",words=0,emotion="natural",balance="balanced"}=value??{};
     if(typeof prompt!=="string"||prompt.length>writingLimit||!writingStyles.some(s=>s.id===style))return null;
-    return {style,prompt:prompt.trim()};
+    if(words!==0&&(!Number.isSafeInteger(words)||words<wordRange.min||words>wordRange.max))return null;
+    if(!emotions.some(s=>s.id===emotion)||!balances.some(s=>s.id===balance))return null;
+    return {style,prompt:prompt.trim(),words,emotion,balance};
   }
-  // Use only the printed prose. POV labels, dates, HUD, recap and choices don't count.
-  // Also used by the reader before it commits a *new* response to an existing save.
-  function completeChapter(chapter){
+  function chapterBounds(words){
+    if(!words)return {min:800,max:Infinity,paragraphs:6};
+    return {min:Math.ceil(words*4/5),max:Math.floor(words*6/5),
+      paragraphs:words<=500?3:words<=900?4:words<=1800?6:8};
+  }
+  // Count the displayed prose once across all views. Labels, recap, options
+  // and clocks are excluded. Repeated paragraphs cannot pad the lower bound.
+  function chapterSize(chapter){
     const parts=Array.isArray(chapter?.views)?chapter.views.map(v=>v?.text):[chapter?.scene];
-    if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return false;
-    const lines=parts.join("\n").split(/[\r\n]+/).map(s=>s.replace(/[\s\u200b-\u200d]/gu,"")).filter(Boolean);
+    if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return {total:0,unique:0,paragraphs:0};
+    const lines=parts.join("\n").split(/[\r\n]+/).map(s=>s.replace(/[\s\u200b-\u200d\ufeff]/gu,"")).filter(Boolean);
     const paragraphs=new Set(lines);
-    return paragraphs.size>=6 && Array.from([...paragraphs].join("")).length>=800;
+    return {total:Array.from(lines.join("")).length,unique:Array.from([...paragraphs].join("")).length,paragraphs:paragraphs.size};
+  }
+  function completeChapter(chapter,writing){
+    const options=writingPreference(writing);
+    if(!options)return false;
+    const limits=chapterBounds(options.words);
+    const size=chapterSize(chapter);
+    return size.paragraphs>=limits.paragraphs&&size.unique>=limits.min&&size.total<=limits.max;
   }
   // The stored beat is the NEXT scene. Old saves and incomplete replies need
   // the same actions in the reader, rewrite preview and Worker, without a reroll.
@@ -146,5 +174,5 @@
       scene:typeof row?.scene==="string"?row.scene.trim().slice(-3200):""
     }));
   }
-  globalThis.NovelBooks={recentChapters,priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
+  globalThis.NovelBooks={recentChapters,priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter};
 })();

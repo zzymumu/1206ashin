@@ -1,5 +1,5 @@
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult } from "./novel-stories.js";
-const {writingStyles,writingLimit,writingPreference,completeChapter}=globalThis.NovelBooks;
+const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=globalThis.NovelBooks;
 const focusByBook={
   years:"兩個視角各有自己的感官和記憶。同一件小事可在兩段年月裡彼此照應，別用另一人的心聲補足眼前的未知。",
   stage:"讓舞台內外的工作節奏、同行人的在場與否，影響角色敢說什麼、在何時改口。",
@@ -35,7 +35,7 @@ const chapterRule=[
   "第一章讓讀者進入現場，透過一件具體的事看見人物想要什麼、遇到什麼阻礙。續章從 recent 最後的現場接起，先兌現 action 的後果，再展開新的因果。以 recap 銜接長線，讓先前一個細節在合適的時候改變當下，不複述摘要或重演上章。",
   "圍繞一件核心事件寫出數次相扣的發展。讓人物採取行動、遇到阻力，出現有來由的轉折，落實一項讀者看得出的改變，例如誤會被拆穿、線索改變方向或約定需要付出代價。限於同一現場或一句回覆時，以該場景中的人、物、行為與新發現推進，不跨過必須由玩家決定的事。",
   "收住本章的局部事件，再由它的結果引出下一個真正影響走向的選擇，章末才交棒一次。終章則兌現伏筆、交代選擇帶來的結局並收束。禁止把同一章拆成多回合，禁止連寫下一章，勿靠重複、空泛感想或景物堆字。recap 記住具體結果與尚未解決的事。",
-  "正文目標 1100 至 1600 字，至少 800 個非空白字元、6 個不同的自然段。對話和敘述按小說閱讀節奏分段，JSON 字串內用 \\n 換段。多視角依專屬規則只寫 views，各段 text 共同組成一章，字數、段數合計。標題、時間地點、選項、信件欄位和摘要都不計。除專屬格式另有規定，heading 填切題的短章名，不寫章號，正文不加標題或分節編號。"
+  "依本次進度中的 chapterGuide 設定正文篇幅、情感濃度與對白比重。若例文、文風或文筆提示詞與這三項選擇衝突，這三項以 chapterGuide 為準，不改劇情快慢、好感度或關係，也不出現在正文、摘要與角色記憶中。對話和敘述按小說閱讀節奏分段，JSON 字串內用 \\n 換段。多視角依專屬規則只寫 views，各段 text 共同組成一章，字數、段數合計。標題、時間地點、選項、信件欄位和摘要都不計。除專屬格式另有規定，heading 填切題的短章名，不寫章號，正文不加標題或分節編號。"
 ].join("\n");
 
 const text = (s, max) => typeof s === "string" ? s.trim().slice(0,max) : "";
@@ -145,7 +145,7 @@ function readObject(data) {
   try { return JSON.parse(raw.slice(start,end+1)); } catch { return; }
 }
 
-function readChapter(row,input,convert,id) {
+function readChapter(row,input,convert,id,writing,issue) {
   if (!row) return;
   const years=id==="years"?yearsChapter(row,input,convert):null;
   if(id==="years"&&!years)return;
@@ -163,7 +163,13 @@ function readChapter(row,input,convert,id) {
   };
   if (id && !storyResult(id,row,input,chapter,convert))return;
   // Check the text that will actually be shown, after book-specific edits.
-  if (!completeChapter(chapter))return;
+  if (!completeChapter(chapter,writing)){
+    const size=chapterSize(chapter),limits=chapterBounds(writing.words);
+    if(size.total>limits.max)issue.reason="上一版正文有 "+size.total+" 字，超過上限，請精簡重複的細節。";
+    else if(size.unique<limits.min)issue.reason="上一版扣除重複段落後只有 "+size.unique+" 字，篇幅不足，請補足事件與反應。";
+    else issue.reason="上一版只有 "+size.paragraphs+" 個不同的自然段，請按動作和對白分段。";
+    return;
+  }
   const prose=chapter.views?.map(v=>v.text).join("\n")||chapter.scene;
   const headings=prose.match(/^\s*(?:#+\s*)?第\s*[零〇一二三四五六七八九十百千兩0-9０-９]+\s*章(?:[\s：:、]|$)/gm);
   if (headings?.length>1)return;
@@ -171,6 +177,32 @@ function readChapter(row,input,convert,id) {
   if (last && chapter.scene.slice(-3200).replace(/\s/g,"")===last.replace(/\s/g,""))return;
   return chapter;
 }
+
+// Only settings projected by writingPreference() are used here. Keep these
+// directions after the stable manuscript and prior scenes for prefix reuse.
+function lengthGuide(words){
+  const limits=chapterBounds(words);
+  const target=words?"正文目標約 "+words+" 字，控制在 "+limits.min+" 至 "+limits.max+" 個非空白字元":
+    "正文目標 1100 至 1600 字，至少 800 個非空白字元";
+  return target+"，至少 "+limits.paragraphs+" 個不同的自然段。多視角合計，不是每個視角各寫一份。";
+}
+function chapterGuide(writing){
+  const emotion=emotions.find(e=>e.id===writing.emotion);
+  const balance=balances.find(b=>b.id===writing.balance);
+  return [
+    lengthGuide(writing.words),
+    "情感濃度「"+emotion.label+"」"+emotion.guide,
+    "敘事與對白「"+balance.label+"」"+balance.guide,
+    "濃度只改變情緒在文字中的呈現。高濃度不表示更相愛，低濃度也不表示疏遠。無論篇幅長短，遵守本章視角、知情範圍、人物界線與停點，不額外製造衝突、親密、告白或改變數值。獨白、書信與對話次數以劇本限制為準。"
+  ].join("\n");
+}
+function chapterBudget(book,writing){
+  // Retain headroom for choices, checkpoints, hidden progress and JSON.
+  if(!writing)return book==="years"?6500:3800;
+  const base=writing.words?Math.max(3000,Math.ceil(writing.words*1.8)+2000):5500;
+  return Math.min(8192,base+(book==="years"?1000:0));
+}
+
 
 // Position a growing chronological prefix ahead of all per-turn changes.
 // The state here has already been projected by prepare() and storyContext().
@@ -180,7 +212,7 @@ function chapterInput(manuscript,writing,state){
   const fixed="本局劇本\n"+JSON.stringify(manuscript)+
     (writing.prompt?"\n文筆提示詞\n"+JSON.stringify(writing.prompt):"")+
     "\n本局進度與行動\n";
-  const ordered={plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,...turn,action};
+  const ordered={plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,...turn,chapterGuide:chapterGuide(writing),action};
   return retryGuide=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide})});
 }
 
@@ -207,8 +239,9 @@ export async function novelTurn(raw, complete, convert, respond) {
   const {manuscript,state,extra} = prepared;
   const planning=raw.task==="plan"&&["years","stage"].includes(manuscript.book)&&state.turn===0;
   const writing=planning?null:writingPreference(raw.writing);
-  if(!planning&&!writing)return respond({error:"請選擇文筆風格，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
+  if(!planning&&!writing)return respond({error:"請確認文筆、字數與情感設定，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
   try {
+    const budget=chapterBudget(manuscript.book,writing);
     const input=planning?null:chapterInput(manuscript,writing,state);
     let messages=planning?planPrompt(manuscript):[
       {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章格式。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
@@ -218,7 +251,7 @@ export async function novelTurn(raw, complete, convert, respond) {
     // Retry only one incomplete generation. Reuse the exact pre-turn state, including
     // the random event, and never put a rejected draft into history or the recap.
     for(let attempt=0;attempt<2;attempt++){
-      const upstream=await complete(messages);
+      const upstream=await complete(messages,budget);
       if (!upstream.ok) {
         const status = upstream.status;
         await upstream.body?.cancel().catch(()=>{});
@@ -234,15 +267,21 @@ export async function novelTurn(raw, complete, convert, respond) {
         const setup=finishPlan(manuscript,object,convert);
         return setup?respond({setup},200):respond({error:"角色卡還有缺漏，請確認年齡、欄位後再試"},502);
       }
-      const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book);
+      const issue={};
+      const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book,writing,issue);
       cacheUsage=addUsage(cacheUsage,data?.usage);
       if (chapter)return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
       const first=data?.choices?.[0];
+      if(attempt&&issue.reason&&writing.words){
+        const {min,max}=chapterBounds(writing.words);
+        return respond({error:"這次已重試一次，正文仍未符合 "+min+"～"+max+" 字或分段要求。進度已保留，可以調整篇幅後再試。"},502);
+      }
       if(attempt||!first||first.finish_reason==="content_filter"||first.message?.refusal)break;
       const reason=first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
         !object?"上次 JSON 不完整。換段請用 \\n，勿輸出 JSON 以外的內容。":
-        "上次未通過章節檢查。確認正文有足夠篇幅、分段、實質新進展，並核對本冊必填欄位、選項數與進度規則。";
-      const retryGuide=reason+"請依原進度重新完整寫出第 "+state.number+" 章，至少 800 字、6 個不同自然段。只結算這一次行動，不接續失敗草稿。";
+        issue.reason||"上次未通過章節檢查。確認正文有足夠篇幅、分段、實質新進展，並核對本冊必填欄位、選項數與進度規則。";
+      const retryGuide=reason+"請依原進度重新完整寫出第 "+state.number+" 章。"+lengthGuide(writing.words)+
+        "完整收尾。沿用 chapterGuide，只結算這一次行動，不接續失敗草稿。";
       messages=[messages[0],input(retryGuide)];
     }
     return respond({error:"這一章未寫完整或格式有誤，進度已保留。請再試一次。"},502);

@@ -130,7 +130,7 @@ test("preferences survive reopening, are scoped by story and player, and never e
     buildDateRelationshipMemoryPayload:()=>({}),getLineDeviceDateTime:()=>({}),lineStoryForReply:()=>({}),lineStorySettingsForApi:()=>({}),
     lineChenMemoriesForPrompt:()=>[],lineMonsterMemoriesForPrompt:()=>[],persistDate(){},saveDateRelationshipUpdates(){},
     requestDateCompletion:async input=>{body=input;return {reply:"續寫內容"}}};
-  const app=runInNewContext(read("assets/date-writing.js")+"\n"+code+"\n({renderDateApp,dateStorageKey,sendDateTurn})",ctx);
+  const app=runInNewContext(read("assets/date-story.js")+"\n"+read("assets/date-writing.js")+"\n"+code+"\n({renderDateApp,dateStorageKey,sendDateTurn})",ctx);
   app.renderDateApp();
   const stored={style:"quiet",length:"long",prompt:"DIRECTIONS"};
   assert(view.saveWriting(stored));

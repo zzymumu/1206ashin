@@ -13,6 +13,7 @@ const part=(start,end)=>{
   return html.slice(i,j);
 };
 const source=[
+  readFileSync(new URL('../assets/date-story.js',import.meta.url),'utf8'),
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
   part('  const roleCanonicalId=', '  const roleLegacyKey='),
   part('  function dateBaseKey()', '  function renderDateApp()'),
