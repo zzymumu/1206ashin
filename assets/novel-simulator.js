@@ -169,21 +169,55 @@
     if(!script.trim()||script.includes("\x00"))throw problem("沒有讀到劇本文字，掃描檔請先轉成文字");
     return fresh("",script.trim(),file.name.replace(/\.[^.]+$/,"").slice(0,80));
   }
+  // Select fields from this save only. Display settings, alternate drafts,
+  // usage figures and data from other books never enter a model request.
+  const progressKeys={
+    years:["phase","signed","recognized","date","time","place"],
+    stage:["week","event","total"],
+    marriage:["round","step","when","place"],
+    yellow:["mode","when","place","schedule","finances"],
+    priest:["beat","ready","axes","privateRecord"],
+    school:["scene","replies","place","used"]
+  };
+  function select(row,keys){
+    return Object.fromEntries(keys.filter(k=>row?.[k]!==undefined).map(k=>[k,row[k]]));
+  }
   function submission(run,task,shelfWriting){
-    const last=run.history.at(-1);
-    const input={task,book:run.book,title:run.title,player:run.player,mode:run.mode,stats:last?.stats||run.stats,
-      turn:run.history.length,action:run.draft,recap:last?.recap,notes:run.notes,
-      recent:run.history.slice(-10).map(({scene,action})=>({scene,action}))};
-    if(task!=="plan"){
-      input.writing=(run.writing&&writingPreference(run.writing))||shelfWriting();
-      input.pace=run.pace||"normal";
+    const {book,history}=run;
+    const last=history.at(-1);
+    const input={task,book,mode:run.mode,turn:history.length,
+      stats:(last?.stats||run.stats||[]).map(s=>select(s,["name","value","min","max"]))};
+    if(book)input.cards=select(run.cards,fields(book).map(f=>f.key));
+    else Object.assign(input,select(run,["script","title","player"]));
+    if(task==="plan")return input;
+    input.writing=writingPreference(run.writing||shelfWriting())||writingPreference();
+    input.pace=run.pace||"normal";
+    input.notes=run.notes;
+    input.action=run.draft;
+    input.recap=last?.recap;
+    input.recent=window.NovelBooks.recentChapters(history,input.turn);
+    if(!book)return input;
+    if(last?.progress)input.progress=select(last.progress,progressKeys[book]||[]);
+    if(book==="years"||book==="stage")input.plan=run.plan==="已確認"?"":run.plan;
+    if(book==="marriage")input.secret=last?.secret;
+    if(["years","stage","marriage","yellow"].includes(book)){
+      input.mail=history.slice(-12).flatMap(t=>t.mail||[]).slice(-12)
+        .map(m=>select(m,["app","sender","original"]));
     }
-    if(!run.book)return {...input,script:run.script};
-    return {...input,cards:run.cards,plan:run.plan==="已確認"?"":run.plan,progress:last?.progress,secret:last?.secret,
-      mail:run.history.slice(-12).flatMap(t=>t.mail||[]).slice(-12),
-      periodLog:run.history.flatMap(t=>t.events||[]).slice(-80),
-      knowledge:run.history.flatMap(t=>t.facts||[]).slice(-80),
-      checkpoints:run.history.map(t=>t.summary).filter(Boolean).slice(-4)};
+    if(book==="years"){
+      input.periodLog=history.flatMap(t=>t.events||[]).slice(-80)
+        .map(e=>select(e,["kind","period","cause","result"]));
+      input.knowledge=history.flatMap(t=>t.facts||[]).slice(-80)
+        .map(f=>select(f,["who","what","when","via","certainty"]));
+      input.checkpoints=history.map(t=>t.summary).filter(Boolean).slice(-4);
+    }
+    return input;
+  }
+  function chapterUsage(usage){
+    const {hit,miss}=usage||{};
+    const total=hit+miss;
+    if(![hit,miss,total].every(n=>Number.isSafeInteger(n)&&n>=0)||!total)return "";
+    return `<details class="nv-form"><summary>這一章的快取</summary><p>輸入未命中率 ${(miss/total*100).toFixed(1)}% · 命中 ${hit}，未命中 ${miss} 個 token</p><p>只計算模型服務回報的這一版正文請求，含自動重試。與 LINE 私聊分開計算</p></details>`;
   }
   function meters(now,before=[],expanded=false) {
     if(!now?.length)return "";
@@ -762,6 +796,7 @@
         <details class="nv-form"><summary>暫停與補充設定</summary><p>在這裡改規則、補充設定或寫下想避開的內容，會在下一章生效</p><textarea maxlength="2000" rows="4" aria-label="本局設定" data-notes>${esc(run.notes)}</textarea>${button("notes","儲存設定","nv-link")}</details>
         ${run.book==="years"?`<details class="nv-form"><summary>時間線與事件</summary><p>本週自 ${p.week} 起 · ${p.weekDone?"已發生":"待發生"}<br>${p.month} 月度意外 · ${p.monthDone?"已發生":"待發生"}</p>${h.flatMap(t=>t.events).map(e=>`<p>${esc([e.date,e.place,e.people,e.cause,e.result].join(" · "))}</p>`).join("")}</details>
         <details class="nv-form"><summary>每十章摘要</summary>${h.map((t,i)=>t.summary?`<h3>${chapterLabel(i+1)}</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十章後會在這裡看到第一份摘要</p>"}</details>`:""}
+        ${chapterUsage(current().cacheUsage)}
         <h3>章節目錄</h3>${h.map((t,i)=>button("read",`<small>${chapterLabel(i+1)}</small><span>${esc(t.ending||t.heading||t.scene.slice(0,22))}</span>`+glyph("next",16),"nv-history",i)).join("")}`);
     }
     function readChapter(i){
@@ -871,6 +906,7 @@
         if(!plan&&!completeChapter(body.chapter))
           throw problem(label+"未寫完整，進度已保留，請再試一次");
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,writingAtTurn:run.writing||null};
+        if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
             throw problem("這次的正文和已有版本相同，原文已保留，可以再試一次");

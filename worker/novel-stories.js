@@ -73,12 +73,13 @@ const yearsFormat=[
 
 export function storyContext(raw,state,book) {
   const id=book.book;
-  const old=raw.progress||{};
+  const old=state.turn&&raw.progress||{};
   const now=state.turn+1;
-  state.notes=cut(raw.notes,2000);
-  state.plan=cut(raw.plan,3500);
-  state.random=Math.random();
-  state.mail=lines(raw.mail,12).map(m=>({app:cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original)}));
+  if(id==="years"||id==="stage")state.plan=cut(raw.plan,3500);
+  if(state.turn&&["years","stage","marriage","yellow"].includes(id)){
+    const mail=lines(raw.mail,12).map(m=>({app:cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original)}));
+    if(mail.length)state.mail=mail;
+  }
   if(id==="priest")return cloisterContext(state,old);
   if(id==="years"){
     state.phase=old.signed&&old.phase===1?2:Math.max(1,Math.min(4,Number(old.phase)||1));
@@ -86,9 +87,9 @@ export function storyContext(raw,state,book) {
     state.recognized=old.recognized===true;
     state.clock=clock(old);
     state.checkpoint=now%10===0;
-    state.checkpoints=lines(raw.checkpoints,4).map(v=>cut(v,3000));
-    state.knowledge=lines(raw.knowledge,80).map(f=>({who:cut(f?.who,50),what:cut(f?.what),when:cut(f?.when,60),via:cut(f?.via,150),certainty:cut(f?.certainty,15)}));
-    state.periodLog=lines(raw.periodLog,80).map(e=>({kind:e?.kind==="month"?"month":"week",period:cut(e?.period,10),cause:cut(e?.cause,100),result:cut(e?.result,180)}));
+    state.checkpoints=lines(state.turn&&raw.checkpoints,4).map(v=>cut(v,3000));
+    state.knowledge=lines(state.turn&&raw.knowledge,80).map(f=>({who:cut(f?.who,50),what:cut(f?.what),when:cut(f?.when,60),via:cut(f?.via,150),certainty:cut(f?.certainty,15)}));
+    state.periodLog=lines(state.turn&&raw.periodLog,80).map(e=>({kind:e?.kind==="month"?"month":"week",period:cut(e?.period,10),cause:cut(e?.cause,100),result:cut(e?.result,180)}));
     return yearsFormat+"\n"+privateMail;
   }
   if(id==="yellow"){
@@ -106,7 +107,7 @@ export function storyContext(raw,state,book) {
     const move=old.event>=old.total && old.total>0;
     state.week=move?week+1:week;
     state.event=move?1:Math.min(3,Math.max(1,Math.trunc(+old.event||0)+1));
-    state.total=state.event===1?2+Math.floor(state.random*2):old.total===3?3:2;
+    state.total=state.event===1?2+Math.floor(Math.random()*2):old.total===3?3:2;
     const v=state.stats.map(s=>s.value);
     state.stage=bands[stageOf(v[0])]?.[1];
     state.pressures=[v[2]<20&&"心情低落",v[4]<30&&"媒體曝光危機",v[1]>60&&"被認出",v[3]<500&&"經濟困難",v[5]>80&&"公司干預",v[6]>90&&"事業壓力過重"].filter(Boolean);

@@ -94,7 +94,14 @@ try{
   assert.equal(requestCount,beforeWriting+writingStyles.length);
   const dynamic=resume(own,out,"去橋下找人");
   // One-off pacing is a direction to the narrator, never an action or extra request.
-  const stateOf=()=>JSON.parse(last.messages.at(-1).content.split("本局進度與行動").at(-1));
+  const stateOf=(request=last)=>JSON.parse(request.messages.at(-1).content.split("本局進度與行動").at(-1));
+  function checkRepair(first,repair){
+    const {retryGuide,...preTurn}=stateOf(repair);
+    assert.deepEqual(preTurn,stateOf(first));
+    assert.deepEqual(first.messages[0],repair.messages[0]);
+    assert(repair.messages[1].content.startsWith(first.messages[1].content.slice(0,-1)));
+    assert.match(retryGuide,/重新完整寫出第 \d+ 章/);
+  }
   // Never count metadata, duplicated paragraphs, a second chapter, or an unbroken block.
   assert.match(last.messages[0].content,/一回合一章/);
   assert.doesNotMatch(last.messages[0].content,/250–450/);
@@ -118,8 +125,8 @@ try{
     const result=await send(dynamic,[incomplete,base]);
     assert.equal(requestCount-count,2);
     const [first,repair]=requests.slice(-2);
-    assert.deepEqual(first.messages[1],repair.messages[1]);
-    assert.match(repair.messages[0].content,/重新完整寫出第 2 章/);
+    checkRepair(first,repair);
+    assert.match(stateOf().retryGuide,/重新完整寫出第 2 章/);
     assert.equal(stateOf().number,2);
     assert.equal(result.stats[0].value,45);
     assert.equal(result.recap,base.recap);
@@ -236,7 +243,7 @@ try{
   }
   raw={...start("stage"),cards:{g1f0:cast[0]}};
   out=await send(raw,[tiny,base]);
-  assert.deepEqual(requests.at(-2).messages[1],requests.at(-1).messages[1]);
+  checkRepair(requests.at(-2),requests.at(-1));
   assert.equal(out.stats.length,7);assert.equal(out.progress.stage,"陌生人");
   const nextStage=await send(resume(raw,out),{...base,scene:scene("無線電又響了。"),stats:[m("好感度",100),m("心情值",85)]});
   assert.equal(nextStage.stats[0].value,out.stats[0].value+5);

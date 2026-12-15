@@ -27,21 +27,25 @@ export function cloisterContext(state,progress) {
     /^(?:前往|去|走[進进]|抵達|抵达)教堂|^下一?次[见見]面/
   ].some(pattern=>pattern.test(command));
   let beat=Math.max(0,Math.min(6,Math.trunc(+progress.beat)||0));
-  if(beat===4&&progress.ready&&skip)beat=5;
+  if(beat===4&&progress.ready===true&&skip)beat=5;
   state.beat=beat;
   state.skip=skip;
   state.privateRecord=clip(progress.privateRecord,2500);
   state.axes=state.turn?tracks(progress.axes):tracks({自我克制:94,夢境強度:42,淫魔興趣:65});
-  state.paused=beat===4&&progress.ready;
-  return [
-    "本冊無標題，不顯示判定、數值、階段或任務，stats 為空陣列。正文使用第二人稱「你」，中文敘事。在下列場景內完成一章，延續上章的具體變化，讓眼前發生的事有新的結果。",
-    "從第一章起，非結局的 choices 提供 3 至 5 個不同的第一人稱短句，分別回應本章末尾具體的物件、動作或對話。只用玩家已知的線索，不劇透、不替玩家決定，不把選項寫進正文或信裡。結局 choices 留空。",
+  state.paused=beat===4&&progress.ready===true;
+  // Only this turn's directions change. Keep them after the script and prior scenes.
+  state.sceneGuide=[
     beat===4?"決定明天去教堂後，choices 只列今晚能做的事。前往次日的選項由介面另加。":"選項須配合下一個必經節點，不提前揭露未出現的人物、信件或地點。",
     beat===0&&state.turn>0?
       "承接上一章尚未結束的夢，讓先前反常的細節產生新後果。這一章讓夢自然斷裂，next 設 true。醒來另起一章。神父尚未出現，禁止寫信件和教堂。":
     beat===6&&(skip||state.pace==="fast")?
       (skip?"可壓縮非關鍵過場，補足到訪、夢境與現實改變。":"在這次到訪內推進到一個實質變化。")+"不可越過第一次接觸或任何需要玩家回應的地方。":
-    state.paused?"決定已經做出。依玩家行動在當晚繼續一件新的事，寫出這封信對現實生活造成的具體影響，不重複決定或讀信。在必須回應處停下，不能跳日。":paragraphs[beat],
+    state.paused?"決定已經做出。依玩家行動在當晚繼續一件新的事，寫出這封信對現實生活造成的具體影響，不重複決定或讀信。在必須回應處停下，不能跳日。":paragraphs[beat]
+  ].join("\n");
+  return [
+    "本冊無標題，不顯示判定、數值、階段或任務，stats 為空陣列。正文使用第二人稱「你」，中文敘事。在下列場景內完成一章，延續上章的具體變化，讓眼前發生的事有新的結果。",
+    "從第一章起，非結局的 choices 提供 3 至 5 個不同的第一人稱短句，分別回應本章末尾具體的物件、動作或對話。只用玩家已知的線索，不劇透、不替玩家決定，不把選項寫進正文或信裡。結局 choices 留空。",
+    "本章依進度中的 sceneGuide 寫作與設計選項，不越過指定停點。",
     "skip 只表示玩家是否下了前進時間的指令，不能跳過序章或重要停點。留白的角色卡欄位在第一輪自然補齊並寫入 privateRecord，已設定的性格、人生經歷、能力與界線不可自行修改。",
     "next 表示本章是否已完成指定節點，完成時設 true。不能一次跨越兩個節點。玩家說繼續就從上章結尾寫出下一個實質變化，skip 為真才可依上述場景往前推進日期。每個關鍵動作留在玩家能回應的位置。",
     "JSON 另有 axes（鍵同輸入 22 項，0 至 100 的絕對值，可升可降），privateRecord（完整滾動紀錄，不可出現在正文）。記錄角色留白處生成的固定設定、日期、時間、天氣、地點、每次到訪及實際交流、雙方已知與未知、記住的習慣、不同接近方式、主動與被動、來信和夢境變化、拒絕和承諾、尚未解決的話。"

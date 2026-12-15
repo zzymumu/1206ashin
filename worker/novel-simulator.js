@@ -113,11 +113,9 @@ function prepare(raw) {
     if(!turn)stats.splice(0,stats.length,...baseline);
     if(stats.length!==5||baseline.some((s,i)=>stats[i].name!==s.name))return;
   }
-  const recent = Array.isArray(raw.recent) ? raw.recent.slice(-10).map(row => ({
-    action:text(row?.action,1200), scene:typeof row?.scene==="string"?row.scene.trim().slice(-3200):""
-  })) : [];
+  const recent=globalThis.NovelBooks.recentChapters(raw.recent,turn);
   if (turn && !recent.length) return;
-  const state={turn, number:turn+1, stats, recap:text(raw.recap,2000), recent, notes:text(raw.notes,2000), action:turn?action:"開始第一章"};
+  const state={turn, number:turn+1, stats, recap:turn?text(raw.recap,2000):"", recent, notes:text(raw.notes,2000), action:turn?action:"開始第一章"};
   if(jumpTo)state.jumpTo=jumpTo;
   if(jumpTo||pace!=="normal"){
     state.pace=jumpTo?"once":pace;
@@ -174,6 +172,33 @@ function readChapter(row,input,convert,id) {
   return chapter;
 }
 
+// Position a growing chronological prefix ahead of all per-turn changes.
+// The state here has already been projected by prepare() and storyContext().
+// Never serialize the raw request, an entire save, or any data from LINE.
+function chapterInput(manuscript,writing,state){
+  const {plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,action,...turn}=state;
+  const fixed="本局劇本\n"+JSON.stringify(manuscript)+
+    (writing.prompt?"\n文筆提示詞\n"+JSON.stringify(writing.prompt):"")+
+    "\n本局進度與行動\n";
+  const ordered={plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,...turn,action};
+  return retryGuide=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide})});
+}
+
+// Only count input explicitly accounted for by the provider. Missing cache
+// data for either attempt makes the whole figure unavailable, never 0% or 100%.
+function addUsage(previous,usage){
+  if(!previous||!usage)return null;
+  const count=n=>typeof n==="string"&&/^\d+$/.test(n)?Number(n):n;
+  const hit=count(usage.prompt_cache_hit_tokens??usage.prompt_tokens_details?.cached_tokens);
+  const total=count(usage.prompt_tokens);
+  const miss=usage.prompt_cache_miss_tokens==null&&Number.isSafeInteger(total)
+    ?total-hit:count(usage.prompt_cache_miss_tokens);
+  if(![hit,miss].every(n=>Number.isSafeInteger(n)&&n>=0)||
+      (total!=null&&total!==hit+miss)||
+      !Number.isSafeInteger(previous.hit+previous.miss+hit+miss))return null;
+  return {hit:previous.hit+hit,miss:previous.miss+miss};
+}
+
 // The caller supplies the game's normal provider transport, never its LINE context.
 export async function novelTurn(raw, complete, convert, respond) {
   let prepared;
@@ -184,13 +209,12 @@ export async function novelTurn(raw, complete, convert, respond) {
   const writing=planning?null:writingPreference(raw.writing);
   if(!planning&&!writing)return respond({error:"請選擇文筆風格，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
   try {
-    // Keep fixed instructions and the full script ahead of the changing turn.
-    const messages = planning?planPrompt(manuscript):[
-      {role:"system",content:director+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
-      {role:"user",content:"本局劇本\n"+JSON.stringify(manuscript)+
-        (writing.prompt?"\n文筆提示詞\n"+JSON.stringify(writing.prompt):"")+
-        "\n本局進度與行動\n"+JSON.stringify(state)}
+    const input=planning?null:chapterInput(manuscript,writing,state);
+    let messages=planning?planPrompt(manuscript):[
+      {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章格式。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
+      input()
     ];
+    let cacheUsage={hit:0,miss:0};
     // Retry only one incomplete generation. Reuse the exact pre-turn state, including
     // the random event, and never put a rejected draft into history or the recap.
     for(let attempt=0;attempt<2;attempt++){
@@ -211,13 +235,15 @@ export async function novelTurn(raw, complete, convert, respond) {
         return setup?respond({setup},200):respond({error:"角色卡還有缺漏，請確認年齡、欄位後再試"},502);
       }
       const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book);
-      if (chapter)return respond({chapter},200);
+      cacheUsage=addUsage(cacheUsage,data?.usage);
+      if (chapter)return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
       const first=data?.choices?.[0];
       if(attempt||!first||first.finish_reason==="content_filter"||first.message?.refusal)break;
       const reason=first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
         !object?"上次 JSON 不完整。換段請用 \\n，勿輸出 JSON 以外的內容。":
         "上次未通過章節檢查。確認正文有足夠篇幅、分段、實質新進展，並核對本冊必填欄位、選項數與進度規則。";
-      messages[0]={role:"system",content:messages[0].content+"\n"+reason+"請依原進度重新完整寫出第 "+state.number+" 章，至少 800 字、6 個不同自然段。只結算這一次行動，不接續失敗草稿。"};
+      const retryGuide=reason+"請依原進度重新完整寫出第 "+state.number+" 章，至少 800 字、6 個不同自然段。只結算這一次行動，不接續失敗草稿。";
+      messages=[messages[0],input(retryGuide)];
     }
     return respond({error:"這一章未寫完整或格式有誤，進度已保留。請再試一次。"},502);
   } catch {

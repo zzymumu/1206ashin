@@ -134,5 +134,17 @@
     if(ready)result.push(visit);
     return result;
   }
-  globalThis.NovelBooks={priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
+  // Keep the same opening chapters for seven turns at a time. The next
+  // block overlaps by four chapters, with the rolling recap for older events.
+  // Derive it from the pre-turn count so reopening, rewinding and retrying
+  // use the same slice. Never mutate or truncate the saved history.
+  function recentChapters(history,turn){
+    if(!Array.isArray(history)||!Number.isSafeInteger(turn)||turn<=0)return [];
+    const count=turn<4?turn:4+(turn-4)%7;
+    return history.slice(-count).map(row=>({
+      action:typeof row?.action==="string"?row.action.trim().slice(0,1200):"",
+      scene:typeof row?.scene==="string"?row.scene.trim().slice(-3200):""
+    }));
+  }
+  globalThis.NovelBooks={recentChapters,priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
 })();
