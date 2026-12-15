@@ -102,7 +102,8 @@ const scene = {
   }
 };
 const dateAnswer = () => ({
-  paragraphs:[{kind:'narration', text:'他推開店門，笑了笑'}],
+  paragraphs:Array.from({length:8},(_,i)=>({kind:'narration',
+    text:(i?"第"+i+"幕":"他推開店門，笑了笑")+"玻璃上的水珠沿著窗框緩緩滑下，身後的風鈴又響了一次。".repeat(4)})),
   actionText:'推開店門', expressionText:'笑了笑'
 });
 

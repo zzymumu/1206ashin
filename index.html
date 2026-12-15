@@ -2739,8 +2739,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/weather.js?v=20261214d1"></script>
   <link rel="stylesheet" href="assets/phone-ui.css?v=20261214p1">
   <script defer src="assets/phone-ui.js?v=20261214p2"></script>
-  <link rel="stylesheet" href="assets/date-ui.css?v=20261214f2">
-  <script defer src="assets/date-ui.js?v=20261214f2"></script>
+  <link rel="stylesheet" href="assets/date-ui.css?v=20261215w1">
+  <script defer src="assets/date-writing.js?v=20261215w1"></script>
+  <script defer src="assets/date-ui.js?v=20261215w1"></script>
   <link rel="stylesheet" href="assets/shop-ui.css?v=20261213-1">
   <script defer src="assets/shop-catalog.js?v=20261213-1"></script>
   <script defer src="assets/shop-ui.js?v=20261213-1"></script>
@@ -14975,6 +14976,12 @@ function bshopProductCard(id,item){
     catch(_){showToast("這次約會已完成，但手機空間不足，無法保存感情延續記憶")}
   }
 
+  function dateWritingPreference(){
+    const options=globalThis.DateWriting;
+    if(!options)return;
+    try{return options.preference(JSON.parse(localStorage.getItem(dateStorageKey()+":writing-v1")))||options.preference()}
+    catch{return options.preference()}
+  }
   function renderDateApp(){
     if(activeApp!=="date")return;
     const ui=window.DateBook;
@@ -14983,7 +14990,12 @@ function bshopProductCard(id,item){
       return;
     }
     const scene=dateScene;
-    const view={app:appWindow,places:datePlaces,people:LINE_CHARACTERS,name:id=>lineDisplayNameFor(id),avatar:id=>lineCharacterAvatarSrc(id),
+    const writingKey=dateStorageKey()+":writing-v1";
+    const view={writing:dateWritingPreference(),saveWriting:value=>{
+      if(writingKey!==dateStorageKey()+":writing-v1"||scene!==dateScene||activeApp!=="date")return false;
+      try{localStorage.setItem(writingKey,JSON.stringify(value));return true}
+      catch{return false}
+    },app:appWindow,places:datePlaces,people:LINE_CHARACTERS,name:id=>lineDisplayNameFor(id),avatar:id=>lineCharacterAvatarSrc(id),
       ids:dateRecordParticipantIds,summary:dateRecordSummary,time:dateRecordTimeLabel,nav:dateNavState,haptic:hapticFeedback,home:goHome};
     if(!scene&&dateHistoryView==="list"){
       ui.history(view,readDateHistoryRecords(),()=>{
@@ -15072,6 +15084,7 @@ function bshopProductCard(id,item){
     if(datePending===scene)return;
     if(scene.key!==dateStorageKey()||!lineOwnsExperience(scene.roleOwner)){openDateApp();return}
     if(entry){scene.draft=entry;persistDate(scene)}
+    const dateWriting=dateWritingPreference();
     datePending=scene;renderDateApp();
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
@@ -15098,7 +15111,7 @@ function bshopProductCard(id,item){
       const staging="【本次約會】地點："+scene.place+"；同行者只有妳和"+roster+"。上傳文件決定角色設定，過往行程與群聊只作背景。";
       const messages=recent.concat({role:"user",content:staging+"\n"+(entry||"這是全新的一幕。直接在所選地點開場，用一個當地的具體細節帶出同行者的動作，不承接上次約會。")});
       const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds);
-      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,sharedDateContext,dateRelationshipMemory,channelMode:"date",datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineStoryForReply(),interactionMode:"story"},groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
+      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,sharedDateContext,dateRelationshipMemory,channelMode:"date",dateWriting,datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineStoryForReply(),interactionMode:"story"},groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
       let data;
       for(let attempt=0;attempt<2;attempt++){
         data=await requestDateCompletion(body);
@@ -17291,7 +17304,7 @@ function bshopProductCard(id,item){
     if(key.startsWith(LINE_STORY_SAVE_APP+"-date-v1")){
       const base=LINE_STORY_SAVE_APP+"-date-v1"+(LINE_STORY_SAVE_IS_1206?"::story::"+storyId:"");
       const id=rolePlayerScope(),owned=base+(id===lineOriginalGuest?"":":"+id);
-      return [owned,owned+":history-v1",owned+":relationship-memory-v1",owned+":finished-v1"].includes(key);
+      return [owned,owned+":history-v1",owned+":relationship-memory-v1",owned+":finished-v1",owned+":writing-v1"].includes(key);
     }
     if(key.includes(":role-friends:")){
       const ownerKey=roleKeyForStory(storyId);

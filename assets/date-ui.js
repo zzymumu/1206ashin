@@ -43,7 +43,7 @@ function mount(view,page,body){
   if(close)close.onclick=view.home;
   // The iOS software keyboard resizes the visual viewport, not the game shell.
   const viewport=window.visualViewport;
-  if(viewport&&find('input[type=text],textarea')){
+  if(viewport){
     let tick=0;
     function fit(){
       if(signal.aborted||!root.isConnected)return;
@@ -58,6 +58,11 @@ function mount(view,page,body){
         const r=focused.getBoundingClientRect(),box=scroll.getBoundingClientRect();
         if(r.bottom>box.bottom-14)scroll.scrollTop+=r.bottom-box.bottom+14;
         else if(r.top<box.top+14)scroll.scrollTop+=r.top-box.top-14;
+      }else if(editing&&focused.id==='dateWritingPrompt'){
+        const pane=focused.closest('.dt-writing-scroll');
+        const r=focused.getBoundingClientRect(),box=pane.getBoundingClientRect();
+        if(r.bottom>box.bottom-10)pane.scrollTop+=r.bottom-box.bottom+10;
+        else if(r.top<box.top+10)pane.scrollTop+=r.top-box.top-10;
       }
     }
     const sync=()=>{cancelAnimationFrame(tick);tick=requestAnimationFrame(fit)};
@@ -67,6 +72,76 @@ function mount(view,page,body){
   }
   return {root,find,scroll};
 }
+function writingButton(busy=false){
+  return '<button id="dateWritingOpen" type="button" aria-haspopup="dialog" aria-label="約會文筆與篇幅"'+(busy?' disabled':'')+'>'+icon('draw',16)+'文筆</button>';
+}
+function bindWriting(view,root){
+  const opener=root.querySelector('#dateWritingOpen');
+  if(!window.DateWriting){opener.hidden=true;return}
+  const {styles,lengths,preference,limit}=window.DateWriting;
+  let saved=view.writing||preference();
+  // Keep the planner/reader mounted so a draft, location and scroll position survive.
+  opener.onclick=()=>{
+    if(root.querySelector('.dt-writing'))return;
+    const layer=document.createElement('div');
+    layer.className='dt-writing';
+    const option=(name,item,caption)=>'<label><input type="radio" name="'+name+'" value="'+item.id+'"><span><b>'+item.label+'</b>'+caption+'</span></label>';
+    layer.innerHTML='<form role="dialog" aria-modal="true" aria-labelledby="dateWritingTitle">'+
+      '<header><button type="button" data-dismiss>取消</button><h2 id="dateWritingTitle">約會文筆</h2><button type="submit">儲存</button></header>'+
+      '<div class="dt-writing-scroll">'+
+      '<fieldset><legend>敘事風格</legend><div class="dt-style-list">'+styles.map(s=>option('style',s,icon('check',16))).join('')+'</div></fieldset>'+
+      '<p class="dt-sample" aria-live="polite"></p>'+
+      '<fieldset><legend>每輪篇幅 <small>約略字數</small></legend><div class="dt-length-list">'+lengths.map(n=>option('length',n,'<small>'+n.low+'–'+n.high+' 字</small>')).join('')+'</div></fieldset>'+
+      '<label class="dt-prompt-label" for="dateWritingPrompt">我的文筆提示詞 <small></small></label>'+
+      '<textarea id="dateWritingPrompt" rows="3" maxlength="'+limit+'" placeholder="例如，多寫手上的小動作，把心事藏在對白裡，少用比喻"></textarea>'+
+      '<p class="dt-writing-note">只套用在這條故事線的約會，從下一次寫作開始。篇幅越長，等待時間和用量可能越多</p>'+
+      '<p role="alert" hidden></p><button type="button" data-reset>恢復預設</button></div></form>';
+    const form=layer.querySelector('form'),field=layer.querySelector('textarea');
+    const style=form.elements.namedItem('style'),length=form.elements.namedItem('length');
+    const cancel=layer.querySelector('[data-dismiss]'),alert=layer.querySelector('[role=alert]');
+    const prior=[...root.children].filter(el=>!el.inert);
+    function close(){
+      field.blur();
+      prior.forEach(el=>el.inert=false);
+      layer.remove();
+      opener.focus({preventScroll:true});
+    }
+    function preview(){
+      form.querySelector('.dt-sample').textContent=styles.find(s=>s.id===style.value).example;
+      form.querySelector('.dt-prompt-label small').textContent=field.value.length+' / '+limit;
+    }
+    function fill(value){
+      style.value=value.style;
+      length.value=value.length;
+      field.value=value.prompt;
+      preview();
+    }
+    form.onchange=preview;
+    field.oninput=preview;
+    cancel.onclick=close;
+    layer.onclick=e=>{if(e.target===layer)close()};
+    layer.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
+    form.querySelector('[data-reset]').onclick=()=>fill(preference());
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const next=preference({style:style.value,length:length.value,prompt:field.value});
+      if(!next||!view.saveWriting(next)){
+        alert.hidden=false;
+        alert.textContent='文筆設定未能儲存，請確認可用空間後再試';
+        alert.scrollIntoView({block:'nearest'});
+        return;
+      }
+      saved=next;
+      view.haptic(5);
+      close();
+    };
+    prior.forEach(el=>el.inert=true);
+    root.append(layer);
+    fill(saved);
+    cancel.focus({preventScroll:true});
+  };
+}
+
 function plan(view,count,history,start){
   const {people,places,nav}=view;
   const selected=nav.plan||{ids:[],place:places[0],mode:'rivalry',custom:'',y:0};
@@ -82,7 +157,7 @@ function plan(view,count,history,start){
       '<span class="dt-shot">'+placeArt(view,place)+'</span><b aria-hidden="true">'+['士林','饒河','電影','花蓮','墾丁','環島'][i]+'</b><b class="dt-sr">'+escape(place)+'</b></label>'
   ).join('');
   const markup='<form id="datePlan" class="dt-stack"><div class="dt-scroll app-content"><div class="dt-wrap">'+
-    '<div class="dt-dayline"><h1>約會</h1><button class="date-history-open" type="button" id="dateHistoryOpen">'+icon('archive',18)+'回憶'+(count?'<span>'+count+'</span>':'')+'</button></div>'+
+    '<div class="dt-dayline"><h1>約會</h1><div class="dt-tools">'+writingButton()+'<button class="date-history-open" type="button" id="dateHistoryOpen">'+icon('archive',18)+'回憶'+(count?'<span>'+count+'</span>':'')+'</button></div></div>'+
     '<fieldset class="dt-where"><legend class="dt-sr">約會地點</legend>'+
     '<div class="dt-frame" aria-hidden="true"><div class="dt-negative"></div>'+stamp()+'</div>'+
     '<div class="dt-index" aria-live="polite"><h2></h2><span></span></div>'+
@@ -95,7 +170,8 @@ function plan(view,count,history,start){
     '<fieldset id="dateModeFieldset" hidden><legend class="dt-sr">這次的氣氛</legend><div class="date-modes">'+moods+'</div></fieldset></div></div>'+
     '<div class="dt-dock"><button type="submit" class="date-go dt-cta" disabled><span>一起出發</span>'+icon('arrow',21)+'</button></div></form>';
 
-  const {find,scroll}=mount(view,'planner',markup);
+  const {find,scroll,root}=mount(view,'planner',markup);
+  bindWriting(view,root);
   const form=find('#datePlan'),els=form.elements,custom=els.custom;
   const box=find('.dt-custom'),go=find('.date-go'),note=find('#dateSelectionNote'),mode=find('#dateModeFieldset');
   const chosen=()=>Array.from(form.querySelectorAll('[name="person"]:checked'),item=>item.value);
@@ -193,7 +269,7 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
   const replay=!!back,turns=scene.turns||[],ids=view.ids(scene);
   const names=ids.map((id,i)=>'<span>'+escape(view.name(id))+(i<ids.length-1?'、':'')+'</span>').join('');
   const place=escape(scene.place||'約會回憶');
-  const nav='<nav class="dt-bar">'+(replay?backButton('dateReplayBack','返回約會回憶'):'<button class="dt-round" type="button" data-dt-home aria-label="收起約會，回到主畫面">'+icon('down',22)+'</button>')+
+  const nav='<nav class="dt-bar">'+(replay?backButton('dateReplayBack','返回約會回憶'):'<div class="dt-reading-tools"><button class="dt-round" type="button" data-dt-home aria-label="收起約會，回到主畫面">'+icon('down',22)+'</button>'+writingButton(busy)+'</div>')+
     '<h1><span>'+(replay?'約會回放':'約會中')+'</span><b>'+place+'</b></h1>'+
     (replay?'<span></span>':'<button type="button" id="dateEnd">結束約會</button>')+'</nav>';
   const custom=!view.places.includes(scene.place);
@@ -218,6 +294,7 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
     find('#dateReplayBack').onclick=find('.date-replay-back').onclick=back;
     return;
   }
+  bindWriting(view,root);
   find('#dateEnd').onclick=end;
   const compose=find('#dateTurn'),input=find('textarea');
   if(problem)find('.dt-problem button').onclick=()=>{view.nav.error='';find('.dt-problem').remove()};
