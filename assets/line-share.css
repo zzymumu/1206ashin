@@ -1,0 +1,111 @@
+/* The tray uses the same icon weights and touch targets as the chat composer. */
+.line-root .line-social-composer > .li-plus{display:grid;place-items:center}
+.line-root .line-social-composer > .li-plus svg{fill:none;stroke:currentColor;stroke-width:1.45;width:31px;height:31px;stroke-linecap:round}
+.line-root .line-social-composer > .li-plus[aria-expanded=true] svg{transform:rotate(45deg)}
+.line-root .li-tools button[data-share-kind] svg{fill:none}
+.line-root .li-tools button[data-share-kind] span{background:#f2f3f5}
+.line-root .li-tools [data-share-kind=location] span{color:#09a94e;background:#ebfaf1}
+.line-root :is(.line-social-message-row,.line-group-message-row,.line-message-row) .ls-bubble{
+  display:block;min-width:0;width:fit-content;max-width:100%;padding:0!important;border-radius:15px;
+  overflow:hidden;box-shadow:0 1px 3px #17344315;background:#fff!important;color:#1b1c20!important
+}
+.line-root .ls-bubble:before,.line-root .ls-bubble:after{display:none!important}
+.line-root .ls-bubble .ls-card{
+  display:block;width:min(242px,60vw,60cqw);max-width:100%;height:auto;text-align:left;color:#17181b;background:white;
+  border:0;margin:0;padding:0;border-radius:0;font:400 14px/1.38 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  white-space:normal;overflow-wrap:anywhere;cursor:pointer
+}
+.line-root .ls-card:active{filter:brightness(.94)}
+.line-root .ls-card .ls-kind{display:flex;align-items:center;gap:7px;padding:12px 14px 0;color:#008e41;font-weight:600;font-size:12px}
+.line-root .ls-card .ls-kind svg{width:21px;height:21px;fill:none;stroke:currentColor}
+.line-root .ls-card .ls-copy{display:block;padding:10px 13px 12px}
+.line-root .ls-card strong,.line-root .ls-card .ls-copy small{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-align:left;letter-spacing:0
+}
+.line-root .ls-card strong{font-size:15px;font-weight:620}
+.line-root .ls-card .ls-copy small{font-size:12px;color:#777b82;margin-top:3px}
+.ls-map-thumb{display:block;position:relative;isolation:isolate;pointer-events:none;overflow:hidden;aspect-ratio:1.79;background:#efeee9}
+.ls-map-thumb .pm-map,.ls-viewport .pm-map{inset:0}
+.ls-map-thumb line-mini-map{position:absolute;display:block;inset:0;pointer-events:none}
+.ls-unavailable:after{content:"點開查看位置";position:absolute;z-index:500;bottom:12px;left:0;width:100%;font-size:11px;text-align:center;color:#62666d}
+.ls-map-thumb>small,.ls-credit{position:absolute;z-index:2;bottom:0;right:0;background:#ffffffdb;color:#55595b;padding:2px 4px;font:9px/1.2 -apple-system,sans-serif}
+.ls-credit a{color:inherit;text-decoration:none}
+.ls-map-thumb>.ls-pin,.ls-target{
+  display:block;position:absolute;z-index:2;top:50%;left:50%;pointer-events:none;transform:translate(-50%,-100%);
+  filter:drop-shadow(0 2px 2px #16362a3d)
+}
+.line-root .ls-map-thumb>.ls-pin{height:33px;width:27px}
+.ls-sheet{
+  position:absolute;z-index:1800;inset:var(--phone-top,0px) 0 var(--app-bar,0px);isolation:isolate;
+  display:flex;flex-direction:column;overflow:hidden;overflow:clip;box-sizing:border-box;min-height:0;
+  background:white;color:#15171a;text-align:left;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  -webkit-text-size-adjust:100%;color-scheme:light;--green:#008e42;--light:#06c755;
+}
+.ls-sheet.writing-typing{padding-block:var(--writing-top) var(--writing-bottom)}
+.ls-sheet *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.ls-sheet [hidden]{display:none!important}
+.ls-sheet button,.ls-sheet input{appearance:none;border:0;margin:0;background:transparent;color:inherit;font:inherit;padding:0;min-width:0}
+.ls-sheet button{cursor:pointer}
+.ls-sheet button:active{opacity:.55}
+.ls-sheet button:disabled{cursor:default;opacity:.35}
+.ls-sheet svg{display:block;flex-shrink:0}
+.ls-sheet header{
+  display:grid;grid-template-columns:74px 1fr 74px;place-items:center;flex:none;height:50px;
+  border-bottom:.5px solid #e7e8ea;background:white
+}
+.ls-sheet header strong{font-size:17px;font-weight:650}
+.ls-sheet header button{display:grid;place-items:center;min-height:44px;min-width:50px}
+.ls-sheet [data-close]{justify-self:start}
+.ls-sheet [data-send]{justify-self:end;padding:0 16px;color:var(--green);font-weight:600}
+.ls-sheet main{flex:1;min-height:0;padding:14px 18px;overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px}
+.ls-sheet h2{font-size:21px;letter-spacing:-.4px;overflow-wrap:anywhere;margin:12px 0}
+.ls-sheet p{font-size:13px;line-height:1.5;color:#71747b;margin:10px 0;overflow-wrap:anywhere}
+.ls-sheet [role=alert]{color:#bb381f}
+.ls-sheet .ls-row,.ls-point{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 0}
+.ls-sheet .ls-row{min-height:58px;border-bottom:.5px solid #e9ebee}
+.ls-sheet .ls-row i{display:grid;place-items:center;height:42px;width:42px;border-radius:50%;color:var(--green);background:#e9fbf1}
+.ls-sheet .ls-row>svg{color:#a8abb2;width:18px}
+.ls-sheet :is(.ls-point,.ls-row)>span{min-width:0;flex:1;display:grid;gap:3px;overflow-wrap:anywhere}
+.ls-sheet :is(.ls-point,.ls-row) b{font-weight:600}
+.ls-sheet :is(.ls-point,.ls-row) small{font-size:13px;color:#777b82}
+.ls-sheet .ls-detail{padding:36px 6px;text-align:center}
+.ls-detail>svg{width:68px;height:68px;margin:0 auto 16px;border-radius:20px;padding:15px;background:#e7fbef;color:var(--green)}
+.ls-detail a,.ls-links a{display:block;padding:12px 9px;color:#fff;text-decoration:none;font-size:15px;font-weight:600;background:#04b953;border-radius:10px;text-align:center}
+.ls-detail a{margin-top:22px}
+.ls-sheet .ls-option{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;text-align:left;padding:14px;border-radius:10px;border:1px solid transparent;background:linear-gradient(90deg,#d8f6e4 var(--portion),#f5f6f7 var(--portion))}
+.ls-option span{flex:1;overflow-wrap:anywhere}
+.ls-option b{color:var(--green);font-size:13px}
+.ls-sheet .ls-option[aria-pressed=true]{border-color:var(--light)}
+.ls-option[aria-pressed=true]:before{content:"✓";color:var(--green)}
+.ls-sheet label{display:block;color:#60656b;font-size:13px;margin:10px 0 18px}
+.ls-sheet input{display:block;width:100%;min-height:46px;padding:10px 12px;background:#f3f4f6;color:#18191b;font-size:16px;border-radius:10px;margin-top:6px}
+.ls-sheet input::-webkit-date-and-time-value{text-align:left}
+.ls-sheet .ls-add{min-height:44px;color:var(--green);font-weight:550}
+.ls-sheet main.ls-map{display:flex;flex-direction:column;position:relative;padding:0;overflow:hidden}
+.ls-search{display:flex;align-items:center;gap:6px;padding:7px 11px 10px}
+.ls-search label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin:0;background:#f3f4f6;border-radius:11px;padding:0 10px}
+.ls-search svg{width:19px;color:#767c82}
+.ls-search input{flex:1;min-height:40px;outline:0;margin:0;padding:7px 0}
+.ls-search button{min-width:46px;min-height:40px;color:var(--green);font-weight:550}
+.ls-viewport{position:relative;isolation:isolate;flex:1;min-height:0;background:#efeee9;overflow:hidden}
+.ls-zoom{position:absolute;right:12px;top:12px;background:#fff;border-radius:12px;box-shadow:0 1px 7px #11243329}
+.ls-zoom button{display:block;width:42px;height:42px;font-size:22px}
+.ls-zoom button+button{border-top:1px solid #eee}
+.ls-sheet .ls-retry{position:absolute;top:9px;left:10px;max-width:70%;background:#fff;padding:7px 10px;border-radius:9px;font-size:12px;box-shadow:0 1px 7px #11243317}
+.ls-info{padding:5px 16px 12px;border-top:.5px solid #dadde2;max-height:47%;overflow:auto;overscroll-behavior:contain}
+.ls-sheet .ls-gps,.ls-sheet .ls-address{display:flex;align-items:center;gap:8px;color:var(--green);min-height:44px;font-weight:560}
+.ls-info .ls-point{padding:5px 0}
+.ls-point>svg{color:var(--light)}
+.ls-sheet .ls-address{font-size:13px;min-height:36px}
+.ls-sheet .ls-privacy{font-size:12px;margin:5px 0 0}
+.ls-status{color:#46494d;font-size:14px;margin:3px 0 6px}
+.ls-sheet .ls-results{position:absolute;inset:57px 0 0;z-index:4;overflow:auto;overscroll-behavior:contain;background:#fff;padding:0 16px}
+.ls-results .ls-point{padding:0}
+.ls-result-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#6c7278;position:sticky;top:0;min-height:44px;background:white}
+.ls-result-head button{padding:9px}
+.ls-links{display:flex;gap:10px;margin-top:8px}
+.ls-links a{flex:1}
+.ls-links a+a{background:#eef1f4;color:#22252b}
+.ls-sheet.writing-typing .ls-info{display:none}
+.ls-sheet.writing-typing .ls-map{overflow:hidden}
+.ls-sheet.writing-typing .ls-zoom{display:none}

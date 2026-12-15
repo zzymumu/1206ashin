@@ -190,7 +190,7 @@ const base=new URL('.',import.meta.url);
 export {L};
 export function createAtlas(container,mode,events){
   const map=L.map(container,{attributionControl:false,zoomControl:false,zoomAnimation:false,markerZoomAnimation:false,fadeAnimation:false,
-    minZoom:3,maxZoom:19,worldCopyJump:true,boxZoom:false,tapHold:false,keyboard:true}).setView([25.03225,121.5643],16);
+    minZoom:3,maxZoom:19,worldCopyJump:true,boxZoom:false,tapHold:false,keyboard:true}).setView(events.center||[25.03225,121.5643],16);
   const pane=map.createPane('streetLabels');
   pane.style.zIndex='350';pane.style.pointerEvents='none';
   const canvas=L.DomUtil.create('canvas','leaflet-zoom-hide',pane);
@@ -322,7 +322,7 @@ export function createAtlas(container,mode,events){
     const p=e.layerPoint.subtract(offset);
     const hit=hits.find(o=>Math.hypot(p.x-o.x,p.y-o.y)<16||Math.abs(p.x-o.x-o.dx)<=o.a+2&&Math.abs(p.y-o.y-o.dy)<=o.b+2);
     if(hit)events.select(hit.point);
-    else events.blank();
+    else events.blank(e.latlng.wrap());
   });
   function find(q,kind,limit=12){
     const key=clean(q),center=map.getCenter().wrap();
