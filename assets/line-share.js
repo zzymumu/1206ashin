@@ -40,8 +40,15 @@
       default:return prefix+p.name;
     }
   }
-  function prompt(p){
+  function prompt(p,state){
     const text=caption(p);
+    if(p.kind==="poll"&&Array.isArray(state?.ballots)){
+      const results=p.options.map((option,i)=>{
+        const voters=state.ballots.filter(b=>b.choice===i).map(b=>b.id==="me"?"玩家":b.name);
+        return option+"（"+voters.length+" 票"+(voters.length?"，"+voters.join("、"):"")+"）";
+      });
+      return "[群組投票] "+p.name+"　"+results.join(" / ");
+    }
     if(p.kind==="poll")return text+"（若要參與，請以自己的語氣接話，表態時用「我投」加上以「」括住的單一選項原文）";
     if(p.kind==="location")return text+(p.name==="我的位置"?"（玩家分享了目前定位，未提供詳細地址或距離）":"（這是分享的地點，未必是玩家目前所在，沒有提供其他地址或距離）");
     return text;
@@ -93,14 +100,14 @@
   const pin='<svg class="ls-pin" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S1 26 1 16a16 16 0 1 1 32 0C33 26 17 41 17 41Z" fill="#08b957" stroke="white" stroke-width="1.6"/><circle cx="17" cy="16" r="6.3" fill="white"/></svg>';
   const mapModule=()=>import("./maps/line-picker.js?v=1");
   // Build links ourselves from checked coordinates. Received text never supplies HTML or an arbitrary URL.
-  function card(value){
+  function card(value,mid="",state){
     const p=clean(value);
     if(!p)return "";
     const {kind,name}=p;
     const visual=kind==="location"?'<span class="ls-map-thumb"><line-mini-map data-lat="'+p.lat+'" data-lon="'+p.lon+'" aria-hidden="true"></line-mini-map>'+pin+'<small>© OpenStreetMap</small></span>':
       '<span class="ls-kind">'+icon(kind)+title[kind]+'</span>';
-    const sub=kind==="location"?p.address||ll(p):kind==="event"?p.day+" "+p.time+(p.place?" · "+p.place:""):kind==="contact"?(p.code?"LINE ID "+p.code:"查看好友"):kind==="vote"?"查看投票結果":p.options.length+" 個選項 · 前往投票";
-    return '<button type="button" class="ls-card ls-'+kind+'" data-inbox="share" data-share-record="'+esc(JSON.stringify(p))+'">'+visual+'<span class="ls-copy"><strong>'+esc(kind==="vote"?"我投「"+name+"」":name)+'</strong><small>'+esc(sub)+'</small></span></button>';
+    const sub=kind==="location"?p.address||ll(p):kind==="event"?p.day+" "+p.time+(p.place?" · "+p.place:""):kind==="contact"?(p.code?"LINE ID "+p.code:"查看好友"):kind==="vote"?"查看投票結果":Array.isArray(state?.ballots)?LinePoll.summary(state.ballots):p.options.length+" 個選項 · 前往投票";
+    return '<button type="button" class="ls-card ls-'+kind+'" data-inbox="share" data-share-mid="'+esc(mid)+'" data-share-record="'+esc(JSON.stringify(p))+'">'+visual+'<span class="ls-copy"><strong>'+esc(kind==="vote"?"我投「"+name+"」":name)+'</strong><small>'+esc(sub)+'</small></span></button>';
   }
   if(window.customElements&&!customElements.get("line-mini-map")){
     const observe=window.IntersectionObserver&&new IntersectionObserver(entries=>{
@@ -138,7 +145,7 @@
         }
       }
     }
-    return {counts:poll.options.map((_,i)=>[...voters.values()].filter(n=>n===i).length),mine:voters.get("me"),total:voters.size};
+    return {counts:poll.options.map((_,i)=>[...voters.values()].filter(n=>n===i).length),mine:voters.get("me"),total:voters.size,voters};
   }
   const uid=()=>crypto.randomUUID();
   function ics(p){
@@ -233,6 +240,10 @@
       signal.addEventListener("abort",()=>URL.revokeObjectURL(url),{once:true});
     }
     const isPoll=kind==="poll"||kind==="vote";
+    if(isPoll&&env.polls){
+      LinePoll.mount({env,view,main,signal,alive,heading,send,act,esc,create,row});
+      return;
+    }
     const items=env.rows().map(r=>r.share).filter(p=>p?.kind===(isPoll?"poll":"event")).reverse();
     if(view){
       const p=kind==="vote"?items.find(x=>x.id===view.id):view;
@@ -253,7 +264,7 @@
       };
       form.onsubmit=e=>{
         e.preventDefault();
-        const data=new FormData(form),name=data.get("title"),id=uid();
+        const data=new FormData(form),name=data.get("title"),id=(isPoll&&env.polls?"v2-":"")+uid();
         const p=clean(isPoll?{kind:"poll",id,name,options:data.getAll("option").filter(s=>s.trim())}:
           {kind:"event",id,name,day:data.get("day"),time:data.get("time"),place:data.get("place")});
         if(!p){$("[role=alert]").textContent=isPoll?"請填主題及至少兩個不同的選項":"請填行程名稱及正確的日期和時間";return}

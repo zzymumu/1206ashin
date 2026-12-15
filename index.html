@@ -2750,8 +2750,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/home-screen.css?v=20261214d1">
   <script defer src="assets/home-screen.js?v=20261214pier"></script>
   <link rel="stylesheet" href="./assets/maps/maps.css?v=1">
-  <link rel="stylesheet" href="assets/line-share.css?v=20261215a1">
-  <script src="assets/line-share.js?v=20261215a1"></script>
+  <link rel="stylesheet" href="assets/line-share.css?v=20261215p2">
+  <script src="assets/line-poll.js?v=20261215p2"></script>
+  <script src="assets/line-share.js?v=20261215p2"></script>
   <script defer src="./assets/maps/maps.js?v=1"></script>
 </head>
 <body>
@@ -5899,6 +5900,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         ...(typeof item.stickerEmoji==="string"?{stickerEmoji:item.stickerEmoji.slice(0,12)}:{}),
         ...(typeof item.stickerLabel==="string"?{stickerLabel:item.stickerLabel.slice(0,80)}:{}),
         ...(type==="share"&&item.share?{share:LineShare.clean(item.share)}:{}),
+        ...(type==="share"&&item.share?.kind==="poll"&&Array.isArray(item.pollState?.ballots)?{pollState:item.pollState}:{}),
         ...(type==="commerce"&&item.commerce&&typeof item.commerce==="object"?{commerce:item.commerce}:{}),
         ...(type==="commerce_payment"&&item.payment&&typeof item.payment==="object"?{payment:item.payment}:{}),
         ...(type==="commerce_search"&&item.commerceSearch&&typeof item.commerceSearch==="object"?{commerceSearch:item.commerceSearch}:{}),
@@ -5977,7 +5979,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const avatarNode=mine?avatar:'<button type="button" class="line-group-message-avatar-button" data-line-action="open-mayday-member-profile" data-member-id="'+lineEscape(member.id)+'" aria-label="查看'+lineEscape(lineGroupMemberDisplayName(member.id))+'的資料">'+avatar+'</button>';
     const name=mine?"你":lineGroupMemberDisplayName(member.id);
     let bubbleClass="",bubbleContent="";
-    const card=message.type==="share"&&LineShare.card(message.share);
+    const card=message.type==="share"&&LineShare.card(message.share,message.id,message.pollState);
     if(card){
       bubbleClass=" ls-bubble";
       bubbleContent=card;
@@ -6039,7 +6041,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lineView="group-info";renderLine();
   }
   function lineGroupApiContent(message,includeImage){
-    if(message.type==="share"&&message.share)return LineShare.prompt(message.share);
+    if(message.type==="share"&&message.share)return LineShare.prompt(message.share,message.pollState);
     const caption=String(message.content||"").trim();
     if(message.type==="commerce")return lineCommercePromptText(message);
     if(message.type==="commerce_payment")return lineCommercePaymentPromptText(message);
@@ -6860,7 +6862,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function roleTranscript(room,rows){
     const ids=room.members||[room.id];
     return roleUniqueMessages(rows).slice(-48).map(m=>({
-      speaker:m.speaker,text:m.text,visibleTo:ids.filter(id=>roleVisible(room,id,m))
+      speaker:m.speaker,text:m.pollState&&m.share?LineShare.prompt(m.share,m.pollState):m.text,visibleTo:ids.filter(id=>roleVisible(room,id,m))
     })).filter(m=>m.visibleTo.length);
   }
   function roleMemoryContext(ids,query,currentRoom,includeBandChats,maxChars,cache=new Map(),matches=new Map(),audience=null,onlyRoom=""){
@@ -7126,7 +7128,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(lineView==="role-chat"&&Array.isArray(room.members)&&history.some(m=>m?.kickTarget&&m.kicked&&!m.kickReactionRouted))roleMigrateKickedReplies(room.id);
     const last=history.at(-1),closed=!!last?.closed,ending=!!last?.dissolving,pendingKick=!!last?.kickPending,emptyGroup=Array.isArray(room.members)&&room.members.length===0;
     if(lineView==="role-options")return lineRoomPage();
-    const retry=(history.at(-1)?.speaker==="user"||history.at(-1)?.joined||ending||pendingKick)&&!busy;
+    const retry=(last?.speaker==="user"&&!last.pollState||last?.joined||ending||pendingKick)&&!busy;
     const bubbles=history.map((m,i)=>lineIndexedRow(m,i,history[i-1],renderRoleRow(m))).join("");
     function renderRoleRow(m){
       if(m.closed||m.dissolving)return '<div class="role-join-notice">'+(m.closed?"群組已解散":"妳決定解散群組")+'</div>';
@@ -7136,7 +7138,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const avatar=mine
         ?(lineStore.avatar?'<img class="line-social-message-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="我的 LINE 頭像">':'<span class="line-social-message-avatar line-message-avatar-placeholder">我</span>')
         :roleAvatar(p,"line-social-message-avatar");
-      const card=m.share&&LineShare.card(m.share);
+      const card=m.share&&LineShare.card(m.share,m.id,m.pollState);
       const bubble=card?'<div class="line-social-message-bubble ls-bubble">'+card+'</div>':'<div class="line-social-message-bubble'+(m.photoId?"":" line-text-bubble")+'">'+(m.photoId?'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">':'')+lineEscape(m.text==="[照片]"&&m.photoId?"":m.text)+'</div>';
       const time='<span class="role-chat-message-time">'+lineEscape(lineMessageTime(m.time))+'</span>';
       const stack='<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="role-chat-message-content-row">'+bubble+time+'</div></div>';
@@ -7635,7 +7637,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function lineSocialMessageRow(message,index,rows){
     const share=LineShare.parse(message.content);
-    const bubble=share?'<div class="line-social-message-bubble ls-bubble">'+LineShare.card(share)+'</div>':
+    const bubble=share?'<div class="line-social-message-bubble ls-bubble">'+LineShare.card(share,message.id,message.pollState)+'</div>':
       '<div class="line-social-message-bubble line-text-bubble">'+lineRenderMentionText(message.content)+'</div>';
     const sameSender=index>0&&lineIsSameDay(rows[index-1],message)&&message.senderId&&rows[index-1].senderId===message.senderId;
     const mine=message.senderId===lineSocialProfile?.id;
@@ -7729,7 +7731,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const composerBefore=$("#lineSocialMessageInput");
     const composerDraft=composerBefore?.value||"";
     const composerHadFocus=!!composerBefore&&document.activeElement===composerBefore;
-    const beforeSignature=JSON.stringify(lineSocialMessages.map(item=>[item.id,item.content,item.senderId,item.senderAvatar,item.createdAt,item.readBy,item.readTotal,item.read]));
+    const beforeSignature=JSON.stringify(lineSocialMessages.map(item=>[item.id,item.content,item.senderId,item.senderAvatar,item.createdAt,item.readBy,item.readTotal,item.read,item.pollState]));
     const query="?conversationId="+encodeURIComponent(lineSocialActiveConversationId)+(afterId?"&after="+encodeURIComponent(afterId):"");
     const requestedRoom=lineSocialActiveConversationId;
     const data=await lineSocialApi("/messages"+query);
@@ -7741,7 +7743,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const fresh=incoming.filter(item=>!known.has(item.id));
       if(fresh.length)lineSocialMessages.push(...fresh);
     }
-    const afterSignature=JSON.stringify(lineSocialMessages.map(item=>[item.id,item.content,item.senderId,item.senderAvatar,item.createdAt,item.readBy,item.readTotal,item.read]));
+    const afterSignature=JSON.stringify(lineSocialMessages.map(item=>[item.id,item.content,item.senderId,item.senderAvatar,item.createdAt,item.readBy,item.readTotal,item.read,item.pollState]));
     const changed=beforeSignature!==afterSignature;
     if(changed&&lineView==="social-chat"&&activeApp==="line"){
       renderLine();
@@ -7779,6 +7781,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       const data=await lineSocialApi("/messages",{method:"POST",body:{conversationId,content}});
       if(!data.message)throw new Error("伺服器沒有回傳訊息，請稍後再試");
+      if(share?.kind==="poll")data.message.pollState={ballots:[]};
       if(lineSocialActiveConversationId===conversationId&&!lineSocialMessages.some(m=>m.id===data.message.id))lineSocialMessages.push(data.message);
       await lineSocialRefresh();
       lineSocialSending=false;
@@ -9145,7 +9148,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    const card=message.type==="share"&&LineShare.card(message.share);
+    const card=message.type==="share"&&LineShare.card(message.share,message.id,message.pollState);
     if(card){
       bubbleClass=" ls-bubble";
       bubbleContent=card;
@@ -16033,6 +16036,93 @@ function bshopProductCard(id,item){
   function lineTypingDots(){
     return '<span class="li-typing" role="status" aria-label="正在輸入"><i></i><i></i><i></i></span>';
   }
+  // Reopen the original room for every ballot. A model response may arrive
+  // after a room switch, a deletion, a change of cast or a manual vote.
+  function lineRoomPolls({social,role,id,owner,valid,rows}){
+    const check=()=>roleCheckScope(owner);
+    if(social)return LinePoll.social(id,async(path,options)=>{
+      check();
+      if(!valid())throw Error("聊天室已切換");
+      const result=await lineSocialApi(path,options);
+      if(valid())for(const entry of result.polls||[]){
+        const m=lineSocialMessages.find(m=>m.id===entry.messageId);
+        if(m&&LineShare.parse(m.content)?.id===entry.poll.id){
+          m.pollState={ballots:entry.ballots};
+          LinePoll.refreshCard(appWindow,entry);
+        }
+      }
+      return result;
+    });
+    function snapshot(){
+      check();
+      const key=roleHistoryKey(id),catalog=role?roleCatalog():null;
+      const room=role?catalog.groups[id]:null;
+      if(role&&!Array.isArray(room?.members))throw Error("找不到這個群組");
+      const history=role?roleRead(key,[]):lineGroupMessages,last=history.at(-1);
+      if(role&&(last?.closed||last?.dissolving))throw Error("群組已解散");
+      if(!role&&typeof lineGroupLoadedStoryId!=="undefined"&&lineGroupLoadedStoryId!==lineActiveStoryId)throw Error("請重新開啟群組");
+      const roster=role?roleRoster(catalog):null;
+      const visible=role?history:lineOwnedRows(history,id);
+      const members=m=>role?room.members.filter(pid=>!m||roleVisible(room,roleCanonicalId(pid),m))
+        .map(pid=>roster[pid]).filter(Boolean).map(p=>({id:p.id,name:roleLabel(p),persona:p.persona})):
+        LINE_GROUP_MEMBERS.map(p=>({id:p.id,name:lineGroupMemberDisplayName(p.id)}));
+      function append(share){
+        if(role&&(last?.kickPending||rolePending.has(key)||!members().length))throw Error("暫時無法在這個群組發起投票");
+        const content=LineShare.caption(share);
+        const m={id:roleId(),time:Date.now(),share,pollState:{ballots:[]},...(role?
+          {speaker:"user",text:content,visibleTo:[...room.members]}:
+          {roleOwner:rolePlayerScope(),role:"user",speakerId:"user",type:"share",content,deliveryStatus:"sent",replyTo:lineTakeQuote(true)})};
+        history.push(m);
+        return m;
+      }
+      async function save(m,previous,creating=false){
+        check();
+        if(role){localStorage.setItem(key,JSON.stringify(history));return}
+        try{
+          if(await saveLineGroupHistory()===false)throw Error("無法儲存投票，請確認裝置空間");
+        }catch(e){
+          check();
+          const i=lineGroupMessages.findIndex(x=>x.id===m.id);
+          if(i>=0&&creating)lineGroupMessages.splice(i,1);
+          else if(i>=0&&lineGroupMessages[i].pollState===m.pollState)lineGroupMessages[i].pollState=previous;
+          throw e;
+        }
+      }
+      return {visible,members,append,save};
+    }
+    function showNew(){
+      if(!valid())return;
+      const selector=role?"#roleComposer [name=message]":"#lineGroupMessageInput";
+      const draft=appWindow.querySelector(selector)?.value;
+      if(!role){
+        lineForceScrollBottom=true;
+        if(typeof lineGroupScrollPosition!=="undefined")lineGroupScrollPosition=Infinity;
+      }
+      renderLine();
+      const input=appWindow.querySelector(selector);
+      if(input&&draft&&!input.value)input.value=draft;
+    }
+    async function ask(poll,people){
+      check();
+      const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
+      const apiConfig={provider,model,baseUrl,apiKey};
+      if(!apiConfig.apiKey||!apiConfig.model)throw Error("請先在設定填入自己的 API Key 和模型名稱");
+      const settings=typeof lineCurrentStorySettings==="function"?lineCurrentStorySettings():lineStorySettingsForApi();
+      const world=[settings.currentStoryYear||settings.storyPeriod,settings.storyWorldCustom||settings.worldline||settings.storyWorld].filter(Boolean).join(" · ");
+      const members=people.map(p=>({id:p.id,name:p.name,persona:p.persona||
+        (p.id==="monster"?settings.monsterPersona:p.id==="ashin"?settings.characterVersionNotes:"")||""}));
+      const headers={"Content-Type":"application/json"};
+      const res=await fetch(LINE_API_URL,{method:"POST",headers:typeof lineAiHeaders==="function"?lineAiHeaders(headers):headers,
+        body:JSON.stringify({apiConfig,groupPoll:{poll,members,world}}),signal:AbortSignal.timeout(75000)});
+      const data=await res.json();
+      if(!res.ok)throw Error(data.error||"暫時無法取得角色選票");
+      return data;
+    }
+    return LinePoll.local({scope:JSON.stringify([owner,role,id]),snapshot,ask,rows,showNew,
+      notify:entry=>{if(valid())LinePoll.refreshCard(appWindow,entry)},
+      failed:()=>{if(valid())showToast("投票已發出，點開卡片可再請角色投票")}});
+  }
+
   // The picker survives a polling render but must never follow a room, story
   // or account switch. Resolve messages and recipients at the point of action.
   function lineShareOpen(button){
@@ -16080,6 +16170,7 @@ function bshopProductCard(id,item){
       if(!valid()||busy())return;
       roleCheckScope(owner);
       if(social)return lineSocialSendMessage(share);
+      if(share.kind==="poll"&&polls)return polls.create(share);
       const content=LineShare.caption(share);
       if(role){
         const input=appWindow.querySelector("#roleComposer [name=message]"),draft=input?.value;
@@ -16100,9 +16191,11 @@ function bshopProductCard(id,item){
     }
     const kind=record?.kind||button.dataset.shareKind;
     if(!record&&busy()){showToast("等目前的訊息傳送完再試");return}
-    const recipient=lineRoomData().title;
+    const room=lineRoomData(),recipient=room.title,mid=button.dataset.shareMid;
+    const polls=(kind==="poll"||kind==="vote")&&(social||group||role&&room.group)
+      ?lineRoomPolls({social,role,id,owner,valid,rows}):null;
     lineHideTools();
-    LineShare.open({host:appWindow,valid,busy,rows,contacts,visit,send,toast:showToast,recipient,social,ownCode:lineSocialProfile?.friendCode},kind,record);
+    LineShare.open({host:appWindow,valid,busy,polls,mid,rows,contacts,visit,send,toast:showToast,recipient,social,ownCode:lineSocialProfile?.friendCode},kind,record);
   }
   function lineHideTools(){
     const pad=appWindow.querySelector(".li-tools");
@@ -18214,7 +18307,7 @@ function bshopProductCard(id,item){
       ? (lineStore.avatar?'<img class="line-message-avatar" src="'+lineStore.avatar+'" alt="我的 LINE 頭像">':'<span class="line-message-avatar line-message-avatar-placeholder">我</span>')
       : lineCharacterAvatarHtml(lineActiveCharacterId,"line-message-avatar");
     let bubbleClass="",bubbleContent="";
-    const card=message.type==="share"&&LineShare.card(message.share);
+    const card=message.type==="share"&&LineShare.card(message.share,message.id,message.pollState);
     if(card){
       bubbleClass=" ls-bubble";
       bubbleContent=card;
