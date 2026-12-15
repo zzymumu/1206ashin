@@ -8,7 +8,7 @@ import {createRecentProfiles, validateFeed, bandIds, storyYearLimit} from "../wo
 
 const project = "1206ashin", lead = project === "1128hbd" ? "monster" : "chen";
 const ashin = lead === "chen" ? "chen" : "ashin";
-const url = "https://zzymumu.github.io/" + project + "/assets/mayday-recent.json";
+const url = "https://zzymumu.github.io/" + project + "/assets/mayday-recent.json?format=public-social-1";
 const today = "2026-12-15", official = "https://www.bin-music.com.tw/news/2585";
 const news = ["https://www.nownews.com/news/6898683", "https://www.mirrormedia.mg/story/20261206-90ent-182358"];
 const names = {monster:"怪獸",ashin:"阿信",masa:"瑪莎",stone:"石頭",guanyou:"冠佑"};
@@ -60,7 +60,7 @@ test("accept an official release or two distinct publishers, reject bad sources,
   ]) assert.throws(() => validateFeed(feed([{...a, ...bad}]), project, today), undefined, JSON.stringify(bad));
   assert.throws(() => validateFeed(feed([a, a]), project, today));
   assert.throws(() => validateFeed(feed([a, {...b, text:"石頭"+a.text.slice(2)+"！"}]), project, today));
-  assert.throws(() => validateFeed(feed(["01","02","03","04"].map(d=>row("masa","2026-12-"+d))), project, today));
+  assert.equal(validateFeed(feed(["01","02","03","04"].map(d=>row("masa","2026-12-"+d))), project, today).length,4);
 });
 
 test("out-of-era, alternate worlds, simulations, games, and lookalike custom characters make no feed request", async t => {
@@ -79,14 +79,14 @@ test("out-of-era, alternate worlds, simulations, games, and lookalike custom cha
   check(await cards.forStory(body,2026)(["uuid-x","陳信宏","__proto__"]), []);
   assert.equal(calls.length,0);
 });
-test("parallel replies only share a fixed public read, publication cutoff, expiry and ordering are re-evaluated", async t => {
+test("parallel replies only share a fixed public read, publication cutoff, retention and ordering are re-evaluated", async t => {
   const rows = [row("masa","2026-11-15","2026-11-16"),row("masa","2026-12-02"),row("masa"),
     row("ashin"),row("monster"),row("stone")];
   const {calls, saved} = offline(t, () => Response.json(feed(rows)));
   const cards = createRecentProfiles(project);
   const load = cards.forStory({...body,memories:["PRIVATE"],apiConfig:{apiKey:"PRIVATE"}},2026);
   const [a,b,c] = await Promise.all([load(["monster"]),load(["ashin",ashin]),load(["masa","stone"])]);
-  check(a, ["monster"]); check(b, ["ashin"]); check(c, ["masa","stone"]);
+  check(a, ["monster"]); check(b, ["ashin"]); check(c, ["masa","masa","masa","stone"]);
   assert.equal(calls.length,1);
   assert.equal(calls[0][0],url);
   assert.deepEqual(Object.keys(calls[0][1]).sort(),["redirect","signal"]);
@@ -94,7 +94,7 @@ test("parallel replies only share a fixed public read, publication cutoff, expir
   assert(!JSON.stringify(calls).includes("PRIVATE"));
   assert(!((await saved.get(url).clone().text()).includes("PRIVATE")));
   const solo = await load(["masa"]);
-  check(solo, ["masa","masa"]);
+  check(solo, ["masa","masa","masa"]);
   assert(solo.indexOf("12-06") < solo.indexOf("12-02"));
   for (const patch of [{currentPlot:"現在是2026年12月5日"}, {currentScene:{event:"2026/8/15在台北"}}, {storyBackground:"故事發生在2026年1月"}]) {
     check(await cards.forStory({storySettings:{...settings,...patch}},2026)(["monster"]), []);
@@ -103,7 +103,7 @@ test("parallel replies only share a fixed public read, publication cutoff, expir
   check(await cards.forStory({storySettings:{...settings,currentScene:{date:"2026-12-07"}}},2026)(["monster"]), ["monster"]);
   check(await createRecentProfiles(project).forStory(body,2026)(["stone"]), ["stone"]);
   assert.equal(calls.length,1);
-  assert.equal((await cards.status()).active,5);
+  assert.equal((await cards.status()).active,6);
 });
 test("offline or corrupt files never break chat, a subsequent valid release and removal take effect", async t => {
   let i=0;
@@ -213,4 +213,102 @@ test("a Pages redirect is rejected without following it or trusting a valid-look
   assert.equal(calls.length,1);
   assert.equal(calls[0][0],url);
   assert.equal(calls[0][1].redirect,"manual");
+});
+
+function post(member, account, platform, url, more = {}) {
+  return {...row(member), social:{platform,account,action:"post"}, sources:[url], ...more};
+}
+const joint = {...row("ashin"),text:"阿信發文標註怪獸一起吃麵",to:["monster"],
+  social:{platform:"weibo",account:"1265020392",action:"tag"},
+  sources:["https://www.sina.cn/news/detail/5372091651330934.html"]};
+
+test("public accounts need a direct permalink or independently verified coverage", () => {
+  const valid = [
+    joint,
+    post("monster","1691327452","weibo","https://weibo.com/1691327452/Abc1234567"),
+    post("masa","maydaybass","instagram","https://www.instagram.com/maydaybass/p/Example876/"),
+    post("stone","mayday_stone","threads","https://www.threads.com/@mayday_stone/post/Ex1234567"),
+    post("guanyou","maydayming728","facebook","https://www.facebook.com/MaydayMing728/posts/1234567890"),
+    {...joint,sources:news}
+  ];
+  for(const item of valid) assert.equal(validateFeed(feed([item]),project,today).length,1);
+  const reject = [
+    {...joint,to:[]}, {...joint,to:["masa"]}, {...joint,to:["monster","monster"]}, {...joint,to:["ashin"]},
+    {...joint,to:["unknown"]}, {...joint,social:undefined}, {...joint,social:{...joint.social,action:"likes"}},
+    {...joint,social:{...joint.social,account:"1691327452"}},
+    {...joint,sources:["https://www.sina.cn/media/1265020392"]},
+    {...joint,sources:["https://www.sina.cn.spoof.invalid/news/detail/5372091651330934.html"]},
+    {...joint,sources:["https://weibo.com/1691327452/Abc1234567"]},
+    {...joint,sources:["https://www.instagram.com/ashin_ig/p/Example876/"]},
+    {...joint,sources:[news[0]]}, {...joint,sources:[official+"?comment_id=123456"]},
+    {...valid[2],sources:["https://www.instagram.com/not_masa/p/Example876/"]},
+    {...valid[3],sources:["https://www.threads.net/@mayday_stone"]},
+    {...valid[4],sources:["https://www.facebook.com/anyone/posts/1234567890"]},
+  ];
+  for(const bad of reject) assert.throws(()=>validateFeed(feed([bad]),project,today),undefined,JSON.stringify(bad));
+  const duplicate = {...joint,id:joint.id+"-copy", text:"阿信又標註怪獸去吃東西",sources:[joint.sources[0].replace("www.","")]};
+  assert.throws(()=>validateFeed(feed([joint,duplicate]),project,today));
+});
+
+test("a post and later reply reach both participants once and only after publication", async t => {
+  const response = post("monster","monster531","facebook","https://www.facebook.com/ashin555/posts/1234567890?comment_id=1234567",
+    {text:"怪獸在阿信的貼文回覆說還要加蛋",to:["ashin"],published:"2026-12-09",
+     social:{platform:"facebook",account:"monster531",action:"reply"}});
+  const other=row("stone");
+  offline(t, () => Response.json(feed([joint,response,other])));
+  const cards=createRecentProfiles(project);
+  const load=cards.forStory(body,2026);
+  for (const audience of [[ashin],["monster"],[ashin,"monster"],["ashin","monster","stone"]]) {
+    const prompt=await load(audience);
+    for(const event of [joint,response]) assert.equal(prompt.split(event.text).length-1,1);
+    assert.equal(prompt.includes(other.text),audience.includes("stone"));
+    assert.doesNotMatch(prompt,/sina\.cn|facebook\.com|1265020392|comment_id/);
+  }
+  assert.equal(await load(["masa","custom"]), "");
+  const stone=await load(["stone"]);
+  assert(stone.includes(other.text));
+  assert(!stone.includes(joint.text) && !stone.includes(response.text));
+  const earlier=await cards.forStory({storySettings:{...settings,storyDate:"2026-12-08"}},2026)(["monster"]);
+  assert(earlier.includes(joint.text) && !earlier.includes(response.text));
+  const status=await cards.status();
+  assert.equal(status.social,2);
+  assert.deepEqual(status.counts,{ashin:2,monster:2,guanyou:0,stone:1,masa:0});
+});
+
+test("no row limit, 30-day deletion, 32 KiB cutoff, or silent truncation in groups or solo prompts", async t => {
+  const rows=Array.from({length:270},(_,i)=>{
+    const member=i%2?"masa":"monster";
+    const date=new Date(Date.parse(today)-i*86400000).toISOString().slice(0,10);
+    return row(member,date,date);
+  });
+  const doc=feed(rows);
+  assert(Buffer.byteLength(JSON.stringify(doc)) > 32768);
+  const {calls}=offline(t,()=>Response.json(doc));
+  const cards=createRecentProfiles(project);
+  const load=cards.forStory(body,2026);
+  const solo=await load(["masa"]), group=await load(["masa","monster"]);
+  assert.equal((await cards.status()).active,rows.length);
+  for(const item of rows) {
+    assert.equal(solo.split(item.text).length-1,Number(item.member==="masa"));
+    assert.equal(group.split(item.text).length-1,1);
+  }
+  assert.equal(calls.length,1);
+  assert.equal(await cards.forStory({storySettings:{currentStoryYear:1997}},1997)(["monster"]), "");
+});
+
+test("published archive routes every verified item to the right card with no extra items",async t=>{
+  const doc=JSON.parse(readFileSync(new URL("../assets/mayday-recent.json",import.meta.url)));
+  const {advance}=offline(t,()=>Response.json(doc));
+  const latest=doc.entries.map(r=>r.published).sort().at(-1) || today;
+  advance(Date.parse(latest+"T12:00:00Z")-Date.now());
+  const year=Number(latest.slice(0,4));
+  const read=createRecentProfiles(project).forStory({storySettings:{currentStoryYear:year}},year);
+  for(const member of bandIds) {
+    const prompt=await read([member==="ashin"?ashin:member]);
+    const lines=prompt.split("\n").slice(2);
+    const expected=doc.entries.filter(r=>r.member===member||r.to?.includes(member));
+    assert.equal(lines.length,expected.length);
+    for(const item of expected)assert(lines.some(s=>s.endsWith(item.text)),item.id);
+  }
+  assert.equal((await read(bandIds)).split("\n").slice(2).length,doc.entries.length);
 });

@@ -3,6 +3,141 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261215-mute",
+      "member": "ashin",
+      "date": "2026-12-15",
+      "published": "2026-12-15",
+      "text": "阿信提醒電影首映的觀眾把手機調成靜音，自己倒是要放開嗓子唱",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5376371192760063.html"
+      ]
+    },
+    {
+      "id": "ashin-20261214-supper",
+      "member": "ashin",
+      "date": "2026-12-14",
+      "published": "2026-12-14",
+      "text": "阿信分享〈芫荽〉和〈憨人〉的演出片段，順口問大家宵夜吃什麼",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5376133340079624.html"
+      ]
+    },
+    {
+      "id": "ashin-20261211-sherlock",
+      "member": "ashin",
+      "date": "2026-12-11",
+      "published": "2026-12-11",
+      "text": "阿信分享〈福爾摩斯〉的個唱片段，搭配放大鏡符號玩起偵探梗",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5375072087048222.html"
+      ]
+    },
+    {
+      "id": "ashin-20261210-silk-road",
+      "member": "ashin",
+      "date": "2026-12-10",
+      "published": "2026-12-10",
+      "text": "阿信把〈絲路〉選成生日個唱系列的第二段分享",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5374703061700208.html"
+      ]
+    },
+    {
+      "id": "monster-20261208-spark",
+      "member": "monster",
+      "date": "2026-12-08",
+      "published": "2026-12-08",
+      "text": "怪獸分享自己與 Positive Grid 合作的 Spark 2 和 Spark GO 聯名消息",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373878847146526.html"
+      ]
+    },
+    {
+      "id": "ashin-20261208-old-friend",
+      "member": "ashin",
+      "date": "2026-12-08",
+      "published": "2026-12-08",
+      "text": "阿信回顧第一次個唱，說聽見大家跟唱後，很喜歡自己像個唱歌給大家聽的老朋友",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373987721053185.html"
+      ]
+    },
+    {
+      "id": "monster-20261207-unicorn",
+      "member": "monster",
+      "date": "2026-12-07",
+      "published": "2026-12-07",
+      "text": "怪獸在發表聯名消息前一晚只寫了句英文的明天見，還附上一隻獨角獸",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373610669117187.html"
+      ]
+    },
+    {
+      "id": "ashin-20261207-rose",
+      "member": "ashin",
+      "date": "2026-12-07",
+      "published": "2026-12-07",
+      "text": "阿信把〈玫瑰少年〉選成個唱回顧的第一段，發完就和大家道晚安",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373631581654683.html"
+      ]
+    },
+    {
+      "id": "ashin-20261207-firsts",
+      "member": "ashin",
+      "date": "2026-12-07",
+      "published": "2026-12-07",
+      "text": "阿信在個唱後細數第一次嘗試的事，包括獨自登台、換編曲和挑戰新的舞步",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373295676885805.html"
+      ]
+    },
+    {
       "id": "ashin-20261206-ashin-concert",
       "member": "ashin",
       "date": "2026-12-06",
@@ -21,6 +156,9 @@
       "sources": [
         "https://www.mirrormedia.mg/story/20261206-90ent-182358",
         "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9"
+      ],
+      "to": [
+        "ashin"
       ]
     },
     {
@@ -32,6 +170,9 @@
       "sources": [
         "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9",
         "https://www.nownews.com/news/6898683"
+      ],
+      "to": [
+        "ashin"
       ]
     },
     {
@@ -43,6 +184,9 @@
       "sources": [
         "https://www.mirrormedia.mg/story/20261206-90ent-182358",
         "https://www.nownews.com/news/6898683"
+      ],
+      "to": [
+        "ashin"
       ]
     },
     {
@@ -54,6 +198,570 @@
       "sources": [
         "https://www.mirrormedia.mg/story/20261206-90ent-182358",
         "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "ashin-20261206-birthday",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-06",
+      "text": "阿信在生日當天寫到，大家覺得他特別，也有一部分是因為看他的人帶著愛",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373202926935211.html"
+      ]
+    },
+    {
+      "id": "ashin-20261205-credits",
+      "member": "ashin",
+      "date": "2026-12-05",
+      "published": "2026-12-05",
+      "text": "阿信用合唱形容心目中最大的電影院，還提醒大家字幕跑完別急著離場",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372858738941749.html"
+      ]
+    },
+    {
+      "id": "monster-20261203-movie-lead",
+      "member": "monster",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "怪獸把看五月天電影的歌迷叫作主演，問大家準備好再見面了沒",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371983413906813.html"
+      ]
+    },
+    {
+      "id": "monster-20261203-movie-lights",
+      "member": "monster",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "怪獸發文說還記得演唱會閃爍的燈光，想把跨年的熱鬧帶到大銀幕",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371980186651067.html"
+      ]
+    },
+    {
+      "id": "masa-20261203-movie-type",
+      "member": "masa",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "瑪莎介紹五月天電影時，特地把片名逐字用句點隔開，連道謝都用同一種斷句",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371992846893069.html"
+      ]
+    },
+    {
+      "id": "masa-20261203-movie-share",
+      "member": "masa",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "瑪莎接著轉發了〈昨日重現〉電影的定檔預告",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "repost"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371993630444254.html"
+      ]
+    },
+    {
+      "id": "stone-20261203-movie",
+      "member": "stone",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "石頭發文說想在大銀幕重溫台上台下互相照亮的時刻，再跟大家一起唱",
+      "social": {
+        "platform": "weibo",
+        "account": "2662321241",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371980201331230.html"
+      ]
+    },
+    {
+      "id": "guanyou-20261203-movie",
+      "member": "guanyou",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "冠佑分享五月天電影消息，說近拍鏡頭讓歌迷和團員更看得清楚彼此",
+      "social": {
+        "platform": "weibo",
+        "account": "2263684130",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371980494670099.html"
+      ]
+    },
+    {
+      "id": "ashin-20261203-classmates",
+      "member": "ashin",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "阿信寫了兩個同學從上課太愛聊天被調座位，到長大後約一頓飯都得等好幾年的小故事",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372177673098037.html"
+      ]
+    },
+    {
+      "id": "ashin-20261203-tag-youth",
+      "member": "ashin",
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ],
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "阿信發電影貼文標註怪獸、石頭、瑪莎和冠佑，這次約在青春裡碰面",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "tag"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372091651330934.html"
+      ]
+    },
+    {
+      "id": "ashin-20261203-tag-work",
+      "member": "ashin",
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ],
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "阿信把電影貼文的見面時間換成下班後，再次標註怪獸、石頭、瑪莎和冠佑",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "tag"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372062568551391.html"
+      ]
+    },
+    {
+      "id": "ashin-20261203-tag-school",
+      "member": "ashin",
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ],
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "阿信用下課後碰面的口吻發電影貼文，標註怪獸、石頭、瑪莎和冠佑",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "tag"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372024421877536.html"
+      ]
+    },
+    {
+      "id": "ashin-20261202-clues",
+      "member": "ashin",
+      "date": "2026-12-02",
+      "published": "2026-12-02",
+      "text": "阿信打趣歌迷連照片小細節都能拿來破案，他自己排練時也在解怎麼唱、怎麼改旋律的謎",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371786967384152.html"
+      ]
+    },
+    {
+      "id": "ashin-20261201-wish-list",
+      "member": "ashin",
+      "date": "2026-12-01",
+      "published": "2026-12-01",
+      "text": "阿信翻到十二月，問大家年初的願望實現了幾項，也說自己的清單還沒完成",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371446912355728.html"
+      ]
+    },
+    {
+      "id": "ashin-20261130-onion",
+      "member": "ashin",
+      "date": "2026-11-30",
+      "published": "2026-11-30",
+      "text": "阿信重唱〈洋蔥〉，把年少的固執和長大後的溫柔都比成自己的一層",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371097815712784.html"
+      ]
+    },
+    {
+      "id": "ashin-20261130-forever",
+      "member": "ashin",
+      "date": "2026-11-30",
+      "published": "2026-11-30",
+      "text": "阿信在恆星之城台北場結束後，問大家多年以後聽到這些歌，會想起幾歲的自己",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5370753021119763.html"
+      ]
+    },
+    {
+      "id": "ashin-20261128-people",
+      "member": "ashin",
+      "date": "2026-11-28",
+      "published": "2026-11-28",
+      "text": "阿信寫到自己一路走來，身上也留著許多人給他的溫柔、倔強和幽默感",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5370289068443804.html"
+      ]
+    },
+    {
+      "id": "ashin-20261127-two-versions",
+      "member": "ashin",
+      "date": "2026-11-27",
+      "published": "2026-11-27",
+      "text": "阿信談〈棠棣賦〉為什麼做兩版，一版向前衝，一版回望，兩種心情合起來才完整",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5369927829554225.html"
+      ]
+    },
+    {
+      "id": "ashin-20261126-noodles",
+      "member": "ashin",
+      "date": "2026-11-26",
+      "published": "2026-11-26",
+      "text": "阿信聊起能一起吃排骨麵的老朋友，從鹹酥雞聊到麻辣鍋，在意的是一起吃過的回憶",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5369563846021346.html"
+      ]
+    },
+    {
+      "id": "ashin-20261125-writing",
+      "member": "ashin",
+      "date": "2026-11-25",
+      "published": "2026-11-25",
+      "text": "阿信談從女性角度寫歌，用兩人合吃一碗麵、替對方吹涼粥來描寫珍惜",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5369080532174251.html"
+      ]
+    },
+    {
+      "id": "ashin-20261124-calendar",
+      "member": "ashin",
+      "date": "2026-11-24",
+      "published": "2026-11-24",
+      "text": "阿信說個唱在日曆上只占一天，他知道有人為了空出那一晚得挪開好幾天的事",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5368841106623357.html"
+      ]
+    },
+    {
+      "id": "ashin-20261123-younger-self",
+      "member": "ashin",
+      "date": "2026-11-23",
+      "published": "2026-11-23",
+      "text": "阿信用和年少的自己鬥嘴的方式，聊到決定試試個人創作現場的心情",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5368479516459717.html"
+      ]
+    },
+    {
+      "id": "ashin-20261123-own-wish",
+      "member": "ashin",
+      "date": "2026-11-23",
+      "published": "2026-11-23",
+      "text": "阿信寫自己忙著回應別人的期待，反而花了好久才想清楚自己想做什麼",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5368388115497551.html"
+      ]
+    },
+    {
+      "id": "ashin-20261122-rehearsal",
+      "member": "ashin",
+      "date": "2026-11-22",
+      "published": "2026-11-22",
+      "text": "阿信回憶五月天剛組團時常練到早餐店開門，笑說四個團員都懂他講最後一次的意思",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5368114409900231.html"
+      ]
+    },
+    {
+      "id": "ashin-20261121-cake",
+      "member": "ashin",
+      "date": "2026-11-21",
+      "published": "2026-11-21",
+      "text": "阿信替卜卜慶生時，寫著寫著就惦記起剩下的蛋糕能不能分他一點",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367812266395198.html"
+      ]
+    },
+    {
+      "id": "ashin-20261121-chorus",
+      "member": "ashin",
+      "date": "2026-11-21",
+      "published": "2026-11-21",
+      "text": "阿信說自己一個人練唱，到了副歌還是習慣往旁邊看，多年合唱讓他記得哪裡該看誰",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367753018182089.html"
+      ]
+    },
+    {
+      "id": "ashin-20261121-carrot",
+      "member": "ashin",
+      "date": "2026-11-21",
+      "published": "2026-11-21",
+      "text": "阿信回顧卜卜誕生三年，覺得這個橘色小身影成了大家認得彼此的暗號",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367533502988862.html"
+      ]
+    },
+    {
+      "id": "ashin-20261120-ninety-seconds",
+      "member": "ashin",
+      "date": "2026-11-20",
+      "published": "2026-11-20",
+      "text": "阿信發了〈棠棣賦〉九十秒版，笑著把剪短歌曲和剪短人與人的故事拿來對照",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367389539533437.html"
+      ]
+    },
+    {
+      "id": "ashin-20261119-small-things",
+      "member": "ashin",
+      "date": "2026-11-19",
+      "published": "2026-11-19",
+      "text": "阿信分享歌曲時聊到總替別人記小事的人，還問有沒有哪個地方一直想去卻沒去成",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://sina.cn/news/detail/5367095132160235.html"
+      ]
+    },
+    {
+      "id": "ashin-20261118-company",
+      "member": "ashin",
+      "date": "2026-11-18",
+      "published": "2026-11-18",
+      "text": "阿信用〈棠棣賦〉和〈流星雨〉分別談一起冒險的夥伴和一起長大的朋友",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://sina.cn/news/detail/5366745004510352.html"
+      ]
+    },
+    {
+      "id": "ashin-20261117-lyrics",
+      "member": "ashin",
+      "date": "2026-11-17",
+      "published": "2026-11-17",
+      "text": "阿信分享 GQ 十一月封面時，說自己長大後依舊會為一句歌詞較真，為一個點子興奮",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5366330173692478.html"
+      ]
+    },
+    {
+      "id": "ashin-20261116-new-things",
+      "member": "ashin",
+      "date": "2026-11-16",
+      "published": "2026-11-16",
+      "text": "阿信發文感謝那些找他試新鮮事、讓他有機會認識新朋友的人",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://sina.cn/news/detail/5365863532463394.html"
+      ]
+    },
+    {
+      "id": "monster-20260809-tolaku",
+      "member": "monster",
+      "date": "2026-08-09",
+      "published": "2026-08-09",
+      "text": "怪獸幫脫拉庫宣傳演唱會，開玩笑准歌迷暫時去喜歡別團",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5330102083655477.html"
+      ]
+    },
+    {
+      "id": "monster-20260729-recording",
+      "member": "monster",
+      "to": [
+        "ashin"
+      ],
+      "date": "2026-07-29",
+      "published": "2026-07-29",
+      "text": "怪獸提到和阿信、鼓鼓、黃霆睿合作〈誰稀罕〉時分開錄，還開玩笑說不習慣鼓手沒戴眼鏡",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5325815770516222.html"
+      ]
+    },
+    {
+      "id": "monster-20260531-guitar",
+      "member": "monster",
+      "date": "2026-05-31",
+      "published": "2026-05-31",
+      "text": "怪獸在五月最後一天邀大家一起彈吉他，貼文也標了自己的 Gibson 簽名琴",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5304591707014611.html"
+      ]
+    },
+    {
+      "id": "masa-20260507-noodle",
+      "member": "masa",
+      "date": "2026-05-07",
+      "published": "2026-05-07",
+      "text": "瑪莎分享北京炸醬麵，還拿童顏濾鏡沒辦法幫食物延長保存期限開玩笑",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5296035049769818.html"
       ]
     }
   ]

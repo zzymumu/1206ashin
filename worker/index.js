@@ -5850,8 +5850,9 @@ export default {
     ].filter(Boolean).join("\n\n");
     // Resolve the narrator against every selected card, independently of
     // which participant happened to be tapped first. No phone clock or DM rules.
-    // Append only to the variable part of the prompt, after resolving the actual cast.
-    const profileIds = datePrompt ? dateParticipantIds : groupMode ? (recallSpeakers || bandIds) : [body.characterId || characterId];
+    // Include the complete public archive for this cast in the dynamic prompt.
+    const profileIds = body.channelMode === "date" ? dateParticipantIds
+      : groupMode ? (recallSpeakers ?? bandIds) : [body.characterId || characterId];
     const publicUpdates = await recentProfiles.forStory(body, dateYear)(profileIds);
     const dateSystem = !datePrompt ? "" : [
       hasUploadedSimulator ? systemPrompt : "",
