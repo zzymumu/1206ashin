@@ -107,25 +107,34 @@ function available(rows, today, asOf) {
 export function createRecentProfiles(project) {
   if (!["1128hbd", "1206ashin"].includes(project)) throw Error("Invalid project");
   const url = "https://zzymumu.github.io/" + project + "/assets/mayday-recent.json";
-  let latest = null, retryAfter = 0;
+  let latest = null, retryAfter = 0, issue = "";
   async function read() {
     // Cloudflare's cache holds only this project's public file. An uncached
     // development runtime can still run every chat path without network access.
     const cache = globalThis.caches?.default;
     if (!cache || Date.now() < retryAfter) return latest;
+    let stage = "cache";
     try {
       const hit = await cache.match(url).catch(() => null);
-      const res = hit || await fetch(url, {redirect: "error", signal: AbortSignal.timeout(1800)});
+      // Both deployed Workers predate the redirect:error compatibility flag.
+      // Request only the fixed Pages URL and reject non-2xx responses, including redirects.
+      stage = "fetch";
+      const res = hit || await fetch(url, {redirect: "manual", signal: AbortSignal.timeout(1800)});
+      stage = "http-" + res.status;
       if (!res.ok || Number(res.headers.get("Content-Length")) > 32768) throw Error("Profile feed unavailable");
+      stage = "body";
       const raw = await res.text();
       if (raw.length > 32768) throw Error("Profile feed too large");
+      stage = "validation";
       const rows = validateFeed(JSON.parse(raw), project);
+      issue = "";
       latest = rows;
       retryAfter = Date.now() + 60000;
       if (!hit) await cache.put(url, new Response(raw, {headers: {
         "Content-Type": "application/json", "Cache-Control": "public, max-age=900"
       }})).catch(() => {});
     } catch {
+      issue = stage;
       latest = null;
       retryAfter = Date.now() + 60000;
     }
@@ -156,7 +165,7 @@ export function createRecentProfiles(project) {
   async function status() {
     const rows = await read(), today = localDay();
     const current = available(rows || [], today, today);
-    return {project, loaded: rows !== null, active: current.length,
+    return {project, loaded: rows !== null, ...(rows ? {} : {issue: issue || "cache"}), active: current.length,
       members: [...new Set(current.map(r => r.member))], newest: current.map(r => r.published).sort().at(-1) || null};
   }
   return {forStory, status};

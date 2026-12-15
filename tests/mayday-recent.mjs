@@ -90,7 +90,7 @@ test("parallel replies only share a fixed public read, publication cutoff, expir
   assert.equal(calls.length,1);
   assert.equal(calls[0][0],url);
   assert.deepEqual(Object.keys(calls[0][1]).sort(),["redirect","signal"]);
-  assert.equal(calls[0][1].redirect,"error");
+  assert.equal(calls[0][1].redirect,"manual");
   assert(!JSON.stringify(calls).includes("PRIVATE"));
   assert(!((await saved.get(url).clone().text()).includes("PRIVATE")));
   const solo = await load(["masa"]);
@@ -199,4 +199,18 @@ test("Taiwan New Year opens a new editor option without advancing a saved timeli
   assert.equal(storyYearLimit(),2027);
   assert.equal(book.forRequest(saved,lead==="chen").currentStoryYear,2026);
   assert.deepEqual(saved,settings);
+});
+
+test("a Pages redirect is rejected without following it or trusting a valid-looking body", async t => {
+  const {calls} = offline(t, () => Response.json(feed(), {
+    status:302, headers:{Location:"https://different.invalid/next"}
+  }));
+  const cards = createRecentProfiles(project);
+  check(await cards.forStory(body,2026)(["ashin"]), []);
+  const status = await cards.status();
+  assert.equal(status.loaded,false);
+  assert.equal(status.issue,"http-302");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][0],url);
+  assert.equal(calls[0][1].redirect,"manual");
 });

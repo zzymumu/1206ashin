@@ -5507,7 +5507,10 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      if (url.searchParams.get("profiles") === "1") return jsonResponse(request, await recentProfiles.status());
+      if (url.searchParams.get("profiles") === "1") {
+        const profiles = await recentProfiles.status();
+        return jsonResponse(request, profiles, profiles.loaded ? 200 : 503);
+      }
       return jsonResponse(request, {
         ok: true,
         service: "1206ashin-line-ai",
