@@ -2706,13 +2706,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261213g">
   <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
-  <script src="assets/iphone.js?v=20261214pier1"></script>
+  <script src="assets/iphone.js?v=20261215lineStory1"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=10">
   <script src="assets/novel-books.js?v=7"></script>
   <script src="assets/novel-simulator.js?v=12"></script>
-  <link rel="stylesheet" href="assets/story-book.css?v=20261215k1">
-  <script src="assets/story-book.js?v=20261215profiles"></script>
+  <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
+  <script src="assets/story-book.js?v=20261215lineStory2"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -4145,6 +4145,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const heading=r.title+(r.group?" ("+r.count+")":"");
     const shared=r.direct&&lineActiveCharacterId==="chen";
     return linePanelHeader(heading)+'<div class="lr-body"><div class="lr-tools">'+tools+'</div><div class="lr-list">'+
+      (shared?lineRoomNav("人設與故事設定","stories",'data-line-action="open-story-settings"'):"")+
       (shared?lineRoomNav("共同歌單","notes",'data-line-action="open-shared-playlist"'):"")+
       lineRoomNav("照片","photo",'data-room-page="photos"')+(photos.length?'<div class="lr-thumbs">'+photos.slice(0,4).map(tile).join("")+'</div>':"")+
       lineRoomNav("連結","link",'data-room-page="links"')+lineRoomNav("設定","settings",'data-room-page="settings"')+'</div></div>';
@@ -9434,7 +9435,9 @@ function linePageHtml(){
   }
   function renderLine(){
     window.LineShare?.sync();
-    if(activeApp==="story-book"||activeApp==="simulator")return;
+    // Background message and avatar updates must leave unsaved fields intact.
+    if(activeApp==="story-book"||activeApp==="simulator"||lineView==="story-settings")return;
+    if(appWindow.querySelector(".sb-settings"))window.StoryBook?.close();
     if(lineView==="shop-pay"&&lineShopPayment){renderShopPayment();return}
     if(lineSocialSession?.token&&!lineSocialAutoLoadAttempted){lineSocialAutoLoadAttempted=true;const viewAtLoad=lineView;lineSocialRefresh().then(()=>{if(activeApp==="line"&&lineView===viewAtLoad)renderLine()})}
     revokeLineVoomObjectUrls();
@@ -17214,6 +17217,7 @@ function bshopProductCard(id,item){
         if(name==="pick-mayday-group-avatar"){$("#lineGroupAvatarInput")?.click();return}
         if(name==="reset-mayday-group-avatar"){resetLineGroupAvatar();return}
         if(name==="open-profile"){openLineProfile();return}
+        if(name==="open-story-settings"){openLineStorySettings();return}
         if(name==="open-friend-profile"){openLineFriendProfile();return}
         if(name==="open-chat-background"){openLineChatBackground();return}
         if(name==="select-chat-background-album-photo"){selectLineChatBackgroundAlbumPhoto(action.dataset.photoId||"");return}
@@ -17918,13 +17922,37 @@ function bshopProductCard(id,item){
     if(!saveLineStoryProfiles())throw Error("無法儲存故事設定");
     StoryPhone.enter(targetId,profile.name);
   }
+  function openLineStorySettings(){
+    if(!window.StoryBook?.openSettings){showToast("故事設定尚未載入，請重新整理");return}
+    const previous=lineView;
+    lineView="story-settings";
+    window.StoryBook.openSettings(appWindow.querySelector(".line-root"),{
+      ...bookConfig(),hero:lineLeadName,toast:showToast,
+      visible:()=>activeApp==="line"&&lineView==="story-settings"&&!StoryPhone.leaving,
+      back:()=>{lineView=previous;renderLine()},
+      current:()=>bookRecord(lineCurrentStory()),
+      docs:bookDocs,extract:extractLineStoryDocumentText,
+      apply:(editor,settings)=>bookOperation(()=>{
+        StoryPhone.assertCurrent();
+        if(editor.id!==StoryPhone.id)throw Error("故事已切換，請重新開啟設定");
+        return bookApply(editor,settings);
+      })
+    });
+  }
+  function bookCreateProfile(name){
+    const year=window.StoryBook.yearLimit();
+    const id="story-"+crypto.randomUUID().replaceAll("-","").slice(0,18);
+    return bookApply({id,isNew:true},{
+      storyName:name,storyPeriod:String(year),currentStoryYear:year,relationship:{status:"初次認識"},
+      plotProgression:"natural",storyTone:"natural",interactionMode:"line"
+    });
+  }
   function openStoryBook(){
     window.StoryBook.open(appWindow,{
       ...bookConfig(),hero:lineLeadName,home:goHome,toast:showToast,visible:()=>activeApp==="story-book"&&!StoryPhone.leaving,
-      slots:readLineStorySaveSlots,current:bookCurrent,stories:bookStories,docs:bookDocs,extract:extractLineStoryDocumentText,
-      apply:(editor,settings)=>bookOperation(()=>bookApply(editor,settings)),
+      slots:readLineStorySaveSlots,current:bookCurrent,stories:bookStories,
       snapshot:(name,id)=>bookOperation(()=>bookSnapshot(name,id)),
-      branch:name=>bookOperation(()=>bookSnapshot(name,null,true)),
+      branch:name=>bookOperation(()=>bookCreateProfile(name)),
       restore:(id,switching)=>bookOperation(()=>bookRestore(id,switching)),
       removeSave:id=>bookOperation(async()=>{
         await removeLineStorySaveSlot(id);
@@ -17961,6 +17989,7 @@ function bshopProductCard(id,item){
     const profileSubtitle=lineSocialSession?.token?"編輯 LINE 個人資料":(lineStore.avatar?"編輯 LINE 個人資料":"設定你的 LINE 頭像與暱稱");
     return lineTop("好友",lineSocialAddButtonHtml()+'<button data-social-action="open-social-profile" aria-label="我的 LINE ID">'+lineIcons.member+'</button>')+
       '<div class="app-content"><button type="button" class="line-search" data-inbox="find">'+lineIcons.search+'<span>搜尋</span></button><div class="line-home-section"><div class="line-section-title">我的個人資料</div><button class="line-profile" data-line-action="open-profile">'+linePlayerAvatar()+'<span class="line-profile-copy"><span class="line-profile-name">'+lineEscape(profileName)+'</span><span class="line-profile-sub">'+lineEscape(profileSubtitle)+'</span></span><span style="color:#c4c7cc;font-size:22px">›</span></button>'+
+      '<button type="button" class="line-row line-story-entry" data-line-action="open-story-settings"><span class="line-row-icon">'+lineIcons.stories+'</span>人設與故事設定<span class="chev" aria-hidden="true">›</span></button>'+
       lineContactSection("群組",lineGroupChatRow()+roleRows("groups")+lineSocialHomeGroupRows())+
       lineContactSection("好友",lineFriendRow("chen","傳送訊息，開始聊天吧")+lineMaydayFriendRows()+roleRows("friends")+lineSocialHomeFriendRows())+
       lineContactSection("服務",'<button class="line-row" data-inbox="catalog"><span class="line-row-icon">'+lineIcons.stickerShop+'</span>貼圖小舖</button><button class="line-row" data-inbox="music" aria-label="開啟遊戲內的音樂 App"><span class="line-row-icon">'+lineIcons.notes+'</span>音樂</button>',false)+'</div></div>'+lineTabsHtml()+lineSocialAddMenuHtml();
