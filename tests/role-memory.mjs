@@ -61,6 +61,7 @@ function open(raw=new Store(),player='P1'){
     LINE_CALL_CHARACTER_ID:multi?'chen':'monster',LINE_STORY_SAVE_APP:app,STORY_BRANCH_KEY:'branch',
     lineSocialSession:session(player),LINE_GROUP_MEMBERS:[],lineVoomAcceptedMemberIds:()=>[],
     roleRefresh(){},lineStoryForReply:()=>({}),lineStorySettingsForApi:()=>({}),hydrateLineHistories:async()=>{},
+    lineStoryMemoryResetAt:()=>0,lineStorySaveCurrentStoryId:()=>StoryPhone.id,buildDateMemoryRecallContext:()=>"",
     lineMaydayCharacterId:id=>id,LINE_API_URL:'https://example.test/chat',
     lineApiRequestContext:async()=>({apiConfig:{provider:'deepseek',model:'deepseek-v4-pro',apiKey:'offline-only'}}),
     fetch:async(url,init)=>{
@@ -200,10 +201,14 @@ test('mixed groups do not pass unscoped built-in archives or other members’ DM
   x.ctx.lineVoomAcceptedMemberIds=()=>['monster'];
   x.ctx.lineGroupMemberDisplayName=()=> '怪獸';
   x.ctx.lineGroupMember=()=>({nickname:'怪獸'});
-  x.ctx.lineStore={chats:{monster:{messages:[row('未歸戶的私聊')]}}};
-  x.ctx.lineGroupMessages=[row('未歸戶的群聊')];
+  x.ctx.lineStore={chats:{monster:{messages:[row('未歸戶的私聊'),row('怪獸的私聊',2,{roleOwner:'player:P1'})]}}};
+  x.ctx.lineGroupMessages=[row('未歸戶的群聊'),row('怪獸看過的群聊',3,{roleOwner:'player:P1'})];
+  x.ctx.buildDateMemoryRecallContext=id=>id==='monster'?'怪獸的約會':'';
   x.put(a,[row('個人行程')]);await x.send('g','週末');
   assert.match(prompt(a),/個人行程/);assert.doesNotMatch(prompt('monster'),/個人行程/);
+  for(const w of ['怪獸的私聊','怪獸看過的群聊','怪獸的約會']){
+    assert.ok(prompt('monster').includes(w));assert.ok(!prompt(a).includes(w));
+  }
   for(const request of prompts)assert(!request.text.includes('未歸戶'));
 });
 test('same room ID across projects and accounts only reads the active namespace',()=>{

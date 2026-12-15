@@ -348,7 +348,7 @@ function settingsFor(person,story,solo,stage){
   return {storyPeriod,currentStoryYear,storyWorld,storyWorldCustom,worldline,storyTone,tone,playerPronoun,
     relationship:solo?person.relation||stage:'group',authorNotes:person.main?(story.monsterPersona||story.characterVersionNotes):undefined};
 }
-// A reply only needs this note, its checked items and the relevant part of its thread.
+// Keep the target and quote ahead of older comments when space is limited.
 function threadContext(person,note,event){
   const comments=note.comments||[],index=comments.findIndex(c=>c.id===event.replyTo);
   const target=comments[index],quote=comments.find(c=>c.id===target?.replyTo);
@@ -464,13 +464,16 @@ function buildRequest(person,story,stage,folder,context,config,day,kind,thread){
     (n.checklist?n.text.split('\n').map((line,i)=>(n.checked?.includes(i)?'已完成 ':'待辦 ')+line).join('\n'):n.text).slice(0,105)]);
   const turns=context.turns.slice(-8).map(m=>[dayOf(m.at)===day?'今天':'先前',m.player?'玩家':'自己',m.text.slice(0,86)]);
   const date=context.date;
-  const memory=thread?threadContext(person,thread.note,thread.event):[
+  // Reserve space for shared experiences, never evict the current comment or latest turns.
+  const extra=String(context.experiences||'').trim().slice(0,1150);
+  const primary=thread?threadContext(person,thread.note,thread.event):[
+    turns.length?'兩人最近的私訊，只有標成自己的能參考口吻 '+JSON.stringify(turns):'',
     subject(folder)?'檔案夾名稱 '+JSON.stringify(subject(folder)):'',
     date?'親身參加過的約會（'+(dayOf(date.at)===day?'今天':'之前，不能當成今天')+'） '+[date.place,date.detail].join(' '):'',
-    turns.length?'兩人最近的私訊，只有標成自己的能參考口吻 '+JSON.stringify(turns):'',
     excerpts.length?'同一批人已有的備忘錄，避免重複 '+JSON.stringify(excerpts):'',
     context.memories.length?'共同記憶 '+context.memories.join('／'):''
   ].filter(Boolean).join('\n').slice(0,3600);
+  const memory=extra?[primary.slice(0,3599-extra.length),extra].filter(Boolean).join('\n'):primary;
   const style=config.uploadedSimulatorMode?'只依玩家文件與最新修訂裡這個人的設定':person.builtin?voices[id]:person.persona;
   const prompt=[
     '你是'+canonical+'。手機是'+day.slice(5)+' '+new Date().toTimeString().slice(0,5)+'，年月跟著故事走。半夜別預先寫今天白天發生過什麼。',
@@ -514,49 +517,149 @@ function parseReply(rows,person,stage,folder,kind,thread){
 function create(host){
   const events=new EventTarget(),failures=new Map();
   let generation=0,nextTimer;
-  const runs=new Map(),pending=new Map();
+  const runs=new Map(),pending=new Map(),requested=new Set();
   const notify=()=>events.dispatchEvent(new Event('change'));
   const key=host.key;
   const valid=()=>!document.hidden&&!host.loading();
   const roster=()=>{try{return host.roster()}catch{return []}};
   const suggestedName=(members,names)=>members.length===1?'和'+(names?.get(members[0].id)||members[0].name)+'的備忘錄':'共享備忘錄';
-  function read(){
+  const owner=()=>host.owner?.();
+  const guest=id=>typeof id==='string'&&id.startsWith('guest:');
+  // Ownerless folders are a device archive. Only its original guest may
+  // continue writing. Never infer a player account from the first login.
+  const owns=(f,id=owner(),legacyGuest)=>{
+    if(f.owner!==undefined)return f.owner===id;
+    if(!host.owner)return true;
+    if(!guest(id))return false;
+    if(legacyGuest===undefined)legacyGuest=load(id).legacyGuest;
+    return legacyGuest===id;
+  };
+  function load(id){
     const raw=localStorage.getItem(key());
-    if(raw===null)return [];
+    if(raw===null)return {v:1,folders:[]};
     const state=JSON.parse(raw);
     if(state?.v!==1||!Array.isArray(state.folders)||!state.folders.every(f=>
       typeof f.id==='string'&&Array.isArray(f.members)&&Array.isArray(f.notes)&&f.last&&typeof f.last==='object'
     ))throw Error('無法讀取共享檔案夾，原本的資料仍保留在手機裡');
+    if(host.owner&&state.legacyGuest===undefined&&state.folders.some(f=>f.owner===undefined)){
+      // Pin the original device exactly once, before its first automatic request.
+      state.legacyGuest=guest(id)?id:null;
+      localStorage.setItem(key(),JSON.stringify(state));
+    }
+    return state;
+  }
+  function visibleFolders(state,id){
+    return state.folders.filter(f=>owns(f,id,state.legacyGuest));
+  }
+  function read(){
+    const id=owner(),state=load(id),list=visibleFolders(state,id);
     // Follow contact edits for suggested titles. Leave player-entered titles alone.
     let names;
-    for(const f of state.folders){
+    for(const f of list){
       const member=f.members[0],solo=f.members.length===1;
       if(f.autoName===undefined)f.autoName=f.name===(solo?'和'+member.name+'的隨筆':'我們的隨筆');
       if(!f.autoName)continue;
       if(solo)names??=new Map(roster().map(p=>[p.id,p.name]));
       f.name=suggestedName(f.members,names);
     }
-    return state.folders;
+    return list;
   }
   function folders(){
     try{return read()}catch{return []}
   }
   function store(change){
-    const list=read();
+    const scope=key(),id=owner(),state=load(id);
+    const list=[],protectedFolders=[];
+    for(const f of state.folders)(owns(f,id,state.legacyGuest)?list:protectedFolders).push(f);
+    const existing=new Map(list.map(f=>[f.id,f.owner]));
     if(change(list)===false)return false;
-    try{localStorage.setItem(key(),JSON.stringify({v:1,folders:list}))}
+    if(scope!==key()||id!==owner())throw Error('玩家帳號或故事已變更，請重新開啟備忘錄');
+    const used=new Set(protectedFolders.map(f=>f.id));
+    for(const f of list){
+      if(used.has(f.id))throw Error('共享檔案夾已變更，請重新開啟備忘錄');
+      used.add(f.id);
+      // The parent folder owns its entries, replies, and pending events.
+      f.owner=existing.has(f.id)?existing.get(f.id):id;
+    }
+    state.folders=list.concat(protectedFolders);
+    try{localStorage.setItem(scope,JSON.stringify(state))}
     catch{throw Error('手機儲存空間不足，這次變更尚未儲存')}
     notify();
     return true;
   }
+  // Local proof must come from the player's own writing. Built-in entries
+  // come from a public pool and cannot establish who used the folder.
+  const clean=value=>String(value||'').normalize('NFC').replace(/\s+/g,'');
+  const enough=text=>Array.from(text).length>=8&&new Set(text).size>=4;
+  const checkable=(f,proof='')=>{
+    if(f.owner!==undefined&&!guest(f.owner))return false;
+    const matches=entry=>entry?.by==='user'&&typeof entry.text==='string'&&
+      (proof?clean(entry.text).includes(proof):enough(clean(entry.text)));
+    return f.notes.some(n=>matches(n)||n.comments?.some(matches));
+  };
+  function canRecover(){
+    try{
+      const id=owner();
+      return !!id?.startsWith('player:')&&load(id).folders.some(f=>checkable(f));
+    }catch{return false}
+  }
+  function beginRecovery(){
+    const scope=key(),id=owner();
+    const assertCurrent=()=>{
+      if(!id?.startsWith('player:')||scope!==key()||owner()!==id||host.loading())
+        throw Error('請確認帳號、故事線，再重新開啟取回頁面');
+    };
+    assertCurrent();
+    return async (label,phrase,active=()=>true)=>{
+      assertCurrent();
+      const proof=clean(phrase),name=String(label||'').trim();
+      if(!enough(proof))throw Error('請輸入妳寫過的至少 8 個連續字，包含 4 個不同的字');
+      if(!navigator.locks?.request)throw Error('請在原本的裝置更新瀏覽器後再試');
+      return navigator.locks.request(scope+'/recover',()=>{
+        assertCurrent();
+        if(!active())throw Error('請重新開啟取回頁面');
+        const state=load(id),now=Date.now(),attempts=(state.failedChecks||[]).filter(t=>now-t<60000);
+        if(attempts.length>=5)throw Error('請等一分鐘再核對');
+        const matches=state.folders.filter(f=>checkable(f,proof)&&(!name||name===f.name||
+          (f.autoName&&name===suggestedName(f.members))));
+        if(matches.length!==1){
+          state.failedChecks=[...attempts,now];
+          localStorage.setItem(scope,JSON.stringify(state));
+          throw Error('無法核對到唯一的檔案夾，請填完整名稱或換一段更長的原文');
+        }
+        const folder=matches[0];
+        // A single write transfers this folder only, keeping notes and comments.
+        // Changing the revision also invalidates a previous guest's pending job.
+        folder.owner=id;
+        folder.rev=uid();
+        delete state.failedChecks;
+        assertCurrent();
+        try{localStorage.setItem(scope,JSON.stringify(state))}
+        catch{throw Error('手機儲存空間不足，舊備忘錄仍保留在原處')}
+        notify();
+        return folder.id;
+      });
+    };
+  }
   const ticket=(f,id,day)=>key()+'/'+f.id+'/'+f.rev+'/'+id+'/'+day;
   const commentTicket=(f,event)=>ticket(f,event.to,'comment/'+event.id);
+  // Stable across reloads and tabs, independent of folder name and edits.
+  // Derive local wall time anew on wake so DST and timezone changes are safe.
+  function dailyAt(f,id,day){
+    if(!f.last[id]||requested.has(ticket(f,id,day)))return 0;
+    let seed=hash(JSON.stringify([key(),f.id,id,day]));
+    seed=Math.imul(seed^(seed>>>16),0x7feb352d);
+    seed=Math.imul(seed^(seed>>>15),0x846ca68b);
+    const minute=((seed^(seed>>>16))>>>0)%871;
+    return new Date().setHours(8,minute,0,0);
+  }
   function status(f,id){
+    if(!owns(f))return 'inactive';
     if(written(f,id,dayOf()))return 'done';
     const t=ticket(f,id,dayOf());
     if(t===pending.get('daily')?.ticket)return 'writing';
     if(failures.has(t))return 'failed';
-    return 'waiting';
+    return dailyAt(f,id,dayOf())>Date.now()?'scheduled':'waiting';
   }
   function commentStatus(f,event){
     if(failures.has(commentTicket(f,event)))return 'failed';
@@ -568,7 +671,7 @@ function create(host){
   // Called inside the same edit as the player's post. Only player actions can
   // create work. Navigating, opening an old note and role replies never do.
   function enqueue(f,n,to,replyTo=''){
-    if(!canSee(n,f)||!f.notes.includes(n))return false;
+    if(!owns(f)||!canSee(n,f)||!f.notes.includes(n))return false;
     const contacts=roster(),parent=n.comments?.find(c=>c.id===replyTo);
     if(replyTo?parent?.by!=='user':n.by!=='user')return false;
     const target=f.members.find(m=>(!to||m.id===to)&&contacts.some(p=>p.id===m.id));
@@ -581,10 +684,17 @@ function create(host){
   function invalidate(){
     generation++;
     for(const job of pending.values())job.controller.abort();
-    pending.clear();failures.clear();clearTimeout(nextTimer);
+    pending.clear();failures.clear();requested.clear();clearTimeout(nextTimer);
   }
   function edit(change){
-    const result=store(change);
+    const joined=[];
+    const result=store(list=>{
+      const before=new Map(list.map(f=>[f.id,new Set(f.members.map(m=>m.id))]));
+      if(change(list)===false)return false;
+      for(const f of list)for(const m of f.members)
+        if(!before.get(f.id)?.has(m.id))joined.push(ticket(f,m.id,dayOf()));
+    });
+    for(const t of joined)requested.add(t);
     for(const job of pending.values()){
       const f=folders().find(item=>item.id===job.folder);
       if(!f||f.rev!==job.rev||(job.note&&!f.notes.some(n=>n.id===job.note.id&&n.at===job.note.at)))
@@ -598,9 +708,11 @@ function create(host){
   }
   function nextTask(channel){
     const day=dayOf(),list=folders();
+    let soonest=Infinity;
     if(!list.length)return null;
     const contacts=roster();
     for(const f of list){
+      if(!owns(f))continue;
       if(channel==='comments'){
         for(const note of f.notes){
           if(!note.outbox?.length||!canSee(note,f))continue;
@@ -613,23 +725,27 @@ function create(host){
       }else for(const m of f.members){
         const p=contacts.find(c=>c.id===m.id),t=ticket(f,m.id,day);
         if(!p||written(f,m.id,day)||failures.has(t))continue;
+        const due=dailyAt(f,m.id,day);
+        if(due>Date.now()){soonest=Math.min(soonest,due);continue}
         return {f,p,day,t};
       }
     }
+    // Keep the hourly clock check, but also wake at the first earlier slot.
+    if(soonest<Date.now()+3600000)schedule(Math.max(1,soonest-Date.now()));
     return null;
   }
   // Re-read after each await. Ignore stale responses after an edit, story
   // switch, membership change or a successful write in a different tab.
   async function writeOne(channel,{f,p,day,t,thread},epoch){
     const controller=new AbortController(),{signal}=controller;
-    const scope=key(),story=host.settings(),solo=f.members.length===1;
+    const scope=key(),authorScope=owner(),story=host.settings(),solo=f.members.length===1;
     const stage=relation(p,story,solo);
     const current=()=>{
-      if(epoch!==generation||signal.aborted||scope!==key()||(!thread&&day!==dayOf()))return false;
+      if(epoch!==generation||signal.aborted||scope!==key()||authorScope!==owner()||(!thread&&day!==dayOf()))return false;
       const member=roster().find(c=>c.id===p.id);
       if(!member||member.persona!==p.persona||member.relation!==p.relation||JSON.stringify(story)!==JSON.stringify(host.settings()))return false;
       const fresh=folders().find(item=>item.id===f.id);
-      return fresh?.rev===f.rev&&fresh.members.some(m=>m.id===p.id)&&
+      return fresh?.rev===f.rev&&owns(fresh,authorScope)&&fresh.members.some(m=>m.id===p.id)&&
         (thread?liveNote(fresh,thread.note,thread.event):!written(fresh,p.id,day));
     };
     pending.set(channel,{ticket:t,folder:f.id,rev:f.rev,controller,note:thread?.note});notify();
@@ -642,7 +758,13 @@ function create(host){
       let entry;
       if(config){
         configured=true;
-        const body=buildRequest(p,story,stage,f,context,config,day,kind,thread);
+        let material=context;
+        if(host.experiences){
+          material={...context,date:null};
+          // Missing optional archives must not suppress notes or their offline fallback.
+          try{material.experiences=host.experiences(f,thread)}catch{}
+        }
+        const body=buildRequest(p,story,stage,f,material,config,day,kind,thread);
         const request=new AbortController();
         signal.addEventListener('abort',()=>request.abort(),{once:true});
         timeout=setTimeout(()=>request.abort(),68000);
@@ -654,7 +776,7 @@ function create(host){
       if(!entry)throw Error(configured?'還沒收到回覆':'請先在「設定」填好 AI 模型，才能讓自訂角色回覆');
       store(list=>{
         const dest=list.find(item=>item.id===f.id);
-        if(!dest||dest.rev!==f.rev)return false;
+        if(!dest||dest.rev!==f.rev||authorScope!==owner())return false;
         if(thread){
           const {event,note}=thread,n=liveNote(dest,note,event);
           if(!n)return false;
@@ -716,7 +838,7 @@ function create(host){
   let lastDay=dayOf();
   function wake(){
     if(document.hidden)return;
-    if(dayOf()!==lastDay){lastDay=dayOf();failures.clear()}
+    if(dayOf()!==lastDay){lastDay=dayOf();failures.clear();requested.clear()}
     if(host.loading()){schedule(1500);return}
     schedule();
     drain('comments');drain('daily');notify();
@@ -725,10 +847,15 @@ function create(host){
   window.addEventListener('pageshow',wake);
   window.addEventListener('online',wake);
   window.addEventListener('storage',e=>{if(e.key===key()){notify();wake()}});
-  return {folders,read,edit,roster,key,suggestedName,player:host.player,uid,dayOf,audience,canSee,status,wake,invalidate,enqueue,commentStatus,retryComment,
+  return {folders,read,edit,roster,key,owns,canRecover,beginRecovery,suggestedName,player:host.player,uid,dayOf,audience,canSee,status,wake,invalidate,enqueue,commentStatus,retryComment,
     subscribe(fn,signal){events.addEventListener('change',fn,{signal})},
     error(f,id){return failures.get(ticket(f,id,dayOf()))},
-    retry(f){for(const m of f.members)failures.delete(ticket(f,m.id,dayOf()));wake()}
+    retry(f){
+      const tickets=f.members.map(m=>ticket(f,m.id,dayOf()));
+      const failed=tickets.filter(t=>failures.has(t));
+      for(const t of failed.length?failed:tickets){failures.delete(t);requested.add(t)}
+      wake();
+    }
   };
 }
 window.PhoneJournals={create};
