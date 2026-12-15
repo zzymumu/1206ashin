@@ -5181,7 +5181,6 @@ async function lineSetDailyPush(db, deviceId, body, respond) {
   let cfg;
   try { cfg = dailyClock.normalize(body.plan); }
   catch { return respond({ error: "無法讀取手機時區或主動訊息設定" }, 400); }
-  const config = JSON.stringify(cfg);
   for (let n = 0; n < 4; n++) {
     const now = Date.now(), minute = Math.floor(now/60000)*60000;
     const prev = await db.prepare("SELECT * FROM line_daily_push WHERE device_id=?").bind(deviceId).first();
@@ -5203,6 +5202,13 @@ async function lineSetDailyPush(db, deviceId, body, respond) {
         if (used) last = Math.max(last, today+Math.min(used,dailyClock.goodnightSlot)-1);
       }
     }
+    // Only the server can arm a follow-up, after successfully sending its parent.
+    // Preserve it on a routine sync, drop it on reply, opt-out, change of story or expiry.
+    const previous=prev && JSON.parse(prev.config_json);
+    const pending=previous?.pendingFollow;
+    const keep=pending && pending.key===last && cfg.storyId===previous.storyId &&
+      dailyClock.followActive(cfg,pending,now);
+    const config=JSON.stringify(keep ? {...cfg,pendingFollow:pending} : cfg);
     if (prev && prev.config_json===config && prev.last_slot===last) {
       return respond({ ok:true, lastSlot:last }, 200);
     }
@@ -5210,7 +5216,8 @@ async function lineSetDailyPush(db, deviceId, body, respond) {
     if (prev?.wake_at>now && prev.send_at<=now && prev.attempts===0) last = Math.max(last,prev.next_slot);
     const next = dailyClock.next(cfg,deviceId,minute,last);
     const same = next && next.key===prev?.next_slot && next.at===prev.send_at;
-    const wake = same ? prev.wake_at : next?.at || 0;
+    const regularWake = same && !pending ? prev.wake_at : next?.at || 0;
+    const wake = keep ? Math.min(pending.at,regularWake) : regularWake;
     const result = await db.prepare(
       "INSERT INTO line_daily_push(device_id,config_json,next_slot,send_at,wake_at,last_slot,attempts) VALUES(?,?,?,?,?,?,?) " +
       "ON CONFLICT(device_id) DO UPDATE SET config_json=excluded.config_json, next_slot=excluded.next_slot, " +
@@ -5222,9 +5229,40 @@ async function lineSetDailyPush(db, deviceId, body, respond) {
   return respond({ error:"請稍後再同步通知設定" }, 409);
 }
 
+// A pending follow-up borrows wake_at until it fires. send_at and next_slot
+// always describe the regular schedule, including across a restart.
+async function lineDeliverFollowUp(row,env,cfg,now){
+  const job=cfg.pendingFollow;
+  delete cfg.pendingFollow;
+  // Consume before sending. Concurrent cron runs, daily syncs and retries
+  // cannot turn one unanswered greeting into a series of reminders.
+  const claim=await env.DB.prepare(
+    "UPDATE line_daily_push SET config_json=?,wake_at=send_at,version=version+1 "+
+    "WHERE device_id=? AND version=? AND wake_at>0 AND wake_at<=?"
+  ).bind(JSON.stringify(cfg),row.device_id,row.version,now).run();
+  if(!claim.meta.changes || job.key!==row.last_slot || now<job.at ||
+     row.send_at<=now || !dailyClock.followActive(cfg,job,now))return;
+  const text=dailyClock.followText(cfg,row.device_id,job);
+  const payload={
+    id:"daily-follow-"+job.key,characterId:dailyClock.hero,storyId:cfg.storyId,
+    title:cfg.title,icon:cfg.icon,body:text,parts:[text],
+    sentAt:now,sendAt:job.at,expires:job.at+dailyClock.followWindow,
+    followOf:job.key,followScope:job.scope
+  };
+  try{
+    await linePushSendWebPush(JSON.parse(row.subscription_json),payload,env);
+  }catch(error){
+    if(error.status===404||error.status===410){
+      await env.DB.prepare("DELETE FROM line_push_devices WHERE device_id=? AND subscription_json=?")
+        .bind(row.device_id,row.subscription_json).run();
+    }else console.warn("LINE follow-up skipped",error.status||"delivery error");
+  }
+}
+
 async function lineDeliverDailyPush(row, env) {
   const db = env.DB, device = row.device_id, now = Date.now();
   const cfg = JSON.parse(row.config_json);
+  if (cfg.pendingFollow) return lineDeliverFollowUp(row,env,cfg,now);
   const expires = dailyClock.expires(cfg,row.send_at);
   const wall = dailyClock.clock(cfg.zone,now);
   const valid = cfg.enabled && row.next_slot > row.last_slot && now >= row.send_at &&
@@ -5238,14 +5276,17 @@ async function lineDeliverDailyPush(row, env) {
   let recent = JSON.parse(row.recent_json);
   if (valid) {
     const item = dailyClock.pick(cfg,device,row.next_slot,recent);
+    const pending = dailyClock.followFor(cfg,row.next_slot,now,item);
     const payload = {
       id:"daily-"+row.next_slot, characterId:dailyClock.hero, storyId:cfg.storyId,
       title:cfg.title, icon:cfg.icon, body:item.text, parts:[item.text],
-      sentAt:now, sendAt:row.send_at, expires
+      sentAt:now, sendAt:row.send_at, expires,
+      ...(pending ? {dailyFollow:pending} : {})
     };
     try {
       await linePushSendWebPush(JSON.parse(row.subscription_json),payload,env);
       recent = dailyClock.record(recent,item);
+      if (pending) cfg.pendingFollow=pending;
     } catch (error) {
       if (error.status===404 || error.status===410) {
         await db.prepare("DELETE FROM line_push_devices WHERE device_id=? AND subscription_json=?")
@@ -5262,10 +5303,11 @@ async function lineDeliverDailyPush(row, env) {
   }
   // A stale slot is skipped. Generate the next day here even if the app is never reopened.
   const next = dailyClock.next(cfg,device,Math.floor(now/60000)*60000,row.next_slot);
+  const wake=cfg.pendingFollow?.at || next?.at || 0;
   await db.prepare(
-    "UPDATE line_daily_push SET next_slot=?, send_at=?, wake_at=?, last_slot=?, recent_json=?, attempts=0, version=version+1 " +
+    "UPDATE line_daily_push SET next_slot=?, send_at=?, wake_at=?, last_slot=?, recent_json=?, config_json=?, attempts=0, version=version+1 " +
     "WHERE device_id=? AND version=?"
-  ).bind(next?.key||0,next?.at||0,next?.at||0,row.next_slot,JSON.stringify(recent),device,version).run();
+  ).bind(next?.key||0,next?.at||0,wake,row.next_slot,JSON.stringify(recent),JSON.stringify(cfg),device,version).run();
 }
 
 async function processLineDailyPush(env) {

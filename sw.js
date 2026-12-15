@@ -1,4 +1,5 @@
 
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 const LINE_PUSH_HISTORY_DB = "1206ashin-line-history";
 const LINE_PUSH_APP_PREFIX = "1206ashin";
 const LINE_PUSH_CHARACTER_IDS = ["monster", "ashin", "masa", "stone", "guanyou", "chen"];
@@ -19,7 +20,7 @@ function linePushOpenHistoryDb() {
     request.onblocked = () => reject(new Error("LINE history database is busy"));
   });
 }
-async function linePushIsActive(storyId) {
+async function linePushRoute(key) {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open(LINE_PUSH_APP_PREFIX + "-push-route-v1", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("routing");
@@ -27,57 +28,98 @@ async function linePushIsActive(storyId) {
     req.onerror = () => reject(req.error);
   });
   try {
-    const active = await new Promise((resolve, reject) => {
-      const req = db.transaction("routing").objectStore("routing").get("active");
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("routing").objectStore("routing").get(key);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
-    return active === undefined || active === storyId;
   } finally { db.close(); }
+}
+async function linePushIsActive(storyId) {
+  const active = await linePushRoute("active");
+  return active === undefined || active === storyId;
+}
+async function linePushFollowRoute(data) {
+  const route = await linePushRoute("follow");
+  const scope = data.followScope || data.dailyFollow?.scope;
+  if (!scope || route?.scope !== scope || route.storyId !== data.storyId) return null;
+  if (data.followOf && route.closed >= data.followOf) return null;
+  return route;
+}
+// Check the actual conversation on this phone even if a reply was offline or
+// the cancellation and Web Push crossed in flight. Never show an orphan nudge.
+function linePushFollowParent(data, messages) {
+  const key = data.followOf;
+  if (!Number.isInteger(key) || key<=0 || key%10>=5 || data.id!=="daily-follow-"+key) return null;
+  for (let i=messages.length-1; i>=0; i--) {
+    const m=messages[i];
+    if (!m || m.proactiveTest || !["user","assistant"].includes(m.role)) continue;
+    if (m.role==="assistant" && m.pushMessage && m.id==="push-daily-"+key+"-0" &&
+        m.dailyFollow?.scope===data.followScope && m.dailyFollow.key===key &&
+        m.roleOwner===data.roleOwner) return m;
+    return null;
+  }
+  return null;
 }
 async function linePushPersistMessage(data) {
   const characterId = String(data.characterId || "");
-  if (!LINE_PUSH_CHARACTER_IDS.includes(characterId)) return 0;
+  if (!LINE_PUSH_CHARACTER_IDS.includes(characterId)) return null;
   const historyId = linePushHistoryId(characterId, data.storyId);
   const db = await linePushOpenHistoryDb(data.storyId);
   try {
-    const record = await new Promise((resolve, reject) => {
-      const tx = db.transaction("chats", "readonly");
-      const request = tx.objectStore("chats").get(historyId);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error("Unable to read LINE history"));
-    });
-    const messages = Array.isArray(record && record.messages) ? record.messages.slice() : [];
-    const parts = Array.isArray(data.parts) ? data.parts.slice(0, 2) : [String(data.body || "")];
-    const sentAt = Number(data.sentAt) || Date.now();
-    let added = 0;
-    for (let index = 0; index < parts.length; index++) {
-      const content = String(parts[index] || "").trim().slice(0, 280);
-      if (!content) continue;
-      const id = "push-" + String(data.id || sentAt) + "-" + index;
-      if (messages.some(message => message && message.id === id)) continue;
-      messages.push({ id, role: "assistant", content, time: sentAt + index, proactiveMessage: true, pushMessage: true, ...(data.proactiveTest ? { proactiveTest: true } : {}) });
-      added++;
-    }
-    const updated = {
-      ...(record || {}),
-      id: historyId,
-      messages,
-      unreadCount: Math.max(0, Number(record && record.unreadCount) || 0) + added,
-      // Keep the last real delivery for cooldown and quota tracking.
-      ...(data.proactiveTest ? {} : {
-        lastPushSentAt: sentAt,
-        lastPushActivityAt: Number(data.lastActivityAt) || 0
-      }),
-      lastPushId: String(data.id || "")
-    };
-    await new Promise((resolve, reject) => {
+    const insert = () => new Promise((resolve, reject) => {
+      // Check and append in one IndexedDB transaction, including overlapping pushes.
       const tx = db.transaction("chats", "readwrite");
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error("Unable to save LINE history"));
-      tx.onabort = () => reject(tx.error || new Error("LINE history save aborted"));
-      tx.objectStore("chats").put({ ...updated, updatedAt: Date.now() });
+      const store = tx.objectStore("chats");
+      let result=null;
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error("Unable to save LINE history"));
+      const request = store.get(historyId);
+      request.onsuccess = () => {
+        const record = request.result || {};
+        const messages = Array.isArray(record.messages) ? record.messages : [];
+        const now = Date.now();
+        if (data.followOf) {
+          const parent = linePushFollowParent(data,messages);
+          if (!parent || now>=data.expires) return;
+          // A delayed original must never be followed immediately on reconnect.
+          const delay=parent.receivedAt+30*60000-now;
+          if (!Number.isFinite(delay) || delay>10000) return;
+          if (delay>0) { result=delay; return; }
+        }
+        const parts = Array.isArray(data.parts) ? data.parts.slice(0, 2) : [String(data.body || "")];
+        const sentAt = Number(data.sentAt) || now;
+        let added = 0;
+        for (let index = 0; index < parts.length; index++) {
+          const content = String(parts[index] || "").trim().slice(0, 280);
+          if (!content) continue;
+          const id = "push-" + String(data.id || sentAt) + "-" + index;
+          if (messages.some(message => message && message.id === id)) continue;
+          messages.push({id,role:"assistant",content,time:sentAt+index,proactiveMessage:true,pushMessage:true,
+            ...(data.roleOwner ? {roleOwner:data.roleOwner} : {}),
+            ...(data.dailyFollow ? {dailyFollow:data.dailyFollow,receivedAt:now} : {}),
+            ...(data.followOf ? {followOf:data.followOf} : {}),
+            ...(data.proactiveTest ? {proactiveTest:true} : {})});
+          added++;
+        }
+        if (!added) return;
+        store.put({...record,id:historyId,messages,updatedAt:now,
+          unreadCount:Math.max(0,Number(record.unreadCount)||0)+added,
+          ...(data.proactiveTest || data.followOf ? {} : {
+            lastPushSentAt:sentAt,lastPushActivityAt:Number(data.lastActivityAt)||0
+          }),
+          lastPushId:String(data.id||"")
+        });
+        result=0;
+      };
     });
+    let wait=await insert();
+    if (wait>0) {
+      await new Promise(resolve=>setTimeout(resolve,wait));
+      if (!await linePushFollowRoute(data) || !await linePushIsActive(data.storyId)) return null;
+      wait=await insert();
+    }
+    if (wait!==0) return null;
     const all = await new Promise((resolve, reject) => {
       const tx = db.transaction("chats", "readonly");
       const request = tx.objectStore("chats").getAll();
@@ -116,15 +158,26 @@ self.addEventListener("push", event => {
     };
     if (icon) options.icon = icon;
     if (data.testCharacterId) return self.registration.showNotification(title, options);
+    const follow=String(data.id||"").startsWith("daily-follow-");
+    if (follow || data.dailyFollow) {
+      const route=await linePushFollowRoute(data).catch(()=>null);
+      if (follow && (!route || !data.followOf || characterId!=="chen" ||
+          !await linePushIsActive(data.storyId).catch(()=>false))) return;
+      if (route) data.roleOwner=route.owner;
+      else delete data.dailyFollow;
+    }
     let totalUnread;
     try {
       totalUnread = await linePushPersistMessage(data);
+      if (totalUnread===null) return;
     } catch (error) {
+      if (follow) return;
       console.warn(LINE_PUSH_APP_PREFIX + " push message could not be persisted:", error);
     }
     // A queued delivery may arrive after a switch. Keep it in its own chat
     // without showing the old message or badge over the newly active phone.
     if (!await linePushIsActive(data.storyId).catch(() => true)) return;
+    if (follow && !await linePushFollowRoute(data).catch(()=>null)) return;
     await self.registration.showNotification(title, options);
     try {
       if (totalUnread !== undefined && self.navigator && typeof self.navigator.setAppBadge === "function") {

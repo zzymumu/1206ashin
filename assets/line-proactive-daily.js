@@ -108,6 +108,9 @@
       storyId:hero==="chen"?clean(input.storyId,80)||"default":"",
       title:clean(input.title,48)||"陳信宏",
       icon:icon.startsWith("/1206ashin/") ? icon : "",
+      // Legacy clients cannot reliably report a reply, so require a scoped phone.
+      followScope:typeof input.followScope==="string"&&/^[a-f0-9]{32}$/.test(input.followScope)?input.followScope:"",
+      followClosed:Number.isSafeInteger(input.followClosed)&&input.followClosed>0?input.followClosed:0,
       stage,focus
     };
   }
@@ -264,5 +267,71 @@
     const id=chosen.id+"."+key+"."+code;
     return {id,text:chosen.text};
   }
-  globalThis.LINE_DAILY=Object.freeze({hero,clock,goodnightSlot,deliveryDay,times,next,expires,normalize,pick,record,historySize});
+  // Only delivered conversation slots may start a timer. A follow-up never
+  // enters pick()/record(), advances the calendar or becomes another parent.
+  const followDelay=30*minute, followWindow=15*minute;
+  function followFor(cfg,key,now,item){
+    if(!cfg.enabled||!cfg.followScope||!Number.isInteger(key)||key<=(cfg.followClosed||0)||key%10>=goodnightSlot)return null;
+    const source=item.id.split(".")[0];
+    if(!byId.has(source))return null;
+    return {key,scope:cfg.followScope,source,at:now+followDelay};
+  }
+  function followActive(cfg,job,now){
+    return !!(job && cfg.enabled && cfg.followScope && job.scope===cfg.followScope &&
+      Number.isInteger(job.key) && job.key>(cfg.followClosed||0) && job.key%10<goodnightSlot &&
+      byId.has(job.source) && now<job.at+followWindow && deliveryDay(job.key)===clock(cfg.zone,now).day);
+  }
+  // Test pushes and read receipts are not replies. Any kind of outgoing
+  // private bubble counts, including a sticker, a photo or a send in flight.
+  function followParent(messages,scope){
+    for(let i=messages.length-1;i>=0;i--){
+      const m=messages[i];
+      if(!m||m.proactiveTest)continue;
+      if(m.role==="user"||m.role==="assistant"){
+        if(m.role==="assistant" && m.dailyFollow && m.dailyFollow.scope===scope &&
+           m.id==="push-daily-"+m.dailyFollow.key+"-0")return m;
+        break;
+      }
+    }
+    return null;
+  }
+  function followText(cfg,seed,job){
+    const source=byId.get(job.source), text=source.text;
+    const category=source.category;
+    const slot=job.key%10;
+    // Rotate the same topic across days. These lines are local, never a model request.
+    const choose=lines=>{
+      const options=lines.filter(line=>line!==text);
+      const first=hash(hero+"/"+seed+"/"+cfg.followScope)+Math.floor(job.key/10);
+      return options[(first+slot)%options.length];
+    };
+    const gentle=cfg.stage==="conflict"||cfg.stage==="reunion"||
+      cfg.focus?.includes(job.key+":busy")||/^reply-(examMorning|workLate|meeting|low|tired|poorSleep)$/.test(category);
+    const intimate=cfg.stage==="dating"||cfg.stage==="romantic";
+    if(gentle)return choose(["還好嗎？我在這裡喔","有沒有空休息一下了呢","還在忙嗎？慢慢來就好","現在方便說說話嗎？晚一點也沒關係","今天還順利嗎？有空再跟我說"]);
+    if(/想妳|想我|想見|抱|親妳|黏|寶貝/.test(text)&&intimate)
+      return choose(["那妳呢？有沒有也偷偷想我一下","可以先預約妳等一下的抱抱嗎","想念又多了一點，妳那邊呢","妳現在方便讓我撒個嬌嗎 🥺"]);
+    if(/貓|狗|柴犬/.test(text))return choose(["如果妳遇到牠，會叫牠什麼呀","妳也會不小心跟牠說起話來嗎","妳比較喜歡貓咪還是狗狗呢"]);
+    if(/聲音|講電話|聽妳叫/.test(text))
+      return choose(["可以跟妳借一句語音嗎","可以打給妳一下下嗎？想聽妳說話","現在方便講電話嗎？我有點想聽妳笑"]);
+    if(/電影|看戲/.test(text))return choose(["那妳有沒有一部看幾次都不膩的電影","如果一起看，妳會挑哪一部呀","妳看電影也會等到字幕跑完嗎"]);
+    if(/書店|漫畫|看書|翻頁/.test(text))return choose(["如果去逛書店，妳會先跑去哪一區","妳有沒有一本翻到快散掉還是很喜歡的書","換妳推薦一本給我好不好"]);
+    if(/唱|旋律|副歌|音樂|寫歌|哼|首歌|聽歌/.test(text))
+      return choose(["換妳點歌好不好？今天想聽哪一首","如果現在唱給妳聽，妳會跟著唱嗎","妳今天腦袋裡在播哪一首歌呀","有沒有哪一句歌詞，妳一聽就會想起某一天"]);
+    if(/畫|塗鴉|鉛筆|草稿/.test(text))
+      return choose(["可以請妳當一下我的模特兒嗎","妳要不要也畫一筆？我來接下一筆","如果換妳畫，會先畫什麼呀","要不要猜猜我最常在紙角畫什麼"]);
+    if(/吃|飯|早餐|午餐|晚餐|麵|餓|便當|蛋餅|豆花|火鍋|小籠|水餃|辣油|鹽酥雞|甜點|燒餅|蘿蔔糕/.test(text))
+      return choose(["如果一起去吃，妳會分我一口嗎","妳有沒有一家很想帶我去吃的店","要不要留一點胃的位置給甜點呀","欸，妳最喜歡跟人分著吃什麼","下次換妳帶路好不好？我負責吃"]);
+    if(/咖啡|喝|飲料|奶茶/.test(text))
+      return choose(["妳那杯想喝什麼呀","下次可以請妳幫我選一杯嗎","如果點一樣的，妳會選幾分糖"]);
+    if(slot===0&&/起來|鬧鐘|起床|被子|賴床|棉被|再躺|醒|五分鐘/.test(text))
+      return choose(["妳也還捨不得離開棉被嗎","欸，妳的五分鐘也會自己變成半小時嗎","妳今天是被鬧鐘叫醒的，還是自己醒的呀","早安有時差，妳那邊起床了嗎","要不要我再小小聲叫妳一下"]);
+    if(slot===0)return choose(["今天有什麼值得期待的小事嗎","妳今天的第一首歌想聽什麼","妳那邊的天空是什麼顏色呀","出門了嗎？我想看看妳那邊的早晨","今天有睡飽一點嗎","今天要去哪裡呀","妳是一下就能起床的那種人嗎","今天的早晨過得還好嗎"]);
+    if(slot===1)return choose(["午休可以分一點點給我嗎","下午有沒有空偷個懶呀","要不要一起放空五分鐘","中午有時間休息一下嗎","還有幾分鐘可以聊天呀","妳下午的行程也很滿嗎"]);
+    if(slot===4)return choose(["今天過得好嗎？想聽妳說","現在方便聊一下嗎","這麼晚了，妳還在外面嗎","今天有沒有什麼讓妳笑出來的事","要不要一起聽首歌再去忙","忙完了嗎？我還醒著喔","今天有好好休息一下嗎","可以借我一點點今晚的時間嗎"]);
+    if(intimate)return choose(["等一下可以讓我聽聽妳的聲音嗎","妳現在有空想我一下嗎","可以預約妳忙完以後的五分鐘嗎","我可以再黏妳一下下嗎","什麼時候可以見到妳呀"]);
+    return choose(["妳那邊呢？在忙些什麼呀","這個時候找妳會不會剛好打擾到妳","忙完了嗎？想跟妳聊聊天","欸，現在方便說說話嗎","要不要一起休息個三分鐘","今天還順利嗎","換妳說了，妳那邊有什麼新鮮事","等一下有空嗎","妳在做什麼呢？突然有點好奇"]);
+  }
+  globalThis.LINE_DAILY=Object.freeze({hero,clock,goodnightSlot,deliveryDay,times,next,expires,normalize,pick,record,historySize,
+    followDelay,followWindow,followFor,followActive,followParent,followText});
 })();

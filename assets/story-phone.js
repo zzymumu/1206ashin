@@ -31,9 +31,10 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   // On the first transition, leave all previously unscoped storage in place.
   // The active story owns it. This also keeps large photos out of localStorage.
   const owner = raw.getItem(ownerKey) || active;
+  const followKey=app+"_line_push_device_v1_follow_v1";
   const shared = new Set([
     selection, profileKey, app + "_player_api_v1", app + "_player_social_v1",
-    app + "_line_push_device_v1"
+    app + "_line_push_device_v1", followKey
   ]);
   const existingDefaults = new Set(["_line_meta_v2","_line_state_v1","_line_chat_v1","_shared_playlist_v1",
     "_shared_timeline_v1","_phone_recents_v1"].map(s => app+s));
@@ -95,7 +96,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   const here = forStory(active);
   // Service workers cannot see localStorage. Publish only the active route,
   // never a profile, message, login token or API credential.
-  function publishRoute() {
+  function publishRoute(follow) {
     if(!factory)return;
     try{
       const req=factory.open(app+"-push-route-v1",1);
@@ -103,8 +104,11 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       req.onsuccess=()=>{
         const db=req.result;
         try{
-          if(!leaving&&current()===initial)
-            db.transaction("routing","readwrite").objectStore("routing").put(profiles?active:here.device,"active");
+          if(!leaving&&current()===initial){
+            const store=db.transaction("routing","readwrite").objectStore("routing");
+            store.put(profiles?active:here.device,"active");
+            if(follow!==undefined && raw.getItem(followKey)===JSON.stringify(follow))store.put(follow,"follow");
+          }
         }finally{db.close()}
       };
     }catch{}
@@ -169,6 +173,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, owner, forStory, assertCurrent, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, owner, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

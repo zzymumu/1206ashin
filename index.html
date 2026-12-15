@@ -10,12 +10,12 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/story-phone.js?v=2"></script>
+<script src="assets/story-phone.js?v=3"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261213a"></script>
 <script src="assets/line-proactive-corpus.js?v=7"></script>
-<script src="assets/line-proactive-daily.js?v=5"></script>
+<script src="assets/line-proactive-daily.js?v=6"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -3464,9 +3464,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }catch(_){return null}
   }
   function saveLineSocialSession(){
+    const previous=loadLineSocialSession()?.profile?.id;
     try{
       if(lineSocialSession)localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(lineSocialSession));
       else localStorage.removeItem(LINE_SOCIAL_STORAGE_KEY);
+      if(previous!==lineSocialSession?.profile?.id)queueMicrotask(scheduleLineProactiveMessages);
     }catch(_){showToast("玩家帳號無法儲存在這台裝置，請檢查瀏覽器儲存空間")}
   }
 
@@ -5220,6 +5222,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   async function saveLineState(){
     lineStore.chats[lineActiveCharacterId]=lineState;
+    // Cancel as soon as the player sends, before IndexedDB or the model can block.
+    if(lineHistoryLoaded&&lineActiveCharacterId===window.LINE_DAILY?.hero&&lineState.messages.at(-1)?.role==="user"){
+      linePushRetryAt=0;queueMicrotask(scheduleLineProactiveMessages);
+    }
     saveLineMetadata();
     try{
       await writeLineHistory(lineStoryHistoryId(lineActiveCharacterId),lineState.messages);
@@ -6441,7 +6447,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const chat=lineStore.chats[characterId]||(lineStore.chats[characterId]={remark:"",messages:[]});
     chat.unreadCount=Math.max(0,Math.floor(Number(chat.unreadCount)||0),Math.floor(Number(stored.unreadCount)||0));
     chat.lastPushId=String(stored.lastPushId||chat.lastPushId||"");
-    if(chat.lastPushId.startsWith("daily-"))lineDailyRemember(Number(chat.lastPushId.slice(6)));
+    const dailyKey=/^daily-(?:follow-)?(\d+)$/.exec(chat.lastPushId);
+    if(dailyKey)lineDailyRemember(Number(dailyKey[1]));
     // An older installed service worker can still write a test timestamp. Never charge it to a real round.
     if(!String(stored.lastPushId||"").startsWith("test-chat-")){
       chat.lastPushSentAt=Math.max(Number(chat.lastPushSentAt)||0,Number(stored.lastPushSentAt)||0);
@@ -10660,13 +10667,93 @@ function linePageHtml(){
     }
     return seed;
   }
+  // One anonymous, rotating route for the active player/story on this phone.
+  // The owner stays on the phone. Only a random scope and a closed slot number
+  // go into /push/daily, so cancelling a reminder never uploads chat contents.
+  const lineFollowStorageKey=LINE_PUSH_DEVICE_STORAGE_KEY+"_follow_v1";
+  let linePublishedFollow="",lineFollowTimer=null;
+  function lineFollowRoute(enabled,claim=null){
+    try{
+      StoryPhone.assertCurrent();
+      const owner=rolePlayerScope(),storyId=linePushStoryId(),clock=window.LINE_DAILY;
+      if(owner!==rolePlayerScope(loadLineSocialSession()))return null;
+      const raw=window.localStorage.getItem(lineFollowStorageKey);
+      let route=raw?JSON.parse(raw):null;
+      if(!enabled)route=null;
+      else{
+        if(route?.owner!==owner||route.storyId!==storyId||route.story!==StoryPhone.id)
+          route={owner,storyId,story:StoryPhone.id,scope:crypto.randomUUID().replace(/-/g,""),closed:0};
+        if(claim){
+          if(claim.scope!==route.scope||claim.key<=route.closed)return null;
+          route.closed=claim.key;
+        }else{
+          const rows=lineStore.chats[clock.hero]?.messages||[];
+          for(let i=rows.length-1;i>=0;i--){
+            const row=rows[i];
+            if(!row||row.proactiveTest)continue;
+            if(row.dailyFollow){
+              const job=row.dailyFollow;
+              if(job.scope===route.scope&&job.key>route.closed&&clock.followParent(rows,route.scope)!==row)
+                route.closed=job.key;
+              break;
+            }
+            if(row.time<Date.now()-clock.followDelay-clock.followWindow)break;
+          }
+        }
+      }
+      const value=JSON.stringify(route);
+      if(value!==raw)window.localStorage.setItem(lineFollowStorageKey,value);
+      if(value!==linePublishedFollow){
+        StoryPhone.publishRoute(route);
+        linePublishedFollow=value;
+      }
+      return route;
+    }catch(_){return null}
+  }
+  function lineScheduleLocalFollow(cfg){
+    clearTimeout(lineFollowTimer);lineFollowTimer=null;
+    if(!cfg.followScope)return;
+    const clock=window.LINE_DAILY,chat=lineStore.chats[clock.hero];
+    const parent=clock.followParent(chat?.messages||[],cfg.followScope),job=parent?.dailyFollow;
+    // The server owns Web Push parents. Opening the game must not start a second timer.
+    if(!parent||parent.pushMessage||!clock.followActive(cfg,job,Date.now()))return;
+    const run=()=>lineDeliverLocalFollow(job).catch(error=>console.warn("Local LINE follow-up skipped",error));
+    lineFollowTimer=setTimeout(run,Math.max(0,job.at-Date.now()));
+  }
+  async function lineDeliverLocalFollow(job){
+    const clock=window.LINE_DAILY,id=clock.hero,store=lineStore,chat=store.chats[id];
+    const run=async()=>{
+      if(store!==lineStore||!lineHistoryLoaded)return;
+      const cfg=lineDailyConfig(),now=Date.now();
+      const parent=clock.followParent(chat.messages,cfg.followScope);
+      if(!clock.followActive(cfg,job,now)||parent?.dailyFollow?.key!==job.key||parent.pushMessage)return;
+      if(now<job.at){lineScheduleLocalFollow(cfg);return}
+      if(lineStorySaveBusy||lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){
+        lineFollowTimer=setTimeout(()=>scheduleLineProactiveMessages(),15000);return;
+      }
+      const messageId="push-daily-follow-"+job.key+"-0";
+      if(chat.messages.some(m=>m.id===messageId)||!lineFollowRoute(true,job))return;
+      const text=clock.followText(cfg,lineDailySeed(),job);
+      chat.messages.push({id:messageId,role:"assistant",roleOwner:rolePlayerScope(),content:text,time:now,
+        proactiveMessage:true,followOf:job.key});
+      if(lineActiveCharacterId===id)lineState=chat;
+      try{await writeLineHistory(linePushHistoryStorageId(id,cfg.storyId),chat.messages)}
+      catch(_){if(store===lineStore){lineHistoryFallback=true;saveLineMetadata()}}
+      if(store!==lineStore||cfg.storyId!==linePushStoryId()||StoryPhone.leaving)return;
+      if(activeApp==="line")renderLine();
+      lineShowCharacterMessageNotification(id,text,false,1);
+    };
+    if(navigator.locks?.request)await navigator.locks.request(lineFollowStorageKey,run);
+    else await run();
+  }
   function lineDailyConfig(){
     const id="chen",entry=lineStore.proactiveSettings.characters[id];
-    if(!entry?.enabled||!lineProactiveCharacterIsContact(id))return {enabled:false};
+    if(!entry?.enabled||!lineProactiveCharacterIsContact(id)){lineFollowRoute(false);return {enabled:false}}
+    const route=lineFollowRoute(true);
     const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Taipei";
     const focus=lineDailyHints(id,zone,lineDailySeed());
     return window.LINE_DAILY.normalize({
-      enabled:true,zone,
+      enabled:true,zone,followScope:route?.scope,followClosed:route?.closed,
       storyId:linePushStoryId(),title:lineDisplayNameFor(id),icon:getLineCharacter(id).avatar,
       stage:lineProactiveCorpusStage(lineCurrentStorySettings(),id),focus
     });
@@ -10679,13 +10766,13 @@ function linePageHtml(){
     clearTimeout(lineProactiveTimer);
     lineProactiveTimer=setTimeout(scheduleLineProactiveMessages,Math.max(500,delay));
   }
-  async function linePushSyncPlan(){
+  async function linePushSyncPlan(plan){
     if(linePushSyncing){linePushAgain=true;return}
     if(linePushRetryAt>Date.now()){lineDailyLater(linePushRetryAt-Date.now());return}
     linePushSyncing=true;
     try{
-      const plan=lineDailyConfig(),fingerprint=JSON.stringify(plan);
-      // Sync only a change in preferences or in the upcoming slot’s catalog IDs.
+      const fingerprint=JSON.stringify(plan);
+      // Reply cancellation changes the fingerprint even when chat hints stay the same.
       if(fingerprint===lineDailyFingerprint)return;
       const result=await linePushApi("/push/daily",{plan,lastSlot:lineDailyState().last||0});
       if(!result.ok)throw new Error("LINE 通知設定尚未同步");
@@ -10705,16 +10792,17 @@ function linePageHtml(){
   function scheduleLineProactiveMessages(){
     clearTimeout(lineProactiveTimer);lineProactiveTimer=null;
     if(!window.LINE_DAILY||!lineHistoryLoaded){lineDailyLater(15000);return}
+    const cfg=lineDailyConfig();
+    lineScheduleLocalFollow(cfg);
     if(linePushReady && linePushHasDevice()){
       lineNextLocalSlot=null;
-      linePushSyncPlan();return;
+      linePushSyncPlan(cfg);return;
     }
     if(linePushRestorePromise || (linePushHasDevice()&&!linePushRestoreAttempted)){
       linePushRestoreSubscription().then(scheduleLineProactiveMessages);return;
     }
     // A transient reconnect on an enrolled device must not also run a local sender.
     if(linePushHasDevice() && linePushRestoreTimer){lineDailyLater(60000);return}
-    const cfg=lineDailyConfig();
     if(!cfg.enabled){lineNextLocalSlot=null;return}
     const now=Date.now(),last=lineDailyState().last||0;
     const seed=lineDailySeed();
@@ -10743,7 +10831,9 @@ function linePageHtml(){
       const now=Date.now();
       lineDailyRemember(key);
       if(chat.messages.some(m=>m.id===messageId))return;
-      chat.messages.push({id:messageId,role:"assistant",content:item.text,time:now,proactiveMessage:true,proactiveTest:false});
+      const dailyFollow=window.LINE_DAILY.followFor(cfg,key,now,item);
+      chat.messages.push({id:messageId,role:"assistant",roleOwner:rolePlayerScope(),content:item.text,time:now,
+        proactiveMessage:true,proactiveTest:false,...(dailyFollow?{dailyFollow}:{})});
       if(lineActiveCharacterId===id)lineState=chat;
       entry.lastSentAt=now;
       entry.recentCorpusIds=window.LINE_DAILY.record(entry.recentCorpusIds,item);
