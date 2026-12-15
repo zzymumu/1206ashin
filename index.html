@@ -2752,8 +2752,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="./assets/maps/maps.css?v=1">
   <link rel="stylesheet" href="assets/line-share.css?v=20261215p2">
   <script src="assets/line-poll.js?v=20261215p2"></script>
-  <script src="assets/line-share.js?v=20261215p2"></script>
-  <script defer src="./assets/maps/maps.js?v=1"></script>
+  <script src="assets/line-share.js?v=20261215p2-dark1"></script>
+  <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
+  <link rel="stylesheet" href="assets/app-appearance.css?v=1">
+  <script src="assets/app-appearance.js?v=1"></script>
 </head>
 <body>
 <div id="stage">
@@ -15891,7 +15893,7 @@ function bshopProductCard(id,item){
         });
       }catch(error){showToast("Instagram 暫時無法開啟，請重新整理")}
     };
-    frame.src="./instagram.html?v=20";
+    frame.src="./instagram.html?v=21";
   }
   function renderApp(id,payment=null,fromWidget=false){
     window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;
@@ -15900,6 +15902,7 @@ function bshopProductCard(id,item){
     window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
+    window.AppAppearance?.enter(appWindow,id);
     const app=apps.find(a=>a.id===id);
     appWindow.className="app-window visible"+(id==="line"?" line-window":"");clearStatusWallpaperAppearance();$("#status").classList.add("show-time");$("#status").classList.toggle("dark",id!=="camera");
     if(["camera","clock","notes","weather","voice-memos"].includes(id)){appWindow.classList.add("device-"+id);$("#status").classList.toggle("dark",id==="notes"||id==="voice-memos")}
@@ -16025,7 +16028,7 @@ function bshopProductCard(id,item){
     // Voice Memos must always be dismissible, even if a stale call flag exists.
     if(activeApp==="voice-memos"){
       try{window.VoiceMemoApp?.stop()}catch(error){console.warn("Voice Memos stop skipped:",error)}
-      appWindow.classList.remove("visible");
+      appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);
       activeApp=null;
       $("#status").classList.add("show-time");
       homeScreen.classList.add("visible");
@@ -16037,14 +16040,14 @@ function bshopProductCard(id,item){
     releasePhoneCamera?.();
     window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     if(activeApp==="instagram")appWindow.replaceChildren();
-    appWindow.classList.remove("visible");
+    appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);
     activeApp=null;
     $("#status").classList.add("show-time");
     homeScreen.classList.add("visible");
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';

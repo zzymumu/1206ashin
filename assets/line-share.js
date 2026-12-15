@@ -98,7 +98,7 @@
   const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[k]+'</svg>';
   const menu=()=>["location","contact","poll","event"].map(k=>'<button type="button" data-inbox="share" data-share-kind="'+k+'"><span>'+icon(k)+'</span>'+title[k]+'</button>').join("");
   const pin='<svg class="ls-pin" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S1 26 1 16a16 16 0 1 1 32 0C33 26 17 41 17 41Z" fill="#08b957" stroke="white" stroke-width="1.6"/><circle cx="17" cy="16" r="6.3" fill="white"/></svg>';
-  const mapModule=()=>import("./maps/line-picker.js?v=1");
+  const mapModule=()=>import("./maps/line-picker.js?v=2");
   // Build links ourselves from checked coordinates. Received text never supplies HTML or an arbitrary URL.
   function card(value,mid="",state){
     const p=clean(value);

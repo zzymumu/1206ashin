@@ -1,4 +1,4 @@
-import {L,createAtlas} from './atlas.js';
+import {L,createAtlas} from './atlas.js?v=2';
 import {icon as i} from './icons.js';
 import {kinds,valid,coords,clean,parsePoint,place,unique,storageKey,readSaved,distance,duration,instruction,modes,appleLink,routeURL,parseRoute} from './geo.mjs';
 const licenses=new URL('LICENSES.txt',import.meta.url).href;

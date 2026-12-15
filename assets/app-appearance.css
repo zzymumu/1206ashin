@@ -1,0 +1,864 @@
+/* Installed and in-browser safe areas belong to the foreground app.
+   Keep the native system UI, game frames and image pixels untouched. */
+html[data-appearance="dark"] #appWindow {
+  color-scheme:dark;
+  background:#000;
+  color:#f5f5f7;
+}
+html[data-appearance="dark"] #screen>#status {color:white;text-shadow:none}
+html[data-appearance="dark"] #screen #appWindow>.app-homebar:after {background:#fff}
+html[data-appearance="dark"] #appWindow>.app-nav {
+  color:#fff;background:#121214;border-color:#38383a
+}
+html[data-appearance="dark"] #appWindow>.app-nav h2 {color:inherit}
+html[data-appearance="dark"] #screen .toast {background:#28282bf2;color:#f5f5f7}
+html[data-appearance="dark"] #appWindow>.app-nav .nav-action {color:#409cff}
+html[data-appearance="dark"] #appWindow>.app-content {background:#000;color:#f5f5f7}
+html[data-appearance="dark"] #screen #appWindow:is([data-app="settings"],[data-app="appstore"],[data-app="wallet"],[data-app="music"]) {
+  --edge-top:#121214;--edge-bottom:#000;--status-tint:transparent;
+}
+html[data-appearance="dark"] #appWindow>.app-nav+.app-content .line-empty {color:#aaaab0}
+html[data-appearance="dark"] #appWindow>.app-nav+.app-content :is(.line-empty strong,.generic-title){color:white}
+html[data-appearance="dark"] #appWindow>.app-nav+.app-content .settings-note {color:#aaaab0}
+html[data-appearance="dark"] #appWindow[data-app="appstore"] .generic-title+div {background:linear-gradient(130deg,#274773,#594f96)!important}
+html[data-appearance="dark"] #appWindow[data-app="wallet"] .app-content strong {color:#fff}
+
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"]:has(.settings-group,#playerApiForm,.wallpaper-settings) {--edge-bottom:#000}
+html[data-appearance="dark"] #appWindow[data-app="wallet"] .line-empty-icon {background:#2c2c2e;color:#eee}
+html[data-appearance="dark"] #appWindow[data-app="settings"] #playerApiForm:has(>h3) {background:#1c1c1e;color:white}
+
+/* Settings. Keep each symbol's accent and use the existing row geometry. */
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"]>.app-content {
+  --set-blue:#409cff;--set-gray:#adadb3;
+  background:#000;color:#f5f5f7
+}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] .app-content>div:has(>.settings-group)>div:first-child {background:#1c1c1e!important}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] .app-content>div:has(>.settings-group)>div:first-child strong+div {color:#d1d1d6!important}
+html[data-appearance="dark"] #appWindow .settings-group .settings-row {background:#1c1c1e;color:#fff}
+html[data-appearance="dark"] #appWindow .settings-group .settings-row:before {background:#545458aa}
+html[data-appearance="dark"] #appWindow .settings-group .settings-row:active {background:#39393d}
+html[data-appearance="dark"] #appWindow .settings-group #storyResetRow {color:#ff6961}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] :is(.line-story-page,.wallpaper-settings) {background:transparent;color:#f5f5f7}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] :is(.wallpaper-settings-card,.line-story-intro,#playerApiForm .line-story-section,#relayPicker) {
+  background:#1c1c1e;color:#fafafa;border-color:#38383a
+}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] :is(.wallpaper-settings-card-title,.line-story-section-title,.line-story-intro>strong,.line-story-current strong,#playerApiForm h3){
+  color:#fff
+}
+html[data-appearance="dark"] #screen #appWindow[data-app="settings"] :is(.line-story-current,.line-story-label,.line-story-hint,.line-story-intro p,.line-story-note,.relay-note) {
+  color:#bdbdc4;border-color:#38383a
+}
+html[data-appearance="dark"] #appWindow #playerApiForm :is(.line-story-input,.line-story-select,.line-story-textarea) {
+  background:#303033;color:#fff
+}
+html[data-appearance="dark"] #appWindow #playerApiForm .line-story-input[readonly] {color:#b3b3bb}
+html[data-appearance="dark"] #appWindow #playerApiForm input::placeholder {color:#b3b3bb;opacity:1}
+html[data-appearance="dark"] #appWindow :is(.wallpaper-settings-buttons :is(button,.wallpaper-file-picker),#playerApiForm button) {background:#22344c;color:#60adff}
+html[data-appearance="dark"] #appWindow :is(.wallpaper-settings-buttons .wallpaper-primary,#playerApiForm button[type="submit"]) {background:#0064cf;color:#fff}
+html[data-appearance="dark"] #appWindow #playerApiForm :is([data-ai-api-action="clear"],.relay-note.relay-error) {background:transparent;color:#ff6961}
+html[data-appearance="dark"] #appWindow #playerApiForm #relayResults button {color:#f5f5f7;border-color:#38383a}
+html[data-appearance="dark"] #appWindow #playerApiForm #relayResults button[aria-pressed="true"] {color:#60adff}
+html[data-appearance="dark"] #appWindow #playerApiForm #relayResults button:active {background:#39393d}
+html[data-appearance="dark"] #relayPicker::backdrop {background:#0009}
+
+/* The story library also appears as an editor reached from LINE. */
+html[data-appearance="dark"] #screen #appWindow.visible:has(>.sb-app) {
+  --edge-top:#111316;--edge-bottom:#191c21;--status-tint:transparent;background:var(--edge-top)
+}
+html[data-appearance="dark"] .sb-app {
+  --ink:#f3f5f9;--sub:#b0b7c3;--accent:#9fcdfa;--pill:#2a3949;--hair:#393e46;
+  background:#111316;color:var(--ink)
+}
+html[data-appearance="dark"] .sb-app :is(.sb-row,.sb-part,.sb-create) {background:#1e2228;box-shadow:none;border-color:#475260}
+html[data-appearance="dark"] .sb-app .sb-now {background:linear-gradient(150deg,#28384c,#1c2634 55%,#1d2129);box-shadow:inset 0 0 0 1px #abc9f329}
+html[data-appearance="dark"] .sb-app .sb-now p {color:#c8d6e7}
+html[data-appearance="dark"] .sb-app .sb-solid {background:#9fcdfa;color:#101b28}
+html[data-appearance="dark"] .sb-app .sb-danger {color:#ff8389}
+html[data-appearance="dark"] .sb-app>nav {background:#191c21}
+html[data-appearance="dark"] .sb-app>nav button:not(.selected),
+html[data-appearance="dark"] .sb-app .sb-field span {color:var(--sub)}
+html[data-appearance="dark"] .sb-app .sb-tabs {background:#24272d}
+html[data-appearance="dark"] .sb-app .sb-tabs .on {background:#454b53}
+html[data-appearance="dark"] .sb-app :is(textarea,input:not([type=checkbox]),select) {background:#2b2f36}
+html[data-appearance="dark"] .sb-app :is(textarea,input,select):focus {background:#272c32;border-color:var(--accent)}
+html[data-appearance="dark"] .sb-app[aria-busy]::after {background:#07090b88}
+html[data-appearance="dark"] .line-root .sb-settings {--sub:#b5b6bd;--accent:#55dc90;--pill:#203c30;background:#141416}
+html[data-appearance="dark"] .line-root .sb-settings>header {background:#1f1f21}
+html[data-appearance="dark"] .line-root .sb-settings .sb-solid {background:var(--accent);color:#0c2718}
+
+/* LINE — layered charcoal lists, blue-black chat wallpaper, green outgoing bubbles. */
+html[data-appearance="dark"] #appWindow.line-window {
+  --line-base:#141416;
+  --line-panel:#222225;
+  --line-field:#2e2e32;
+  --line-ink:#f0f0f2;
+  --line-sub:#acadb4;
+  --line-hairline:#ffffff1f;
+  --line-green:#50d987;
+  --line-link:#79b7ff;
+  --line-danger:#ff8387;
+  --line-clock:#b2bfcd;
+  --line-sky:#171f2b;
+  --line-clouds:radial-gradient(ellipse 35% 10% at -5% 35%,#7696b71a,transparent),
+    radial-gradient(ellipse 37% 11% at 105% 74%,#7696b715,transparent),
+    linear-gradient(180deg,transparent 30%,#202a38);
+  --line-own:#77d86e;
+  --line-bubble:#343840;
+  --line-on-own:#101e15;
+  color-scheme:dark;
+  background:var(--line-base);
+  color:var(--line-ink);
+}
+html[data-appearance="dark"] #screen #appWindow.line-window {
+  --edge-top:var(--line-base);
+  --edge-bottom:var(--line-base);
+  --status-tint:transparent;
+}
+html[data-appearance="dark"] #screen #appWindow.line-window:has(>.line-root>.line-room-header) {
+  --edge-top:var(--line-sky);
+  --edge-bottom:var(--line-panel);
+}
+html[data-appearance="dark"] #screen:has(>#appWindow.line-window.visible)>#status.dark {color:#fff;text-shadow:none}
+html[data-appearance="dark"] #screen #appWindow.line-window>.app-status-spacer {background:var(--edge-top)}
+html[data-appearance="dark"] #screen #appWindow.line-window>.app-homebar {background:var(--edge-bottom)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-root,.app-content,.line-top,.line-chat-header:not(.line-room-header),.line-chat-quota,.line-chat-limit,.line-group-info-page,.line-social-page,.line-call-history-item,.line-list .li-entry,.li-contacts .line-row,.lr-body,.lr-header,.lb-tabs,.lb-options,.lb-footer) {
+  background:var(--line-base);color:var(--line-ink);border-color:var(--line-hairline);
+}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-switch button,.line-tab,.line-profile,.line-row,.line-empty strong,.line-chat-header button,.line-group-title-main,.line-group-info-hero h2,.line-group-member-row,.line-social-person-row,.line-social-code,.li-findbar>button,.li-results h3,.lb-tabs button,.lr-group-top i) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window .line-switch h2 {background:#ededee;color:#151517}
+html[data-appearance="dark"] #appWindow.line-window .line-tabs {
+  background:linear-gradient(165deg,#303035ed,#1e1e22e6);
+  border-color:#ffffff1a;
+  box-shadow:0 3px 18px #0005,inset 0 .5px #ffffff26;
+}
+html[data-appearance="dark"] #appWindow.line-window .line-tab.active {background:#ffffff1a;color:#fff}
+html[data-appearance="dark"] #appWindow.line-window .line-tab.active[data-line-tab=voom] path {fill:#29292c;stroke:#29292c}
+html[data-appearance="dark"] #appWindow.line-window .line-tab.active[data-line-tab=wallet] path+path {stroke:#29292c}
+html[data-appearance="dark"] #appWindow.line-window .line-tab.active[data-line-tab=chat]::before {background:#29292c}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-tab-badge,.line-social-add-badge,.line-group-stack-avatar,.line-group-player-stack-avatar,.player-empty span,.li-face .li-pinned) {border-color:var(--line-base)}
+html[data-appearance="dark"] #appWindow.line-window .line-profile .player-empty {
+  background:radial-gradient(circle at 50% 38%,#a6afba 0 20%,transparent 21%),radial-gradient(ellipse 35% 34% at 50% 94%,#a6afba 0 99%,transparent 100%),#424856;
+}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-search,.lr-edit,.lr-search,.line-avatar.player-empty,.line-empty-icon,.li-face .li-pinned,.line-profile-large,.line-group-message-avatar,.line-group-member-avatar,.line-group-profile-avatar,.line-message-avatar-placeholder,.lr-person,.lb-face,.lr-body .lr-group-image:not(.line-group-avatar-stack),.line-call-history-avatar,.line-social-avatar-choice,.line-social-recovery-code,.line-memory-open-icon,.li-default-group,.line-row-icon) {background-color:var(--line-field);color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-row-icon,.line-memory-open-icon,.line-social-recovery-code,.lr-edit input,.lr-search input) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-profile,.line-friend-row,.line-search,.li-entry,.li-choice,.li-hit,.line-social-add-menu button,.li-peek-actions button):active {background:#333338}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-profile,.line-row,.line-profile-setting,.line-social-person-row,.line-social-select-row,.line-group-info-hero,.line-group-member-row,.line-social-recovery-code,.line-social-avatar-choice:not(.selected),.line-call-settings-toggle,.line-proactive-settings-toggle,.line-wallet-transaction,.li-peek-actions button+button) {border-color:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-empty,.line-placeholder,.line-profile-setting span:last-child,.line-social-person-copy small,.line-social-select-row small,.line-social-my-card small,.line-social-section-title span,.line-social-search-copy small,.line-social-empty-small,.line-social-row-time,.line-social-separator,.line-social-group-avatar-panel small,.line-profile-id-row .line-profile-id-value,.line-group-info-count,.line-group-info-hero p,.line-group-member-section-title,.line-group-user-placeholder,.line-group-profile-note,.line-social-chat-title small,.li-entry .line-friend-sub,.lr-row>span,.lr-note,.lr-member small,.li-results h3 small,.li-results .li-hit time,.li-hint,.li-contacts summary span,.line-social-notification-prompt span,.line-chat-quota,.line-chat-limit) {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-results .li-day,.li-results .li-more,.lr-group-top .lr-reset,.lr-results a,.lb-device) {color:var(--line-link)}
+html[data-appearance="dark"] #appWindow.line-window .li-results .li-day {background:#233447}
+html[data-appearance="dark"] #appWindow.line-window .lr-section {border-top-color:#08080b}
+
+/* Chat. Preserve the image, its light/dark metadata contrast and the original image preview. */
+html[data-appearance="dark"] #appWindow.line-window :is(.line-room-header,.line-social-chat-page,.line-chat-messages,.line-social-message-list,.line-group-chat,.line-chat-background-preview,.li-peek-room,.lb-stage,.lb-original) {background-color:var(--line-sky)}
+html[data-appearance="dark"] #appWindow.line-window .line-room-header .line-group-stack-avatar {border-color:var(--line-sky)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-room-header small,.line-room-header .line-group-info-chevron,.line-group-sender,.line-group-message-name,.line-social-message-stack>small,.line-message-meta,.line-sticker-label,.li-peek-room) {color:var(--line-clock)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-date,.role-join-notice,.line-chat-empty,.line-group-empty,.line-social-empty-chat,.li-unread) {background:#080d167d;color:#e9edf2}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-text-bubble,.line-voice-bubble,.line-chat-background-preview-bubble,.line-image-bubble:has(.line-image-caption),.line-typing .line-message-bubble,.line-group-typing,.li-quoted:not(.line-text-bubble)>.li-quote,.li-single,.lb-chat.theirs .line-text-bubble) {
+  background:var(--line-bubble);color:var(--line-ink);
+}
+html[data-appearance="dark"] #appWindow.line-window :is(.mine :is(.line-text-bubble,.line-voice-bubble,.line-image-bubble:has(.line-image-caption),.li-quoted:not(.line-text-bubble)>.li-quote),.line-chat-background-preview-bubble.mine) {
+  background:var(--line-own);color:var(--line-on-own);
+}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-image-caption,.line-voice-player,.line-voice-transcript,.li-quote b,.li-quote small,.line-voice-info) {color:inherit}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-quote,.line-voice-transcript) {border-color:currentColor;border-color:color-mix(in srgb,currentColor 20%,transparent)}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-quote small,.line-voice-info) {opacity:.8}
+html[data-appearance="dark"] #appWindow.line-window .line-voice-track::before {background:currentColor;opacity:.3}
+html[data-appearance="dark"] #appWindow.line-window .line-mention-highlight {color:var(--line-link)}
+html[data-appearance="dark"] #appWindow.line-window .mine .line-mention-highlight {color:#004568}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer,.li-tools,.li-reply-bar,.line-sticker-panel,.line-sticker-panel-head,.line-photo-picker,.line-recording-panel) {
+  background:var(--line-panel);color:var(--line-ink);border-color:var(--line-hairline);box-shadow:inset 0 .5px var(--line-hairline);
+}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>:is(button,.role-photo-tool) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>:is(.line-chat-mic:not(.recording),.line-mention-trigger) {color:var(--line-ink)!important}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>.line-chat-send {color:#75a6ff!important}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer,.line-social-composer)>:is(input:placeholder-shown~.line-chat-send,.line-chat-send:disabled) {color:#81848c!important}
+html[data-appearance="dark"] #appWindow.line-window :is(#lineComposer .line-chat-input,#lineSocialMessageInput,.line-chat-input) {background:#36363b;color:var(--line-ink);caret-color:var(--line-link)}
+html[data-appearance="dark"] #appWindow.line-window #lineComposer .line-chat-input:disabled,
+html[data-appearance="dark"] #appWindow.line-window #lineComposer .line-chat-input:disabled::placeholder {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-sticker-panel-head button,.line-photo-picker-head button:last-child,.line-photo-picker-empty strong,.li-tools button,.li-reply-bar b,.li-catalog-tabs button[aria-pressed=true]) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-composer>button.line-sticker-smile,.li-reply-bar small,.li-catalog-tabs button,.li-catalog small,.line-sticker-choice,.line-custom-sticker-empty,.line-recording-panel>span,.line-photo-picker-empty,.line-mention-option small,.line-mention-picker-title) {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window .line-root:has(.line-sticker-panel) .line-sticker-smile,
+html[data-appearance="dark"] #appWindow.line-window .line-root:has(.line-photo-picker) [data-line-action=pick-photo] {color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-tools button>span,.line-pack-options [aria-pressed=true],.li-catalog-tabs button[aria-pressed=true],.line-photo-picker-item,.lr-photos button,.lr-thumbs button,.lb-grid button,.lb-device) {background-color:#38383d}
+html[data-appearance="dark"] #appWindow.line-window .line-mention-option {color:var(--line-ink)!important;background:transparent!important}
+html[data-appearance="dark"] #appWindow.line-window .line-mention-option:active {background:var(--line-field)!important}
+html[data-appearance="dark"] #appWindow.line-window .line-recording-panel button {box-shadow:0 0 0 10px #194430}
+html[data-appearance="dark"] #appWindow.line-window .line-recording-panel button::after {border-color:#266a45}
+html[data-appearance="dark"] #appWindow.line-window .line-chat-mic.recording {background:#512e34!important;color:#ff8289!important}
+html[data-appearance="dark"] #appWindow.line-window .lb-stage>.lr-header {background:transparent;color:#18191b}
+html[data-appearance="dark"] #appWindow.line-window .lb-stage.lb-dark>.lr-header {color:white;background:linear-gradient(#0005,transparent)}
+html[data-appearance="dark"] #appWindow.line-window .lb-footer button:first-child {background:var(--line-field);border-color:var(--line-hairline);color:var(--line-ink)}
+
+/* Profiles, shared memories, groups, call logs, VOOM and their form controls. */
+html[data-appearance="dark"] #appWindow.line-window :is(.line-home-section .line-story-entry,.line-story-page,.line-profile-page,.line-memory-page,.line-timeline-page,.line-shared-playlist-page,.line-life-page,.line-voom-page) {background:var(--line-base);color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(
+  .line-profile-hero,.line-profile-settings,.line-profile-name-form,.line-memory-open,.line-memory-intro,.line-memory-form,.line-memory-card,.line-memory-empty,
+  .line-timeline-intro,.line-timeline-add,.line-timeline-form,.line-timeline-entry,.line-timeline-empty,.line-shared-playlist-intro,.line-shared-playlist-actions button:last-child,.line-playlist-form,.line-playlist-song,.line-playlist-empty,
+  .line-story-intro,.line-story-section,.line-story-save-intro,.line-story-save-form,.line-story-save-card,.line-story-save-empty,
+  .line-life-current,.line-life-moment,.line-call-settings-form,.line-proactive-settings-form,.line-chat-background-actions button,.line-chat-background-album,
+  .line-social-my-card,.line-social-card,.line-social-avatar-editor,.line-social-inline-form button,.line-social-search-result,.line-social-group-avatar-panel,
+  .line-voom-compose-launch,.line-voom-composer,.line-voom-composer-head,.line-voom-post,.line-voom-empty,.line-voom-comment-form:focus-within,
+  .line-voice-preview-card,.line-voice-preview-card header,.line-call-log-card,.line-music-card,.line-music-card-note,.line-commerce-card,.line-commerce-search-card,
+  .line-group-friend-reply,.line-mention-picker,.lr-group-top i,.line-transfer-action-sheet,.line-chat-background-reset
+) {background:var(--line-panel);color:var(--line-ink);border-color:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window :is(
+  .line-profile-setting,.line-profile-name-form>label,.line-remark-label,.line-social-card input,.line-social-inline-form input,
+  .line-timeline-intro strong,.line-timeline-form-title,.line-timeline-entry-title,.line-memory-intro strong,.line-memory-form-title,.line-memory-list-title,.line-memory-text,
+  .line-shared-playlist-intro strong,.line-playlist-form-title,.line-playlist-list-title,.line-playlist-song-title,.line-playlist-empty strong,
+  .line-story-intro>strong,.line-story-section-title,.line-story-doc-copy strong,.line-story-save-intro strong,.line-story-save-form label,.line-story-save-list-title,.line-story-save-card-top strong,
+  .line-group-friend-reply p,.line-life-current-title strong,.line-life-moment strong,.line-life-entry-title strong,.line-call-settings-toggle strong,.line-call-settings-heading strong,.line-proactive-settings-toggle strong,
+  .line-wallet-history-heading,.line-wallet-transaction-copy strong,.line-wallet-empty strong,.line-call-transcript-turn p,.line-voice-preview-card h3,
+  .line-music-card-title,.line-commerce-title,.line-commerce-price,.line-commerce-search-card>strong,.line-commerce-game-title,.line-commerce-game-price-row strong,.line-voom-more
+) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(
+  .line-call-settings-intro,.line-call-settings-toggle small,.line-call-settings-heading small,.line-call-settings-times label,.line-call-settings-note,.line-call-settings-frequency-wrap,.line-proactive-settings-intro,.line-proactive-settings-note,.line-chat-background-intro,.line-chat-background-album-empty,.line-chat-background-album-item span,
+  .line-memory-intro p,.line-memory-label,.line-memory-note,.line-memory-count,.line-memory-date,.line-memory-card-actions button,.line-memory-empty,.line-timeline-intro p,.line-timeline-summary,.line-timeline-label,.line-timeline-entry-meta,.line-timeline-repeat,.line-timeline-entry-actions button,.line-timeline-empty,.line-timeline-footnote,
+  .line-shared-playlist-intro p,.line-playlist-label,.line-playlist-link-hint,.line-playlist-list-title small,.line-playlist-song-artist,.line-playlist-song-meta,.line-playlist-empty,.line-playlist-empty-icon,
+  .line-story-intro p,.line-story-label,.line-story-note,.line-story-doc-intro,.line-story-doc-footnote,.line-story-doc-copy small,.line-story-doc-toggle,.line-story-save-intro p,.line-story-save-form small,.line-story-save-list-title span,.line-story-save-card-top small,.line-story-save-detail,.line-story-save-empty,.line-story-save-footnote,
+  .line-group-friend-reply span,.line-life-date,.line-life-current-label,.line-life-current small,.line-life-section-heading,.line-life-entry-time,.line-life-entry p,
+  .line-voice-preview-card p,.line-call-log-no-audio,.line-call-history-status,.line-call-history-duration,.line-call-transcript-turn span,.line-music-card-provider,.line-music-card-artist,.line-music-card-album,
+  .line-wallet-history-heading span,.line-wallet-transaction-amount.returned,.line-wallet-footnote,.line-commerce-card-top,.line-commerce-card-top small,.line-commerce-description,.line-commerce-caption,.line-commerce-open-disabled,.line-commerce-game-tag,.line-commerce-game-details,.line-commerce-game-price-row,.line-commerce-game-note,
+  .line-voom-compose-launch,.line-voom-empty,.line-voom-ai-status,.line-voom-replying button,.line-voom-composer-head button:last-child:disabled
+) {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-timeline-entry-detail,.line-playlist-song-note,.line-life-current p,.line-life-moment p,.line-life-entry.current p,.line-call-history-transcript,.line-music-card-note) {color:#d5d5da}
+html[data-appearance="dark"] #appWindow.line-window :is(
+  .line-profile-name-controls input,.line-remark-input,.line-memory-select,.line-memory-textarea,.line-timeline-input,.line-timeline-select,.line-timeline-textarea,
+  .line-playlist-input,.line-playlist-textarea,.line-story-input,.line-story-select,.line-story-textarea,.line-story-save-form input,
+  .line-call-settings-times input,.line-call-settings-frequency,.line-voom-comment-form input,.line-voice-preview-card .line-voice-player,.line-voice-preview-card textarea
+) {background:var(--line-field);border-color:var(--line-hairline);color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(input,textarea)::placeholder {color:#a1a2aa}
+html[data-appearance="dark"] #appWindow.line-window :is(
+  .line-story-reset,.line-story-doc-empty,.line-story-doc-card,.line-story-save-auto,.line-story-save-actions button,.line-memory-cancel,.line-timeline-cancel,.line-playlist-form-actions button[type=button],
+  .line-playlist-song-actions :is(button:not(.primary),a),.line-group-friend-button.secondary,.line-group-friend-status.pending,.line-social-secondary,.line-social-avatar-tools button.secondary,.line-social-request-actions button.muted,
+  .line-life-note,.line-chat-background-secondary,.line-chat-background-album-head button,.line-proactive-settings-notifications,.line-call-log-transcript,.line-wallet-transaction-icon.returned,.line-transfer-action-return,.line-transfer-action-cancel,
+  .line-commerce-payment-actions button+button,.line-message-action-title,.line-message-action-sheet>button
+) {background:var(--line-field);border-color:var(--line-hairline);color:#d7d7db}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-commerce-image,.line-commerce-image-placeholder,.line-commerce-game-visual,.line-chat-background-album-item,.line-voom-image,.line-voom-image-grid.single img,.line-voom-pending-image) {background-color:var(--line-field)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-commerce-open,.line-commerce-game-card,.line-commerce-game-price-row,.line-voom-post-actions,.line-life-entry:not(:last-child),.line-custom-sticker-grid,.line-pack-options button[aria-pressed=false]) {border-color:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-social-promo,.line-memory-intro,.line-social-notification-prompt,.line-playlist-song-reply,.line-transfer-card,.line-transfer-card.accepted) {background:#17332b;color:#d9f5e5;border-color:#a1e8c52e}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-social-notification-prompt span,.line-social-promo span,.line-transfer-card-status,.line-transfer-card-hint,.line-transfer-card-from,.line-transfer-card-note,.line-transfer-card-top) {color:#b2d7c5;border-color:#a1e8c52e}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-transfer-card-amount,.line-transfer-action-amount,.line-social-promo strong) {color:#e4fff0}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-transfer-action-heading,.line-transfer-action-note) {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window .line-transfer-card.returned {background:#2b3331;border-color:var(--line-hairline);color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-timeline-add,.line-timeline-type,.line-timeline-intro,.line-life-current-title i.busy,.line-commerce-game-status,.line-commerce-payment-card) {background:#3b3027;color:#ffc88f;border-color:#ffce9226}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-commerce-payment-amount,.line-commerce-payment-item,.line-commerce-payment-from,.line-commerce-payment-note,.line-commerce-payment-status,.line-commerce-payment-footnote) {color:#f5d9b5}
+html[data-appearance="dark"] #appWindow.line-window .line-timeline-dot {border-color:var(--line-base);box-shadow:none}
+html[data-appearance="dark"] #appWindow.line-window .line-timeline-list::before {background:#56423a}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-story-open,.line-story-doc-upload,.line-story-current,.line-story-world-hint) {background:#253448;color:#bbdaff;border-color:#7594b6}
+html[data-appearance="dark"] #appWindow.line-window .line-story-current strong {color:#d2eaff}
+html[data-appearance="dark"] #appWindow.line-window .line-story-save-actions .line-story-save-load {background:#34537b;color:#fff}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-chen-avatar-actions button,.line-monster-avatar-actions button,.line-social-my-card>button,.line-social-avatar,.line-social-my-avatar,.line-social-avatar-choice.selected,.line-social-avatar-tools button,.line-social-action-grid button,.line-social-search-avatar,.line-social-request-actions button,.line-social-remove,.line-social-success,.line-mention-initial,.line-memory-category,.line-group-friend-status,.line-life-current-title i:not(.busy),.line-life-entry-title i,.line-wallet-transaction-icon:not(.returned),.line-commerce-game-status.is-paid,.line-call-history-replay,.line-call-log-replay,.line-call-log-icon,.li-tools [data-share-kind=location] span) {background:#163629;color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-story-doc-delete,.line-commerce-game-status.is-declined,.line-group-friend-status.declined) {background:#442a31;color:var(--line-danger)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-group-friend-status.pending,.line-social-request-actions button.muted,.line-social-avatar-tools button.secondary,.line-social-search-status.pending) {color:var(--line-sub);background:var(--line-field)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-voice-preview-card header button:last-child,.line-voom-composer-head button:last-child:enabled,.line-voom-compose-launch>i,.line-voom-ai-status button,.lr-header .lr-save,.li-results mark,.line-profile-edit,.line-social-inline-form button,.line-social-search-status:not(.pending,.declined),.line-life-entry.current .line-life-entry-title strong,.line-wallet-transaction-amount.received,.line-playlist-song-link,.line-music-card-open,.line-recording-panel time) {color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-call-history-transcript summary,.line-photo-picker-head button:first-child,.line-voom-comment-reply-label,.line-voom-replying,.line-voom-comment-form button[type=submit],.line-commerce-open:not(.line-commerce-open-disabled)) {color:var(--line-link)}
+html[data-appearance="dark"] #appWindow.line-window .line-voom-comment-reply-button {color:var(--line-sub)!important}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-room-header [data-line-action=clear-group-chat],.line-message-action-delete,.line-voom-post-actions button.liked,.lr-row.lr-danger,.lr-member button,.line-memory-card-actions button:last-child,.line-timeline-entry-actions button:last-child,.line-playlist-song-actions button.danger,.line-chat-background-reset,.line-story-save-actions .line-story-save-delete,.line-social-search-status.declined) {color:var(--line-danger)!important}
+
+html[data-appearance="dark"] #appWindow.line-window .line-wallet-balance {background:#007b4c}
+
+/* In-chat surfaces and trays, including notifications rendered outside the window. */
+html[data-appearance="dark"] #appWindow.line-window :is(.line-social-add-menu,.li-peek-actions,.li-reactions,.li-badge,.li-latest,.li-pull-icon.li-ready,.line-chat-load-older,.line-social-message-list>[data-role-action=retry],.line-social-message-list>[data-role-action=cancel-dissolve]) {background:#2e3035f7;color:var(--line-ink);box-shadow:0 3px 14px #0004}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-peek-actions button,.line-social-add-menu button,.line-social-add-menu button>span:first-child) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(.li-wall .li-peek-room>b,.li-peek-room>b) {background:#19202bd6;color:#fff}
+html[data-appearance="dark"] #appWindow.line-window .line-social-add-menu-divider {background:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window .li-reactions button[aria-pressed=true] {background:#194630}
+html[data-appearance="dark"] .line-message-notification {background:#242428ed;color:#f0f0f2;border-color:#ffffff21;box-shadow:0 8px 30px #0005}
+html[data-appearance="dark"] .line-message-notification .line-message-notification-copy strong {color:#fff}
+html[data-appearance="dark"] .line-message-notification .line-message-notification-copy>span {color:#e0e0e6}
+html[data-appearance="dark"] .line-message-notification .line-message-notification-copy small {color:#b1b1b8}
+html[data-appearance="dark"] #appWindow.line-window :is(.ls-bubble,.ls-card) {background:var(--line-panel)!important;color:var(--line-ink)!important}
+html[data-appearance="dark"] #appWindow.line-window .ls-card .ls-kind {color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window .ls-card .ls-copy small {color:var(--line-sub)}
+html[data-appearance="dark"] .ls-sheet {color-scheme:dark;--green:#50d987;background:#141416;color:#f0f0f2}
+html[data-appearance="dark"] .ls-sheet :is(header,.ls-results,.ls-result-head,.ls-zoom,.ls-retry) {background:#222225;border-color:#ffffff1f}
+html[data-appearance="dark"] .ls-sheet :is(.ls-option,input,.ls-search label,.ls-links a+a) {background:#2e2e32;color:#f0f0f2}
+html[data-appearance="dark"] .ls-sheet :is(p,label,.ls-status,.ls-result-head,.ls-row small,.ls-point small,.ls-ballot small,.ls-search svg) {color:#acadb4}
+html[data-appearance="dark"] .ls-sheet :is(.ls-row,.ls-point,.ls-info,.ls-zoom button+button,.ls-await) {border-color:#ffffff1f}
+html[data-appearance="dark"] .ls-sheet .ls-await .ls-add {background:#17332b}
+html[data-appearance="dark"] .ls-sheet [role=alert] {color:#ff8387}
+
+/* Extra group controls, account forms and message styles in 1206. */
+html[data-appearance="dark"] #appWindow.line-window :is(.line-group-avatar-panel,.line-group-rename-form,.line-group-member-list,.line-story-card,.line-story-template) {background:var(--line-panel);border-color:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-group-avatar-panel strong,.line-group-header-title,.line-group-chat) {color:var(--line-ink)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-group-avatar-panel small,.line-group-rename-form label,.line-group-member-title,.line-group-owner-note,.line-story-hint,.line-admin-status,.line-story-template p,.line-story-field span,.line-story-doc-section>p,.line-story-card-meta) {color:var(--line-sub)}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-group-member-row-button:active,.line-group-avatar-fallback,.line-group-avatar-custom,.line-group-avatar-panel button,.line-group-rename-form input,.line-group-avatar-controls button,.line-story-field :is(input,select,textarea),.line-story-secondary) {background:var(--line-field);color:var(--line-ink);border-color:var(--line-hairline)}
+html[data-appearance="dark"] #appWindow.line-window .line-story-card.active {border-color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window .line-story-pill {background:#163629;color:var(--line-green)}
+html[data-appearance="dark"] #appWindow.line-window .line-story-danger {background:#442a31;color:var(--line-danger)}
+html[data-appearance="dark"] #appWindow.line-window>.app-homebar::after {background:#f0f0f2}
+
+html[data-appearance="dark"] #appWindow.line-window .line-group-user-placeholder {background:#4a5058;color:#fff}
+html[data-appearance="dark"] #appWindow.line-window .line-profile .player-empty>span {background:#057b40;color:#fff}
+
+/* Commerce surfaces. Keep product photos, badges and promotional art in full colour. */
+html[data-appearance="dark"] :is(.bshop-app,.shop-app,.shop-pay,.fd-app) {
+  color-scheme:dark;
+  --store-base:#111113;
+  --store-panel:#1d1d20;
+  --store-field:#2b2b2f;
+  --store-stroke:#38383d;
+  --store-text:#f4f3f6;
+  --store-sub:#b2b2bc;
+  --store-green:#49d991;
+  color:var(--store-text);
+  background:var(--store-base);
+}
+html[data-appearance="dark"] #screen #appWindow.visible:has(>.fd-app,.bshop-app,.shop-pay,.shop-app) {
+  --edge-top:#1d1d20;
+  --edge-bottom:#1d1d20;
+  --status-tint:transparent;
+  background:#1d1d20;
+  color:#f4f3f6;
+}
+html[data-appearance="dark"] #screen #appWindow.visible:has(.rs-sgbar) {--edge-top:#652819}
+html[data-appearance="dark"] #screen #appWindow.visible:has(.rs-tbbar) {--edge-top:#41271c}
+html[data-appearance="dark"] #screen #appWindow.visible:has(>.fd-app .fd-head) {--edge-top:#342c1a}
+/* Retail writes the daylight status and home bar colours inline. */
+html[data-appearance="dark"] #screen #appWindow.visible:has(>.fd-app,.bshop-app) > .app-status-spacer {
+  --edge-top:inherit!important;
+  background:var(--edge-top)!important;
+}
+html[data-appearance="dark"] #screen #appWindow.visible:has(>.fd-app,.bshop-app) > .app-homebar {
+  --edge-bottom:inherit!important;
+  background:var(--edge-bottom)!important;
+}
+
+html[data-appearance="dark"] #screen #appWindow .app-content:has(>.bshop-app,>.shop-pay,>.shop-app) {background:#111113}
+
+html[data-appearance="dark"] :is(.bshop-app,.shop-app,.fd-app) :is(input,textarea)::placeholder {color:#a3a3ad;opacity:1}
+
+/* Shared basket, delivery address, receipts and fallback storefronts */
+html[data-appearance="dark"] .bshop-app {
+  --bshop-soft:#40251f!important;
+  --bshop-brand-dark:#ff9479!important;
+}
+html[data-appearance="dark"] .bshop-app:is(.market-taobao,.rs-tb) {
+  --bshop-soft:#40291b!important;
+  --bshop-brand-dark:#ff9b59!important;
+}
+html[data-appearance="dark"] :is(.bshop-app.market-meituan,.bshop-app.market-hungrypanda,.fd-app) {
+  --bshop-soft:#392f17!important;
+  --bshop-brand-dark:#ffda5c!important;
+}
+html[data-appearance="dark"] :is(.bshop-app,.fd-app) :is(
+  .bshop-categories,.bshop-address-sheet,.bshop-nearby-card,.bshop-nearby-empty,.bshop-store-card,
+  .bshop-product-card,.bshop-detail,.bshop-cart-row,.bshop-summary,.bshop-form,.bshop-order,
+  .bshop-profile-card,.bshop-feed-card,.bshop-profile-row,.bshop-bottom,.bshop-empty-state,
+  .bshop-food-tabs,.bshop-message-row,.bshop-detail-actions,.market-checkout,.market-toolbar,
+  .merchant-menu,.meal-rail span,.panda-feature,.market-shopee .bshop-section,.bshop-import
+) {
+  color:var(--store-text);
+  border-color:var(--store-stroke);
+  background:var(--store-panel);
+}
+html[data-appearance="dark"] .bshop-app :is(.bshop-search,.bshop-chip,.bshop-variant,.bshop-qty button,
+  .bshop-address-sheet-head button,.bshop-address-sheet input,.bshop-field input,.bshop-field select,
+  .bshop-field textarea,.bshop-import input,.bshop-fulfillment button.active,.bshop-store-image,.bshop-order-thumb) {
+  background:var(--store-field);
+  border-color:var(--store-stroke);
+  color:var(--store-text);
+}
+html[data-appearance="dark"] .bshop-app :is(.bshop-chip.active,.bshop-variant.active,.market-feature,.bshop-secondary) {
+  background:var(--bshop-soft);
+  color:var(--bshop-brand-dark);
+  border-color:var(--bshop-brand-dark);
+}
+html[data-appearance="dark"] .bshop-app :is(.bshop-qty,.bshop-order-line,.bshop-summary-row.total) {border-color:var(--store-stroke)}
+html[data-appearance="dark"] .bshop-app :is(.bshop-section-title strong,.bshop-summary-row.total,.bshop-empty strong,
+  .bshop-search input,.bshop-emoji-visual,.bshop-category) {color:var(--store-text)}
+html[data-appearance="dark"] .bshop-app :is(.bshop-section-title span,.bshop-section-title button,.bshop-location-select small,
+  .bshop-nearby-heading small,.bshop-store-copy small,.bshop-address-sheet p,.bshop-address-sheet>small,
+  .bshop-nearby-copy span,.bshop-nearby-copy small,.bshop-nearby-credit,.bshop-data-disclaimer,.bshop-note,
+  .bshop-store-meta,.bshop-detail-info p,.bshop-feed-card p,.bshop-product-copy small,.bshop-old-price,
+  .bshop-cart-row-copy small,.bshop-cart-actions button,.bshop-summary-row,.bshop-field,.bshop-order-line,
+  .bshop-profile-card small,.bshop-bottom button,.bshop-empty,.bshop-import summary,.bshop-empty-state,
+  .bshop-food-tabs button,.bshop-message-row small) {color:var(--store-sub)}
+html[data-appearance="dark"] .bshop-app :is(.bshop-bottom,.bshop-food-tabs) button.active,
+html[data-appearance="dark"] .bshop-app :is(.bshop-summary .total strong,.market-line b,.bshop-section h3) {color:var(--bshop-brand-dark)}
+html[data-appearance="dark"] .bshop-app :is(.market-head,.taobao-picks button,.market-shelf) {background:linear-gradient(135deg,var(--bshop-soft),var(--store-panel))}
+html[data-appearance="dark"] .bshop-app :is(.meal-rail,.bshop-page,.bshop-product-grid) {background:var(--store-base)}
+html[data-appearance="dark"] .bshop-app .bshop-primary {background:#b8371e;color:white}
+html[data-appearance="dark"] .bshop-app:is(.market-meituan,.market-hungrypanda) .bshop-primary {background:#ffcf33;color:#251d09}
+
+/* Shopee and Taobao */
+html[data-appearance="dark"] .retail {
+  --ink:var(--store-text);
+  --muted:var(--store-sub);
+  --brand:#ff846c;
+  --store-action:#bb391f;
+}
+html[data-appearance="dark"] .retail.rs-tb {--brand:#ff904f;--store-action:#b94406}
+html[data-appearance="dark"] .retail .rs-sgbar {background:linear-gradient(#652819,#462019)}
+html[data-appearance="dark"] .retail .rs-tbbar {background:linear-gradient(#41271c,#291d17)}
+html[data-appearance="dark"] .retail.rs-page-home.rs-tb .rs-page {background:linear-gradient(#291d17,var(--store-base) 190px)}
+html[data-appearance="dark"] .retail :is(.rs-sub,.rs-tabs,.rs-sgtools,.rs-white,.rs-panel,.rs-deals,.rs-card,
+  .rs-public,.rs-message,.rs-hero,.rs-theme,.rs-sheet,.rs-sort,.rs-switch,.rs-rail,.rs-row,.rs-buy,.rs-total,
+  .rs-more,.rs-link,.rs-picks,.rs-cats,.rs-sheet>.rs-ico) {
+  background:var(--store-panel);
+  border-color:var(--store-stroke);
+}
+html[data-appearance="dark"] .retail.rs-tb :is(.rs-cats:not(.rs-fullcats),.rs-picks) {background:transparent;color:var(--ink)}
+html[data-appearance="dark"] .retail :is(.rs-searchbtn,.rs-search,.rs-step button,.rs-sheet select,.rs-sheet input,
+  .rs-panel input,.rs-chips button,.rs-account>span) {background:var(--store-field);color:var(--ink)}
+html[data-appearance="dark"] .retail :is(.rs-step,.rs-source,.rs-storecart article,.rs-sgtools button+button) {border-color:var(--store-stroke)}
+html[data-appearance="dark"] .retail :is(.rs-picks small,.rs-theme small,.rs-cardmeta>small,.rs-meta,.rs-fav,.rs-panel p,
+  .rs-caption,.rs-note,.rs-feedback,.rs-source small,.rs-row small,.rs-message small,.rs-storecart small,.rs-empty,
+  .rs-storecart .rs-del,.rs-tabs button,.rs-buy button:not([data-r="buy"],[data-r="add"])) {color:var(--muted)}
+html[data-appearance="dark"] .retail :is(.rs-tabs button.on,.rs-tbnav .on,.rs-fav.on,.rs-account>span) {color:var(--brand)}
+html[data-appearance="dark"] .retail .rs-empty b {color:var(--ink)}
+html[data-appearance="dark"] .retail .rs-promo {background-color:#9a3719;box-shadow:inset 0 0 0 100vmax #4f150424}
+html[data-appearance="dark"] .retail .rs-promo b {background:#4d1a10;color:#ffddd5}
+html[data-appearance="dark"] .retail :is(.rs-cats button>span,.rs-chips button.on) {background:var(--bshop-soft);color:var(--brand)}
+html[data-appearance="dark"] .retail :is(.rs-card .rs-fav,.rs-clock span) {background:#222226eb;color:white}
+html[data-appearance="dark"] .retail .rs-card .rs-fav.on {color:#ff725e}
+html[data-appearance="dark"] .retail :is(.rs-solid,.rs-card .rs-img em,sup,.rs-search button,.rs-searchbtn b,.rs-buy button[data-r="buy"]) {
+  background:var(--store-action);
+  color:white;
+}
+html[data-appearance="dark"] .retail .rs-buy button[data-r="add"] {background:#087369;color:white}
+html[data-appearance="dark"] .retail.rs-tb .rs-buy button[data-r="add"] {background:linear-gradient(90deg,#ffbe3d,#ff962f);color:#331500}
+html[data-appearance="dark"] .retail :is(.rs-total .on i,.rs-tick.on i) {color:#2d1409}
+html[data-appearance="dark"] .retail .rs-account {background:linear-gradient(120deg,#6e2d18,#40221f)}
+html[data-appearance="dark"] .retail .rs-offers button[data-r] {background:linear-gradient(155deg,#482820,var(--store-panel) 70%)}
+html[data-appearance="dark"] .retail .rs-offers button+button[data-r] {background:linear-gradient(155deg,#492335,var(--store-panel) 70%)}
+html[data-appearance="dark"] .retail .rs-offers :is(button:last-child b,small) {color:#ff94b3}
+html[data-appearance="dark"] .retail .bshop-summary-row.total {color:var(--ink)}
+html[data-appearance="dark"] .retail .rs-shade {background:#0009}
+
+/* Delivery menus, cart, order tracking and restaurant sheets */
+html[data-appearance="dark"] .fd-app {
+  --y:#ffda48;
+  --ink:var(--store-text);
+  --gray:var(--store-sub);
+  --ground:var(--store-base);
+  --soft:#42361a;
+  --red:#ff8466;
+  --line:var(--store-stroke);
+  background:var(--store-panel);
+}
+html[data-appearance="dark"] .fd-app.fd-meituan {--y:#ffca30;--red:#ff7865}
+html[data-appearance="dark"] .fd-app .fd-head {background:#342c1a}
+html[data-appearance="dark"] .fd-app .fd-front {background:linear-gradient(#342c1a,var(--ground) 140px)}
+html[data-appearance="dark"] .fd-app :is(.fd-restaurant,.fd-profile) {background:linear-gradient(#332b1a,var(--store-panel))}
+html[data-appearance="dark"] .fd-app :is(.fd-meituan .fd-cats,.fd-tabs,.fd-results,.fd-tools,.fd-menu aside .on,
+  .fd-bar-wrap,.fd-product>.fd-pad,.fd-line,.fd-foot,.fd-block,.fd-panel) {
+  background:var(--store-panel);
+  border-color:var(--line);
+}
+html[data-appearance="dark"] .fd-app :is(.fd-search,.fd-choice button,.fd-keywords button,.fd-picks button,
+  .fd-line label select,.fd-deliver,.bshop-import input) {background:var(--store-field);color:var(--ink)}
+html[data-appearance="dark"] .fd-app .fd-menu aside {background:var(--ground)}
+html[data-appearance="dark"] .fd-app :is(.fd-modes button,.fd-fine,.fd-tools button,.fd-tabs button,.fd-shopcopy>div,
+  .fd-restaurant p,.fd-subtabs button,.fd-menu aside button,.fd-product .fd-pad>p,.fd-note,.fd-progress span) {color:var(--gray)}
+html[data-appearance="dark"] .fd-app :is(.fd-menu aside .on,.fd-empty b,.fd-tools .on,.fd-subtabs .on,.fd-progress .on) {color:var(--ink)}
+html[data-appearance="dark"] .fd-app :is(.fd-modes .on,.fd-tabs .on,.fd-tabs .on svg,.fd-again,.fd-status b) {color:var(--y)}
+html[data-appearance="dark"] .fd-app .fd-tabs .on svg {filter:none}
+html[data-appearance="dark"] .fd-app .fd-modes .on:after {background:var(--y)}
+html[data-appearance="dark"] .fd-app :is(.fd-yellow,.fd-counter .fd-add,.bshop-import button,.fd-search button) {color:#241d09;background:var(--y)}
+html[data-appearance="dark"] .fd-app .fd-shopbar {background:#303034}
+html[data-appearance="dark"] .fd-app .fd-shopbar button:disabled {background:#444448;color:#b7b7bc}
+html[data-appearance="dark"] .fd-app :is(.fd-soft,.fd-choice button.on,.fd-picks button.on,.fd-reset,.fd-import-btn,.fd-blank,
+  .fd-cats i,.fd-chips i) {color:#ffdd85;background:var(--soft)}
+html[data-appearance="dark"] .fd-app .fd-chips i+i {color:var(--gray);background:var(--store-field)}
+html[data-appearance="dark"] .fd-app :is(.fd-counter .fd-sub,.fd-actions button:not(.fd-yellow)) {box-shadow:inset 0 0 0 1px #525257;color:var(--ink)}
+html[data-appearance="dark"] .fd-app :is(.fd-shopcopy strong,.fd-restaurant strong,.fd-reviews span) {color:#ffab5b}
+html[data-appearance="dark"] .fd-app :is(.fd-ad,.fd-zones button) {background:linear-gradient(110deg,#36241c,#55351c)}
+html[data-appearance="dark"] .fd-app :is(.fd-ad:nth-child(2),.fd-zones button+button) {background:linear-gradient(110deg,#3c2120,#5d352e)}
+html[data-appearance="dark"] .fd-app .fd-ad:nth-child(3) {background:linear-gradient(110deg,#37202c,#55283c)}
+html[data-appearance="dark"] .fd-app :is(.fd-ad span,.fd-zones b) {color:#ffe4b2}
+html[data-appearance="dark"] .fd-app :is(.fd-ad small,.fd-zones small,.fd-zones button+button b) {color:#ffb899}
+html[data-appearance="dark"] .fd-app .fd-ad small:first-child {color:#ffdb77;background:#231c17}
+html[data-appearance="dark"] .fd-app .fd-ad .fd-pic:first-of-type {border-color:#624830}
+html[data-appearance="dark"] .fd-app .fd-line .game-share-actions button {color:var(--store-green);background:#133829}
+html[data-appearance="dark"] .fd-app .fd-line .game-share-actions button+button {color:#fff;background:#06753d}
+html[data-appearance="dark"] .fd-app .fd-total {border-color:var(--line)}
+html[data-appearance="dark"] .fd-app .fd-progress span:not(.on):before {background:var(--line)}
+html[data-appearance="dark"] .fd-app .fd-deliver .on {background:#49494d}
+html[data-appearance="dark"] .fd-app .fd-mask {background:#0009}
+
+/* Generic catalogue and payment handoff */
+html[data-appearance="dark"] .shop-app :is(.shop-tabs,.shop-section,.shop-platform,.shop-product-card,
+  .shop-checkout,.shop-order-card) {background:var(--store-panel);color:var(--store-text);border-color:var(--store-stroke)}
+html[data-appearance="dark"] .shop-app :is(.shop-input,.shop-select,.shop-product-card>img,.shop-product-placeholder,
+  .shop-cart-item>img,.shop-cart-placeholder,.shop-order-status,.shop-character-select,.shop-platform-mark) {
+  background:var(--store-field);
+  color:var(--store-text);
+  border-color:var(--store-stroke);
+}
+html[data-appearance="dark"] .shop-app :is(.shop-cart-item,.shop-order-total,.shop-order-item,.shop-quantity) {border-color:var(--store-stroke)}
+html[data-appearance="dark"] .shop-app :is(.shop-tab,.shop-section-heading span,.shop-section-heading button,.shop-platform small,
+  .shop-platform>b,.shop-footnote,.shop-product-meta,.shop-product-copy>p,.shop-field-label,.shop-empty>p,.shop-cart-item-copy>small,
+  .shop-price-edit,.shop-text-button,.shop-total-row span,.shop-order-total span,.shop-checkout>p,.shop-order-top small,
+  .shop-order-top>span,.shop-order-item,.shop-character-select label) {color:var(--store-sub)}
+html[data-appearance="dark"] .shop-app :is(.shop-section-heading strong,.shop-product-copy>strong,.shop-empty>strong) {color:var(--store-text)}
+html[data-appearance="dark"] .shop-app :is(.shop-product-price,.shop-order-total strong,.shop-total-row strong) {color:var(--store-green)}
+html[data-appearance="dark"] .shop-app :is(.shop-tab.active,.shop-secondary-button,.shop-quantity button,.shop-order-status.paid,.shop-platform-mark.ubereats) {background:#16372a;color:var(--store-green)}
+html[data-appearance="dark"] .shop-app :is(.shop-platform-mark.foodpanda,.shop-platform-mark.momo) {background:#40202e;color:#ff87ae}
+html[data-appearance="dark"] .shop-app .shop-platform-mark.shopee {background:#43251a;color:#ff9569}
+html[data-appearance="dark"] .shop-app .shop-platform-mark.pchome {background:#192940;color:#80baff}
+html[data-appearance="dark"] .shop-app .shop-product-link {color:#80baff}
+html[data-appearance="dark"] .shop-app .shop-primary-button:disabled {background:var(--store-stroke);color:var(--store-sub)}
+html[data-appearance="dark"] .shop-pay article {background:var(--store-panel)}
+html[data-appearance="dark"] .shop-pay header b {color:var(--store-green)}
+html[data-appearance="dark"] .shop-pay :is(header span,.pay-detail span) {color:var(--store-sub)}
+html[data-appearance="dark"] .shop-pay .pay-detail {border-color:var(--store-stroke)}
+html[data-appearance="dark"] .shop-pay .pay-check {background:#16372a;color:var(--store-green)}
+html[data-appearance="dark"] .shop-pay button.pay-secondary {background:var(--store-field);color:var(--store-text)}
+html[data-appearance="dark"] .shop-pay p {color:#ffaf7b}
+html[data-appearance="dark"] .pay-launch-shade {background:#0009}
+html[data-appearance="dark"] .pay-launch-alert {background:#29292def;color:#f4f3f6}
+html[data-appearance="dark"] .pay-launch-alert>div {border-color:#49494e}
+html[data-appearance="dark"] .pay-launch-alert button {color:#62aefe}
+html[data-appearance="dark"] .pay-launch-alert button:active {background:#ffffff14}
+
+/* Photos & Camera. Keep the camera finder, flash and photo content at full fidelity. */
+html[data-appearance="dark"] #screen #appWindow:is(.device-camera,.photos-window,.music-window){
+  --edge-top:#000;--edge-bottom:#000;--status-tint:transparent;color-scheme:dark;background:#000!important;color:white
+}
+html[data-appearance="dark"] #screen #appWindow:is(.photos-window,.music-window)>.app-homebar:after{background:white}
+html[data-appearance="dark"] :is(.cm-review,.ph-root,.ph-page){color-scheme:dark;background:#000;color:white}
+html[data-appearance="dark"] .ph-page{
+  --blue:#409cff;--secondary:#ababaf;
+  --glass:linear-gradient(155deg,#39393ced,#212124bd 64%,#29292bd9);
+  --rim:inset 0 1px 1px #ffffff36,inset 0 -1px 1px #ffffff18,inset 1px 0 1px #ffffff1c,inset -1px 0 1px #ffffff0c;
+  --shadow:var(--rim),0 3px 17px #0005
+}
+html[data-appearance="dark"] .ph-head.ph-search label{background:#242426;color:#aaaab0}
+html[data-appearance="dark"] .ph-head.ph-search input{color:white}
+html[data-appearance="dark"] .ph-page :is(.ph-tile,.ph-hero,.ph-day,.ph-days-row button,.ph-card>div,.ph-group){background-color:#1c1c1e}
+html[data-appearance="dark"] .ph-grid.fitted .ph-tile :is(img,video){background:#000}
+html[data-appearance="dark"] .ph-tile.chosen:before{background:black}
+html[data-appearance="dark"] .ph-foot:before{background:linear-gradient(transparent,#000d)}
+html[data-appearance="dark"] :is(.ph-tabs,.ph-segments) .active{background:#ffffff20}
+html[data-appearance="dark"] :is(.ph-collections h3>button:not(.sa-heading),.ph-strip>button[data-ph=pins]){background:#262629}
+html[data-appearance="dark"] .ph-page .ph-row+.ph-row:before{background:#38383a}
+html[data-appearance="dark"] .ph-page .ph-row :is(small,svg:not(:first-child)){color:var(--secondary)}
+html[data-appearance="dark"] .ph-page .ph-row>svg:last-child{color:#77777e}
+html[data-appearance="dark"] .ph-page .ph-row:active{background:#39393c}
+html[data-appearance="dark"] :is(.ph-loading,.ph-dialog p,.ph-dialog label,.ph-dialog .ph-row small,.ph-dialog .ph-file small,.ph-dialog .ph-meta){color:#bcbcc2}
+html[data-appearance="dark"] .ph-root .ph-overlay{background:#0007}
+html[data-appearance="dark"] .ph-dialog{
+  background:linear-gradient(150deg,#323235f5,#1d1d20ed);color:white;
+  box-shadow:0 4px 28px #0006,inset 0 1px 1px #ffffff2b,inset 0 0 1px #ffffff52
+}
+html[data-appearance="dark"] .ph-dialog :is(input,textarea,.ph-round,.ph-dismiss){background:#76768042;color:#fff}
+html[data-appearance="dark"] .ph-dialog .ph-pin{color:white}
+html[data-appearance="dark"] .ph-dialog .ph-submit{background:#0a84ff}
+html[data-appearance="dark"] .ph-dialog .ph-warn{background:#ff453a}
+html[data-appearance="dark"] .ph-dialog .ph-dismiss{color:#64b2ff}
+html[data-appearance="dark"] .ph-dialog :is(hr,.ph-row+.ph-row){border-color:#54545899}
+html[data-appearance="dark"] :is(.ph-page,.ph-dialog) :is(.ph-danger,.sa-danger){color:#ff6259}
+
+/* Shared Albums */
+html[data-appearance="dark"] .ph-root .sa-layer{--muted:#aaaab2;--line:#54545899;--pale:#121214}
+html[data-appearance="dark"] :is(.sa-layer .sa-card,.sa-layer .sa-form .sa-line,.sa-layer .sa-search,.sa-layer .sa-preview,.sa-layer .sa-cell,.sa-layer .sa-full,.ph-page .sa-invitation){background-color:#1c1c1e}
+html[data-appearance="dark"] .ph-page .sa-invitation{box-shadow:0 1px 14px #0003,inset 0 0 0 .5px #ffffff12}
+html[data-appearance="dark"] .ph-page .sa-invitation>div:last-child button{background:#343437;color:white}
+html[data-appearance="dark"] .ph-page .sa-invitation>div:last-child button.sa-accept{background:#0a84ff36;color:#69b6ff}
+html[data-appearance="dark"] .ph-page :is(.sa-act i,.sa-faces .sa-face),
+html[data-appearance="dark"] .ph-page .sa-pending:after{border-color:#1c1c1e}
+html[data-appearance="dark"] .sa-layer :is(.sa-line small,.sa-credit small,.sa-note small,.sa-form p,.sa-info,.sa-search,.sa-to,.sa-faces,.sa-likes,.sa-blank){color:var(--muted)}
+html[data-appearance="dark"] .ph-page .sa-error{color:#aaaab2}
+html[data-appearance="dark"] .sa-layer .sa-toggle:not([aria-checked=true]){background:#39393d}
+html[data-appearance="dark"] .sa-layer :is(input,textarea){background:#242426;color:white;caret-color:var(--blue)}
+html[data-appearance="dark"] .sa-layer .sa-search input{background:none}
+html[data-appearance="dark"] .sa-blank strong{color:white}
+
+/* Music. The mini player can move outside the app window; the expanded player
+   retains its own full-bleed background and translucent controls. */
+html[data-appearance="dark"] :is(.music-app-root,.music-nav,.music-player-slot){
+  background:black;color:#f8f8fa;border-color:#252528
+}
+html[data-appearance="dark"] .music-hero{
+  background:linear-gradient(140deg,#411e2b,#2b2038 55%,#18273d);
+  box-shadow:inset 0 1px 1px #ffffff12
+}
+html[data-appearance="dark"] .music-netease-card{
+  background:linear-gradient(145deg,#201c20,#281c24 58%,#231f33);
+  border-color:#403139;box-shadow:none
+}
+html[data-appearance="dark"] :is(.music-empty,.music-song-row,.music-draft,.music-playlist-card,
+ .music-player-placeholder,.music-player-card:not(.np-open),.music-netease-playlist,
+ .music-netease-result,.music-sheet,.np-compare,.np-compare header){
+  color-scheme:dark;background:#1c1c1e;color:#fafafc;border-color:#333336
+}
+html[data-appearance="dark"] .music-player-card.np-open{border-color:transparent}
+html[data-appearance="dark"] :is(.music-nav-subtitle,.music-hero p,.music-hint,.music-empty,.music-song-artist,
+ .music-song-provider,.music-draft-field label,.music-playlist-count,.music-player-note,.music-tab,
+ .music-netease-heading p,.music-netease-footnote,.music-netease-account small,.music-netease-playlist-info small,
+ .music-netease-result-info small,.np-compare th,.np-compare p,.np-files span){color:#b6b6be}
+html[data-appearance="dark"] :is(.music-song-title,.music-netease-heading strong,.music-netease-account strong,
+ .music-netease-playlist-info strong,.music-netease-result-info strong,.music-link-form input){color:#fff}
+html[data-appearance="dark"] :is(.music-hero-kicker,.music-netease-label,.music-draft-label,.music-empty-icon){color:#f4aec3}
+html[data-appearance="dark"] :is(.music-link-form,.music-draft-field input,.music-create-form input,
+ .music-netease-login input,.music-netease-search-form input){
+  background:#121214bf;color:white;caret-color:#ff5779;border-color:#484449
+}
+html[data-appearance="dark"] :is(.music-app-root,.ph-page,.ph-dialog) :is(input,textarea)::placeholder{color:#96969d;opacity:1}
+html[data-appearance="dark"] :is(.music-link-form:focus-within,.music-draft-field input:focus,
+ .music-create-form input:focus,.music-netease-login input:focus,.music-netease-search-form input:focus){
+  border-color:#ff7494;box-shadow:0 0 0 3px #ff507225
+}
+html[data-appearance="dark"] :is(.music-icon-button,.music-round-action,.music-player-head button,
+ .music-player-controls button,.music-sheet-row button,.music-sheet-close,.music-netease-result button,
+ .music-secondary-button,.music-netease-actions button.subtle){
+  background:#353538;color:#f4f4f6;border-color:#48484b
+}
+html[data-appearance="dark"] :is(.music-link-form button,.music-primary-button,.music-round-action.play,
+ .music-create-form button,.music-netease-login button,.music-netease-search-form button,
+ .music-netease-actions button:not(.subtle),.music-netease-result button:first-of-type){
+  background:#ededef;color:#161619
+}
+html[data-appearance="dark"] :is(.music-round-action.favorite.active,.music-netease-avatar,.np-files button){
+  background:#ff456c25;color:#ff7994
+}
+html[data-appearance="dark"] .music-netease-warning{background:#ff9f0a20;color:#ffca80}
+html[data-appearance="dark"] .music-netease-status{background:#30d15821;color:#63df8b}
+html[data-appearance="dark"] .music-tabbar{background:#121214;border-color:#303033}
+html[data-appearance="dark"] :is(.music-text-button,.music-tab.active,.np-bar .np-expand,.music-player-head .np-check,.np-compare button){color:#ff6884}
+html[data-appearance="dark"] .np-track:before{background:#4b4b50}
+html[data-appearance="dark"] .np-track span{background:#ff4567}
+html[data-appearance="dark"] .np-open :is(.music-player-controls button,.np-files button){color:white;background:#ffffff24}
+html[data-appearance="dark"] .np-open .np-expand{color:white}
+html[data-appearance="dark"] .music-overlay,html[data-appearance="dark"] .np-compare::backdrop{background:#0009}
+html[data-appearance="dark"] .music-sheet-row{color:#f6f6f9;border-color:#38383a}
+html[data-appearance="dark"] .np-compare :is(th,td){border-color:#38383a}
+html[data-appearance="dark"] .np-compare td:first-of-type{background:#ff456c12}
+
+/* Calendar uses a red date marker and keeps events separate from the grid. */
+html[data-appearance="dark"] #screen #appWindow:has(.calendar-app){
+  --edge-top:#000;--edge-bottom:#000;--status-tint:transparent;
+  --cal-red:#ff6961;color-scheme:dark;background:#000;color:#f5f5f7;
+}
+html[data-appearance="dark"] #appWindow:has(.calendar-app) :is(.app-nav,.app-content,.app-homebar,.calendar-app){
+  background:#000;color:#f5f5f7;border-color:#38383a;
+}
+html[data-appearance="dark"] #screen #appWindow:is(:has(.calendar-app),.pm-window)>.app-homebar:after{background:#fff}
+html[data-appearance="dark"] #appWindow:has(.calendar-app) :is(.nav-action,.calendar-head button,.calendar-top-actions button){color:var(--cal-red)}
+html[data-appearance="dark"] .calendar-head button{background:#1c1c1e}
+html[data-appearance="dark"] .calendar-grid :is(span,.calendar-day){color:#f6f6f8}
+html[data-appearance="dark"] .calendar-grid :is(.weekday,.calendar-day:nth-child(7n+1) span,.calendar-day:nth-child(7n) span){color:#b4b4bb}
+html[data-appearance="dark"] .calendar-grid .calendar-day.today .calendar-day-number{background:#ff453a;color:white}
+html[data-appearance="dark"] .calendar-grid .calendar-day.selected:not(.today) .calendar-day-number{background:#f2f2f7;color:#171719}
+html[data-appearance="dark"] .calendar-grid .calendar-day.event-day:not(.today) .calendar-day-dot{background:var(--cal-red)}
+html[data-appearance="dark"] .calendar-grid .calendar-day.event-day::after{display:none}
+html[data-appearance="dark"] :is(.calendar-agenda,.calendar-event-form){background:#1c1c1e;border-color:#333336;box-shadow:none}
+html[data-appearance="dark"] :is(.calendar-agenda-heading strong,.calendar-event-form-title,.calendar-event-title){color:#fafafa}
+html[data-appearance="dark"] :is(.calendar-agenda-heading span,.calendar-empty,.calendar-event-label,.calendar-event-repeat,.calendar-event-detail){color:#bebec5}
+html[data-appearance="dark"] .calendar-event-card{background:#372528;border-left-color:var(--cal-red)}
+html[data-appearance="dark"] :is(.calendar-event-top,.calendar-event-actions button){color:#ffb7ae}
+html[data-appearance="dark"] .calendar-event-actions button:last-child{color:#ff8c83}
+html[data-appearance="dark"] :is(.calendar-event-input,.calendar-event-select,.calendar-event-textarea,.calendar-event-cancel){
+  background:#2c2c2e;border-color:#48484a;color:#fafafa;caret-color:var(--cal-red);
+}
+html[data-appearance="dark"] :is(.calendar-event-input,.calendar-event-select,.calendar-event-textarea):focus{border-color:var(--cal-red)}
+html[data-appearance="dark"] .calendar-event-repeat input{accent-color:var(--cal-red)}
+html[data-appearance="dark"] .calendar-event-save{background:var(--cal-red);color:#240504}
+
+/* Clock already has black surfaces. Weather keeps the local sky for each city. */
+html[data-appearance="dark"] #screen #appWindow.device-clock{background:#000;--edge-top:#000;--status-tint:transparent}
+html[data-appearance="dark"] #screen #appWindow.device-weather:has(.wa-root[data-page=list]){background:#0a101b}
+html[data-appearance="dark"] .wa-sky:after{background:linear-gradient(#07162c57,#0b203532 35%,#07152766)}
+html[data-appearance="dark"] .wa-root:not(.wa-night){--card:#091d37a3;--line:#d0e0fa40}
+html[data-appearance="dark"] .wa-root .wa-mapcredit{background:#151d2cd9;color:#ecf4ff}
+
+/* Maps controls and cards sit above the vector tiles and labels. */
+html[data-appearance="dark"] #screen #appWindow.pm-window{
+  --edge-top:#202329;--edge-bottom:#1c1c1e;--status-tint:transparent;background:#202329;color-scheme:dark;
+}
+html[data-appearance="dark"] #appWindow.pm-window>.app-status-spacer{--edge-top:#202329!important;background:#202329}
+html[data-appearance="dark"] #appWindow.pm-window>.app-homebar{background:#1c1c1e}
+html[data-appearance="dark"] :is(.pm-app,.pm-map){background:#202329}
+html[data-appearance="dark"] .pm-app{--blue:#5bb1ff;--muted:#b6b6be;color:#f5f5f7}
+html[data-appearance="dark"] .pm-glass{background:#232427e6;box-shadow:0 2px 12px #0006,inset 0 0 0 .5px #ffffff29}
+html[data-appearance="dark"] :is(.pm-controls,.pm-zoom) button+button:before{background:#ffffff30}
+html[data-appearance="dark"] .pm-scale{text-shadow:0 1px 2px #000,0 -1px 1px #000;color:#eeeef0}
+html[data-appearance="dark"] .pm-scale b{box-shadow:0 1px #000}
+html[data-appearance="dark"] .pm-credits{background:#14161cd9}
+html[data-appearance="dark"] .pm-credits a{color:#e3e6ed}
+html[data-appearance="dark"] .pm-sheet{background:#1c1c1ef2;box-shadow:0 -2px 19px #0005,0 -.5px #ffffff36}
+html[data-appearance="dark"] .pm-grip span{background:#68686e}
+html[data-appearance="dark"] :is(.pm-search label,.pm-app .pm-round,.pm-modes){background:#ffffff13;color:#bcbcc1}
+html[data-appearance="dark"] .pm-search input::placeholder{color:#acacb2}
+html[data-appearance="dark"] .pm-app :is(.pm-search input,.pm-title h2,.pm-section strong,.pm-heading,.pm-short,.pm-layer){color:#f6f6fa}
+html[data-appearance="dark"] :is(.pm-shortcuts,.pm-group,.pm-fields,.pm-cats,.pm-summary,.pm-step){background:#2c2c2e}
+html[data-appearance="dark"] .pm-short .pm-circle{background:#414145;color:color-mix(in srgb,var(--tint) 68%,white)}
+html[data-appearance="dark"] :is(.pm-cat:nth-child(n+3),.pm-group>:not(:first-child),.pm-fields>div button+button){border-color:#ffffff24}
+html[data-appearance="dark"] .pm-app :is(.pm-primary,.pm-submit){background:#0868d7;color:white}
+html[data-appearance="dark"] .pm-app :is(.pm-secondary,.pm-apple){background:#0a84ff29}
+html[data-appearance="dark"] .pm-modes button{color:#e4e4e9}
+html[data-appearance="dark"] .pm-modes .chosen{background:#505055;color:white;box-shadow:0 1px 4px #0003}
+html[data-appearance="dark"] .pm-preview{
+  background:linear-gradient(27deg,transparent 45%,#535962 45% 51%,transparent 51%),linear-gradient(111deg,transparent 40%,#535962 40% 49%,transparent 49%),linear-gradient(16deg,#164269 31%,#282a30 31% 80%,#244535 80%);
+}
+html[data-appearance="dark"] .pm-preview svg{background:#191a20}
+html[data-appearance="dark"] .pm-preview.pm-drive{background:linear-gradient(25deg,transparent 45%,#c79b56 45% 57%,transparent 57%),linear-gradient(102deg,#23252b 45%,#575d67 45% 58%,#244535 58%)}
+html[data-appearance="dark"] .pm-preview.pm-rail{background:linear-gradient(-50deg,transparent 48%,#167bfb 48% 53%,transparent 53%),linear-gradient(20deg,#23252b 45%,#ff6547 45% 52%,#23252b 52%)}
+
+/* Shared navigation, with separate inset and content colors. */
+html[data-appearance="dark"] #screen #appWindow:is([data-app="messages"],[data-app="mail"],[data-app="safari"]) {
+  --edge-top:#111113;
+  --edge-bottom:#000;
+  --status-tint:transparent;
+  background:var(--edge-bottom);
+  color:#f5f5f7;
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"],[data-app="safari"]) > :is(.app-nav,.app-status-spacer) {
+  background:var(--edge-top);
+  border-color:#2c2c2e;
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"],[data-app="safari"]) > .app-content {
+  background:var(--edge-bottom);
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"]) .nav-action {
+  color:#409cff;
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"]) .line-empty {
+  color:#a6a6ab;
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"]) .line-empty strong {
+  color:#f5f5f7;
+}
+html[data-appearance="dark"] #appWindow:is([data-app="messages"],[data-app="mail"]) .line-empty-icon {
+  background:#1c1c1e;
+  color:#98989d;
+}
+html[data-appearance="dark"] #appWindow[data-app="safari"] .app-content > div > div:first-child {
+  background-color:#1c1c1e!important;
+  color:#aeaeb2!important;
+}
+
+/* Match the Instagram iframe's canvas at both safe areas and during load. */
+html[data-appearance="dark"] #screen #appWindow[data-app="instagram"] {
+  --edge-top:#0c1014;
+  --edge-bottom:var(--edge-top);
+  --status-tint:transparent;
+  background:var(--edge-top);
+}
+html[data-appearance="dark"] #screen #appWindow[data-app="instagram"] > :is(.app-status-spacer,iframe,.app-homebar) {
+  background-color:var(--edge-top)!important;
+}
+html[data-appearance="dark"] #screen #appWindow:is([data-app="messages"],[data-app="mail"],[data-app="safari"],[data-app="instagram"]) > .app-homebar::after {
+  background:#fff;
+}
+html[data-appearance="dark"] #appWindow[data-app="messages"] .line-empty-icon svg {fill:currentColor}
+
+/* Warm dark paper for the date journal. Keep film frames, their date stamps
+   and portraits in the original colors. */
+html[data-appearance="dark"] #screen #appWindow[data-app="date"]:has(>.date-page) {
+  --edge-top:#151412;
+  --edge-bottom:var(--edge-top);
+  --status-tint:transparent;
+  background:var(--edge-top);
+  color:#f2ede3;
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] .date-page {
+  color-scheme:dark;
+  --paper:#151412;
+  --ink:#f2ede3;
+  --sub:#b9b3a8;
+  --hair:#433f38;
+  --wash:#25231f;
+  --dt-accent:#f0be8c;
+  --dt-field:#1e1d1a;
+  --dt-focus:#b28d69;
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(input,textarea)::placeholder {color:#a6a096}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(input:focus-visible + span,button:focus-visible) {outline-color:var(--dt-accent)}
+
+/* Planner and selection states. */
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-own span {
+  background:var(--wash);
+  border-color:var(--hair);
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.dt-own span > svg,.date-history-empty > svg,.date-mode span) {
+  color:var(--sub);
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.dt-custom,.dt-input,.dt-writing label span,[id="dateWritingPrompt"]) {
+  background:var(--dt-field);
+  border-color:var(--hair);
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.dt-custom,.dt-input:focus-within,[id="dateWritingPrompt"]:focus) {border-color:var(--dt-focus)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-custom label {border-color:var(--hair)}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.date-person i,.date-modes,.dt-photo) {background-color:var(--wash)}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.date-person em,.dt-own i,.dt-cta,.dt-send) {
+  background:var(--dt-accent);
+  color:#21170e;
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] .date-mode input:checked + span {
+  background:#474137;
+  color:var(--ink);
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.date-go,.dt-send):disabled {
+  background:#2a2823;
+  color:#a8a297;
+}
+
+/* Story text, replies, archive placeholders and transient errors. */
+html[data-appearance="dark"] #appWindow[data-app="date"] .date-prose {color:#dad5ca}
+html[data-appearance="dark"] #appWindow[data-app="date"] .date-speech {color:var(--ink)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .date-player {border-left-color:var(--dt-focus)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-mark {background:var(--dt-focus)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-private {background:radial-gradient(ellipse at 40% 70%,#4b4539,#312e28)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-problem {background:#3b2821;color:#ffbf9c}
+html[data-appearance="dark"] #appWindow[data-app="date"] :is(.dt-resume button,.dt-writing button[type=submit],.dt-writing [data-reset]) {color:var(--dt-accent)}
+
+/* Writing preferences sheet. */
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing {background:rgba(0,0,0,.62)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing form {background:var(--wash);box-shadow:0 -6px 32px #0005}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing input:checked + span {
+  background:#493427;
+  color:var(--dt-accent);
+  border-color:var(--dt-accent);
+}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing input:checked + span small {color:#efcdaa}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-sample {color:#d9c8b3;border-left-color:var(--dt-focus)}
+html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing [role=alert] {color:#ffac93}
+
+/* Interactive Fiction. Carry the reader's warm paper through both safe areas. */
+html[data-appearance="dark"] #appWindow[data-app="simulator"]{
+  --nv-paper:#141514;--edge-top:var(--nv-paper)!important;--edge-bottom:var(--nv-paper)!important;
+  --status-tint:transparent!important;background:var(--nv-paper)!important;
+}
+html[data-appearance="dark"] #appWindow[data-app="simulator"]>:is(.app-status-spacer,.app-homebar){background:var(--nv-paper)!important}
+html[data-appearance="dark"] #appWindow[data-app="simulator"]>.app-homebar:after{background:#f2efe8}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-app{
+  --ink:#e5e2d9;--muted:#b1b2aa;--fine:#3b3d39;--rule:#777b75;--soft:#242624;--red:#f59882;
+  background:var(--nv-paper);color-scheme:dark;
+}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-app,.nv-writing)>:is(header,footer){background:var(--nv-paper)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-writing,.nv-chat){background:var(--nv-paper)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-cover{background:var(--soft)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-link,.nv-imprint span,.nv-title i,.nv-from-start,.nv-writing>header button:last-child){color:#c9ccc4}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-lede,.nv-field){color:var(--ink)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(details.nv-form,dl){border-color:var(--fine)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-soft,.nv-phone){background:var(--soft);border-color:#535750}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-primary,.nv-send){background:#c9c9bd;color:#171915}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(button,summary):focus-visible{outline-color:#99c8ea}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(textarea,input)::placeholder{color:#a1a59d}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-writing #nv-target-words{background:var(--soft)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(select,textarea,input:not([type=checkbox]),#nv-target-words):focus{
+  background:#2d302c;border-color:#99b4a7;
+}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-writing #nv-target-words[aria-invalid=true]{border-color:var(--red)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-tuning-options button{color:var(--ink)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-tuning-options button[aria-pressed=true]{background:#25494a;border-color:#71aba9;color:#dbf4ee}
+
+/* Chapter text, choices, feedback and messages inside the story. */
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-tip,.nv-action){background:#202a2d;color:#d1dee1;border-color:#7f9ca6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] blockquote{border-color:#78919c}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-choice b{color:#e5aa9b}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-picked{background:#233841;border-color:#83afc3}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-picked b{color:#a8d7eb}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter em:not(.nv-down){color:#80c6a6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter i{background:#393f3b}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter u{background:#8cb3ca}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-chat>div{background:#302f38;color:#eeeef6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-mine>div{background:#5343b0;color:#fff}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao{background:#192229}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao>div{background:#313e48;color:#f1f2f5}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao.nv-mine>div{background:#dec759;color:#221e0e}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-alert{background:#3d2623;color:#ffb6a7}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait{background:#141514ed}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait svg{color:#96c4e0}

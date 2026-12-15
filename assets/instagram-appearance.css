@@ -1,0 +1,81 @@
+/* Instagram's document has its own color scheme, including the canvas while
+   posts load. Keep camera previews, stories, reels and uploaded media intact. */
+html[data-appearance="dark"] {
+  color-scheme:dark;
+  --ig-canvas:#0c1014;
+  --ig-panel:#191d21;
+  --ig-control:#262a30;
+  --ig-line:#33383e;
+  --ig-text:#f5f7fa;
+  --ig-secondary:#abb0b8;
+  --ig-blue:#849bff;
+  background-color:var(--ig-canvas);
+  color:var(--ig-text);
+}
+html[data-appearance="dark"] :is(body,header:not(.dark),nav:not(.dark),.compose) {
+  background-color:var(--ig-canvas);
+  color:var(--ig-text);
+}
+html[data-appearance="dark"] :is(small,.muted,.empty,.stamp,.intro,.realIntro,.tabs button,.peerTabs button,.switch button,.mailbar button,.mailsearch,.mailrow .person small,.rail .note:first-child > span:nth-child(3)) {
+  color:var(--ig-secondary);
+}
+html[data-appearance="dark"] :is(.empty b,.intro strong,.intro .pill,.blankIG span,.mailsearch input,.rail .note small,.unread .person,.unread small,.mailrow.unread .person small) {
+  color:var(--ig-text);
+}
+html[data-appearance="dark"] :is(.blue,.picker) {color:var(--ig-blue)}
+html[data-appearance="dark"] :is(.tabs,.peerTabs) .on {
+  color:var(--ig-text);
+  border-color:currentColor;
+}
+html[data-appearance="dark"] :is(nav,.stories,.dmhead,.editform label,.caption,.loc,.opts button + button,.remoteDiscussion form,.inviteBox,.talkFoot,.talkTop button) {
+  border-color:var(--ig-line);
+}
+html[data-appearance="dark"] nav.dock:not(.dark) {
+  background:rgba(25,29,33,.92);
+  border-color:#ffffff17;
+  box-shadow:0 4px 24px #0006;
+}
+html[data-appearance="dark"] nav.dock:not(.dark) .selected {background:#ffffff1a}
+html[data-appearance="dark"] :is(.field:not(.stage .field),.pill,.switch) {background-color:var(--ig-control)}
+html[data-appearance="dark"] .switch .current {background:#41474e;color:var(--ig-text)}
+html[data-appearance="dark"] :is(input,textarea)::placeholder {color:var(--ig-secondary);opacity:1}
+html[data-appearance="dark"] .stage input::placeholder {color:#fff}
+
+/* Only the backing color changes, so URL and gradient artwork stays visible. */
+html[data-appearance="dark"] :is(.av,.media) {background-color:var(--ig-control)}
+html[data-appearance="dark"] :is(article > .media.single:has(> img),article > .media.single > img,.chosen,.chosen .media > *,#gallery .loading .media,#messagesIG .attachment img) {
+  background-color:var(--ig-panel);
+}
+html[data-appearance="dark"] .av {color:var(--ig-text)}
+html[data-appearance="dark"] .story .av {box-shadow:inset 0 0 0 1px #ffffff14}
+html[data-appearance="dark"] :is(.ring .av,.highlight .av,.tag) {border-color:var(--ig-canvas)}
+html[data-appearance="dark"] .highlight .av {box-shadow:0 0 0 1px #50565f}
+html[data-appearance="dark"] .ring.seen:not(.green) {background:#454a50}
+html[data-appearance="dark"] .plus {
+  border-color:var(--ig-canvas);
+  background:var(--ig-text);
+  color:var(--ig-canvas);
+}
+
+/* Direct messages, reactions, notes and new activity. */
+html[data-appearance="dark"] .bubble:not(.mine,.attachment,.out .bubble) {background-color:var(--ig-control)}
+html[data-appearance="dark"] .bubble i {background:#32363c;border-color:var(--ig-canvas)}
+html[data-appearance="dark"] .rail .note .thought {
+  background:var(--ig-control);
+  color:var(--ig-text);
+  box-shadow:0 2px 12px #0006;
+}
+html[data-appearance="dark"] .note:first-child::after {background:var(--ig-control)}
+html[data-appearance="dark"] .activityItem.fresh {background:#182137}
+
+/* Comment drawer, menus and editing dialogs. */
+html[data-appearance="dark"] .sheet {background:#0009}
+html[data-appearance="dark"] :is(.sheet section,.opts .pair) {background:var(--ig-panel)}
+html[data-appearance="dark"] :is(.opts button.list,.opts .pair button) {background-color:var(--ig-control)}
+html[data-appearance="dark"] .sheet section::before {background:#72767c}
+html[data-appearance="dark"] :is(.talkBody time,.talkBody .muted,.talkLike:not(.red),.branch,.talkTarget,.talkPreview) {
+  color:var(--ig-secondary);
+}
+html[data-appearance="dark"] .branch::before {background:#555c63}
+html[data-appearance="dark"] .talkField {border-color:#4b5159}
+html[data-appearance="dark"] .toast {background:#363b42f2;color:var(--ig-text)}

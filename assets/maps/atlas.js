@@ -9,6 +9,10 @@ const ratio=Math.min(2,window.devicePixelRatio||1);
 const colors={park:'#b5e5b3',wood:'#a4dba6',grass:'#c3e8b6',pitch:'#a4d9a4',playground:'#b9e3ad',cemetery:'#c7e4bf',
   hospital:'#ffdcd9',school:'#f5e3c8',university:'#f8e8cc',kindergarten:'#f9eacf',industrial:'#dfdfe6',retail:'#f6e9dc',
   commercial:'#f4eae0',water:'#9bd5fc',waterway:'#9bd5fc',stadium:'#cde2c4',farmland:'#e1ecd1',building:'#e6e2de'};
+const darkAtlas=()=>document.documentElement.dataset.appearance==='dark';
+const nightColors={park:'#254638',wood:'#1d3f32',grass:'#274637',pitch:'#214230',playground:'#264534',cemetery:'#324539',
+  hospital:'#422c35',school:'#40392d',university:'#413a2d',kindergarten:'#463e30',industrial:'#2c2d39',retail:'#372f2d',
+  commercial:'#352f2f',water:'#153957',waterway:'#153957',stadium:'#254232',farmland:'#2d4032',building:'#303339'};
 const streets={motorway:11,trunk:10,primary:9,secondary:8,tertiary:7,minor:5,service:3,path:1.7,track:1.5,busway:3,rail:2,transit:2};
 const glyphs={};
 
@@ -71,10 +75,13 @@ function decode(buffer,meta){
 }
 function paint(canvas,tile,coords,mode){
   const ctx=canvas.getContext('2d'),zoom=coords.z;
+  const dark=darkAtlas(),fills=dark?nightColors:colors;
+  const asphalt=dark?'#525762':'#fff',roadEdge=dark?'#26292f':'#d7d5d0';
+  const highway=dark?'#c79b56':'#ffdc84',highwayEdge=dark?'#765c3a':'#e2b264';
   const factor=2**(zoom-1-tile.z),unit=factor/8;
   const width=Math.min(2.5,Math.max(.14,2**((zoom-16)*.64)));
   ctx.save();
-  ctx.scale(ratio,ratio);ctx.fillStyle='#f2f0eb';ctx.fillRect(0,0,512,512);
+  ctx.scale(ratio,ratio);ctx.fillStyle=dark?'#202329':'#f2f0eb';ctx.fillRect(0,0,512,512);
   ctx.translate((tile.x*factor-coords.x)*512,(tile.y*factor-coords.y)*512);
   ctx.scale(unit,unit);
   ctx.lineCap='round';ctx.lineJoin='round';
@@ -84,25 +91,25 @@ function paint(canvas,tile,coords,mode){
   }
   for(const [key,path] of tile.fills){
     if(key==='building'&&zoom<16)continue;
-    if(key==='waterway'){stroke(path,colors.waterway,2*width);continue}
-    ctx.fillStyle=colors[key];ctx.fill(path,'nonzero');
-    if(key==='building'&&zoom>=17)stroke(path,'#d6d2cd',.7);
+    if(key==='waterway'){stroke(path,fills.waterway,2*width);continue}
+    ctx.fillStyle=fills[key];ctx.fill(path,'nonzero');
+    if(key==='building'&&zoom>=17)stroke(path,dark?'#43464d':'#d6d2cd',.7);
   }
   const road=tile.roads;
-  stroke(road.get('tunnel'),'#e4e2df',6*width);
-  if(zoom>=16)for(const key of ['path','track'])stroke(road.get(key),'#fffc',1.65*width);
+  stroke(road.get('tunnel'),dark?'#353944':'#e4e2df',6*width);
+  if(zoom>=16)for(const key of ['path','track'])stroke(road.get(key),dark?'#777d8699':'#fffc',1.65*width);
   const order=['service','busway','minor','tertiary','secondary','primary','trunk','motorway'];
   for(const edge of [true,false])for(const key of order){
     const w=streets[key]*width;
     if(w<.85||edge&&w<3)continue;
     const major=key==='motorway'||key==='trunk'||(mode==='drive'&&key==='primary');
-    stroke(road.get(key),edge?(major?'#e2b264':'#d7d5d0'):major?'#ffdc84':'#fff',w+(edge?1.2:0));
+    stroke(road.get(key),edge?(major?highwayEdge:roadEdge):major?highway:asphalt,w+(edge?1.2:0));
   }
   for(const key of ['rail','transit']){
     if(mode==='rail'){
-      stroke(road.get(key),'#fff',7);
-      stroke(road.get(key),key==='rail'?'#bd633a':'#3268bc',4);
-    }else if(key==='rail')stroke(road.get(key),'#b9b7b3',Math.max(width*2,1));
+      stroke(road.get(key),dark?'#16191f':'#fff',7);
+      stroke(road.get(key),dark?(key==='rail'?'#fa8a5b':'#509efe'):(key==='rail'?'#bd633a':'#3268bc'),4);
+    }else if(key==='rail')stroke(road.get(key),dark?'#737783':'#b9b7b3',Math.max(width*2,1));
   }
   ctx.restore();
 }
@@ -142,6 +149,7 @@ function symbol(ctx,kind,x,y,r){
 }
 // Place all labels for the viewport together so text never splits at tile edges.
 function writeLabels(ctx,items,w,h,zoom){
+  const dark=darkAtlas();
   const boxes=[],names=new Set(),hits=[];
   ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineCap='round';
   const clear=(x,y,a,b)=>x-a>=0&&x+a<=w&&y-b>=0&&y+b<=h&&!boxes.some(o=>Math.abs(x-o.x)<a+o.a+4&&Math.abs(y-o.y)<b+o.b+4);
@@ -178,8 +186,9 @@ function writeLabels(ctx,items,w,h,zoom){
     boxes.push({x:x+dx,y:y+dy,a,b});
     names.add(name);
     ctx.save();ctx.translate(x+dx,y+dy);ctx.rotate(angle);
-    ctx.textAlign='center';ctx.strokeStyle='rgba(255,255,255,.94)';ctx.lineWidth=3;
-    ctx.fillStyle=road?'#767578':area?'#565967':kinds[kind][1];
+    ctx.textAlign='center';ctx.strokeStyle=dark?'#15181df2':'rgba(255,255,255,.94)';ctx.lineWidth=3;
+    ctx.fillStyle=dark?(road?'#c8ccd4':area?'#f2f4fa':'#d8e3f6')
+      :(road?'#767578':area?'#565967':kinds[kind][1]);
     ctx.strokeText(name,0,0);ctx.fillText(name,0,0);ctx.restore();
   }
   return hits;
@@ -283,7 +292,7 @@ export function createAtlas(container,mode,events){
         return data(13,x>>1,y>>1);
       }).then(tile=>{
         if(closed||el.discarded||!tile)return;
-        el.source=tile;
+        el.source=tile;el.sourceCoords=coords;
         paint(el,tile,coords,mode);
         done(null,el);schedule();
       }).catch(error=>{
@@ -297,6 +306,15 @@ export function createAtlas(container,mode,events){
   const grid=new Grid({tileSize:512,updateWhenIdle:true,keepBuffer:1,maxZoom:19,minZoom:3});
   grid.on('tileunload',e=>{e.tile.discarded=true;e.tile.source=null;e.tile.width=0});
   grid.addTo(map);
+  // Redraw decoded tiles in place so switching appearance needs no network.
+  const appearance=new MutationObserver(()=>{
+    if(closed)return;
+    for(const {el} of Object.values(grid._tiles)){
+      if(el.source)paint(el,el.source,el.sourceCoords,mode);
+    }
+    schedule();
+  });
+  appearance.observe(document.documentElement,{attributes:true,attributeFilter:['data-appearance']});
   map.on('moveend zoomend resize',schedule);
   map.on('zoomstart',()=>{canvas.style.visibility='hidden'});
   map.on('zoomend',()=>{canvas.style.visibility='visible'});
@@ -333,7 +351,7 @@ export function createAtlas(container,mode,events){
   return {map,find,
     repaint(newMode){mode=newMode;grid.redraw();schedule()},
     destroy(){
-      closed=true;cancel();cancelAnimationFrame(frame);
+      closed=true;appearance.disconnect();cancel();cancelAnimationFrame(frame);
       for(const [name,fn] of Object.entries(handlers))container.removeEventListener(name,fn,true);
       requests.forEach(c=>c.abort());cache.clear();map.remove();
     }

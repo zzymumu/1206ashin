@@ -14,7 +14,7 @@
     host.classList.add('pm-window');
     host.innerHTML='<div class="app-status-spacer" style="--edge-top:#efede8"></div><main class="pm-app" aria-label="地圖"><div class="pm-loading">正在載入地圖…</div></main><div class="app-homebar"></div>';
     const root=host.querySelector('.pm-app');
-    import('./ui.js').then(ui=>{
+    import('./ui.js?v=2').then(ui=>{
       if(current===session&&root.isConnected)session.dispose=ui.mount(root,env);
     }).catch(error=>{
       if(current!==session)return;

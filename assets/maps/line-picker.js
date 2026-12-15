@@ -1,4 +1,4 @@
-import {L,createAtlas} from "./atlas.js?v=line1";
+import {L,createAtlas} from "./atlas.js?v=2";
 import {valid,parsePoint,place,unique} from "./geo.mjs";
 
 const noop=()=>{};

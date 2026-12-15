@@ -160,6 +160,13 @@ article>.media.single>img{position:static;max-height:130vw;height:auto;min-heigh
 .playerBar .field input{padding:0;line-height:1.3}
 .emojiRow{display:flex;justify-content:space-evenly;font-size:25px;padding:14px 4px}
 .talkBody .removeReply{margin-left:16px}.talkField button[hidden]{display:none!important}.activityItem{padding:11px 16px;gap:12px}.activityItem.fresh{background:#f3f6ff}.noticeBody{flex:1;text-align:left;justify-content:flex-start;overflow-wrap:anywhere;min-width:0}.inviteBox{text-align:center;padding:16px;border-top:1px solid #eee}.inviteBox .row{justify-content:space-evenly;margin-top:14px}.inviteBox button{font-weight:600;padding:8px 20px}.playerBar.invite [data-a]{display:none}</style>
+<link rel="stylesheet" href="./assets/instagram-appearance.css?v=1">
+<script>
+  // Same-origin embedded feed. The host also updates this on live transitions.
+  if (parent !== window) {
+    try { document.documentElement.dataset.appearance = parent.document.documentElement.dataset.appearance || "light"; } catch {}
+  }
+</script>
 <div id="app"></div>
 <script>
 'use strict';
