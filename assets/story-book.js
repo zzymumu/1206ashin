@@ -154,9 +154,24 @@
     return result;
   }
 
+  let controls;
+  function close(){
+    controls?.abort();
+    controls=null;
+  }
   function open(host,api){
+    close();
+    controls=new AbortController();
     host.innerHTML='<div class="app-status-spacer"></div><main class="sb-app" aria-label="時光機"></main><div class="app-homebar"></div>';
     const root=host.querySelector(".sb-app"),q=s=>root.querySelector(s),alive=()=>root.isConnected&&api.visible();
+    // New stories use a name dialog on 1128 and a full editor on 1206.
+    // Both phones also use the dialog for manual save names.
+    window.watchWritingViewport?.(root,preparing=>{
+      const prompt=q(".sb-prompt");
+      if(prompt)return window.fitWritingViewport(prompt,q(".sb-sheet"),{preparing});
+      if(q(".sb-editor"))return window.fitWritingViewport(root,q(".sb-scroll"),{inline:true,preparing});
+      return false;
+    },controls.signal);
     let busy=false,tab="stories",saves=[],editor=null,filter="manual",error="",dirty=false;
     const profile=api.profiles, hero=()=>api.hero?.()||(profile?"陳信宏":"溫尚翊"), schema=groups(api);
     const fieldMap=new Map(schema.flatMap(([,section,list])=>list.map(f=>[f[0],f])));
@@ -213,16 +228,32 @@
         ${list.length?list.map(r=>saveCard(r,true)).join(""):`<div class="sb-empty">${svg(filter==="manual"?"save":"restore",35)}<h3>${filter==="manual"?"還沒有手動存檔":"還沒有自動備份"}</h3><p>${filter==="manual"?"先替今天的進度取個名字":"讀檔前會自動備份現在的進度"}</p>${filter==="manual"?button("save","儲存目前進度","sb-solid"):""}</div>`}
         <p class="sb-note">存檔保存在這台裝置的瀏覽器內。${profile?"最多 30 個手動存檔":"故事線與手動存檔共用 30 個位置"}。每條故事線另保留最近一次開新線前的存檔。一般自動備份保留最近 5 次</p></div>`+tabs();
     }
+    let opener=null;
+    function dismiss(){
+      const prompt=q(".sb-prompt");
+      if(!prompt)return;
+      q(".sb-sheet input")?.blur();
+      prompt.remove();
+      q(".sb-shade")?.remove();
+      for(const sibling of root.children)sibling.inert=false;
+      if(opener?.isConnected)opener.focus({preventScroll:true});
+      opener=null;
+    }
     function promptName(branch){
-      root.insertAdjacentHTML("beforeend",`<div class="sb-shade" data-book="dismiss"></div><section class="sb-sheet" role="dialog" aria-modal="true" aria-label="${branch?"新增故事線":"儲存進度"}">
+      if(q(".sb-prompt"))return;
+      opener=document.activeElement;
+      for(const sibling of root.children)sibling.inert=true;
+      root.insertAdjacentHTML("beforeend",`<div class="sb-shade" data-book="dismiss"></div><div class="sb-prompt"><section class="sb-sheet" role="dialog" aria-modal="true" aria-label="${branch?"新增故事線":"儲存進度"}">
         <div class="sb-flex"><h2>${branch?"新增故事線":"儲存進度"}</h2>${button("dismiss",svg("close"),"sb-icon","","取消")}</div>
         <p>${branch?"會先替目前的故事自動存檔，再開啟全新的手機。可在「存檔」的「自動備份」中讀取":"保留目前的人設、對話與故事進度"}</p>
         <form data-create="${branch?"branch":"save"}"><input type="text" name="name" maxlength="60" required autocomplete="off" placeholder="${branch?"替新故事取名":"例如　重逢前一晚"}" aria-label="${branch?"故事名稱":"存檔名稱"}">
-        <button class="sb-solid" type="submit">${branch?"建立並切換":"儲存進度"}</button></form></section>`);
+        <button class="sb-solid" type="submit">${branch?"建立並切換":"儲存進度"}</button></form></section></div>`);
       q(".sb-sheet input").focus({preventScroll:true});
     }
     function draw(){
       if(!alive())return;
+      window.clearWritingViewport?.(root);
+      opener=null;
       root.innerHTML=tab==="saves"?library():stories();
     }
     async function refresh(){
@@ -332,7 +363,7 @@
     }
     async function perform(a,id){
       if(a==="home"){api.home();return}
-      if(a==="dismiss"){q(".sb-sheet")?.remove();q(".sb-shade")?.remove();return}
+      if(a==="dismiss"){dismiss();return}
       if(a==="retry"){await refresh();return}
       if(a==="tab"||a==="cancel"){
         const to=a==="cancel"?"stories":id;
@@ -445,5 +476,5 @@
     <path d="M58.05 15.76C65.4 26.25 13.3 62.74 5.95 52.24" fill="none" stroke="#ffe2a6" stroke-width="1.65" stroke-linecap="round"/>
     <circle cx="14" cy="53.25" r="2.35" fill="#f28a64"/>
   </svg>`;
-  window.StoryBook={icon:desktopIcon,open,forRequest,documents};
+  window.StoryBook={icon:desktopIcon,open,close,forRequest,documents};
 })();

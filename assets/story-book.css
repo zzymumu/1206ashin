@@ -86,11 +86,37 @@
 .sb-doc{padding:9px 0;border-top:1px solid var(--hair)}
 .sb-docs{margin:12px 0}
 .sb-part .sb-create+input+small{display:block;margin:10px 0 0}
+.sb-app{overflow:clip}
+.sb-app.writing-typing{padding-block:var(--writing-top) var(--writing-bottom)}
+.sb-app.writing-typing>nav{display:none}
+.sb-app.writing-typing>.sb-scroll{overflow-anchor:none;scroll-padding-block:10px}
+.sb-app.writing-typing .sb-editor textarea{min-height:46px;max-height:max(46px,calc(var(--writing-height) - 108px))}
 .sb-shade{position:absolute;inset:0;background:#19163255;z-index:3}
-.sb-app .sb-sheet{position:absolute;inset:auto 0 0;z-index:4;background:white;border-radius:23px 23px 0 0;padding:17px 21px;overflow:auto;max-height:95%}
-.sb-sheet .sb-flex{margin:0 0 8px}
+.sb-prompt{
+  position:absolute;inset:0;z-index:4;pointer-events:none;container:story-prompt/size;
+  display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);
+  padding:8px clamp(12px,4cqw,20px)
+}
+.sb-prompt.writing-typing{top:var(--writing-top);bottom:auto;height:var(--writing-height)}
+.sb-app .sb-sheet{
+  pointer-events:auto;width:min(100%,394px);min-height:0;max-height:100%;overflow:auto;
+  background:white;border-radius:20px;padding:14px 19px 20px;overscroll-behavior:contain;
+  box-shadow:0 8px 34px #19163224;scroll-padding-block:8px
+}
+.sb-app .sb-sheet .sb-flex{margin:0 0 6px}
+.sb-sheet h2{font-size:19px;letter-spacing:-.35px}
 .sb-sheet form{margin-top:16px}
-.sb-sheet form button{width:100%;min-height:44px;margin-top:15px;font-size:16px}
+.sb-app .sb-sheet .sb-solid{width:100%;min-height:44px;margin-top:14px;font-size:16px}
+@container story-prompt (max-height:262px){
+  .sb-app .sb-sheet{padding:7px 14px 12px}
+  .sb-app .sb-sheet .sb-flex{margin:0}
+  .sb-app .sb-sheet p{margin:0;font-size:12.5px;line-height:1.4}
+  .sb-sheet form,.sb-app .sb-sheet .sb-solid{margin-top:8px}
+}
+@container story-prompt (max-height:220px){
+  .sb-sheet form{display:flex;gap:8px}
+  .sb-app .sb-sheet .sb-solid{width:auto;margin-top:0;font-size:14px;padding-inline:11px}
+}
 .sb-app[aria-busy]::after{content:"";position:absolute;inset:0;z-index:10;background:#ffffff42;cursor:progress}
 @container story (max-width:350px){
  .sb-app .sb-now,.sb-app .sb-row{padding:13px}

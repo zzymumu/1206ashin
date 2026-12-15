@@ -41,38 +41,14 @@ function mount(view,page,body){
   const root=host.querySelector('.date-page'),find=s=>root.querySelector(s),scroll=find('.dt-scroll');
   const close=find('[data-dt-home]');
   if(close)close.onclick=view.home;
-  // The iOS software keyboard resizes the visual viewport, not the game shell.
-  const viewport=window.visualViewport;
-  if(viewport){
-    let tick=0;
-    function fit(){
-      if(signal.aborted||!root.isConnected)return;
-      const focused=document.activeElement,editing=root.contains(focused)&&focused.matches('input[type=text],textarea');
-      const panel=find('.dt-writing');
-      if(panel&&window.fitWritingViewport){
-        root.style.marginTop=root.style.marginBottom='';
-        root.classList.remove('dt-typing');
-        window.fitWritingViewport(panel,find('.dt-writing-scroll'));
-        return;
-      }
-      const rect=host.getBoundingClientRect();
-      const offset=editing?Math.max(0,rect.bottom-viewport.height-viewport.offsetTop):0;
-      const top=editing?Math.max(0,viewport.offsetTop-rect.top):0;
-      root.classList.toggle('dt-typing',offset+top>90);
-      root.style.marginBottom=offset>90?offset+'px':'';
-      root.style.marginTop=top>40?top+'px':'';
-      if(editing&&focused.tagName==='INPUT'){
-        const r=focused.getBoundingClientRect(),box=scroll.getBoundingClientRect();
-        if(r.bottom>box.bottom-14)scroll.scrollTop+=r.bottom-box.bottom+14;
-        else if(r.top<box.top+14)scroll.scrollTop+=r.top-box.top-14;
-      }
+  window.watchWritingViewport?.(root,preparing=>{
+    const panel=find('.dt-writing');
+    if(panel){
+      window.clearWritingViewport(root);
+      return window.fitWritingViewport(panel,find('.dt-writing-scroll'),{preparing});
     }
-    const sync=()=>{cancelAnimationFrame(tick);tick=requestAnimationFrame(fit)};
-    for(const event of ['resize','scroll'])viewport.addEventListener(event,sync,{passive:true,signal});
-    window.addEventListener('resize',sync,{passive:true,signal});
-    for(const event of ['focusin','focusout'])root.addEventListener(event,sync,{signal});
-    signal.addEventListener('abort',()=>{cancelAnimationFrame(tick);if(root.contains(document.activeElement))document.activeElement.blur()},{once:true});
-  }
+    return window.fitWritingViewport(root,scroll,{inline:true,preparing});
+  },signal);
   return {root,find,scroll};
 }
 function writingButton(busy=false){
@@ -139,6 +115,7 @@ function bindWriting(view,root){
       close();
     };
     prior.forEach(el=>el.inert=true);
+    window.clearWritingViewport?.(root);
     root.append(layer);
     fill(saved);
     cancel.focus({preventScroll:true});
