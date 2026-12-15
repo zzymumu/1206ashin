@@ -1,3 +1,4 @@
+import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
 import { novelTurn } from "./novel-simulator.js";
@@ -3274,6 +3275,10 @@ async function handleSocialRequest(request, env, url, origin) {
       return reply({ ok: true, conversations }, 200, origin);
     }
 
+    if (path === "/social/polls" && (method === "GET" || method === "POST")) {
+      return await socialPollRequest(db,playerId,method,url,body,(data,status)=>reply(data,status,origin));
+    }
+
     if (method === "GET" && path === "/social/messages") {
       const conversationId = socialCleanText(url.searchParams.get("conversationId"), 80);
       const member = await db.prepare(
@@ -3313,6 +3318,11 @@ async function handleSocialRequest(request, env, url, origin) {
           readTotal: others.length, read: others.length > 0 && readBy === others.length
         };
       });
+      const polls=await socialPollStates(db,conversationId,playerId,rows.results||[]);
+      for(const entry of polls){
+        const message=messages.find(m=>m.id===entry.messageId);
+        if(message)message.pollState={ballots:entry.ballots};
+      }
       return reply({ ok: true, messages }, 200, origin);
     }
 
@@ -5725,6 +5735,14 @@ export default {
       return novelTurn(body.novelSimulator, (messages,maxTokens) => callPlayerApi(apiConfig, messages, {
         maxTokens, jsonMode:true, timeoutMs:maxTokens>6500?160000:125000
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
+    }
+    if(body.groupPoll){
+      const respond=(data,status)=>jsonResponse(request,data,status);
+      try{
+        const votes=await characterBallots(body.groupPoll,buildGroupCharacterPersonaPrompt,
+          (system,text)=>roleFriendCompletion(apiConfig,system,text,"",true));
+        return respond(votes,200);
+      }catch(error){return respond({error:error.message},502)}
     }
     if(body.roleFriendChat===true){
       try{return jsonResponse(request,await roleFriendReplies(body,apiConfig,env),200);}

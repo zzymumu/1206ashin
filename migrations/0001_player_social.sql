@@ -291,3 +291,15 @@ CREATE TABLE IF NOT EXISTS photo_characters (
   joined INTEGER NOT NULL,
   PRIMARY KEY(album,character)
 );
+
+-- Each vote belongs to the original LINE message. Player identity is taken
+-- from the authenticated social session. Retrying or changing a choice updates
+-- the same ballot without adding another message to the chat.
+CREATE TABLE IF NOT EXISTS line_poll_votes (
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  choice INTEGER NOT NULL CHECK (choice BETWEEN 0 AND 7),
+  PRIMARY KEY (message_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS line_poll_room ON line_poll_votes(conversation_id, message_id);
