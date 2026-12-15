@@ -260,7 +260,9 @@ try{
   assert.equal(rewrite.choices[0],"我停下來");
   assert.equal(new Set(rewrite.choices).size,3);
   for(const beat of [0,1,2,3,4,4,4,6,6]){
+    const beforeChapter=requestCount;
     out=await send(raw,{...base,choices:[],scene:scene("鐘響了"+raw.turn+"聲。"),next:true,axes:{"信任":10}});
+    assert.equal(requestCount,beforeChapter+1);
     assert.equal(out.progress.beat,beat);
     assert.equal(new Set(out.choices).size,3);
     assert.deepEqual(out.stats,[]);

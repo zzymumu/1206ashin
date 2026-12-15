@@ -5752,7 +5752,8 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // Pace and one-off jumps stay within a single novel request, isolated from LINE.
+    // Generate prose and actions together, isolated from LINE. Missing priest choices
+    // are filled from story progress without another model call or turn.
     // Retries use the state before the turn, never a second automatic continuation.
     if (body.novelSimulator != null) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
