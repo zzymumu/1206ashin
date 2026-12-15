@@ -175,6 +175,39 @@ svg,canvas{display:block;flex-shrink:0}
 .barrage.mine .fallback + b{display:none}
 @media (max-width:370px){#level .duration{display:none}}
 @media (prefers-reduced-motion:reduce){.barrage{max-width:calc(100% - 4px);white-space:normal;overflow:hidden;line-height:1.04;font-size:11px}.barrage b{flex:none}}
+#popup.mapPicker{grid-template-rows:minmax(0,1fr)}
+.mapPicker .paper{--gutter:clamp(9px,3.3cqw,15px);max-width:470px;padding-inline:var(--gutter)}
+.mapPicker .paper:before{margin-inline:calc(-1 * var(--gutter))}
+.mapPicker .ports{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 14px}
+.ports button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:5px 2px;border:2px solid #d5a572;border-radius:15px;font-size:clamp(14px,4cqw,18px);font-weight:900;background:#ffedc3;box-shadow:0 2px #c6935e}
+.ports svg{width:clamp(30px,8.5cqw,40px)}
+.ports small{display:block;font-size:clamp(11px,3cqw,14px);margin-top:2px}
+.ports button[aria-pressed=true]{color:#fffbdc;background:linear-gradient(#189295,#08716e);border-color:#0d5c5d;box-shadow:0 3px #0d5c5d,inset 0 2px #64d8ce}
+.ports button:last-child[aria-pressed=true]{background:linear-gradient(#6d65ab,#48458e);border-color:#403468;box-shadow:0 3px #403468,inset 0 2px #afa8ee}
+.mapPicker .levels{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
+.mapPicker .levels button{min-height:clamp(52px,16cqw,76px);gap:4%;padding:5px 3%;line-height:1.35}
+.mapPicker .levels button:disabled{color:#715541}
+.mapPicker .levels .seal,.mapPicker .levels button>canvas.map{width:31%}
+.mapPicker .levels button strong{display:block;font-size:clamp(10px,3.15cqw,14px)}
+.mapPicker .levels button small{display:block;margin-top:2px;font-size:clamp(10px,2.8cqw,12px);font-variant-numeric:tabular-nums}
+.mapPicker .trip{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;font-size:clamp(11px,3.2cqw,15px)}
+.trip b{border-radius:12px;padding:4px 8px;background:#d0f5dd;color:#106c61}
+@media(max-height:640px){
+ .mapPicker .levels button{min-height:50px;padding-block:3px}
+ .mapPicker .levels .seal,.mapPicker .levels button>canvas.map{max-width:48px}
+ .mapPicker .levels{row-gap:8px}
+}
+.ticket .port,.ticket .asap{display:inline-block;background:#a42a1b;color:#fffbea;border-radius:5px;padding:1px 3px;font-weight:900;font-size:.94em}
+.ticket .port{margin-right:3px}.ticket .port.V{background:#1957a0}
+.ticket.express{background:linear-gradient(#ffe2bd,#fff8dd 52%,#ffd8a0)}
+.ticket .asap{background:#da282c}
+.ticket.express small span{color:#ae1016;font-weight:1000}
+.ticket.express .row{gap:2px;font-size:clamp(10px,3.04cqw,15px)}
+@media(max-width:366px){.ticket .row i{padding-inline:3px}.ticket .port{margin-right:1px}.ticket small{font-size:9px}.ticket .asap{padding-inline:2px}}
+@media (orientation:portrait) and (max-height:610px){
+ #buddy canvas{height:5vh!important;width:auto!important}
+ #buddy{padding-block:1px}
+}
 </style>
 </head>
 <body>
@@ -347,11 +380,144 @@ const stages=[
       '===P==='
     ],
     menu:['feast','stew','fried'],time:180,patience:39,targets:[11,13,15],variant:2,swapEvery:22
+  },
+  // 燈塔夜市。V 為第二個出餐口，+ 為閘門關上時會漲潮的淺灘。
+  {
+    name:'金穗開攤',note:'玉米切三下，和白飯一起下鍋。',
+    map:[
+      '=FC=TR=',
+      '=.>>>.B',
+      'B~.P..=',
+      '=..|..S',
+      'P..P.~D',
+      'X.<<<.W',
+      '======='
+    ],
+    menu:['pilaf','feast','stew'],time:180,patience:38,targets:[12,14,16],variant:1,swapEvery:21
+  },
+  {
+    name:'逆風渡船',note:'每次換箱，輸送帶也會反轉！',
+    map:[
+      '=TP=BC=',
+      'B..~..R',
+      'F.<<..=',
+      '=..P..=',
+      '=.|.>>W',
+      'X....~D',
+      '==PS==='
+    ],
+    menu:['stew','feast','pilaf'],time:185,patience:38,targets:[12,14,17],variant:2,swapEvery:20,reverse:true
+  },
+  {
+    name:'漁火金湯',note:'新湯品要玉米、鮮魚和番茄！',
+    map:[
+      '=RCBTF=',
+      'B.>>>.=',
+      '=..|.~W',
+      '=P...P=',
+      '=~.|..D',
+      'X.<<<.=',
+      '==PS==='
+    ],
+    menu:['chowder','stew','pilaf','fried','feast'],time:190,patience:37,targets:[12,15,17],variant:2,swapEvery:20,reverse:true
+  },
+  {
+    name:'雙鈴碼頭',note:'看單上的號碼，送到對應的鈴！',
+    map:[
+      '=CB=TF=',
+      'R.~...B',
+      '=.>>..=',
+      'S..P..V',
+      'P.|<<.P',
+      '=....~X',
+      '==WD==='
+    ],
+    menu:['pilaf','chowder','feast','fried','stew'],time:195,patience:37,targets:[13,15,17],variant:1,swapEvery:19,reverse:true
+  },
+  {
+    name:'滿船黃金',note:'黃金漁飯要鮮魚、玉米和白飯。',
+    map:[
+      '=BC=RF=',
+      'T.<<<.B',
+      'S..P..=',
+      '=~.|.~=',
+      '=..P..V',
+      'X.>>>.D',
+      '==WP==='
+    ],
+    menu:['paella','fried','chowder','pilaf','stew'],time:200,patience:36,targets:[13,15,18],variant:2,swapEvery:19,reverse:true
+  },
+  {
+    name:'快艇急送',note:'紅色急單時間短，送達多賺 80 分！',
+    map:[
+      '=PTBCP=',
+      'R.....F',
+      'B.>>>.S',
+      '=~.|..=',
+      'V.<<<.P',
+      '=...~.X',
+      '==DW==='
+    ],
+    menu:['paella','stew','pilaf','chowder','feast','fried'],time:205,patience:36,targets:[13,16,18],variant:1,swapEvery:18,reverse:true,rushEvery:5
+  },
+  {
+    name:'十字船塢',note:'雙閘一起關，從兩翼搶送急單！',
+    map:[
+      '=TR=FC=',
+      'B..~..B',
+      '=>>|..V',
+      'P..P..P',
+      'S..|<<=',
+      'X.~...=',
+      '==WD==='
+    ],
+    menu:['chowder','pilaf','paella','stew','feast'],time:210,patience:35,targets:[14,16,18],variant:2,swapEvery:18,reverse:true,rushEvery:4
+  },
+  {
+    name:'月引大潮',note:'閘門關上時，貝殼格會淹水。',
+    map:[
+      '=BC=FP=',
+      'T.>>>.S',
+      '=+.P.~D',
+      'R..|..W',
+      'B~.P.+=',
+      'V.<<<.X',
+      '======='
+    ],
+    menu:['paella','feast','pilaf','stew','chowder'],time:215,patience:35,targets:[14,16,19],variant:2,swapEvery:17,reverse:true,rushEvery:4
+  },
+  {
+    name:'離島夜航',note:'漲潮改走中路，兩岸都要顧！',
+    map:[
+      '=PCBTR=',
+      '=.~...B',
+      'S+<<|.F',
+      '=..P..=',
+      'D.|>>+=',
+      'W...~.V',
+      '=X=P==='
+    ],
+    menu:['chowder','stew','paella','feast','pilaf'],time:220,patience:34,targets:[14,17,19],variant:2,swapEvery:17,reverse:true,rushEvery:4
+  },
+  {
+    name:'燈塔大滿席',note:'雙閘漲潮、反轉、雙鈴急單齊上！',
+    map:[
+      '=FCRTB=',
+      'B.>>>.V',
+      '=+.|.~P',
+      'S..P..D',
+      'P~.|.+=',
+      'X.<<<.W',
+      '======='
+    ],
+    menu:['paella','chowder','feast','pilaf','stew'],time:225,patience:33,targets:[15,17,19],variant:2,swapEvery:16,reverse:true,rushEvery:3
   }
 ];
 
 const chatter = {
   monster: {
+    market: ['玉米我切，妳顧好那口鍋','菜刀我拿就好，妳幫我留碗飯'],
+    express: ['好險！差一拍就要自己吃了','下一張急單給我，妳先喘一下'],
     mixup: ["欸，拿錯了。我去換，妳先切","看錯單啦，這個算我的"],
     forgot: ["啊，盤子咧？我跑一趟","手上少一樣。對啦，盤子！"],
     swamped: ["欸，鍋幫我看一下，我手上都是泡泡","這盤我洗，妳先幫我起鍋！"],
@@ -382,6 +548,8 @@ const chatter = {
     idle: ['吃飽再練團，不然一直彈錯', '誰把我的撥片放在蔥旁邊', '海風這麼大，瀏海都白弄了', '欸，忙完要不要去投個球', '我沒有偷吃，我是試一下鹹淡']
   },
   ashin: {
+    market: ['今晚的月亮好像一碗玉米湯','夜市開了，妳想吃的那份我留著'],
+    express: ['快艇趕上了，晚餐也趕上了','這盤的速度，連安可都追不上'],
     mixup: ["我跟這個食材，沒有緣分。拿錯了","剛才那一趟，就當是散步好了"],
     forgot: ["主角都到了，盤子還在後台","我有一雙手，卻忘了一個盤子"],
     swamped: ["我被泡泡包圍了，鍋就拜託妳了","下一首是，請妳幫我顧一下鍋"],
@@ -412,6 +580,8 @@ const chatter = {
     idle: ['如果海有味道，應該不用加鹽', '番茄臉那麼紅，誰跟它告白了', '我在想，炒飯能不能當早餐', '偷偷跟妳說，我想吃兩碗', '剛想到一句歌詞，餓到忘了']
   },
   masa: {
+    market: ['我們是來逛夜市，還是來開夜市的','先講好，等一下別拿我的玉米'],
+    express: ['他們吃飯比我們上班還趕欸','鈴按小聲一點，下一桌又要催了'],
     mixup: ["誰拿錯了？好啦，是我","這箱跟我有仇是不是，又走錯"],
     forgot: ["我表演一個徒手端菜。好啦去拿盤","誰把我的盤子⋯⋯喔我沒拿"],
     swamped: ["再洗下去我都要發芽了，幫我顧鍋","鍋快好了啦，妳先救它，我救碗"],
@@ -442,6 +612,8 @@ const chatter = {
     idle: ['貝斯手的好處是手長，搶菜快', '我是不挑食啦，但一口不夠', '有人知道這邊員工餐幾點嗎', '隔壁那隻海鷗一直在看我的飯', '我有在幫忙啊，我負責吃啊']
   },
   stone: {
+    market: ['慢慢來，妳那邊的火我看得到','妳切玉米，我把盤子都洗好'],
+    express: ['趕上了，手有沒有燙到？','來，這邊還有一個乾淨盤子'],
     mixup: ["看岔了，我去換回來","走錯邊了，等我一下喔"],
     forgot: ["我回去拿盤子，馬上好","少帶了一個盤子，我補上"],
     swamped: ["騰不出手，幫我看一下火好嗎","我把這個洗完，鍋先交給妳喔"],
@@ -472,6 +644,8 @@ const chatter = {
     idle: ['海風吹起來，很適合彈木吉他', '番茄湯留到明天，味道會更甜', '剛才那艘小船慢慢靠岸了', '有空想把這個味道帶回家', '忙歸忙，還是要記得喝水喔']
   },
   guanyou: {
+    market: ['這些玉米粒，該不會要我數吧','妳送一號，我送二號，剛剛好'],
+    express: ['多八十，這張有算到喔','有趕上！我有在幫妳看秒數'],
     mixup: ["欸，剛才那張單我看反了","等一下，我再確認一次，拿錯了"],
     forgot: ["等我一下，我漏拿盤子了","奇怪，明明記得要拿盤子的"],
     swamped: ["等一下，這邊洗不完，鍋麻煩妳了","妳先顧那鍋，我把盤子補齊"],
@@ -831,6 +1005,69 @@ function food(ctx,x,y,size,id) {
           });
         }
         break;
+      case 'corn':
+        at(49,51,.79,1,()=>{
+          p('M-4 32L-6 49Q0 54 6 49L4 32',grad(33,52,'82ac32 e0fc75'),ink,3.4);
+          p('M-21 24Q-27 11-23 5Q-26-4-22-8Q-23-16-19-20Q-20-30-15-32Q-13-42-8-43Q0-53 9-43Q17-41 17-31Q23-27 21-18Q25-14 23-5Q27 0 24 9Q27 15 21 25Q0 43-21 24Z',grad(0,0,'ffaf17 fffe88 ffd124 f58b15',-24,48));
+          l('M-14-33Q-12-40-5-35Q1-29 8-35Q13-37 16-32M-19-21Q-15-27-8-23Q0-17 7-23Q13-26 21-19M-22-9Q-17-15-9-10Q0-5 8-10Q16-15 23-6M-22 4Q-18-2-9 3Q0 9 9 3Q16-1 23 4M-14 14Q0 22 15 13M-6-42Q-11-16-9 17M7-42Q11-17 9 16','#c77319',2.6);
+          l('M-2-28L2-28M-3-16L1-16M-4-4L0-4M-3 9H0M-15-18V-16M-17-5V-3',glint,3.5);
+          p('M2 43Q-34 43-33 5Q-33-8-38-16Q-15-9-9 12Q3 26 2 43Z',grad(-13,39,'d8fb62 86d43c 25a34d'));
+          l('M-28 1Q-22 23-6 34','#c7f461',3);
+          p('M-7 42Q-9 22 10 10Q23 3 32-22Q42-5 32 18Q24 44-7 42Z',grad(-14,40,'e2fb58 8cd62f 20974d'));
+          l('M0 35Q23 18 29 0','#48832b',2.7);
+          l('M1 27Q5 21 13 16','#f8ff98',3.2);
+        });
+        break;
+      case 'cutCorn': case 'pilaf': case 'chowder': case 'paella': {
+        const kernels=(scale,spots)=>{
+          for(const [x,y,r] of spots)at(x,y,r,scale,()=>{
+            p('M-12-6C-12-15 12-16 12-5L9 8Q5 14-4 12Q-10 11-12-6Z',grad(-10,11,'fff585 ffc127 f58221',0,2),scale>.8?ink:'#9d4c16',scale>.8?3.4:4);
+            l('M-6-5Q-4-8 2-7',glint,3.5);
+          });
+        };
+        const fillet=(x,y,k,r)=>at(x,y,r,k,()=>{
+          p('M-32 0L-20-17Q-5-24 27-13L32 4L22 16Q-4 12-26 16Z',grad(-19,7,'ffba6d ff8552 ea4532',0,0),ink,3.5);
+          p('M-32 0Q-5-6 23 4L32-1V5L22 16Q-4 12-26 16Z',grad(2,17,'91e8ef 3e80b7'),ink,3);
+          l('M-14-16L-17-8M0-18L-5-8M14-14L10-5M-21 5L-12 5','#fff8cc',3.4);
+        });
+        if(id==='cutCorn'){
+          kernels(1.01,[[40,27,-.29],[62,30,.32],[24,45,-.37],[50,47,.22],[78,48,.20],[19,68,-.86],[39,68,.4],[62,71,-.55],[81,72,.71]]);
+        }else if(id==='pilaf'){
+          p('M34 73L33 86Q48 93 67 86L66 73Z',grad(71,90,'176184 1cbfbd'));
+          p('M7 47Q9 83 50 83Q90 83 93 47Z',grad(50,85,'adf4ee 36ccc9 087a95'));
+          o(50,46,43,18,glint,ink,3.5);
+          p('M12 46Q12 35 19 33Q18 25 28 26Q32 15 41 19Q49 11 58 18Q71 16 73 26Q82 25 82 33Q90 36 88 46Q77 58 50 58Q20 58 12 46Z',grad(20,58,'fff2a1 fffff2 f3b55c'),'#864021',2.8);
+          l('M22 64Q48 77 79 64','#eeffff',3.5);
+          l('M31 68L30 72M50 71V76M69 68L70 72','#b0fbd0',3);
+          kernels(.52,[[26,36,-.25],[34,47,.62],[44,32,.43],[49,48,-.42],[65,46,.22],[73,33,.45]]);
+          herbs(51,26,1.15,.16);
+        }else if(id==='chowder'){
+          p('M20 47L8 43Q1 42 6 54L23 60M77 48L92 43Q99 44 93 55L76 60',tomato(42,60),ink,3);
+          p('M11 48L15 73Q23 88 50 88Q77 88 85 73L89 48Z',grad(49,87,'ffcd69 fa5c2b cf2330'));
+          l('M22 66Q23 73 33 75','#ffcc8c',3.7);
+          o(50,46,40,24,glint,ink,3.8);
+          o(50,47,35,18,grad(28,61,'e68925 fbd248 fff8b5'),'#c45115',2.4);
+          wedge(68,36,.63,-.58);
+          fillet(40,38,.69,-.32);
+          herbs(33,27,.84,-.32);
+          kernels(.45,[[30,53,-.24],[45,55,.28],[61,51,-.42],[71,44,.51]]);
+          l('M55 61L66 57',glint,2.8);
+        }else{
+          p('M18 50L8 43Q1 43 5 53L22 63M82 50L92 43Q99 43 95 53L78 63',steel(44,60),ink,3);
+          o(50,55,40,30,grad(43,84,'8bc0d5 465873 2c2847'),ink);
+          o(50,48,41,29,grad(12,77,'c4d6e8 324966 857796'),ink,3.4);
+          o(50,47,36,24,gold(22,74),ink,2.5);
+          l('M25 39L28 37M63 59L67 57M42 63L46 64M29 58L32 56M50 31L54 33M70 39L74 41',milk,3.3);
+          kernels(.43,[[23,48,.54],[38,31,-.2],[38,56,.22],[54,61,.51],[76,49,.21]]);
+          fillet(49,43,.89,.32);
+          herbs(73,33,.88,.38);
+          at(30,29,-.4,.84,()=>{
+            p('M-18-8H18Q18 12 0 14Q-18 12-18-8Z','#fcdb25',ink,3.6);
+            l('M-14-5Q-11 10 0 9Q11 10 14-5M-9 4L0-6L9 4M0-5V8',glint,2.3);
+          });
+        }
+        break;
+      }
       case 'soup':
         p('M7 49Q10 86 49 88Q87 87 90 49Z',grad(48,90,'fbfff1 77d7cf 28958f'));
         o(48.5,47,41.5,24,glint,ink);
@@ -1290,16 +1527,19 @@ class KitchenRoute {
  }
 }
 const menu={
+ pilaf:{name:'玉米燴飯',parts:['cutCorn','rice'],seconds:6.2},
+ chowder:{name:'金穗魚湯',parts:['cutCorn','cutFish','cutTomato'],seconds:7.4},
+ paella:{name:'黃金漁飯',parts:['cutFish','cutCorn','rice'],seconds:7.2},
  soup:{name:'番茄湯',parts:['cutTomato'],seconds:5},
  grill:{name:'香煎魚',parts:['cutFish'],seconds:5.6},
  fried:{name:'茄汁炒飯',parts:['cutTomato','rice'],seconds:6},
  stew:{name:'番茄魚鍋',parts:['cutFish','cutTomato'],seconds:6.6},
  feast:{name:'海陸炒飯',parts:['rice','cutFish','cutTomato'],seconds:7}
 };
-const things={tomato:'番茄',fish:'鮮魚',rice:'白飯',cutTomato:'番茄丁',cutFish:'魚片',plate:'空盤',dirty:'髒盤'};
-const cut={tomato:'cutTomato',fish:'cutFish'},raw={cutFish:'fish',cutTomato:'tomato',rice:'rice'};
-const crates={T:'tomato',R:'rice',F:'fish'};
-const titles={T:'番茄',F:'鮮魚',R:'白飯',B:'切菜',W:'洗盤',D:'取盤',P:'爐火',S:'出餐',X:'丟棄','=':'暫放'};
+const things={corn:'玉米',cutCorn:'玉米粒',tomato:'番茄',fish:'鮮魚',rice:'白飯',cutTomato:'番茄丁',cutFish:'魚片',plate:'空盤',dirty:'髒盤'};
+const cut={corn:'cutCorn',tomato:'cutTomato',fish:'cutFish'},raw={cutCorn:'corn',cutFish:'fish',cutTomato:'tomato',rice:'rice'};
+const crates={C:'corn',T:'tomato',R:'rice',F:'fish'};
+const titles={C:'玉米',V:'2 號口',T:'番茄',F:'鮮魚',R:'白飯',B:'切菜',W:'洗盤',D:'取盤',P:'爐火',S:'出餐',X:'丟棄','=':'暫放'};
 const clamp=(x,l,r)=>Math.max(l,Math.min(x,r)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const facing=(x,y)=>Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up';
@@ -1311,6 +1551,7 @@ class Kitchen {
   this.clean=level<3?4:3;this.dirty=0;this.rinse=0;this.returns=[];this.gate=false;this.swapAt=this.spec.swapEvery||Infinity;this.gateAt=this.spec.map.some(row=>row.includes('|'))?16-level*.45:Infinity;
   this.tiles=this.spec.map.flatMap((row,y)=>[...row].map((type,x)=>({x,y,type})));
   this.tables=this.tiles.filter(o=>titles[o.type]);
+  this.dual=this.tables.some(s=>s.type==='V');
   this.pans=this.list('P');this.pans.forEach(p=>this.clearPan(p));
   this.crew=[0,1].map(i=>({x:2+i*2,y:3,i,ai:i===1&&!duo,kind:i?mate:'player',dir:'down',act:'idle',until:0,
    vx:0,vy:0,route:[],dest:null,prev:null,hold:null,attack:0,boost:0,cool:0,wait:0,work:0,served:0,washed:0,cut:0,saves:0,job:''}));
@@ -1335,11 +1576,18 @@ class Kitchen {
   }
   const open=this.orders.map(o=>o.dish),alt=this.deck.findIndex(d=>!open.includes(d));
   const dish=initial?available[i%available.length]:this.deck.splice(alt<0?0:alt,1)[0];
-  const life=this.spec.patience+(menu[dish].parts.length-1)*7+(initial?i*6:0);
-  const old=this.orders[i];let uid=++this.serial;
-  this.orders[i]={i,dish,life,uid,due:this.t+life};
+  const old=this.orders[i],uid=++this.serial;
+  // Each new ticket keeps its own counter all the way through plating and handoffs.
+  const counter=this.dual&&(old?old.counter==='S':i===1)?'V':'S';
+  const express=!!this.spec.rushEvery && (uid-1)%this.spec.rushEvery===0;
+  const regular=this.spec.patience+(menu[dish].parts.length-1)*7;
+  const life=(express?Math.ceil(regular*.8):regular)+(initial?i*6:0);
+  this.orders[i]={i,dish,life,uid,counter,express,due:this.t+life};
   if(old)for(const a of this.crew)if(a.focus===old.uid)a.focus=uid;
  }
+ counterName(type){return !this.dual?'出餐':type==='V'?'2 號口':'1 號口'}
+ delivery(id){return this.list(this.find(id)?.counter||'S')[0]}
+ get holdTime(){return Math.max(9,15-this.level*.68)}
  find(id){return this.orders.find(o=>o.uid===id)}
  pan(id){return this.pans.find(p=>p.uid===id)}
  missing(o){return o?menu[o.dish].parts.filter(x=>!this.pan(o.uid)?.parts.includes(x)):[]}
@@ -1462,7 +1710,7 @@ class Kitchen {
    return done('pass');
   }
   if(s.type==='B'){
-   if(!cut[k])return fail('拿番茄或魚來切，白飯直接下鍋');
+   if(!cut[k])return fail('拿生食材來切，白飯直接下鍋');
    h.chops=(h.chops||0)+1;h.team|=1<<a.i;
    a.act='chop';a.until=this.t+.32;
    if(h.chops>=3){h.id=cut[k];a.cut++;return done('cut')}
@@ -1507,14 +1755,16 @@ class Kitchen {
    if(!this.missing(o).length){s.phase='hot';return done('cook')}
    s.phase='prep';return done('add')
   }
-  if(s.type==='S'){
+  if(s.type==='S'||s.type==='V'){
    if(!h?.uid)return fail('先拿盤盛好菜，再來按鈴');
    const o=this.find(h.uid);
    if(!o)return fail('這張單已取消，請回收');
+   if(o.counter!==s.type)return fail('這盤要送到 '+this.counterName(o.counter)+'，菜還在手上喔');
    this.served++;a.served++;this.combo++;this.best=Math.max(this.best,this.combo);
    if(!a.i||(h.team&1)||this.duo)this.involved++;
-   const plus=70+menu[o.dish].parts.length*25+Math.ceil(o.due-this.t)+Math.min(7,this.combo-1)*12+(h.flip?40:0);
+   const plus=70+menu[o.dish].parts.length*25+Math.ceil(o.due-this.t)+Math.min(7,this.combo-1)*12+(h.flip?40:0)+(o.express?80:0);
    this.points+=plus;this.returns.push(this.t+3.5);a.hold=null;this.order(o.i);
+   if(o.express)this.event('express',a,null,80);
    return done(this.combo>1?'combo':'serve',plus)
   }
   if(s.type==='X'){
@@ -1524,7 +1774,7 @@ class Kitchen {
    a.hold=null;return done('trash')
   }
  }
- ready(s){s.phase='ready';s.burn=this.t+Math.max(9,15-this.level*.68);this.event('ready',null,s)}
+ ready(s){s.phase='ready';s.burn=this.t+this.holdTime;this.event('ready',null,s)}
  pass(a){
   const b=this.crew[1-a.i];
   if(!a.hold&&!b.hold)return this.say('拿著東西再點搭檔，就能傳給對方',a);
@@ -1571,7 +1821,7 @@ class Kitchen {
   if(this.t<a.sinkUntil&&this.dirty&&!h&&this.pan(a.sinkTicket))return go('忙著洗盤',station('W'));
   if(a.task==='yesWash'&&this.dirty)return go('洗盤',station('W'));
   if(a.task==='yesWash'&&!this.dirty&&!this.returns.length)a.task=null;
-  if(h?.uid)return go('出餐',station('S'));
+  if(h?.uid)return go(this.counterName(this.delivery(h.uid).type),this.delivery(h.uid));
   if(cut[k])return go('切菜',station('B'));
   const plate=k==='plate';
   const focus=this.find(a.focus);
@@ -1615,7 +1865,10 @@ class Kitchen {
   const step=(s,m)=>({s,m});
   const alarm=this.pans.find(f=>f.phase==='fire');
   if(alarm)return step(alarm,'失火！連點著火的爐子 '+alarm.fire+' 下');
-  if(h?.uid)return step(near('S'),'送到鈴鐺，按鈴出餐！');
+  if(h?.uid){
+   const bell=this.delivery(h.uid);
+   return step(bell,this.dual?'送到 '+this.counterName(bell.type)+'，按鈴出餐！':'送到鈴鐺，按鈴出餐！')
+  }
   if(cut[k])return step(near('B'),'點砧板切'+things[k]+'，還有 '+(3-(h.chops||0))+' 下');
   if(k==='plate'){
    let ready=(p?.phase==='ready'?p:null)||this.pans.find(f=>f.phase==='ready');
@@ -1641,7 +1894,7 @@ class Kitchen {
  move(a,dt){
   let dx=a.vx,dy=a.vy,man=!!(dx||dy),walk=false;
   const tile=this.get(Math.round(a.x),Math.round(a.y)).type;
-  let speed=(a.ai?2.22:3.15)*(a.boost>0?2.65:1)*(tile==='~'?.52:1)*(a.rush>this.t?1.37:1);
+  let speed=(a.ai?2.22:3.15)*(a.boost>0?2.65:1)*(tile==='~'||(tile==='+'&&this.gate)?.52:1)*(a.rush>this.t?1.37:1);
   if(man)this.stop(a);
   if(a.dest&&a.route.length){
    let wp=a.route[0];dx=wp.x-a.x;dy=wp.y-a.y;
@@ -1670,7 +1923,10 @@ class Kitchen {
   if(this.t>=this.swapAt){
    const items=this.tables.filter(s=>crates[s.type]),types=items.map(f=>f.type);
    items.forEach((f,i)=>f.type=types[(i+1)%items.length]);this.swapAt+=this.spec.swapEvery;
-   this.event('shift',null,null,'食材換位！')
+   if(this.spec.reverse)for(const f of this.tiles){
+    if(f.type==='>')f.type='<';else if(f.type==='<')f.type='>';
+   }
+   this.event('shift',null,null,this.spec.reverse?'換箱＋反轉！':'食材換位！')
   }
   if(this.t>=this.gateAt){
    this.gate=!this.gate;this.gateAt+=this.gate?4+this.level*.45:16-this.level*.45;
@@ -1680,7 +1936,8 @@ class Kitchen {
     }
     if(a.dest)this.moveTo(a,a.dest);
    }
-   this.event('shift',null,null,this.gate?'閘門關閉！':'閘門開了！')
+   const tide=this.tiles.some(f=>f.type==='+');
+   this.event('shift',null,null,this.gate?(tide?'關閘漲潮！':'閘門關閉！'):(tide?'開閘退潮！':'閘門開了！'))
   }
  }
  expire(o){
@@ -1761,12 +2018,13 @@ function mini(stage){
  const e=canvas(76,76);e.className='map';
  const c=e.getContext('2d');box(c,1,1,74,74,15,['#259fb9','#cd6b55','#474678'][stage.variant],'#682f28');
  box(c,6,6,64,64,8,'#feb560');stage.map.forEach((line,j)=>[...line].forEach((q,i)=>{
-  const color={B:'#fff1c5',F:'#46b7dc',T:'#e93932',P:'#39465b',S:'#ffbf16',D:'#eefff5',W:'#5ccbc7',R:'#fff3d4',X:'#8896aa','=':'#c4743c','|':'#ea4745','~':'#6adbe6','>':'#529788','<':'#529788'}[q];
+  const color={C:'#ffcc27',V:'#327cce','+':'#97e1ef',B:'#fff1c5',F:'#46b7dc',T:'#e93932',P:'#39465b',S:'#ffbf16',D:'#eefff5',W:'#5ccbc7',R:'#fff3d4',X:'#8896aa','=':'#c4743c','|':'#ea4745','~':'#6adbe6','>':'#529788','<':'#529788'}[q];
   box(c,7+i*9,7+j*9,8,8,2,color||'#ffdb96',color?'#62352777':null,.8);
  }));
- food(c,40,40,34,stage.variant===1?'grill':stage.variant===2?'stew':'soup');return e
+ food(c,40,40,34,stage.menu.some(d=>menu[d].parts.includes('cutCorn'))?stage.menu[0]:stage.variant===1?'grill':stage.variant===2?'stew':'soup');return e
 }
 let bannerBase,viewWidth,viewHeight;
+const signs=[];
 function sign(){
  const e=canvas(420,184,2.5),c=e.getContext('2d');
  c.save();c.translate(210,95);c.rotate(-.04);
@@ -1782,8 +2040,8 @@ function sign(){
    c.restore()
   });
  }
- box(c,-111,48,222,32,16,'#813523','#78362a');box(c,-111,45,222,32,16,gradient(c,45,32,'#fb6551','#e03729'),'#fff4b1',3);
- txt(c,'萌 爪 雙 廚  ·  海 港 篇',0,60,16,'#fffbe0','#bc2f23',1.2);
+ box(c,-111,48,222,32,16,'#813523','#78362a');box(c,-111,45,222,32,16,level>=10?gradient(c,45,32,'#7966bc','#483d9a'):gradient(c,45,32,'#fb6551','#e03729'),'#fff4b1',3);
+ txt(c,level>=10?'萌 爪 雙 廚 · 燈 塔 夜 市':'萌 爪 雙 廚  ·  海 港 篇',0,60,level>=10?15:16,'#fffbe0',level>=10?'#373470':'#bc2f23',1.2);
  food(c,-96,60,23,'star');food(c,96,60,23,'star');
  c.restore();return e
 }
@@ -1791,14 +2049,36 @@ function resizeArt(){
  const c=$('banner'),w=c.clientWidth,h=c.clientHeight;
  if(!w||!h)return;
  viewWidth=w;viewHeight=h;c.width=w*2;c.height=h*2;
- if(!bannerBase)bannerBase=sign();
+ bannerBase=signs[+(level>=10)]??=sign();
  const b=$('sky');b.width=840;b.height=900;b.getContext('2d').drawImage(bay(stages[level].variant),0,0,b.width,b.height);
  paintHero(0)
+}
+// A string of paper lanterns just under the sign marks the night market.
+function marketLights(c){
+ c.save();
+ c.beginPath();c.moveTo(0,150);c.quadraticCurveTo(210,242,420,150);
+ c.strokeStyle='#512937';c.lineWidth=3;c.stroke();
+ for(let i=0;i<9;i++){
+  const r=(i+.5)/9,x=420*r,y=150+184*r*(1-r);
+  if(i>=3&&i<=5)continue;
+  c.save();c.translate(x,y);c.rotate((.5-r)*.56);
+  const light=c.createRadialGradient(0,14,3,0,14,31);
+  light.addColorStop(0,'#ffce78aa');light.addColorStop(1,'#ff9a3600');
+  orb(c,0,14,32,32,light);
+  box(c,-1,24,2,14,1,'#ffab2c','#753c27',1.3);
+  box(c,-6,0,12,28,3,'#733c34','#471e20',1.5);
+  orb(c,0,14,11,11,i%2?'#ff8837':'#f24e45');
+  c.strokeStyle='#702d27';c.lineWidth=1.6;c.stroke();
+  orb(c,0,14,6,10,i%2?'#ffcd5c':'#ff8062');
+  orb(c,-3,10,2,3,'#fffac2');c.restore()
+ }
+ c.restore()
 }
 function paintHero(t){
  if(!viewWidth)return;
  const c=$('banner').getContext('2d'),w=c.canvas.width,h=c.canvas.height,sy=h/450,sx=w/420;
  c.setTransform(sx,0,0,sy,0,0);c.drawImage(bay(stages[level].variant),0,0,420,450);
+ if(level>=10)marketLights(c);
  c.save();c.translate(210,0);const scale=Math.min(1,sy/sx+.12);
  c.scale(scale,1);c.drawImage(bannerBase,-210,2+Math.sin(t*2)*2,420,184);c.restore();
  for(let i=0;i<2;i++){
@@ -1811,7 +2091,7 @@ function paintHero(t){
  for(let i=0;i<6;i++){
   let x=[39,63,360,372,83,340][i],y=[289,220,194,290,182,233][i]+7*Math.sin(i*2.6+t*3);
   c.save();c.translate(x,y);c.rotate(Math.sin(t*2+i)*.3);c.scale(scale,1);
-  if(i===1||i===3)food(c,0,0,42,i===1?'tomato':'fish');
+  if(i===1||i===3)food(c,0,0,42,i===1?(level>=10?'corn':'tomato'):'fish');
   else{c.scale(.75,1.25);c.fillStyle='#fffed4';c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(1,0,9,0);c.quadraticCurveTo(1,0,0,10);c.quadraticCurveTo(-1,0,-9,0);c.quadraticCurveTo(-1,0,0,-10);c.fill()}
   c.restore()
  }
@@ -1820,7 +2100,7 @@ function paintHero(t){
  for(let i=0;i<3;i++){
   const x=210+(i-1)*119*scale,y=i===1?360:351;
   orb(c,x,y+29,53*scale,9,'#93392477');c.save();c.translate(x,y);c.scale(scale,1);
-  food(c,0,0,i===1?126:99,['soup','fried','grill'][i]);c.restore()
+  food(c,0,0,i===1?126:99,(level>=10?['pilaf','paella','chowder']:['soup','fried','grill'])[i]);c.restore()
  }
 }
 const BW=420,BH=429,cell=56,cx=x=>42+x*cell,cy=y=>45+y*cell;
@@ -1849,7 +2129,7 @@ function floorArt(game){
 function station(c,s,g,glow){
  const x=cx(s.x),y=cy(s.y),id=s.type,t=g.t;
  c.save();c.translate(x,y);
- const [wood,lit,side]=id==='P'?['#536078','#9caac1','#394354']:id==='S'?['#ef643b','#fdab4d','#b83220']:id==='W'||id==='D'?['#5abeb3','#b2f5ee','#248897']:['#eba450','#ffd487','#ac5732'];
+ const [wood,lit,side]=id==='P'?['#536078','#9caac1','#394354']:id==='V'?['#297bcc','#6fd0fc','#1c5093']:id==='S'?['#ef643b','#fdab4d','#b83220']:id==='W'||id==='D'?['#5abeb3','#b2f5ee','#248897']:['#eba450','#ffd487','#ac5732'];
  const brown='#753d27';
  box(c,-27,-23,54,56,7,'#62321c55');
  box(c,-27,-27,54,56,7,side,brown);
@@ -1882,7 +2162,7 @@ function station(c,s,g,glow){
    }
   }
  }else{
-  let label=titles[id];
+  let label=(id==='S'||id==='V')?g.counterName(id):titles[id];
   if(crates[id]){
    box(c,-21,-25,42,36,4,'#9b582d');
    for(let i=-1;i<=1;i++)food(c,11*i,-16+Math.abs(i)*4,23,crates[id]);
@@ -1904,7 +2184,7 @@ function station(c,s,g,glow){
       box(c,-24+46*s.heat,-30,4,10,2,'#fff8dc','#9a3e25',.7);
       if(s.heat>=.55&&s.heat<=.87)label='翻鍋！'
      }else{
-      box(c,-23,-28,46*clamp((s.burn-t)/(15-g.level*.68),0,1),6,3,s.burn-t<4?'#ff4b20':'#8ddd53');
+      box(c,-23,-28,46*clamp((s.burn-t)/g.holdTime,0,1),6,3,s.burn-t<4?'#ff4b20':'#8ddd53');
       if(s.burn-t<4)label='快起鍋'
      }
      for(let i=0;i<3;i++)orb(c,-12+i*9+Math.sin(t*4+i)*2,-14-((t*16+i*6)%16),3,4,'#ffffffe0');
@@ -1917,8 +2197,8 @@ function station(c,s,g,glow){
   }else if(id==='D'){
    for(let j=0;j<Math.max(1,g.clean);j++)food(c,0,-3-j*4,41,'plate');
    label='盤 ×'+g.clean
-  }else food(c,0,-8,44,{S:'bell',B:'board',X:'bin'}[id]);
-  box(c,-24,11,48,17,6,id==='S'?'#a42a1b':id==='P'&&s.uid?'#aa3525':'#713e29');
+  }else food(c,0,-8,44,{S:'bell',V:'bell',B:'board',X:'bin'}[id]);
+  box(c,-24,11,48,17,6,id==='V'?'#1d5098':id==='S'?'#a42a1b':id==='P'&&s.uid?'#aa3525':'#713e29');
   txt(c,label,0,19,label.length>3?11:12,'#fff8d1',null)
  }
  if(glow){
@@ -1938,7 +2218,15 @@ function drawGame(g){
    txt(c,(g.gate?'開 ':'關 ')+Math.ceil(g.gateAt-t),x,y,14)
   }else if(f.type==='>'||f.type==='<'){
    for(let i=0;i<2;i++)txt(c,f.type==='>'?'❯':'❮',x+((t*36%24)+i*24-22)*(f.type==='>'?1:-1),y,25,'#f9db76',null)
-  }else if(f.type==='~'){
+  }else if(f.type==='+'&&!g.gate){
+   // The scallop stays visible until water reaches the tile.
+   c.save();c.translate(x,y);c.fillStyle='#f9bf7e';c.strokeStyle='#b4734e';c.lineWidth=1.7;
+   for(let n=-2;n<=2;n++){
+    c.save();c.rotate(n*.47);orb(c,0,-5,5,10,'#ffe7b0');c.stroke();c.restore()
+   }
+   box(c,-6,5,12,4,2,'#f5c383','#b4734e',1);c.restore()
+  }else if(f.type==='~'||f.type==='+'){
+   if(f.type==='+')box(c,x-28,y-28,56,56,6,'#59b6dcd6','#51b8c3',1);
    txt(c,'≈',x,y+Math.sin(t*5+x)*3,32,'#e5fbff',null)
   }
  }
@@ -1953,6 +2241,11 @@ function drawGame(g){
    const side=a.dir==='left'?-1:a.dir==='right'?1:0;
    const yy=y-(a.dir==='up'?35:13);
    imageFood(c,x+(side||1)*17,yy,32,a.hold.id);
+   if(a.hold.uid&&g.dual){
+    const blue=g.delivery(a.hold.uid).type==='V';
+    box(c,x-24,y-22,17,17,6,blue?'#1d5098':'#ac3626','#fff4d3',1.5);
+    txt(c,blue?'2':'1',x-15.5,y-14,12,'white',null)
+   }
    if(a.hold.chops&&cut[a.hold.id])txt(c,a.hold.chops+'/3',x-13,y-14,12)
   }
   const label=a.i?(g.duo?'2P':names[g.mate]):g.duo?'1P':'我';
@@ -1990,12 +2283,14 @@ function portrait(id){
 }
 try{pref=JSON.parse(localStorage.getItem(savedKey)||'{}')||{}}catch{canSave=false}
 const route=new KitchenRoute(pref);
+// A save made at the old finale held the index of stage ten.
 let level=route.resume(pref.level);
+if(pref.campaignSize==null&&route.cleared===10&&level===9)level=route.frontier;
 let mate=cast.includes(params.get('mate'))?params.get('mate'):cast.includes(pref.mate)?pref.mate:defaults;
 let duo=false,sound=pref.sound!==false,comments=pref.comments!==false;
 const record=route.record;
 function save(resume=level){
- try{if(canSave)localStorage.setItem(savedKey,JSON.stringify({level:resume,mate,sound,comments,record,cleared:route.cleared}))}catch{canSave=false}
+ try{if(canSave)localStorage.setItem(savedKey,JSON.stringify({level:resume,mate,sound,comments,record,campaignSize:stages.length,cleared:route.cleared}))}catch{canSave=false}
 }
 let audio;
 function unlock(){
@@ -2042,11 +2337,11 @@ function home(){
  ui('boost',art('dash',37)+'衝刺');ui('act',art('hand',44)+'<span id="verb">操作</span>');
  $('roster').innerHTML=cast.map(id=>'<button class="person" data-do="mate:'+id+'" aria-pressed="'+(mate===id)+'"><div class="headshot"></div><span>'+names[id]+'</span></button>').join('');
  $('roster').querySelectorAll('.headshot').forEach((e,i)=>e.append(portrait(cast[i])));
- ui('starTotal',art('star',28)+record.reduce((s,r)=>s+(r?.stars||0),0)+' / 30');
+ ui('starTotal',art('star',28)+record.reduce((s,r)=>s+(r?.stars||0),0)+' / '+(3*stages.length));
  const desc=stages[level],score=record[level];
  ui('level','<div><strong><span class="leveltag">'+label(level)+'</span>'+desc.name+'</strong><small>'+desc.note+'</small><span class="stars">'+stars(score?.stars||0,17)+'<small>'+'<span class="duration">'+timer(desc.time)+' · </span>'+desc.targets[0]+' 份'+(duo?'過關':' · 參與 '+Math.ceil(desc.targets[0]/2))+'</small></span></div>');
  $('level').prepend(mini(desc));$('level').setAttribute('aria-label','第 '+(level+1)+' 關 '+desc.name+'，開啟選關');
- soundIcon();quote('start');resizeArt();save()
+ soundIcon();quote(level>=10?'market':'start');resizeArt();save()
 }
 function quote(event){$('quote').innerHTML='<b>'+names[mate]+'</b>'+speak(event);quoteTime=performance.now()}
 function soundIcon(){document.querySelectorAll('.sound').forEach(b=>{b.innerHTML=svg(sound?'sound':'mute',19);b.setAttribute('aria-pressed',String(sound))})}
@@ -2060,20 +2355,41 @@ function modal(id,title,body,exit=true){
  p.querySelector('article').scrollTop=0
 }
 function hide(){overlay='';$('popup').hidden=true;$('popup').replaceChildren();$('popup').className='';pauseMovement(false);last=performance.now()}
-function levels(){
- const cards=stages.map((s,i)=>{
-  const locked=!route.open(i);
-  const details=locked?'<small>先通過第 '+label(i-1)+' 關</small>':'<span class="stars">'+stars(record[i]?.stars||0,16)+'</span><small>'+timer(s.time)+' · '+(record[i]?.score||0)+' 分</small>';
-  return '<button class="'+(level===i?'on':'')+'" data-do="level:'+i+'"'+(locked?' disabled':'')+'>'+(locked?'<span class="seal">'+padlock+'</span>':'')+'<span><strong>'+label(i)+' '+s.name+'</strong>'+details+'</span></button>'
- }).join('');
- const hint=route.cleared===stages.length?'全線通關！回頭挑戰每一關的三星吧。':'每關至少一星，依序解鎖下一關。';
- modal('mapPicker','港口營業路線','<div class="levels">'+cards+'</div><p>已通關 '+route.cleared+' / '+stages.length+'　'+hint+'</p>');
- $('popup').querySelectorAll('[data-do^="level:"]').forEach((el,i)=>(el.querySelector('.seal')||el).prepend(mini(stages[i])))
+function levels(page=Math.floor(level/10)){
+ const panel=$('popup');
+ if(overlay!=='mapPicker'){
+  const stops=['海風碼頭','燈塔夜市'];
+  const icons=[
+   '<path fill="#fff8cb" d="M17 6v18H3z"/><path fill="#ffc562" d="M20 9v15h12z"/><path fill="#ff7760" d="M1 26h34l-5 7H7z"/><path d="M17 5h10l-3 3 3 3H17z" fill="#ff7760"/><path d="M2 33q4 4 8 0 4 4 8 0 4 4 8 0 4 4 8 0" fill="#65d6f3"/>',
+   '<path fill="#fff7dc" d="M13 17h11l4 17H9z"/><path fill="#ff785e" d="M12 21h13l1 6H11z"/><path fill="#ffc453" d="M12 10h13v7H12z"/><path d="M9 10l9.5-8L28 10ZM9 17h19M6 34h25" fill="#ff785e"/><path stroke="#ffb437" d="M3 9l4 3m-5 5 5-1m27-7-4 3m5 5-5-1"/>'
+  ];
+  const tabs=stops.map((name,j)=>'<button data-do="routePage:'+j+'"><svg aria-hidden="true" viewBox="0 0 37 37" stroke="#6e3824" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+icons[j]+'</svg><span>'+name+'<small>第 '+label(j*10)+'–'+label(j*10+9)+' 關</small></span></button>').join('');
+  const groups=stops.map((name,j)=>{
+   const cards=stages.slice(j*10,j*10+10).map((s,k)=>{
+    const i=j*10+k,locked=!route.open(i);
+    const details=locked?'<small>先通過第 '+label(i-1)+' 關</small>':'<span class="stars" aria-label="'+(record[i]?.stars||0)+' 星">'+stars(record[i]?.stars||0,16)+'</span><small>'+timer(s.time)+' · '+(record[i]?.score||0)+' 分</small>';
+    return '<button data-do="level:'+i+'"'+(level===i?' class="on" aria-current="true"':'')+(locked?' disabled':'')+'>'+(locked?'<span class="seal">'+padlock+'</span>':'')+'<span><strong>'+label(i)+' '+s.name+'</strong>'+details+'</span></button>'
+   }).join('');
+   return '<div class="levels" role="group" aria-label="'+name+'">'+cards+'</div>'
+  }).join('');
+  const hint=route.cleared===stages.length?'全線通關！挑戰滿星吧！':'每關拿一星，依序解鎖。';
+  modal('mapPicker','港口營業路線','<div class="ports">'+tabs+'</div>'+groups+'<div class="trip"><b>已通關 '+route.cleared+' / '+stages.length+'</b>'+hint+'</div>');
+  panel.querySelectorAll('[data-do^="level:"]').forEach((el,i)=>(el.querySelector('.seal')||el).prepend(mini(stages[i])))
+ }
+ panel.querySelectorAll('.ports button').forEach((el,j)=>el.setAttribute('aria-pressed',String(j===page)));
+ panel.querySelectorAll('.levels').forEach((el,j)=>el.hidden=j!==page)
+}
+function marketHelp(step){
+ if(level<10)return '';
+ return '<h3>燈塔夜市</h3>'+
+  step('pilaf','玉米切三下配白飯做燴飯。金穗魚湯配魚和番茄，黃金漁飯配魚和飯。')+
+  step('bell','看訂單上的<b>紅色 1 號</b>或<b>藍色 2 號</b>，送到同號出餐口。急單時限短，準時多得 80 分。')+
+  step('dash','留意換箱時的輸送帶反轉。貝殼格遇到關閘漲潮會減速，開閘就能走快。')
 }
 function how(){
  const msg=duo?'一號 WASD 移動、空白鍵操作、Shift 衝刺。二號用方向鍵、Enter 操作、/ 衝刺。按 E 傳遞。':'點搭檔可以傳接食物。點「彈幕」喊他洗盤、救火或接單，也能自己打字吐槽。';
  const step=(id,text)=>'<div class="row">'+art(id,35)+'<span>'+text+'</span></div>';
- modal('how','雙廚上工手冊','<div class="steps">'+step('tomato','點訂單認領，直接<b>點食材箱</b>跑去拿料，也能用左下搖桿和操作鍵。')+step('board','拿番茄或魚，<b>點砧板三下</b>切好。白飯不用切。')+step('pan','點鍋放食材，照單加齊就會煮。指針進綠色時點鍋翻面，獎勵 40 分。')+step('plate','去盤架拿空盤，點熟食盛盤，再<b>點鈴鐺出餐</b>。空盤不夠就點水槽三下。')+step('fire','鍋子著火連點四下。木檯能暫放食材，垃圾桶可丟掉手中物。')+'</div><p>'+msg+'</p><p>一顆星解鎖下一關，三顆星最多漏一單。'+(duo?'兩人合計出餐。':'每份餐點只要妳有幫忙拿料、切菜、翻鍋、盛盤或送餐，就算參與。')+'</p>'+btn('close',game?'繼續營業':'我知道了','primary'))
+ modal('how','雙廚上工手冊','<div class="steps">'+step('tomato','點訂單認領，直接<b>點食材箱</b>跑去拿料，也能用左下搖桿和操作鍵。')+step('board','番茄、鮮魚和玉米，<b>點砧板三下</b>切好。白飯不用切。')+step('pan','點鍋放食材，照單加齊就會煮。指針進綠色時點鍋翻面，獎勵 40 分。')+step('plate','去盤架拿空盤，點熟食盛盤，再<b>點鈴鐺出餐</b>。空盤不夠就點水槽三下。')+step('fire','鍋子著火連點四下。木檯能暫放食材，垃圾桶可丟掉手中物。')+marketHelp(step)+'</div><p>'+msg+'</p><p>一顆星解鎖下一關，三顆星最多漏一單。'+(duo?'兩人合計出餐。':'每份餐點只要妳有幫忙拿料、切菜、翻鍋、盛盤或送餐，就算參與。')+'</p>'+btn('close',game?'繼續營業':'我知道了','primary'))
 }
 function modes(){
  modal('mode','今天怎麼玩？',btn('solo','單人 ＋ 自動搭檔','primary')+'<p>手機或電腦都能玩。搭檔會自己跑單，妳也能發彈幕指揮他。</p>'+btn('duo','雙人同機 · 需實體鍵盤','primary')+'<p>一號 WASD ＋ 空白鍵，Shift 衝刺。<br>二號方向鍵 ＋ Enter，/ 衝刺。<br>兩人靠近後按 E 傳接食材。</p>')
@@ -2103,7 +2419,7 @@ function finish(){
  const fresh=g.points>(prev.score||0);
  const firstClear=route.finish(level,n,g.points);
  const canAdvance=n>0&&route.open(level+1);
- const notice=firstClear?(canAdvance?'解鎖第 '+label(level+1)+' 關 · '+stages[level+1].name:'十關全通！今晚的港口由妳掌廚！'):'';
+ const notice=firstClear?(canAdvance?'解鎖第 '+label(level+1)+' 關 · '+stages[level+1].name:stages.length+' 關全通！燈塔夜市由妳掌廚！'):'';
  save(firstClear?route.frontier:level);
 
  modal('result',!n?'再試一輪吧':n===3?'三星大滿貫！':'順利打烊！','<canvas id="resultArt" width="660" height="272"></canvas><div class="row">'+stars(n,35)+'</div><div class="miniStats"><span><b>'+g.points+'</b>'+(fresh?'新紀錄':'得分')+'</span><span><b>'+g.served+' 份</b>出餐</span><span><b>×'+g.best+'</b>最高連擊</span><span><b>'+g.misses+'</b>漏單</span></div><p>妳送了 '+a.served+' 份，'+names[mate]+' 送了 '+b.served+' 份<br>合計切菜 '+(a.cut+b.cut)+' 次，洗了 '+(a.washed+b.washed)+' 個盤子</p>'+
@@ -2166,6 +2482,7 @@ function onEvent({name,actor:a,target:s,value}){
  }else if(name==='serve'||name==='combo'){
   word('+'+value+'！',1.25);tune([523,660,784]);
  }else if(name==='lost'){word('漏單 −30');tune([311,233])}
+ else if(name==='express'){word('急單達陣！',1.05);ping(1000,.11)}
  else if(name==='flip'){word('完美翻鍋！');tune([800,1000])}
  else if(name==='late'||name==='fire'){tune([390,280,390])}
  else if(name==='pass'&&value){fx.push({at:g.t,x:cx(a.x),y:cy(a.y),tx:x,ty:y,icon:value,life:.36})}
@@ -2193,8 +2510,10 @@ function renderHUD(){
   ui('orders',g.orders.map(o=>{
    const p=g.pan(o.uid),missing=g.missing(o),m=menu[o.dish];
    const owner=o.uid===a.focus?'mine':o.uid===b.focus?'partner':'free';
-   let status=g.carried(o.uid)?'送往出餐口':p?.phase==='fire'?'快救火！':p?.phase==='hot'?'烹煮中':p?.phase==='ready'?'可以盛盤':p?'還差'+missing.length+'樣':'待備料';
-   return '<button class="ticket '+owner+'" data-do="ticket:'+o.uid+'"><span class="row"><i class="'+owner+'">'+(owner==='mine'?duo?'1P':'我':owner==='free'?'接單':duo?'2P':names[mate])+'</i>'+m.name+'</span><span class="slip">'+art(o.dish,46)+m.parts.map(k=>'<canvas class="'+(missing.includes(k)&&!g.carried(o.uid)?'':'checked')+'" data-img="'+raw[k]+'" width="87" height="87"></canvas>').join('')+'</span><small>'+status+' · <span></span></small><em></em></button>'
+   let status=g.carried(o.uid)?(g.dual?'送餐中':'送往出餐口'):p?.phase==='fire'?'快救火！':p?.phase==='hot'?'烹煮中':p?.phase==='ready'?'可以盛盤':p?'還差'+missing.length+'樣':'待備料';
+   const port=g.dual?'<b class="port '+o.counter+'">'+(o.counter==='S'?'1':'2')+' 號</b>':'';
+   const rush=o.express?'<b class="asap">急</b>':'';
+   return '<button class="ticket '+owner+(o.express?' express':'')+'" data-do="ticket:'+o.uid+'"><span class="row">'+rush+'<i class="'+owner+'">'+(owner==='mine'?duo?'1P':'我':owner==='free'?'接單':duo?'2P':names[mate])+'</i>'+m.name+'</span><span class="slip">'+art(o.dish,46)+m.parts.map(k=>'<canvas class="'+(missing.includes(k)&&!g.carried(o.uid)?'':'checked')+'" data-img="'+raw[k]+'" width="87" height="87"></canvas>').join('')+'</span><small>'+port+status+' · <span></span></small><em></em></button>'
   }).join(''));
   $('orders').querySelectorAll('.slip canvas').forEach(el=>el.removeAttribute('style'))
  }
@@ -2207,7 +2526,7 @@ function renderHUD(){
  if(g.t>=popupUntil&&startTime<=0)showText('big','');
  if(replies.length&&replies[0].at<=g.t)line(replies.shift().text,mate,1,true);
  for(const child of [...$('lanes').children])if(g.t>Number(child.dataset.expiry))child.remove();
- const n=g.near(a);showText('verb',n?(n.fire?'滅火':n.phase==='ready'?'盛盤':n.phase==='hot'?'翻鍋':titles[n.type]):'操作');
+ const n=g.near(a);showText('verb',n?(n.fire?'滅火':n.phase==='ready'?'盛盤':n.phase==='hot'?'翻鍋':['V','S'].includes(n.type)?g.counterName(n.type):titles[n.type]):'操作');
  showText('buddyJob',duo?'傳遞':b.job||'備料');
  $('boost').style.filter=a.cool>0?'grayscale(.85)':''
 }
@@ -2215,8 +2534,9 @@ function setGuide(g,step){
  let guide=step.m,alert=g.t<g.hintUntil;
  if(startTime>0)guide='目標 '+g.spec.targets[0]+' 份'+(duo?'':'，其中妳要參與 '+g.required+' 份');
  else if(alert)guide=g.hint;
+ else if(g.crew[0].hold?.uid&&g.dual)guide=step.m;
  else if(g.gateAt-g.t<3&&!g.gate)guide='注意！閘門 '+Math.ceil(g.gateAt-g.t)+' 秒後關閉';
- else if(g.swapAt-g.t<3)guide='食材箱 '+Math.ceil(g.swapAt-g.t)+' 秒後換位';
+ else if(g.swapAt-g.t<3)guide=Math.ceil(g.swapAt-g.t)+' 秒後換箱'+(g.spec.reverse?'，輸送帶反轉！':'');
  showText('guide',guide);$('guide').classList.toggle('bad',alert);
 }
 function control(op){
@@ -2228,10 +2548,14 @@ function control(op){
  if(cmd==='how')return how();
  if(cmd==='pause')return pause();
  if(cmd==='close'){hide();return}
- if(cmd==='home')return home();
+ if(cmd==='home'){
+  if(overlay==='result'&&game?.stars&&level+1===route.frontier)level=route.frontier;
+  return home()
+ }
  if(cmd==='mode')return modes();
  if(cmd==='solo'||cmd==='duo'){duo=cmd==='duo';return home()}
  if(cmd==='levels')return levels();
+ if(cmd==='routePage'&&overlay==='mapPicker')return levels(Number(arg));
  if(cmd==='level'||cmd==='prev'||cmd==='next'){
   const to=cmd==='level'?Number(arg):level+(cmd==='prev'?-1:1);
   if(!game&&route.open(to)){level=to;home()}

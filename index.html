@@ -15936,7 +15936,7 @@ function bshopProductCard(id,item){
       frame.pierAvatars=Object.fromEntries(LINE_GROUP_MEMBERS.map(person=>[person.id,person.avatar]));
       if(/^data:image\/(?:jpeg|png|webp);base64,/.test(lineStore.avatar||""))frame.pierAvatars.player=lineStore.avatar;
       frame.leavePier=()=>{if(activeApp===id && frame.isConnected)goHome()};
-      frame.src="./seaside-kitchen.html?v=1&embedded=1&project=1206";
+      frame.src="./seaside-kitchen.html?v=2&embedded=1&project=1206";
       return;
     }
     if(id==="pixel-town"){
