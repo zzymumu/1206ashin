@@ -116,3 +116,36 @@ test("a multi-view opening shares one total and reserves room for its extra fiel
   assert.equal(calls.length,1);assert.match(state(calls[0]).chapterGuide,/多視角合計/);
   assert(calls[0].max_tokens>3000);
 });
+
+test("physical corrections use the same local chapter, choices and pace without importing date memories",async t=>{
+  const {calls,send}=harness(t);
+  const input={...start,turn:2,action:"我把車票拿出來",pace:"slow",writing:{words:900,emotion:"subtle"},
+    recent:[{scene:"他的喉結滾動了一下。"},{scene:"喉結動了動，手中還拿著包裹。"}],recap:"火車還沒到。"};
+  const wrong={...answer(875),recap:"REJECTED_DRAFT",scene:"隔著緊閉的車窗，他直接握住了妳的手。\n"+prose(875)};
+  const ok={...answer(900),scene:"他推開車窗，才有辦法接過車票。\n"+prose(900)};
+  const {chapter}=await send(input,[wrong,ok]);
+  assert.equal(calls.length,2);assert.equal(chapter.scene,ok.scene);
+  assert.deepEqual(chapter.choices,ok.choices);
+  assert(calls[0].messages[0].content.includes("符合人體構造"));
+  assert(state(calls[0]).chapterGuide.includes("反覆用過「喉結滾動」"));
+  const {retryGuide,...retry}=state(calls[1]);
+  assert.match(retryGuide,/處理阻隔/);
+  assert.deepEqual(retry,state(calls[0]));assert.equal(retry.number,3);
+  assert(!JSON.stringify([chapter,calls[1]]).includes("REJECTED_DRAFT"));
+  assert(!JSON.stringify(calls).includes("OUTSIDE_PROFILE"));
+  const blocked=await send(input,[wrong,wrong],502);
+  assert(!blocked.chapter);assert.match(blocked.error,/動作仍然接不上/);
+  assert.equal(calls.length,4);
+});
+test("literal conflicts do not block dialogue, deliberate fantasy or a feasible change in posture",async t=>{
+  const {calls,send}=harness(t);
+  for(const scene of ["「我又沒有第三隻手。」","他閉著雙眼，仔細聽。等他再睜開眼，才看清玻璃上的字。",
+    "他們背對彼此，透過鏡子四目相交。","他恨不得自己有第三隻手。","他雙手捧著紙箱，先把它放上桌，然後轉身開門。"]){
+    const row={...answer(810),scene:scene+"\n"+prose(810)};
+    const {chapter}=await send(start,[row]);
+    assert.equal(chapter.scene,row.scene);
+  }
+  const fantasy={...answer(810),scene:"他伸出第三隻手拿票。\n"+prose(810)};
+  await send({...start,script:"本局主角是三頭六臂的神話角色。"},[fantasy]);
+  assert.equal(calls.length,6);
+});

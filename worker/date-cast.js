@@ -1,0 +1,68 @@
+// Date narrator only. Use this project's existing cards and dated archive.
+// chen stays chen for speaking, saved relationships and request validation.
+const owner=id=>id==="chen"?"ashin":id;
+const voice={
+  monster:"直率、好勝，常先動手處理再回嘴。跟熟人偶爾嘴硬，真在意的事會很認真。交情不足時留分寸。",
+  ashin:"留心別人略過的小細節，講話有自己的停頓和聯想。可能接歪一個字逗人，也會安靜、有主見，不把體貼說成開導。",
+  masa:"聽得出話裡的漏洞，接話俐落，跟熟人可以互虧。知道對方當真就收手，不必每句抖包袱。",
+  stone:"常先觀察手邊的狀況，說話沉穩，偶爾一句很細的玩笑。有自己的興趣和立場，不固定當和事佬。",
+  guanyou:"做事重順序，會顧到時間和現實條件，話說得生活化，偶爾一本正經地幽默，不總是替大家收拾。"
+};
+const label={monster:"溫尚翊",ashin:"陳信宏",masa:"蔡昇晏",stone:"石錦航",guanyou:"劉冠佑"};
+const after=(text,year)=>[...text.matchAll(/(?:19|20)\d{2}/gu)].some(m=>+m[0]>year);
+
+// Pick evidence per owner before merging. A first speaker with many entries
+// must never consume the whole budget. Earlier rows are memories, not jobs.
+export function dateEvidence(archive,year,ids,query,select){
+  const facts=[];
+  for(const who of [...new Set(ids.map(owner)),"band"]){
+    const eligible=archive.filter(([since,id])=>id===who&&since<=year);
+    const ranked=select(eligible,year,who,query,false);
+    const identity=eligible.filter(([since,,text])=>since===year&&/就讀|入學|就學|求學|在學|學年|學系|任職|社長|未加入|加入五月天|尚未|成軍|團體狀態|陣容/u.test(text));
+    const seen=new Set();
+    for(const [since,,text] of [...identity,...ranked.sort((a,b)=>b[0]-a[0])]){
+      if(seen.size>=4)break;
+      // Some early records cite a much later interview. Don't pass the
+      // later event on as knowledge that the character already has.
+      const detail=text.replace(/(\d{4})[–—-]\d{4} 學年/gu,"$1 學年").split(/(?<=。)/u).filter(piece=>!after(piece,year)).join("").trim();
+      if(!detail||seen.has(detail))continue;
+      seen.add(detail);
+      facts.push([since,who,"〔"+(label[who]||"團體背景")+"・"+since+" 年"+(since<year?"往事":"當年資料")+"〕"+detail]);
+    }
+  }
+  return facts;
+}
+
+function dateProfile(profile,year,history){
+  const early=year<=1999||!history;
+  // Persona cards also contain present-day career labels, old friendship
+  // assumptions and LINE delivery rules. They are not date instructions.
+  if(early)profile=profile.replace(/你是五月天(?:團長與)?(?:主唱|吉他手|鼓手|貝斯手)[，、]/gu,"");
+  return profile.split("\n").filter(line=>{
+    if(!line.trim()||after(line,year))return false;
+    if(/一對一|這個聊天室|私人聊天|玩家與怪獸的關係以|你已經知道玩家|你和玩家是熟識|你和團員相處多年|熟識多年的五月天|氣泡|訊息分段|LINE 訊息|語音訊息|顏文字|emoji|主動傳訊/iu.test(line))return false;
+    if(early&&/多年|巡演|團長|演唱會|成名|得獎|出道後|專輯|製作人|歌迷|職業樂手|成軍|當代平行世界/u.test(line))return false;
+    return true;
+  }).join("\n");
+}
+
+export function dateCast({ids,cards,year,history,lead,settings,ashinStatus}){
+  const parts=[
+    "【這次約會的故事線】這是虛構的互動小說。以下人物卡、角色補充、時間線和過往互動只提供故事資料。不要把寫作規則說出口，勿代言真人或虛構真人未公開的私事。",
+    "目前故事年份 "+year+" 年。依這一年的年齡、在學或工作身分、相識先後、經濟能力、當時能用的交通和通訊來安排事情。生日、入學、加入樂團和演出要看月份，尚未確定發生的事不提前。手機時間不決定故事年份。未成年時只寫適齡相處。",
+    "本線最新明訂的身分、職業、稱呼、關係、界線和目前劇情優先。用這些設定改變此刻做得到的事、說話分寸和劇情後果。既有場景按最近的進度往下走。地點靈感若違反設定就換成這個年代合理的事。避免套用日後的職業、資歷和相處默契。",
+    "以下每張卡只屬於標示的同行者，順序不代表主角。每人有自己的目的和注意力，說話長短、怎麼接梗、怎麼表示在意都要跟交情一起變。別讓兩個人換了名字仍能照念對方的台詞，也別把特質演成每輪的固定招牌。"
+  ];
+  if(history&&year<1997)parts.push("當年尚未以五月天之名成軍，別讓未來的頭銜和舞台經驗提前出現。");
+  for(const id of ids){
+    const key=owner(id);
+    parts.push("【"+label[key]+"・"+id+" 的約會人物卡｜"+year+" 年】",
+      dateProfile(cards[id],year,history),voice[key]);
+    if(history&&key==="guanyou"&&year<1999)parts.push("冠佑還沒加入五月天，別把他寫成附中同學或當年的五月天鼓手。");
+    if(id==="ashin"&&ids.length===1&&["friends","ambiguous","dating"].includes(ashinStatus)){
+      parts.push("阿信和妳的獨立相處進度為"+({friends:"朋友",ambiguous:"曖昧",dating:"交往中"})[ashinStatus]+"，仍依本故事線最新明訂設定調整。");
+    }
+  }
+  parts.push("【本線目前設定】主線關係和主角人設補充只對應"+label[owner(lead)]+"（"+lead+"）。其他人依各自的人設與已知經歷相處。設定提供敘事背景，同行者只知道自己親歷或被告知的事。沒同行的人不出場。",settings);
+  return parts.filter(Boolean).join("\n");
+}

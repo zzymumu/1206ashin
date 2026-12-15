@@ -295,3 +295,7 @@ html #screen #appWindow.app-window:has(>.date-page){
 .dt-writing.writing-typing header{min-height:46px}
 .dt-writing.writing-typing .dt-writing-scroll{flex:1 1 0;overflow-anchor:none;padding-block:10px 12px}
 .dt-writing.writing-typing #dateWritingPrompt{height:clamp(64px,calc(var(--writing-height) - 118px),196px);min-height:0;resize:none;font-size:16px}
+
+.dt-resume{max-width:calc(var(--max) - 54px);display:flex;align-items:center;justify-content:space-between;gap:8px;margin:auto;padding-inline:5px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.dt-resume button{min-height:44px;padding-inline:8px;color:#795238;font-weight:600}
+.dt-reading #dateEnd:disabled{opacity:.45}

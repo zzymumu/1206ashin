@@ -2740,10 +2740,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/weather.js?v=20261214d1"></script>
   <link rel="stylesheet" href="assets/phone-ui.css?v=20261214p1">
   <script defer src="assets/phone-ui.js?v=20261214p2"></script>
-  <link rel="stylesheet" href="assets/date-ui.css?v=20261215w2">
+  <link rel="stylesheet" href="assets/date-ui.css?v=20261215w3">
   <script defer src="assets/date-writing.js?v=20261215w1"></script>
-  <script defer src="assets/date-story.js?v=1"></script>
-  <script defer src="assets/date-ui.js?v=20261215w2"></script>
+  <script defer src="assets/date-story.js?v=2"></script>
+  <script defer src="assets/date-ui.js?v=20261215w3"></script>
   <link rel="stylesheet" href="assets/shop-ui.css?v=20261213-1">
   <script defer src="assets/shop-catalog.js?v=20261213-1"></script>
   <script defer src="assets/shop-ui.js?v=20261213-1"></script>
@@ -14699,7 +14699,7 @@ function bshopProductCard(id,item){
   }
   function dateLineTurns(record){
     return (Array.isArray(record.turns)?record.turns:[]).flatMap(turn=>{
-      const text=dateMemoryClean(turn?.content,3000);
+      const text=dateMemoryClean(turn?.content,6000);
       return text?[{role:turn.role==="user"?"妳":"現場",text}]:[];
     });
   }
@@ -14852,7 +14852,7 @@ function bshopProductCard(id,item){
       archiveId:archiveId,roleOwner:scene.roleOwner,createdAt:Number(scene.createdAt)||now,endedAt:now,key:scene.key,
       id:scene.id,ids:dateRecordParticipantIds(scene),mode:scene.mode==="outing"?"outing":scene.mode==="rivalry"?"rivalry":"solo",
       place:String(scene.place||"").slice(0,80),storyRoute:scene.storyRoute,
-      turns:scene.turns.map(turn=>({role:turn&&turn.role==="user"?"user":"assistant",content:String(turn&&turn.content||"").slice(0,3000)})),
+      turns:scene.turns.map(turn=>({role:turn&&turn.role==="user"?"user":"assistant",content:String(turn&&turn.content||"")})),
       memoryNotes:Array.isArray(scene.memoryNotes)&&(scene.linePersonal||dateRecordParticipantIds(scene).length===1)?scene.memoryNotes.slice(-16):[],
       linePersonal:Object.fromEntries(dateRecordParticipantIds(scene).map(id=>[id,scene.linePersonal?.[id]||{}]))
     };
@@ -14905,17 +14905,18 @@ function bshopProductCard(id,item){
     }
     return memory;
   }
-  function buildDateRelationshipMemoryPayload(sceneKey,participantIds){
+  function buildDateRelationshipMemoryPayload(sceneKey,participantIds,scene){
+    const prior=e=>!scene?.createdAt||e?.visit!==scene.createdAt;
     const memory=readDateRelationshipMemory(sceneKey),allowed=new Set(participantIds);
     const characters=participantIds.length>1?[]:participantIds.map(id=>{
       const state=memory.characters[id];
       if(!state||typeof state!=="object")return null;
-      return {characterId:id,bond:state.bond||"",feeling:state.feeling||"",jealousy:state.jealousy||"",unresolved:state.unresolved||"",nextTime:state.nextTime||"",memories:Array.isArray(state.memories)?state.memories.slice(-5):[]};
+      return {characterId:id,bond:state.bond||"",feeling:state.feeling||"",jealousy:state.jealousy||"",unresolved:state.unresolved||"",nextTime:state.nextTime||"",memories:Array.isArray(state.memories)?state.memories.filter(prior).slice(-5):[]};
     }).filter(Boolean);
     const participantList=[...allowed];
     const dynamics=memory.dynamics.filter(item=>item&&Array.isArray(item.knownTo)&&participantList.every(id=>item.knownTo.includes(id))&&
       (participantList.length===1||Array.isArray(item.audience)&&participantList.every(id=>item.audience.includes(id)))).slice(-10);
-    const events=memory.events.filter(item=>item&&Array.isArray(item.participants)&&participantList.every(id=>item.participants.includes(id))).slice(-8);
+    const events=memory.events.filter(prior).filter(item=>item&&Array.isArray(item.participants)&&participantList.every(id=>item.participants.includes(id))).slice(-8);
     return {characters,dynamics,events};
   }
   function saveDateRelationshipUpdates(scene,updates){
@@ -14944,7 +14945,7 @@ function bshopProductCard(id,item){
       if(notableMemory)personal.notes=[...(personal.notes||[]).filter(text=>text!==notableMemory),notableMemory].slice(-6);
       if(notableMemory){
         state.memories=Array.isArray(state.memories)?state.memories:[];
-        if(state.memories[state.memories.length-1]?.text!==notableMemory)state.memories.push({text:notableMemory,place:clean(scene.place,60),at:stamp});
+        if(state.memories[state.memories.length-1]?.text!==notableMemory)state.memories.push({text:notableMemory,place:clean(scene.place,60),at:stamp,visit:scene.createdAt});
         state.memories=state.memories.slice(-8);
       }
       state.updatedAt=stamp;memory.characters[id]=state;
@@ -14969,7 +14970,7 @@ function bshopProductCard(id,item){
     if(sceneSummary){
       scene.memoryNotes=[...(scene.memoryNotes||[]).filter(text=>text!==sceneSummary),sceneSummary].slice(-16);
       memory.events=Array.isArray(memory.events)?memory.events:[];
-      if(memory.events.at(-1)?.summary!==sceneSummary||memory.events.at(-1)?.participants?.join("|")!==ids.join("|"))memory.events.push({summary:sceneSummary,place:clean(scene.place,60),participants:ids,at:stamp});
+      if(memory.events.at(-1)?.summary!==sceneSummary||memory.events.at(-1)?.participants?.join("|")!==ids.join("|"))memory.events.push({summary:sceneSummary,place:clean(scene.place,60),participants:ids,at:stamp,visit:scene.createdAt});
       memory.events=memory.events.slice(-12);
     }
     memory.updatedAt=stamp;
@@ -15029,7 +15030,8 @@ function bshopProductCard(id,item){
       saveDraft:text=>{scene.draft=text;persistDate(scene)},
       submit:text=>{if(scene===dateScene&&datePending!==scene){dateNavState.error="";sendDateTurn(scene,text)}},
       end:()=>{
-        if(!window.confirm("結束這次約會並保存到約會紀錄，之後可以隨時回放嗎？"))return;
+        if(datePending===scene)return;
+        if(!window.confirm(scene.unfinished?"這一幕還沒補完，結束後只會保留已完成的內容。要結束約會嗎？":"結束這次約會並保存到約會紀錄，之後可以隨時回放嗎？"))return;
         const archived=archiveDateScene(scene);
         if(scene.turns.length&&!archived)return;
         if(!finishDateScene(scene))return;
@@ -15064,14 +15066,14 @@ function bshopProductCard(id,item){
       }
       let data;
       try{data=await response.json()}catch(error){
-        if(retry===0&&[500,502,503,504].includes(response.status)){
+        if(!requestBody.dateFill&&retry===0&&[500,502,503,504].includes(response.status)){
           await new Promise(resolve=>setTimeout(resolve,1200));
           continue;
         }
         throw new Error("約會回覆暫時無法讀取，妳剛剛的輸入已保留，請再試一次");
       }
-      if(response.ok&&data.reply?.trim())return data;
-      if(retry===0&&data.retryable===true){
+      if(response.ok&&(data.reply?.trim()||(data.dateDraft&&requestBody.dateCheckpoint)))return data;
+      if(!requestBody.dateFill&&retry===0&&data.retryable===true){
         const retryAfter=Number(data.retryAfterMs);
         const delayMs=Number.isFinite(retryAfter)?Math.min(5000,Math.max(800,retryAfter)):1200;
         await new Promise(resolve=>setTimeout(resolve,delayMs));
@@ -15085,8 +15087,15 @@ function bshopProductCard(id,item){
   async function sendDateTurn(scene,entry){
     if(datePending===scene)return;
     if(scene.key!==dateStorageKey()||!lineOwnsExperience(scene.roleOwner)){openDateApp();return}
+    let partial=globalThis.DateStory?.checkpoint(scene,entry);
+    if(!partial)delete scene.unfinished;
     if(entry){scene.draft=entry;persistDate(scene)}
     const dateWriting=dateWritingPreference();
+    if(partial&&dateWriting){
+      const lengths=globalThis.DateWriting.lengths;
+      const previous=lengths.find(l=>l.low===partial.minimum);
+      if(previous&&previous.low>lengths.find(l=>l.id===dateWriting.length).low)dateWriting.length=previous.id;
+    }
     datePending=scene;renderDateApp();
     try{
       if(!lineHistoryLoaded)await hydrateLineHistories();
@@ -15107,31 +15116,65 @@ function bshopProductCard(id,item){
       }
       const sharedDateContext=participantIds.length>1?lineExperience(participantIds,entry||scene.place,{limit:6000}):"";
       const dateParticipantContext=participantContext.join("\n\n").slice(-9000);
-      const recent=scene.turns.slice(-12).map(turn=>({...turn,content:turn.content.slice(-2400)}));
+      const recent=scene.turns.slice(-12).map(turn=>({role:turn.role,content:turn.content.slice(-6000)}));
       if(recent[0]?.role==="assistant")recent.unshift({role:"user",content:"接續這段約會。"});
-      const roster=participantIds.map(pid=>lineCanonicalCharacterNameFor(pid)+"（"+pid+"）").join("、");
+      const roster=participantIds.map(pid=>context.uploadedSimulatorMode?pid:lineCanonicalCharacterNameFor(pid)+"（"+pid+"）").join("、");
       const staging="【本次約會】地點："+scene.place+"；同行者只有妳和"+roster+"。上傳文件決定角色設定，過往行程與群聊只作背景。";
       if(!globalThis.DateStory)throw new Error("約會內容還沒載入完成，請重新開啟遊戲。妳的進度已保留");
-      const story=globalThis.DateStory.prepare(scene,participantIds,readDateHistoryRecords(),dateRecordParticipantIds);
+      const story=globalThis.DateStory.prepare(scene,participantIds,readDateHistoryRecords(),dateRecordParticipantIds,entry);
       const messages=recent.concat({role:"user",content:staging+"\n"+story.direction(entry)});
-      const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds);
-      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,sharedDateContext,dateRelationshipMemory,channelMode:"date",dateWriting,datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings:{...lineStoryForReply(),interactionMode:"story"},groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
+      const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds,scene);
+      const storySettings={...lineStoryForReply(),interactionMode:"story"};
+      const revision=globalThis.DateStory.revision(storySettings,context.uploadedDocuments,undefined);
+      if(partial&&partial.revision!==revision){
+        partial=null;
+        delete scene.unfinished;
+        persistDate(scene);
+      }
+      const body={...context,characterId:id,dateParticipants:participantIds,dateMode:scene.mode||"solo",dateParticipantContext,sharedDateContext,dateRelationshipMemory,channelMode:"date",dateCheckpoint:true,dateWriting,datePlace:scene.place,messages,currentTime:getLineDeviceDateTime(),storySettings,groupContext:"",historyRecallContext:"",memories:[],hasPendingLineTransfer:true};
       let data;
       for(let attempt=0;attempt<2;attempt++){
-        data=await requestDateCompletion(body);
+        const filling=partial;
+        data=await requestDateCompletion(filling?{...body,dateFill:filling.paragraphs}:body);
         if(dateScene!==scene||dateStorageKey()!==scene.key||!lineOwnsExperience(scene.roleOwner))return;
+        if(data.dateDraft){
+          const preview=data.dateDraft.paragraphs.map(p=>p.kind==="dialogue"?"「"+p.text+"」":p.text).join("\n\n");
+          const asked=story.askedAgain(preview);
+          if(!filling&&!attempt&&data.autoExtend&&(asked||story.repeated(preview))){
+            story.change();
+            messages[messages.length-1]={role:"user",content:staging+"\n"+story.direction(entry)+"\n"+(asked||"別再重複舊橋段，請接著這次的新選擇寫出不同的發展。")};
+            continue;
+          }
+          partial=globalThis.DateStory.keep(scene,entry,data,filling,revision);
+          if(!partial)throw new Error("補寫內容暫時無法讀取，妳的輸入已保留");
+          if(story.route)scene.storyRoute=story.route;
+          persistDate(scene);
+          if(filling||attempt||!data.autoExtend)return;
+          if(activeApp==="date")renderDateApp();
+          continue;
+        }
+        if(filling){
+          if(!data.extended)throw new Error("這一幕尚未補完，請接著補寫");
+          data.relationshipUpdates=filling.updates;
+        }
         const offTarget=!scene.turns.length&&dateOpeningMismatch(scene.place,participantIds,data.reply,context.uploadedSimulatorMode);
-        const repeated=story.repeated(data.reply);
+        const asked=story.askedAgain(data.reply);
+        const repeated=asked||story.repeated(data.reply);
         if(!offTarget&&!repeated)break;
+        if(partial){delete scene.unfinished;partial=null;persistDate(scene)}
         if(attempt)throw new Error(repeated?"這段和先前的約會太相似，沒有存入。請重試，原本的進度已保留":"開場與妳選的地點或同行者不符，請點「寫下開場」重試");
         if(repeated)story.change();
         const repair=offTarget?"請在"+scene.place+"重新開場，只有妳和"+roster+"在場。":
-          "草稿和之前的情節太像。從本次已寫出的進度另寫一個不同的發展，換掉重複的事件、動作和台詞，別只改形容詞。";
+          asked||"草稿和之前的情節太像。從本次已寫出的進度另寫一個不同的發展，換掉重複的事件、動作和台詞，別只改形容詞。";
         messages[messages.length-1]={role:"user",content:staging+"\n"+story.direction(entry)+"\n"+repair};
       }
+      delete scene.unfinished;
       if(story.route)scene.storyRoute=story.route;
       if(entry)scene.turns.push({role:"user",content:entry});
-      scene.turns.push({role:"assistant",content:data.reply.trim()});saveDateRelationshipUpdates(scene,data.relationshipUpdates);scene.draft="";persistDate(scene);
+      const summary=typeof data.relationshipUpdates?.sceneSummary==="string"?data.relationshipUpdates.sceneSummary.trim().slice(0,180):"";
+      scene.turns.push({role:"assistant",content:data.reply.trim(),...(summary?{summary}:{})});
+      saveDateRelationshipUpdates(scene,data.relationshipUpdates);
+      scene.draft="";persistDate(scene);
     }catch(error){if(dateScene===scene){const message=error.message||"約會暫時無法續寫，妳剛剛的輸入已保留，請再試一次";if(activeApp==="date")dateNavState.error=message;else showToast(message)}}
     finally{if(datePending===scene)datePending=null;if(dateScene===scene)renderDateApp()}
   }

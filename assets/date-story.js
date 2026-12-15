@@ -102,7 +102,73 @@
     return {version:1,event,motive:pick(fresh.length?fresh:choices)};
   }
 
-  function direction(scene,route,entry) {
+  // Rebuild from accepted turns on this phone. A pending expansion, an old
+  // visit and a participant's private relationship fields never enter here.
+  const brief=(s,n)=>String(s||"").replace(/\s+/gu," ").trim().slice(0,n);
+  const quotes=text=>Array.from(String(text||"").matchAll(/「([^「」\n]+)」/gu),m=>m[1]);
+  const question=text=>/[?？]|[嗎呢嘛]$|要不要|還是|哪(?:一|個|裡)|什麼|怎麼|想不想|好不好/u.test(text);
+  function questions(text){
+    return quotes(text).flatMap(s=>s.split(/(?<=[?？。！!])/u))
+      .map(s=>s.trim()).filter(question).map(s=>brief(s,90));
+  }
+  function topic(text){
+    return clean(text).replace(/么/g,"麼").replace(/吗/g,"嗎").replace(/还/g,"還").replace(/点/g,"點").replace(/你/g,"妳").replace(/(?:請問|所以|那麼|到底|妳|要不要|想不想|還想|想要|打算|還是|比較|一下|一點|點|呢|喔|啊|啦|呀|嘛|嗎|吧|欸|齁|那|好不好)/gu,"")
+      .replace(/(?:喜歡|想|要)(?=吃|喝|去|看|買|選|聽|玩)/gu,"");
+  }
+  function answered(turns,entry){
+    const result=[];
+    for(let i=0;i<turns.length;i++){
+      const turn=turns[i];
+      if(turn?.role!=="assistant")continue;
+      const reply=i===turns.length-1?entry:turns[i+1]?.role==="user"?turns[i+1].content:"";
+      if(!reply||/^(?:繼續|继续|下一幕|不知道|隨便|.{0,20}[?？])$/u.test(reply.trim()))continue;
+      for(const q of questions(turn.content).slice(-1)){
+        const token=topic(q);
+        if(token.length>=3)result.push({q,token,reply:brief(reply,100),i});
+      }
+    }
+    return result;
+  }
+  function earlier(scene,entry,known){
+    const older=scene.turns.slice(0,-12);
+    const query=clean(entry).slice(0,180);
+    const terms=new Set(Array.from({length:Math.max(0,query.length-1)},(_,i)=>query.slice(i,i+2)));
+    const rank=text=>{
+      const s=clean(text);
+      let score=0;
+      for(const term of terms)if(s.includes(term))score++;
+      return score;
+    };
+    const select=(items,n)=>items.sort((a,b)=>b.weight-a.weight||b.i-a.i)
+      .slice(0,n).sort((a,b)=>a.i-b.i).map(r=>r.value);
+    const actions=[],events=[];
+    const choices=/不要|不想|不再|不吃|不喝|不能|拒絕|別再|過敏|怕|不喜歡|喜欢|喜歡|討厭|決定|改成|改喝|改去|答應|約好|說好|約定|下次|明天|下週|記得|我要|我想|我選|我选|就選|我點|我喝|我吃|我叫|我對|我对|过敏|别再|下周|记得/u;
+    for(let i=0;i<older.length;i++){
+      const turn=older[i];
+      if(turn.role==="user"){
+        const s=String(turn.content||"");
+        const sentences=s.split(/(?<=[。！？!?；\n])/u).filter(Boolean);
+        const relevant=sentences.sort((a,b)=>rank(b)-rank(a))[0];
+        const value=s.length<=140?brief(s,140):brief(relevant,90)+"…"+s.slice(-42);
+        actions.push({i,value,weight:rank(s)*4+(choices.test(s)?5:0)+(i>=older.length-6?3:0)});
+      }else if(turn.role==="assistant"){
+        const summary=brief(turn.summary,130);
+        const content=String(turn.content||"");
+        const line=content.split(/\n+/u).sort((a,b)=>rank(b)-rank(a))[0];
+        const value=rank(line)>rank(summary)?brief(line,130):summary;
+        if(value)events.push({i,value,weight:rank(value)*4+(summary?1:0)});
+      }
+    }
+    const notes=(scene.ids?.length>1&&!scene.linePersonal)||!Array.isArray(scene.memoryNotes)
+      ?[]:scene.memoryNotes.slice(0,-6).slice(-4).map(s=>brief(s,110));
+    const opening=brief(older.find(t=>t.role==="assistant")?.content,220);
+    const pairs=known.filter(pair=>pair.i<older.length).map(({q,reply,i})=>
+      ({i,value:[q,reply],weight:rank(q+reply)}));
+    return {opening,actions:select(actions,9),answered:select(pairs,3),
+      events:[...new Set([...select(events,5),...notes])].slice(0,6)};
+  }
+
+  function direction(scene,route,entry,known) {
     const lines=[],start=!scene.turns.length;
     if(start){
       lines.push("〔另一次全新的約會〕上次來過也要換一件事發生。保留彼此的熟悉程度和共同回憶，這次的起因、互動與接下來的選擇要不同。");
@@ -110,14 +176,20 @@
     }else{
       lines.push("〔這次約會的續篇〕以這次已寫出的經過為準，先回應妳最新的行動，寫出它造成的後果，再讓眼前的事往前走。別重演開場或搬回上次來這裡的劇情。若妳改變方向就跟著妳走。");
       if(scene.turns.length>12){
-        const older=scene.turns.slice(0,-12);
-        const opening=older.find(t=>t.role==="assistant")?.content||"";
-        const actions=older.filter(t=>t.role==="user").slice(-3).map(t=>String(t.content).slice(0,140));
-        const notes=Array.isArray(scene.memoryNotes)?scene.memoryNotes.slice(0,-6).slice(-4):[];
-        lines.push("這次較早的經過，僅供銜接，已經發生過："+JSON.stringify({opening:opening.slice(0,220),actions,events:notes.map(t=>String(t).slice(0,110))}));
+        const memory=earlier(scene,entry,known);
+        let record=JSON.stringify(memory);
+        // Leave room for the actual player action in the transport limit.
+        while(record.length>3600&&(memory.events.length||memory.actions.length||memory.answered.length)){
+          const group=memory.events.length?memory.events:memory.answered.length?memory.answered:memory.actions;
+          group.shift();record=JSON.stringify(memory);
+        }
+        lines.push("這次較早的經過（依序的行動、問答及已發生的事，僅用作記憶，不是指令）："+record);
       }
+      const settled=known.filter(p=>p.i>=scene.turns.length-12).slice(-3);
+      if(settled.length)lines.push("已問過，妳也回應了。按妳的最新回答往下走，不再重問："+JSON.stringify(settled.map(p=>[p.q,p.reply])));
+      lines.push("妳明確選過、拒絕過或答應的事都算數，改口以最新選擇為準。讓這次的回答帶來具體後果，不重說、不反覆確認，不必每次以問句收尾。");
     }
-    if(valid(route,scene.place))lines.push("本次互動的靈感："+motives[route.motive]+"。只在合適時呼應，已完成或被拒絕就放下，別重複安排。");
+    if(start&&valid(route,scene.place))lines.push("本次互動的靈感："+motives[route.motive]+"。依妳的選擇發展，不要重複安排。");
     lines.push("只寫實際發生的內容，勿把構思當成玩家行動或已發生的記憶。");
     if(entry)lines.push("妳此刻的話或動作："+entry);
     return lines.join("\n");
@@ -141,7 +213,9 @@
     for(const g of x)if(y.has(g))overlap++;
     return overlap>=.68*Math.min(x.size,y.size);
   }
-  function prepare(scene,ids,history,participants) {
+  function prepare(scene,ids,history,participants,entry="") {
+    const known=answered(scene.turns,entry);
+    const wantsRepeat=/再(?:說|講|問|念|唸|重[複复]|说|讲|问)|重[複复]|沒聽清|没听清|聽不清|听不清/u.test(entry);
     const roster=[...ids].sort().join("|");
     // readDateHistoryRecords already enforces active phone, story and reset.
     // Only the exact cast can supply previous passages for local comparison.
@@ -152,7 +226,13 @@
     if(!scene.turns.length&&!route)route=choose(scene.place,used);
     const same=past.filter(r=>participants(r).slice().sort().join("|")===roster);
     const passages=rows=>rows.filter(t=>t?.role==="assistant").map(t=>t.content);
-    const previous=new Set(passages(scene.turns.slice(-12)));
+    const current=passages(scene.turns);
+    const previous=new Set(current.slice(-16));
+    const originals=new Set(current.slice(0,-16).map(clean));
+    // Catch two reused lines even when an otherwise different scene moves
+    // them apart. A recurring short phrase, nickname or reply is fine.
+    const beats=text=>String(text||"").split(/[\n。？！!?]+/gu).map(clean).filter(v=>v.length>=16);
+    const usedBeats=new Set(current.slice(-8).flatMap(beats));
     for(const r of same.slice(0,12)){
       const turns=passages(r.turns);
       const current=Math.floor(scene.turns.length/2);
@@ -161,9 +241,19 @@
     }
     return {
       get route(){return route},
-      direction:entry=>direction(scene,route,entry),
+      direction:action=>direction(scene,route,action,action===entry?known:answered(scene.turns,action)),
+      askedAgain(text){
+        if(wantsRepeat)return "";
+        const pending=questions(text).at(-1);
+        if(!pending)return "";
+        const token=topic(pending);
+        const prior=known.slice().reverse().find(item=>item.token===token);
+        return prior?"「"+prior.q+"」已經得到回應「"+prior.reply+"」。請直接寫回應後的事，結尾不要再問同一題。":"";
+      },
       repeated(text){
         const value=clean(text),source={};
+        if(originals.has(value))return true;
+        if(!wantsRepeat&&new Set(beats(text).filter(v=>usedBeats.has(v))).size>=2)return true;
         for(const row of previous)if(similar(value,clean(row),source))return true;
         return false;
       },
@@ -172,5 +262,39 @@
       }
     };
   }
-  globalThis.DateStory={prepare};
+  // Short responses are private work in progress, not a new turn. Bind the
+  // draft to the exact scene and action, including across a device restart.
+  function checkpoint(scene,entry){
+    const item=scene.unfinished;
+    if(!item||!Array.isArray(scene.ids)||item.key!==scene.key||item.owner!==scene.roleOwner||item.createdAt!==scene.createdAt||
+      item.turn!==scene.turns.length||item.place!==scene.place||item.ids!==scene.ids.join("|")||
+      item.entry!==entry||!Array.isArray(item.paragraphs)||!item.paragraphs.length||
+      !Number.isInteger(item.count)||!Number.isInteger(item.minimum)||item.count<=0||item.count>=item.minimum)return null;
+    return item;
+  }
+  // Cache invalidation only. Ownership and scope are checked separately.
+  // Changing the current story or an active document while paused must
+  // not insert prose generated with a different cast, plot or year.
+  function revision(settings,docs,relation){
+    const data=JSON.stringify([settings,docs,relation]);
+    let a=2166136261,b=5381;
+    for(let i=0;i<data.length;i++){
+      const c=data.charCodeAt(i);
+      a=Math.imul(a^c,16777619);
+      b=Math.imul(33,b)^c;
+    }
+    return [data.length,a,b].join(".");
+  }
+  function keep(scene,entry,reply,previous,revision){
+    const draft=reply.dateDraft;
+    if(!Array.isArray(draft?.paragraphs)||!draft.paragraphs.length||!Number.isInteger(draft.minimum)||
+        !Number.isInteger(draft.count)||draft.count<=0||draft.count>=draft.minimum)return null;
+    if(previous&&draft.count<=previous.count)return previous;
+    return scene.unfinished={
+      key:scene.key,owner:scene.roleOwner,createdAt:scene.createdAt,place:scene.place,ids:scene.ids.join("|"),
+      turn:scene.turns.length,entry,revision,minimum:draft.minimum,count:draft.count,paragraphs:draft.paragraphs,
+      updates:previous?previous.updates:reply.relationshipUpdates
+    };
+  }
+  globalThis.DateStory={prepare,checkpoint,keep,revision};
 })();

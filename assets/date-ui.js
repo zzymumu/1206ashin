@@ -94,10 +94,10 @@ function bindWriting(view,root){
       '<div class="dt-writing-scroll">'+
       '<fieldset><legend>敘事風格</legend><div class="dt-style-list">'+styles.map(s=>option('style',s,icon('check',16))).join('')+'</div></fieldset>'+
       '<p class="dt-sample" aria-live="polite"></p>'+
-      '<fieldset><legend>每輪篇幅 <small>約略字數</small></legend><div class="dt-length-list">'+lengths.map(n=>option('length',n,'<small>'+n.low+'–'+n.high+' 字</small>')).join('')+'</div></fieldset>'+
+      '<fieldset><legend>每輪篇幅 <small>正文最低字數</small></legend><div class="dt-length-list">'+lengths.map(n=>option('length',n,'<small>'+n.low.toLocaleString('en-US')+' 字起</small>')).join('')+'</div></fieldset>'+
       '<label class="dt-prompt-label" for="dateWritingPrompt">我的文筆提示詞 <small></small></label>'+
       '<textarea id="dateWritingPrompt" rows="3" maxlength="'+limit+'" placeholder="例如，多寫手上的小動作，把心事藏在對白裡，少用比喻"></textarea>'+
-      '<p class="dt-writing-note">只套用在這條故事線的約會，從下一次寫作開始。篇幅越長，等待時間和用量可能越多</p>'+
+      '<p class="dt-writing-note">只套用在這條故事線的約會，從下一次寫作開始。字數不足時會自動補寫一次，可能增加等待時間和 API 用量</p>'+
       '<p role="alert" hidden></p><button type="button" data-reset>恢復預設</button></div></form>';
     const form=layer.querySelector('form'),field=layer.querySelector('textarea');
     const style=form.elements.namedItem('style'),length=form.elements.namedItem('length');
@@ -280,14 +280,17 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
     '<div class="dt-index"><h2>'+place+'</h2><small>'+modeName(scene.mode)+'</small></div></header>'+
     '<div class="date-cast">'+faces(view,ids)+'<div><strong>'+names+'</strong><time>'+escape(view.time(scene))+'</time></div></div>';
   const mark='<div class="dt-mark" aria-hidden="true"></div>';
-  const waiting='<p role="status" class="dt-wait"><span>'+(!turns.length?'正在寫下開場':'正在續寫')+'</span><i></i><i></i><i></i></p>';
+  const partial=!replay&&globalThis.DateStory?.checkpoint(scene,String(scene.draft||'').trim());
+  const progress=partial?partial.count+' / '+partial.minimum+' 字':'';
+  const waiting='<p role="status" class="dt-wait"><span>'+(partial?'正在補寫這一幕 · '+progress:!turns.length?'正在寫下開場':'正在續寫')+'</span><i></i><i></i><i></i></p>';
   const pending=busy&&turns.length&&scene.draft?prose({role:'user',content:scene.draft}):'';
   const field='<textarea aria-label="妳的動作或台詞" maxlength="1400" rows="1" placeholder="寫下妳的動作或想說的話">'+escape(scene.draft)+'</textarea>'+
     '<button type="submit" class="dt-send" aria-label="接著寫">'+icon('up',20)+'</button>';
   const problem=!busy&&view.nav.error?'<div role="alert" class="dt-problem"><span>'+escape(view.nav.error)+'</span><button type="button" aria-label="關閉提示">'+icon('close',17)+'</button></div>':'';
-  const form='<form id="dateTurn" class="dt-dock">'+problem+(busy?waiting:turns.length?'<div class="dt-input">'+field+'</div>':'<button type="submit" class="dt-cta">'+icon('draw',18)+'寫下開場</button>')+'</form>';
+  const resume=partial?'<div class="dt-resume"><span>已寫 '+progress+'</span><button type="submit">接著補寫'+icon('arrow',15)+'</button></div>':'';
+  const form='<form id="dateTurn" class="dt-dock">'+problem+(busy?waiting:resume+(turns.length?'<div class="dt-input">'+field+'</div>':partial?'':'<button type="submit" class="dt-cta">'+icon('draw',18)+'寫下開場</button>'))+'</form>';
   const finish='<button type="button" class="date-replay-back">'+icon('archive',16)+'返回約會回憶</button>';
-  const opening=busy||problem?'':'<p class="dt-first-try">還沒收到開場，點下方再試一次</p>';
+  const opening=busy||problem||partial?'':'<p class="dt-first-try">還沒收到開場，點下方再試一次</p>';
   const {find,scroll,root}=mount(view,'reading',nav+'<div class="dt-scroll app-content"><div class="dt-wrap">'+cover+
     '<article>'+turns.map(prose).join('')+pending+'</article>'+(replay?mark+finish:!turns.length?opening:'')+'</div></div>'+(replay?'':form));
   const banner=find('.dt-cover');
@@ -298,6 +301,7 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
     return;
   }
   bindWriting(view,root);
+  find('#dateEnd').disabled=!!busy;
   find('#dateEnd').onclick=end;
   const compose=find('#dateTurn'),input=find('textarea');
   if(problem)find('.dt-problem button').onclick=()=>{view.nav.error='';find('.dt-problem').remove()};
@@ -307,6 +311,7 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
       input.style.height='auto';
       input.style.height=input.scrollHeight+'px';
       find('.dt-send').disabled=!input.value.trim();
+      if(partial)find('.dt-resume').hidden=partial.entry!==input.value.trim();
       if(atEnd)scroll.scrollTop=scroll.scrollHeight;
     };
     input.oninput=()=>{resize();saveDraft(input.value)};
@@ -317,7 +322,7 @@ function reader(view,scene,{back,busy,saveDraft,submit,end}){
     if(!busy&&(!input||input.value.trim()))submit(input?.value.trim()||'');
   };
   const latest=find('.date-prose:last-child');
-  if(busy||problem)scroll.scrollTop=scroll.scrollHeight;
+  if(busy||problem||partial)scroll.scrollTop=scroll.scrollHeight;
   else if(latest&&turns.length>1)scroll.scrollTop+=latest.getBoundingClientRect().top-scroll.getBoundingClientRect().top-15;
   collapse();
 }

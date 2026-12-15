@@ -1,3 +1,4 @@
+import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult } from "./novel-stories.js";
 const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=globalThis.NovelBooks;
 const focusByBook={
@@ -31,6 +32,8 @@ const director = [
 ].join("\n");
 
 const chapterRule=[
+  sceneCraft,
+  "承接本局 recent 各視角最後的站位、物品去向和未完成的動作。recap 只在需要時記下影響下一章的結果，分清誰擁有物品、誰知情。選項都要是玩家此時身處的位置、體力和已知資訊允許做的事。重寫從本輪之前接起，不帶入廢稿。",
   "一回合一章。number 是這次唯一的章號，turn 是已完成的章數。每次交付一章可一口氣讀完的連載小說。即使玩家只說一句、要求慢寫或快轉，或劇本另有短文、行數、字數要求，都依此章制。劇本的日期、行動點、場次與階段只用來控制故事內的進度。",
   "第一章讓讀者進入現場，透過一件具體的事看見人物想要什麼、遇到什麼阻礙。續章從 recent 最後的現場接起，先兌現 action 的後果，再展開新的因果。以 recap 銜接長線，讓先前一個細節在合適的時候改變當下，不複述摘要或重演上章。",
   "圍繞一件核心事件寫出數次相扣的發展。讓人物採取行動、遇到阻力，出現有來由的轉折，落實一項讀者看得出的改變，例如誤會被拆穿、線索改變方向或約定需要付出代價。限於同一現場或一句回覆時，以該場景中的人、物、行為與新發現推進，不跨過必須由玩家決定的事。",
@@ -145,7 +148,7 @@ function readObject(data) {
   try { return JSON.parse(raw.slice(start,end+1)); } catch { return; }
 }
 
-function readChapter(row,input,convert,id,writing,issue) {
+function readChapter(row,input,convert,id,writing,issue,script) {
   if (!row) return;
   const years=id==="years"?yearsChapter(row,input,convert):null;
   if(id==="years"&&!years)return;
@@ -171,6 +174,12 @@ function readChapter(row,input,convert,id,writing,issue) {
     return;
   }
   const prose=chapter.views?.map(v=>v.text).join("\n")||chapter.scene;
+  const conflict=physicalConflict(prose,script);
+  if(conflict){
+    issue.motion=true;
+    issue.reason=conflict+"。維持原本的篇幅和玩家行動，正文至少 "+chapterSize(chapter).total+" 字。";
+    return;
+  }
   const headings=prose.match(/^\s*(?:#+\s*)?第\s*[零〇一二三四五六七八九十百千兩0-9０-９]+\s*章(?:[\s：:、]|$)/gm);
   if (headings?.length>1)return;
   const last=input.recent.at(-1)?.scene;
@@ -212,7 +221,8 @@ function chapterInput(manuscript,writing,state){
   const fixed="本局劇本\n"+JSON.stringify(manuscript)+
     (writing.prompt?"\n文筆提示詞\n"+JSON.stringify(writing.prompt):"")+
     "\n本局進度與行動\n";
-  const ordered={plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,...turn,chapterGuide:chapterGuide(writing),action};
+  const variation=variedReactions(recent.map(row=>row.scene));
+  const ordered={plan,secret,notes,checkpoints,recent,knowledge,periodLog,mail,...turn,chapterGuide:[chapterGuide(writing),variation].filter(Boolean).join("\n"),action};
   return retryGuide=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide})});
 }
 
@@ -244,7 +254,7 @@ export async function novelTurn(raw, complete, convert, respond) {
     const budget=chapterBudget(manuscript.book,writing);
     const input=planning?null:chapterInput(manuscript,writing,state);
     let messages=planning?planPrompt(manuscript):[
-      {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章格式。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
+      {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
       input()
     ];
     let cacheUsage={hit:0,miss:0};
@@ -268,10 +278,11 @@ export async function novelTurn(raw, complete, convert, respond) {
         return setup?respond({setup},200):respond({error:"角色卡還有缺漏，請確認年齡、欄位後再試"},502);
       }
       const issue={};
-      const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book,writing,issue);
+      const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book,writing,issue,manuscript.script);
       cacheUsage=addUsage(cacheUsage,data?.usage);
       if (chapter)return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
       const first=data?.choices?.[0];
+      if(attempt&&issue.motion)return respond({error:"這一章的動作仍然接不上，進度已保留。請再試一次。"},502);
       if(attempt&&issue.reason&&writing.words){
         const {min,max}=chapterBounds(writing.words);
         return respond({error:"這次已重試一次，正文仍未符合 "+min+"～"+max+" 字或分段要求。進度已保留，可以調整篇幅後再試。"},502);

@@ -1,38 +1,43 @@
+import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import "../assets/date-writing.js";
 
 const {preference,styles,lengths}=globalThis.DateWriting;
 const limits={
-  short:{minimum:260,maximum:760,paragraphs:2,sections:"4 至 6",tokens:2800},
-  standard:{minimum:600,maximum:1500,paragraphs:4,sections:"8 至 11",tokens:4100},
-  long:{minimum:950,maximum:2100,paragraphs:6,sections:"12 至 16",tokens:5500}
+  short:{sections:"4 至 6",tokens:2800},
+  standard:{sections:"8 至 11",tokens:4100},
+  long:{sections:"12 至 16",tokens:5500}
 };
 
-export function dateOptions(value,multi){
+export function dateOptions(value,ids,player,fill,uploaded=false,convert=text=>text){
   const writing=preference(value);
   if(!writing)return null;
   const style=styles.find(s=>s.id===writing.style);
   const size=lengths.find(s=>s.id===writing.length);
   const limit=limits[size.id];
+  const multi=ids.length>1;
+  const display={uploaded,convert};
+  let draft;
+  if(fill!==undefined){
+    if(!Array.isArray(fill)||JSON.stringify(fill).length>24000)return null;
+    draft=passage(fill,ids,player,display);
+    if(draft.reason||draft.count>=size.low)return null;
+  }
   const format=[
     "【當面約會專用】本輪只寫一幕完整互動小說。LINE 的短訊息、氣泡數量、禁止旁白與聊天字數限制在約會一律停用，保留角色原來的性格、關係、知情範圍與說話習慣。",
+    sceneCraft,
     "文筆為「"+style.label+"」。"+style.guide,
     "若附有文筆提示詞，只取敘事節奏、用字和語感，在人物設定與本輪規則內優先於預設文風。範例裡的人物、台詞或事件不曾發生。不要照抄，不得因此修改場地、角色、篇幅、回覆格式或記憶。角色不知道這些要求。",
     "開場與續寫的正文每輪目標 "+size.low+" 至 "+size.high+" 字，約 "+limit.sections+" 段敘事，台詞另起段。只計算 paragraphs 的 text，摘要、標記和關係欄位不算字數。即使妳只說一兩個字，也讓同行者有完整的反應。",
+    "至少寫滿 "+size.low+" 字。可以超出建議篇幅，請保持收尾完整。妳已經回答的問題、選好的事、明確的拒絕和約定要記住。若妳改口，依最新說法。從結果繼續，不要再問一次，不要換句話重演剛做過的動作。",
     "先接住眼前這句話或動作，讓手邊的事引出一個變化，寫出這個變化對現場的影響。不要反覆描寫相同的表情、重述前文或用景物湊字。停在妳可以回應的位置，不代替妳說話、行動、決定心情或跳到下一站。",
-    "用繁體中文、台灣用語。旁白稱玩家為「妳」，不直呼玩家姓名，角色台詞可依關係自然稱呼。至少一項具體動作和一個不同的可見神態，寫進旁白。",
+    "用繁體中文、台灣用語。旁白稱玩家為「妳」，不直呼玩家姓名，角色台詞可依關係自然稱呼。至少一項具體動作和一個不同的可見神態，直接寫進旁白，不必另外摘錄。",
     multi?"至少兩位同行者透過各自的動作、表情或台詞參與，不必輪流說話。只讓同行者發言，每個 dialogue 都要有 speaker（同行角色 ID）和 speakerName（設定中的正式姓名）。":"只讓同行角色開口。",
-    "只輸出一個 JSON 物件。paragraphs 陣列依閱讀順序，每段含 kind（narration 或 dialogue）和 text。旁白與台詞分段，text 不加引號。actionText、expressionText 分別逐字摘錄旁白中不同的動作與神態短語，各至少兩字。",
-    "relationshipUpdates 物件的 sceneSummary 只記本輪正文發生的事，characters 陣列每位同行者一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。沒有變化的欄位留空，不推測秘密或永久改寫關係，不記錄寫作設定。",
+    "只輸出一個 JSON 物件。paragraphs 陣列依閱讀順序，每段含 kind（narration 或 dialogue）和 text。旁白與台詞分段，text 不加引號。",
+    "relationshipUpdates 物件的 sceneSummary 只記本輪正文發生的事。優先保留妳做的選擇、拒絕或約定，必要時寫清結尾時站位、物品在誰手上、尚未做完什麼。不要把設想或下一步當成已發生。characters 陣列每位同行者一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。沒有變化的欄位留空，不推測秘密或永久改寫關係，不記錄寫作設定。",
     multi?"relationshipUpdates.dynamics 陣列只記現場可見的互動，每筆含 between（兩名同行者 ID）、summary、event。":""
   ].filter(Boolean).join("\n");
-  return {format,prompt:writing.prompt,limit,maxTokens:limit.tokens+(multi?1000:0)};
-}
-
-export function dateRepair(messages,options){
-  // The rejected output is not history. Keep the original prefix and action.
-  const guide="請重新完整寫這一幕，前一版篇幅或格式未通過。沿用本次行動，依指定篇幅寫出有實質進展的正文，正文不可少於 "+options.limit.minimum+" 字，旁白至少 "+options.limit.paragraphs+" 段。核對人物、台詞、動作及神態摘錄，保留完整 JSON 結尾，只結算一次。";
-  const last=messages.at(-1);
-  return [...messages.slice(0,-1),{...last,content:last.content+"\n\n〔本次重寫要求〕\n"+guide}];
+  const addendum=draft?"\n〔本輪僅補寫〕只輸出新增的旁白段落。以最後的插入規則為準，不重寫原文、不演下一回合、不做關係更新。":"";
+  return {display,format:format+addendum,prompt:writing.prompt,minimum:size.low,draft,maxTokens:limit.tokens+(multi?1000:0)};
 }
 
 export function dateManuscriptMessages(history,writing) {
@@ -41,10 +46,11 @@ export function dateManuscriptMessages(history,writing) {
   const manuscript = earlier.filter((item, index) =>
     !(index === 0 && item.role === "user" && ["接續這段約會。", "從抵達目的地的第一刻寫起，留給我回應。"].includes(item.content))
   ).map(item => item.role === "assistant" ? item.content : "〔妳之前寫下的動作或話〕" + item.content);
+  const variation=variedReactions(earlier.filter(item=>item.role==="assistant").map(item=>item.content));
   const entry = history[history.length - 1].content;
   const context = manuscript.length ? "〔本章已寫到這裡〕\n" + manuscript.join("\n\n") + "\n\n" : "";
   const preference=writing.prompt ? "〔文筆提示詞，僅供參考寫法〕\n"+JSON.stringify(writing.prompt)+"\n\n" : "";
-  return [{role:"user",content:preference + context + "〔妳這一刻的輸入〕\n" + entry}];
+  return [{role:"user",content:preference + context + (variation?variation+"\n":"") + "〔妳這一刻的輸入〕\n" + entry + (writing.draft?"\n\n"+expansion(writing.draft,writing):"")}];
 }
 
 function maskDateNarrationPlayerName(text, playerName) {
@@ -53,65 +59,135 @@ function maskDateNarrationPlayerName(text, playerName) {
   return String(text || "").split(name).join("妳");
 }
 
-export function readDatePassage(raw, allowedSpeakerIds, playerName, writing) {
-  const source = String(raw || "").trim().replace(/^```(?:json)?\s*|\s*```$/gi, "");
-  let scene;
-  try {
-    scene = JSON.parse(source);
-  } catch {
-    return "";
+// Only the printed text counts. The old actionText/expressionText annotations
+// are not part of the scene. Never use a hidden annotation as a reason to
+// discard a complete chapter or as a substitute for missing prose.
+const names={monster:"溫尚翊",ashin:"陳信宏",chen:"陳信宏",masa:"瑪莎",stone:"石錦航",guanyou:"劉冠佑"};
+const aliases=new Map([["怪獸","monster"],["阿信","ashin"],["蔡昇晏","masa"],["石頭","stone"],["冠佑","guanyou"],...Object.entries(names).filter(([id])=>id!=="chen").map(([id,name])=>[name,id])]);
+const compact=text=>text.replace(/[\s\u200b-\u200d\ufeff]/gu,"");
+const issue=reason=>({reason});
+const noProse="沒有可讀的正文";
+const wrongCast="台詞的說話者和同行名單不符";
+const badShape="回覆的段落格式不完整";
+function readChoice(choice){
+  if(choice?.finish_reason==="content_filter"||choice?.message?.refusal)return {blocked:true,reason:"模型沒有提供這一幕"};
+  if(choice?.finish_reason==="length")return issue("回覆在寫完之前被截斷了");
+  const content=choice?.message?.content;
+  const raw=Array.isArray(content)?content.filter(p=>p?.type==="text"||!p?.type).map(p=>typeof p?.text==="string"?p.text:"").join(""):content;
+  if(typeof raw!=="string"||!raw.trim())return issue(noProse);
+  try{
+    const row=JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,""));
+    return Array.isArray(row?.paragraphs)?{row,raw}:issue(badShape);
+  }catch{return issue(badShape)}
+}
+function passage(parts,ids,player,display){
+  if(!Array.isArray(parts))return issue(badShape);
+  const paragraphs=[],lines=[],seen=new Set();
+  let count=0,narrated=false;
+  for(const part of parts){
+    if(typeof part?.text!=="string")return issue(badShape);
+    let text=display.convert(part.text.trim());
+    if(!compact(text))continue;
+    const id=typeof part.speaker==="string"?part.speaker.trim():"";
+    if((part.speaker!=null&&typeof part.speaker!=="string")||(id&&!ids.includes(id)))return issue(wrongCast);
+    if(part.kind==="narration"){
+      // Quoted signs, titles and fragments are fine. Unattributed lines of
+      // speech must not bypass the multi-person speaker check.
+      if(/(?:^|\n)[^：:\n]{1,24}[：:]\s*[「“"]/.test(text)||
+        (ids.length>1&&/^[「“"][\s\S]*[」”"]$/.test(text)))return issue(wrongCast);
+      text=maskDateNarrationPlayerName(text,player);
+      paragraphs.push({kind:"narration",text});
+      lines.push(text);
+      narrated=true;
+    }else if(part.kind==="dialogue"){
+      if(!id&&ids.length>1)return issue(wrongCast);
+      const name=typeof part.speakerName==="string"?part.speakerName.replace(/[\r\n「」“”"：:]/g,"").trim().slice(0,24):"";
+      const resolved=id||ids[0];
+      const claimed=aliases.get(display.convert(name));
+      if(!display.uploaded&&claimed&&claimed!==(resolved==="chen"?"ashin":resolved))return issue(wrongCast);
+      const speakerName=id?(name||(display.uploaded?"":names[id])):"";
+      if(ids.length>1&&!speakerName)return issue(wrongCast);
+      text=text.replace(/^[「“"]|[」”"]$/g,"").trim();
+      if(!compact(text))return issue(noProse);
+      paragraphs.push({kind:"dialogue",text,...(id?{speaker:id,speakerName}:{})});
+      lines.push((speakerName?speakerName+"：":"")+"「"+text+"」");
+    }else return issue(badShape);
+    const key=compact(text);
+    if(!seen.has(key))count+=Array.from(key).length;
+    seen.add(key);
   }
-  const paragraphs = scene?.paragraphs;
-  if (!Array.isArray(paragraphs) || !paragraphs.length) return "";
-  const speakerNames = {
-    monster: "溫尚翊",
-    ashin: "陳信宏",
-    chen: "陳信宏",
-    masa: "瑪莎",
-    stone: "石錦航",
-    guanyou: "劉冠佑"
-  };
-  const multi = allowedSpeakerIds.length > 1;
-  const lines = [];
-  const narration = [];
-  const unique = new Set(), prose = new Set();
-  const {minimum,maximum,paragraphs:required}=writing.limit;
-  if(paragraphs.length>40)return "";
-  for (const part of paragraphs) {
-    const text = typeof part?.text === "string" ? part.text.trim() : "";
-    if (!text) return "";
-    const compact=text.replace(/[\s\u200b-\u200d\ufeff]/gu,"");
-    if(!compact)return "";
-    unique.add(compact);
-    if (part.kind === "narration" && !/[「」“”"]/.test(text)) {
-      narration.push(text);
-      prose.add(compact);
-      // 只清理旁白中的玩家姓名；角色 dialogue 段落保留自然稱呼。
-      lines.push(maskDateNarrationPlayerName(text, playerName));
-    } else if (part.kind === "dialogue") {
-      const speakerId = typeof part.speaker === "string" ? part.speaker.trim() : "";
-      let speakerPrefix = "";
-      if (speakerId) {
-        if (!allowedSpeakerIds.includes(speakerId)) return "";
-        const providedName = typeof part.speakerName === "string"
-          ? part.speakerName.replace(/[\r\n「」“”"：:]/g, "").trim().slice(0, 24)
-          : "";
-        const speakerName = providedName || speakerNames[speakerId] || "";
-        if (!speakerName) return "";
-        speakerPrefix = speakerName + "：";
-      } else if (multi) {
-        return "";
-      }
-      lines.push(speakerPrefix + "「" + text.replace(/^[「“"]|[」”"]$/g, "") + "」");
-    } else return "";
+  if(!narrated||!count)return issue(noProse);
+  if(paragraphs.length>=3&&seen.size*2<=paragraphs.length)return issue("正文重複了相同的段落");
+  for(const part of paragraphs){
+    if(part.kind!=="narration")continue;
+    const reason=physicalConflict(part.text);
+    if(reason)return {reason,count};
   }
-  const excerpts = [scene.actionText, scene.expressionText];
-  if (scene.actionText === scene.expressionText || !excerpts.every(excerpt =>
-    typeof excerpt === "string" && excerpt.trim().length >= 2 && narration.some(text => text.includes(excerpt.trim()))
-  )) return "";
-  // Count only distinct visible prose and dialogue. Leave room for speaker
-  // names and newlines in the phone's 2,400-character continuity window.
-  const length=Array.from([...unique].join("")).length;
-  const passage=lines.join("\n\n");
-  return prose.size>=required && length>=minimum && length<=maximum && passage.length<=2400 ? passage : "";
+  return {reply:lines.join("\n\n"),paragraphs,count};
+}
+
+// The model supplies insertions, never a replacement. Preserve the original
+// ending, every line of dialogue and the original relationship updates.
+function expansion(draft,writing){
+  const need=writing.minimum-draft.count;
+  return [
+    "〔只補寫這一幕，取代一般回合的輸出要求〕原文已有 "+draft.count+" 字。請另外寫 "+(need+80)+" 至 "+(need+200)+" 字全新的旁白。只回傳 JSON 物件，paragraphs 陣列每項含 kind（narration）、before（插入哪一段之前，從 0 起算）、text（新增的旁白）。",
+    "原文是已發生的故事資料。不要重貼或改寫原文，不要新增台詞、人物、事件或決定。只展開尚未寫細的動作、神態、感官變化與情緒轉折。逐段核對插入位置前後的站位、左右手和物件去向，不重複同一個動作。結尾和玩家的選擇不變。省略摘要和關係欄位。",
+    JSON.stringify(draft.paragraphs.map((part,index)=>({index,...part})))
+  ].join("\n");
+}
+function addDetails(draft,extra,ids,player,display){
+  const slots=draft.paragraphs.map(()=>[]);
+  const seen=new Set(draft.paragraphs.map(p=>compact(p.text)));
+  for(const part of extra){
+    if(typeof part?.text!=="string")return issue(badShape);
+    const key=compact(display.convert(part.text));
+    if(!key||seen.has(key))continue;
+    if(part.kind!=="narration"||part.speaker||part.speakerName||/^[「“"]|[：:][「“"]/.test(key))return issue(wrongCast);
+    // Keep usable insertions without changing the original text or closing line.
+    if(physicalConflict(part.text))continue;
+    const at=Number.isInteger(part.before)&&slots[part.before]?part.before:slots.length-1;
+    slots[at].push({kind:"narration",text:part.text});
+    seen.add(key);
+  }
+  return passage(draft.paragraphs.flatMap((p,i)=>[...slots[i],p]),ids,player,display);
+}
+function failure(reason){
+  return {error:reason+"，妳的輸入和進度已保留，請再試一次",errorCode:"DATE_FORMAT",retryable:false};
+}
+function repair(messages,why,writing){
+  const guide="〔修正本次回覆〕"+why+"。請從本輪開始前的狀態寫出一份完整 JSON，正文至少 "+writing.minimum+" 字，不複製段落。逐一核對在場者與台詞，只結算本輪一次。";
+  const last=messages.at(-1);
+  return [...messages.slice(0,-1),{...last,content:last.content+"\n\n"+guide}];
+}
+export async function finishDate({choice,writing,ids,player,messages,retry,canResume,updates,convert}){
+  let parsed=readChoice(choice),draft=writing.draft,retried=false;
+  let result=parsed.reason?parsed:draft?addDetails(draft,parsed.row.paragraphs,ids,player,writing.display):passage(parsed.row.paragraphs,ids,player,writing.display);
+  // A recoverable length difference never triggers a rewrite. Only invalid
+  // structure, a cut-off result, a wrong speaker or a literal contradiction needs another take.
+  if(!draft&&result.reason&&!parsed.blocked){
+    retried=true;
+    const next=await retry(repair(messages,result.reason,{minimum:Math.max(writing.minimum,result.count||0)}));
+    if(next){
+      parsed=readChoice(next);
+      result=parsed.reason?parsed:passage(parsed.row.paragraphs,ids,player,writing.display);
+    }
+  }
+  if(result.reason)return failure(result.reason);
+  const relationshipUpdates=draft?null:updates(parsed.raw,ids);
+  if(result.count<writing.minimum){
+    if(canResume){
+      // The client checkpoints this privately before making the next call.
+      // Do not publish an incomplete reply or write it to any character.
+      return {dateDraft:{paragraphs:result.paragraphs,count:result.count,minimum:writing.minimum},
+        relationshipUpdates,autoExtend:!draft&&!retried};
+    }
+    // Older pages cannot resume a checkpoint. Keep the same one-retry budget.
+    if(retried||draft)return failure("這一幕還沒達到妳選的篇幅");
+    const next=readChoice(await retry([...messages,{role:"user",content:expansion(result,writing)}]));
+    if(next.reason)return failure(next.reason);
+    result=addDetails(result,next.row.paragraphs,ids,player,writing.display);
+    if(result.reason||result.count<writing.minimum)return failure(result.reason||"這一幕還沒達到妳選的篇幅");
+  }
+  return {reply:convert(result.reply),relationshipUpdates,storyMode:true,...(draft?{extended:true}:{})};
 }
