@@ -250,17 +250,36 @@ try{
   await send(raw,base,400);
   await send({...raw,cards:{g0f1:"17",g1f1:"36"}},base,400);
   raw.cards={g0f1:"27",g1f1:"36"};
+  const {priestChoices}=globalThis.NovelBooks;
+  const dream=["我循著腳步聲往前走","我試著叫住那道影子","我閉上眼睛"];
+  const firstDream=await send(raw,{...base,choices:dream});
+  assert.deepEqual(firstDream.choices,dream);
+  assert.match(last.messages[0].content,/非結局的 choices 提供 3 至 5/);
+  assert.doesNotMatch(JSON.stringify(last.messages),/不給任何選項|預告結局或給選單/);
+  const rewrite=await send({...raw,rewrite:1},{...base,choices:["A. 我停下來","我停下來",""]});
+  assert.equal(rewrite.choices[0],"我停下來");
+  assert.equal(new Set(rewrite.choices).size,3);
   for(const beat of [0,1,2,3,4,4,4,6,6]){
     out=await send(raw,{...base,choices:[],scene:scene("鐘響了"+raw.turn+"聲。"),next:true,axes:{"信任":10}});
-    assert.equal(out.progress.beat,beat);assert(!out.choices.length&&!out.stats.length);
+    assert.equal(out.progress.beat,beat);
+    assert.equal(new Set(out.choices).size,3);
+    assert.deepEqual(out.stats,[]);
+    assert.deepEqual(priestChoices({progress:out.progress,choices:[]}),out.choices);
+    assert.deepEqual(priestChoices(out),out.choices);
+    if(beat<3)assert.doesNotMatch(out.choices.join(""),/信件|教堂|神父/);
+    assert.equal(out.choices.includes("明天一早去教堂"),!!out.progress.ready);
     if(raw.progress?.beat===3)assert(out.scene.endsWith("祝你祷告愉快。"));
     assert.equal(Object.keys(out.progress.axes).length,22);
     if(raw.turn===6){
       const rest=resume(raw,out);
+      const stay=await send(resume(raw,out,out.choices[0]),{...base,next:true});
+      assert.equal(stay.progress.beat,4);
+      assert.equal(stay.choices.length,5);
+      assert.deepEqual(priestChoices(stay),stay.choices);
       for(const opts of [{pace:"skip"},{pace:"slow",action:"",jumpTo:"下次見面"}]){
         const moved=await send({...rest,...opts},{...base,next:true});
         assert.equal(moved.progress.beat,6);
-        assert.deepEqual(moved.choices,[]);
+        assert.deepEqual(moved.choices,base.choices);
         assert.deepEqual(moved.stats,[]);
       }
       for(const opts of [{pace:"fast"},{pace:"skip",action:"先不要快轉"},{pace:"slow"}]){
@@ -272,8 +291,11 @@ try{
         assert.equal(same.progress.beat,4);
       }
     }
-    raw=resume(raw,out,raw.turn===6?"到明天":"繼續");
+    raw=resume(raw,out,raw.turn===6?out.choices.at(-1):"繼續");
   }
+  const finished=await send(raw,{...base,ending:"雨過天晴"});
+  assert.deepEqual(finished.choices,[]);
+  assert.deepEqual(priestChoices(finished),[]);
   raw={...start("school"),cards:{g0f0:"小花",g1f0:"曖昧",g1f1:"吉他社"}};
   if(!campus)await send(raw,base,400);
   else {

@@ -103,5 +103,36 @@
     const paragraphs=new Set(lines);
     return paragraphs.size>=6 && Array.from([...paragraphs].join("")).length>=800;
   }
-  globalThis.NovelBooks={books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
+  // The stored beat is the NEXT scene. Old saves and incomplete replies need
+  // the same actions in the reader, rewrite preview and Worker, without a reroll.
+  const priestActions=[
+    ["我伸手試試，能不能碰到那道影子","我往後退一步，看看它會不會跟著動","我閉上眼，仔細聽聲音從哪裡來"],
+    ["我試著記住夢裡最後一個畫面","我動了動手指，摸索身下的觸感","我先不睜眼，聽聽四周的動靜"],
+    ["我伸手開燈，看看房裡有哪裡不對","我坐起來，先找點水喝","我摸到手機，把還記得的夢寫下來"],
+    ["我捏住紙角，小心地把信攤開來讀","我先看落款，再從頭讀起","我把信拿到光線亮一點的地方，逐行往下讀"],
+    ["我把信翻過來，檢查背面有沒有字","我拿出手機，先把這封信拍下來","我盯著那行落款，試著認出是誰的字"]
+  ];
+  const tonight=["我留在這裡，查一下教堂開門的時間","我把信收好，給明早設個鬧鐘"];
+  const everyday=["我先不出聲，仔細看看周圍的動靜","我想把剛才沒弄懂的地方問清楚","我退開一點，給自己留點時間想想"];
+  const visit="明天一早去教堂";
+  function priestChoices({choices,ending,progress}) {
+    if(ending)return [];
+    const actions=new Set();
+    for(const action of Array.isArray(choices)?choices:[]){
+      if(typeof action==="string"&&action.trim())actions.add(action.trim());
+    }
+    // Once the player has decided to go, reserve one slot for an explicit
+    // next-day command that cloisterContext recognizes, even in legacy saves.
+    const ready=progress?.beat===4&&progress.ready;
+    if(ready)actions.delete(visit);
+    const fallback=ready?tonight:priestActions[progress?.beat]||everyday;
+    for(const action of fallback){
+      if(actions.size>=(ready?2:3))break;
+      actions.add(action);
+    }
+    const result=[...actions].slice(0,ready?4:5);
+    if(ready)result.push(visit);
+    return result;
+  }
+  globalThis.NovelBooks={priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
 })();

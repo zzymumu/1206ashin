@@ -207,6 +207,7 @@
     let run=null, rows=[], originals=[], baseline=null, view="", busy=false, controller, alive=true, serial=0, picks=[];
     const visible=()=>alive&&env.visible()&&root.isConnected;
     const current=()=>run.history.at(-1);
+    const choicesFor=t=>run.book==="priest"?window.NovelBooks.priestChoices(t):t.choices;
     const home=()=>env.home();
     function keyboard(){
       const viewport=window.visualViewport;
@@ -729,19 +730,20 @@
     function reader(){
       view="reader";editions=[];scrolls=[];jumpDraft="";
       const t=current();
-      picks=picks.filter(c=>t.choices.includes(c));
+      const actionsForTurn=choicesFor(t);
+      picks=picks.filter(c=>actionsForTurn.includes(c));
       const multi=t.progress?.step==="free";
       const talk=t.progress?.mode==="dialog";
-      const openReply=run.book==="priest"||(!run.book&&!t.choices.length);
+      const openReply=!run.book&&!actionsForTurn.length;
       const label=multi?"下一章":"送出行動並開始下一章";
-      const hint=openReply?"寫下行動，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+t.choices.length)+"　自由輸入";
+      const hint=openReply?"寫下行動，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+actionsForTurn.length)+"　自由輸入";
       const controls=t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
         `<div class="nv-compose">
         <textarea data-input maxlength="1200" rows="1" aria-label="自由回覆" placeholder="${hint}"></textarea>
         ${button("send",multi?label:glyph("send",21),"nv-send"+(multi?" is-multi":""),"",label)}</div>`;
       const options=openReply||t.ending?"":`<div class="nv-options">
-        ${t.choices.length?`<h3>${multi?"下一章 · 自由行動可選三項":"下一章，妳想怎麼做？"}</h3>`:""}
-        ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
+        ${actionsForTurn.length?`<h3>${multi?"下一章 · 自由行動可選三項":"下一章，妳想怎麼做？"}</h3>`:""}
+        ${actionsForTurn.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
       const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","章節目錄與設定");
       const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}本章已存</small>
@@ -796,8 +798,9 @@
       view="versions";
       edition=index;
       const t=editions[index];
-      const choices=t.choices.length?`<div class="nv-preview-choices"><h3>這一版的選項</h3>
-        ${t.choices.map((s,i)=>`<p>${String.fromCharCode(65+i)}　${esc(s)}</p>`).join("")}</div>`:"";
+      const actionsForTurn=choicesFor(t);
+      const choices=actionsForTurn.length?`<div class="nv-preview-choices"><h3>這一版的選項</h3>
+        ${actionsForTurn.map((s,i)=>`<p>${String.fromCharCode(65+i)}　${esc(s)}</p>`).join("")}</div>`:"";
       const posts=(t.posts||[]).map(p=>`<div class="nv-form">${esc(p)}</div>`).join("");
       const tabs=editions.map((_,i)=>button("edition",i?"版本 "+(i+1):"原版",i===index?"nv-selected":"",i)).join("");
       page(nav("挑選版本","keep",button("font","Aa","nv-round nv-size","","切換文字大小")),
@@ -1052,7 +1055,7 @@
       }
       if(a==="restart")return replay(run);
       if(a==="choose"){
-        const option=current().choices[Number(v)];
+        const option=choicesFor(current())[Number(v)];
         if(current().progress?.step==="free"){
           if(picks.includes(option))picks=picks.filter(s=>s!==option);
           else picks.push(option);

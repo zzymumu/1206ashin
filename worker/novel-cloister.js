@@ -1,4 +1,4 @@
-// Only narrative is shown. Numeric tracks and continuity notes remain inside the run.
+// Only prose and player actions are shown. Tracks and continuity notes stay private.
 const axes="熟悉度 信任 安全感 牧靈關心 動機懷疑 身體吸引 情感依賴 私人佔有欲 自我克制 界線壓力 負罪感 主動靠近意願 主動淨化意願 現實與公開風險 夢境強度 白天殘留 睡眠損耗 身體敏感度 淫魔興趣 淫魔干預頻率 對規則的理解 反抗意願".split(" ");
 const paragraphs=[
   "第一章從夢境內部開始。讓夢中一件反常的事發展、轉折，埋下第二章會改變的細節。依魔的脾氣細寫無面孔夢影、光線、動線、距離、聲音、溫度、呼吸和夢境失重，神父尚未出現。禁止寫醒來、信件和教堂。夢至少兩章，首章仍在夢中，next 設 false。",
@@ -34,7 +34,9 @@ export function cloisterContext(state,progress) {
   state.axes=state.turn?tracks(progress.axes):tracks({自我克制:94,夢境強度:42,淫魔興趣:65});
   state.paused=beat===4&&progress.ready;
   return [
-    "本冊專屬格式覆蓋通用選項與數值要求。無標題，不給任何選項、判定、數字、階段或任務，choices 與 stats 均為空陣列。正文使用第二人稱「你」，中文敘事。在下列場景內完成一章，延續上章的具體變化，讓眼前發生的事有新的結果。",
+    "本冊無標題，不顯示判定、數值、階段或任務，stats 為空陣列。正文使用第二人稱「你」，中文敘事。在下列場景內完成一章，延續上章的具體變化，讓眼前發生的事有新的結果。",
+    "從第一章起，非結局的 choices 提供 3 至 5 個不同的第一人稱短句，分別回應本章末尾具體的物件、動作或對話。只用玩家已知的線索，不劇透、不替玩家決定，不把選項寫進正文或信裡。結局 choices 留空。",
+    beat===4?"決定明天去教堂後，choices 只列今晚能做的事。前往次日的選項由介面另加。":"選項須配合下一個必經節點，不提前揭露未出現的人物、信件或地點。",
     beat===0&&state.turn>0?
       "承接上一章尚未結束的夢，讓先前反常的細節產生新後果。這一章讓夢自然斷裂，next 設 true。醒來另起一章。神父尚未出現，禁止寫信件和教堂。":
     beat===6&&(skip||state.pace==="fast")?
@@ -59,6 +61,7 @@ export function cloisterResult(row,state,chapter,convert) {
     ready:beat===4, axes:tracks(row.axes,state.axes),
     privateRecord:convert(clip(row.privateRecord,2500))||state.privateRecord
   };
-  chapter.heading="";chapter.choices=[];chapter.stats=[];chapter.mail=[];
+  chapter.choices=globalThis.NovelBooks.priestChoices(chapter);
+  chapter.heading="";chapter.stats=[];chapter.mail=[];
   return true;
 }
