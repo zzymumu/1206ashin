@@ -1,4 +1,4 @@
-/* Story Book. UI and per-story setting revisions for the two birthday phones. */
+/* Time Machine manages saves. LINE edits the active story on both phones. */
 (() => {
   "use strict";
   const escape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -39,7 +39,7 @@
     person:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0Z",
     world:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20",
     heart:"M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5Z",clock:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2",
-    files:"M7 3h8l5 5v13H5V3zM14 3v6h5M9 13h7m-7 4h4",edit:"M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9Z",
+    files:"M7 3h8l5 5v13H5V3zM14 3v6h5M9 13h7m-7 4h4",
     tune:"M2 7h5m4 0h11M2 17h11m4 0h5M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
     magic:"M12 2Q11 11 3 12q8 1 9 10 1-9 9-10-8-1-9-10ZM20 2v5m-2.5-2.5h5",
     trash:"M3 6h18M9 3h6M5 6l1 15h12l1-15M10 10v7m4-7v7",restore:"M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2",
@@ -159,22 +159,55 @@
     controls?.abort();
     controls=null;
   }
-  function open(host,api){
+  function header(title,action="",back="home"){
+    return `<header>${button(back,svg(back==="home"?"home":"back",22),"sb-icon","",back==="home"?"回桌面":"返回")}<h1>${title}</h1><div>${action}</div></header>`;
+  }
+  function mount(host,api,perform,submit,line=false){
     close();
     controls=new AbortController();
-    host.innerHTML='<div class="app-status-spacer"></div><main class="sb-app" aria-label="時光機"></main><div class="app-homebar"></div>';
-    const root=host.querySelector(".sb-app"),q=s=>root.querySelector(s),alive=()=>root.isConnected&&api.visible();
-    // New stories use a name dialog on 1128 and a full editor on 1206.
-    // Both phones also use the dialog for manual save names.
+    const {signal}=controls;
+    host.innerHTML=line
+      ? '<main class="sb-app sb-settings" aria-label="人設與故事設定"></main>'
+      : '<div class="app-status-spacer"></div><main class="sb-app" aria-label="時光機"></main><div class="app-homebar"></div>';
+    const root=host.querySelector(".sb-app"),q=s=>root.querySelector(s),alive=()=>!signal.aborted&&root.isConnected&&api.visible();
     window.watchWritingViewport?.(root,preparing=>{
       const prompt=q(".sb-prompt");
       if(prompt)return window.fitWritingViewport(prompt,q(".sb-sheet"),{preparing});
       if(q(".sb-editor"))return window.fitWritingViewport(root,q(".sb-scroll"),{inline:true,preparing});
       return false;
-    },controls.signal);
-    let busy=false,tab="stories",saves=[],editor=null,filter="manual",error="",dirty=false;
+    },signal);
+    let busy=false;
     const profile=api.profiles, hero=()=>api.hero?.()||(profile?"陳信宏":"溫尚翊"), schema=groups(api);
     const fieldMap=new Map(schema.flatMap(([,section,list])=>list.map(f=>[f[0],f])));
+    async function run(action){
+      if(busy||!alive())return;
+      busy=true;
+      root.setAttribute("aria-busy","true");
+      try{await action()}catch(e){if(alive())api.toast(e.message||"這次操作沒有完成")}
+      finally{busy=false;root.removeAttribute("aria-busy")}
+    }
+    root.addEventListener("click",e=>{
+      const b=e.target.closest("[data-book]");
+      if(!b||!root.contains(b))return;
+      e.preventDefault();e.stopPropagation();
+      run(()=>perform(b.dataset.book,b.dataset.key));
+    });
+    root.addEventListener("submit",e=>{
+      e.preventDefault();e.stopPropagation();
+      run(()=>submit(e.target));
+    });
+    document.addEventListener("keydown",e=>{
+      if(!alive()||e.key!=="Escape"||e.isComposing)return;
+      e.preventDefault();e.stopPropagation();
+      run(()=>perform(line?"cancel":q(".sb-sheet")?"dismiss":"home"));
+    },{signal,capture:true});
+    root.innerHTML='<div class="sb-empty">正在讀取故事…</div>';
+    return {root,q,alive,run,profile,hero,schema,fieldMap};
+  }
+
+  function open(host,api){
+    const {root,q,alive,run,profile,hero,fieldMap}=mount(host,api,perform,submit);
+    let tab="stories",saves=[],filter="manual",error="";
     const relation=s=>profile?s.relationship?.status||"未指定關係":s.relationship==="custom"?s.relationshipCustom||"自訂關係":labelFor(fieldMap.get("relationship"),s.relationship);
     const period=s=>!profile&&s.storyWorld!=="modern"?labelFor(fieldMap.get("storyWorld"),s.storyWorld):(s.currentStoryYear||s.storyPeriod||2026)+" 年";
     const sub=s=>[period(s),relation(s)].filter(Boolean).join(" · ");
@@ -183,11 +216,8 @@
     const byId=id=>saves.find(r=>r.id===id);
     const status=()=>error?`<p class="sb-note sb-danger">${escape(error)} ${button("retry","重新讀取")}</p>`:"";
     const cover=(small=false)=>`<div class="sb-cover${small?" sb-compact":""}" aria-hidden="true">${icon}</div>`;
-    function header(title,action="",back="home"){
-      return `<header>${button(back,svg(back==="home"?"home":"back",22),"sb-icon","",back==="home"?"回桌面":"返回")}<h1>${title}</h1><div>${action}</div></header>`;
-    }
     function tabs(){
-      return `<nav>${[["stories","restore","故事線"],["edit","person","人設與劇情"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,23)+name,tab===id?"selected":"",id)).join("")}</nav>`;
+      return `<nav>${[["stories","restore","故事線"],["saves","save","存檔"]].map(([id,g,name])=>button("tab",svg(g,23)+name,tab===id?"selected":"",id)).join("")}</nav>`;
     }
     function stories(){
       const active=current(),s=active.settings;
@@ -198,14 +228,14 @@
       return header("時光機",tools)+`<div class="sb-scroll">
         <article class="sb-now">
           <div class="sb-main">${cover()}<div><small><i></i>目前故事</small><h2>${escape(nameOf(active))}</h2><p>${escape(stats)}</p>${plot?'<p class="sb-preview">'+escape(plot)+'</p>':""}</div></div>
-          <div class="sb-actions">${button("edit",svg("edit",17)+"人設與劇情","sb-solid",active.id)}${button("save",svg("save",17)+"儲存進度","sb-soft")}</div>
+          <div class="sb-actions">${button("save",svg("save",17)+"儲存進度","sb-solid")}</div>
         </article>
         <div class="sb-flex"><h2>切換故事線</h2>${button("tab","讀取存檔"+svg("next",15),"sb-text","saves")}</div>
         ${status()}
         ${list.length?list.map(p=>`<article class="sb-row">
            <div class="sb-main">${cover(true)}<div><h3>${escape(p.name)}</h3><p>${escape(sub(p.settings||{}))}</p><p>${escape(date(p.updatedAt||p.createdAt))}</p></div>
              ${button("switch","切換","sb-soft",p.id,"切換到"+p.name)}</div>
-           ${profile?'<div class="sb-right">'+button("edit","編輯人設","sb-text",p.id)+(p.id!=="default"?button("remove","刪除故事","sb-text sb-danger",p.id):"")+'</div>':byId(p.id)?.branch?'<div class="sb-right">'+button("remove","刪除故事","sb-text sb-danger",p.id)+'</div>':""}
+           ${(profile?p.id!=="default":byId(p.id)?.branch)?'<div class="sb-right">'+button("remove","刪除故事","sb-text sb-danger",p.id)+'</div>':""}
           </article>`).join(""):""}
         ${button("new",svg("plus",18)+"建立新故事","sb-create")}
         <p class="sb-note">每條故事線都有自己的手機。新故事會從初始桌面開始，切回來就能接著用原本的手機。只有 API、語音服務和真人玩家帳號會沿用</p>
@@ -245,8 +275,8 @@
       for(const sibling of root.children)sibling.inert=true;
       root.insertAdjacentHTML("beforeend",`<div class="sb-shade" data-book="dismiss"></div><div class="sb-prompt"><section class="sb-sheet" role="dialog" aria-modal="true" aria-label="${branch?"新增故事線":"儲存進度"}">
         <div class="sb-flex"><h2>${branch?"新增故事線":"儲存進度"}</h2>${button("dismiss",svg("close"),"sb-icon","","取消")}</div>
-        <p>${branch?"會先替目前的故事自動存檔，再開啟全新的手機。可在「存檔」的「自動備份」中讀取":"保留目前的人設、對話與故事進度"}</p>
-        <form data-create="${branch?"branch":"save"}"><input type="text" name="name" maxlength="60" required autocomplete="off" placeholder="${branch?"替新故事取名":"例如　重逢前一晚"}" aria-label="${branch?"故事名稱":"存檔名稱"}">
+        <p>${branch?"會先自動備份目前進度，再切換到全新的手機。切換後可到 LINE 主頁設定人設與故事":"保留目前的人設、對話與故事進度"}</p>
+        <form data-create="${branch?"branch":"save"}"><input type="text" name="name" maxlength="${branch&&profile?80:60}" required autocomplete="off" placeholder="${branch?"替新故事取名":"例如　重逢前一晚"}" aria-label="${branch?"故事名稱":"存檔名稱"}">
         <button class="sb-solid" type="submit">${branch?"建立並切換":"儲存進度"}</button></form></section></div>`);
       q(".sb-sheet input").focus({preventScroll:true});
     }
@@ -260,6 +290,54 @@
       try{saves=await api.slots();error=""}catch(e){error=e.message||"無法讀取存檔"}
       draw();
     }
+    async function perform(a,id){
+      if(a==="home"){api.home();return}
+      if(a==="dismiss"){dismiss();return}
+      if(a==="retry"){await refresh();return}
+      if(a==="tab"){
+        if(tab===id){q(".sb-scroll").scrollTop=0;return}
+        tab=id;draw();return;
+      }
+      if(a==="filter"){filter=id;draw();return}
+      if(a==="save"||a==="new"){promptName(a==="new");return}
+      const record=byId(id);
+      if(a==="delete"||a==="overwrite"){
+        if(!record)return;
+        const message=a==="delete"?"刪除「"+record.name+"」這份存檔嗎？目前遊玩的進度會保留":"用目前的進度覆蓋「"+record.name+"」嗎？原有存檔會被取代";
+        if(!confirm(message))return;
+        if(a==="delete")await api.removeSave(id);else await api.snapshot(record.name,id);
+        await refresh();api.toast(a==="delete"?"已刪除存檔":"已覆蓋存檔");return;
+      }
+      if(a==="remove"){
+        await api.removeProfile(id);await refresh();return;
+      }
+      if(a==="switch"||a==="load"){
+        const switching=profile&&a==="switch";
+        const story=switching?api.stories(saves).find(p=>p.id===id):record;
+        if(!story)return;
+        const message=switching?"切換到「"+story.name+"」嗎？目前的故事進度會保留":
+          (a==="switch"?"切換到故事線":"讀取存檔")+"「"+story.name+"」嗎？會先自動備份現在的進度";
+        if(!confirm(message))return;
+        if(switching)await api.switchProfile(id);else await api.restore(id,a==="switch");
+        if(!alive())return;
+        tab="stories";await refresh();api.toast((a==="load"?"已讀取":"已切換到")+"「"+story.name+"」");
+      }
+    }
+    async function submit(form){
+      const name=form.elements.name.value.trim();
+      if(!name)throw Error("請先輸入名稱");
+      const branch=form.dataset.create==="branch";
+      if(branch)await api.branch(name);else await api.snapshot(name);
+      if(!alive())return;
+      tab=branch?"stories":"saves";filter="manual";
+      await refresh();api.toast((branch?"已建立故事線":"已儲存進度")+"「"+name+"」");
+    }
+    run(refresh);
+  }
+
+  function openSettings(host,api){
+    const {root,q,alive,run,profile,hero,schema,fieldMap}=mount(host,api,perform,commit,true);
+    let editor=null,dirty=false;
     function field(spec,s){
       const [key,title,config,hint="",long]=spec, id="sb-"+key.replaceAll(".","-");
       let val=String(read(s,key)??"");
@@ -288,11 +366,11 @@
     }
     function fields(){
       const st=editor.settings;
-      const details=([g,title,list])=>`<details class="sb-part" data-part="${g}" ${editor.isNew&&g==="world"?"open":""}><summary>${svg(g)}<strong>${escape(g==="magic"?hero()+"的人設":title)}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
-      root.innerHTML=header(editor.isNew?"建立故事":"人設與劇情",'<button class="sb-text" type="submit" form="sb-editor">儲存</button>',"cancel")+
+      const details=([g,title,list])=>`<details class="sb-part" data-part="${g}"><summary>${svg(g)}<strong>${escape(g==="magic"?hero()+"的人設":title)}</strong>${svg("down",17)}</summary><div>${list.map(spec=>field(spec,st)).join("")}</div></details>`;
+      root.innerHTML=header("人設與故事設定",'<button class="sb-text" type="submit" form="sb-editor">儲存</button>',"cancel")+
         `<div class="sb-scroll"><form id="sb-editor" class="sb-editor">
-          <div class="sb-intro"><small>${editor.isNew?"新故事":editor.id===current().id?"目前故事":"其他故事線"}</small><h2>${escape(nameOf(editor))}</h2>
-            <p>${editor.isNew?"會先替目前的故事自動存檔，再開啟全新的手機。可在「存檔」的「自動備份」中讀取":editor.id===current().id?"儲存後，下一則 LINE 回覆就會依新設定接續。已經聊過的內容會保留":"這次編輯只會套用到這條故事線"}</p></div>
+          <div class="sb-intro"><small>目前故事</small><h2>${escape(editor.name)}</h2>
+            <p>只套用到這條故事線。下一則回覆會依新設定接續，原本的聊天記錄會保留</p></div>
           ${profile?"":'<datalist id="sb-identities">'+api.identities.map(v=>'<option value="'+escape(v)+'">').join("")+'</datalist>'}
           ${schema.map(details).join("")}
           <details class="sb-part" data-part="files"><summary>${svg("files")}<strong>設定文件</strong>${svg("down",17)}</summary><div>
@@ -302,16 +380,15 @@
             <input id="sb-files" type="file" accept=".txt,.md,.markdown,.json,.csv,.pdf,.docx" multiple hidden>
             <small>最多 8 份，每份 12 MB、25,000 字。每次最多載入 36,000 字，包含最新修訂</small>
           </div></details>
-          <button type="submit" class="sb-solid sb-wide">${editor.isNew?"儲存並切換到新故事":"儲存設定"}</button>
+          <button type="submit" class="sb-solid sb-wide">儲存設定</button>
           ${profile?"":button("reset","重置劇情設定","sb-text sb-danger sb-wide")}
-        </form></div>`+(editor.isNew||editor.id!==current().id?"":tabs());
+        </form></div>`;
       docList();showOptions();
     }
 
-    async function begin(id,isNew=false){
-      const target=isNew?{id:"story-"+crypto.randomUUID().replaceAll("-","").slice(0,18),name:"新故事",settings:{relationship:{status:"初次認識"}}}:
-        id===current().id?current():api.stories(saves).find(p=>p.id===id);
-      if(!target)throw Error("找不到要編輯的故事");
+    async function begin(){
+      const target=await api.current();
+      if(!alive())return;
       const settings={...target.settings};
       if(profile){
         settings.storyName=target.name;
@@ -319,10 +396,10 @@
         settings.storyPeriod=String(year>=1992&&year<=2026?year:2026);
         settings.plotProgression||="natural";settings.storyTone||="natural";settings.interactionMode||="line";
       }
-      const docs=isNew?[]:await api.docs(target.id);
+      const docs=await api.docs(target.id);
       if(!alive())return;
-      editor={...target,isNew,settings,docs,changedDocs:false};
-      dirty=false;tab="edit";fields();
+      editor={...target,settings,docs,changedDocs:false};
+      fields();
     }
     async function upload(files){
       if(files.length+editor.docs.length>8)throw Error("每條故事線最多可以加入 8 份文件");
@@ -347,35 +424,15 @@
       const changed=stampEdits(old,next,api);
       await api.apply(editor,changed);
       if(!alive())return;
-      tab="stories";editor=null;dirty=false;
-      await refresh();api.toast("已儲存人設與劇情");
+      dirty=false;
+      api.back();api.toast("已儲存人設與故事設定");
     }
-    function abandon(){
-      if(dirty&&!confirm("還沒儲存這次修改，要放棄變更嗎？"))return false;
-      editor=null;dirty=false;return true;
-    }
-    async function run(action){
-      if(busy||!alive())return;
-      busy=true;
-      root.setAttribute("aria-busy","true");
-      try{await action()}catch(e){if(alive())api.toast(e.message||"這次操作沒有完成")}
-      finally{busy=false;root.removeAttribute("aria-busy")}
-    }
-    async function perform(a,id){
-      if(a==="home"){api.home();return}
-      if(a==="dismiss"){dismiss();return}
-      if(a==="retry"){await refresh();return}
-      if(a==="tab"||a==="cancel"){
-        const to=a==="cancel"?"stories":id;
-        if(tab===to){q(".sb-scroll").scrollTop=0;return}
-        if(editor&&!abandon())return;
-        if(to==="edit"){await begin(current().id);return}
-        tab=to;draw();return;
+    function perform(a,id){
+      if(a==="cancel"){
+        if(!dirty||confirm("還沒儲存這次修改，要放棄變更嗎？"))api.back();
+        return;
       }
-      if(a==="edit"){await begin(id);return}
-      if(a==="filter"){filter=id;draw();return}
-      if(a==="save"){promptName(false);return}
-      if(a==="new"){if(profile)await begin("",true);else promptName(true);return}
+      if(a==="retry")return load();
       if(a==="drop"){
         if(confirm("移除這份設定文件嗎？儲存後才會生效")){
           editor.docs=editor.docs.filter(d=>d.id!==id);editor.changedDocs=true;dirty=true;docList();
@@ -389,35 +446,7 @@
         }
         return;
       }
-      const record=byId(id);
-      if(a==="delete"||a==="overwrite"){
-        if(!record)return;
-        const message=a==="delete"?"刪除「"+record.name+"」這份存檔嗎？目前遊玩的進度會保留":"用目前的進度覆蓋「"+record.name+"」嗎？原有存檔會被取代";
-        if(!confirm(message))return;
-        if(a==="delete")await api.removeSave(id);else await api.snapshot(record.name,id);
-        await refresh();api.toast(a==="delete"?"已刪除存檔":"已覆蓋存檔");return;
-      }
-      if(a==="remove"){
-        await api.removeProfile(id);await refresh();return;
-      }
-      if(a==="switch"||a==="load"){
-        const switching=profile&&a==="switch";
-        const story=switching?api.stories(saves).find(p=>p.id===id):record;
-        if(!story)return;
-        const message=switching?"切換到「"+story.name+"」嗎？目前的故事進度會保留":
-          (a==="switch"?"切換到故事線":"讀取存檔")+"「"+story.name+"」嗎？會先自動備份現在的進度";
-        if(!confirm(message))return;
-        if(switching)await api.switchProfile(id);else await api.restore(id,a==="switch");
-        if(!alive())return;
-        tab="stories";await refresh();api.toast((a==="load"?"已讀取":"已切換到")+"「"+story.name+"」");
-      }
     }
-    root.addEventListener("click",e=>{
-      const b=e.target.closest("[data-book]");
-      if(!b||!root.contains(b))return;
-      e.preventDefault();e.stopPropagation();
-      run(()=>perform(b.dataset.book,b.dataset.key));
-    });
     root.addEventListener("input",e=>{if(e.target.closest(".sb-editor")&&e.target.type!=="file")dirty=true});
     root.addEventListener("change",e=>{
       const el=e.target;
@@ -428,25 +457,14 @@
       }
       if(el.tagName==="SELECT"){dirty=true;showOptions()}
     });
-    root.addEventListener("submit",e=>{
-      e.preventDefault();e.stopPropagation();
-      const form=e.target;
-      run(async()=>{
-        if(form.id==="sb-editor")return commit(form);
-        const name=form.elements.name.value.trim();
-        if(!name)throw Error("請先輸入名稱");
-        const branch=form.dataset.create==="branch";
-        if(branch)await api.branch(name);else await api.snapshot(name);
+    async function load(){
+      try{await begin()}catch(e){
         if(!alive())return;
-        tab=branch?"stories":"saves";filter="manual";
-        await refresh();api.toast((branch?"已建立故事線":"已儲存進度")+"「"+name+"」");
-      });
-    });
-    root.addEventListener("keydown",e=>{
-      if(e.key==="Escape"&&!e.isComposing){e.preventDefault();e.stopPropagation();run(()=>perform(q(".sb-sheet")?"dismiss":editor?"cancel":"home"))}
-    });
-    root.innerHTML='<div class="sb-empty">正在讀取故事…</div>';
-    run(refresh);
+        root.innerHTML=header("人設與故事設定","","cancel")+
+          `<div class="sb-empty"><p>${escape(e.message||"無法讀取故事設定")}</p>${button("retry","重新讀取","sb-soft")}</div>`;
+      }
+    }
+    run(load);
   }
   // Keep the desktop artwork separate from the existing cover inside the app.
   const desktopIcon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -476,5 +494,5 @@
     <path d="M58.05 15.76C65.4 26.25 13.3 62.74 5.95 52.24" fill="none" stroke="#ffe2a6" stroke-width="1.65" stroke-linecap="round"/>
     <circle cx="14" cy="53.25" r="2.35" fill="#f28a64"/>
   </svg>`;
-  window.StoryBook={icon:desktopIcon,open,close,forRequest,documents};
+  window.StoryBook={icon:desktopIcon,open,openSettings,close,forRequest,documents};
 })();
