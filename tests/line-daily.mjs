@@ -1,5 +1,7 @@
 // node tests/line-daily.mjs — offline regression checks for both delivery paths.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import '../assets/line-proactive-corpus.js';
 import '../assets/line-proactive-daily.js';
 const daily = globalThis.LINE_DAILY;
@@ -45,5 +47,24 @@ for (const stage of ['new','friends','close','romantic','dating','conflict','reu
       recent=daily.record(recent,message);
     }
   }
+}
+
+// Only the proactive message preference is exposed in the phone UI.
+const phone=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.doesNotMatch(phone,/open-note-settings|lineNoteSettingsForm|scheduleLineDailyNote|sendLineDailyNote|lineNoteTimer/);
+const render=phone.slice(phone.indexOf('  function lineProactiveSettingsPage('), phone.indexOf('  function openLineProactiveSettings('));
+for (const enabled of [true,false]) {
+  const characters={[daily.hero]:{enabled}};
+  const page=runInNewContext(render+'\nlineProactiveSettingsPage()',{
+    lineStore:{proactiveSettings:{characters}},
+    normalizeLineProactiveSettings:settings=>settings,
+    lineEscape:value=>value, lineDisplayNameFor:()=> '好友',
+    lineIcons:{back:''},lineNeedsHomeScreenForPush:()=>true
+  });
+  assert.match(page,/id="lineProactiveEnabled"/);
+  assert.equal(page.includes('checked'),enabled);
+  assert.match(page,/data-social-action="enable-notifications"/);
+  const text=page.replace(/<[^>]*>/g,'');
+  assert.doesNotMatch(text,/每天|每日|幾則|下一則|[0-9一二三四五六七八九十兩]+\s*(?:則|次|點|時|[:：]\d{2})|午夜|早上|中午|下午|傍晚|晚上|當地時間|全天/);
 }
 console.log(daily.hero,'LINE daily schedule and lines passed');

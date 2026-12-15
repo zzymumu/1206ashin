@@ -733,19 +733,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-daily-note-label.topic-follow-up-label:before{background:#91a9bb}
 .line-message-row.daily-note .line-message-bubble{background:#fff9ed;border:1px solid #f0e5ca;color:#514635}
 .line-message-row.daily-note .line-voice-bubble{background:#fff9ed}
-.line-note-settings-page{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:17px 16px calc(32px + env(safe-area-inset-bottom,0px))}
-.line-note-settings-intro{margin:0 2px 15px;color:#858b94;font-size:13px;line-height:1.65}
-.line-note-settings-form{padding:0 15px 16px;border:1px solid #eceef0;border-radius:15px;background:#fff}
-.line-note-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #f0f0f0}
-.line-note-settings-toggle strong,.line-note-settings-heading strong{display:block;font-size:14px;color:#25282d}
-.line-note-settings-toggle small,.line-note-settings-heading small{display:block;margin-top:4px;color:#9298a1;font-size:11px;line-height:1.5}
-.line-note-settings-toggle input{width:22px;height:22px;accent-color:#06c755;flex:0 0 auto}
-.line-note-settings-heading{padding:15px 0 10px}
-.line-note-settings-frequency-wrap{display:block;margin-top:15px;color:#858b94;font-size:11px}
-.line-note-settings-frequency{display:block;width:100%;height:41px;margin-top:7px;padding:0 10px;border:1px solid #e7e9ec;border-radius:9px;background:#fafafa;color:#25282d;font-size:14px}
-.line-note-settings-note{margin:13px 1px 0;color:#9a9fa6;font-size:11px;line-height:1.6}
-.line-note-settings-save{width:100%;height:43px;margin-top:17px;border-radius:11px;background:#06c755;color:#fff;font-size:14px;font-weight:650}
-.line-note-settings-notifications{width:100%;height:40px;margin-top:9px;border:1px solid #e4e7eb;border-radius:11px;background:#fff;color:#59616b;font-size:13px;font-weight:600}
+.line-proactive-settings-page{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:17px 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.line-proactive-settings-intro{margin:0 2px 15px;color:#858b94;font-size:13px;line-height:1.65}
+.line-proactive-settings-form{padding:0 15px 16px;border:1px solid #eceef0;border-radius:15px;background:#fff}
+.line-proactive-settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #f0f0f0}
+.line-proactive-settings-toggle strong{display:block;font-size:14px;color:#25282d}
+.line-proactive-settings-toggle input{width:22px;height:22px;accent-color:#06c755;flex:0 0 auto}
+.line-proactive-settings-note{margin:13px 1px 0;color:#9a9fa6;font-size:11px;line-height:1.6}
+.line-proactive-settings-save{width:100%;height:43px;margin-top:17px;border-radius:11px;background:#06c755;color:#fff;font-size:14px;font-weight:650}
+.line-proactive-settings-notifications{width:100%;height:40px;margin-top:9px;border:1px solid #e4e7eb;border-radius:11px;background:#fff;color:#59616b;font-size:13px;font-weight:600}
 .line-incoming-call-actions{left:30px;right:30px;bottom:max(42px,env(safe-area-inset-bottom));justify-content:space-between;padding:0 34px}
 .line-incoming-call-action{width:76px;gap:10px;font-size:13px;font-weight:500;letter-spacing:.3px}
 .line-incoming-call-action span{width:68px;height:68px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px #0003}
@@ -3591,7 +3587,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let lineCallRecordPlaybackAudio=null,lineCallRecordPlaybackUrls=[],lineCallRecordPlaybackId=0,lineCallRecordPlaybackIndex=0,lineCallRecordPlaybackMessageIndex=-1,lineCallRecordPlaybackState="idle";
   let lineCallHistory=[],lineCallHistoryLoaded=false,lineCallHistoryLoadedId="",lineCallHistoryLoading=null,lineCallHistoryDbPromise=null,lineCallHistoryUsingFallback=false,lineCallHistoryError="";
   let lineIncomingCallActive=false,lineIncomingCallTimer=null,lineIncomingCallRingTimer=null;
-  let lineNoteTimer=null,lineNoteSending=false,lineNoteSettingsPreviousView="friend-profile";
   let lineProactiveTimer=null,lineProactiveSending=false,lineProactiveSendingCharacterId="",lineProactiveSettingsCharacterId="",lineProactiveSettingsPreviousView="friend-profile";
   let lineActiveCharacterId="chen",lineHistoryDbPromise=null,lineHistoryDbConnection=null,lineHistoryLoaded=false,lineHistoryLoading=null,lineHistoryFallback=false,lineScrollPositions={},lineForceScrollBottom=false;
   let lineMemoryPreviousView="friend-profile",lineMemoryEditingId=null,lineCallSettingsPreviousView="friend-profile";
@@ -3940,19 +3935,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       nextIncomingAt:Number.isFinite(Number(value.nextIncomingAt))?Number(value.nextIncomingAt):0
     };
   }
-  function normalizeLineNoteSettings(raw){
-    const value=raw&&typeof raw==="object"?raw:{};
-    const frequency=Number(value.frequencyHours);
-    return {
-      enabled:value.enabled!==false,
-      anniversaryReminderEnabled:value.anniversaryReminderEnabled!==false,
-      topicFollowUpEnabled:value.topicFollowUpEnabled!==false,
-      sentAnniversaryReminders:Array.isArray(value.sentAnniversaryReminders)?value.sentAnniversaryReminders.filter(item=>typeof item==="string"&&item.length<=180).slice(-100):[],
-      frequencyHours:[24,48,72].includes(frequency)?frequency:48,
-      lastNoteAt:Number.isFinite(Number(value.lastNoteAt))?Number(value.lastNoteAt):0,
-      nextNoteAt:Number.isFinite(Number(value.nextNoteAt))?Number(value.nextNoteAt):0
-    };
-  }
   function normalizeLineProactiveSettings(raw){
     const value=raw&&typeof raw==="object"?raw:{},source=value.characters&&typeof value.characters==="object"?value.characters:{},characters={};
     LINE_CHARACTERS.forEach(character=>{
@@ -3988,7 +3970,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       chats:chats,
       memories:normalizeLineMemories(saved.memories),
       callSettings:normalizeLineCallSettings(saved.callSettings),
-      noteSettings:normalizeLineNoteSettings(saved.noteSettings),
       proactiveSettings:normalizeLineProactiveSettings(saved.proactiveSettings)
     };
   }
@@ -5209,7 +5190,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(lineHistoryFallback)chats[character.id].messages=lineMessagesForLocalFallback(state.messages||[]);
     });
     try{
-      localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",displayName:String(lineStore.displayName||"").slice(0,24),activeCharacterId:lineActiveCharacterId,chats:chats,memories:normalizeLineMemories(lineStore.memories),callSettings:normalizeLineCallSettings(lineStore.callSettings),noteSettings:normalizeLineNoteSettings(lineStore.noteSettings),proactiveSettings:normalizeLineProactiveSettings(lineStore.proactiveSettings)}));
+      localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",displayName:String(lineStore.displayName||"").slice(0,24),activeCharacterId:lineActiveCharacterId,chats:chats,memories:normalizeLineMemories(lineStore.memories),callSettings:normalizeLineCallSettings(lineStore.callSettings),proactiveSettings:normalizeLineProactiveSettings(lineStore.proactiveSettings)}));
       return true;
     }catch(error){showToast("LINE 設定儲存空間不足");return false}
   }
@@ -5221,7 +5202,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(!lineHistoryFallback&&lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
       if(lineActiveCharacterId==="chen"){
         scheduleLineIncomingCall();
-        scheduleLineDailyNote();
       }
       scheduleLineProactiveMessages();
       return true;
@@ -5376,9 +5356,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const previousTimelineEvents=lineTimelineEvents;
       lineTimelineEvents=[];
       if(!saveLineTimelineEvents()){lineTimelineEvents=previousTimelineEvents;throw new Error("共同時間軸與紀念日無法清空，請確認手機儲存空間");}
-      clearTimeout(lineIncomingCallTimer);clearTimeout(lineNoteTimer);
+      clearTimeout(lineIncomingCallTimer);
       clearTimeout(lineCallTimer);clearTimeout(lineCallAttemptTimer);clearTimeout(lineIncomingCallRingTimer);
-      lineIncomingCallTimer=null;lineNoteTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
+      lineIncomingCallTimer=null;lineCallTimer=null;lineCallAttemptTimer=null;lineIncomingCallRingTimer=null;
       lineCallConversation=[];lineCallLastReply="";lineCallPhase="idle";lineCallRoundCount=0;lineCallOutcome="";
       let historyStoreCleared=true;
       LINE_CHARACTERS.forEach(character=>{
@@ -5422,8 +5402,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineStore.memories=[];
       const resetCallSettings=normalizeLineCallSettings(lineStore.callSettings);
       lineStore.callSettings={...resetCallSettings,lastIncomingAt:0,nextIncomingAt:0};
-      const resetNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
-      lineStore.noteSettings={...resetNoteSettings,sentAnniversaryReminders:[],lastNoteAt:0,nextNoteAt:0};
       const resetProactiveSettings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
       const resetProactiveCharacters={};
       LINE_CHARACTERS.forEach(character=>{
@@ -5439,7 +5417,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}
         try{localStorage.removeItem("1206ashin_line_chat_v1")}catch(_){}
       }
-      scheduleLineIncomingCall();scheduleLineDailyNote();
+      scheduleLineIncomingCall();
       if(activeApp==="line")renderLine();
       showToast("目前故事已徹底初始化！聊天、長期記憶、自建角色與角色群組、VOOM、約會與通話回放、共同時間軸、相簿及歌單都已清空；內建角色人設、玩家身份與關係設定已保留 ♡");
     }catch(error){
@@ -5521,7 +5499,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         lineHistoryLoaded=true;
         saveLineMetadata();lineUpdateAppUnreadBadge();
         scheduleLineIncomingCall();
-        scheduleLineDailyNote();
         try{if(navigator.storage&&typeof navigator.storage.persist==="function")await navigator.storage.persist()}catch(_){}
         if(lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
         await hydrateLineGroupHistory();
@@ -6434,7 +6411,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(Array.isArray(stored.messages)){
       // A timed greeting can arrive while an outgoing bubble is waiting for a reply.
       // Preserve its object so the normal read/sent transition still reaches the displayed chat.
-      if((lineSending||lineNoteSending||lineCallSending)&&String(data.pushId).startsWith("daily-")){
+      if((lineSending||lineCallSending)&&String(data.pushId).startsWith("daily-")){
         const messageId="push-"+data.pushId+"-0";
         const incoming=stored.messages.find(m=>m&&m.id===messageId&&m.pushMessage);
         if(incoming&&!chat.messages.some(m=>m.id===messageId))chat.messages.push(incoming);
@@ -8610,7 +8587,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     }
     if(!saveLineTimelineEvents())return;
     calendarSelectedDate=date;calendarViewDate=new Date(Number(date.slice(0,4)),Number(date.slice(5,7))-1,1);
-    calendarFormOpen=false;calendarEditingId=null;renderHomeWidgets();renderCalendarApp();scheduleLineDailyNote();showToast("已加入你們的共同紀念日 ♡");
+    calendarFormOpen=false;calendarEditingId=null;renderHomeWidgets();renderCalendarApp();showToast("已加入你們的共同紀念日 ♡");
   }
   function editCalendarEvent(id){
     const item=lineTimelineEvents.find(event=>event.id===id&&event.source==="manual");if(!item)return;
@@ -8620,7 +8597,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     const item=lineTimelineEvents.find(event=>event.id===id&&event.source==="manual");if(!item)return;
     if(!window.confirm("確定要刪除「"+item.title+"」嗎？"))return;
     lineTimelineEvents=lineTimelineEvents.filter(event=>event.id!==id);saveLineTimelineEvents();
-    calendarFormOpen=false;calendarEditingId=null;renderHomeWidgets();renderCalendarApp();scheduleLineDailyNote();showToast("已從行事曆移除");
+    calendarFormOpen=false;calendarEditingId=null;renderHomeWidgets();renderCalendarApp();showToast("已從行事曆移除");
   }
   function checkCalendarTodayReminder(){
     const today=lineTimelineToday(),events=lineTimelineEventsForDate(today).filter(item=>item.source==="manual");
@@ -8661,50 +8638,18 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     showToast("主動來電設定已儲存");
     scheduleLineIncomingCall();linePushRetryAt=0;scheduleLineProactiveMessages();
   }
-  function lineNoteSettingsPage(){
-    const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">每日小紙條</span></div><div class="line-note-settings-page"><p class="line-note-settings-intro">讓'+lineEscape(lineDisplayNameFor("chen"))+'偶爾把生活裡的小事寫給妳，也會記得你們共同時間軸上的重要日子。訊息會依照他的日常節奏挑適合的時間傳，不會和主動來電連著打擾妳。</p><form class="line-note-settings-form" id="lineNoteSettingsForm"><label class="line-note-settings-toggle" for="lineNotesEnabled"><span><strong>允許'+lineEscape(lineDisplayNameFor("chen"))+'傳小紙條</strong><small>關閉後就不會收到主動分享</small></span><input id="lineNotesEnabled" type="checkbox" '+(settings.enabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineAnniversaryRemindersEnabled"><span><strong>紀念日前一天提醒我</strong><small>妳手動收藏的紀念日或行程，前一天上午 10 點左右由'+lineEscape(lineDisplayNameFor("chen"))+'在 LINE 提起</small></span><input id="lineAnniversaryRemindersEnabled" type="checkbox" '+(settings.anniversaryReminderEnabled?'checked':'')+'></label><label class="line-note-settings-toggle" for="lineTopicFollowUpEnabled"><span><strong>接續上次沒聊完的話題</strong><small>有真正還沒聊完的事時，'+lineEscape(lineDisplayNameFor("chen"))+'會自然接著問；沒有就照常分享日常，不會硬找話題</small></span><input id="lineTopicFollowUpEnabled" type="checkbox" '+(settings.topicFollowUpEnabled?'checked':'')+'></label><div class="line-note-settings-heading"><strong>傳送頻率</strong><small>設定日常小紙條的最短間隔，實際時間會有隨機變化</small></div><label class="line-note-settings-frequency-wrap">小紙條頻率<select id="lineNoteFrequency" class="line-note-settings-frequency"><option value="24" '+(settings.frequencyHours===24?'selected':'')+'>大約每天一次（最多）</option><option value="48" '+(settings.frequencyHours===48?'selected':'')+'>每兩天左右一次</option><option value="72" '+(settings.frequencyHours===72?'selected':'')+'>每三天左右一次</option></select></label><p class="line-note-settings-note">至少有 3 則妳發出的訊息和 3 則'+lineEscape(lineDisplayNameFor("chen"))+'回覆後，才會開始安排小紙條。首次約 45–90 分鐘內隨機出現；之後依照設定的間隔隨機安排。若剛好在工作或練團，會等到行程告一段落；主動來電與小紙條至少間隔 30 分鐘。沿用 23:00–08:00 勿擾時間，只在模擬器網頁開啟且目前可見時送達；關閉網頁或切到背景時不支援系統推播。</p><button class="line-note-settings-save" type="submit">儲存設定</button></form></div>';
-  }
-  function openLineNoteSettings(){
-    if(lineActiveCharacterId!=="chen"){showToast("每日小紙條目前只適用於"+lineLeadName());return}
-    lineNoteSettingsPreviousView=lineView;
-    lineView="note-settings";
-    renderLine();
-  }
-  function saveLineNoteSettings(){
-    const previous=normalizeLineNoteSettings(lineStore.noteSettings);
-    const enabled=!!$("#lineNotesEnabled")?.checked;
-    const anniversaryReminderEnabled=!!$("#lineAnniversaryRemindersEnabled")?.checked;
-    const topicFollowUpEnabled=!!$("#lineTopicFollowUpEnabled")?.checked;
-    const frequencyHours=Number($("#lineNoteFrequency")?.value||48);
-    const next=normalizeLineNoteSettings({...previous,enabled,anniversaryReminderEnabled,topicFollowUpEnabled,frequencyHours});
-    if(!enabled){
-      next.nextNoteAt=0;
-    }else if(!previous.enabled){
-      next.nextNoteAt=previous.lastNoteAt>0
-        ?Math.max(Date.now()+45*60*1000,previous.lastNoteAt+frequencyHours*60*60*1000)
-        :0;
-    }else if(previous.frequencyHours!==next.frequencyHours&&previous.lastNoteAt>0){
-      next.nextNoteAt=previous.lastNoteAt+frequencyHours*60*60*1000+Math.floor(Math.random()*4*60*60*1000);
-    }
-    lineStore.noteSettings=next;
-    saveLineMetadata();
-    renderLine();
-    showToast("每日小紙條設定已儲存");
-    scheduleLineDailyNote();
-  }
   function lineProactiveSettingsPage(){
     const id="chen",entry=normalizeLineProactiveSettings(lineStore.proactiveSettings).characters[id];
     const name=lineEscape(lineDisplayNameFor(id));
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">主動訊息設定</span></div>'+
-      '<div class="line-note-settings-page"><p class="line-note-settings-intro">'+name+'會在早上、中午、下午和傍晚來找妳。晚上 9 點陪妳聊聊，午夜 12 點再跟妳說晚安。</p>'+
-      '<form class="line-note-settings-form" id="lineProactiveSettingsForm">'+
-      '<label class="line-note-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+name+'主動私訊</strong><small>每天 6 則，依照妳手機的當地時間傳送</small></span>'+
+      '<div class="line-proactive-settings-page"><p class="line-proactive-settings-intro">開啟後，'+name+'會主動找妳聊天，分享生活裡的小事。</p>'+
+      '<form class="line-proactive-settings-form" id="lineProactiveSettingsForm">'+
+      '<label class="line-proactive-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+name+'主動私訊</strong></span>'+
       '<input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label>'+
-      '<p class="line-note-settings-note">主動訊息全天傳送，不受來電勿擾時間影響。開啟鎖屏通知後，離開遊戲也能收到訊息。</p>'+
-      '<button class="line-note-settings-save" type="submit">儲存設定</button>'+
-      '<button class="line-note-settings-notifications" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button>'+
-      (lineNeedsHomeScreenForPush()?'<p class="line-note-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'</form></div>';
+      '<p class="line-proactive-settings-note">開啟鎖屏通知後，離開遊戲也能收到訊息。</p>'+
+      '<button class="line-proactive-settings-save" type="submit">儲存設定</button>'+
+      '<button class="line-proactive-settings-notifications" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button>'+
+      (lineNeedsHomeScreenForPush()?'<p class="line-proactive-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'</form></div>';
   }
   function openLineProactiveSettings(characterId){
     const id=characterId||lineActiveCharacterId;
@@ -8758,7 +8703,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       lineTimelineEvents.push({id:"timeline-"+now+"-"+Math.random().toString(36).slice(2,7),date,type,title,detail,source:"manual",sourceId:"",scope,repeatYearly,createdAt:now,updatedAt:now});
     }
     if(!saveLineTimelineEvents())return;
-    lineTimelineEditingId=null;lineTimelineFormOpen=false;renderHomeWidgets();renderLine();scheduleLineDailyNote();showToast("這一天已收藏進你們的時間軸 ♡");
+    lineTimelineEditingId=null;lineTimelineFormOpen=false;renderHomeWidgets();renderLine();showToast("這一天已收藏進你們的時間軸 ♡");
   }
   function editLineTimelineEvent(id){
     const item=lineTimelineEvents.find(event=>event.id===id&&event.source==="manual");
@@ -8771,7 +8716,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     if(!window.confirm("確定要從共同紀念日刪除「"+item.title+"」嗎？"))return;
     lineTimelineEvents=lineTimelineEvents.filter(event=>event.id!==id);saveLineTimelineEvents();
     if(lineTimelineEditingId===id){lineTimelineEditingId=null;lineTimelineFormOpen=false}
-    renderLine();scheduleLineDailyNote();showToast("這段回憶已從時間軸移除");
+    renderLine();showToast("這段回憶已從時間軸移除");
   }
   function saveLineMemory(){
     const category=$("#lineMemoryCategory")?.value||"profile";
@@ -8842,7 +8787,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       ? '<div class="line-chen-avatar-actions"><button type="button" data-line-action="pick-chen-avatar">更換'+lineEscape(lineDisplayNameFor("chen"))+'頭像</button>'+(lineChenAvatarUrl?'<button type="button" class="line-chen-avatar-reset" data-line-action="reset-chen-avatar">恢復預設</button>':"")+'</div><div class="line-profile-caption">只會更新這台手機上的 LINE 頭像，不會改變'+lineEscape(lineDisplayNameFor("chen"))+'的人設或聊天記憶</div><input id="lineChenAvatarInput" type="file" accept="image/*" hidden>'
       : "";
     const caption=character.id==="masa"?"你們是很好的朋友":"LINE 好友";
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="chen"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="chen"?'<button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">'+lineIcons.heart+'</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">'+lineIcons.saved+'</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">'+lineIcons.notes+'</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-note-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5v4h4M8 12h8M8 16h8"/></svg></span><span class="line-memory-open-copy"><strong>每日小紙條</strong><small>偶爾分享生活 · 文字或語音</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" data-contact="'+lineEscape(lineActiveCharacterId)+'" data-story="'+lineEscape(lineStorySaveCurrentStoryId())+'" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">遊戲裡的 App 會一起顯示這個備註。清空後儲存，就會恢復原本的名字。角色設定和聊天記憶會保留</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">好友資料</span></div><div class="line-profile-page"><div class="line-profile-hero">'+avatar+avatarSettings+'<div class="line-friend-profile-name">'+lineEscape(lineDisplayName())+'</div>'+(character.id==="chen"?"":'<div class="line-profile-caption">'+lineEscape(caption)+'</div>')+'</div>'+(character.id==="chen"?'<button class="line-memory-open" type="button" data-line-action="open-timeline"><span class="line-memory-open-icon">'+lineIcons.heart+'</span><span class="line-memory-open-copy"><strong>共同紀念日</strong><small>把重要日子和小小回憶收進時間軸 · '+lineTimelineEvents.length+' 件</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-memories"><span class="line-memory-open-icon">'+lineIcons.saved+'</span><span class="line-memory-open-copy"><strong>共同記憶</strong><small>妳們之間重要的事 · '+normalizeLineMemories(lineStore.memories).length+' 條</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-shared-playlist"><span class="line-memory-open-icon">'+lineIcons.notes+'</span><span class="line-memory-open-copy"><strong>共同歌單</strong><small>一起分享喜歡的歌 · '+linePlaylistSongs.length+' 首收藏</small></span><span class="line-memory-open-arrow">›</span></button><button class="line-memory-open" type="button" data-line-action="open-call-settings"><span class="line-memory-open-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="line-memory-open-copy"><strong>主動來電設定</strong><small>勿擾時間 · 來電頻率</small></span><span class="line-memory-open-arrow">›</span></button>':"")+'<form class="line-profile-settings line-remark-form" id="lineRemarkForm"><label class="line-remark-label" for="lineRemarkInput">備註名稱</label><input class="line-remark-input" id="lineRemarkInput" data-contact="'+lineEscape(lineActiveCharacterId)+'" data-story="'+lineEscape(lineStorySaveCurrentStoryId())+'" type="text" maxlength="20" autocomplete="off" value="'+lineEscape(lineState.remark||"")+'" placeholder="輸入你想顯示的名稱"><div class="line-remark-note">遊戲裡的 App 會一起顯示這個備註。清空後儲存，就會恢復原本的名字。角色設定和聊天記憶會保留</div><button class="line-remark-save" type="submit">儲存備註</button></form></div>';
   }
   const lineTimeFormatter=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hour12:true});
   function lineMessageTime(value){
@@ -8916,7 +8861,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     }
     const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':'<span class="line-message-time-label">'+meta+'</span>';
-    const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">'+lineEscape(lineDisplayNameFor("chen"))+'的小紙條</span>':"";
+    const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':"";
     if(message.replyTo?.preview){
       bubbleClass=(bubbleClass||" line-text-bubble")+" li-quoted";
       bubbleContent=lineQuoteBlock(message,index,false)+bubbleContent;
@@ -8974,7 +8919,6 @@ function linePageHtml(){
     if(lineView==="memories")return lineMemoriesPage();
     if(lineView==="timeline")return lineTimelinePage();
     if(lineView==="call-settings")return lineCallSettingsPage();
-    if(lineView==="note-settings")return lineNoteSettingsPage();
     if(lineView==="proactive-settings")return lineProactiveSettingsPage();
     if(lineView==="shared-playlist")return lineSharedPlaylistPage();
     if(lineView==="chat")return lineChatPage();
@@ -9307,7 +9251,6 @@ function linePageHtml(){
     if(lineView==="memories"){lineMemoryEditingId=null;lineView=lineMemoryPreviousView||"friend-profile";renderLine();return}
     if(lineView==="timeline"){lineTimelineFormOpen=false;lineTimelineEditingId=null;lineView=lineTimelinePreviousView||"friend-profile";renderLine();return}
     if(lineView==="call-settings"){lineView=lineCallSettingsPreviousView||"friend-profile";renderLine();return}
-    if(lineView==="note-settings"){lineView=lineNoteSettingsPreviousView||"friend-profile";renderLine();return}
     if(lineView==="proactive-settings"){lineView=lineProactiveSettingsPreviousView||"friend-profile";renderLine();return}
     if(lineView==="shared-playlist"){linePlaylistFormOpen=false;linePlaylistEditingId=null;lineView=linePlaylistPreviousView||"friend-profile";renderLine();return}
     if(lineView==="friend-profile"){lineView=lineFriendProfilePreviousView||"chat";renderLine();return}
@@ -10132,7 +10075,6 @@ function linePageHtml(){
     if(outcome==="declined")showToast("妳拒接了"+lineLeadName()+"的來電");
     if(outcome==="missed")showToast(lineLeadName()+"的來電未接聽");
     scheduleLineIncomingCall();
-    scheduleLineDailyNote();
   }
   async function acceptLineIncomingCall(){
     if(!lineIncomingCallActive)return;
@@ -10420,7 +10362,7 @@ function linePageHtml(){
     }
     if(!next){lineDailyLater(3600000);return}
     if(next.at>now){lineDailyLater(Math.min(next.at-now,15*60000));return}
-    if(lineStorySaveBusy||lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||phoneCallMode){
+    if(lineStorySaveBusy||lineProactiveSending||lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode){
       lineDailyLater(15000);return;
     }
     lineNextLocalSlot=null;
@@ -10461,7 +10403,6 @@ function linePageHtml(){
     if(!hasPlayerApiSettings()||(OWNER_TEST_MODE&&!ownerTestUnlocked))return;
     const settings=normalizeLineCallSettings(lineStore.callSettings);
     if(!settings.enabled||lineIncomingCallActive||lineCallActive||phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing")return;
-    if(lineNoteSending){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,10*60*1000);return;}
     if(!lineHistoryLoaded){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,30000);return;}
     const messages=lineStore.chats.chen?.messages||[];
     const userTurns=messages.filter(message=>message.role==="user").length;
@@ -10469,9 +10410,6 @@ function linePageHtml(){
     if(userTurns<3||assistantTurns<3){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,30*60*1000);return;}
     const now=new Date();
     if(lineIsInDoNotDisturb(now)){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,lineDoNotDisturbEndDelay(now));return;}
-    const lastNoteAt=normalizeLineNoteSettings(lineStore.noteSettings).lastNoteAt;
-    const noteCooldown=lastNoteAt>0?30*60*1000-(Date.now()-lastNoteAt):0;
-    if(noteCooldown>0){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,noteCooldown);return;}
     const proactiveCooldown=lineProactiveLegacyCooldownDelay();
     if(proactiveCooldown>0){lineIncomingCallTimer=setTimeout(scheduleLineIncomingCall,proactiveCooldown);return;}
     if(settings.nextIncomingAt<=0){
@@ -10489,194 +10427,6 @@ function linePageHtml(){
     showLineIncomingCall();
   }
 
-  function lineNextAnniversaryReminder(now){
-    const todayKey=phoneCalendarDateKey(now);
-    const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-    const sent=new Set(settings.sentAnniversaryReminders);
-    const candidates=[];
-    lineTimelineEvents.filter(event=>event.source==="manual").forEach(event=>{
-      let occurrence=null;
-      if(event.repeatYearly===true){
-        const month=Number(event.date.slice(5,7))-1,day=Number(event.date.slice(8,10));
-        for(let year=now.getFullYear();year<=now.getFullYear()+8;year++){
-          const candidate=new Date(year,month,day);
-          if(candidate.getMonth()!==month||candidate.getDate()!==day)continue;
-          if(phoneCalendarDateKey(candidate)>todayKey){occurrence=candidate;break}
-        }
-      }else{
-        const [year,month,day]=event.date.split("-").map(Number);
-        const candidate=new Date(year,month-1,day);
-        if(candidate.getFullYear()===year&&candidate.getMonth()===month-1&&candidate.getDate()===day&&phoneCalendarDateKey(candidate)>todayKey)occurrence=candidate;
-      }
-      if(!occurrence)return;
-      const occurrenceDate=phoneCalendarDateKey(occurrence);
-      if(sent.has(event.id+":"+occurrenceDate))return;
-      const reminderDate=new Date(occurrence.getFullYear(),occurrence.getMonth(),occurrence.getDate()-1);
-      const reminderDateKey=phoneCalendarDateKey(reminderDate);
-      const reminderAt=new Date(reminderDate.getFullYear(),reminderDate.getMonth(),reminderDate.getDate(),10,0,0,0).getTime();
-      candidates.push({event:{...event,occurrenceDate},reminderDate:reminderDateKey,reminderAt});
-    });
-    candidates.sort((a,b)=>a.reminderAt-b.reminderAt);
-    if(!candidates.length)return null;
-    const next=candidates[0];
-    return {reminderDate:next.reminderDate,reminderAt:next.reminderAt,events:candidates.filter(item=>item.reminderDate===next.reminderDate).map(item=>item.event)};
-  }
-  function scheduleLineDailyNote(){
-    clearTimeout(lineNoteTimer);
-    lineNoteTimer=null;
-    const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-    if(!settings.enabled||lineNoteSending)return;
-    if(lineCallActive||lineIncomingCallActive||phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){
-      lineNoteTimer=setTimeout(scheduleLineDailyNote,10*60*1000);
-      return;
-    }
-    if(!lineHistoryLoaded){lineNoteTimer=setTimeout(scheduleLineDailyNote,30000);return}
-    const messages=lineStore.chats.chen?.messages||[];
-    const userTurns=messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
-    const assistantTurns=messages.filter(message=>message.role==="assistant").length;
-    if(userTurns<3||assistantTurns<3){lineNoteTimer=setTimeout(scheduleLineDailyNote,30*60*1000);return}
-    const now=new Date();
-    if(lineIsInDoNotDisturb(now)){lineNoteTimer=setTimeout(scheduleLineDailyNote,lineDoNotDisturbEndDelay(now));return}
-    const lastCallAt=normalizeLineCallSettings(lineStore.callSettings).lastIncomingAt;
-    const callCooldown=lastCallAt>0?30*60*1000-(Date.now()-lastCallAt):0;
-    if(callCooldown>0){lineNoteTimer=setTimeout(scheduleLineDailyNote,callCooldown);return}
-    const nextReminder=settings.anniversaryReminderEnabled?lineNextAnniversaryReminder(now):null;
-    if(settings.nextNoteAt<=0){
-      settings.nextNoteAt=Date.now()+45*60*1000+Math.floor(Math.random()*45*60*1000);
-      lineStore.noteSettings=settings;
-      saveLineMetadata();
-    }
-    const reminderDue=!!nextReminder&&nextReminder.reminderAt<=Date.now();
-    const nextDueAt=reminderDue?Date.now():nextReminder?Math.min(settings.nextNoteAt,nextReminder.reminderAt):settings.nextNoteAt;
-    const wait=nextDueAt-Date.now();
-    if(wait>0){lineNoteTimer=setTimeout(scheduleLineDailyNote,Math.min(wait,2147480000));return}
-    if(document.visibilityState!=="visible"){lineNoteTimer=setTimeout(scheduleLineDailyNote,5*60*1000);return}
-    if(lineSending||lineCallSending||document.activeElement?.matches("input,textarea,select")){
-      lineNoteTimer=setTimeout(scheduleLineDailyNote,10*60*1000);
-      return;
-    }
-    const lifeStatus=lineChenCurrentStatus(now);
-    if(lifeStatus.busy){
-      const endMinutes=lineChenTimeMinutes(lifeStatus.end);
-      const availableAt=new Date(now);
-      if(endMinutes>=1440){availableAt.setDate(availableAt.getDate()+1);availableAt.setHours(0,0,30,0)}
-      else availableAt.setHours(Math.floor(endMinutes/60),endMinutes%60,30,0);
-      const untilAvailable=Math.max(60*1000,availableAt.getTime()-Date.now());
-      lineNoteTimer=setTimeout(scheduleLineDailyNote,Math.min(untilAvailable,2147480000));
-      return;
-    }
-    if(reminderDue){sendLineDailyNote(nextReminder.events);return}
-    sendLineDailyNote();
-  }
-  async function sendLineDailyNote(anniversaryEvents){
-    const isAnniversaryReminder=Array.isArray(anniversaryEvents)&&anniversaryEvents.length>0;
-    if(lineNoteSending){showToast(lineLeadName()+"正在準備另一張小紙條，等一下喔");return}
-    if(lineCallActive||lineIncomingCallActive||phoneCallMode){showToast("通話結束後再收小紙條吧");return}
-    if(!lineHistoryLoaded)await hydrateLineHistories();
-    const currentNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
-    if(!currentNoteSettings.enabled||(isAnniversaryReminder&&!currentNoteSettings.anniversaryReminderEnabled))return;
-    const chenChat=lineStore.chats.chen;
-    if(!chenChat){showToast(lineLeadName()+"的聊天記錄還沒準備好");return}
-    const userTurns=chenChat.messages.filter(message=>message.role==="user"&&message.deliveryStatus!=="failed").length;
-    const assistantTurns=chenChat.messages.filter(message=>message.role==="assistant").length;
-    if(userTurns<3||assistantTurns<3){showToast("再和"+lineLeadName()+"多聊幾次，小紙條就會開啟喔");return}
-    lineNoteSending=true;
-    clearTimeout(lineNoteTimer);
-    lineNoteTimer=null;
-    const eventSummary=isAnniversaryReminder?anniversaryEvents.map(event=>lineTimelineTypeLabel(event.type)+"「"+event.title+"」"+(event.detail?"（備註："+event.detail+"）":"")).join("；"):"";
-    const currentLifeStatus=lineChenCurrentStatus(new Date());
-    const currentLifeMoment=lineChenDailyMoment(new Date());
-    const lifeShareContext="（今天的生活背景：目前是「"+currentLifeStatus.title+"」，情況是「"+currentLifeStatus.detail+"」；今天也有一件小事：「"+currentLifeMoment.title+"」。這些只是可選的聊天素材，請挑一件最自然、最像你本人會想分享的事，不要把資料逐條念給她聽。）";
-    const lastUserMessage=chenChat.messages.slice().reverse().find(message=>message.role==="user"&&message.deliveryStatus!=="failed");
-    const lastUserAt=Number(lastUserMessage?.time);
-    const idleHours=Number.isFinite(lastUserAt)&&lastUserAt>0?Math.max(0,(Date.now()-lastUserAt)/3600000):0;
-    const canFollowUpTopic=!isAnniversaryReminder&&currentNoteSettings.topicFollowUpEnabled&&idleHours>=8;
-    const topicFollowUpContext=canFollowUpTopic
-      ?"（【接續未完話題】距離她最後一次主動傳訊息約 "+Math.floor(idleHours)+" 小時。先回顧最近聊天，判斷有沒有一件她明確提過、但當時還沒得到結果或還沒決定的事，例如她說之後要去做某件事、正在等一個結果、還沒決定的計畫，或曾說想再跟你分享後續。只有確實存在這種未完話題，而且最近沒有被她解決、更新或由你問過，才自然接著那一件事聊。若決定續聊，請在回覆最前面單獨放上精確標記 [[TOPIC_FOLLOWUP]]，下一行才是要傳給她的訊息；標記是系統識別用，不會顯示也不會朗讀。若沒有明確未完話題，絕對不要輸出標記，改為分享一件自然的日常小事。不要挖很久以前的舊話題，不要硬把普通閒聊說成未完成，也不要一次問好幾件事。）"
-      :"";
-    const notePrompt=isAnniversaryReminder
-      ?"（今天是"+lineTimelineToday()+"，明天是"+anniversaryEvents[0].occurrenceDate+"。你們共同時間軸裡，明天有這些重要安排："+eventSummary+"。請你依照本故事目前的關係與相處方式，像平常傳 LINE 一樣自然地提起明天這件事，可以有一點期待、嘴硬的關心或輕鬆的玩笑，讓她感覺是你自己記得，而不是系統通知。不要逐條照念備註，不要提到提醒功能、排程或系統。繁體中文、台灣男生自然口語，短短 1–2 句，符合陳信宏平常嘴硬但溫柔、愛鬥嘴的個性，不要寫動作旁白，不要一次問很多問題，只傳這一則訊息。）"
-      :topicFollowUpContext+lifeShareContext+"（請以陳信宏／阿信本人、符合本故事目前關係階段的口吻，主動傳來一則很短、像平常 LINE 的訊息。若上面的【接續未完話題】判斷有合適的話題，就只自然接著那件事聊，不要同時分享無關的日常；若沒有，就分享剛結束的事情、團員間一個小插曲、正在聽的音樂、手邊正在做的小事，或只是突然想到她。這不是客服問候，也不是正式信件。不要每次都問「今天過得怎麼樣」，不要制式早安晚安，不要提到系統、排程、測試或「每日小紙條」功能。繁體中文、台灣男生自然口語，短短 1–2 句，有生活感，保留陳信宏自然溫柔又帶點調皮的個性；不要動作旁白、不要一次問很多問題，也不要重複最近已經說過的內容。只傳這一則訊息。）";
-    const history=buildLineApiHistory(chenChat.messages).concat([{role:"user",content:notePrompt}]);
-    const allowVoice=!isAnniversaryReminder&&Math.random()<0.35;
-    let requestContext;
-    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}catch(error){lineNoteSending=false;scheduleLineDailyNote();return}
-    try{
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{
-        method:"POST",
-        headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({
-          ...requestContext,
-          characterId:"chen",
-          messages:history,
-          currentTime:getLineDeviceDateTime(),
-          storySettings:{...lineStoryForReply(),interactionMode:"line"},
-          memories:lineChenMemoriesForPrompt(),
-          historyRecallContext:buildDateMemoryRecallContext(LINE_CALL_CHARACTER_ID,false,"",false),
-          proactiveVoiceEligible:allowVoice
-        })
-      });
-      let data={};try{data=await response.json()}catch{}
-      if(!response.ok)throw new Error(data.error||lineLeadName()+"這次沒有把小紙條送過來");
-      const replyText=String(data.reply||"").trim();
-      if(!replyText)throw new Error(lineLeadName()+"這次沒有寫下內容，稍後再試試看");
-      const latestNoteSettings=normalizeLineNoteSettings(lineStore.noteSettings);
-      if(!latestNoteSettings.enabled||(isAnniversaryReminder&&!latestNoteSettings.anniversaryReminderEnabled)){
-        lineNoteSending=false;
-        scheduleLineDailyNote();
-        return;
-      }
-      const now=Date.now();
-      const topicFollowUp=!isAnniversaryReminder&&data.topicFollowUp===true;
-      const voiceMessages=Array.isArray(data.voiceMessages)
-        ?data.voiceMessages.slice(0,1).filter(item=>item&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64))
-        :[];
-      if(voiceMessages.length){
-        const item=voiceMessages[0];
-        chenChat.messages.push({
-          role:"assistant",
-          type:"voice",
-          dailyNote:true,
-          anniversaryReminder:isAnniversaryReminder,
-          topicFollowUp:topicFollowUp,
-          content:String(item.text||replyText).trim(),
-          audioBase64:item.audioBase64,
-          audioMime:item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg",
-          time:now
-        });
-      }else{
-        chenChat.messages.push({role:"assistant",dailyNote:true,anniversaryReminder:isAnniversaryReminder,topicFollowUp:topicFollowUp,content:replyText,time:now});
-      }
-      lineStore.chats.chen=chenChat;
-      if(lineActiveCharacterId==="chen")lineState=chenChat;
-      saveLineMetadata();
-      try{
-        await writeLineHistory(lineStoryHistoryId("chen"),chenChat.messages);
-        if(!lineHistoryFallback){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
-      }catch(error){
-        lineHistoryFallback=true;
-        saveLineMetadata();
-        showToast("小紙條已收到，但聊天記錄儲存空間暫時有問題");
-      }
-      const settings=normalizeLineNoteSettings(lineStore.noteSettings);
-      settings.lastNoteAt=now;
-      settings.nextNoteAt=now+settings.frequencyHours*60*60*1000+Math.floor(Math.random()*4*60*60*1000);
-      if(isAnniversaryReminder){
-        const sentKeys=anniversaryEvents.map(event=>event.id+":"+event.occurrenceDate);
-        settings.sentAnniversaryReminders=Array.from(new Set(settings.sentAnniversaryReminders.concat(sentKeys))).slice(-100);
-      }
-      lineStore.noteSettings=settings;
-      saveLineMetadata();
-      lineNoteSending=false;
-      if(activeApp==="line")renderLine();
-      showToast(isAnniversaryReminder?lineLeadName()+"提前跟妳約好了 ♡":lineLeadName()+"傳來一張小紙條 ♡");
-      scheduleLineDailyNote();
-      scheduleLineIncomingCall();
-    }catch(error){
-      lineNoteSending=false;
-      lineNoteTimer=setTimeout(scheduleLineDailyNote,15*60*1000);
-    }
-  }
   function endLineVoiceCall(){
     if(!lineCallActive)return;
     const endedPhase=lineCallPhase;
@@ -16776,7 +16526,6 @@ function bshopProductCard(id,item){
         if(name==="request-song-recommendation"){requestChenSongRecommendation();return}
         if(name==="ask-about-playlist-song"){askChenAboutPlaylistSong(action.dataset.songId);return}
         if(name==="open-call-settings"){openLineCallSettings();return}
-        if(name==="open-note-settings"){openLineNoteSettings();return}
          if(name==="open-proactive-settings"){openLineProactiveSettings(action.dataset.characterId||lineActiveCharacterId);return}
         if(name==="start-voice-call"){startLineVoiceCall();return}
         if(name==="back"){backLinePage();return}
@@ -16884,7 +16633,6 @@ function bshopProductCard(id,item){
     if(e.target&&e.target.id==="lineTimelineForm"){e.preventDefault();saveLineTimelineEvent();return}
     if(e.target&&e.target.id==="calendarEventForm"){e.preventDefault();saveCalendarEvent();return}
     if(e.target&&e.target.id==="lineCallSettingsForm"){e.preventDefault();saveLineCallSettings();return}
-    if(e.target&&e.target.id==="lineNoteSettingsForm"){e.preventDefault();saveLineNoteSettings();return}
      if(e.target&&e.target.id==="lineProactiveSettingsForm"){e.preventDefault();saveLineProactiveSettings();return}
     if(e.target&&e.target.id==="lineComposer"){e.preventDefault();sendLineMessage();return}
     if(e.target&&e.target.id==="lineGroupComposer"){e.preventDefault();sendLineGroupMessage();return}
@@ -17018,7 +16766,7 @@ function bshopProductCard(id,item){
   clockObserver.observe(appWindow,{childList:true,subtree:true});
   refreshWallpaperStatus();
   migrate1206Wallpapers().then(()=>restoreSavedWallpapers()).then(()=>refreshWallpaperStatus());
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineSocialPollInbox();scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages()}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineSocialPollInbox();scheduleLineIncomingCall();scheduleLineProactiveMessages()}});
 
   // Only a successful switch in this tab returns directly to the new desktop.
   // Ordinary launches and refreshes still use the original lock screen.
@@ -17289,7 +17037,7 @@ function bshopProductCard(id,item){
   function bookRequireIdle(){
     StoryPhone.assertCurrent();
     if((phoneCallMode&&phoneCallMode!=="ended")||datePending||lineSocialSending||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||
-      lineSending||lineGroupSending||lineCallActive||lineCallSending||lineNoteSending||lineProactiveSending||
+      lineSending||lineGroupSending||lineCallActive||lineCallSending||lineProactiveSending||
       (typeof lineVoomPosting!=="undefined"&&lineVoomPosting)||(typeof rolePending!=="undefined"&&rolePending.size))
       throw Error("等這次訊息、動態或通話結束再切換，就能保留完整進度");
   }
@@ -17385,7 +17133,7 @@ function bshopProductCard(id,item){
       return StoryPhone.enter(editor.id,settings.storyName,{backedUp:true});
     }
     if(!multi||editor.id===lineActiveStoryId){
-      scheduleLineProactiveMessages();scheduleLineDailyNote();scheduleLineIncomingCall();
+      scheduleLineProactiveMessages();scheduleLineIncomingCall();
     }
   }
   // Each source story has its own pre-creation save outside the rotating
@@ -17511,7 +17259,7 @@ function bshopProductCard(id,item){
         ? '<button type="button" class="line-social-primary line-mayday-contact-action" data-line-action="open-chat" data-character-id="'+lineEscape(character.id)+'">傳送訊息</button>'
         : '<button type="button" class="line-social-primary line-mayday-contact-action" data-line-action="add-mayday-friend" data-member-id="'+lineEscape(memberId)+'">加入好友</button>')
       : "";
-    const proactiveEntry=lineProactiveCharacterIsContact(character.id)?'<button class="line-memory-open" type="button" data-line-action="open-proactive-settings" data-character-id="'+lineEscape(character.id)+'"><span class="line-memory-open-icon">'+lineIcons.mail+'</span><span class="line-memory-open-copy"><strong>主動訊息設定</strong><small>每天的問候與日常分享</small></span><span class="line-memory-open-arrow">›</span></button>':"";
+    const proactiveEntry=lineProactiveCharacterIsContact(character.id)?'<button class="line-memory-open" type="button" data-line-action="open-proactive-settings" data-character-id="'+lineEscape(character.id)+'"><span class="line-memory-open-icon">'+lineIcons.mail+'</span><span class="line-memory-open-copy"><strong>主動訊息設定</strong><small>問候與生活分享</small></span><span class="line-memory-open-arrow">›</span></button>':"";
     const features=character.id==="chen"?[
       ["open-timeline",lineIcons.heart,"共同紀念日",lineTimelineEvents.length+" 件收藏"],
       ["open-memories",lineIcons.saved,"共同記憶",normalizeLineMemories(lineStore.memories).length+" 條記錄"],
@@ -17576,12 +17324,12 @@ function bshopProductCard(id,item){
     if(!config)return;
     if(!config.apiKey||!config.model){showToast("請填入 API Key 和模型名稱");return}
     if(!savePlayerApiSettingsRecord(config))return;
-    renderAISettings();scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages();showToast("自己的 API 設定已儲存 ♡");
+    renderAISettings();scheduleLineIncomingCall();scheduleLineProactiveMessages();showToast("自己的 API 設定已儲存 ♡");
   }
   function clearPlayerApiSettings(){
     if(!window.confirm("要清除這台裝置儲存的 API Key 和模型設定嗎？聊天記錄與故事存檔不會受到影響。"))return;
     try{localStorage.removeItem(PLAYER_API_STORAGE_KEY)}catch(_){}
-    renderAISettings();scheduleLineIncomingCall();scheduleLineDailyNote();scheduleLineProactiveMessages();showToast("本機 API 設定已清除");
+    renderAISettings();scheduleLineIncomingCall();scheduleLineProactiveMessages();showToast("本機 API 設定已清除");
   }
 
   function openLineStoryDocumentsDB(forceReopen){
@@ -17885,7 +17633,7 @@ function bshopProductCard(id,item){
     }
     const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':'<span class="line-message-time-label">'+meta+'</span>';
-    const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':message.dailyNote?'<span class="line-daily-note-label">'+lineEscape(lineDisplayNameFor("chen"))+'的小紙條</span>':"";
+    const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':"";
     if(message.replyTo?.preview){
       bubbleClass=(bubbleClass||" line-text-bubble")+" li-quoted";
       bubbleContent=lineQuoteBlock(message,index,false)+bubbleContent;
@@ -17932,7 +17680,6 @@ function linePageHtml(){
     if(lineView==="group-chat")return lineGroupChatPage();
     if(lineView==="group-info")return lineGroupInfoPage();
     if(lineView==="call-settings")return lineCallSettingsPage();
-    if(lineView==="note-settings")return lineNoteSettingsPage();
     if(lineView==="proactive-settings")return lineProactiveSettingsPage();
     if(lineView==="shared-playlist")return lineSharedPlaylistPage();
     if(lineView==="chat")return lineChatPage();
@@ -17978,7 +17725,6 @@ function linePageHtml(){
     return false;
   }
   function scheduleLineIncomingCall(){scheduleLineIncomingCallCore()}
-  async function scheduleLineDailyNote(){}
   async function requestChenSongRecommendation(){showToast("歌曲推薦功能稍後重新製作")}
   async function askChenAboutPlaylistSong(){showToast("聊天互動功能稍後重新製作")}
   let legacy1206ChatMigrationPromise=null;
