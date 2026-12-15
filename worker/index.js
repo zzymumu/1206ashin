@@ -1,3 +1,4 @@
+import { lineTransferContext, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
@@ -545,13 +546,6 @@ function buildUploadedSimulatorModePrompt(characterId, groupMode, body = {}) {
     }
     if (body.channelMode === "voom") {
       lines.push("【VOOM 公開場合】這裡包含角色發表的公開動態與留言，依本輪指定形式撰寫；尊重文件中的角色語氣，也不得把未公開的私人訊息或其他角色私聊內容公開。");
-    }
-    if (characterId === "chen" && body.voiceReplyMode !== true && body.voiceRequested !== true && body.gameShopPay !== true) {
-      if (body.hasPendingLineTransfer === true) {
-        lines.push("【待接收轉帳保護】玩家目前已有一筆尚未接收或退回的 LINE 轉帳卡片。本輪不得再輸出 [[LINE_TRANSFER:...]] 標記，也不得聲稱又轉了一筆。");
-      } else {
-        lines.push("【模擬轉帳技術格式】只有當角色依上傳文件的性格、關係與情境確實決定轉帳，而且文件沒有禁止時，才可在自然訊息後另起一行輸出 [[LINE_TRANSFER:正整數|備註]]；若玩家明確指定金額，必須使用完整指定金額。不得為觸發功能改變角色行為，沒有完成轉帳就不輸出標記。");
-      }
     }
   }
   if (body.requestSongRecommendation === true) {
@@ -2049,65 +2043,6 @@ function buildMaydayDirectDynamicPrompt(body, characterId, cacheLine) {
   ].filter(Boolean).join("\n\n");
 }
 
-function parseLineTransferMarker(value) {
-  const raw = String(value || "");
-  const pattern = /\[\[LINE_TRANSFER:(\d{1,9})(?:\|([^\]\r\n]{0,80}))?\]\]/g;
-  let match, transfer = null;
-  while ((match = pattern.exec(raw)) !== null) {
-    const amount = Number(match[1]);
-    if (!transfer && Number.isSafeInteger(amount) && amount > 0 && amount <= 999999999) {
-      transfer = { amount, note: toTraditionalTaiwan(String(match[2] || "").trim()).slice(0, 80) };
-    }
-  }
-  const cleanText = raw.replace(/\[\[LINE_TRANSFER:[^\]\r\n]*\]\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
-  return { text: cleanText, transfer };
-}
-
-function parseChineseTransferNumber(value) {
-  const digits = { "零":0, "〇":0, "一":1, "二":2, "兩":2, "三":3, "四":4, "五":5, "六":6, "七":7, "八":8, "九":9 };
-  const units = { "十":10, "百":100, "千":1000, "萬":10000 };
-  let total = 0, section = 0, number = 0;
-  for (const char of String(value || "")) {
-    if (Object.prototype.hasOwnProperty.call(digits, char)) { number = digits[char]; continue; }
-    const unit = units[char];
-    if (!unit) return 0;
-    if (unit === 10000) { section += number; total += (section || 1) * unit; section = 0; number = 0; }
-    else { section += (number || (unit === 10 ? 1 : 0)) * unit; number = 0; }
-  }
-  const result = total + section + number;
-  return Number.isSafeInteger(result) && result > 0 && result <= 999999999 ? result : 0;
-}
-
-function parseLineTransferAmountFromText(value) {
-  const text = String(value || "");
-  const numberToken = "(?:[0-9][0-9,]{0,10}|[零〇一二兩三四五六七八九十百千萬]+)";
-  const transferAction = "(?:轉帳|轉給(?:妳|你|她)?|轉過去|轉了|轉好|轉|匯款|匯給(?:妳|你|她)?|匯過去|匯了|匯好|匯|打款|打過去)";
-  const gap = "[^0-9零〇一二兩三四五六七八九十百千萬]{0,12}";
-  const patterns = [
-    new RegExp(transferAction + gap + "(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")(?!筆)\\s*(?:元|塊錢|塊)?", "gi"),
-    new RegExp("(?:轉|匯)(?:了)?一筆" + gap + "(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")\\s*(?:元|塊錢|塊)?", "gi"),
-    new RegExp("(?:NT\\$|NTD|TWD|新臺幣|新台幣|台幣|臺幣)?\\s*(" + numberToken + ")(?!筆)\\s*(?:元|塊錢|塊)?" + gap + "(?:已經|已|剛剛|剛才|剛)?\\s*" + transferAction, "gi")
-  ];
-  const segments = text.split(/[\r\n]+|[。！？!?；;]/u);
-  let lastAmount = 0;
-  for (const segment of segments) {
-    if (/(?:你曾|妳曾|曾傳給她|曾轉給她|模擬轉帳|模擬轉賬)/.test(segment)) continue;
-    let segmentAmount = 0;
-    for (const pattern of patterns) {
-      const matches = Array.from(segment.matchAll(pattern));
-      if (!matches.length) continue;
-      const rawAmount = String(matches[matches.length - 1][1]).replace(/,/g, "");
-      const amount = /^\d+$/.test(rawAmount) ? Number(rawAmount) : parseChineseTransferNumber(rawAmount);
-      if (Number.isSafeInteger(amount) && amount > 0 && amount <= 999999999) {
-        segmentAmount = amount;
-        break;
-      }
-    }
-    if (segmentAmount) lastAmount = segmentAmount;
-  }
-  return lastAmount;
-}
-
 function parseGroupChatMessages(value, recallSpeakers = null) {
   const allowed = new Set(["monster","ashin","masa","stone","guanyou"]);
   const aliases = {
@@ -2412,24 +2347,7 @@ function cacheStableCurrentTime(raw) {
   return { ...raw, time: match[1] + ":" + String(minute).padStart(2, "0") };
 }
 
-function buildChenTransferPrompt(body) {
-  return body.voiceReplyMode === true || body.voiceRequested === true ? "" : [
-    "【LINE 模擬轉帳功能】",
-    "- 你可以在一對一 LINE 聊天中，依照當下對話自然地主動轉一筆模擬新台幣給她；這只是遊戲內的虛構互動，不涉及真實金流。",
-    "- 不要每輪都轉帳。只在她提到餐費、車費、生活開銷、想買的東西、你想請她，或你確實想用實際行動照顧她等合理情境使用；她明確請你轉帳時，也可以依照你們目前的關係和情境決定。",
-    "- 幣別與金額尺度要特別注意：這裡全部都是新臺幣 TWD／NT$，不是人民幣 CNY／人民幣「元」。兩種貨幣同樣的數字不代表同樣購買力；絕對不要把人民幣的數字尺度直接套用到新臺幣，也不要把 NT$100 誤判成一筆很大方的金額。",
-    buildEraTransferScalePrompt(body.storySettings),
-
-    "- 金額須符合故事年份、情境與關係，但不能以「阿信的經濟能力」為由把後期合理支援縮小；2011 年後一般沒有指定小額用途的轉帳幾萬元起步。每次最多一筆，不要為了使用功能硬塞轉帳。",
-    "- 若你真的決定轉帳，先照平常語氣傳送自然訊息，並在整段回覆最後另起一行輸出唯一標記：[[LINE_TRANSFER:金額|備註]]。金額必須是正整數，不要加逗號、幣別或小數；備註最多 20 個中文字，例如 [[LINE_TRANSFER:50000|生活支援]]。",
-    "- 標記由系統轉成轉帳卡片，不會顯示成文字。沒有真的轉帳就絕對不要輸出標記，也不要向她解釋標記或系統。",
-    "- 標記中的金額必須和訊息裡實際轉帳操作的金額完全一致；不要把玩笑、威脅或其他無關數字當成轉帳金額。",
-    "- 聊天歷史中的既有轉帳卡片描述只是系統背景，不是要傳給玩家的訊息；不要照抄或另發「你曾轉給她一筆 NT$... 的模擬轉帳」等內部摘要，轉帳卡片已負責呈現狀態。",
-    "- 不要只說「我轉給妳了」卻漏掉標記；也不要在語音通話或群聊中使用這個功能。"
-  ].join("\n");
-}
-
-function buildSystemPrompt(body, publicConfig, lineTransferPrompt) {
+function buildSystemPrompt(body, publicConfig) {
   const storySettingsText = normalizeStorySettings(body.storySettings);
   const sharedCreatorNotes = [cleanText(publicConfig.characterNotes, 6000), cleanText(publicConfig.globalStoryRules, 4000)].filter(Boolean).join("\n");
   // Keep the same voice without asking for short chat bubbles or forbidding narration.
@@ -2443,7 +2361,6 @@ function buildSystemPrompt(body, publicConfig, lineTransferPrompt) {
     + (sharedCreatorNotes ? "\n\n【創作者設定的全體共用補充】\n" + sharedCreatorNotes : "")
     + (storySettingsText ? "\n\n" + storySettingsText : "")
     + voice
-    + (lineTransferPrompt ? "\n\n" + lineTransferPrompt : "")
     + buildEraEconomyPrompt(body.storySettings, "ashin");
 }
 
@@ -5848,19 +5765,19 @@ export default {
           "【輕鬆同行模式】這是一場多人出遊，不刻意製造戀愛競爭或嫉妒；讓大家依照熟悉程度自然聊天、互相照應。"
         ].join("\n")
       ].join("\n") : "";
-      const transferPrompt = body.channelMode !== "date" && !hasUploadedSimulator && !groupMode && characterId === "chen" ? buildChenTransferPrompt(body) : "";
+      const transferContext = lineTransferContext(body,"chen",voiceRequested);
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body)
         : body.channelMode==="date" && storyMode ? ""
         : (groupMode
           ? buildGroupChatSystemPrompt(body, publicConfig)
           : characterId === "chen"
-            ? buildSystemPrompt(body, publicConfig, cacheLine ? "" : transferPrompt)
+            ? buildSystemPrompt(body, publicConfig)
             : buildMaydayDirectSystemPrompt(body, publicConfig, characterId));
       const voomPrompt = buildVoomContextPrompt(body.voomContext);
       const groupSharedContextPrompt = groupMode && !hasUploadedSimulator ? "" : buildGroupChatContextPrompt(body.groupContext);
       const dynamicSystemPrompt = body.channelMode==="date" && storyMode ? "" : [
-        cacheLine ? transferPrompt : "",
+        transferInstruction(transferContext,transferContext&&!hasUploadedSimulator ? buildEraTransferScalePrompt(body.storySettings) : ""),
         "【LINE 本機備註隱私】玩家替角色設定的聯絡人備註只存在玩家自己的 LINE 介面；它不是角色的公開暱稱，也不是玩家告知角色的資訊。不得引用、猜測、承認或暗示自己看得到備註；只有玩家在對話中明確告訴你的稱呼，才可自然使用。",
         hasUploadedSimulator
           ? (cacheLine ? "" : groupSharedContextPrompt)
@@ -6105,7 +6022,7 @@ export default {
         return jsonResponse(request, { groupMessages: groupMessages });
       }
 
-      const parsedLineTransfer = parseLineTransferMarker(modelReply);
+      const parsedLineTransfer = parseLineTransferMarker(modelReply,transferContext,toTraditionalTaiwan);
       const cleanModelReply = parsedLineTransfer.text;
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
@@ -6129,14 +6046,7 @@ export default {
         }, 502);
       }
 
-      // Server-side intent detection is a safety net if a client misses a voice request.
-      let lineTransfer = characterId === "chen" && !voiceRequested ? parsedLineTransfer.transfer : null;
-      if (lineTransfer) {
-        const spokenAmount = parseLineTransferAmountFromText(cleanModelReply);
-        if (spokenAmount && spokenAmount !== lineTransfer.amount) {
-          lineTransfer = { ...lineTransfer, amount: spokenAmount };
-        }
-      }
+      const lineTransfer = parsedLineTransfer.transfer;
       let voiceMessages = [];
       let voiceError = "";
 

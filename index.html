@@ -5075,13 +5075,23 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
   }
 
-  function createLineTransferMessage(raw,time){
-    if(lineActiveCharacterId!=="chen"||!raw||typeof raw!=="object")return null;
-    const amount=Number(raw.amount);
+  // Keep this turn's transfer separate from old chat text, quotes and other players.
+  function lineTransferContext(pending,messages,characterId){
+    const lead=characterId==="chen";
+    const hasPendingLineTransfer=lead&&lineOwnedRows(messages,characterId).some(m=>
+      m.type==="transfer"&&m.transfer&&(m.transfer.status||"pending")==="pending");
+    const enabled=lead&&!hasPendingLineTransfer&&pending.type==="text"&&!pending.requestSongRecommendation;
+    return {hasPendingLineTransfer,lineTransferTurn:enabled?crypto.randomUUID():""};
+  }
+  function createLineTransferMessage(raw,turnId,messages,time,sourceMessageTime){
+    if(!turnId||raw?.turnId!==turnId)return null;
+    const amount=raw.amount;
     if(!Number.isSafeInteger(amount)||amount<=0||amount>999999999)return null;
-    const id="line-transfer-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+    const id="line-transfer-"+turnId;
+    if(lineOwnedRows(messages,"chen").some(m=>m.type==="transfer"&&m.transfer&&
+      (m.transfer.id===id||(m.transfer.status||"pending")==="pending")))return null;
     const note=String(raw.note||"").trim().slice(0,80);
-    const transfer={id,amount,note,status:"pending",fromCharacterId:"chen",fromName:lineDisplayNameFor("chen"),createdAt:Date.now(),processedAt:0};
+    const transfer={id,amount,note,status:"pending",fromCharacterId:"chen",fromName:lineDisplayNameFor("chen"),createdAt:Date.now(),processedAt:0,sourceMessageTime:Number(sourceMessageTime)||0};
     return {role:"assistant",type:"transfer",content:lineDisplayNameFor("chen")+"轉給妳 NT$"+lineFormatTWD(amount)+(note?"（"+note+"）":""),transfer,time:Number(time)||Date.now()};
   }
   function lineTransferCardHtml(message){
@@ -9714,7 +9724,8 @@ function linePageHtml(){
       linePendingMessage=null;
       const turnVoom=await lineVoomContextForPrompt();
       checkTurn();
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
+      const {lineTransferTurn,hasPendingLineTransfer}=lineTransferContext(pending,lineState.messages,turnCharacterId);
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineTransferTurn,hasPendingLineTransfer,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings:lineStoryForReply(),memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
@@ -9754,7 +9765,7 @@ function linePageHtml(){
       }
       const autoSticker=voiceMessages.length?null:lineAutoStickerForReply(safeReplyText,lineState.messages,lineActiveCharacterId);
       if(autoSticker)lineState.messages.push({roleOwner,role:"assistant",...autoSticker,time:now+Math.max(replyParts.length,voiceMessages.length)+0.5});
-      const transferMessage=createLineTransferMessage(data.transfer,now+Math.max(replyParts.length,voiceMessages.length)+1);
+      const transferMessage=createLineTransferMessage(data.transfer,lineTransferTurn,lineState.messages,now+Math.max(replyParts.length,voiceMessages.length)+1,now);
       if(transferMessage)lineState.messages.push({...transferMessage,roleOwner});
       const commercePaymentMessage=lineCreateCommercePaymentMessage(parsedCommercePayment.payment,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+2,lineState.messages);
       if(commercePaymentMessage)lineState.messages.push({...commercePaymentMessage,roleOwner});
