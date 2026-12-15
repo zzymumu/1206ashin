@@ -14,11 +14,11 @@ const part=(start,end)=>{
 };
 const source=[
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
-  part('  const roleCanonicalId=', '  // Legacy rooms have no player ID.'),
+  part('  const roleCanonicalId=', '  const roleLegacyKey='),
   part('  function dateBaseKey()', '  function renderDateApp()'),
   part('  async function sendDateTurn(', '  const DRAW_GAME_STORAGE_KEY'),
   part('  async function requestLineVoomAI(', 'async function appendLineVoomPrivateMessage('),
-  '({claim:lineRecoverFixed,collect:lineExperience,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI})'
+  '({collect:lineExperience,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI})'
 ].join('\n');
 function setup(guest=false){
   // 1128's StoryPhone wraps localStorage, 1206 additionally embeds the active story in date keys.
@@ -153,26 +153,30 @@ test('IG direct replies have personal history, public IG and VOOM keep it out',a
     assert.doesNotMatch(JSON.stringify(ctx.socialBody),/買相機|花蓮|BOTH|ASH-DM|OTHER-ACCOUNT|MAYDAY/);
   }
 });
-test('fixed-room recovery proves one old transcript and locks only that source',()=>{
-  const {ctx,api}=setup(),key=ctx.roleKey();
+test('fixed LINE and Mayday histories are available immediately, with existing claims and resets respected',()=>{
+  const {ctx,api,save}=setup();
   const text='去年我們一起去花蓮海邊玩';
   const old={role:'user',time:12,content:text};
-  const rows=ctx.lineStore.chats[ash].messages;
-  rows.push(old,{...old,content:'只有另一個帳號說過的話',roleOwner:'player:q'});
+  ctx.lineStore.chats[ash].messages.push(old,{...old,content:'另一個帳號的私訊',roleOwner:'player:q'});
   ctx.lineGroupMessages.push({...old,content:'五月天一起出門的日子'});
-  assert.doesNotMatch(api.collect([ash],'',{direct:true}),/海邊玩/);
-  assert.throws(()=>api.claim(key,'ashin','只有另一個帳號說過的話'),/唯一/);
-  api.claim(key,'ashin',text);
-  const after=api.collect([ash],'',{direct:true});
-  assert.match(after,/海邊玩/);assert.doesNotMatch(after,/一起出門的日子|只有另一個帳號/);
+  const first=api.collect([ash],'',{direct:true});
+  assert.match(first,/海邊玩/);assert.match(first,/一起出門的日子/);
+  assert.doesNotMatch(first,/另一個帳號的私訊/);
   assert.equal(old.roleOwner,undefined);
   assert.doesNotMatch(api.collect(['monster'],'',{direct:true}),/海邊玩/);
+  save('local-fixed-claims-v1/'+app+'/first/mayday',[{owner:'player:q',source:null,until:15}]);
+  assert.doesNotMatch(api.collect([ash],'',{direct:true}),/一起出門的日子/);
   ctx.scope='player:q';
   assert.doesNotMatch(api.collect([ash],'',{direct:true}),/海邊玩/);
-  assert.throws(()=>api.claim(ctx.roleKey(),'ashin',text),/唯一/);
-  assert.throws(()=>api.claim(key,'五月天','五月天一起出門的日子'));
-  api.claim(ctx.roleKey(),'五月天','五月天一起出門的日子');
   assert.match(api.collect(['monster'],''),/一起出門的日子/);
   ctx.reset=100;
   assert.doesNotMatch(api.collect(['monster'],''),/一起出門的日子/);
+});
+test('untagged local journals are readable by the same phone owner while other accounts and nonmembers stay out',()=>{
+  const {ctx,api,folder,save}=setup();
+  delete folder.owner;
+  save(app+'-shared-journal-v1::story::first',{v:1,legacyGuest:null,folders:[folder]});
+  assert.match(api.collect([ash],''),/底片/);
+  assert.doesNotMatch(api.collect(['stone'],''),/底片/);
+  ctx.scope='player:q';assert.doesNotMatch(api.collect([ash],''),/底片/);
 });

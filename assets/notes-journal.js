@@ -524,35 +524,27 @@ function create(host){
   const roster=()=>{try{return host.roster()}catch{return []}};
   const suggestedName=(members,names)=>members.length===1?'和'+(names?.get(members[0].id)||members[0].name)+'的備忘錄':'共享備忘錄';
   const owner=()=>host.owner?.();
-  const guest=id=>typeof id==='string'&&id.startsWith('guest:');
-  // Ownerless folders are a device archive. Only its original guest may
-  // continue writing. Never infer a player account from the first login.
-  const owns=(f,id=owner(),legacyGuest)=>{
-    if(f.owner!==undefined)return f.owner===id;
-    if(!host.owner)return true;
-    if(!guest(id))return false;
-    if(legacyGuest===undefined)legacyGuest=load(id).legacyGuest;
-    return legacyGuest===id;
-  };
-  function load(id){
+  // The phone knows which older archives belong to this player. Reading
+  // a journal must never change the stored owner or create a guest marker.
+  function owns(f,scope=owner(),state){
+    const source=f.owner??(state??load()).legacyGuest??undefined;
+    if(host.ownsArchive)return host.ownsArchive(source,scope);
+    return source===undefined?!host.owner:source===scope;
+  }
+  function load(){
     const raw=localStorage.getItem(key());
     if(raw===null)return {v:1,folders:[]};
     const state=JSON.parse(raw);
     if(state?.v!==1||!Array.isArray(state.folders)||!state.folders.every(f=>
       typeof f.id==='string'&&Array.isArray(f.members)&&Array.isArray(f.notes)&&f.last&&typeof f.last==='object'
     ))throw Error('無法讀取共享檔案夾，原本的資料仍保留在手機裡');
-    if(host.owner&&state.legacyGuest===undefined&&state.folders.some(f=>f.owner===undefined)){
-      // Pin the original device exactly once, before its first automatic request.
-      state.legacyGuest=guest(id)?id:null;
-      localStorage.setItem(key(),JSON.stringify(state));
-    }
     return state;
   }
   function visibleFolders(state,id){
-    return state.folders.filter(f=>owns(f,id,state.legacyGuest));
+    return state.folders.filter(f=>owns(f,id,state));
   }
   function read(){
-    const id=owner(),state=load(id),list=visibleFolders(state,id);
+    const id=owner(),state=load(),list=visibleFolders(state,id);
     // Follow contact edits for suggested titles. Leave player-entered titles alone.
     let names;
     for(const f of list){
@@ -568,9 +560,9 @@ function create(host){
     try{return read()}catch{return []}
   }
   function store(change){
-    const scope=key(),id=owner(),state=load(id);
+    const scope=key(),id=owner(),state=load();
     const list=[],protectedFolders=[];
-    for(const f of state.folders)(owns(f,id,state.legacyGuest)?list:protectedFolders).push(f);
+    for(const f of state.folders)(owns(f,id,state)?list:protectedFolders).push(f);
     const existing=new Map(list.map(f=>[f.id,f.owner]));
     if(change(list)===false)return false;
     if(scope!==key()||id!==owner())throw Error('玩家帳號或故事已變更，請重新開啟備忘錄');
@@ -587,61 +579,7 @@ function create(host){
     notify();
     return true;
   }
-  // Local proof must come from the player's own writing. Built-in entries
-  // come from a public pool and cannot establish who used the folder.
-  const clean=value=>String(value||'').normalize('NFC').replace(/\s+/g,'');
-  const enough=text=>Array.from(text).length>=8&&new Set(text).size>=4;
-  const checkable=(f,proof='')=>{
-    if(f.owner!==undefined&&!guest(f.owner))return false;
-    const matches=entry=>entry?.by==='user'&&typeof entry.text==='string'&&
-      (proof?clean(entry.text).includes(proof):enough(clean(entry.text)));
-    return f.notes.some(n=>matches(n)||n.comments?.some(matches));
-  };
-  function canRecover(){
-    try{
-      const id=owner();
-      return !!id?.startsWith('player:')&&load(id).folders.some(f=>checkable(f));
-    }catch{return false}
-  }
-  function beginRecovery(){
-    const scope=key(),id=owner();
-    const assertCurrent=()=>{
-      if(!id?.startsWith('player:')||scope!==key()||owner()!==id||host.loading())
-        throw Error('請確認帳號、故事線，再重新開啟取回頁面');
-    };
-    assertCurrent();
-    return async (label,phrase,active=()=>true)=>{
-      assertCurrent();
-      const proof=clean(phrase),name=String(label||'').trim();
-      if(!enough(proof))throw Error('請輸入妳寫過的至少 8 個連續字，包含 4 個不同的字');
-      if(!navigator.locks?.request)throw Error('請在原本的裝置更新瀏覽器後再試');
-      return navigator.locks.request(scope+'/recover',()=>{
-        assertCurrent();
-        if(!active())throw Error('請重新開啟取回頁面');
-        const state=load(id),now=Date.now(),attempts=(state.failedChecks||[]).filter(t=>now-t<60000);
-        if(attempts.length>=5)throw Error('請等一分鐘再核對');
-        const matches=state.folders.filter(f=>checkable(f,proof)&&(!name||name===f.name||
-          (f.autoName&&name===suggestedName(f.members))));
-        if(matches.length!==1){
-          state.failedChecks=[...attempts,now];
-          localStorage.setItem(scope,JSON.stringify(state));
-          throw Error('無法核對到唯一的檔案夾，請填完整名稱或換一段更長的原文');
-        }
-        const folder=matches[0];
-        // A single write transfers this folder only, keeping notes and comments.
-        // Changing the revision also invalidates a previous guest's pending job.
-        folder.owner=id;
-        folder.rev=uid();
-        delete state.failedChecks;
-        assertCurrent();
-        try{localStorage.setItem(scope,JSON.stringify(state))}
-        catch{throw Error('手機儲存空間不足，舊備忘錄仍保留在原處')}
-        notify();
-        return folder.id;
-      });
-    };
-  }
-  const ticket=(f,id,day)=>key()+'/'+f.id+'/'+f.rev+'/'+id+'/'+day;
+  const ticket=(f,id,day)=>key()+'/'+owner()+'/'+f.id+'/'+f.rev+'/'+id+'/'+day;
   const commentTicket=(f,event)=>ticket(f,event.to,'comment/'+event.id);
   // Stable across reloads and tabs, independent of folder name and edits.
   // Derive local wall time anew on wake so DST and timezone changes are safe.
@@ -712,7 +650,6 @@ function create(host){
     if(!list.length)return null;
     const contacts=roster();
     for(const f of list){
-      if(!owns(f))continue;
       if(channel==='comments'){
         for(const note of f.notes){
           if(!note.outbox?.length||!canSee(note,f))continue;
@@ -847,7 +784,7 @@ function create(host){
   window.addEventListener('pageshow',wake);
   window.addEventListener('online',wake);
   window.addEventListener('storage',e=>{if(e.key===key()){notify();wake()}});
-  return {folders,read,edit,roster,key,owns,canRecover,beginRecovery,suggestedName,player:host.player,uid,dayOf,audience,canSee,status,wake,invalidate,enqueue,commentStatus,retryComment,
+  return {folders,read,edit,roster,key,owner,owns,suggestedName,player:host.player,uid,dayOf,audience,canSee,status,wake,invalidate,enqueue,commentStatus,retryComment,
     subscribe(fn,signal){events.addEventListener('change',fn,{signal})},
     error(f,id){return failures.get(ticket(f,id,dayOf()))},
     retry(f){

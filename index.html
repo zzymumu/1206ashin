@@ -2724,8 +2724,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/line-crop.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/notes.css?v=20261214m1">
   <script defer src="assets/notes-paper.js?v=20261213a"></script>
-  <script defer src="assets/notes-journal.js?v=20261215r2"></script>
-  <script defer src="assets/notes-sharing.js?v=20261215r2"></script>
+  <script defer src="assets/notes-journal.js?v=20261215r3"></script>
+  <script defer src="assets/notes-sharing.js?v=20261215r3"></script>
   <script defer src="assets/notes.js?v=20261214m1"></script>
   <link rel="stylesheet" href="assets/clock.css?v=20261213a">
   <script defer src="assets/clock-places.js?v=20261213a"></script>
@@ -5375,7 +5375,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       lineHistoryFallback=!historyStoreCleared;
       const roleContacts=roleCatalog();
       const customRoleIds=[...new Set([...Object.keys(roleContacts.friends||{}),...Object.keys(roleContacts.groups||{})])];
-      try{localStorage.setItem(roleKey(),JSON.stringify({friends:{},groups:{}}))}
+      try{localStorage.setItem(roleKey(),JSON.stringify({friends:{},groups:{},skipOlderRooms:true}))}
       catch(error){throw new Error("自建角色與群組資料無法清除，請確認瀏覽器儲存空間")}
       for(const id of customRoleIds){
         const historyKey=roleHistoryKey(id);
@@ -6272,6 +6272,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(token){
       const sameAccount=lineSocialSession?.profile?.id&&lineSocialSession.profile.id===lineSocialProfile?.id;
       lineSocialSession={token,profile:lineSocialProfile,avatarSyncedFingerprint:sameAccount?(lineSocialSession.avatarSyncedFingerprint||""):""};
+      lineFirstPlayer=lineArchivePlayer();
     }else if(lineSocialSession)lineSocialSession.profile=lineSocialProfile;
     const remoteName=String(lineSocialProfile?.displayName||"").trim().slice(0,24);
     if(remoteName&&lineStore.displayName!==remoteName){lineStore.displayName=remoteName;saveLineMetadata()}
@@ -6703,8 +6704,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   let roleRoomId="", roleEditId="";
   const rolePending=new Set();
   const roleKickMigrationPending=new Set();
-  // Role rooms belong to one account on this story's phone. The old
-  // unowned key cannot establish ownership, so never fall back to it.
+  // Scope new rooms by player, project and story.
   const roleGuestKey="1206ashin:role-guest-v2";
   function rolePlayerScope(session=lineSocialSession){
     if(session?.token){
@@ -6720,9 +6720,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     return "guest:"+guest;
   }
-  function roleKeyForStory(storyId){
+  function roleKeyForStory(storyId,scope=rolePlayerScope()){
     const suffix=typeof lineStoryHistoryId==="function"&&storyId!=="default"?"::story::"+storyId:"";
-    return "1206ashin:role-friends:v2:"+rolePlayerScope()+":"+LINE_CALL_CHARACTER_ID+suffix+"::call-history";
+    return "1206ashin:role-friends:v2:"+scope+":"+LINE_CALL_CHARACTER_ID+suffix+"::call-history";
   }
   const roleKey=()=>roleKeyForStory(StoryPhone.id);
   function roleCheckScope(key,roomId){
@@ -6735,9 +6735,63 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(event.key===null||event.key===roleGuestKey&&!lineSocialSession&&event.oldValue||
        event.key===LINE_SOCIAL_STORAGE_KEY&&rolePlayerScope()!==rolePlayerScope(loadLineSocialSession()))location.reload();
   });
-  const roleRead=(key,fallback)=>JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));
-  const roleCatalog=()=>roleRead(roleKey(),{friends:{},groups:{}});
   const roleHistoryKey=id=>roleKey()+"/"+id;
+  const roleStored=(key,fallback)=>{
+    const raw=localStorage.getItem(key);
+    return raw===null?fallback:JSON.parse(raw);
+  };
+  function roleOlderSources(){
+    const scope=rolePlayerScope();
+    if(!lineOwnsExperience(undefined,scope))return [];
+    const sources=lineOwnedScopes(scope).slice(1).map(id=>roleKeyForStory(StoryPhone.id,id));
+    return [...sources,roleLegacyKey()];
+  }
+  function roleCanReadOriginal(source,id){
+    const claim=localStorage.getItem(source+"/claimed/"+id);
+    return !claim||lineOwnedScopes().some(owner=>claim===roleKeyForStory(StoryPhone.id,owner));
+  }
+  // Overlay the device's earlier rooms. The current version wins, so a
+  // rename, a change of membership or an empty edited history stays intact.
+  function roleCatalog(){
+    const current=roleStored(roleKey(),{friends:{},groups:{}});
+    if(current.skipOlderRooms)return current;
+    for(const source of roleOlderSources()){
+      let old;
+      try{old=roleStored(source,null)}catch{continue}
+      if(!old)continue;
+      for(const list of ["friends","groups"]){
+        for(const [id,room] of Object.entries(old[list]||{})){
+          if(!room||id!==room.id||!/^[\w-]{1,64}$/.test(id)||id in Object.prototype)continue;
+          const saved=current.friends[id]||current.groups[id];
+          if(saved&&!saved.recoveredPlaceholder||!roleCanReadOriginal(source,id))continue;
+          if(saved&&list!=="friends")continue;
+          current[list][id]=room;
+        }
+      }
+      if(old.skipOlderRooms)break;
+    }
+    return current;
+  }
+  function roleRead(key,fallback){
+    const data=roleStored(key,undefined);
+    if(data!==undefined)return data;
+    const prefix=roleKey()+"/";
+    if(!key.startsWith(prefix))return fallback;
+    const id=key.slice(prefix.length);
+    if(!/^[\w-]{1,64}$/.test(id)||roleStored(roleKey(),null)?.skipOlderRooms)return fallback;
+    for(const source of roleOlderSources()){
+      if(!roleCanReadOriginal(source,id))continue;
+      const raw=localStorage.getItem(source+"/"+id);
+      if(raw!==null){
+        try{
+          const rows=JSON.parse(raw),reset=lineStoryMemoryResetAt();
+          if(Array.isArray(rows))return reset?rows.filter(row=>row?.time>reset):rows;
+        }catch{return fallback}
+      }
+      if(source!==roleLegacyKey()&&roleStored(source,null)?.skipOlderRooms)break;
+    }
+    return fallback;
+  }
   const roleId=()=>crypto.randomUUID();
   function roleRoster(catalog){
     return {...Object.fromEntries(lineVoomAcceptedMemberIds().map(id=>[id,{id,name:lineGroupMemberDisplayName(id),builtin:true}])),...catalog.friends};
@@ -6871,8 +6925,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     for(let i=0;i<4;i++)for(const b of buckets)add(b,b.recent[i]);
     return used.size?result:"";
   }
-  // Retain the existing unowned phone archive for its first guest only.
-  // A new anonymous session after sign-in must never inherit that archive.
+  // Only this project's original local session and its first signed-in
+  // account can see unlabelled phone data. Never scan other accounts.
   const lineOriginalGuest=(()=>{
     try{
       const key=roleGuestKey+"/original",store=window.localStorage;
@@ -6881,11 +6935,23 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return value?.startsWith("guest:")?value:null;
     }catch{return null}
   })();
-  function lineOwnsExperience(owner,scope=rolePlayerScope()){
-    return owner===scope||(owner===undefined&&scope===lineOriginalGuest);
+  function lineArchivePlayer(){
+    try{
+      const store=window.localStorage,key=roleGuestKey+"/first-player";
+      if(!store.getItem(key)&&lineSocialSession?.token)store.setItem(key,rolePlayerScope());
+      return store.getItem(key);
+    }catch{return null}
   }
-  // A verified fixed room stays in its original database. Bind only the
-  // matching legacy source and time range. Never relabel a saved transcript.
+  let lineFirstPlayer=lineArchivePlayer();
+  function lineOwnedScopes(scope=rolePlayerScope()){
+    return scope===lineFirstPlayer&&lineOriginalGuest?[scope,lineOriginalGuest]:[scope];
+  }
+  function lineOwnsExperience(owner,scope=rolePlayerScope()){
+    if(owner===undefined)return scope===(lineFirstPlayer||lineOriginalGuest);
+    return owner===scope||scope===lineFirstPlayer&&owner===lineOriginalGuest&&!!lineOriginalGuest;
+  }
+  // Keep honoring the room-specific ownership decisions saved by the
+  // previous release, even when another account uses this device later.
   function lineFixedClaimKey(id){
     return "local-fixed-claims-v1/"+LINE_STORY_SAVE_APP+"/"+lineStorySaveCurrentStoryId()+"/"+roleCanonicalId(id);
   }
@@ -6903,35 +6969,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       return claim?claim.owner===owner:lineOwnsExperience(m.roleOwner,owner);
     });
   }
-  function lineRecoverFixed(owner,label,phrase){
-    roleCheckScope(owner);
-    const scope=rolePlayerScope(),name=String(label||"").trim(),clean=s=>String(s||"").normalize("NFC").replace(/\s+/g,"");
-    const proof=clean(phrase),now=Date.now(),reset=lineStoryMemoryResetAt();
-    if(!scope.startsWith("player:")||lineStorySaveBusy)throw Error("請登入後再重新開啟取回頁面");
-    if(!name||Array.from(proof).length<8||new Set(proof).size<4)throw Error("請填入完整名稱及自己寫過的連續 8 字以上原文");
-    const retry=roleLegacyKey()+"/recovery-attempts",attempts=roleRead(retry,[]).filter(t=>now-t<60000);
-    if(attempts.length>=5)throw Error("請一分鐘後再核對");
-    const found=new Map();
-    for(const p of [...LINE_GROUP_MEMBERS,{id:"mayday",name:"五月天"}]){
-      const chat=lineStore.chats[lineMaydayCharacterId(p.id)];
-      if(![p.name,p.nickname,chat?.remark].includes(name))continue;
-      const key=lineFixedClaimKey(p.id),claims=roleRead(key,[]);
-      for(const row of roleUniqueMessages(p.id==="mayday"?lineGroupMessages:chat?.messages||[])){
-        const source=row.roleOwner??null;
-        if(source!==null&&!/^guest:.+/.test(source)||claims.some(c=>c.source===source))continue;
-        if(row.role!=="user"||row.type&&row.type!=="text"||!(row.time>reset&&row.time<=now)||!clean(row.content).includes(proof))continue;
-        found.set(JSON.stringify([key,source]),{key,claims,source});
-      }
-    }
-    if(found.size!==1){
-      localStorage.setItem(retry,JSON.stringify([...attempts,now]));
-      throw Error("未能核對到唯一對話，請確認名稱和故事線，或換一段更完整的原文");
-    }
-    const {key,claims,source}=found.values().next().value;
-    roleCheckScope(owner);
-    localStorage.setItem(key,JSON.stringify([...claims,{source,owner:scope,until:now}]));
-    localStorage.removeItem(retry);
-  }
   function lineJournalExperience(ids,query,skipFolder){
     const key=LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"+lineStorySaveCurrentStoryId();
     let data;
@@ -6941,7 +6978,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const clean=value=>String(value||"").replace(/\s+/g," ").trim();
     for(const f of data.folders){
       if(!f?.id||f.id===skipFolder||!Array.isArray(f.members)||!Array.isArray(f.notes))continue;
-      if(!lineOwnsExperience(f.owner,scope)||f.owner===undefined&&data.legacyGuest!==scope)continue;
+      if(!lineOwnsExperience(f.owner??data.legacyGuest??undefined,scope))continue;
       const raw=f.members.map(m=>m?.id);
       if(raw.some(x=>!x||typeof x!=="string"||x.includes("|")))continue;
       const cast=raw.map(roleCanonicalId);
@@ -7034,102 +7071,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
     return common();
   }
-  // Legacy rooms have no player ID. This is a local, per-room check, never
-  // an implicit import on login or a search through other players' accounts.
   const roleLegacyKey=()=>"1206ashin:role-friends:"+lineCallHistoryStorageId();
-  function roleRecoverySources(){
-    const sources=[roleLegacyKey()];
-    if(lineSocialSession?.token){
-      // On the same phone, a newly signed-in guest can recover one room at
-      // a time. An authenticated player's archives are never candidates.
-      const suffix=":"+lineCallHistoryStorageId();
-      for(const key of localStorage.keys()){
-        if(key.startsWith("1206ashin:role-friends:v2:guest:")&&key.endsWith(suffix)&&!key.includes("/"))sources.push(key);
-      }
-    }
-    return sources;
-  }
-  function roleRecoverLocal(owner,label,phrase){
-    roleCheckScope(owner);
-    if(rolePending.size||roleKickMigrationPending.size||lineStorySaveBusy)throw Error("請等訊息或存檔完成再試");
-    const clean=s=>String(s||"").normalize("NFC").replace(/\s+/g,"");
-    const proof=clean(phrase),name=String(label||"").trim();
-    if(!name||Array.from(proof).length<8||new Set(proof).size<4)throw Error("請填入完整名稱，再輸入至少 8 字有辨識度的原文");
-    const base=roleLegacyKey(),retryKey=base+"/recovery-attempts";
-    const now=Date.now(),attempts=roleRead(retryKey,[]).filter(t=>now-t<60000);
-    if(attempts.length>=5)throw Error("核對次數較多，請一分鐘後再試");
-    const found=[];
-    for(const source of roleRecoverySources()){
-      const old=roleRead(source,null);
-      if(!old)continue;
-      for(const type of ["friends","groups"]){
-        for(const [id,p] of Object.entries(old[type]||{})){
-          if(!p||id!==p.id||!/^[\w-]{1,64}$/.test(id)||!["name","remark"].some(k=>String(p[k]||"").trim()===name))continue;
-          if(p.recoveredPlaceholder)continue;
-          const lock=source+"/claimed/"+id;
-          const claimed=localStorage.getItem(lock);
-          if(claimed&&claimed!==owner)continue;
-          const rows=roleRead(source+"/"+id,[]);
-          if(!Array.isArray(rows))continue;
-          const match=rows.some(m=>m?.speaker==="user"&&!m.kickTarget&&!m.joined&&!m.dissolving&&
-            !m.closed&&typeof m.text==="string"&&m.text!=="分享了一張照片"&&clean(m.text).includes(proof));
-          if(match||(type==="friends"&&clean(p.persona).includes(proof)))found.push({type,id,p,old,rows,lock,claimed});
-        }
-      }
-    }
-    if(found.length!==1){
-      localStorage.setItem(retryKey,JSON.stringify([...attempts,now]));
-      throw Error("未能核對到唯一對話。請確認裝置、故事線和名稱，或換一段更完整的原文");
-    }
-    const {type,id,p,old,rows,lock,claimed}=found[0];
-    const current=roleCatalog(),key=roleHistoryKey(id),before=localStorage.getItem(key);
-    if(claimed===owner&&current[type]?.[id]&&!current[type][id].recoveredPlaceholder)return id;
-    const already=current[type]?.[id];
-    if(!already||already.recoveredPlaceholder)current[type][id]=p;
-    // A group proves group membership only. Bring back public names, never
-    // private transcripts, avatars, remarks or personas of unverified DMs.
-    if(type==="groups"){
-      const participants=new Set([...(p.members||[]),...Object.keys(p.leftAt||{}),...Object.keys(p.memberPeriods||{})]);
-      for(const member of participants){
-        const person=old.friends?.[member];
-        if(!current.friends[member]&&person?.id===member)
-          current.friends[member]={id:member,name:person.name,recoveredPlaceholder:true};
-      }
-    }
-    const existing=before?JSON.parse(before):[];
-    const merged=[],seen=new Set();
-    for(const m of [...rows,...existing]){
-      if(!m)continue;
-      const marker=JSON.stringify(m);
-      if(seen.has(marker))continue;
-      seen.add(marker);merged.push(m);
-    }
-    roleCheckScope(key,id);
-    const restore=(k,v)=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
-    // Keep originals and write the catalog last. Roll back partial copies on quota errors.
-    try{
-      localStorage.setItem(lock,owner);
-      localStorage.setItem(key,JSON.stringify(merged));
-      localStorage.setItem(owner,JSON.stringify(current));
-    }catch(error){
-      restore(key,before);restore(lock,claimed);
-      throw Error("未能儲存，原對話仍保留。請檢查手機可用空間");
-    }
-    localStorage.removeItem(retryKey);
-    return id;
-  }
-  function roleRecoveryPage(header){
-    roleRecoveryOwner=roleKey();
-    return header("取回舊對話")+`<div class="role-profile-page"><form id="roleRecover" class="role-profile-form" autocomplete="off">
-      <div style="font-size:14px;line-height:1.65">請在原本的裝置、瀏覽器和故事線操作。每次只取回一間聊天室，原始紀錄會保留。取回群組後，各角色的私聊和人設需分別核對。</div>
-      ${lineSocialSession?.token?'<label class="role-field">對話類型<select name="kind"><option value="custom">自建角色或自建群組</option><option value="fixed">固定角色或五月天群組</option></select></label>':""}
-      <label class="role-field">角色名字、備註或群組名稱<input name="room" maxlength="64" required placeholder="輸入完整名稱"></label>
-      <label class="role-field">妳在這裡寫過的內容<textarea name="proof" required maxlength="4000" spellcheck="false" autocorrect="off" placeholder="輸入自己傳過的一則訊息中的連續 8 字以上。取回私聊也可以填自己寫的人物設定"></textarea></label>
-      <div style="font-size:13px;line-height:1.55;color:#58635d">核對只在這台裝置上進行，請勿輸入密碼或恢復碼。核對成功後，對話會加入目前的${lineSocialSession?.token?"玩家帳號":"本機訪客"}，可用於後續角色回覆。</div>
-      <button type="submit" class="role-save">核對並取回</button><div role="status" aria-live="polite"></div>
-    </form></div>`;
-  }
-  let roleRecoveryOwner="";
   const roleAvatarDrafts=new WeakMap();
   document.addEventListener("change",async event=>{
     const input=event.target;
@@ -7149,7 +7091,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const catalog=roleCatalog(), roster=roleRoster(catalog);
     const room=catalog.groups[roleRoomId]||catalog.friends[roleRoomId];
     const header=(title,extra="")=>'<div class="line-chat-header'+(lineView==="role-chat"?" role-chat-header line-room-header":"")+'"><button data-role-action="back" aria-label="返回">'+lineIcons.back+'</button>'+(lineView==="role-chat"&&room?.members?roleAvatar(lineRoleDisplay(room),"line-social-avatar line-social-group-chat-avatar")+'<button class="line-social-chat-title" data-room-page="role-members">'+lineEscape(title)+'<small>'+(room.members.length+1)+' 位成員</small></button>':'<span class="line-chat-title">'+lineEscape(title)+'</span>')+extra+'</div>';
-    if(lineView==="role-recover")return roleRecoveryPage(header);
     if(lineView==="role-editor"){
       const p=catalog.friends[roleEditId]||{};
       const portrait=p.avatar?'<img alt="" src="'+lineEscape(p.avatar)+'">':'<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><circle cx="24" cy="17" r="8"/><path d="M8 40a16 16 0 0 1 32 0z"/></svg>';
@@ -7432,7 +7373,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!button)return;
     const a=button.dataset.roleAction;
     lineSocialAddMenuOpen=false;
-    if(a==="recover"){lineView="role-recover";renderLine();return}
     if(a==="options"){lineRoomPane="";lineView="role-options"}
     if(a==="kick"){roleKickMember(button.dataset.memberId);return}
     if(a==="background"){lineView="role-chat";openLineChatBackground();return}
@@ -7454,30 +7394,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   });
   document.addEventListener("submit",async event=>{
     const form=event.target;
-    if(form.id==="roleRecover"){
-      event.preventDefault();
-      const data=new FormData(form),owner=roleRecoveryOwner,button=form.querySelector("button");
-      if(button.disabled)return;
-      button.disabled=true;
-      try{
-        const fixed=data.get("kind")==="fixed";
-        if(fixed)await hydrateLineHistories();
-        const run=()=>{
-          if(!form.isConnected||lineView!=="role-recover")throw Error("請重新開啟取回頁面");
-          if(fixed)return lineRecoverFixed(owner,data.get("room"),data.get("proof"));
-          return roleRecoverLocal(owner,data.get("room"),data.get("proof"));
-        };
-        if(!navigator.locks?.request)throw Error("目前瀏覽器無法安全取回，請更新瀏覽器後在原裝置重試");
-        const id=await navigator.locks.request(roleLegacyKey()+"/recover",run);
-        if(!form.isConnected||roleKey()!==owner)return;
-        if(fixed){form.reset();lineView="tabs";renderLine();showToast("這間聊天室的舊記憶已取回");return}
-        form.reset();roleRoomId=id;lineView="role-chat";renderLine();showToast("已取回這間聊天室");
-      }catch(error){
-        form.querySelector('[role="status"]').textContent=error.message||"請稍後再試";
-        button.disabled=false;
-      }
-      return;
-    }
     if(!["roleComposer","roleEditor","roleGroup","roleInvite"].includes(form.id))return;
     event.preventDefault();
     const data=new FormData(form);
@@ -7534,7 +7450,6 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       '<button data-inbox="create"><span>'+lineInboxIcons.compose+'</span><strong>新增聊天</strong></button>'+
       '<button data-role-action="new"><span>'+lineIcons.addFriend+'</span><strong>新增角色好友</strong>›</button>'+
       '<button data-role-action="group"><span>'+lineIcons.people+'</span><strong>建立角色群組</strong>›</button>'+
-      '<button data-role-action="recover"><span>'+lineIcons.search+'</span><strong>取回舊對話</strong>›</button>'+
       '<button data-social-action="open-add-friend"><span>'+lineIcons.search+'</span><strong>搜尋 LINE ID</strong>›</button>'+
       '<button data-social-action="open-friend-requests"><span>'+lineIcons.mail+'</span><strong>好友邀請</strong>'+(count?'<i class="line-social-add-menu-count">'+lineSocialBadgeText(count)+'</i>':'')+'</button>'+
       '<div class="line-social-add-menu-divider"></div>'+
@@ -14518,7 +14433,7 @@ function bshopProductCard(id,item){
     }
     phoneJournals=window.PhoneJournals.create({
       key:()=>LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"+lineStorySaveCurrentStoryId(),
-      owner:()=>rolePlayerScope(),
+      owner:()=>rolePlayerScope(),ownsArchive:lineOwnsExperience,
       experiences:(folder,thread)=>{
         const note=thread?.note;
         const query=[folder.name,note?.title,note?.text,note?.comments?.at(-1)?.text].filter(Boolean).join(" ").slice(-400);
@@ -14617,119 +14532,111 @@ function bshopProductCard(id,item){
   function dateBaseKey(){return lineStoryStorageKey("1206ashin-date-v1")}
   function dateStorageKey(){
     const scope=rolePlayerScope();
-    return dateBaseKey()+(lineOwnsExperience(undefined,scope)?"":":"+scope);
+    return dateBaseKey()+(scope.startsWith("guest:")&&lineOwnsExperience(undefined,scope)?"":":"+scope);
+  }
+  // The active slot is writable. Other slots are read-only views of this
+  // same phone and story. Never enumerate another account's storage.
+  function dateSourceKeys(scope=rolePlayerScope()){
+    const base=dateBaseKey();
+    const keys=[dateStorageKey(),...lineOwnedScopes(scope).map(id=>base+":"+id)];
+    if(lineOwnsExperience(undefined,scope))keys.push(base);
+    return [...new Set(keys)];
+  }
+  function dateReadable(item,scope){
+    return item&&typeof item==="object"&&(item.roleOwner===undefined||lineOwnsExperience(item.roleOwner,scope));
+  }
+  function dateAfterReset(item){
+    const reset=lineStoryMemoryResetAt();
+    return !reset||Number(item.endedAt||item.createdAt||item.savedAt)>reset;
+  }
+  function dateAliases(values){
+    return Object.fromEntries(Object.entries(values||{}).map(([id,value])=>[lineMaydayCharacterId(id),value])
+      .filter(([id])=>LINE_CHARACTERS.some(c=>c.id===id)));
   }
   function openDateApp(){
     dateNavState={};
-    const key=dateStorageKey();
-    if(dateScene?.key!==key){
+    const key=dateStorageKey(),scope=rolePlayerScope();
+    if(dateScene?.key!==key||!lineOwnsExperience(dateScene.roleOwner,scope)){
       dateScene=null;
-      try{
-        const saved=JSON.parse(localStorage.getItem(key));
-        const savedIds=Array.isArray(saved?.ids)?saved.ids:[saved?.id];
-        const validIds=[...new Set(savedIds.filter(id=>LINE_CHARACTERS.some(c=>c.id===id)))].slice(0,5);
-        if(saved?.key===key&&lineOwnsExperience(saved.roleOwner)&&validIds.length>=1&&validIds.length===savedIds.length&&typeof saved.place==="string"&&Array.isArray(saved.turns)){
-          dateScene={...saved,ids:validIds,id:validIds[0],mode:validIds.length>1?(saved.mode==="outing"?"outing":"rivalry"):"solo"};
-        }
-      }catch(_){}
+      for(const source of dateSourceKeys(scope)){
+        try{
+          const saved=JSON.parse(localStorage.getItem(source));
+          if(!dateReadable(saved,scope)||saved.key&&saved.key!==source||!dateAfterReset(saved)||
+              !Array.isArray(saved.turns)||typeof saved.place!=="string")continue;
+          const ids=dateRecordParticipantIds(saved);
+          if(!ids.length||ids.length!==(Array.isArray(saved.ids)?saved.ids.length:1))continue;
+          const inherited=source!==key;
+          const stamp=JSON.stringify([saved.createdAt,saved.place,ids]);
+          if(inherited&&JSON.parse(localStorage.getItem(key+":finished-v1")||"{}")[source]===stamp)continue;
+          dateScene={...saved,key,roleOwner:scope,ids,id:ids[0],mode:ids.length>1?(saved.mode==="outing"?"outing":"rivalry"):"solo"};
+          if(saved.linePersonal)dateScene.linePersonal=dateAliases(saved.linePersonal);
+          if(inherited)dateScene.continuedFrom={source,stamp};
+          break;
+        }catch(_){}
+      }
     }
     dateHistoryView=dateScene?"scene":"plan";
     dateReplayRecord=null;
     renderDateApp();
   }
   function persistDate(scene){
+    if(scene.key!==dateStorageKey()||!lineOwnsExperience(scene.roleOwner))return;
     try{localStorage.setItem(scene.key,JSON.stringify(scene))}
     catch(_){showToast("手機空間不足，這次約會只能暫存在目前頁面")}
   }
-
-  function dateHistoryStorageKey(){return dateStorageKey()+":history-v1"}
-  function dateLocalHistory(){
+  function finishDateScene(scene){
+    if(scene.key!==dateStorageKey()||!lineOwnsExperience(scene.roleOwner))return false;
     try{
-      const value=JSON.parse(localStorage.getItem(dateHistoryStorageKey())||"[]");
-      return Array.isArray(value)?value.filter(item=>item&&typeof item==="object"&&typeof item.archiveId==="string"&&Array.isArray(item.turns)).sort((a,b)=>Number(b.endedAt||b.createdAt||0)-Number(a.endedAt||a.createdAt||0)).slice(0,60):[];
-    }catch(_){return []}
+      // Leave the original scene intact. Keep just one completion stamp per
+      // inherited slot, so it stays finished even after its replay rotates out.
+      if(scene.continuedFrom){
+        const key=scene.key+":finished-v1",closed=JSON.parse(localStorage.getItem(key)||"{}");
+        const {source,stamp}=scene.continuedFrom;
+        localStorage.setItem(key,JSON.stringify({...closed,[source]:stamp}));
+      }
+      localStorage.removeItem(scene.key);
+      return true;
+    }catch{showToast("手機空間不足，已保留目前的約會");return false}
   }
-
-  // Keep recovered copies outside the rotating 60-replay list. The owner
-  // stamp and the copy are one atomic write. StoryPhone supplies the device.
+  function dateHistoryStorageKey(key=dateStorageKey()){return key+":history-v1"}
+  function dateLocalHistory(key=dateStorageKey()){
+    const value=JSON.parse(localStorage.getItem(dateHistoryStorageKey(key))||"[]");
+    if(!Array.isArray(value))throw Error("約會紀錄格式錯誤");
+    return value;
+  }
+  // Previous versions stored verified copies separately. Continue to honor
+  // the recorded owner even if the original entry was never tagged.
   function dateClaimsKey(){return "local-date-claims-v1/"+encodeURIComponent(dateBaseKey())}
   function dateClaims(){
-    const state=JSON.parse(localStorage.getItem(dateClaimsKey())||'{"records":[]}');
-    if(!Array.isArray(state?.records))throw Error("取回資料無法讀取，已保留原檔");
-    return state;
+    try{
+      const state=JSON.parse(localStorage.getItem(dateClaimsKey())||'{"records":[]}');
+      return Array.isArray(state?.records)?state.records.filter(r=>r?.archiveId):null;
+    }catch{return null}
   }
   function readDateHistoryRecords(){
-    const scope=rolePlayerScope(),key=dateStorageKey(),live=dateLocalHistory();
-    let copies;
-    try{copies=dateClaims().records}catch{return scope.startsWith("player:")?live:[]}
-    const taken=new Set(copies.map(r=>r.archiveId));
-    const current=live.filter(r=>(!r.key||r.key===key)&&lineOwnsExperience(r.roleOwner,scope)&&
-      (scope.startsWith("player:")||!taken.has(r.archiveId)));
-    const ids=new Set(current.map(r=>r.archiveId));
-    return current.concat(copies.filter(r=>r.roleOwner===scope&&r.key===key&&!ids.has(r.archiveId)&&
-      Number(r.endedAt||r.createdAt)>lineStoryMemoryResetAt()))
-      .sort((a,b)=>Number(b.endedAt||b.createdAt)-Number(a.endedAt||a.createdAt));
-  }
-  const dateProof=value=>String(value||"").normalize("NFC").replace(/\s+/g,"");
-  const dateEnough=text=>Array.from(text).length>=8&&new Set(text).size>=4;
-  function dateRecoveryCandidates(state,proof=""){
-    const base=dateBaseKey(),scope=rolePlayerScope();
-    if(!scope.startsWith("player:"))return [];
-    const used=new Set([...state.records,...dateLocalHistory()].map(r=>r.archiveId));
-    const rows=JSON.parse(localStorage.getItem(base+":history-v1")||"[]");
-    const reset=lineStoryMemoryResetAt();
-    return rows.filter(r=>typeof r?.archiveId==="string"&&r.archiveId&&!used.has(r.archiveId)&&
-      (r.key===undefined||r.key===base)&&(r.roleOwner===undefined||/^guest:.+/.test(r.roleOwner))&&
-      Number(r.endedAt||r.createdAt)>reset&&dateRecordParticipantIds(r).length&&Array.isArray(r.turns)&&
-      r.turns.some(t=>t?.role==="user"&&typeof t.content==="string"&&
-        (proof?dateProof(t.content).includes(proof):dateEnough(dateProof(t.content)))));
-  }
-  async function recoverDateReplay(owner,phrase,active){
-    const proof=dateProof(phrase);
-    if(!dateEnough(proof))throw Error("請輸入妳自己寫過的連續 8 字以上，包含 4 個不同的字");
-    if(!navigator.locks?.request)throw Error("請在原本的裝置更新瀏覽器後再試");
-    return navigator.locks.request(dateClaimsKey(),()=>{
-      roleCheckScope(owner);
-      if(!active()||lineStorySaveBusy||datePending)throw Error("請重新開啟約會回憶後再試");
-      const now=Date.now(),state=dateClaims(),attempts=(state.failed||[]).filter(t=>now-t<60000);
-      if(attempts.length>=5)throw Error("核對次數較多，請一分鐘後再試");
-      const found=dateRecoveryCandidates(state,proof);
-      if(found.length!==1){
-        state.failed=[...attempts,now];
-        localStorage.setItem(dateClaimsKey(),JSON.stringify(state));
-        throw Error("未能核對到唯一的回憶，請確認故事線或換一段更長的原文");
+    const scope=rolePlayerScope(),key=dateStorageKey(),sources=dateSourceKeys(scope),rows=new Map();
+    const claims=dateClaims(),taken=new Set((claims||[]).map(r=>r.archiveId));
+    function accept(r,source){
+      if(!dateReadable(r,scope)||r.key&&r.key!==source||!dateAfterReset(r)||
+          typeof r.archiveId!=="string"||!r.archiveId||rows.has(r.archiveId)||!Array.isArray(r.turns))return;
+      const ids=dateRecordParticipantIds(r);
+      if(!ids.length)return;
+      const record={...r,key,ids,id:ids[0],roleOwner:scope};
+      if(r.linePersonal)record.linePersonal=dateAliases(r.linePersonal);
+      rows.set(r.archiveId,record);
+    }
+    for(const source of sources){
+      let local;
+      try{local=dateLocalHistory(source)}catch{continue}
+      for(const r of local){
+        if(source===dateBaseKey()&&(!claims||taken.has(r?.archiveId)))continue;
+        accept(r,source);
       }
-      const record={...found[0],roleOwner:rolePlayerScope(),key:dateStorageKey()};
-      state.records.push(record);
-      delete state.failed;
-      roleCheckScope(owner);
-      try{localStorage.setItem(dateClaimsKey(),JSON.stringify(state))}
-      catch{throw Error("手機空間不足，原本的回憶已保留")}
-      return record;
-    });
-  }
-  function addDateRecovery(){
-    try{if(!dateRecoveryCandidates(dateClaims()).length)return}catch{return}
-    const pane=appWindow.querySelector(".dt-history .dt-scroll");
-    if(!pane)return;
-    const owner=roleKey(),button=document.createElement("button");
-    button.type="button";button.className="date-history-open";
-    button.style.cssText="display:flex;margin:12px auto;min-height:40px";
-    button.textContent="取回舊約會回憶";
-    pane.prepend(button);
-    button.onclick=async()=>{
-      const phrase=window.prompt("請輸入妳在這次約會裡自己寫過的一句話，至少連續 8 字。只在這台裝置核對，取回後會加入目前帳號的回憶。");
-      if(phrase===null)return;
-      const active=()=>button.isConnected&&activeApp==="date"&&dateHistoryView==="list";
-      button.disabled=true;
-      try{
-        const record=await recoverDateReplay(owner,phrase,active);
-        if(active()&&owner===roleKey()){
-          dateReplayRecord=record;dateHistoryView="replay";renderDateApp();
-        }
-      }catch(error){if(active())showToast(error.message||"請稍後再試")}
-      finally{button.disabled=false}
-    };
+    }
+    for(const r of claims||[]){
+      if(r.roleOwner&&sources.includes(r.key))accept(r,r.key);
+    }
+    return [...rows.values()].sort((a,b)=>Number(b.endedAt||b.createdAt)-Number(a.endedAt||a.createdAt));
   }
   function saveDateHistoryRecords(records){
     try{localStorage.setItem(dateHistoryStorageKey(),JSON.stringify((Array.isArray(records)?records:[]).slice(0,60)));return true}
@@ -14796,7 +14703,8 @@ function bshopProductCard(id,item){
   // Keep compact, per-person memories beyond the shared 60-replay window. The replay is the fallback
   // if an extra write cannot fit. This store already follows story saves, switches and resets.
   function rememberDateInLine(record){
-    const memory=readDateRelationshipMemory(record.key);
+    let memory;
+    try{memory=dateLocalRelationships(record.key)}catch{return}
     const turns=dateLineTurns(record);
     const recent=[turns.filter(t=>t.role==="妳").pop(),turns[turns.length-1]].filter(Boolean)
       .map(t=>t.role+"："+t.text.slice(-104));
@@ -14814,6 +14722,7 @@ function bshopProductCard(id,item){
       state.lineDates=[entry,...previous.filter(d=>d&&d.archiveId!==entry.archiveId)].slice(0,100);
       memory.characters[id]=state;
     }
+    memory.savedAt=Date.now();
     try{localStorage.setItem(dateRelationshipMemoryKey(record.key),JSON.stringify(memory))}catch(_){
       console.warn("LINE will use the saved date replay for recall");
     }
@@ -14830,10 +14739,6 @@ function bshopProductCard(id,item){
       const compact=readDateRelationshipMemory(key).characters[owner]?.lineDates;
       if(Array.isArray(compact)){
         const existing=new Set(records.map(r=>r.archiveId));
-        if(key===dateBaseKey()){
-          try{for(const r of dateClaims().records)existing.add(r.archiveId)}
-          catch{for(const r of compact)if(r)existing.add(r.archiveId)}
-        }
         for(const d of compact){
           if(d?.archiveId&&!existing.has(d.archiveId)&&typeof d.summary==="string"){
             records.push({archiveId:d.archiveId,roleOwner:d.roleOwner,ids:d.ids,endedAt:d.endedAt,place:d.place,compact:d.summary});
@@ -14948,21 +14853,54 @@ function bshopProductCard(id,item){
       memoryNotes:Array.isArray(scene.memoryNotes)&&(scene.linePersonal||dateRecordParticipantIds(scene).length===1)?scene.memoryNotes.slice(-16):[],
       linePersonal:Object.fromEntries(dateRecordParticipantIds(scene).map(id=>[id,scene.linePersonal?.[id]||{}]))
     };
-    const records=[record,...dateLocalHistory().filter(item=>item.archiveId!==archiveId)].slice(0,60);
+    let records;
+    try{records=[record,...dateLocalHistory().filter(item=>item?.archiveId!==archiveId)]}
+    catch{showToast("無法更新約會紀錄，已保留原檔");return null}
     if(!saveDateHistoryRecords(records))return null;
+    scene.archiveId=archiveId;
     rememberDateInLine(record);
     return record;
   }
 
   function dateRelationshipMemoryKey(sceneKey){return String(sceneKey||dateStorageKey())+":relationship-memory-v1"}
+  function dateLocalRelationships(key){
+    const value=JSON.parse(localStorage.getItem(dateRelationshipMemoryKey(key))||"{}");
+    if(!value||typeof value!=="object"||Array.isArray(value))throw Error("約會記憶格式錯誤");
+    return {...value,version:1,characters:value.characters||{},dynamics:Array.isArray(value.dynamics)?value.dynamics:[],
+      events:Array.isArray(value.events)?value.events:[]};
+  }
+  // Read through to older slots without materializing the merged view on save.
   function readDateRelationshipMemory(sceneKey){
-    try{
-      const value=JSON.parse(localStorage.getItem(dateRelationshipMemoryKey(sceneKey))||"null");
-      return value&&typeof value==="object"&&!Array.isArray(value)?{
-        version:1,characters:value.characters&&typeof value.characters==="object"?value.characters:{},
-        dynamics:Array.isArray(value.dynamics)?value.dynamics:[],events:Array.isArray(value.events)?value.events:[]
-      }:{version:1,characters:{},dynamics:[],events:[]};
-    }catch(_){return {version:1,characters:{},dynamics:[],events:[]}}
+    const memory={version:1,characters:{},dynamics:[],events:[]};
+    if(sceneKey!==dateStorageKey())return memory;
+    const scope=rolePlayerScope(),claims=dateClaims();
+    const reserved=new Set((claims||[]).filter(r=>!r.roleOwner||!lineOwnsExperience(r.roleOwner,scope)).map(r=>r.archiveId));
+    const allowed=r=>dateReadable(r,scope)&&!reserved.has(r.archiveId);
+    const aliases=ids=>Array.isArray(ids)?ids.map(lineMaydayCharacterId):ids;
+    for(const source of dateSourceKeys(scope).reverse()){
+      let raw;
+      try{raw=dateLocalRelationships(source)}catch{continue}
+      if(!allowed(raw)||source===dateBaseKey()&&!claims)continue;
+      // Old aggregate fields have no archive IDs. If another player owns
+      // one of the source replays, only use identifiable compact entries.
+      const aggregate=(source===sceneKey||dateAfterReset(raw))&&!(source===dateBaseKey()&&reserved.size);
+      for(const [id,state] of Object.entries(dateAliases(raw.characters))){
+        if(!allowed(state))continue;
+        const previous=memory.characters[id]||{};
+        const dates=(Array.isArray(state.lineDates)?state.lineDates:[]).filter(d=>allowed(d)&&dateAfterReset(d));
+        const lineDates=[...(previous.lineDates||[]),...dates.map(d=>({...d,ids:aliases(d.ids)}))];
+        if(!aggregate&&!dates.length)continue;
+        const memories=(aggregate&&Array.isArray(state.memories)?state.memories:[]).filter(allowed);
+        memory.characters[id]={...previous,...(aggregate?state:{}),
+          memories:[...(previous.memories||[]),...memories],lineDates};
+      }
+      if(aggregate){
+        for(const d of raw.dynamics.filter(allowed))memory.dynamics.push({...d,between:aliases(d.between),
+          knownTo:aliases(d.knownTo),audience:aliases(d.audience),events:Array.isArray(d.events)?d.events.filter(allowed):[]});
+        for(const e of raw.events.filter(allowed))memory.events.push({...e,participants:aliases(e.participants)});
+      }
+    }
+    return memory;
   }
   function buildDateRelationshipMemoryPayload(sceneKey,participantIds){
     const memory=readDateRelationshipMemory(sceneKey),allowed=new Set(participantIds);
@@ -14980,7 +14918,10 @@ function bshopProductCard(id,item){
   function saveDateRelationshipUpdates(scene,updates){
     if(!updates||typeof updates!=="object")return;
     const ids=[...new Set((Array.isArray(scene.ids)&&scene.ids.length?scene.ids:[scene.id]).filter(id=>LINE_CHARACTERS.some(c=>c.id===id)))];
-    const allowed=new Set(ids),memory=readDateRelationshipMemory(scene.key),now=getLineDeviceDateTime();
+    if(scene.key!==dateStorageKey()||!lineOwnsExperience(scene.roleOwner))return;
+    const allowed=new Set(ids),now=getLineDeviceDateTime();
+    let memory;
+    try{memory=dateLocalRelationships(scene.key)}catch{showToast("無法更新約會記憶，已保留原檔");return}
     const stamp=[now?.date,now?.time].filter(Boolean).join(" ")||new Date().toISOString();
     const clean=(value,max=180)=>typeof value==="string"?value.replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
     if(!scene.linePersonal){
@@ -15029,6 +14970,7 @@ function bshopProductCard(id,item){
       memory.events=memory.events.slice(-12);
     }
     memory.updatedAt=stamp;
+    memory.savedAt=Date.now();
     try{localStorage.setItem(dateRelationshipMemoryKey(scene.key),JSON.stringify(memory))}
     catch(_){showToast("這次約會已完成，但手機空間不足，無法保存感情延續記憶")}
   }
@@ -15049,7 +14991,6 @@ function bshopProductCard(id,item){
       },record=>{
         dateReplayRecord=record;dateHistoryView="replay";renderDateApp();
       });
-      addDateRecovery();
       return;
     }
     if(!scene&&dateHistoryView==="replay"&&dateReplayRecord){
@@ -15077,7 +15018,7 @@ function bshopProductCard(id,item){
         if(!window.confirm("結束這次約會並保存到約會紀錄，之後可以隨時回放嗎？"))return;
         const archived=archiveDateScene(scene);
         if(scene.turns.length&&!archived)return;
-        localStorage.removeItem(scene.key);
+        if(!finishDateScene(scene))return;
         dateScene=null;datePending=null;dateNavState={};dateHistoryView="list";dateReplayRecord=null;
         renderDateApp();
         if(archived)showToast("約會已保存，同行的人都記得這次約會了");
@@ -17350,7 +17291,7 @@ function bshopProductCard(id,item){
     if(key.startsWith(LINE_STORY_SAVE_APP+"-date-v1")){
       const base=LINE_STORY_SAVE_APP+"-date-v1"+(LINE_STORY_SAVE_IS_1206?"::story::"+storyId:"");
       const id=rolePlayerScope(),owned=base+(id===lineOriginalGuest?"":":"+id);
-      return [owned,owned+":history-v1",owned+":relationship-memory-v1"].includes(key);
+      return [owned,owned+":history-v1",owned+":relationship-memory-v1",owned+":finished-v1"].includes(key);
     }
     if(key.includes(":role-friends:")){
       const ownerKey=roleKeyForStory(storyId);

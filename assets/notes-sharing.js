@@ -4,7 +4,8 @@
 function attach(j,ui){
   const {app,stage,root,overlay,one,button,icon,round,glassTools,esc,layer,ask,dismiss,sheetHeader,
     mark,bottom,topTitle,group,pretty,dateFull,toast,tip,signal,share,haptic,parent}=ui;
-  const scope=j.key();
+  const scope=j.key(),account=j.owner();
+  const current=()=>scope===j.key()&&account===j.owner();
   let id='',reading='',query='',offset=0,people=[],dirty=false;
   let conversation=null;
   const active=()=>!!id;
@@ -39,39 +40,13 @@ function attach(j,ui){
     return '<section class="jn-section"><h2>共享</h2><div class="nt-group">'+list.map(f=>
       button('jn-folder',f.name,icon('sharedFolder',26)+'<span>'+esc(f.name)+'</span>'+dot(unread(f))+
         '<small>'+f.notes.length+'</small>'+icon('next',15),f.id,'nt-folder jn-folder')
-    ).join('')+(j.canRecover()?button('jn-recover','取回舊共享備忘錄',icon('sharedFolder',24)+
-      '<span>取回舊共享備忘錄</span>'+icon('next',15),'','nt-folder jn-create'):'')+
+    ).join('')+
       button('jn-create','新增共享檔案夾',icon('personAdd',24)+'<span>新增共享檔案夾</span>','','nt-folder jn-create')+'</div></section>';
   }
   function change(fn){
-    if(j.key()!==scope){toast('故事已切換，請重新開啟備忘錄');return false}
+    if(!current()){toast('帳號或故事已切換，請重新開啟備忘錄');return false}
     try{return j.edit(fn)}
     catch(e){toast(e instanceof SyntaxError?'無法讀取共享備忘錄，已保留原本資料':e.message);return false}
-  }
-  function recover(){
-    if(scope!==j.key()||!j.canRecover())return;
-    const verify=j.beginRecovery();
-    const panel=layer(sheetHeader('取回舊共享備忘錄',button('jn-verify','取回','','','jn-commit'))+
-      '<p class="jn-info">請在原本的裝置和故事線輸入妳自己寫過的一則備忘錄或留言，至少連續 8 字。核對只在這台裝置進行。</p>'+
-      '<label class="jn-titlefield">'+icon('sharedFolder',24)+'<input id="jn-old-name" aria-label="舊檔案夾名稱" placeholder="檔案夾完整名稱（選填）" maxlength="100" autocomplete="off"></label>'+
-      '<label class="jn-titlefield">'+icon('note',24)+'<input id="jn-proof" aria-label="妳寫過的連續原文" placeholder="妳寫過的連續原文" maxlength="1000" autocomplete="off" spellcheck="false" autocorrect="off"></label>'+
-      '<p class="jn-info">核對成功後，這個檔案夾會歸入目前的玩家帳號。成員可繼續每日更新與回覆，使用已設定的 AI 模型可能產生費用。</p>'+
-      '<p class="jn-info" role="status"></p><div class="jn-tail"></div>','jnform');
-    const name=panel.querySelector('#jn-old-name'),proof=panel.querySelector('#jn-proof');
-    const submit=panel.querySelector('[data-na=jn-verify]'),status=panel.querySelector('[role=status]');
-    const active=()=>panel.isConnected&&!signal.aborted;
-    submit.onclick=async()=>{
-      if(submit.disabled)return;
-      submit.disabled=true;
-      try{
-        const target=await verify(name.value,proof.value,active);
-        if(!active())return;
-        name.value=proof.value='';
-        openFolder(target);toast('已取回這個共享檔案夾');j.wake();
-      }catch(error){status.textContent=error.message||'請稍後再試'}
-      finally{submit.disabled=false}
-    };
-    proof.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)submit.click()};
   }
   function manage(f){
     people=j.roster();
@@ -426,7 +401,7 @@ function attach(j,ui){
     body.focus({preventScroll:true});
   }
   function refresh(){
-    if(signal.aborted||scope!==j.key())return;
+    if(signal.aborted||!current())return;
     if(id){
       if(overlay.childElementCount){dirty=true;return}
       if(reading){people=j.roster();conversation?.update();return}
@@ -442,10 +417,10 @@ function attach(j,ui){
   }
   j.subscribe(refresh,signal);
   function handle(a,k){
+    if(!current())return toast('帳號或故事已切換，請重新開啟備忘錄');
     if(!['jn-pick','jn-post','jn-save','jn-retry'].includes(a))one('.nt-toast')?.classList.remove('nt-up');
     const f=folder(),n=f?.notes.find(x=>x.id===reading);
-    if(a==='jn-home')return j.read().length||j.canRecover()?parent():manage();
-    if(a==='jn-recover')return recover();
+    if(a==='jn-home')return j.read().length?parent():manage();
     if(a==='jn-create')return manage();
     if(a==='jn-folder')return openFolder(k);
     if(a==='jn-back')return back();

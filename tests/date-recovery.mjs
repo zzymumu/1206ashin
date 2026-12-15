@@ -1,109 +1,151 @@
-// Exercises the real archive reader/writer and history affordance. No network.
-import {test} from 'node:test';
+// node --test tests/date-recovery.mjs. Exercise the actual date reader and writer in memory.
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),multi=html.includes('data-phone="1206"'),app=multi?'1206ashin':'1128hbd';
-function part(from,to){
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const multi=html.includes('data-phone="1206"'),app=multi?'1206ashin':'1128hbd';
+const lead=multi?'chen':'ashin',alias=multi?'ashin':'chen';
+const part=(from,to)=>{
   const a=html.indexOf(from),b=html.indexOf(to,a);
   assert.ok(a>=0&&b>a,from);
   return html.slice(a,b);
-}
+};
 const source=[
-  part('  function dateBaseKey()', '  function dateRecordTimeLabel('),
-  part('  function archiveDateScene(', '  function dateRelationshipMemoryKey('),
-  '({base:dateBaseKey,key:dateStorageKey,history:readDateHistoryRecords,raw:dateLocalHistory,read:dateClaims,ledger:dateClaimsKey,archive:archiveDateScene,button:addDateRecovery,claim:recoverDateReplay})'
+  html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
+  part('  function dateBaseKey()', '  function renderDateApp()'),
+  '({base:dateBaseKey,key:dateStorageKey,history:readDateHistoryRecords,ledger:dateClaimsKey,archive:archiveDateScene,',
+  'open:openDateApp,finish:finishDateScene,save:persistDate,recall:buildDateMemoryRecallContext,',
+  'state:readDateRelationshipMemory,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload})'
 ].join('\n');
-const phrase='週三一起去買深藍色雨傘';
-const replay=(archiveId,text=phrase)=>({archiveId,ids:['monster'],id:'monster',place:'花蓮',endedAt:300,createdAt:100,
-  turns:[{role:'assistant',content:'今天想去哪裡逛一逛'},{role:'user',content:text}]});
+const date=(archiveId,text=archiveId,extra={})=>({
+  archiveId,id:alias,ids:[alias],place:'花蓮',endedAt:300,createdAt:100,
+  turns:[{role:'assistant',content:text}],...extra
+});
 function device(){
-  const values=new Map(),buttons=[];
-  let queue=Promise.resolve();
+  const values=new Map(),warnings=[];
+  const key=k=>ctx.story+'/'+k;
   const ctx={
-    scope:'player:alice',story:'first',reset:0,activeApp:'date',dateHistoryView:'list',lineStorySaveBusy:false,datePending:null,
-    roleGuestKey:app+':role-guest-v2',LINE_CHARACTERS:[{id:'monster'}],
-    rolePlayerScope:()=>ctx.scope,roleKey:()=>ctx.story+'/'+ctx.scope,
-    roleCheckScope:key=>{if(key!==ctx.roleKey())throw Error('玩家帳號或故事已變更')},
-    lineStoryStorageKey:key=>key+'::story::'+ctx.story,
-    lineStoryMemoryResetAt:()=>ctx.reset,lineMaydayCharacterId:id=>id,
-    lineOwnsExperience:(owner,id)=>owner===id||(owner===undefined&&id.startsWith('guest:')),
-    rememberDateInLine(){},showToast:msg=>assert.fail(msg),
+    scope:'player:alice',story:'first',reset:0,dateScene:null,dateHistoryView:'plan',
+    dateReplayRecord:null,dateNavState:{},LINE_CHARACTERS:[{id:lead,name:'陳信宏'},{id:'monster',name:'溫尚翊'}],
+    rolePlayerScope:()=>ctx.scope,lineStoryStorageKey:k=>k+'::story::'+ctx.story,
+    lineOwnedScopes:(id=ctx.scope)=>id==='player:alice'?[id,'guest:old']:[id],
+    lineOwnsExperience:(owner,id=ctx.scope)=>owner===undefined
+      ? ['guest:old','player:alice'].includes(id):ctx.lineOwnedScopes(id).includes(owner),
+    lineStoryMemoryResetAt:()=>ctx.reset,renderDateApp(){},getLineDeviceDateTime:()=>({}),
+    showToast:msg=>warnings.push(msg),
     localStorage:{
-      getItem:key=>values.get(ctx.story+'/'+key)??null,
-      setItem(key,value){if(ctx.full)throw Error('full');values.set(ctx.story+'/'+key,value)}
-    },
-    navigator:{locks:{request:(key,fn)=>{
-      assert.equal(key,api.ledger());
-      const task=queue.then(fn);queue=task.catch(()=>{});return task;
-    }}},
-    appWindow:{querySelector:()=>({prepend:button=>buttons.push(button)})},
-    document:{createElement:()=>({style:{},isConnected:true})},window:{prompt:()=>phrase},
-    renderDateApp(){},dateReplayRecord:null
+      getItem:k=>values.get(key(k))??null,
+      setItem(k,v){if(ctx.full)throw Error('full');values.set(key(k),v)},
+      removeItem(k){values.delete(key(k))}
+    }
   };
-  ctx.window.localStorage=ctx.localStorage;
   const api=runInNewContext(source,ctx);
-  const seed=(rows,key=api.base())=>ctx.localStorage.setItem(key+':history-v1',JSON.stringify(rows));
-  const claim=(proof=phrase,active=()=>true)=>api.claim(ctx.roleKey(),proof,active);
-  return {ctx,buttons,api,seed,claim};
+  const put=(k,v)=>ctx.localStorage.setItem(k,JSON.stringify(v));
+  const get=k=>JSON.parse(ctx.localStorage.getItem(k));
+  const seed=(k,rows)=>put(k+':history-v1',rows);
+  const ids=()=>Array.from(api.history(),r=>r.archiveId);
+  const state=k=>k+':relationship-memory-v1';
+  return {ctx,api,put,get,seed,ids,state,values,warnings,base:api.base(),own:api.key()};
 }
-test('zero current replays still open history and offer private recovery, no details leaked',async()=>{
-  const {api,ctx,buttons,seed}=device();
-  assert.match(read('assets/date-ui.js'),/find\('#dateHistoryOpen'\)\.onclick=[^]*?history\(\)/);
-  assert.match(html,/ui\.history\(view,[^]*?addDateRecovery\(\)/);
-  assert.equal(api.history().length,0);
-  api.button();assert.equal(buttons.length,0);
-  seed([replay('old')]);
-  api.button();assert.equal(buttons[0].textContent,'取回舊約會回憶');
-  assert.doesNotMatch(JSON.stringify(buttons),/雨傘|花蓮/);
-  await buttons[0].onclick();
-  assert.equal(ctx.dateHistoryView,'replay');
-  assert.equal(ctx.dateReplayRecord.key,api.key());
-  assert.equal(ctx.dateReplayRecord.roleOwner,'player:alice');
-  api.button();assert.equal(buttons.length,1);
+
+test('history opens automatically, even for a single short assistant turn, with no proof UI or data copy',()=>{
+  const {ctx,api,seed,ids,values,base,own}=device();
+  assert.doesNotMatch(html,/取回舊約會回憶|addDateRecovery|dateRecoveryCandidates|recoverDateReplay|dateProof/);
+  assert.match(html,/ui\.history\(view,readDateHistoryRecords\(\)/);
+  assert.equal(own,base+':player:alice');
+  seed(base,[date('legacy','嗨',{key:base}),date('guest','海風',{roleOwner:'guest:old'}),
+    date('otherGuest','秘密',{roleOwner:'guest:later'}),date('foreign','秘密',{roleOwner:'player:bob'}),
+    date('wrongStory','秘密',{key:'different'})]);
+  seed(own,[date('new','新約會',{key:own,endedAt:450,roleOwner:ctx.scope})]);
+  seed(base+':guest:old',[date('linked','舊遊客',{roleOwner:'guest:old',endedAt:350})]);
+  seed(multi?'1128hbd-date-v1':'1206ashin-date-v1',[date('otherApp')]);
+  const before=[...values];
+  assert.deepEqual(ids(),['new','linked','legacy','guest']);
+  for(const row of api.history()){assert.equal(row.key,own);assert.equal(row.id,lead)}
+  assert.deepEqual([...values],before);
+  ctx.story='other';assert.deepEqual(ids(),[]);
+  ctx.story='first';ctx.scope='player:bob';assert.deepEqual(ids(),[]);
+  ctx.scope='guest:later';assert.deepEqual(ids(),[]);
+  ctx.scope='guest:old';assert.equal(api.key(),base);
+  assert.deepEqual(ids(),['linked','legacy','guest']);
 });
-test('only one user line from one eligible archive in this project and story can match',async()=>{
-  const {ctx,api,seed,claim}=device();
-  const wrong=multi?'1128hbd-date-v1':'1206ashin-date-v1';
-  seed([replay('project')],wrong);
-  seed([{...replay('story'),key:api.base()+'-other'},{...replay('player'),roleOwner:'player:bob'},
-    {...replay('npc'),turns:[{role:'assistant',content:phrase}]},
-    {...replay('split'),turns:[{role:'user',content:phrase.slice(0,5)},{role:'user',content:phrase.slice(5)}]}]);
-  await assert.rejects(claim(),/唯一/);
-  await assert.rejects(claim('一二三四五六七'),/連續/);
-  await assert.rejects(claim('哈哈哈哈哈哈哈哈哈哈'),/連續/);
-  seed([replay('x'),replay('y')]);await assert.rejects(claim(),/唯一/);
-  seed([{...replay('x'),roleOwner:'guest:old'}]);
-  await assert.rejects(claim(phrase,()=>false),/重新開啟/);
-  const pending=claim();ctx.story='other';
-  await assert.rejects(pending,/變更/);
-  await assert.rejects(claim(),/唯一/);ctx.story='first';
-  const waiting=claim();ctx.scope='player:bob';
-  await assert.rejects(waiting,/變更/);
-  assert.equal(api.history().length,0);
-  ctx.scope='player:alice';await claim();
-  assert.equal(api.history()[0].archiveId,'x');
+
+test('existing verified replays stay exclusive to their owners and are deduplicated',()=>{
+  const {ctx,api,ids,seed,put,base,own}=device();
+  seed(base,[date('A'),date('B'),date('C')]);
+  seed(own,[date('C','latest',{key:own,roleOwner:ctx.scope})]);
+  put(api.ledger(),{records:[
+    date('A','A-checked',{key:own,roleOwner:ctx.scope}),date('C','C-checked',{key:own,roleOwner:ctx.scope}),
+    date('B','B-checked',{key:base+':player:bob',roleOwner:'player:bob'})
+  ]});
+  assert.deepEqual(ids().sort(),['A','C']);
+  assert.equal(api.history().find(r=>r.archiveId==='C').turns[0].content,'latest');
+  assert.match(api.recall(alias,false,'',false),/A-checked|latest/);
+  assert.doesNotMatch(api.recall(alias,false,'',false),/B-checked/);
+  ctx.scope='player:bob';assert.deepEqual(ids(),['B']);
+  ctx.reset=310;assert.deepEqual(ids(),[]);
+  ctx.scope='player:alice';assert.deepEqual(ids(),[]);
 });
-test('atomic lock, full storage, replay deduplication, rolling limit, account isolation and reset',async()=>{
-  const {ctx,api,seed,claim}=device();
-  const old=[{...replay('old'),key:api.base()}];
-  const existing=Array.from({length:60},(_,i)=>({...replay('new'+i),endedAt:500+i,roleOwner:ctx.scope,key:api.key()}));
-  seed(old);seed(existing,api.key());
-  ctx.full=true;await assert.rejects(claim(),/空間不足/);
-  ctx.full=false;assert.equal(api.read().records.length,0);
-  const results=await Promise.allSettled([claim(),claim()]);
-  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
-  assert.equal(api.history().length,61);
-  assert.equal(ctx.localStorage.getItem(api.key()+':history-v1'),JSON.stringify(existing));
-  assert.equal(ctx.localStorage.getItem(api.base()+':history-v1'),JSON.stringify(old));
-  api.archive({...replay('next'),roleOwner:ctx.scope,key:api.key()});
-  assert.equal(api.raw().length,60);
-  assert.ok(!api.raw().some(r=>r.archiveId==='old'));
-  assert.equal(api.history().filter(r=>r.archiveId==='old').length,1);
-  ctx.scope='player:bob';await assert.rejects(claim(),/唯一/);
-  assert.equal(api.history().length,0);
-  ctx.scope='player:alice';ctx.reset=301;
-  assert.ok(!api.history().some(r=>r.archiveId==='old'));
-  await assert.rejects(claim(),/唯一/);
+
+test('resume scoped scene first, then continue the old scene in the current account without reopening it',()=>{
+  const {ctx,api,put,get,seed,ids,base,own}=device();
+  const old=date('oldScene','等妳',{key:base,draft:'散步',linePersonal:{[alias]:{feeling:'開心'}}});
+  const recent=date('recent','電影',{key:own,roleOwner:ctx.scope});
+  put(base,old);put(own,recent);seed(base,[date('past')]);
+  api.open();assert.equal(ctx.dateScene.archiveId,'recent');
+  assert.ok(api.archive(ctx.dateScene));assert.ok(api.finish(ctx.dateScene));ctx.dateScene=null;
+  api.open();assert.equal(ctx.dateScene.draft,'散步');assert.equal(ctx.dateScene.id,lead);
+  assert.equal(ctx.dateScene.key,own);assert.equal(ctx.dateScene.roleOwner,ctx.scope);
+  assert.equal(ctx.dateScene.linePersonal[lead].feeling,'開心');
+  ctx.dateScene.draft='改去看海';api.save(ctx.dateScene);ctx.dateScene=null;
+  api.open();assert.equal(ctx.dateScene.draft,'改去看海');
+  assert.ok(api.archive(ctx.dateScene));assert.ok(api.finish(ctx.dateScene));ctx.dateScene=null;
+  api.open();assert.equal(ctx.dateScene,null);
+  assert.deepEqual(ids().sort(),['oldScene','past','recent']);
+  assert.deepEqual(get(base),old);
+  assert.deepEqual(get(base+':history-v1'),[date('past')]);
+  assert.equal(get(own+':history-v1').length,2);
+});
+
+test('preserve relationship fields, aliases and compact memories, exclude other players and keep writes local',()=>{
+  const {ctx,api,put,get,state,base,own}=device();
+  const old={characters:{[alias]:{feeling:'早先的心情',memories:[{text:'舊約定'}],lineDates:[
+    {archiveId:'compact',endedAt:100,ids:[alias],place:'台北',summary:'去唱片行'},
+    {archiveId:'foreign',endedAt:110,ids:[alias],summary:'禁止讀取',roleOwner:'player:bob'}
+  ]},monster:{roleOwner:'player:bob',feeling:'禁止讀取'}},
+    events:[{participants:[alias,'monster'],summary:'一起錄音'}]};
+  put(state(base),old);
+  put(state(own),{characters:{[lead]:{bond:'新關係'}}});
+  const payload=JSON.stringify(api.payload(own,[lead]));
+  assert.match(payload,/新關係/);assert.match(payload,/早先的心情/);assert.match(payload,/舊約定/);
+  assert.match(JSON.stringify(api.payload(own,[lead,'monster'])),/一起錄音/);
+  assert.doesNotMatch(JSON.stringify(api.state(own)),/禁止讀取/);
+  assert.match(api.recall(lead,false,'唱片',false),/去唱片行/);
+  assert.doesNotMatch(api.recall('monster',false,'唱片',false),/去唱片行/);
+  api.update({id:lead,ids:[lead],key:own,roleOwner:ctx.scope,place:'台北'},
+    {characters:[{characterId:lead,feeling:'今天的心情'}]});
+  assert.equal(api.state(own).characters[lead].feeling,'今天的心情');
+  assert.deepEqual(get(state(base)),old);
+  assert.doesNotMatch(JSON.stringify(get(state(own))),/唱片行|舊約定|一起錄音/);
+  ctx.scope='player:bob';
+  assert.equal(api.recall(lead,false,'唱片',false),'');
+  assert.equal(JSON.stringify(api.state(own).characters),'{}');
+});
+
+test('story reset and storage failures never resurrect an older scene or overwrite an unreadable archive',()=>{
+  const {ctx,api,put,get,seed,ids,state,base,own,warnings}=device();
+  put(base,date('inProgress','舊的',{key:base}));
+  put(state(base),{characters:{[lead]:{feeling:'舊的',lineDates:[{archiveId:'compact',endedAt:80,ids:[lead],summary:'舊的'}]}}});
+  seed(base,[date('old')]);
+  ctx.reset=350;api.open();assert.equal(ctx.dateScene,null);assert.deepEqual(ids(),[]);
+  assert.equal(api.recall(lead,false,'舊的',false),'');
+  assert.doesNotMatch(JSON.stringify(api.state(own)),/舊的/);
+  ctx.reset=0;ctx.full=true;
+  assert.equal(api.archive(date('new','new',{key:own,roleOwner:ctx.scope})),null);
+  ctx.full=false;assert.deepEqual(get(base+':history-v1'),[date('old')]);
+  ctx.localStorage.setItem(own+':history-v1','malformed');
+  assert.equal(api.archive(date('new','new',{key:own,roleOwner:ctx.scope})),null);
+  assert.equal(ctx.localStorage.getItem(own+':history-v1'),'malformed');
+  assert.equal(warnings.length,2);
 });

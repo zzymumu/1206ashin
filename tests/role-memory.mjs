@@ -21,7 +21,7 @@ const client=[
   part('  async function roleReply(', '  async function roleKickMember('),
   part('  function crossSurfaceRecallScore(', '  function dateMemoryClean('),
   part('  function lineStorySaveLocalKeyAllowed(', '  async function lineStorySaveReadAllFromDb('),
-  `({key:roleKey,hkey:roleHistoryKey,legacy:roleLegacyKey,recover:(name,proof)=>roleRecoverLocal(roleKey(),name,proof),catalog:roleCatalog,allowed:lineStorySaveLocalKeyAllowed,
+  `({key:roleKey,hkey:roleHistoryKey,legacy:roleLegacyKey,history:id=>roleRead(roleHistoryKey(id),[]),catalog:roleCatalog,allowed:lineStorySaveLocalKeyAllowed,
      recall:(id,q='',room=id)=>roleMemoryContext([id],q,room,true,900),
      send:(id,...args)=>{roleRoomId=id;return roleReply(...args)}})`
 ].join('\n');
@@ -194,7 +194,7 @@ test('conflicting duplicate audiences cannot expand visibility',()=>{
   x.put('g',[row('爭議副本',1,{id:'same'}),row('爭議副本',1,{id:'same',visibleTo:[b]})]);
   assert.equal(x.recall(a),'');
 });
-test('mixed groups do not pass unscoped built-in archives or other members’ DMs',async()=>{
+test('mixed groups give legacy conversations only to the original fixed participant',async()=>{
   const x=open(),cat=catalog();
   cat.groups.g.members=[a,'monster'];x.seed(cat);
   x.ctx.LINE_GROUP_MEMBERS=[{id:'monster',nickname:'怪獸'}];
@@ -206,10 +206,9 @@ test('mixed groups do not pass unscoped built-in archives or other members’ DM
   x.ctx.buildDateMemoryRecallContext=id=>id==='monster'?'怪獸的約會':'';
   x.put(a,[row('個人行程')]);await x.send('g','週末');
   assert.match(prompt(a),/個人行程/);assert.doesNotMatch(prompt('monster'),/個人行程/);
-  for(const w of ['怪獸的私聊','怪獸看過的群聊','怪獸的約會']){
+  for(const w of ['怪獸的私聊','怪獸看過的群聊','怪獸的約會','未歸戶的私聊','未歸戶的群聊']){
     assert.ok(prompt('monster').includes(w));assert.ok(!prompt(a).includes(w));
   }
-  for(const request of prompts)assert(!request.text.includes('未歸戶'));
 });
 test('same room ID across projects and accounts only reads the active namespace',()=>{
   const x=open();x.seed();x.put('g',[row('本專案')]);
@@ -231,63 +230,75 @@ function legacy(x){
   x.storage.setItem(base+'/'+a,JSON.stringify([row(dmText),row('只有角色說過的話',2,{speaker:a})]));
   return {base,groupText,dmText};
 }
-test('per-room local recovery checks original text and never brings in other DMs',()=>{
+test('old rooms open without a form, under their original IDs and names, without copying storage',async()=>{
   const x=open(),{base,groupText,dmText}=legacy(x);
-  const copy=x.storage.getItem(base);
-  assert.throws(()=>x.recover('小雨','只有角色說過的話'));
-  assert.throws(()=>x.recover('朋友',dmText));
-  assert.throws(()=>x.recover('朋友','短'));
-  assert.equal(x.catalog().friends[a],undefined);
-  assert.equal(x.recover('朋友',groupText.slice(1,10)),'g');
-  assert.deepEqual(x.rows('g').map(r=>r.id),['g1']);
-  assert(!x.catalog().friends[a].persona);
-  assert.equal(x.rows(a).length,0);
-  assert(!x.catalog().groups.h);
-  x.put(a,[row('新訊息',99)]);
-  assert.equal(x.recover('老朋友',dmText),a);
-  assert.equal(x.recover('小雨',dmText),a);
-  assert.equal(x.rows(a).length,3);
-  assert.match(x.recall(a),/上週我們相約/);
-  assert.equal(x.rows(a).at(-1).text,'新訊息');
-  assert.equal(x.storage.getItem(base),copy);
-  const y=open(x.raw,'P2');
-  assert.throws(()=>y.recover('小雨',dmText));
-  assert.throws(()=>y.recover('朋友',groupText));
-  assert(!y.catalog().friends[a]);
+  const before=[...x.raw.entries()];
+  assert.doesNotMatch(html,/role-recover|roleRecoverLocal|取回舊對話|取回舊約會回憶/);
+  assert.equal(x.catalog().friends[a].remark,'老朋友');
+  assert.equal(x.catalog().friends[b].name,'小雨');
+  assert.equal(x.catalog().groups.g.name,'朋友');
+  assert.equal(x.history(a)[0].text,dmText);
+  assert.equal(x.recall(a).split(groupText).length,2);
+  assert.ok(!x.recall(c).includes(groupText));
+  assert.deepEqual([...x.raw.entries()],before);
+  await x.send('g','接著說');
+  assert.ok(prompt(a).includes(dmText));assert.ok(!prompt(b).includes(dmText));
+  assert.equal(prompt(a).split(groupText).length,2);
+  const next=open(x.raw);
+  assert.ok(next.history('g').some(m=>m.text==='接著說'));
+  assert.equal(next.recall(a).split(groupText).length,2);
+  assert.equal(JSON.parse(next.storage.getItem(base+'/g')).length,2);
 });
-test('recovery supports a persona excerpt and rejects ambiguous matches',()=>{
+test('keep current edits, prior verified rooms, cleared histories and new messages',()=>{
   const x=open(),{base,dmText}=legacy(x);
-  x.storage.setItem(base+'/'+b,JSON.stringify([row(dmText)]));
-  assert.throws(()=>x.recover('小雨',dmText),/唯一/);
-  assert.equal(x.recover('小雨','放學路上買一大袋鹽酥雞'),a);
-  assert(!x.catalog().friends[b]);
+  const active=catalog();active.friends[b].name='新名字';
+  active.friends[a]={id:a,name:'小雨',recoveredPlaceholder:true};
+  active.groups.g.members=[b];
+  x.seed(active);x.put('g',[row('後來才說的話')]);
+  x.storage.setItem(base+'/claimed/g',x.key());
+  assert.equal(x.catalog().friends[b].name,'新名字');
+  assert.match(x.catalog().friends[a].persona,/鹽酥雞/);
+  assert.equal(x.history(a)[0].text,dmText);
+  assert.equal(x.history('g').length,1);
+  assert.ok(!x.recall(a).includes('後來才說的話'));
+  x.put(a,[]);assert.equal(x.history(a).length,0);
+  x.seed({friends:{},groups:{},skipOlderRooms:true});
+  assert.deepEqual(Object.keys(x.catalog().friends),[]);
+  assert.equal(x.history('h').length,0);
 });
-test('full storage rolls back the ownership lock and incomplete copies',()=>{
-  const x=open(),{base,dmText}=legacy(x),save=x.raw.setItem.bind(x.raw);
-  x.raw.setItem=(k,v)=>{if(k===x.key())throw Error('quota');save(k,v)};
-  assert.throws(()=>x.recover('小雨',dmText),/可用空間/);
-  assert.equal(x.storage.getItem(base+'/claimed/'+a),null);
-  assert.equal(x.storage.getItem(x.hkey(a)),null);
-  assert(x.storage.getItem(base+'/'+a));
-  x.raw.setItem=save;
-  assert.equal(x.recover('小雨',dmText),a);
-});
-test('old guest rooms need proof again after sign-in and stay isolated from other users',()=>{
+test('login on this phone can continue its own guest chats, never another player or unrelated guest',()=>{
   const guest=open(new Store(),null);guest.seed();
-  const original='原本是訪客寫的假日出遊計畫';
-  guest.put(a,[row(original)]);
+  guest.put(a,[row('訪客期間的約定')]);
+  guest.raw.delete(app+':role-guest-v2');
   const user=open(guest.raw,'P1');
-  assert.equal(user.rows(a).length,0);
-  assert.equal(user.recover('小雨',original),a);
+  assert.equal(user.history(a)[0].text,'訪客期間的約定');
+  assert.ok(user.catalog().friends[a]);
+  user.put(a,[...user.history(a),row('後來的約定')]);
   const other=open(user.raw,'P2');
-  assert.throws(()=>other.recover('小雨',original));
-  assert.equal(other.rows(a).length,0);
+  assert.ok(!other.catalog().friends[a]);assert.equal(other.history(a).length,0);
+  const after=open(user.raw,null);
+  assert.equal(after.history(a).length,0);
+  assert.equal(open(user.raw,'P1').history(a).length,2);
 });
-test('local recovery rejects a different story and a stale tab',()=>{
-  const x=open(),{dmText}=legacy(x);
-  x.raw.setItem(login,JSON.stringify(session('P2')));
-  assert.throws(()=>x.recover('小雨',dmText),/帳號/);
+test('deployed claim locks override device fallback and a second account stays isolated',()=>{
+  const x=open(),{base}=legacy(x);
+  const other=open(x.raw,'P2');
+  x.storage.setItem(base+'/claimed/'+a,other.key());
+  assert.ok(!x.catalog().friends[a]);assert.equal(x.history(a).length,0);
+  assert.ok(!other.catalog().groups.g);assert.equal(other.history('g').length,0);
+  other.seed();other.put(a,[row('已核對的舊對話')]);
+  assert.equal(other.history(a)[0].text,'已核對的舊對話');
+  assert.equal(open(x.raw,'P1').history(a).length,0);
+});
+test('legacy chats remain local to one story, respect reset, and require no free space for a second copy',()=>{
+  const x=open();legacy(x);
+  const write=x.raw.setItem.bind(x.raw);
+  x.raw.setItem=()=>{throw Error('quota')};
+  assert.ok(x.history(a).length);assert.ok(x.catalog().friends[a]);
+  x.ctx.lineStoryMemoryResetAt=()=>3;
+  assert.equal(x.history(a).length,0);
+  x.raw.setItem=write;
   x.StoryPhone.enter('second','新故事');
   const y=open(x.raw);
-  assert.throws(()=>y.recover('小雨',dmText),/唯一/);
+  assert.equal(y.history(a).length,0);assert.ok(!y.catalog().friends[a]);
 });

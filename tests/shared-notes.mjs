@@ -256,7 +256,10 @@ try{
   let user='player:alice',storeKey='owners',stall,releaseWrite;
   const requests=[];
   const journal=window.PhoneJournals.create({
-    key:()=>storeKey,owner:()=>user,loading:()=>false,roster:()=>[monster],settings:()=>({}),
+    key:()=>storeKey,owner:()=>user,
+    ownsArchive:(origin,scope)=>origin===scope||(scope==='player:alice'&&
+      (origin===undefined||origin==='guest:original')),
+    loading:()=>false,roster:()=>[monster],settings:()=>({}),
     prepare:async()=>({apiConfig:{provider:'deepseek',model:'test'}}),
     privateContext:()=>({date:{at:now,place:'重複的約會'},memories:['甲'.repeat(4200)],
       turns:Array.from({length:10},(_,i)=>({at:now,player:true,text:'私訊第'+i+'則'+'哈'.repeat(90)}))}),
@@ -269,12 +272,12 @@ try{
   });
   const flush=async()=>{journal.wake();await new Promise(resolve=>setImmediate(resolve))};
   const raw=()=>JSON.parse(cache.get(storeKey));
-  cache.set(storeKey,JSON.stringify({v:1,folders:[archive]}));
+  const foreignArchive={...archive,owner:'player:other'};
+  cache.set(storeKey,JSON.stringify({v:1,folders:[foreignArchive]}));
   await flush();
   assert.equal(requests.length,0);
   assert.equal(journal.folders().length,0);
-  assert.equal(journal.owns(archive),false);
-  assert.equal(journal.canRecover(),false);
+  assert.equal(journal.owns(foreignArchive),false);
   journal.edit(list=>list.push(blank('a')));
   await flush();
   assert.equal(requests.length,1);
@@ -284,7 +287,7 @@ try{
   assert.match(daily,/私訊第9則/);
   assert.doesNotMatch(daily,/舊裝置備忘錄|重複的約會/);
   assert.equal(raw().folders.find(f=>f.id==='a').owner,user);
-  assert.deepEqual(raw().folders.find(f=>f.id==='old'),archive);
+  assert.deepEqual(raw().folders.find(f=>f.id==='old'),foreignArchive);
   journal.edit(([f])=>{
     const n=f.notes[0];
     n.text='長'.repeat(2000);
@@ -311,72 +314,72 @@ try{
   assert.deepEqual(raw().folders.find(f=>f.id==='a'),saved);
   journal.edit(list=>list.splice(0));
   assert.deepEqual(raw().folders.map(f=>f.id).sort(),['b','old']);
-  // A guest visiting after sign-in cannot inherit an unattributed archive.
-  user='guest:visiting';
-  await flush();
-  assert.equal(requests.length,3);
-  storeKey='original-device';
-  cache.set(storeKey,JSON.stringify({v:1,folders:[blank('legacy')]}));
-  user='guest:original';
-  await flush();
-  assert.equal(raw().legacyGuest,user);
-  assert.equal(raw().folders[0].owner,undefined);
-  assert.equal(raw().folders[0].notes.length,1);
-  user='guest:next';nextDay(23);
-  await flush();
-  assert.equal(requests.length,4);
-  assert.equal(raw().folders[0].notes.length,1);
-  // Recovery is local. No proof may cross entries or come from a packaged NPC line.
-  const text='記得把海邊那張照片洗兩份';
-  const firstOld={...blank('old1'),name:'舊檔案夾一',notes:[{by:'user',text,at:now}]};
-  const secondOld={...blank('old2'),owner:'guest:previous',name:'舊檔案夾二',
-    notes:[{by:'monster',text:'去琴行拿弦，一弦多買兩條',comments:[{by:'user',text}]}]};
-  const other={...blank('foreign'),owner:'player:bob',notes:[{by:'user',text:'不同玩家的舊筆記不該出現'}]};
-  storeKey='claim';user='player:alice';
-  cache.set(storeKey,JSON.stringify({v:1,folders:[firstOld,secondOld,other]}));
-  assert.equal(journal.folders().length,0);
-  assert.equal(journal.canRecover(),true);
+  // No first-open write. Old, already tagged and new folders coexist.
+  storeKey='mixed';user='player:alice';
+  const shared={...blank('earlier'),owner:'guest:original',name:'先前的日記'};
+  const tagged={...blank('tagged'),owner:'player:alice',rev:'previous',name:'我的清單',
+    notes:[{id:'t1',by:'user',text:'包裹',at:now,audience:'monster',comments:[{by:'monster',text:'拿了'}]}]};
+  const unrelated={...blank('unrelated'),owner:'guest:other'};
+  const mixed={v:1,legacyGuest:null,folders:[archive,shared,tagged,foreignArchive,unrelated]};
+  // The two different players' folders have distinct ids even when names match.
+  mixed.folders[3]={...foreignArchive,id:'foreign',name:'其他玩家的清單'};
+  const original=JSON.stringify(mixed);
+  cache.set(storeKey,original);
+  const ids=()=>Array.from(journal.folders(),f=>f.id).sort();
+  assert.deepEqual(ids(),['earlier','old','tagged']);
+  assert.equal(journal.owns(archive),true);
+  assert.equal(cache.get(storeKey),original);
   runInNewContext(readFileSync(new URL('../assets/notes-sharing.js',import.meta.url),'utf8'),{window});
   const ctrl=new AbortController();
+  let warning='';
   const hub=window.PhoneNotesSharing.attach(journal,{
-    root:new EventTarget(),signal:ctrl.signal,icon:()=>'',esc:String,
+    root:new EventTarget(),signal:ctrl.signal,icon:()=>'',esc:String,toast:msg=>{warning=msg},
     button:(_,label,body)=>label+body
   });
-  assert.match(hub.section(),/取回舊共享備忘錄/);
-  assert.doesNotMatch(hub.section(),/舊檔案夾一|舊檔案夾二|foreign|海邊/);
+  assert.match(hub.section(),/我的清單/);
+  assert.match(hub.section(),/先前的日記/);
+  assert.doesNotMatch(hub.section(),/取回|其他玩家的清單|unrelated/);
+  assert.equal(cache.get(storeKey),original);
+  user='player:other';
+  assert.deepEqual(ids(),['foreign']);
+  hub.handle('jn-create');
+  assert.match(warning,/帳號/);
   ctrl.abort();
-  const claim=journal.beginRecovery();
-  await assert.rejects(claim('','太短了'),/8/);
-  await assert.rejects(claim('',text),/唯一/);
-  await assert.rejects(claim('舊檔案夾二','去琴行拿弦，一弦多買兩條'),/唯一/);
-  await assert.rejects(claim('','不同玩家的舊筆記不該出現'),/唯一/);
-  await assert.rejects(claim('舊檔案夾一',text,()=>false),/重新開啟/);
-  user='player:charlie';
-  await assert.rejects(claim('舊檔案夾一',text),/帳號/);
-  user='player:alice';storeKey='different-story';
-  await assert.rejects(claim('舊檔案夾一',text),/故事線/);
-  storeKey='claim';
-  assert.deepEqual(raw().folders,[firstOld,secondOld,other]);
-  for(let i=0;i<2;i++)await assert.rejects(claim('','不存在的原始內容'),/唯一/);
-  await assert.rejects(claim('舊檔案夾二',text),/一分鐘/);
-  now+=61000;
-  assert.equal(await claim('舊檔案夾二',text),'old2');
-  assert.equal(raw().folders[1].owner,user);
-  assert.deepEqual(raw().folders[1].notes,secondOld.notes);
-  assert.equal(await claim('',text),'old1');
-  assert.equal(journal.canRecover(),false);
-  assert.doesNotMatch(hub.section(),/取回舊共享備忘錄/);
-  assert.equal(journal.folders().length,2);
-  assert.deepEqual(raw().folders[2],other);
-  assert.equal(requests.length,4);
-  await flush();
-  assert.equal(requests.length,6);
-  assert.deepEqual(raw().folders.find(f=>f.id==='foreign'),other);
-  user='player:bob';
-  assert.equal(journal.canRecover(),false);
-  assert.equal(journal.folders().length,1);
-  assert.equal(journal.folders()[0].id,'foreign');
+  user='player:alice';
+  assert.throws(()=>journal.edit(list=>{list.splice(0);user='player:other'}),/玩家帳號/);
+  assert.equal(cache.get(storeKey),original);
+  user='player:alice';
+  await flush();await flush();
+  const visible=journal.folders();
+  assert.equal(requests.length,7); // Prior 3, 3 daily entries and one queued comment.
+  for(const f of visible)assert.equal(f.notes.filter(n=>n.by==='monster').length,1);
+  const old=visible.find(f=>f.id==='old');
+  assert.equal(old.notes.find(n=>n.id==='archive').comments[0].text,'筆芯我明天去拿');
+  assert.ok(!Object.hasOwn(raw().folders.find(f=>f.id==='old'),'owner'));
+  assert.equal(raw().legacyGuest,null);
+  assert.equal(raw().folders.find(f=>f.id==='earlier').owner,'guest:original');
+  assert.equal(raw().folders.find(f=>f.id==='tagged').rev,'previous');
+  assert.equal(visible.find(f=>f.id==='tagged').notes.at(-1).comments[0].text,'拿了');
+  for(const other of mixed.folders.slice(3))assert.deepEqual(raw().folders.find(f=>f.id===other.id),other);
+  assert.ok(!requests.slice(3).some(b=>JSON.stringify(b).includes('其他玩家')));
+  journal.edit(list=>list.unshift(blank('fresh')));
+  assert.equal(raw().folders[0].owner,'player:alice');
+  user='player:other';
+  assert.deepEqual(ids(),['foreign']);
+  // Older guest markers may name a known alias or a different device.
+  storeKey='pinned';user='player:alice';
+  for(const legacyGuest of ['guest:original','guest:other',undefined]){
+    const data=JSON.stringify({v:1,legacyGuest,folders:[archive]});
+    cache.set(storeKey,data);
+    assert.deepEqual(ids(),legacyGuest==='guest:other'?[]:['old']);
+    assert.equal(cache.get(storeKey),data);
+  }
   journal.invalidate();
+  // A host without a device policy still respects explicit owner tags.
+  const noPolicy=window.PhoneJournals.create({key:()=>storeKey,owner:()=>user,roster:()=>[]});
+  cache.set(storeKey,original);
+  assert.deepEqual(Array.from(noPolicy.folders(),f=>f.id),['tagged']);
+  noPolicy.invalidate();
   console.log('Shared Notes passed');
 }finally{
   j.invalidate();globalThis.fetch=oldFetch;
