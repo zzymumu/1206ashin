@@ -2712,7 +2712,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/novel-books.js?v=7"></script>
   <script src="assets/novel-simulator.js?v=12"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215k1">
-  <script src="assets/story-book.js?v=20261215k1"></script>
+  <script src="assets/story-book.js?v=20261215profiles"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -3520,15 +3520,16 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function advanceLineStoryYear(content){
     const settings=lineCurrentStorySettings();
+    const lastYear=window.StoryBook?.yearLimit?.()||2026;
     const startCandidate=Number(settings.storyPeriod||settings.startYear||settings.currentStoryYear||2026);
-    const startYear=Number.isInteger(startCandidate)&&startCandidate>=1992&&startCandidate<=2026?startCandidate:2026;
+    const startYear=Number.isInteger(startCandidate)&&startCandidate>=1992&&startCandidate<=lastYear?startCandidate:2026;
     const currentCandidate=Number(settings.currentStoryYear||startYear);
-    const currentYear=Number.isInteger(currentCandidate)&&currentCandidate>=startYear&&currentCandidate<=2026?currentCandidate:startYear;
+    const currentYear=Number.isInteger(currentCandidate)&&currentCandidate>=startYear&&currentCandidate<=lastYear?currentCandidate:startYear;
     const text=String(content||"").trim().replace(/^[（(【]/,"");
     const jump=text.match(/^(?:(?:故事|劇情|剧情|時間線|时间线|時間|时间)(?:現在|现在|直接)?(?:推進到|推进到|來到|来到|跳到|進入|进入|到了|來到了|来到了|回到|返回)|回到|返回|倒回)\s*(\d{4})\s*年?(?=$|[，。！、,）)】\s])/);
     const relative=/^(?:隔年|翌年|一年[後后])(?=$|[，。！、,）)】\s])/.test(text);
     const year=jump?Number(jump[1]):relative?currentYear+1:0;
-    if(!Number.isInteger(year)||year<startYear||year>2026||year===currentYear)return;
+    if(!Number.isInteger(year)||year<startYear||year>lastYear||year===currentYear)return;
     const story=lineCurrentStory();
     if(!story)return;
     story.storySettings={...settings,storyPeriod:String(startYear),currentStoryYear:year};

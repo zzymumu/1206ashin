@@ -48,13 +48,15 @@
   const svg=(key,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[key]}"/></svg>`;
   const button=(a,html,c="",id="",label="")=>`<button type="button" class="${c}" data-book="${a}" data-key="${escape(id)}" ${label?'aria-label="'+escape(label)+'"':''}>${html}</button>`;
   const date=stamp=>new Date(stamp||Date.now()).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
-  const years=Array.from({length:35},(_,i)=>[String(1992+i),(1992+i)+" 年"]);
+  const yearLimit=()=>Math.max(2026,new Date(Date.now()+8*3600000).getUTCFullYear());
   const tones=[["natural","自然生活化"],["slow_burn","慢熱曖昧"],["sweet","甜蜜親近"],["dramatic","戲劇張力"],["comedy","輕鬆幽默"],["realistic","寫實克制"],["custom","自訂風格"]];
   const modes=[["line","LINE 日常聊天"],["story","沉浸式劇情"]];
   const options=list=>list.map(s=>typeof s==="string"?[s,s]:Array.isArray(s)?s:[s.id,s.label]);
   // Field keys are the existing saved property paths. Reuse the same mapping for the form and the request.
   function groups(api){
-    const yearTip="選擇 1992 到 2026 年間的起點。聊天時輸入「隔年」或「故事推進到 2001 年」就能往後走";
+    const lastYear=yearLimit();
+    const years=Array.from({length:lastYear-1991},(_,i)=>[String(1992+i),(1992+i)+" 年"]);
+    const yearTip="選擇 1992 到 "+lastYear+" 年間的起點。聊天時輸入「隔年」或「故事推進到 2001 年」就能往後走";
     if(api.profiles)return [
       ["world","故事世界",[
         ["storyName","故事名稱",80,"替這條故事取名"],["storyPeriod","起始年份",years,"",yearTip],
@@ -316,7 +318,7 @@
       if(profile){
         settings.storyName=target.name;
         const year=Number(settings.storyPeriod||settings.startYear||settings.currentStoryYear||settings.worldline?.match(/(?:19|20)\d{2}/)?.[0]);
-        settings.storyPeriod=String(year>=1992&&year<=2026?year:2026);
+        settings.storyPeriod=String(year>=1992&&year<=yearLimit()?year:isNew?yearLimit():2026);
         settings.plotProgression||="natural";settings.storyTone||="natural";settings.interactionMode||="line";
       }
       const docs=isNew?[]:await api.docs(target.id);
@@ -476,5 +478,5 @@
     <path d="M58.05 15.76C65.4 26.25 13.3 62.74 5.95 52.24" fill="none" stroke="#ffe2a6" stroke-width="1.65" stroke-linecap="round"/>
     <circle cx="14" cy="53.25" r="2.35" fill="#f28a64"/>
   </svg>`;
-  window.StoryBook={icon:desktopIcon,open,close,forRequest,documents};
+  window.StoryBook={yearLimit,icon:desktopIcon,open,close,forRequest,documents};
 })();

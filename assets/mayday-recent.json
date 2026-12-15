@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "project": "1206ashin",
+  "entries": [
+    {
+      "id": "ashin-20261206-ashin-concert",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在生日個唱上說和歌迷很快又能在大巨蛋或電影院碰面，還拿「見」字玩起諧音梗",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "monster-20261206-ashin-concert",
+      "member": "monster",
+      "date": "2026-12-06",
+      "published": "2026-12-06",
+      "text": "怪獸送花祝賀阿信的生日個唱，在卡片上打趣問他只唱一場夠不夠",
+      "sources": [
+        "https://www.mirrormedia.mg/story/20261206-90ent-182358",
+        "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9"
+      ]
+    },
+    {
+      "id": "masa-20261206-ashin-concert",
+      "member": "masa",
+      "date": "2026-12-06",
+      "published": "2026-12-06",
+      "text": "瑪莎把給阿信生日個唱的祝福寫成一首詩，放在花籃的卡片上",
+      "sources": [
+        "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9",
+        "https://www.nownews.com/news/6898683"
+      ]
+    },
+    {
+      "id": "stone-20261206-ashin-concert",
+      "member": "stone",
+      "date": "2026-12-06",
+      "published": "2026-12-06",
+      "text": "石頭在祝賀阿信生日個唱的花卡上借用〈我心中尚未崩壞的地方〉的歌詞，鼓勵他繼續唱下去",
+      "sources": [
+        "https://www.mirrormedia.mg/story/20261206-90ent-182358",
+        "https://www.nownews.com/news/6898683"
+      ]
+    },
+    {
+      "id": "guanyou-20261206-ashin-concert",
+      "member": "guanyou",
+      "date": "2026-12-06",
+      "published": "2026-12-06",
+      "text": "冠佑在阿信生日個唱的花卡上先打趣說自己還得送花，接著替阿信打氣，祝演出成功",
+      "sources": [
+        "https://www.mirrormedia.mg/story/20261206-90ent-182358",
+        "https://news.nextapple.com/entertainment/20261206/75B4B99D6029B2F49C1081CDC0534DF9"
+      ]
+    }
+  ]
+}

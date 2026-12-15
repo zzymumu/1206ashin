@@ -1,3 +1,4 @@
+import { bandIds, createRecentProfiles, storyYearLimit } from "./mayday-recent.js";
 import { lineTransferContext, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
@@ -689,7 +690,7 @@ function inferStoryEconomyYear(settings) {
   const currentYearKeys = ["currentStoryYear", "storyYear", "currentYear", "selectedYear", "year"];
   for (const key of currentYearKeys) {
     const candidate = Number(value[key]);
-    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= 2026) return candidate;
+    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= storyYearLimit()) return candidate;
   }
   const scene = value.currentScene && typeof value.currentScene === "object" ? value.currentScene : {};
   const sceneText = [scene.chapter, scene.event, scene.recentEvents].filter(Boolean).join("\n");
@@ -698,19 +699,19 @@ function inferStoryEconomyYear(settings) {
     const matches = [...String(source || "").matchAll(explicitCurrentPattern)];
     if (matches.length) {
       const year = Number(matches[matches.length - 1][1]);
-      if (year >= 1992 && year <= 2026) return year;
+      if (year >= 1992 && year <= storyYearLimit()) return year;
     }
   }
   const timelineYears = [...String(value.timeline || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
-    .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
+    .map(match => Number(match[1])).filter(year => year >= 1992 && year <= storyYearLimit());
   if (timelineYears.length) return timelineYears[timelineYears.length - 1];
   for (const key of ["startYear", "storyPeriod"]) {
     const candidate = Number(value[key]);
-    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= 2026) return candidate;
+    if (Number.isInteger(candidate) && candidate >= 1992 && candidate <= storyYearLimit()) return candidate;
   }
   for (const source of [value.worldline, value.premise]) {
     const years = [...String(source || "").matchAll(/\b((?:19|20)\d{2})\b/g)]
-      .map(match => Number(match[1])).filter(year => year >= 1992 && year <= 2026);
+      .map(match => Number(match[1])).filter(year => year >= 1992 && year <= storyYearLimit());
     if (years.length === 1) return years[0];
     if (years.length > 1 && /(?:起點|起始|開始|開局|從|自|start)/i.test(String(source || ""))) return years[0];
   }
@@ -1330,7 +1331,7 @@ const datedStoryMemories = [
 // and Water Resources & Environmental Engineering Department history; the 1997 HSNU alumni journal.
 function buildCampusLifeBackgroundPrompt(rawYear, characterId, query) {
   const year = Number(rawYear);
-  if (!Number.isInteger(year) || year < 1991 || year > 2026) return "";
+  if (!Number.isInteger(year) || year < 1991 || year > storyYearLimit()) return "";
   const q = String(query || "");
   const schoolTopic = /師大附中|附中|高中|吉他社|制服|班聯會|高中時|附中生活/.test(q);
   const universityTopic = /大學|校園|科系|課程|作息|課表|社團|學生生活|大學生活/.test(q);
@@ -1447,7 +1448,7 @@ function buildEraBackgroundPrompt(settings, characterId, query, stableOrder = fa
   if (!settings || settings.historyMode === false) return "";
   const year = inferStoryEconomyYear(settings);
   const startCandidate = Number(settings.storyPeriod || settings.startYear || year);
-  const startYear = Number.isInteger(startCandidate) && startCandidate >= 1992 && startCandidate <= 2026 ? startCandidate : year;
+  const startYear = Number.isInteger(startCandidate) && startCandidate >= 1992 && startCandidate <= storyYearLimit() ? startCandidate : year;
   const period = year <= 2000 ? "1992-2000" : year <= 2010 ? "2001-2010" : year <= 2020 ? "2011-2020" : year <= 2025 ? "2021-2025" : "2026";
   const archiveCharacterId = characterId === "chen" ? "ashin" : characterId;
   const eligible = datedStoryMemories.filter(([since, owner]) => since <= year && (owner === "band" || archiveCharacterId === "group" || owner === archiveCharacterId));
@@ -4592,6 +4593,8 @@ async function roleFriendCompletion(apiConfig,system,contextText,image,noteMode)
   try{return JSON.parse(raw.slice(start,end+1))}catch{throw Error("角色回覆格式不完整，請再試一次")}
 }
 
+const recentProfiles = createRecentProfiles("1206ashin");
+
 async function roleFriendReplies(body,apiConfig,env){
   if(body.gameMode==="draw-guess-ai-draw")return roleFriendDrawCanvas(body,apiConfig);
   const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)&&m.id!=="user").map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
@@ -4640,6 +4643,7 @@ async function roleFriendReplies(body,apiConfig,env){
   if(!speakers.length)throw Error("找不到可讀取這則訊息的成員");
   const bubbleLimit=joining||kicking?1:Math.floor(6/speakers.length);
 
+  const speakerUpdates = recentProfiles.forStory(body, inferStoryEconomyYear(body.storySettings));
   // Never combine private contexts into a shared model request. The model only
   // sees this speaker's history and cannot return messages on someone else's behalf.
   async function replyFor(speaker){
@@ -4672,7 +4676,8 @@ async function roleFriendReplies(body,apiConfig,env){
     ].filter(Boolean).join("\n");
     const contextText=noteMode?JSON.stringify({執筆要求:transcript.at(-1).text,參考素材:memory}):JSON.stringify(transcript);
     const ownImage=image&&latest&&visible(latest)?image:"";
-    const data=await roleFriendCompletion(apiConfig,system,contextText,ownImage,noteMode);
+    const recent = speaker ? await speakerUpdates([speaker.id]) : "";
+    const data=await roleFriendCompletion(apiConfig,[system,recent].filter(Boolean).join("\n\n"),contextText,ownImage,noteMode);
     if(noteMode){
       const rows=data?.replies,entry=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(entry?.speaker!==members[0].id||typeof entry.text!=="string"||!entry.text.trim()||entry.text.length>2000)
@@ -5502,6 +5507,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
+      if (url.searchParams.get("profiles") === "1") return jsonResponse(request, await recentProfiles.status());
       return jsonResponse(request, {
         ok: true,
         service: "1206ashin-line-ai",
@@ -5841,6 +5847,9 @@ export default {
     ].filter(Boolean).join("\n\n");
     // Resolve the narrator against every selected card, independently of
     // which participant happened to be tapped first. No phone clock or DM rules.
+    // Append only to the variable part of the prompt, after resolving the actual cast.
+    const profileIds = datePrompt ? dateParticipantIds : groupMode ? (recallSpeakers || bandIds) : [body.characterId || characterId];
+    const publicUpdates = await recentProfiles.forStory(body, dateYear)(profileIds);
     const dateSystem = !datePrompt ? "" : [
       hasUploadedSimulator ? systemPrompt : "",
       uploadedDocumentsPrompt,
@@ -5849,12 +5858,14 @@ export default {
       hasUploadedSimulator ? "" : buildCharacterAgePrompt(dateTimeline,dateParticipantIds),
       hasUploadedSimulator ? "" : buildEraBackgroundPrompt(dateTimeline,characterId,buildPromptQuery(body.messages,dateSettings,""),false,dateParticipantIds),
       dateSceneDynamicPrompt,
+      publicUpdates,
       uploadedSimulatorPriorityPrompt,
       hasUploadedSimulator ? "" : buildCharacterIdentityGuard(dateParticipantIds[0],dateParticipantIds.length>1,dateParticipantIds)
     ].filter(Boolean).join("\n\n");
     const finalSystemPrompt = dateSystem || linePrefix + "\n\n" + [
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
+      publicUpdates,
       dynamicSystemPrompt,
       chenEverydayLinePrompt,
       uploadedSimulatorPriorityPrompt,
