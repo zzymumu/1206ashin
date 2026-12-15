@@ -17,7 +17,7 @@
     {
       id:"stage", title:"台娛嫂子模擬器", genre:"五月天篇",
       intro:"凌晨四點二十七分，台北的天還沒亮。那張差點滑進水窪的紙，被剛下車的他伸手按住了",
-      note:"選一位男主，從一次短暫的交集開始。每週兩到三件事，工作、曝光風險和妳的生活都會影響關係",
+      note:"選一位男主，從一次短暫的交集開始。每週兩到三件事，一件事寫成一章。工作、曝光風險和妳的生活都會影響關係",
       groups:[
         ["關於妳",["姓名","年齡",["身分",["留學生","五月天海外歌迷","娛樂公司實習生","音樂節目工作人員","造型師／髮型助理","翻譯／海外商務助理","咖啡店／便利商店／花店兼職生"]],"初遇契機或補充設定"]],
         ["故事設定",[["選擇男主",cast],["追星程度",["五月天老歌迷","偶爾關注台娛","完全不追星","曾經脫粉","只喜歡其中一位"]],["劇情節奏",["慢熱寫實","標準韓劇","高壓輿論","日常療癒"]]]]
@@ -26,7 +26,7 @@
     {
       id:"marriage", title:"先婚後愛模擬器", genre:"婚後日常",
       intro:"他在玄關多放了一雙拖鞋。你們連彼此愛喝什麼都還不知道，名字卻已經並排寫在同一張紙上",
-      note:"婚前或婚後都可以開始。每回合先安排自己的生活，再處理突發事件。劇情裡的手機可以隨時打開",
+      note:"婚前或婚後都可以開始。先安排自己的生活，再處理突發事件。每次選擇都會展開新的一章。劇情裡的手機可以隨時打開",
       groups:[
         ["兩個人的起點",[
           ["我的身分",["豪門千金・家族聯姻","普通上班族・債務契約","演藝圈新人・資源合約","單親媽媽・尋找依靠","醫師／律師／高階主管・事業至上"]],
@@ -94,5 +94,14 @@
     if(typeof prompt!=="string"||prompt.length>writingLimit||!writingStyles.some(s=>s.id===style))return null;
     return {style,prompt:prompt.trim()};
   }
-  globalThis.NovelBooks={books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference};
+  // Use only the printed prose. POV labels, dates, HUD, recap and choices don't count.
+  // Also used by the reader before it commits a *new* response to an existing save.
+  function completeChapter(chapter){
+    const parts=Array.isArray(chapter?.views)?chapter.views.map(v=>v?.text):[chapter?.scene];
+    if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return false;
+    const lines=parts.join("\n").split(/[\r\n]+/).map(s=>s.replace(/[\s\u200b-\u200d]/gu,"")).filter(Boolean);
+    const paragraphs=new Set(lines);
+    return paragraphs.size>=6 && Array.from([...paragraphs].join("")).length>=800;
+  }
+  globalThis.NovelBooks={books,fields,initial,bands,phases,writingStyles,writingLimit,writingPreference,completeChapter};
 })();

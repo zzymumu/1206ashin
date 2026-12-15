@@ -15,17 +15,31 @@ const main=html.slice(html.indexOf('    if(id==="simulator"){'),html.indexOf('  
 assert(main.includes((campus?"1128hbd":"1206ashin")+"-novel-simulator-v1"));
 assert.doesNotMatch(main,/lineStore|lineApiRequestContext|ttsApiKey|lineStorySettingsForApi/);
 const m=(name,value)=>({name,value,min:0,max:100});
-const base={scene:"窗邊的雨聲忽然停了",heading:"秋天",choices:["出門","上樓","等公車","去市場"],stats:[],recap:"下過雨"};
+const paragraphs=[
+ "纜車停在半空，水氣從山腰一點一點漫了上來。窗底那道河谷變成了一條沒有盡頭的白線。原先還舉著相機的旅客全把鏡頭放下，車廂裡只聽見售票員一遍又一遍確認人數。數到第十二個時，他握住我的票根，看了我一眼，轉身把無線電調到了只有工作人員能聽見的頻道。",
+ "女孩子挨在我旁邊，小心翼翼地把紙袋遞了過來。裡面有一把刻了字的鑰匙，一張有些褪色的老車票，還有兩本包著牛皮紙的冊子。封面上共同印著一串數字。第一次見到這串數字是在前一晚，當時我以為那只是客房電話，一直沒有人接起的電話。",
+ "我問她在哪裡找到的。她說袋子本來就放在座位上，剛才有人從別的車廂過來，摸摸她的頭，要她等到霧散了再打開。說這話的時候，她還伸出手來，比出那個人有多高。隔著濕透的玻璃，我只看見相鄰的車廂遠得像一粒米。",
+ "「這趟沒有別的工作人員。」售票員說。無線電裡一下子安靜下來，他把手背在身後，假裝檢查窗框。冊子裡有他年輕時的相片。那時候他更瘦一些，左手還能握著一把很長的扳手。照片下方的日期卻是今天，連時間也只差了五分鐘。",
+ "冷風沿著腳踝一路吹上來。我蹲在地上，找到座位下那片細小的裂縫，拉開一個不起眼的金屬扣環，竟然發現有人將一整排信封藏進了夾層。每封信上都有同一個地址，寄給不同年份裡的同一個人。最上面那封還未封口，墨跡很新，指尖沾上了藍。",
+ "裡面只有三句話。第一句問山上的梅子開了沒有。第二句囑咐他別忘記把帶來的茶收好。最後一句彷彿有人在旁邊打斷了寫信的人，字跡一路往下滑，越過紙張的邊緣，在背面留下一個小小的鉤子。女孩湊過來，說是媽媽的字。",
+ "無線電第二次響起，聽起來像一個很遠的女人在唱歌。女孩一下抓住了我的袖子。售票員把臉別了過去，伸手想把音量調小，卻在碰到按鈕的前一刻停住。那旋律我依稀記得，是每個星期天早上，山腳的麵包店總會放給孩子們聽的那首歌。",
+ "纜車突然動了一下。霧氣讓開一條縫，窗外露出一座按地圖早該拆掉的小站。售票員看著我手心那把鑰匙，說只剩這一次機會。車門還沒有開，站台上已經有兩個人分別朝我們揮起了手。一個是唱歌的女人，另一個，穿著和售票員一模一樣的舊制服。"
+];
+const scene=opening=>opening+paragraphs.join("\n\n");
+const base={scene:scene("窗邊的雨聲忽然停了。"),heading:"秋天",choices:["出門","上樓","等公車","去市場"],stats:[],recap:"下過雨"};
 const config={provider:"custom",model:"test",apiKey:"offline-key",baseUrl:"https://relay.example.com/v1"};
 let requestCount=0, next, last, status;
+const requests=[];
 const original=globalThis.fetch;
 globalThis.fetch=async(url,init)=>{
   requestCount++;
   assert.equal(url,config.baseUrl+"/chat/completions");
   last=JSON.parse(init.body);
+  requests.push(last);
   assert.doesNotMatch(init.body,/DO-NOT-INCLUDE|offline-key/);
   if(status)return Response.json({error:{message:"offline-key"}},{status});
-  return Response.json({choices:[{message:{content:typeof next==="string"?next:JSON.stringify(next)}}]});
+  const row=Array.isArray(next)?next.shift():next;
+  return Response.json({choices:[{finish_reason:row?.truncated?"length":"stop",message:{content:typeof row==="string"?row:JSON.stringify(row)}}]});
 };
 const send=async(input,row=base,expect=200,origin="https://zzymumu.github.io")=>{
   next=row;
@@ -51,7 +65,7 @@ try{
   await send({...own,script:"長".repeat(60001)},base,400);
   await send(own,base,403,"https://other.example.com");
   assert.equal(requestCount,0);
-  let out=await send(own,{...base,stats:[m("體力",45)]});
+  let out=await send(own,{...base,scene:scene("起霧了。"),stats:[m("體力",45)]});
   assert.equal(out.stats[0].value,45);
   assert(!JSON.stringify(last).includes("五月天"));
   const {writingStyles,writingLimit}=globalThis.NovelBooks;
@@ -81,6 +95,40 @@ try{
   const dynamic=resume(own,out,"去橋下找人");
   // One-off pacing is a direction to the narrator, never an action or extra request.
   const stateOf=()=>JSON.parse(last.messages.at(-1).content.split("本局進度與行動").at(-1));
+  // Never count metadata, duplicated paragraphs, a second chapter, or an unbroken block.
+  assert.match(last.messages[0].content,/一回合一章/);
+  assert.doesNotMatch(last.messages[0].content,/250–450/);
+  assert(last.max_tokens>=5000);
+  const tiny={...base,scene:"他輕輕地推開了門。",recap:base.scene,stats:[m("體力",1)]};
+  const exact=Array.from({length:8},(_,i)=>String(i)+"字".repeat(99));
+  assert(globalThis.NovelBooks.completeChapter({scene:exact.join("\n")}));
+  assert(!globalThis.NovelBooks.completeChapter({scene:exact.join("\n").slice(1)+"   "}));
+  const invalid=[tiny,{...base,scene:paragraphs.join("")},
+    {...base,scene:Array(12).fill(paragraphs[0]).join("\n")},
+    {...base,scene:"第一章 甲\n"+base.scene+"\n第二章 乙\n隔日"},
+    {...base,scene:out.scene},{...tiny,ending:"終章"}];
+  for(const row of invalid){
+    const count=requestCount;
+    const failure=await send(dynamic,row,502);
+    assert.match(failure.error,/進度已保留/);
+    assert.equal(requestCount-count,2);
+  }
+  for(const incomplete of [tiny,{...base,truncated:true},"{"]){
+    const count=requestCount;
+    const result=await send(dynamic,[incomplete,base]);
+    assert.equal(requestCount-count,2);
+    const [first,repair]=requests.slice(-2);
+    assert.deepEqual(first.messages[1],repair.messages[1]);
+    assert.match(repair.messages[0].content,/重新完整寫出第 2 章/);
+    assert.equal(stateOf().number,2);
+    assert.equal(result.stats[0].value,45);
+    assert.equal(result.recap,base.recap);
+    assert(globalThis.NovelBooks.completeChapter(result));
+  }
+  await send({...dynamic,recent:[{scene:"前".repeat(4000)+"結尾線索"}]});
+  assert(stateOf().recent[0].scene.endsWith("結尾線索"));
+  const final=await send(dynamic,{...base,ending:"歸途"});
+  assert.deepEqual(final.choices,[]);
   const beforePace=requestCount;
   for(const bad of [{pace:"once"},{pace:{}},{pace:"unknown"},{jumpTo:""},{jumpTo:" "},{jumpTo:42},{jumpTo:"山".repeat(121)}]){
     await send({...dynamic,...bad},base,400);
@@ -123,7 +171,7 @@ try{
   assert(JSON.stringify(last).includes("去橋下找人"));
   assert(!JSON.stringify(last).includes("重寫同一回合"));
   const beforeRetry=requestCount;
-  const retry=await send({...dynamic,rewrite:1},{...base,scene:"橋邊的鐘響了一次",stats:[m("體力",42)]});
+  const retry=await send({...dynamic,rewrite:1},{...base,scene:scene("橋邊的鐘響了一次。"),stats:[m("體力",42)]});
   assert.equal(requestCount,beforeRetry+1);
   assert.equal(retry.stats[0].value,42);
   const state=JSON.parse(last.messages.at(-1).content.split("本局進度與行動").at(-1));
@@ -138,7 +186,9 @@ try{
   assert.deepEqual(openReply.choices,[]);
   await send(own,"broken",502);
   await send(own,{...base,choices:["a","a","a"]},502);
+  const beforeAuth=requestCount;
   status=401;await send(own,base,502);status=null;
+  assert.equal(requestCount-beforeAuth,1);
   let raw=start("years");
   raw.cards.g0f0="小雲";
   const fill=Object.fromEntries(fields("years").map(f=>[f.key,f.name.startsWith("年齡")?"25":"代填"]));
@@ -146,7 +196,10 @@ try{
   assert.doesNotMatch(JSON.stringify(last),/文風測試|寫作基調|重寫同一回合/);
   assert.equal(plan.cards.g0f0,"小雲");
   const view={date:"2026-12-14",time:"17:00",place:"街口",text:"暮色從窗口落進來"};
-  const views={future:{...view,date:"2031-12-14"},man:view,woman:view,bonus:view};
+  const views={future:{...view,date:"2031-12-14"},
+    man:{...view,text:paragraphs.slice(0,4).join("\n")},
+    woman:{...view,text:paragraphs.slice(4).join("\n")},bonus:view};
+  await send(raw,{...base,views:{...views,man:view,woman:view}},502);
   const sample={...base,views,facts:[{who:"女主",what:"晚餐",via:"親耳聽到"}]};
   out=await send({...raw,writing},sample);
   assert.match(JSON.stringify(last),/文風測試/);
@@ -160,9 +213,9 @@ try{
   assert.equal(out.views.length,2);assert.equal(out.progress.phase,2);assert(!out.progress.recognized);
   raw={...resume(raw,out),turn:9};
   await send(raw,sample,502);
-  out=await send(raw,{...sample,summary:"第十回合"});
+  out=await send(raw,{...sample,views:{...views,woman:{...views.woman,text:"那天，"+views.woman.text}},summary:"第十回合"});
   assert.equal(out.summary,"第十回合");
-  const jumped={...sample,views:{...views,woman:{...view,date:"2026-12-21"}}};
+  const jumped={...sample,views:{...views,woman:{...views.woman,date:"2026-12-21"}}};
   raw=resume(raw,out);await send(raw,jumped,502);
   const event={date:"2026-12-17",cause:"邀請",kind:"week"};
   out=await send(raw,{...jumped,events:[event,event]});
@@ -172,7 +225,7 @@ try{
   assert.equal(cast.length,5);
   for(const member of cast){
     raw={...start("yellow"),title:"黃",cards:{g1f0:member}};
-    out=await send(raw,{...base,mode:"dialog",choices:[]});
+    out=await send(raw,{...base,scene:scene("她轉過了頭。"),mode:"dialog",choices:[]});
     assert.match(last.messages.at(-1).content,/網黃模擬器/);
     assert.doesNotMatch(last.messages.at(-1).content,/《黃》|"title":"黃"/);
     assert.equal(out.stats.filter(s=>s.value===0).length,4);
@@ -182,12 +235,15 @@ try{
     assert.equal(end.choices.length,6);
   }
   raw={...start("stage"),cards:{g1f0:cast[0]}};
-  out=await send(raw);assert.equal(out.stats.length,7);assert.equal(out.progress.stage,"陌生人");
-  const nextStage=await send(resume(raw,out),{...base,stats:[m("好感度",100),m("心情值",85)]});
+  out=await send(raw,[tiny,base]);
+  assert.deepEqual(requests.at(-2).messages[1],requests.at(-1).messages[1]);
+  assert.equal(out.stats.length,7);assert.equal(out.progress.stage,"陌生人");
+  const nextStage=await send(resume(raw,out),{...base,scene:scene("無線電又響了。"),stats:[m("好感度",100),m("心情值",85)]});
   assert.equal(nextStage.stats[0].value,out.stats[0].value+5);
   raw=start("marriage");
   out=await send(raw);assert.equal(out.progress.step,"free");
-  raw=resume(raw,out);out=await send(raw);assert.equal(out.progress.step,"event");
+  raw=resume(raw,out);out=await send(raw,{...base,scene:scene("午後。")});assert.equal(out.progress.step,"event");
+  assert.equal(stateOf().number,2);assert.equal(stateOf().round,1);
   raw=resume(raw,out);out=await send(raw,{...base,resolved:true});assert.equal(out.progress.round,2);
   await send(raw,{...base,ending:"HE"},502);
   raw=start("priest");
@@ -195,7 +251,7 @@ try{
   await send({...raw,cards:{g0f1:"17",g1f1:"36"}},base,400);
   raw.cards={g0f1:"27",g1f1:"36"};
   for(const beat of [0,1,2,3,4,4,4,6,6]){
-    out=await send(raw,{...base,choices:[],scene:"虛構場景".repeat(30),next:true,axes:{"信任":10}});
+    out=await send(raw,{...base,choices:[],scene:scene("鐘響了"+raw.turn+"聲。"),next:true,axes:{"信任":10}});
     assert.equal(out.progress.beat,beat);assert(!out.choices.length&&!out.stats.length);
     if(raw.progress?.beat===3)assert(out.scene.endsWith("祝你祷告愉快。"));
     assert.equal(Object.keys(out.progress.axes).length,22);
@@ -222,12 +278,12 @@ try{
   if(!campus)await send(raw,base,400);
   else {
     for(let i=0;i<=5;i++){
-      out=await send(raw,{...base,scene:"回應"+i,place:i<5?"吉他社":"公車站"});
+      out=await send(raw,{...base,scene:scene("回應"+i),place:i<5?"吉他社":"公車站"});
       assert.equal(out.choices.length,4);assert.equal(out.stats.length,6);
       assert.equal(out.progress.replies,i%5);assert.equal(out.progress.scene,i<5?1:2);
       raw=resume(raw,out);
     }
   }
-  console.log(books.length,"books, isolation, imported scripts, progress, special rules and failure handling passed");
+  console.log(books.length,"books, complete chapters, bounded repair, isolation, imported scripts, progress, special rules and failure handling passed");
 }finally{globalThis.fetch=original}
 

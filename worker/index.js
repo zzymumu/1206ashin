@@ -5678,7 +5678,7 @@ export default {
     if (body.novelSimulator != null) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, messages => callPlayerApi(apiConfig, messages, {
-        maxTokens:body.novelSimulator.book==="years"?6500:body.novelSimulator.book==="priest"?4800:3800, jsonMode:true, timeoutMs:125000
+        maxTokens:body.novelSimulator.book==="years"?6500:body.novelSimulator.task==="plan"?3800:5500, jsonMode:true, timeoutMs:125000
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }
     if(body.roleFriendChat===true){

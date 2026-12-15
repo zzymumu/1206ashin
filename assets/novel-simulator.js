@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const {books,fields,initial,writingStyles,writingLimit,writingPreference}=window.NovelBooks;
+  const {books,fields,initial,writingStyles,writingLimit,writingPreference,completeChapter}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
     <rect width="64" height="64" rx="14" fill="#f4ecda"/>
@@ -36,12 +36,9 @@
   const button=(a,label,c="",value="",aria="")=>`<button type="button" data-nv="${a}" data-value="${esc(value)}" class="${c}" ${aria?'aria-label="'+esc(aria)+'"':""}>${label}</button>`;
   const bookOf=id=>books.find(b=>b.id===id);
   const cover=(id,cls="")=>`<img class="nv-cover ${cls}" alt="" draggable="false" decoding="async" src="${artRoot}${bookOf(id)?.id||"years"}.webp">`;
-  const prose=value=>String(value||"").split(/\r?\n/).map(line=>{
-    const words=line.trim().match(/^([^「」“”！？。，、：:\s]{0,18})[：:]?\s*[「“](.+)[」”]$/);
-    if(!words)return line.trim()?`<p>${esc(line)}</p>`:"";
-    const own=["妳","你","我"].includes(words[1]);
-    return `<blockquote class="${own?"nv-self":""}">${words[1]?`<b>${esc(words[1])}</b>`:""}<span>「${esc(words[2])}」</span></blockquote>`;
-  }).join("");
+  const chapterLabel=n=>`第 ${n} 章`;
+  const paragraphs=value=>String(value||"").split(/[\r\n]+/).map(line=>line.trim()).filter(Boolean);
+  const prose=value=>paragraphs(value).map(line=>`<p>${esc(line)}</p>`).join("");
 
   const timestamp=n=>new Date(n).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
   const problem=message=>Object.assign(Error(message),{explain:true});
@@ -130,7 +127,7 @@
         const {id,title,book,history}=item, last=history.at(-1);
         const rev=item.rev+1, updated=Date.now();
         const copy={...item,rev,updated};
-        const label=last?.ending?"已完結":last?"第 "+(last.progress?.round||history.length)+" 回合":"待開局";
+        const label=last?.ending?"已完結":last?chapterLabel(history.length):"待開局";
         runs.put(copy);shelf.put({id,book,title,rev,updated,label,preview:last?.ending||last?.heading||item.player||""});
         done(copy);
       };
@@ -228,9 +225,9 @@
     const writingButton=()=>button("writing","文筆","nv-round nv-pen","","本局文筆");
     // Tempo belongs to the active run. A destination is a one-off direction, never character dialogue.
     const speeds=[
-      ["slow","慢寫","留在當下，細寫一次互動，讓妳一句一句接"],
+      ["slow","慢寫","放慢時間，細寫動作、對白和心境的變化"],
       ["normal","原速","跟著劇本原來的安排走"],
-      ["fast","加快","略過重複的鋪陳，這一回合就讓事情有進展"],
+      ["fast","加快","略過重複的鋪陳，讓這一章多些轉折"],
       ["skip","快轉","帶過日常和等待，直接寫到下個重要選擇"]
     ];
     const speedOf=value=>speeds.find(s=>s[0]===value)||speeds[1];
@@ -264,14 +261,14 @@
         <div data-speeds>
           <div role="group" aria-label="本局節奏">${speeds.map(([key,title,description])=>
             `<button type="button" class="nv-speed" data-speed="${key}"><strong>${title}</strong><span>${description}</span>${glyph("check",17)}</button>`).join("")}</div>
-          <p class="nv-writing-help">${reading?"下次續寫或重新生成時生效，調整節奏不會增加回合":"開局後也能隨時調整，每局分開記住妳選的節奏"}。快轉會保留必經情節，重要決定由妳來做</p>
+          <p class="nv-writing-help">${reading?"下次續寫或重寫本章時生效":"開局後也能隨時調整，每局分開記住妳選的節奏"}。每回合都會寫完一章，重要決定由妳來做</p>
         </div>
         ${canJump?`<div data-jump-pane hidden>
           ${reason?`<p class="nv-tip">${reason}</p>`:`<label for="nv-destination">想快轉到哪裡？</label>
           <div class="nv-goals">${destinations.map(d=>`<button type="button" data-goal="${d}">${d}</button>`).join("")}</div>
           <input id="nv-destination" type="text" maxlength="120" autocomplete="off" placeholder="或自己寫，例如「簽售會開始前」">
           ${pending?`<div class="nv-pending"><small>會一起送出的行動</small><p>${esc(pending)}</p></div>`:""}
-          <p class="nv-writing-help">只推進一回合，之後回到「${speedOf(original)[1]}」。如果途中需要妳決定，會先停在那裡</p>`}
+          <p class="nv-writing-help">只快轉一章，之後回到「${speedOf(original)[1]}」。如果途中需要妳決定，會先停在那裡</p>`}
         </div>`:""}
       </div>
       <footer><p role="alert" hidden></p><button type="button" class="nv-primary" data-tempo="apply"></button></footer>`;
@@ -401,7 +398,7 @@
         label.hidden=!hasText;
         label.textContent=field.value.length.toLocaleString("en-US")+" / "+writingLimit.toLocaleString("en-US");
         get(".nv-scope").textContent=global?"用於這個書架的新故事和沿用預設的存檔":
-          (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"從下次續寫生效":"從第一幕生效");
+          (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"從下次續寫生效":"從第一章生效");
         alert.hidden=true;
       }
       function preview(){
@@ -483,7 +480,9 @@
       serial++;controller?.abort();controller=null;busy=false;find(".nv-wait")?.remove();
     }
     let catalogTop=0, listView=false;
-    const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(row.label)}　${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",15),"nv-resume",i);
+    // Older marriage saves recorded a story cycle (several chapters) on the shelf.
+    const shelfLabel=row=>row.book==="marriage"&&row.label?.endsWith(" 回合")?"閱讀中":row.label?.replace(/ 回合$/," 章");
+    const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(shelfLabel(row))}　${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",15),"nv-resume",i);
     const filePicker='<input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">';
     // Originals deliberately skip replay(), which restores preferences for an existing player.
     const openOriginal=item=>{
@@ -578,7 +577,7 @@
       if(b.id==="priest")return folio(b)+`<p class="nv-tip">請填寫妳和神父的年齡，兩人都須滿 18 歲。其他欄位可留白，保留固定前提，其餘由系統自然生成</p>${b.groups.map(([g],i)=>`<details class="nv-form" ${i<2?"open":""}><summary>${g}</summary>${fields(b.id).filter(f=>f.index===i).map(field).join("")}</details>`).join("")}`;
       return folio(b)+`<p class="nv-lede">${esc(b.note)}</p>
         <p class="nv-note">人物與情節均屬虛構，主要角色限成年人${b.by?"　"+b.by:""}</p>
-        ${b.id==="years"?'<p class="nv-tip">四組角色卡都可自行填寫。留白的項目會交給 DM 補齊，確認後才開始第一回合</p>':""}
+        ${b.id==="years"?'<p class="nv-tip">四組角色卡都可自行填寫。留白的項目會交給 DM 補齊，確認後才開始第一章</p>':""}
         ${b.groups.map(([group],i)=>`<details class="nv-form" ${i===0||b.id!=="years"?"open":""}><summary>${group}</summary>
           ${fields(b.id).filter(f=>f.index===i).map(field).join("")}
           ${b.id==="years"?button("delegate","這組空白交給 DM","nv-link",i):""}</details>`).join("")}
@@ -631,11 +630,11 @@
         ${!run.originalId&&!run.rev?button("collect-original","只收錄原稿，不開局","nv-link nv-collect"):""}
         <label class="nv-field">妳想扮演誰？<textarea data-player rows="2" maxlength="800" placeholder="姓名、身分或想補充的設定，選填"></textarea></label></div>${statSettings()}`;
     }
-    const privacy='<p class="nv-note">進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務，依服務商用量計費</p>';
+    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。若章節不完整，系統會自動重試一次，兩次請求都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
-      const label=run.book==="priest"?"進入劇情":run.book==="years"?"整理角色卡":run.book?"確認設定":"開始模擬";
+      const label=run.book==="years"?"整理角色卡":run.book&&run.book!=="priest"?"確認設定":"開始第一章";
       page(nav(run.book?"建立角色":"我的劇本","library",tempoButton()+writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
         button("save","先儲存","nv-soft")+button("prepare",label+glyph("next",16),"nv-primary"));
       if(!run.book){
@@ -700,7 +699,7 @@
       view="review";
       page(nav("確認開局","edit",tempoButton()+writingButton()),folio(bookOf(run.book))+summaryCards()+privacy+configure()+
         (run.book==="yellow"?'<label class="nv-accept"><input type="checkbox">我已確認五位角色、初始好感與互動規則</label>':""),
-        button("edit","修改","nv-soft")+button("begin","進入劇情"+glyph("next",16),"nv-primary"));
+        button("edit","修改","nv-soft")+button("begin","開始第一章"+glyph("next",16),"nv-primary"));
     }
     function details(t){
       const p=t.progress;
@@ -716,7 +715,7 @@
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
         `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"||preview?messages(msg):""}`;
-      const header=run.book==="priest"?"":`<div class="nv-meta">第 ${t.progress?.round||i+1} 回合</div>${details(t)}`;
+      const header=`<div class="nv-meta">${chapterLabel(i+1)}</div>${details(t)}`;
       return `<article>
         <div class="nv-scene">${cover(run.book)}</div>
         <div class="nv-chapter">${header}${t.ending||t.heading?`<h2>${esc(t.ending||t.heading)}</h2>`:""}</div>
@@ -724,7 +723,7 @@
         ${t.action?`<div class="nv-action">${esc(t.action)}</div>`:""}
         ${parts}
         ${t.events?.map(e=>`<div class="nv-tip">${e.kind==="week"?"本週事件":"本月意外"} · ${esc(e.date)}<p>${esc(e.cause)}　${esc(e.result)}</p></div>`).join("")||""}
-        ${t.summary?`<div class="nv-form"><h3>第 ${i+1} 回合 · 階段摘要</h3><div class="nv-prose">${esc(t.summary)}</div></div>`:""}
+        ${t.summary?`<div class="nv-form"><h3>${chapterLabel(i+1)} · 階段摘要</h3><div class="nv-prose">${esc(t.summary)}</div></div>`:""}
         ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
     function reader(){
@@ -734,19 +733,19 @@
       const multi=t.progress?.step==="free";
       const talk=t.progress?.mode==="dialog";
       const openReply=run.book==="priest"||(!run.book&&!t.choices.length);
-      const label=multi?"執行行動":"送出";
-      const hint=openReply?"寫下動作、對話，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+t.choices.length)+"　自由輸入";
+      const label=multi?"下一章":"送出行動並開始下一章";
+      const hint=openReply?"寫下行動，或輸入「繼續」":talk?"寫下妳的回覆":multi?"補充妳的行動":String.fromCharCode(65+t.choices.length)+"　自由輸入";
       const controls=t.ending?button("restart","再玩一次","nv-primary")+button("shelf","回到書架","nv-soft"):
         `<div class="nv-compose">
         <textarea data-input maxlength="1200" rows="1" aria-label="自由回覆" placeholder="${hint}"></textarea>
         ${button("send",multi?label:glyph("send",21),"nv-send"+(multi?" is-multi":""),"",label)}</div>`;
       const options=openReply||t.ending?"":`<div class="nv-options">
-        ${t.choices.length?`<h3>${multi?"自由行動 · 可選三項":"妳想怎麼做？"}</h3>`:""}
+        ${t.choices.length?`<h3>${multi?"下一章 · 自由行動可選三項":"下一章，妳想怎麼做？"}</h3>`:""}
         ${t.choices.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
-      const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","本局紀錄");
-      const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}已儲存</small>
-        ${t.ending?"":jumpButton()}${button("rewrite",glyph("rewrite",16)+"重新生成","nv-link")}</div>`;
+      const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","章節目錄與設定");
+      const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}本章已存</small>
+        ${t.ending?"":jumpButton()}${button("rewrite",glyph("rewrite",16)+"重寫本章","nv-link")}</div>`;
       page(nav(run.title,"library",actions),article(t,run.history.length-1)+controlsForTurn+options+
         (!env.configured()?configure():""),controls);
       const reply=find("[data-input]");
@@ -756,12 +755,23 @@
     function journal(){
       view="journal";
       const h=run.history,p=current().progress;
-      page(nav("本局紀錄","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
+      page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
         ${run.book?`<details class="nv-form"><summary>查看角色與設定</summary>${summaryCards()}</details>`:`<details class="nv-form"><summary>原始劇本</summary><div class="nv-prose">${esc(run.script)}</div></details>`}
-        <details class="nv-form"><summary>暫停與補充設定</summary><p>在這裡改規則、補充設定或寫下想避開的內容，不計入回合。下一次行動時生效</p><textarea maxlength="2000" rows="4" aria-label="本局設定" data-notes>${esc(run.notes)}</textarea>${button("notes","儲存設定","nv-link")}</details>
+        <details class="nv-form"><summary>暫停與補充設定</summary><p>在這裡改規則、補充設定或寫下想避開的內容，會在下一章生效</p><textarea maxlength="2000" rows="4" aria-label="本局設定" data-notes>${esc(run.notes)}</textarea>${button("notes","儲存設定","nv-link")}</details>
         ${run.book==="years"?`<details class="nv-form"><summary>時間線與事件</summary><p>本週自 ${p.week} 起 · ${p.weekDone?"已發生":"待發生"}<br>${p.month} 月度意外 · ${p.monthDone?"已發生":"待發生"}</p>${h.flatMap(t=>t.events).map(e=>`<p>${esc([e.date,e.place,e.people,e.cause,e.result].join(" · "))}</p>`).join("")}</details>
-        <details class="nv-form"><summary>每十回合摘要</summary>${h.map((t,i)=>t.summary?`<h3>第 ${i+1} 回合</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十回合後會在這裡看到第一份摘要</p>"}</details>`:""}
-        <h3>回看故事</h3>${h.map((t,i)=>button("read","第 "+(t.progress?.round||i+1)+" 回合　"+esc(t.ending||t.heading||t.scene.slice(0,22))+glyph("next",16),"nv-history",i)).reverse().join("")}`);
+        <details class="nv-form"><summary>每十章摘要</summary>${h.map((t,i)=>t.summary?`<h3>${chapterLabel(i+1)}</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十章後會在這裡看到第一份摘要</p>"}</details>`:""}
+        <h3>章節目錄</h3>${h.map((t,i)=>button("read",`<small>${chapterLabel(i+1)}</small><span>${esc(t.ending||t.heading||t.scene.slice(0,22))}</span>`+glyph("next",16),"nv-history",i)).join("")}`);
+    }
+    function readChapter(i){
+      if(!run.history[i])return;
+      view="read";
+      const earlier=i<run.history.length-1;
+      const browse=`<nav class="nv-browse" aria-label="回看已讀章節">
+        ${i?button("read",glyph("back",15)+"上一章","nv-link",i-1):""}
+        ${earlier?button("read","下一章"+glyph("next",15),"nv-link nv-later",i+1):""}</nav>`;
+      page(nav(run.title,"journal",button("font","Aa","nv-round nv-size","","切換文字大小")),
+        article(run.history[i],i,true)+browse,
+        button("reader","回到最新進度","nv-primary")+(earlier?button("fork","從這章另開一局","nv-soft",i):""));
     }
     function phone(app=""){
       view="phone";
@@ -773,7 +783,7 @@
         button("reader","繼續劇情","nv-primary"));
     }
     function rulesPanel(){
-      return '<div class="nv-form"><h3>開局規則</h3><p>A 很反感妳曾越過他的生活界線，他並不知道自己匿名關注的成人創作者就是妳。線上與現實的認知分開記錄</p><p>五人各自累積好感，關係進展緩慢。近距離時一句一句回覆，獨處時可快轉。妳的課業、工作、收支和約定會跟著時間推進</p><p>人物皆為成年虛構角色，親密情節淡出</p></div>';
+      return '<div class="nv-form"><h3>開局規則</h3><p>A 很反感妳曾越過他的生活界線，他並不知道自己匿名關注的成人創作者就是妳。線上與現實的認知分開記錄</p><p>五人各自累積好感，關係進展緩慢。近距離對話時，章末留給妳回覆。獨處時可快轉。妳的課業、工作、收支和約定會跟著時間推進</p><p>人物皆為成年虛構角色，親密情節淡出</p></div>';
     }
     function yellowControls(t){
       if(t.progress.mode==="dialog")return button("finishTalk","結束對話","nv-soft");
@@ -791,9 +801,9 @@
       const posts=(t.posts||[]).map(p=>`<div class="nv-form">${esc(p)}</div>`).join("");
       const tabs=editions.map((_,i)=>button("edition",i?"版本 "+(i+1):"原版",i===index?"nv-selected":"",i)).join("");
       page(nav("挑選版本","keep",button("font","Aa","nv-round nv-size","","切換文字大小")),
-        `<p class="nv-version-note">只重寫這一回合，採用後才會更新存檔</p>`+
+        `<p class="nv-version-note">重寫${chapterLabel(run.history.length)}，採用後才會更新存檔</p>`+
           article(t,run.history.length-1,true)+posts+choices,
-        button("rewrite",glyph("rewrite",16)+"再生成","nv-soft")+
+        button("rewrite",glyph("rewrite",16)+"再寫一版","nv-soft")+
         (index?button("keep","保留原版","nv-soft")+button("adopt","採用這版","nv-primary"):button("keep","保留原版","nv-primary")));
       const bar=document.createElement("div");
       bar.className="nv-editions";
@@ -833,10 +843,11 @@
       const ticket=++serial;
       const valid=()=>visible()&&ticket===serial;
       const plan=task==="plan",redraft=task==="rewrite";
-      setWait(redraft?"正在重寫這一回合":plan?"正在整理角色卡":jumpTo?"正在快轉劇情":run.history.length?"正在續寫這一幕":"正在翻開第一頁");
+      const label=chapterLabel(run.history.length+(redraft?0:1));
+      setWait(plan?"正在整理角色卡":redraft?"正在重寫"+label:jumpTo?"正在快轉至"+label:"正在寫"+label);
       controller=new AbortController();
       const ctrl=controller;
-      const timeout=setTimeout(()=>ctrl.abort(),160000);
+      const timeout=setTimeout(()=>ctrl.abort(),265000);
       try{
         // Reconstruct the state *before* this chapter, including its original player action.
         // No current recap, meter, message, event or hidden progress can become its own input.
@@ -854,6 +865,8 @@
         if(!valid())return;
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
+        if(!plan&&!completeChapter(body.chapter))
+          throw problem(label+"未寫完整，進度已保留，請再試一次");
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,writingAtTurn:run.writing||null};
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
@@ -874,7 +887,7 @@
             root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
             find("[data-input]").value=action;
           }
-          report(error.explain?error.message:"連線暫時中斷，請從這一幕再試一次");
+          report(error.explain?error.message:"連線暫時中斷，進度已保留，請再試一次");
         }
       }finally{
         clearTimeout(timeout);
@@ -1022,15 +1035,16 @@
         if(run.book==="yellow"&&!find(".nv-accept input").checked)throw problem("請先確認角色和規則，再進入劇情");
         return generate("turn");
       }
-      if(a==="phone"){collect();return phone(v)}
-      if(a==="journal"){collect();return journal()}
-      if(a==="notes"){await persist({...run,notes:find("[data-notes]").value.trim()});if(visible())reader();return}
-      if(a==="reader")return reader();
-      if(a==="read"){
-        const i=Number(v);view="read";
-        return page(nav("回看故事","journal"),article(run.history[i],i),button("reader","回到最新進度","nv-primary")+
-          (i<run.history.length-1?button("fork","從此處另開一局","nv-soft",i):""));
+      if(a==="phone"||a==="journal"){
+        if(view==="reader"){readerTop=find(".nv-scroll").scrollTop;collect()}
+        return a==="phone"?phone(v):journal();
       }
+      if(a==="notes")await persist({...run,notes:find("[data-notes]").value.trim()});
+      if(a==="reader"||a==="notes"){
+        if(visible()){reader();find(".nv-scroll").scrollTop=readerTop}
+        return;
+      }
+      if(a==="read")return readChapter(Number(v));
       if(a==="fork"){
         const h=run.history.slice(0,Number(v)+1);
         const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
@@ -1052,7 +1066,7 @@
       if(a==="send"){
         collect();
         const value=run.draft.trim();
-        if(run.book==="marriage"&&/^[【\[]?手機[】\]]?$/.test(value)){run.draft="";return phone()}
+        if(run.book==="marriage"&&/^[【\[]?手機[】\]]?$/.test(value)){readerTop=find(".nv-scroll").scrollTop;run.draft="";return phone()}
         const action=picks.concat(value).filter(Boolean).join("；");
         if(!action)throw problem("請先選擇行動或寫下妳的回覆");
         return generate("turn",action);

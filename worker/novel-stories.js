@@ -62,7 +62,7 @@ export function finishPlan(book,obj,convert) {
 
 const privateMail='發生私訊時回傳 mail 陣列，每個獨立氣泡為 {"app":"KakaoTalk 或 Instagram","sender":"發送者","self":false,"time":"時間","original":"原文","translation":"翻譯","status":"已讀或未讀等","view":"man 或 woman 或 scene"}。韓語須有中文翻譯，依實際閱讀過程呈現，未傳送的話不記入。沒有時傳空陣列。';
 const yearsFormat=[
-  "本冊專屬格式優先。女主用「你」，男主限知只稱她「妻子」。用 views 取代 scene，合計 700 至 900 字。每個視角都是含 date、time、place、text 的物件，日期 YYYY-MM-DD，時間 HH:MM。",
+  "本冊專屬格式優先。女主用「你」，男主限知只稱她「妻子」。用 views 取代 scene，各視角的 text 以換行分段，共同構成一章，合計達到整章篇幅。每個視角帶來另外一人無法提供的新發展，讓動作或物件串起兩條線，避免重述同一段經過。每個視角都是含 date、time、place、text 的物件，日期 YYYY-MM-DD，時間 HH:MM。",
   'JSON 附加欄位 "views":{"future":{},"man":{},"woman":{},"bonus":{}},"phase":1,"signed":false,"recognized":false,"facts":[{"who":"男主","what":"資訊","via":"具體來源","when":"取得時間","certainty":"確認或懷疑或推測或待確認"}],"events":[{"kind":"week 或 month","date":"YYYY-MM-DD","place":"地點","people":"參與者","cause":"獨特起因和衝突","result":"玩家決定、各人的知情範圍與後續影響"}],"summary":"階段摘要"',
   "第 1 回合先 future 婚後片段、man 穿越醒來、woman 和朋友吃飯。女主的固定台詞由程式加在 woman 開頭，從朋友的回答寫起。後續通常只有 man、woman。兩人各自標明時間地點，woman 的時鐘是本局當下。未經 player 明確要求絕不增加其他視角。",
   "phase 只能按 1、2、3、4 循序推進。signed 僅在現場已拍隊友且男主親見的當回合為 true，此回合才輸出 bonus 隊友彩蛋。絕不提前透露隊友也穿越。下一回合才進入階段二。兩人經驗證已相認才設定 recognized。允許玩家主動要求收束。",
@@ -98,7 +98,7 @@ export function storyContext(raw,state,book) {
     state.schedule=cut(old.schedule,1000);
     state.finances=cut(old.finances,240);
     state.finished=/^[【\[]?結束對話[】\]]?$/.test(state.action);
-    return '只可使用這五項好感，任何人每輪最多上升 1，沒有直接互動不能加分。附加 mode（獨處 daily、一對一 dialog、結束對話 farewell）、when、place、schedule（必須履行的日程與支線記錄）、finances（收支與結餘）。finished 為 true 時只收束這一次對話並切成 farewell，不替玩家決定去留。dialog 及 farewell 時 choices 一律留空，dialog 只准一個人說一句話。獨處時才有三個參考選項。'+privateMail;
+    return '只可使用這五項好感，任何人每輪最多上升 1，沒有直接互動不能加分。附加 mode（獨處 daily、一對一 dialog、結束對話 farewell）、when、place、schedule（必須履行的日程與支線記錄）、finances（收支與結餘）。finished 為 true 時完整寫出對話收束的過程與餘波並切成 farewell，不替玩家決定去留。dialog 及 farewell 時 choices 一律留空，dialog 只寫對方這一次回應，在玩家需要接話之前，透過他的行動、處境的轉變和前事的後果把本章寫完整，不能替玩家接話。獨處時才有三個參考選項。'+privateMail;
   }
   if(id==="stage"){
     // Two or three independent, playable events per week.
@@ -110,7 +110,7 @@ export function storyContext(raw,state,book) {
     const v=state.stats.map(s=>s.value);
     state.stage=bands[stageOf(v[0])]?.[1];
     state.pressures=[v[2]<20&&"心情低落",v[4]<30&&"媒體曝光危機",v[1]>60&&"被認出",v[3]<500&&"經濟困難",v[5]>80&&"公司干預",v[6]>90&&"事業壓力過重"].filter(Boolean);
-    return "每輪一個事件，依 week 與 event 安排，核對 pressures，地點寫入 place。標題用 heading。選擇後至少兩項屬性合理變化，好感每回合最多上升 5，不跳階。初遇可用凌晨四點二十七分台北電視台側門，男主替妳按住差點滑進水窪的資料，依身分調整。所有成員姓名統一中文本名（英文藝名），男主以角色卡選擇為準。不得提早透露別人的內心或暗線。曝光時提供五個應對選項。"+privateMail;
+    return "每章一個事件，依 week 與 event 安排。從第二章開始讓上章選擇的後果影響這次事件。核對 pressures，地點寫入 place。標題用 heading。選擇後至少兩項屬性合理變化，好感每回合最多上升 5，不跳階。初遇可用凌晨四點二十七分台北電視台側門，男主替妳按住差點滑進水窪的資料，依身分調整。所有成員姓名統一中文本名（英文藝名），男主以角色卡選擇為準。不得提早透露別人的內心或暗線。曝光時提供五個應對選項。"+privateMail;
   }
   state.lastTime=cut(old.when,60);
   state.lastPlace=cut(old.place,80);
@@ -119,7 +119,7 @@ export function storyContext(raw,state,book) {
   state.round=Math.max(1,Math.min(100000,Math.trunc(Number(old.round)||1)));
   state.step=step;
   state.secret=cut(raw.secret,400)||cut(book.cards.g0f5,400)||["在乎卻迴避爭執","因利益起步、事業至上","真心但不善承諾","另有約定，對感情猶豫"][Math.floor(4*Math.random())];
-  return '依 step 推進。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一回合的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一回合的自由行動，給三個行動。每輪附上 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。手機由介面處理。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 回合後才在情節裡暗示。在第 50 回合前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
+  return 'number 為章號，round 為生活週期，同一週期可跨數章。依 step 寫出有轉折與結果的完整章節。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一生活週期的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一個生活週期的自由行動，給三個行動。每輪附上 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。手機由介面處理。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 個生活週期後才在情節裡暗示。在第 50 個生活週期前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
 }
 
 export function readMail(row,convert) {
