@@ -205,6 +205,8 @@
     shelf.hidden=true;folderView.hidden=true;panel.hidden=true;guide.hidden=true;
     home.classList.add("hd-ready");
     toolbar.innerHTML=btn("editMenu","編輯")+btn("done","完成");
+    const mergeHint=make("span","hd-merge-hint",toolbar);
+    mergeHint.setAttribute("role","status");
     // Fixed app buttons live in one place, including when a folder is closed.
     // This keeps Spotlight, live icons and the LINE badge connected.
     function itemBox(i,index){
@@ -648,12 +650,37 @@
     const locate=k=>many(".hd-cell").find(el=>el.dataset.key===k);
     function clearTimers(){clearTimeout(holdTimer);clearTimeout(modeTimer)}
     const capture=id=>{try{home.setPointerCapture(id)}catch{}};
+    function clearMerge(){
+      const hover=drag?.hover;
+      if(!hover)return;
+      clearTimeout(hover.timer);
+      hover.cell.classList.remove("hd-merge");
+      mergeHint.textContent="";
+      drag.hover=null;
+    }
+    // A drop reorders by default. Only a steady pause on one icon can arm a folder.
+    function folderHover(target,cell,at,x,y){
+      const hover=drag.hover;
+      if(hover&&hover.cell===cell&&hover.at===at&&(hover.ready||Math.hypot(x-hover.x,y-hover.y)<=10))return hover.ready;
+      clearMerge();
+      const pending=drag.hover={cell,at,x,y,ready:false};
+      pending.timer=setTimeout(()=>{
+        if(drag?.hover!==pending||drag.hit?.at!==at)return;
+        pending.ready=true;
+        cell.classList.add("hd-merge");
+        guide.hidden=true;
+        mergeHint.textContent=target.kind==="folder"?"放開加入資料夾":"放開建立資料夾";
+        tap(8);
+      },600);
+      return false;
+    }
     function cancel(){
-      clearTimers();clearTimeout(edgeTimer);
+      clearTimers();clearTimeout(edgeTimer);clearMerge();
+      pointer?.cell?.classList.remove("hd-grab");
       if(drag){
         drag.node.remove();guide.hidden=true;
         home.classList.remove("hd-pulling");
-        for(const el of many(".hd-lift,.hd-merge"))el.classList.remove("hd-lift","hd-merge");
+        for(const el of many(".hd-lift"))el.classList.remove("hd-lift");
       }
       if(pointer?.swipe)slide(page);
       const out=drag?.out;
@@ -679,7 +706,7 @@
       if(modal||e.target.closest("input,.phone-find,.page-dots,.hd-tools,[data-hd-action]"))return;
       if(folder&&!e.target.closest(".hd-folder-grid"))return;
       const cell=touchCell(e),key=cell?.dataset.key||"";
-      const p=pointer={...point(e),key,id:e.pointerId,from:folder,canSwipe:!e.target.closest("#dock"),held:false,swipe:false};
+      const p=pointer={...point(e),key,cell,id:e.pointerId,from:folder,canSwipe:!e.target.closest("#dock"),held:false,swipe:false};
       if(edit&&!key)return;
       const hold=()=>{
         if(pointer!==p||p.swipe||!visible())return;
@@ -687,19 +714,21 @@
         home.classList.add("hd-hold");
         tap(12);
         if(!key){setEdit(true);return}
-        if(edit&&get(key)?.kind!=="folder")return;
+        // Leave the pressed icon under the finger. Open its menu only on a stationary release.
+        p.showMenu=!edit||get(key)?.kind==="folder";
         if(!edit){
-          menu(key,cell.getBoundingClientRect());
+          cell.classList.add("hd-grab");
           modeTimer=setTimeout(()=>{
             if(pointer!==p||drag)return;
-            closePanel();setEdit(true);tap(6);
+            p.showMenu=false;cell.classList.remove("hd-grab");setEdit(true);tap(6);
           },440);
-        }else if(get(key)?.kind==="folder")menu(key,cell.getBoundingClientRect());
+        }
       };
-      holdTimer=setTimeout(hold,edit?430:410);
+      holdTimer=setTimeout(hold,edit?430:360);
     }
     function lift(p){
-      clearTimers();closePanel();setEdit(true);
+      clearTimers();p.showMenu=false;p.cell.classList.remove("hd-grab");
+      capture(p.id);closePanel();setEdit(true);
       const source=locate(p.key);
       if(!source)return;
       const rect=source.getBoundingClientRect(),node=source.cloneNode(true);
@@ -710,7 +739,7 @@
       node.inert=true;
       home.append(node);source.classList.add("hd-lift");
       drag={node,key:p.key,item:get(p.key),dx:clamp(p.x-rect.left,0,rect.width),dy:clamp(p.y-rect.top,0,rect.height),from:p.from,out:false,edge:0,hit:null};
-      home.classList.add("hd-pulling");capture(p.id);swallow=true;tap(7);
+      home.classList.add("hd-pulling");swallow=true;tap(7);
     }
     function flipAtEdge(dir){
       if(dir===drag.edge)return;
@@ -738,7 +767,6 @@
       drag.x=x;drag.y=y;
       drag.node.style.transform=`translate3d(${x-r.left-drag.dx}px,${y-r.top-drag.dy}px,0) scale(1.075)`;
       guide.hidden=true;
-      one(".hd-merge")?.classList.remove("hd-merge");
       drag.hit=null;
       if(drag.from&&!drag.out){
         const grid=one(".hd-folder-grid"),b=grid.getBoundingClientRect();
@@ -754,17 +782,17 @@
       const tray=dock.getBoundingClientRect(),inDock=y>tray.top-4&&y<tray.bottom+8;
       const edge=inDock?0:x<=r.left+20?-1:x>=r.right-20?1:0;
       flipAtEdge(edge);
-      if(x<r.left-6||x>r.right+6||y<r.top||y>r.bottom)return;
+      if(x<r.left-6||x>r.right+6||y<r.top||y>r.bottom)return clearMerge();
       const grid=track.children[page].firstElementChild,b=grid.getBoundingClientRect();
       let at,left,top,width,height;
       const [w,h]=span(i);
       if(inDock){
-        if(w!==1)return;
+        if(w!==1)return clearMerge();
         width=b.width/4;height=tray.height-10;
         const col=clamp(Math.floor((x-b.left)/width),0,3);
         at=-1-col;left=b.left+width*col;top=tray.top+5;
       }else{
-        if(y<b.top-18||y>b.bottom+18)return;
+        if(y<b.top-18||y>b.bottom+18)return clearMerge();
         const cw=b.width/4,ch=b.height/6;
         const col=clamp(Math.floor((x-b.left-(w>1?drag.dx-cw/2:0))/cw),0,4-w);
         const row=clamp(Math.floor((y-b.top-(h>1?drag.dy-ch/2:0))/ch),0,6-h);
@@ -773,26 +801,25 @@
       }
       const target=occupancy(board.items).get(at);
       const cell=target&&locate(target.id);
-      const rect=cell&&one(".app-icon",cell)?.getBoundingClientRect();
-      const merge=!!(rect&&i.kind==="app"&&target.id!==i.id&&target.id!==drag.from&&
-        Math.abs(x-rect.left-rect.width/2)<rect.width*.4&&Math.abs(y-rect.top-rect.height/2)<rect.height*.43);
+      const icon=cell&&one(".app-icon",cell);
+      const rect=icon?.getBoundingClientRect();
+      // Use unscaled dimensions so the folder highlight cannot shrink its own hit area.
+      const centered=!edge&&rect&&i.kind==="app"&&target.kind!=="widget"&&target.id!==i.id&&target.id!==drag.from&&
+        Math.abs(x-rect.left-rect.width/2)<icon.offsetWidth*.4&&Math.abs(y-rect.top-rect.height/2)<icon.offsetHeight*.43;
+      if(!centered)clearMerge();
+      const merge=!!centered&&folderHover(target,cell,at,x,y);
       drag.hit={at,merge};
-      if(merge){
-        cell.classList.add("hd-merge");
-        if(drag.lastTarget!==target.id)tap(7);
-        drag.lastTarget=target.id;
-      }else{
-        drag.lastTarget="";
-        if(target&&target.kind!=="widget"&&target.id!==i.id&&i.kind!=="widget"){
-          guideAt(x<left+width/2?left:left+width-3,top+9,3,height-22,r);
-        }else guideAt(left+5,top+1,width-10,height-9,r);
-      }
+      if(merge)return;
+      const sameGrid=!drag.from&&Math.floor(i.at/capacity)===Math.floor(at/capacity);
+      if(sameGrid&&target&&target.kind!=="widget"&&target.id!==i.id&&i.kind!=="widget"){
+        guideAt(Math.abs(i.at)<Math.abs(at)?left+width-3:left,top+9,3,height-22,r);
+      }else guideAt(left+5,top+1,width-10,height-9,r);
     }
     function moving(e){
       const p=pointer;
       if(!p||p.id!==e.pointerId)return;
       const dx=e.clientX-p.x,dy=e.clientY-p.y;
-      if(!drag&&!p.swipe&&Math.hypot(dx,dy)<8)return;
+      if(!drag&&!p.swipe&&Math.hypot(dx,dy)<(p.held||edit?5:e.pointerType==="touch"?12:8))return;
       clearTimers();
       if(!drag&&p.key&&(p.held||edit))lift(p);
       if(drag){e.preventDefault();moveDrag(e.clientX,e.clientY);return}
@@ -808,6 +835,7 @@
     function release(e){
       const p=pointer;
       if(!p||p.id!==e.pointerId)return;
+      if(!drag&&p.held&&p.key&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>=12)lift(p);
       if(drag){
         moveDrag(e.clientX,e.clientY);
         const {hit,key,from,out}=drag;
@@ -826,13 +854,16 @@
         if(p.from){subPage+=step;drawFolder()}else slide(page+step);
         p.swipe=false;
       }
+      const menuRect=p.showMenu&&p.cell.getBoundingClientRect();
       cancel();
+      if(menuRect)menu(p.key,menuRect);
     }
     home.addEventListener("click",click);
     home.addEventListener("pointerdown",press);
     home.addEventListener("pointermove",moving);
     home.addEventListener("pointerup",release);
     home.addEventListener("pointercancel",cancel);
+    home.addEventListener("lostpointercapture",e=>{if(e.target===home&&pointer?.id===e.pointerId)cancel()});
     home.addEventListener("contextmenu",e=>{if(!e.target.closest("input"))e.preventDefault()});
     home.addEventListener("dragstart",e=>e.preventDefault());
     home.addEventListener("keydown",e=>{

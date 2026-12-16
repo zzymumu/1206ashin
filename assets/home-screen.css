@@ -14,6 +14,10 @@
 #homeScreen.hd-ready :is(.hd-cell,.hd-tools,.hd-panel,.hd-folder-view) button{
   appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;box-sizing:border-box;
 }
+#homeScreen.hd-ready .hd-cell > :is(button.app-icon-wrap,button.hd-widget){touch-action:none;-webkit-touch-callout:none}
+#homeScreen.hd-ready .hd-cell.hd-grab > :is(.app-icon-wrap,.hd-widget){
+  transform:scale(1.08);filter:drop-shadow(0 6px 9px #0004);transition:transform .14s ease-out,filter .14s}
+#screen #homeScreen.hd-ready .hd-grab .app-icon-wrap:active .app-icon{transform:none;filter:none}
 #homeScreen.hd-ready :where(button[data-hd-action],.hd-widget){
   background:none;box-shadow:none;padding:0;margin:0;border:0;font:inherit;color:inherit;
 }
@@ -90,6 +94,11 @@
 #homeScreen .hd-cell.hd-float .app-label{visibility:hidden}
 #homeScreen .hd-lift{opacity:.13}
 #homeScreen .hd-guide{pointer-events:none;position:absolute;z-index:7;border-radius:22%;background:#fff5;box-shadow:0 0 0 1px #fff8}
+#homeScreen .hd-merge-hint:not(:empty){
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+  padding:6px 12px;border-radius:22px;background:#17171dd9;color:#fff;font-size:clamp(11px,3.3cqw,14px);font-weight:600;
+  box-shadow:0 2px 9px #0002;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);animation:hd-fade .12s ease-out}
+#homeScreen .hd-merge-hint:empty{display:none}
 #homeScreen.hd-ready .hd-merge .app-icon{transform:scale(.81);box-shadow:0 0 0 calc(var(--tile)*.23) #ffffff68,0 4px 22px #0003;overflow:visible;background:#ffffff38}
 #homeScreen.hd-ready .hd-merge .app-icon img{border-radius:inherit}
 #homeScreen.hd-pulling .hd-minus,#homeScreen.hd-pulling .hd-custom{visibility:hidden}
