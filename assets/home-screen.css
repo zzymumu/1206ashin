@@ -92,8 +92,10 @@
 @keyframes hd-wiggle{from{transform:rotate(calc(-1 * var(--hd-tilt,1.45deg)))}to{transform:rotate(var(--hd-tilt,1.45deg))}}
 #homeScreen .hd-cell.hd-float{position:absolute;z-index:21;left:0;top:0;pointer-events:none;opacity:.94;will-change:transform;filter:drop-shadow(0 8px 10px #0004)}
 #homeScreen .hd-cell.hd-float .app-label{visibility:hidden}
-#homeScreen .hd-lift{opacity:.13}
-#homeScreen .hd-guide{pointer-events:none;position:absolute;z-index:7;border-radius:22%;background:#fff5;box-shadow:0 0 0 1px #fff8}
+#homeScreen .hd-cell:not(.hd-float){transition:transform .19s cubic-bezier(.22,.74,.28,1)}
+#homeScreen .hd-lift{opacity:0}
+#homeScreen .hd-guide{pointer-events:none;position:absolute;z-index:7;border-radius:24%;background:#ffffff16;box-shadow:inset 0 0 0 1px #ffffff52}
+#homeScreen.hd-open .hd-guide{z-index:10}
 #homeScreen .hd-merge-hint:not(:empty){
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
   padding:6px 12px;border-radius:22px;background:#17171dd9;color:#fff;font-size:clamp(11px,3.3cqw,14px);font-weight:600;

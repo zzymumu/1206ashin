@@ -113,12 +113,13 @@
       return app(key,parent.at);
     }
   }
-  function move(board,key,to,merge){
+  // Keep the page numbers and source folder stable until the finger lifts.
+  function planMove(board,key,to,merge=false){
     const next=copy(board),items=next.items;
     const parent=items.find(n=>n.children?.includes(key));
     const item=extract(items,key);
     if(!item||!cells(item,to).length||(!parent&&item.at===to))return board;
-    const before=item.at,target=occupancy(items).get(to);
+    const before=item.at,occupied=occupancy(items),target=occupied.get(to);
     if(merge&&item.kind==="app"&&target&&target!==parent&&target.kind!=="widget"){
       if(target.kind==="folder")target.children.push(key);
       else {
@@ -126,17 +127,34 @@
         target.children=[target.id,key];
         target.id=uid("folder");target.kind="folder";
       }
-    }else if(!parent&&target&&target.kind!=="widget"&&item.kind!=="widget"){
-      // Insert between icons on the same grid, but swap across pages or the Dock.
-      const n0=Math.min(before,to),n1=Math.max(before,to);
-      if((n0>=0&&Math.floor(before/capacity)===Math.floor(to/capacity))||n1<0){
-        const middle=items.filter(i=>i.kind!=="widget"&&i.at>=n0&&i.at<=n1).sort((a,b)=>before<to?a.at-b.at:b.at-a.at);
-        let previous=before;
+    }else if(target&&target.kind!=="widget"&&item.kind!=="widget"){
+      let gap=before;
+      if(parent||Math.floor(before/capacity)!==Math.floor(to/capacity)){
+        // On a different surface, open a gap toward its first free position.
+        const start=to<0?-1:Math.floor(to/capacity)*capacity,count=to<0?4:capacity;
+        const slots=Array.from({length:count},(_,k)=>start+(to<0?-k:k));
+        const index=slots.indexOf(to);
+        gap=slots.slice(index+1).concat(slots.slice(0,index).reverse()).find(n=>!occupied.has(n));
+        // A full page spills into the next page along the path to the lifted app.
+        if(gap===undefined&&!parent&&before>=0&&to>=0)gap=before;
+      }
+      if(gap!==undefined){
+        const step=Math.sign(gap-to);
+        for(let n=to+step;n!==gap;n+=step)if(!occupied.has(n)){gap=n;break}
+        const n0=Math.min(gap,to),n1=Math.max(gap,to);
+        const middle=items.filter(i=>i.kind!=="widget"&&i.at>=n0&&i.at<=n1).sort((a,b)=>gap<to?a.at-b.at:b.at-a.at);
+        let previous=gap;
         for(const i of middle)[i.at,previous]=[previous,i.at];
-      }else target.at=before;
-      items.push({...item,at:to});
+        items.push({...item,at:to});
+      }else if(!parent){
+        target.at=before;items.push({...item,at:to});
+      }else if(!pin(items,item,to))return board;
     }else if(!pin(items,item,to))return board;
-    normalize(items);
+    return next;
+  }
+  function move(board,key,to,merge){
+    const next=planMove(board,key,to,merge);
+    if(next!==board)normalize(next.items);
     return next;
   }
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -185,12 +203,12 @@
     let pointer=null,swallow=false,drag=null,edgeTimer,holdTimer,modeTimer,clockTimer,temporary=[],photoEpoch=0,lastDate="";
     let lastBoard=null;
     const save=()=>{try{localStorage.setItem(storageKey(project),JSON.stringify(board))}catch{toast("儲存空間不足，這次排列只能暫時保留")}};
-    function commit(next,follow=""){
+    function commit(next,follow="",previous){
       if(next!==board)lastBoard=board;
       board=next;
       normalize(board.items);
       if(follow&&byId(follow)?.at>=0)page=Math.floor(byId(follow).at/capacity);
-      save();paint();tap(6);
+      save();paint(previous);tap(6);
     }
     const nameOf=id=>names.get(id)||widgetNames[id]||"";
     for(const a of apps){
@@ -253,8 +271,7 @@
         else b.removeAttribute("aria-current");
       });
     }
-    function paint(){
-      const previous=env.home.isConnected&&visible()&&edit&&!reduced.matches?new Map(many(".hd-cell").map(el=>[el.dataset.key,el.getBoundingClientRect()])):null;
+    function paint(previous=cellPositions()){
       const pages=Math.max(1,...board.items.map(it=>Math.floor(it.at/capacity)+1));
       nPages=pages+(edit?1:0);
       page=Math.min(page,nPages-1);
@@ -648,6 +665,49 @@
     }
     // Pointer capture stays on the home surface when grid nodes are reparented.
     const locate=k=>many(".hd-cell").find(el=>el.dataset.key===k);
+    function cellPositions(){
+      if(!home.isConnected||!visible()||!edit||reduced.matches)return null;
+      // The floating clone comes last, so the dropped app settles from the finger.
+      return new Map(many(".hd-cell").map(el=>[el.dataset.key,el.getBoundingClientRect()]));
+    }
+    // Only the outer cells move. Their buttons keep wiggling, and the saved
+    // layout and hit areas stay fixed through every reversal of the gesture.
+    function setPreview(next=null,shifts=new Map()){
+      if(!drag)return;
+      for(const cell of drag.shifts.keys())if(!shifts.has(cell))cell.style.transform="";
+      for(const [cell,value] of shifts)if(drag.shifts.get(cell)!==value)cell.style.transform=value;
+      drag.shifts=shifts;
+      drag.preview=next;
+    }
+    function previewBoard(at,grid,tray,dockWidth,screenWidth){
+      if(drag.preview?.at===at)return;
+      const next=planMove(board,drag.key,at),shifts=new Map();
+      const slotOrigin=n=>n<0
+        ?[tray.left+tray.width/2+(-n-2.5)*dockWidth,tray.top+tray.height/2-drag.tile/2]
+        :[grid.left+(n%4+.5)*grid.width/4+(Math.floor(n/capacity)-page)*screenWidth,
+          grid.top+Math.floor(n%capacity/4)*grid.height/6];
+      for(const item of next.items){
+        const old=drag.origins.get(item.id),cell=drag.cells.get(item.id);
+        if(!cell||item.id===drag.key||old===item.at)continue;
+        const [x,y]=slotOrigin(old),[nx,ny]=slotOrigin(item.at);
+        shifts.set(cell,`translate3d(${nx-x}px,${ny-y}px,0)`);
+      }
+      setPreview({at,next},shifts);
+    }
+    function previewFolder(index,b){
+      if(drag.preview?.index===index)return;
+      const next=copy(board),list=next.items.find(i=>i.id===drag.from).children;
+      list.splice(list.indexOf(drag.key),1);list.splice(index,0,drag.key);
+      const shifts=new Map(),old=byId(drag.from).children;
+      old.slice(subPage*9,subPage*9+9).forEach((key,i)=>{
+        const to=list.indexOf(key)-subPage*9,cell=drag.cells.get(key);
+        if(!cell||key===drag.key||i===to)return;
+        const x=(to%3-i%3)*b.width/3,y=(Math.floor(to/3)-Math.floor(i/3))*b.height/3;
+        shifts.set(cell,`translate3d(${x}px,${y}px,0)`);
+      });
+      setPreview({index,next},shifts);
+    }
+    function clearTarget(){clearMerge();setPreview()}
     function clearTimers(){clearTimeout(holdTimer);clearTimeout(modeTimer)}
     const capture=id=>{try{home.setPointerCapture(id)}catch{}};
     function clearMerge(){
@@ -669,6 +729,7 @@
       pending.timer=setTimeout(()=>{
         if(drag?.hover!==pending||drag.hit?.at!==at)return;
         pending.ready=true;
+        setPreview();
         cell.classList.add("hd-merge");
         guide.hidden=true;
         mergeHint.textContent=target.kind==="folder"?"放開加入資料夾":"放開建立資料夾";
@@ -677,7 +738,7 @@
       return false;
     }
     function cancel(){
-      clearTimers();clearTimeout(edgeTimer);clearMerge();
+      clearTimers();clearTimeout(edgeTimer);clearTarget();
       pointer?.cell?.classList.remove("hd-grab");
       if(drag){
         drag.node.remove();guide.hidden=true;
@@ -735,13 +796,16 @@
       const source=locate(p.key);
       if(!source)return;
       const rect=source.getBoundingClientRect(),node=source.cloneNode(true);
+      const tile=one(".app-icon",source)?.offsetWidth||one(".app-icon")?.offsetWidth||rect.width;
+      const cells=new Map(many(".hd-cell").map(el=>[el.dataset.key,el]));
       node.classList.add("hd-float");
       node.style.width=rect.width+"px";node.style.height=rect.height+"px";
       node.style.gridArea="auto";
       node.querySelectorAll("[data-app-badge]").forEach(b=>b.removeAttribute("data-app-badge"));
       node.inert=true;
       home.append(node);source.classList.add("hd-lift");
-      drag={node,key:p.key,item:get(p.key),dx:clamp(p.x-rect.left,0,rect.width),dy:clamp(p.y-rect.top,0,rect.height),from:p.from,out:false,edge:0,hit:null};
+      drag={node,key:p.key,item:get(p.key),dx:clamp(p.x-rect.left,0,rect.width),dy:clamp(p.y-rect.top,0,rect.height),from:p.from,out:false,edge:0,hit:null,
+        cells,tile,shifts:new Map(),slots:occupancy(board.items),origins:new Map(board.items.map(it=>[it.id,it.at]))};
       home.classList.add("hd-pulling");swallow=true;tap(7);
     }
     function flipAtEdge(dir){
@@ -753,10 +817,12 @@
         if(drag.from&&!drag.out){
           const f=byId(drag.from),n=clamp(subPage+dir,0,Math.ceil(f.children.length/9)-1);
           if(n===subPage)return;
-          subPage=n;drawFolder();locate(drag.key)?.classList.add("hd-lift");
+          clearTarget();subPage=n;drawFolder();
+          drag.cells=new Map(many(".hd-cell").filter(el=>el!==drag.node).map(el=>[el.dataset.key,el]));
+          drag.cells.get(drag.key)?.classList.add("hd-lift");
         }else{
           const next=clamp(page+dir,0,nPages-1);if(next===page)return;
-          slide(next,false);
+          clearTarget();slide(next,false);
         }
         tap(8);drag.edge=0;moveDrag(drag.x,drag.y);
       },535);
@@ -775,48 +841,49 @@
         const grid=one(".hd-folder-grid"),b=grid.getBoundingClientRect();
         if(x>=b.left-13&&x<=b.right+13&&y>=b.top-12&&y<=b.bottom+14){
           const col=clamp(Math.floor((x-b.left)*3/b.width),0,2),row=clamp(Math.floor((y-b.top)*3/b.height),0,2);
-          drag.hit={index:subPage*9+row*3+col};
-          guideAt(b.left+col*b.width/3,b.top+row*b.height/3,b.width/3,b.height/3,r);
+          const index=Math.min(subPage*9+row*3+col,byId(drag.from).children.length-1);
+          drag.hit={index};
+          previewFolder(index,b);
+          guideAt(b.left+(index%3+.5)*b.width/3-drag.tile/2,b.top+(Math.floor(index%9/3)+.5)*b.height/3-drag.tile/2-9,drag.tile,drag.tile,r);
           flipAtEdge(x<b.left+10?-1:x>b.right-10?1:0);
           return;
         }
-        drag.out=true;flipAtEdge(0);drawFolder();tap(5);
+        clearTarget();drag.out=true;flipAtEdge(0);drawFolder();tap(5);
       }
       const tray=dock.getBoundingClientRect(),inDock=y>tray.top-4&&y<tray.bottom+8;
       const edge=inDock?0:x<=r.left+20?-1:x>=r.right-20?1:0;
       flipAtEdge(edge);
-      if(x<r.left-6||x>r.right+6||y<r.top||y>r.bottom)return clearMerge();
+      if(x<r.left-6||x>r.right+6||y<r.top||y>r.bottom)return clearTarget();
       const grid=track.children[page].firstElementChild,b=grid.getBoundingClientRect();
+      const dockWidth=dock.firstElementChild?.getBoundingClientRect().width||b.width/4;
       let at,left,top,width,height;
       const [w,h]=span(i);
       if(inDock){
-        if(w!==1)return clearMerge();
-        width=b.width/4;height=tray.height-10;
-        const col=clamp(Math.floor((x-b.left)/width),0,3);
-        at=-1-col;left=b.left+width*col;top=tray.top+5;
+        if(w!==1)return clearTarget();
+        width=dockWidth;height=drag.tile;
+        const start=tray.left+tray.width/2-2*width,col=clamp(Math.floor((x-start)/width),0,3);
+        at=-1-col;left=start+width*col;top=tray.top+(tray.height-height)/2;
       }else{
-        if(y<b.top-18||y>b.bottom+18)return clearMerge();
+        if(y<b.top-18||y>b.bottom+18)return clearTarget();
         const cw=b.width/4,ch=b.height/6;
         const col=clamp(Math.floor((x-b.left-(w>1?drag.dx-cw/2:0))/cw),0,4-w);
         const row=clamp(Math.floor((y-b.top-(h>1?drag.dy-ch/2:0))/ch),0,6-h);
         at=page*capacity+row*4+col;
         left=b.left+col*cw;top=b.top+row*ch;width=w*cw;height=h*ch;
       }
-      const target=occupancy(board.items).get(at);
-      const cell=target&&locate(target.id);
+      const target=drag.slots.get(at);
+      const cell=target&&drag.cells.get(target.id);
       const icon=cell&&one(".app-icon",cell);
-      const rect=icon?.getBoundingClientRect();
-      // Use unscaled dimensions so the folder highlight cannot shrink its own hit area.
-      const centered=!edge&&rect&&i.kind==="app"&&target.kind!=="widget"&&target.id!==i.id&&target.id!==drag.from&&
-        Math.abs(x-rect.left-rect.width/2)<icon.offsetWidth*.4&&Math.abs(y-rect.top-rect.height/2)<icon.offsetHeight*.43;
+      // Measure the original slot, never a sliding icon or the shrunken folder highlight.
+      const centered=!edge&&icon&&i.kind==="app"&&target.kind!=="widget"&&target.id!==i.id&&target.id!==drag.from&&
+        Math.abs(x-left-width/2)<icon.offsetWidth*.4&&Math.abs(y-top-icon.offsetHeight/2)<icon.offsetHeight*.43;
       if(!centered)clearMerge();
       const merge=!!centered&&folderHover(target,cell,at,x,y);
       drag.hit={at,merge};
       if(merge)return;
-      const sameGrid=!drag.from&&Math.floor(i.at/capacity)===Math.floor(at/capacity);
-      if(sameGrid&&target&&target.kind!=="widget"&&target.id!==i.id&&i.kind!=="widget"){
-        guideAt(Math.abs(i.at)<Math.abs(at)?left+width-3:left,top+9,3,height-22,r);
-      }else guideAt(left+5,top+1,width-10,height-9,r);
+      previewBoard(at,b,tray,dockWidth,r.width);
+      if(w===1)guideAt(left+(width-drag.tile)/2,top,drag.tile,drag.tile,r);
+      else guideAt(left+5,top+1,width-10,height-9,r);
     }
     function moving(e){
       const p=pointer;
@@ -841,15 +908,13 @@
       if(!drag&&p.held&&p.key&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>=12)lift(p);
       if(drag){
         moveDrag(e.clientX,e.clientY);
-        const {hit,key,from,out}=drag;
+        const {hit,key,from,out,preview}=drag;
+        const previous=hit&&cellPositions();
         if(out)folder="";
         cancel();
         if(!hit){if(out){folder=from;drawFolder()}return}
-        if(hit.index!=null){
-          const next=copy(board),list=next.items.find(i=>i.id===from).children;
-          list.splice(list.indexOf(key),1);list.splice(hit.index,0,key);return commit(next);
-        }
-        return commit(move(board,key,hit.at,hit.merge),key);
+        const next=hit.merge?move(board,key,hit.at,true):preview.next;
+        return commit(next,hit.index!=null?"":key,previous);
       }
       const dx=e.clientX-p.x;
       if(p.swipe){
