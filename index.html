@@ -2713,7 +2713,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/novel-books.js?v=7"></script>
   <script src="assets/novel-simulator.js?v=12"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
-  <script src="assets/story-book.js?v=20261216rel2"></script>
+  <link rel="stylesheet" href="assets/x-app.css?v=1">
+  <script src="assets/x-world.js?v=1"></script>
+  <script src="assets/x-app.js?v=1"></script>
+  <script src="assets/story-book.js?v=20261216x1"></script>
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
@@ -2958,6 +2961,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   iconSvg.pet='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="60" height="60" rx="14" fill="#e3e3df"/><rect x="9" y="9" width="42" height="34" rx="4" fill="#353535"/><rect x="13" y="13" width="34" height="26" fill="#c7c9c3"/><path d="M20 18h4v5h12v-5h4v18H20z" fill="#333"/><path d="M24 25h12v7H24z" fill="#c7c9c3"/><path d="M25 26h2v2h-2zm8 0h2v2h-2zm-4 4h2v2h-2z" fill="#333"/><rect x="18" y="48" width="5" height="5" fill="#454545"/><rect x="27" y="48" width="5" height="5" fill="#454545"/><rect x="36" y="48" width="5" height="5" fill="#454545"/></svg>';
   iconSvg.instagram='<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ig-bg" cx=".15" cy="1.05" r="1.2"><stop stop-color="#ffdd55"/><stop offset=".28" stop-color="#ff7430"/><stop offset=".52" stop-color="#fa1748"/><stop offset=".78" stop-color="#cf00a9"/><stop offset="1" stop-color="#6340ef"/></radialGradient></defs><rect width="60" height="60" rx="13" fill="url(#ig-bg)"/><g fill="none" stroke="white" stroke-width="3.8"><rect x="11" y="11" width="38" height="38" rx="11"/><circle cx="30" cy="30" r="9.5"/></g><circle cx="41.5" cy="18.7" r="2.6" fill="white"/></svg>';
   iconSvg.simulator=window.NovelSimulator?.icon||iconSvg.notes;
+  iconSvg.x=window.XPhone?.icon||iconSvg.messages;
   iconSvg.storyBook=window.StoryBook?.icon||iconSvg.notes;
   const apps=[
     {id:"date",name:"約會",icon:"date"},
@@ -2970,6 +2974,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     {id:"pixel-town",name:"海風小鎮",icon:"pixelTown"},
     {id:"pet-house",name:"寵物",icon:"pet"},
     {id:"instagram",name:"Instagram",icon:"instagram"},
+    {id:"x",name:"X",icon:"x"},
     {id:"settings",name:"设置",icon:"settings"},
     {id:"line",name:"LINE",icon:"line"},
     {id:"photos",name:"照片",icon:"photos"},
@@ -3000,10 +3005,10 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         ? iconSvg.voiceMemos
         : app.id==="pet-house"
         ? iconSvg.pet
-        : ["date","story-book","simulator","hungrypanda","meituan","shopee","taobao","pixel-town","instagram"].includes(app.id)
+        : ["date","story-book","simulator","hungrypanda","meituan","shopee","taobao","pixel-town","instagram","x"].includes(app.id)
         ? iconSvg[app.icon]
         : '<img class="app-icon-image" src="'+(iosIconBase+"ios18_"+(iosIconFiles[app.id]||app.id)+".png")+'" alt="" draggable="false" decoding="async">');
-    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(app.id==="line"?'<span class="app-icon-badge" data-app-badge="line" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
+    return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(["line","x"].includes(app.id)?'<span class="app-icon-badge" data-app-badge="'+app.id+'" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   let desktop=null;
   document.addEventListener("DOMContentLoaded",()=>{
@@ -16186,11 +16191,28 @@ function bshopProductCard(id,item){
     };
     frame.src="./instagram.html?v=21";
   }
+  function xEnvironment(){
+    return {
+      store:StoryPhone.localStorage,
+      key:()=>{const owner=roleKey();roleCheckScope(owner);return owner+"/x-v1/"+lineStoryMemoryResetAt()},
+      context:()=>XWorld.setting(lineStorySaveCurrentSettings(),LINE_STORY_SAVE_IS_1206),
+      visible:()=>activeApp==="x",leaving:()=>StoryPhone.leaving,toast:showToast,home:goHome,
+      configured:hasPlayerApiSettings,
+      request:(xFandom,signal)=>{
+        const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
+        return fetch(lineAiEndpoint("chat"),{method:"POST",redirect:"error",cache:"no-store",signal,
+          headers:lineAiHeaders({"Content-Type":"application/json"}),
+          body:JSON.stringify({apiConfig:{provider,model,baseUrl,apiKey},xFandom})});
+      }
+    };
+  }
+  function xBadge(){if(window.XPhone)window.XPhone.badge(xEnvironment())}
+  document.addEventListener("DOMContentLoaded",xBadge,{once:true});
   function renderApp(id,payment=null,fromWidget=false){
     window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;
     if(lockedCamera&&id!=="camera"){lockPhone();return}
     lineShopPayment=payment;
-    window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    window.XPhone?.close();window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
     releasePhoneCamera?.();
     activeApp=id;
     window.AppAppearance?.enter(appWindow,id);
@@ -16218,6 +16240,11 @@ function bshopProductCard(id,item){
     if(id==="story-book"){
       if(!window.StoryBook){goHome();showToast("時光機尚未載入，請重新整理");return}
       openStoryBook();return;
+    }
+    if(id==="x"){
+      try{window.XPhone.open(appWindow,xEnvironment())}
+      catch(error){goHome();showToast("X 暫時無法開啟，請檢查手機儲存空間並重新整理")}
+      return;
     }
     if(id==="instagram"){launchInstagram();return}
     if(id==="pet-house"){
@@ -16340,8 +16367,9 @@ function bshopProductCard(id,item){
     if(lineCallActive){showToast("LINE 通話中，請先掛斷");return;}
     if(phoneCallMode==="incoming"||phoneCallMode==="active"||phoneCallMode==="outgoing"){showToast("電話中，請先結束通話");return;}
     releasePhoneCamera?.();
-    window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
-    if(activeApp==="instagram")appWindow.replaceChildren();
+    window.XPhone?.close();window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}
+    if(activeApp==="instagram"||activeApp==="x")appWindow.replaceChildren();
+    xBadge();
     appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);
     activeApp=null;
     $("#status").classList.add("show-time");
@@ -16349,7 +16377,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.XPhone?.close();window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';

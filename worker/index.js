@@ -4,6 +4,7 @@ import { characterBallots, socialPollRequest, socialPollStates } from "./line-po
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
 import { novelTurn } from "./novel-simulator.js";
+import { xFanTurn } from "./x-fans.js";
 import { relayEndpoints, validRelayKey } from "../assets/relay-url.js";
 import { listRelayModels, adaptRelayParameters, relayTestError } from "./relay.js";
 import { marketSearch } from "./market-search.js";
@@ -5705,6 +5706,12 @@ export default {
       return novelTurn(body.novelSimulator, (messages,maxTokens) => callPlayerApi(apiConfig, messages, {
         maxTokens, jsonMode:true, timeoutMs:maxTokens>6500?160000:125000
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
+    }
+    if(Object.hasOwn(body,"xFandom")){
+      if(request.headers.get("Origin")!==corsHeaders(request)["Access-Control-Allow-Origin"])return jsonResponse(request,{error:"Forbidden"},403);
+      return xFanTurn(body.xFandom,"阿信",messages=>callPlayerApi(apiConfig,messages,{
+        model:apiConfig.model,maxTokens:900,jsonMode:true,enableThinking:false,timeoutMs:24000
+      }),toTraditionalTaiwan,(data,status)=>jsonResponse(request,data,status));
     }
     if(body.groupPoll){
       const respond=(data,status)=>jsonResponse(request,data,status);

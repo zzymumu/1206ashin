@@ -352,6 +352,7 @@
       }else if(long===true){
         control=`<textarea ${attrs} placeholder="${escape(hint)}" maxlength="${config}" rows="${["monsterPersona","currentPlot","characterVersionNotes","currentScene.event"].includes(key)?6:3}">${escape(val)}</textarea>`;
       }else control=`<input ${attrs} type="text" value="${escape(val)}" maxlength="${config}" placeholder="${escape(hint)}" ${key==="playerIdentity"?'list="sb-identities"':""}>`;
+      if(key==="worldline")control+=button("modern-world","現代平行世界","sb-text");
       return `<label class="sb-field" data-field="${key}" for="${id}"><span>${escape(title)}</span>${control}${typeof long==="string"?"<small>"+long+"</small>":""}</label>`;
     }
     function showOptions(){
@@ -430,6 +431,16 @@
       api.back();api.toast("已儲存人設與故事設定");
     }
     function perform(a,id){
+      if(a==="modern-world"){
+        const input=q('[name="worldline"]');
+        if(!input.value.trim())input.value="現代平行世界";
+        else if(!/^(?:現代平行世界|现代平行世界)/.test(input.value)){
+          const text="現代平行世界，"+input.value;
+          if(text.length>input.maxLength){api.toast("請先縮短世界觀內容");return}
+          input.value=text;
+        }
+        dirty=true;return;
+      }
       if(a==="cancel"){
         if(!dirty||confirm("還沒儲存這次修改，要放棄變更嗎？"))api.back();
         return;
