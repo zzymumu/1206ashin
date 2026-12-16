@@ -4,34 +4,140 @@
   const rules=globalThis.LineMoments;
   if(!rules)return;
   let endpoint,savePhoto;
+  // This persistent cache contains only public, hash-checked photos. Both games
+  // can reuse the bytes. Stories, players and albums remain independent.
+  const cacheName="line-reviewed-1128-1206-v1";
   const cache=new Map();
+  const localKey=photo=>new URL("/.line-reviewed/"+photo.digest,location.origin).href;
+  const imageTypes=["image/jpeg","image/webp","image/png"];
+  async function decode(res,photo){
+    if(!res?.ok||!imageTypes.includes(res.headers.get("Content-Type")?.split(";")[0])||
+       Number(res.headers.get("Content-Length"))>1200000)return;
+    const blob=await res.blob();
+    if(!blob.size||blob.size>1200000)return;
+    const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
+    if(Array.from(hash,x=>x.toString(16).padStart(2,"0")).join("")!==photo.digest)return;
+    const img=new Image();
+    img.src=URL.createObjectURL(blob);
+    try{
+      await img.decode();
+      if(img.naturalWidth===photo.w&&img.naturalHeight===photo.h)return {src:img.src,blob};
+    }catch{}
+    URL.revokeObjectURL(img.src);
+  }
+  async function readLocal(photo){
+    try{
+      const store=await caches.open(cacheName);
+      const saved=await store.match(localKey(photo));
+      if(!saved)return;
+      const image=await decode(saved,photo);
+      if(!image)await store.delete(localKey(photo));
+      return image;
+    }catch{}
+  }
+  async function saveLocal(photo,blob){
+    try{
+      const store=await caches.open(cacheName);
+      await store.put(localKey(photo),new Response(blob,{headers:{"Content-Type":blob.type}}));
+    }catch{} // Private browsing and quota pressure must not suppress a valid image.
+  }
+  async function retrieve(photo){
+    const local=await readLocal(photo);
+    if(local)return local;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6800);
+    try{
+      const res=await fetch(endpoint+photo.key,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
+      const image=await decode(res,photo);
+      if(image)void saveLocal(photo,image.blob);
+      return image;
+    }catch{}
+    finally{clearTimeout(timer)}
+  }
   function load(photo){
-    if(!cache.has(photo.key)){
-      const task=(async()=>{
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6800);
-        try{
-          const res=await fetch(endpoint+photo.key,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
-          if(!res.ok||!["image/jpeg","image/webp","image/png"].includes(res.headers.get("Content-Type")))return;
-          const blob=await res.blob();
-          if(!blob.size||blob.size>1200000)return;
-          const img=new Image();
-          img.src=URL.createObjectURL(blob);
-          try{
-            await img.decode();
-            if(img.naturalWidth===photo.w && img.naturalHeight===photo.h)return {src:img.src,blob};
-          }catch{}
-          URL.revokeObjectURL(img.src);
-        }catch{}
-        finally{clearTimeout(timer)}
-      })();
-      cache.set(photo.key,task);
-      task.then(value=>{if(!value)cache.delete(photo.key)});
+    if(!cache.has(photo.digest)){
+      const task=retrieve(photo);
+      cache.set(photo.digest,task);
+      task.then(value=>{if(!value)cache.delete(photo.digest)});
     }
-    return cache.get(photo.key);
+    return cache.get(photo.digest);
+  }
+  const warmed=new Set();
+  function warm(actor){
+    if(!["monster","chen","ashin"].includes(actor)||warmed.has(actor)||navigator.connection?.saveData||!navigator.onLine)return;
+    warmed.add(actor);
+    // At most three small files when entering a room, never a full album at launch.
+    const keys=actor==="monster"?["blue","cats","closeup"]:["glance","chair","thumb"];
+    setTimeout(async()=>{
+      for(const key of keys){
+        if(document.hidden||!navigator.onLine)break;
+        const p=rules.lookup(key,actor);
+        if(p)await load(p);
+      }
+    },400);
+  }
+  const lines={
+    blue:"那天在練這把藍的，妳看。",red:"這把紅的也有拍到，耳機還掛在脖子上。",cats:"這兩隻睡成這樣，誰捨得叫牠們。",lap:"三隻都上來了，我還能去哪。",closeup:"半張臉也算吧，哈哈。",coffee:"練到一半，先喝口咖啡。",score:"有人佔著譜，我就只好先陪牠啦。",
+    glance:"有啦，這張。眼睛在看哪裡我也忘了。",chair:"翻到這張，整個人都快陷進椅子裡了。",thumb:"這張有幫妳比個讚。",toast:"早餐吃到一半的我，也給妳看。",slurp:"先說好，看到這張不准喊餓。",yellow:"這把琴，上面的圖案比我搶鏡吧。",mono:"今天給妳看一張黑白的。",snow:"那天的雪跟我一起入鏡了。",sketch:"這隻貓替我把心聲都說完了。"
+  };
+  // Only a direct request or a standalone keyword is a local turn. Normal
+  // conversation, quoted questions about pictures and other actions stay on LINE.
+  // A comment on a picture or the player's own offer is a conversational turn.
+  // Apply this to both the immediate path and the optional model-assisted reply.
+  function discussingPhoto(text){
+    const s=String(text||"").replace(/[\s，。！？,.!?~～]/gu,"");
+    if(/(?:想看|看看|再[發发傳传]|[發发傳传]一?[張张]|[給给]我看)/.test(s)&&!/(?:想看|看看?)我(?:的)?(?:自拍|照片|相片)/.test(s))return false;
+    return /(?:看我(?:的)?|[學学教練练](?:習|习|我)?|[在正]在?看(?:你|他|我)?的?|[評评][論论]|我(?:也|剛|刚)?(?:拍了?|[發发傳传]了?)?[一張张]*我的)(?:自拍|照片|相片)|(?:照片|相片|自拍)(?:拍[得的]|[很太真超更好也特別别]*[帥帅美棒讚赞酷]|[很太真超也特別别]*好看|[很太真超好也特別别]*可[愛爱]|好漂亮|真漂亮|很好笑|怎[麼么]|好看[嗎吗]|技巧|教[學学])|(?:我的|我拍的|我[剛刚]拍的)(?:照片|自拍|相片)/.test(s);
+  }
+  function direct(actor,payload,history,settings){
+    if(payload?.type!=="text"||payload.share||payload.commerce||payload.sharedSongId||
+       payload.calendarCancelId||payload.requestSongRecommendation||payload.voiceRequested||
+       !["chen","ashin","monster"].includes(actor)||!rules.enabled(settings))return;
+    const original=String(payload.content||"").trim();
+    const name=actor==="monster" ? /^(?:怪[獸兽]|[獸兽]哥|[溫温]尚翊)[，,！! ]*|(?:怪[獸兽]|[獸兽]哥|[溫温]尚翊)(?=[，,。！？!?~～ ]*$)/gu :
+      /^(?:阿宏|阿信|信哥|[陳陈]信宏)[，,！! ]*|(?:阿宏|阿信|信哥|[陳陈]信宏)(?=[，,。！？!?~～ ]*$)/gu;
+    const text=original.replace(name,"").replace(/^的/,"你的");
+    if(discussingPhoto(text))return;
+    if(!text||text.length>150||/(?:[幫帮]我[付買买]|代付|[轉转][帳账]|[約约][會会]|[語语]音|推[薦荐].*歌|[圖图]片?[裡里]是|怎[麼么]|為什麼|为什么|什[麼么]意思|自拍技巧|拍得如何|好看[嗎吗]|[誰谁]拍)/.test(text))return;
+    const bare=text.replace(/[，。！？,.!?\s「」“”]/gu,"");
+    const keyword=/^(?:你(?:的|家(?:的)?)?)?(?:自拍|日常照|照片|吉他|[練练彈弹]琴(?:的[樣样]子)?|[貓猫]咪?|早餐|吐司|吃[麵面]|咖啡|甜[點点]|夜景|晚霞|街景|夕[陽阳]|天空|月亮|雪景|海[邊边]|[櫻樱]花|[樂乐]高|火[鍋锅]|[飛飞][機机]|彩虹|[撥拨]片|打字[機机]|[塗涂][鴉鸦]|[書书]桌|耳[機机]|[積积]木|玫瑰|雲海|云海|[藍蓝紅红]色?吉他|小象|[麵面][線线])$/.test(bare);
+    if(!keyword&&!rules.asksPhoto(text)&&!/(?:想看|看看|[給给]我看)/.test(text))return;
+    const year=rules.storyYear(settings);
+    const query=keyword&&!rules.asksPhoto(text)?"想看"+text:text;
+    const now=Date.now(),unavailable=new Set();
+    // Include the pending turn just as in prepare(). Keep retries scoped to
+    // this character, player and story, never to a global previous picture.
+    const rows=history.concat({role:"user",time:now,content:query});
+    const pick=()=>rules.choose(actor,query,rows,year,false,now,()=>0,unavailable);
+    let key=pick();
+    // An explicit named subject can replay its album once exhausted. Preserve
+    // context for short follow-ups and never recycle a request for a different shot.
+    if(!key && !/[再另換换重]/.test(bare) && (keyword||/(?:想看|看看|[發发傳传]一?[張张]|自拍)/.test(bare)) &&
+       !/^(?:你(?:的)?)?(?:照片|相片|[圖图]片?)$/.test(bare) && history.some(m=>m.momentKey)){
+      key=rules.choose(actor,query,rows.map(m=>m.role==="assistant"&&m.momentKey?{...m,momentKey:null}:m),year,false,now,()=>0,unavailable);
+    }
+    if(!key)return;
+    const monster=actor==="monster";
+    const story=settings.outputMode==="story"||settings.interactionMode==="story";
+    return async()=>{
+      let chosen=key;
+      if(!await load(rules.lookup(key,actor))){
+        unavailable.add(key);
+        chosen=pick();
+        if(!chosen||!await load(rules.lookup(chosen,actor))){
+          return {content:monster?"欸，照片沒傳出去，等一下再試。":"這張沒傳過去耶，等一下再試一次好嗎？"};
+        }
+      }
+      const repeat=history.filter(m=>m.role==="assistant"&&m.momentKey===chosen&&now-m.time<15*60000).length;
+      const line=repeat>1?(monster?"這次盯著看喔，來了。":"來，這張有沒有跑到妳那邊？"):
+        repeat?(monster?"我再傳一次，這次有了嗎？":"再給妳一次，這次看得到了嗎？"):
+        lines[chosen]||(monster?"找到了，給妳看這張。":"翻相簿的時候，剛好看到這張。");
+      const scene=repeat?"他又按了一次傳送。":monster?"他往前翻了幾張照片，挑中一張傳了過來。":"他在相簿裡停了一會兒，接著傳來一張舊照。";
+      return {momentKey:chosen,storyMode:story,content:story?scene+"\n\n「"+line+"」":line};
+    };
   }
   async function prepare(actor,pending,history,settings,request){
     try{
-      if(pending.type!=="text"||pending.calendarCancelId||pending.requestSongRecommendation||
+      if(pending.type!=="text"||discussingPhoto(pending.content)||pending.calendarCancelId||pending.requestSongRecommendation||
          pending.commerce||pending.sharedSongId||pending.share||request.uploadedSimulatorMode||
          !rules.enabled(settings)||!["monster","ashin","chen"].includes(actor))return "";
       const year=rules.storyYear(settings);
@@ -53,7 +159,7 @@
   }
   function attach(actor,key,rows,reply){
     const item=rows.at(-1);
-    if(!rules.lookup(key,actor)||item?.role!=="assistant"||item.type||item.storyMode||
+    if(!rules.lookup(key,actor)||item?.role!=="assistant"||(item.type&&item.type!=="text")||
         !rules.shouldAttach(key,reply))return false;
     item.momentKey=key;
     return true;
@@ -128,6 +234,6 @@
     const record=await load(p);
     if(record&&button.isConnected)view(p,record);
   });
-  globalThis.LineMomentUI={prepare,attach,bubble,forMessage,imageTag,historyLabel,
+  globalThis.LineMomentUI={warm,direct,prepare,attach,bubble,forMessage,imageTag,historyLabel,
     setup(base,save){endpoint=new URL("/line-moments/",base).href;savePhoto=save}};
 })();

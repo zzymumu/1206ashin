@@ -205,3 +205,69 @@ test("the provider sees the verified caption even with a cached private chat pre
   assert.ok((await call(key)).includes(globalThis.LineMoments.lookup(key,lead).alt));
   assert.match(await call("none"),/這次沒有附圖/);
 });
+
+import {runInNewContext} from "node:vm";
+import {smallCards} from "../worker/line-moment-cards.js";
+function localUI(overrides={}){
+  const context={LineMoments:globalThis.LineMoments,document:{addEventListener(){}},navigator:{},
+    location:{origin:"https://zzymumu.github.io"},URL,Response,AbortController,crypto,setTimeout,clearTimeout,...overrides};
+  runInNewContext(readFileSync(new URL("../assets/line-moment-ui.js",import.meta.url),"utf8"),context);
+  return context.LineMomentUI;
+}
+const modern={storyWorld:"modern",currentStoryYear:2026};
+const plain=content=>({type:"text",content});
+test("explicit requests and bare keywords route locally in both chat modes, including supporting roles",async()=>{
+  const ui=localUI();
+  for(const settings of [modern,{...modern,interactionMode:"story"},{...modern,outputMode:"story"}]){
+    for(const id of ["chen","ashin"]){
+      for(const text of ["发张自拍给我啦阿宏","阿宏发张照片","阿信的照片","自拍","早餐","咖啡","打字机","吃面","想看你弹琴"]){
+        assert.equal(typeof ui.direct(id,plain(text),[],settings),"function",text);
+      }
+      const past=[user("发张自拍给我啦阿宏"),sent("glance","以前的照片",Date.now()-1000)];
+      for(const text of ["快发！","meiyoua","没收到"]){
+        assert.equal(typeof ui.direct(id,plain(text),past,settings),"function",text);
+        assert.equal(ui.direct(id,plain(text),[],settings),undefined,text);
+      }
+      assert.equal(typeof ui.direct(id,plain("想看你吃早餐的照片"),[sent("toast","早餐")],settings),"function");
+    }
+    for(const text of ["你家的猫呢","那想看看你练琴的样子","吉他","猫咪","练琴","蓝色吉他"]){
+      assert.equal(typeof ui.direct("monster",plain(text),[],settings),"function",text);
+    }
+  }
+  for(const text of ["你的照片很好看","我在看你的照片呀","我也要学自拍","你要不要看我自拍"]){
+    assert.equal(ui.direct("chen",plain(text),[],modern),undefined,text);
+    assert.equal(await ui.prepare("chen",plain(text),[],modern,{}),"",text);
+  }
+  for(const text of ["宝宝晚安","你家的猫呢","想看你女儿的照片","给我发詠詠的照片","别发自拍","想看阿信的太太的照片","我给你发张照片","你刚拍的自拍"]){
+    assert.equal(ui.direct("chen",plain(text),[],modern),undefined,text);
+  }
+  assert.equal(ui.direct("monster",plain("想看你练琴"),[],{storyWorld:"ancient"}),undefined);
+  assert.equal(ui.direct("monster",plain("蓝色吉他"),[],{...modern,currentStoryYear:2025}),undefined);
+  assert.equal(ui.direct("chen",{...plain("自拍"),share:true},[],modern),undefined);
+  assert.equal(ui.direct("unknown",plain("自拍"),[],modern),undefined);
+});
+test("a verified cached picture works without a network, including missing-photo follow-ups",async()=>{
+  const topic=globalThis.LineMoments.lookup("blue","monster");
+  let reads=0,remote=0;
+  const ui=localUI({
+    caches:{async open(){return {async match(url){
+      assert.ok(url.endsWith(topic.digest));
+      reads++;
+      return new Response(Buffer.from(smallCards.get("blue"),"base64"),{headers:{"Content-Type":"image/jpeg"}});
+    }}}},
+    Image:class{async decode(){this.naturalWidth=topic.w;this.naturalHeight=topic.h}},
+    fetch:async()=>{remote++;throw Error("offline")}
+  });
+  const history=[];
+  for(const content of ["那想看看你练琴的样子","快发！","哪有哦？"]){
+    const result=await ui.direct("monster",plain(content),history,{...modern,outputMode:"story"})();
+    assert.equal(result.momentKey,"blue");
+    assert.equal(result.storyMode,true);
+    assert.match(result.content,/「.+」/);
+    history.push({role:"user",content,time:Date.now()},{role:"assistant",...result,time:Date.now()});
+  }
+  assert.equal(new Set(history.filter(m=>m.momentKey).map(m=>m.content)).size,3);
+  assert.equal(reads,1);
+  assert.equal(remote,0);
+});
+
