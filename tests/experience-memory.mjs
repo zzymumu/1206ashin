@@ -18,8 +18,13 @@ const source=[
   part('  const roleCanonicalId=', '  const roleLegacyKey='),
   part('  function dateBaseKey()', '  function renderDateApp()'),
   part('  async function sendDateTurn(', '  const DRAW_GAME_STORAGE_KEY'),
-  part('  async function requestLineVoomAI(', 'async function appendLineVoomPrivateMessage('),
-  '({collect:lineExperience,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI})'
+  part('  function normalizeLineMemories(', '  function lineTimelineToday('),
+  part('  function normalizeLineVoomPost(', '  function lineVoomAcceptedMemberIds('),
+  part('  function lineVoomThreadContext(', '  function lineVoomComposerHtml('),
+  part('  function voomPostVoice(', '  async function triggerLineVoomMemberReaction('),
+  part('  async function addLineVoomComment(', '  async function triggerLineVoomCommentReplies('),
+  part('  async function triggerLineVoomCommentReply(', '  function lineWalletPage('),
+  '({collect:lineExperience,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI,voom:lineVoomContextForPrompt,normalize:normalizeLineVoomPost,comment:addLineVoomComment,reply:triggerLineVoomCommentReply,dm:appendLineVoomPrivateMessage,parse:parseLineVoomReaction,repeats:voomRepeatsPost})'
 ].join('\n');
 function setup(guest=false){
   // 1128's StoryPhone wraps localStorage, 1206 additionally embeds the active story in date keys.
@@ -46,7 +51,13 @@ function setup(guest=false){
     requestDateCompletion:async body=>{ctx.dateBody=body;return {reply:'回覆'}},
     lineVoomAcceptedMemberIds:()=>['monster','ashin'],hydrateLineHistories:async()=>{},hydrateLineGroupHistory:async()=>{},
     buildLineApiHistory:rows=>rows,appendLineVoomPrompt:(rows,prompt)=>rows.push({role:'user',content:prompt}),
-    lineVoomContextForPrompt:async()=>'public',LINE_API_URL:'offline',lineAiEndpoint:()=>'',lineAiHeaders:()=>({}),
+    LINE_MEMORY_CATEGORIES:[{id:'shared'}],lineAshinRelationshipStatus:'dating',lineActiveCharacterId:'',
+    lineGroupMemberName:id=>id,lineCanonicalGroupMemberName:id=>id,
+    lineVoomLoaded:true,lineVoomContextLoaded:true,lineVoomLoading:null,lineVoomPosts:[],
+    voomAuthorScope:()=>ctx.roleKey(),lineVoomDateLabel:t=>String(t),lineVoomProcessingCommentIds:new Set(),
+    writeLineVoomPost:async()=>{},writeLineHistory:async()=>{},saveLineMetadata(){},lineVoomReplyTarget:null,
+    triggerLineVoomCommentReplies(){},renderLine(){},splitAssistantReply:x=>[x],
+    LINE_API_URL:'offline',lineAiEndpoint:()=>'',lineAiHeaders:()=>({}),
     lineGroupMemberDisplayName:id=>id,cleanLineAssistantResponse:x=>x,showToast:msg=>assert.fail(msg)};
   ctx.lineAiFetch=ctx.fetch=async (url,opt)=>{ctx.socialBody=JSON.parse(opt.body);return Response.json({reply:'收到'})};
   const api=runInNewContext(source,ctx),roleOwner=ctx.scope,key=api.key();
@@ -144,7 +155,7 @@ test('real date request and relationship events use the exact earlier audience',
   assert.match(single.dateParticipantContext,/ASH-DM/);assert.match(single.dateParticipantContext,/BOTH/);
   assert.doesNotMatch(JSON.stringify(single),/MON-PRIVATE|MON-DM|OTHER-ACCOUNT/);
 });
-test('IG direct replies have personal history, public IG and VOOM keep it out',async()=>{
+test('IG direct replies have personal history, public IG and unscoped public calls keep it out',async()=>{
   const {api,ctx}=setup();
   await api.social('ashin','花蓮',[],false,false,'dm');
   assert.match(ctx.socialBody.historyRecallContext,/花蓮/);
@@ -180,4 +191,126 @@ test('untagged local journals are readable by the same phone owner while other a
   assert.match(api.collect([ash],''),/底片/);
   assert.doesNotMatch(api.collect(['stone'],''),/底片/);
   ctx.scope='player:q';assert.doesNotMatch(api.collect([ash],''),/底片/);
+});
+
+test('VOOM post, reaction, peer and reply use only this player and speaker, separate from the public transcript',async()=>{
+  const {api,ctx,roleOwner}=setup();
+  const post={id:'v1',roleOwner,author:'you',text:'花蓮',createdAt:10,comments:[]};
+  ctx.lineStore.memories=[{roleOwner,category:'shared',text:'LEAD-ONLY',createdAt:24},
+    {roleOwner:'player:q',category:'shared',text:'OTHER-ACCOUNT',createdAt:25}];
+  ctx.lineStorySettingsForApi=ctx.lineStoryForReply=()=>({playerIdentity:'插畫家',currentPlot:'雨季'});
+  for(const kind of ['post','reaction','peer','reply']){
+    const peer=kind==='peer';
+    await api.social('ashin','公開',[],kind==='post',peer,'',
+      kind==='post'?null:{...post,author:peer?'monster':'you'},kind==='reply'?{text:'關於花蓮'}:null);
+    const body=ctx.socialBody;
+    assert.equal(body.voomTurn.kind,kind);
+    assert.equal(body.voomTurn.characterId,ash);
+    assert.equal(body.characterId,ash);
+    assert.equal(body.storySettings.currentPlot,'雨季');
+    if(!multi)assert.equal(body.ashinRelationshipStatus,'dating');
+    for(const word of ['MAYDAY','ASH-DM','BOTH','買相機','花蓮'])assert.ok(body.voomTurn.recall.includes(word),word);
+    assert.equal(body.voomTurn.recall.includes('LEAD-ONLY'),multi);
+    assert.doesNotMatch(JSON.stringify(body),/MON-DM|MON-PRIVATE|BEFORE-JOIN|OTHER-ACCOUNT|WRONG-GROUP|RESTRICTED/);
+    assert.doesNotMatch(JSON.stringify([body.messages,body.voomContext]),/ASH-DM|MAYDAY|買相機|BOTH/);
+  }
+  await api.social('monster','公開',[],false,false,'',post);
+  assert.match(ctx.socialBody.voomTurn.recall,/MON-DM/);
+  assert.equal(ctx.socialBody.voomTurn.recall.includes('LEAD-ONLY'),!multi);
+  assert.doesNotMatch(JSON.stringify(ctx.socialBody),/ASH-DM|ASH-PRIVATE|OTHER-ACCOUNT/);
+  assert.equal(ctx.socialBody.ashinRelationshipStatus,undefined);
+  await assert.rejects(api.social('stone','公開',[],true),/好友/);
+  await assert.rejects(api.social('ashin','公開',[],false,false,'',{...post,roleOwner:'player:q'}),/無法回覆/);
+});
+
+test('a fresh player reply on an old post keeps its author, target, parent and answer in LINE and the group after reload',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const parent={id:'target',author:'ashin',time:13,text:'要不要去看那班末班車'};
+  const old={id:'old',author:'monster',roleOwner,text:'月台的風',createdAt:10,memberInteractions:{},comments:[parent]};
+  ctx.lineVoomPosts=[old,...Array.from({length:28},(_,i)=>({id:'new'+i,roleOwner,author:'you',
+    text:'今日無關的其他動態'.repeat(24)+i,createdAt:20+i,comments:[]}))];
+  ctx.lineVoomReplyTarget={postId:'old',commentId:parent.id};
+  const before=JSON.stringify(ctx.lineStore.chats);
+  await api.comment('old',{querySelector:()=>({value:'我幫你留靠窗的位置'})});
+  const mine=old.comments.at(-1);
+  assert.equal(mine.parentId,'target');
+  assert.equal(mine.author,'you');
+  assert.deepEqual(Object.keys(mine.replyStates),['ashin']);
+  assert.match(await api.voom('',ash),/我幫你留靠窗的位置/);
+  await api.reply(old,mine,'ashin');
+  assert.match(ctx.socialBody.messages.at(-1).content,/玩家剛剛回覆的對象是ashin/);
+  assert.equal(old.comments.at(-1).parentId,mine.id);
+  assert.equal(JSON.stringify(ctx.lineStore.chats),before);
+  const saved=JSON.parse(JSON.stringify(ctx.lineVoomPosts));
+  ctx.lineVoomPosts=[];ctx.lineVoomContextLoaded=false;ctx.lineVoomLoaded=false;
+  ctx.readLineVoomPosts=async()=>saved;
+  for(const viewer of [ash,'group']){
+    const text=await api.voom('我剛回了什麼',viewer);
+    assert.match(text,/monster發文.*月台的風/);
+    assert.match(text,/ashin.*要不要去看那班末班車/);
+    assert.match(text,/玩家（.*回覆 ashin）「我幫你留靠窗的位置」/);
+    assert.match(text,/ashin（.*回覆 玩家）「收到」/);
+    assert.equal(text.split('我幫你留靠窗的位置').length,2);
+    assert.ok(text.length<=3200);
+    assert.doesNotMatch(text,/ASH-DM|買相機|BOTH/);
+  }
+  assert.equal(await api.voom('月台','stone'),'');
+  ctx.lineVoomPosts=ctx.lineVoomPosts.filter(p=>p.id!=='old');
+  assert.doesNotMatch(await api.voom('靠窗',ash),/靠窗/);
+});
+
+test('older targeted replies are searchable beyond 80 comments, while reset, deleted and other-account events stay out',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const comments=[{id:'a',time:11,author:'monster',text:'這一顆呢'},
+    {id:'b',time:12,author:'you',text:'就挑白色棒球',parentId:'a'},
+    ...Array.from({length:110},(_,i)=>({id:'z'+i,author:'ashin',text:'其他留言'+i,time:20+i}))];
+  const old=api.normalize({id:'p',roleOwner,createdAt:10,author:'ashin',text:'舊日球場',comments,memberInteractions:{}});
+  assert.equal(old.roleOwner,roleOwner);
+  assert.equal(old.comments.length,112);
+  ctx.lineVoomPosts=[old,{id:'hidden',roleOwner:'player:q',createdAt:250,author:'you',text:'他人的紀錄',comments:[]},
+    {id:'new',roleOwner,createdAt:240,author:'you',text:'新的相機',comments:[]},
+    {id:'unseen',roleOwner,createdAt:235,author:'monster',text:'沒參與也沒回覆',comments:[],likedByYou:true}];
+  const story=await api.voom('還記得白色棒球嗎',ash);
+  assert.match(story,/monster.*這一顆呢[\s\S]*玩家（.*回覆 monster）「就挑白色棒球」/);
+  assert.doesNotMatch(story,/他人的紀錄|沒參與也沒回覆/);
+  assert.match(story,/新的相機/);
+  assert.match(await api.voom('那篇VOOM','monster'),/沒參與也沒回覆/);
+  ctx.reset=210;
+  assert.doesNotMatch(await api.voom('白色棒球',ash),/棒球|他人的紀錄/);
+  ctx.reset=0;ctx.scope='player:q';
+  assert.doesNotMatch(await api.voom('相機',ash),/棒球|新的相機/);
+});
+
+test('the VOOM private message is saved once under the right owner and invalid mixed output stays private',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const raw='{"comment":"出門囉","privateMessage":"我再傳妳地址","replyToCommentId":"abc"}';
+  const result=api.parse(raw);
+  assert.equal(result.comment,'出門囉');
+  assert.throws(()=>api.parse(raw.slice(0,-2)),/無法分辨/);
+  for(let i=0;i<2;i++)await api.dm('ashin',result.privateMessage,'post-id');
+  const rows=ctx.lineStore.chats[ash].messages.filter(m=>m.voomMessage);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].roleOwner,roleOwner);
+  assert.equal(rows[0].content,'我再傳妳地址');
+  assert.doesNotMatch(JSON.stringify(ctx.lineStore.chats.monster),/我再傳妳地址/);
+});
+
+test('post style learns only recurring sentence endings and previous public posts for this author',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const say=(content,time,fields={})=>({role:'assistant',content,time,roleOwner,...fields});
+  ctx.lineStore.chats[ash].messages.push(say('出發啦',80),say('又來啦',81),
+    say('晚安喔',82,{roleOwner:'player:q'}),say('早安喔',83,{roleOwner:'player:q'}),
+    say('想睡耶',84,{deliveryStatus:'failed'}),say('好冷耶',85,{voomMessage:true}));
+  const prior='找到上次找了半天的那張車票了';
+  ctx.lineVoomPosts=[{id:'mine',author:'ashin',roleOwner,createdAt:73,text:prior},
+    {id:'other',author:'monster',roleOwner,createdAt:109,text:'另一個人發的'},
+    {id:'foreign',author:'ashin',roleOwner:'player:q',createdAt:91,text:'別的帳號'}];
+  await api.social('ashin','發文',[],true);
+  const turn=ctx.socialBody.voomTurn;
+  assert.deepEqual(turn.tails,['啦']);
+  assert.deepEqual(turn.recent,[prior]);
+  assert.equal(api.repeats(prior+'！😆','ashin',ctx.lineVoomPosts),true);
+  assert.equal(api.repeats(prior+'耶','ashin',ctx.lineVoomPosts),true);
+  assert.equal(api.repeats('車票上原來是昨天的日期','ashin',ctx.lineVoomPosts),false);
+  assert.equal(api.repeats(prior,'monster',ctx.lineVoomPosts),false);
 });
