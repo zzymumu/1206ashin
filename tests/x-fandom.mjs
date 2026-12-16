@@ -353,14 +353,23 @@ test("No abuse from ordinary posts, a photo, shipping, or an unconfirmed relatio
   W.publish(ordinary,normal,now,{text:"某人送的喔"});
   assert.equal(ordinary.mail.length,0);
 });
-test("Photo references and display size are independent for each handle",()=>{
-  const s=start(),id="shot-"+crypto.randomUUID(),first=W.me(s);
-  W.account(s,{name:first.name,tag:first.tag,avatar:id,size:52,cover:id},true);
-  assert.equal(first.size,52);
-  const alt=W.account(s,{name:"另一個",tag:"another_x",avatar:"cat",size:200});
-  assert.equal(alt.size,56);assert.notEqual(alt.avatar,first.avatar);assert.ok(!alt.cover);
-  W.account(s,{name:alt.name,tag:alt.tag,avatar:"sea",size:20},true);
-  assert.equal(alt.size,32);assert.equal(first.size,52);assert.equal(first.avatar,id);
+test("X keeps per-account crops and ignores obsolete avatar frame sizes",()=>{
+  const s=start(),first=W.me(s),avatar="shot-"+crypto.randomUUID(),cover="shot-"+crypto.randomUUID();
+  Object.assign(first,{avatar,cover,size:56});
+  const alt=W.account(s,{name:"另一個",tag:"another_x",avatar:"cat",size:32});
+  assert.equal(alt.size,undefined);
+  assert.equal(alt.avatar,"cat");
+  assert.equal(alt.cover,undefined);
+  s.active=first.id;
+  W.account(s,{...first,bio:"只改簡介"},true);
+  assert.equal(first.size,undefined);
+  assert.equal(first.avatar,avatar);
+  assert.equal(first.cover,cover);
+  assert.equal(alt.avatar,"cat");
+  const app=read("assets/x-app.js");
+  assert.doesNotMatch(app,/頭像大小|xx-scale|sizeOf\(a\)|name="size"/);
+  assert.match(app,/LineAvatarCrop\.open\(/);
+  assert.match(app,/調整照片/);
 });
 test("The worker allows an in-character retort and rejects threats without importing story data",async()=>{
   let system="",line="幹，妳他媽先把自己的文看一次再回我啦";

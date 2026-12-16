@@ -66,13 +66,13 @@
   }
   const person=(s,id)=>s.accounts.find(a=>a.id===id)||people[id];
   const me=s=>person(s,s.active);
-  function account(s,{name,tag,avatar,bio="",size,cover},edit=false){
+  function account(s,{name,tag,avatar,bio="",cover},edit=false){
     tag=tag.trim().replace(/^@/,"");name=name.trim();
     if(!name||Array.from(name).length>25)throw Error("請輸入 1 到 25 字的名稱");
     if(!/^[a-zA-Z0-9_]{1,15}$/.test(tag))throw Error("帳號請用 1 到 15 個英文字母、數字或底線");
     if([...s.accounts,...Object.values(people)].some(a=>(!edit||a.id!==s.active)&&a.tag.toLowerCase()===tag.toLowerCase()))throw Error("這個帳號已有人使用");
     const a=edit?me(s):own(name,tag,avatar,uid());
-    a.size=Math.round(Math.min(56,Math.max(32,Number(size)||a.size||40)));
+    if(edit)delete a.size; // Discard the obsolete frame size without changing the saved crop.
     if(cover!==undefined)a.cover=cover;
     a.joined||=Date.now();
     Object.assign(a,{name,tag,avatar,bio:bio.trim().slice(0,120)});

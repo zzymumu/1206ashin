@@ -117,8 +117,7 @@
     const photos=new Map(),photoId=value=>typeof value==="string"&&/^shot-[a-f0-9-]{36}$/.test(value);
     const isData=v=>typeof v==="string"&&/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
     const img=v=>photoId(v)?'<img alt="" data-shot="'+v+'">':isData(v)?'<img alt="" src="'+v+'">':"";
-    const sizeOf=a=>Math.min(56,Math.max(32,Number(a?.size)||40));
-    const av=(a,large="")=>`<span class="xx-avatar ${art(photoId(a?.avatar)||isData(a?.avatar)?"blue":a?.avatar)} ${large}" style="--av:${sizeOf(a)}px">${img(a?.avatar)}</span>`;
+    const av=(a,large="")=>`<span class="xx-avatar ${art(photoId(a?.avatar)||isData(a?.avatar)?"blue":a?.avatar)} ${large}">${img(a?.avatar)}</span>`;
     const cover=a=>`<div class="xx-cover ${art(a?.cover?"blue":a?.id?"night":"sea")}">${img(a?.cover)}</div>`;
     function photoOp(op,id,data){
       const phone=window.StoryPhone,dbName=key.split(":")[0]+"-x-media-v1";
@@ -180,7 +179,7 @@
       const link=fact&&/^https:\/\//.test(fact.url)?`<a class="xx-source" href="${esc(fact.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(fact.date)} · ${fact.id.startsWith("bin-")?"相信音樂":"公開來源"} ↗</a>`:"";
       const info=big?`<div class="xx-who" ${cmd("profile",p.a)}><b>${esc(a.name)}</b><span>@${esc(a.tag)}</span></div>`:personHead(p.a)+`<small>· ${age(p.at)}</small>`;
       const stamp=new Date(p.at).toLocaleString("zh-TW",{hour:"numeric",minute:"2-digit"});
-      return `<article style="--face:${sizeOf(a)}px" class="xx-post${big?' xx-full':''}${line?' xx-line':''}" ${cmd("thread",p.id)} aria-label="${esc(a.name)}的貼文">
+      return `<article class="xx-post${big?' xx-full':''}${line?' xx-line':''}" ${cmd("thread",p.id)} aria-label="${esc(a.name)}的貼文">
         ${avatarBtn(p.a)}
         <div class="xx-row xx-by">${info}${btn("more","更多",ico("dots",19),p.id,"xx-more")}</div>
         <div class="xx-body">${to&&!line?`<div class="xx-replying">回覆 ${rich('@'+by(to.a).tag)}</div>`:""}
@@ -371,7 +370,6 @@
     function editor(edit){
       const a=edit?account():{name:"",tag:"",bio:"",avatar:"cat"};
       sheet.person=a.id;sheet.frame=a.avatar;sheet.cover=a.cover||"";
-      const size=a.size||40;
       return `<form class="xx-editor xx-account" data-form="account">
         <div class="xx-head">${btn("dismiss","取消","取消")}<b>${edit?"編輯個人資料":"建立新帳號"}</b><button type="submit">${edit?"儲存":"建立"}</button></div>
         <div class="xx-compose-scroll">
@@ -381,17 +379,15 @@
           <div class="xx-photoctrl">${btn("recrop","重新調整頭像","調整照片","","xx-link")}${btn("presets","選擇內建頭像","內建頭像","","xx-link")}</div>
         </div>
         <div class="xx-choices" hidden>${artTypes.map(k=>btn("preset","使用內建頭像",av({avatar:k}),k)).join("")}</div>
-        <label class="xx-scale">頭像大小<input name="size" type="range" min="32" max="56" step="1" value="${size}" aria-label="頭像大小"><output>${size}</output></label>
         <label class="xx-field"><span>名稱</span><input type="text" name="nickname" maxlength="25" autocomplete="off" value="${esc(a.name)}" placeholder="加入你的名稱" required></label>
         <label class="xx-field"><span>使用者名稱</span><input type="text" name="tag" autocomplete="off" autocapitalize="none" maxlength="16" placeholder="@username" value="${esc(a.tag)}" required></label>
         <label class="xx-field"><span>自我介紹</span><textarea rows="3" maxlength="120" name="bio" placeholder="加入你的自我介紹">${esc(a.bio)}</textarea></label>
         <small>遊戲內帳號。頭像與橫幅只儲存在這支遊戲手機。</small></div></form>`;
     }
     function paintDraft(){
-      const scale=one("[name=size]");
-      if(!scale)return;
-      one(".xx-scale output").textContent=scale.value;
-      one("#xx-face").innerHTML=av({avatar:sheet.frame,size:scale.value},"large");
+      const face=one("#xx-face");
+      if(!face)return;
+      face.innerHTML=av({avatar:sheet.frame},"large");
       one(".xx-banner .xx-cover").outerHTML=cover({cover:sheet.cover});
       one('[data-x="recrop"]').hidden=!(photoId(sheet.frame)||isData(sheet.frame));
       fillPhotos();
@@ -420,7 +416,7 @@
     async function saveAccount(values){
       const draft=sheet,activeId=state.active,edit=draft.type==="edit";
       if(draft.busy)return;
-      const inputs={name:values.get("nickname"),tag:values.get("tag"),bio:values.get("bio"),size:values.get("size"),avatar:draft.frame,cover:draft.cover};
+      const inputs={name:values.get("nickname"),tag:values.get("tag"),bio:values.get("bio"),avatar:draft.frame,cover:draft.cover};
       const pending=[],prior=account();
       draft.busy=true;
       try{
@@ -675,7 +671,6 @@
     }),{signal});
     root.addEventListener("input",e=>{
       const el=e.target;
-      if(el.name==="size")paintDraft();
       if(el.name==="text"){el.style.height="auto";el.style.height=el.scrollHeight+"px";meter()}
       if(el.closest(".xx-search")){screen.term=el.value;one(".xx-scroll").innerHTML=search(screen.term);fillPhotos();one(".xx-scroll").scrollTop=0}
     },{signal});
