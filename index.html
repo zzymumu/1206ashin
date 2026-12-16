@@ -16,7 +16,7 @@
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
 <script src="assets/line-proactive-corpus.js?v=7"></script>
 <script src="assets/line-proactive-daily.js?v=7"></script>
-<script src="assets/line-affection.js?v=1"></script>
+<script src="assets/line-affection.js?v=2"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -9728,15 +9728,19 @@ function linePageHtml(){
       const scope=lineAffectionScope(id);
       if(!scope||scope.owner!==row.roleOwner)return null;
       const state=lineAffectionRead(scope);
-      if(!["growing","asked"].includes(state.status))return null;
+      const retryPending=state.status==="queued"&&state.reaskOf;
+      if(!retryPending&&!["growing","asked","declined"].includes(state.status))return null;
       const turn=row.id||crypto.randomUUID();
       row.affectionTurn=turn;
       let intent="";
       if(state.status==="asked"){
         const previous=lineOwnedRows(scope.chat.messages,id).filter(m=>m.deliveryStatus!=="failed"&&!m.proactiveTest).at(-1);
         intent=LineAffection.answer(row,previous,state.messageId)||"pending";
+      }else if(state.status==="declined"||retryPending){
+        const rows=lineOwnedRows(scope.chat.messages,id);
+        intent=LineAffection.afterRefusal(row,rows,state.reaskOf||state.messageId,!!retryPending);
       }else if(LineAffection.score(state,scope.stage.start)>=99)intent="ask";
-      return {...scope,turn,intent,messageId:state.messageId};
+      return {...scope,turn,intent,messageId:state.messageId,status:state.status,refusal:state.refusal};
     }catch(error){console.warn("LINE affection unavailable",error.name);return null}
   }
   function lineAffectionLock(scope,fn){
@@ -9760,6 +9764,14 @@ function linePageHtml(){
     scheduleLineProactiveMessages();
     return true;
   }
+  function lineAffectionClearQueue(state){
+    delete state.text;delete state.due;delete state.trigger;delete state.start;delete state.reaskOf;
+  }
+  function lineAffectionCancelQueue(state){
+    state.status=state.reaskOf?"declined":"growing";
+    state.messageId=state.reaskOf||"";
+    lineAffectionClearQueue(state);
+  }
   async function lineAffectionFinish(turn,row,data){
     if(!turn)return;
     try{
@@ -9770,28 +9782,38 @@ function linePageHtml(){
            !scope.chat.messages.includes(row)||row.time<=scope.reset)return;
         const state=lineAffectionRead(scope);
         row.affectionSent=true;
-        if(!LineAffection.delivered(row))return;
-        if(state.status==="asked"&&turn.messageId===state.messageId){
-          if(turn.intent==="yes"){
-            if(!lineAffectionAccept())return;
-            state.status="accepted";row.affectionAnswer="yes";
-          }else if(turn.intent==="no"){
-            state.status="declined";row.affectionAnswer="no";
-          }else return;
-        }else if(state.status==="growing"){
-          if(LineAffection.credit(state,turn.turn,scope.stage.start)){
-            const text=LineAffection.proposal(data.lineConfession)?data.lineConfession:LineAffection.fallback(scope.id,scope.stage.kind);
-            state.messageId="line-confession-"+crypto.randomUUID();
-            const already=LineAffection.proposal(data.reply)&&scope.chat.messages.slice(scope.chat.messages.lastIndexOf(row)+1)
-              .filter(m=>m.role==="assistant"&&!m.proactiveMessage&&(!m.type||m.type==="text"||m.type==="voice")).at(-1);
-            if(already){
-              Object.assign(already,{id:state.messageId,proactiveMessage:true,affectionConfession:true});
-              state.status="asked";
-            }else{
-              state.status="queued";state.due=Date.now()+2300;state.text=text;state.trigger=turn.turn;state.start=scope.stage.start;
-            }
+        if(!LineAffection.delivered(row)||state.messageId!==turn.messageId||
+           state.status!==turn.status||state.refusal!==turn.refusal)return;
+        // She can change her mind while a new question is waiting to appear.
+        if(state.status==="queued"){
+          if(!state.reaskOf||turn.intent==="later")return;
+          lineAffectionCancelQueue(state);
+        }
+        const first=state.status==="growing";
+        const shouldAsk=first?LineAffection.credit(state,turn.turn,scope.stage.start):
+          state.status==="declined"&&LineAffection.canPropose(turn.intent);
+        if(turn.intent==="yes"){
+          if(!lineAffectionAccept())return;
+          state.status="accepted";row.affectionAnswer="yes";
+        }else if(turn.intent==="no"||turn.intent==="stop"){
+          state.status="declined";state.refusal=turn.turn;row.affectionAnswer="no";
+        }else if(shouldAsk){
+          const already=LineAffection.proposal(data.reply)&&scope.chat.messages.slice(scope.chat.messages.lastIndexOf(row)+1)
+            .filter(m=>m.role==="assistant"&&!m.proactiveMessage&&(!m.type||m.type==="text"||m.type==="voice")).at(-1);
+          const text=LineAffection.nextProposal(first?"ask":turn.intent,scope.id,scope.stage.kind,
+            data.lineConfession,lineOwnedRows(scope.chat.messages,scope.id));
+          // A possible opening is not a promise. The model may just continue the conversation.
+          if(!already&&!text)return;
+          const previous=state.messageId;
+          state.messageId="line-confession-"+crypto.randomUUID();
+          if(already){
+            Object.assign(already,{id:state.messageId,proactiveMessage:true,affectionConfession:true});
+            state.status="asked";
+          }else{
+            if(!first)state.reaskOf=previous;
+            state.status="queued";state.due=Date.now()+2300;state.text=text;state.trigger=turn.turn;state.start=scope.stage.start;
           }
-        }else return;
+        }else if(!first&&turn.status!=="queued")return;
         localStorage.setItem(scope.key,JSON.stringify(state));
         if(state.status==="queued")lineAffectionWake();
         if(state.status==="asked")lineShowCharacterMessageNotification(scope.id,data.reply,false,1);
@@ -9821,8 +9843,7 @@ function linePageHtml(){
       const state=lineAffectionRead(scope);
       if(state.status!=="queued"||!messageId||state.messageId!==messageId)return;
       if(state.start!==scope.stage.start){
-        state.status="growing";state.messageId="";
-        delete state.text;delete state.due;delete state.trigger;delete state.start;
+        lineAffectionCancelQueue(state);
         localStorage.setItem(scope.key,JSON.stringify(state));
         return;
       }
@@ -9853,7 +9874,7 @@ function linePageHtml(){
       }
       roleCheckScope(scope.ownerKey);
       if(StoryPhone.leaving||lineStore.chats[id]!==chat||lineStoryMemoryResetAt()!==scope.reset)return;
-      state.status="asked";delete state.text;delete state.due;delete state.trigger;delete state.start;
+      state.status="asked";lineAffectionClearQueue(state);
       localStorage.setItem(scope.key,JSON.stringify(state));
       if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id){
         lineForceScrollBottom=true;renderLine();

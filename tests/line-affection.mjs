@@ -93,7 +93,16 @@ test("Worker uses the existing private request, keeps the extra message out of s
   const separate=await send("ask");assert.match(separate.reply,/記得/);assert.doesNotMatch(separate.reply,/CONFESSION|喜歡/);
   assert.equal(separate.lineConfession,ask);assert.equal(separate.transfer,undefined);
   assert.equal((await send("pending")).lineConfession,undefined);
-  assert.equal(calls.length,3);
+  for(const event of ["again","chance"]){
+    const retry=await send(event);
+    assert.equal(retry.lineConfession,ask);
+    assert.doesNotMatch(retry.reply,/CONFESSION/);
+    const prompt=JSON.stringify(calls.at(-1));
+    assert.match(prompt,/上回之後/);
+    assert.match(prompt,chen?/陳信宏/:/溫尚翊/);
+  }
+  for(const event of ["later","stop","no"])assert.equal((await send(event)).lineConfession,undefined);
+  assert.equal(calls.length,8);
 });
 
 function phone(n=79){
@@ -120,10 +129,10 @@ function phone(n=79){
   const code=html.slice(html.indexOf("  let lineAffectionTimer="),html.indexOf("  async function sendLinePayload("));
   const api=runInNewContext(code+"\n({start:lineAffectionStart,finish:lineAffectionFinish,deliver:lineAffectionDeliver,scope:lineAffectionScope,read:lineAffectionRead})",context);
   const current=()=>api.read(api.scope(hero));
-  async function send(text,id=randomUUID(),fail=false){
+  async function send(text,id=randomUUID(),fail=false,draft=ask){
     const row=user(id,text),turn=api.start(hero,row,{});
     row.deliveryStatus=fail?"failed":"read";messages.push(row);
-    if(!fail){messages.push({role:"assistant",roleOwner:owner,time:201,content:"好啊"});await api.finish(turn,row,{reply:"好啊",lineConfession:ask})}
+    if(!fail){messages.push({role:"assistant",roleOwner:owner,time:201,content:"好啊"});await api.finish(turn,row,{reply:"好啊",lineConfession:draft})}
     return turn;
   }
   return {api,current,context,send,messages,notices,saves,storage};
@@ -191,4 +200,119 @@ test("a pending message cannot be delivered under a new starting relationship or
   await p.api.deliver(turn,id);assert.equal(p.notices.length,0);
   assert.equal(A.score(p.current(),5),85);
   assert.equal(p.current().status,"growing");
+});
+
+const fresh="剛才妳說捨不得鬆手，我連回訊息都緊張了。我還是喜歡妳，這次願意跟我在一起嗎？";
+const moment="最近跟你牽手，好像有點捨不得放開";
+async function rejected(reply="我拒絕你"){
+  const p=phone(),turn=await p.send("明天見");
+  await p.api.deliver(turn,p.current().messageId);
+  const response=await p.send(reply);
+  assert.equal(p.current().status,"declined");
+  assert.equal(p.notices.length,1);
+  assert.deepEqual(p.context.lineStorySaveCurrentSettings(),initial);
+  return {...p,response};
+}
+async function catchUp(p){
+  for(const text of ["早安","睡得好嗎","幫你帶了咖啡"])assert.equal((await p.send(text)).intent,"later");
+}
+test("a pre-update rejection can be accepted later, but an unrelated yes changes nothing",async()=>{
+  const p=await rejected("對不起，我只想當朋友");
+  const old=p.current();delete old.refusal;
+  p.storage.set(p.api.scope(hero).key,JSON.stringify(old));
+  for(const s of ["好啊","好呀，明天見","如果我答應你的告白呢？","他說我們在一起吧","我想好了，我不想跟你在一起"]){
+    assert.notEqual((await p.send(s)).intent,"yes");
+    assert.equal(p.current().status,"declined");
+  }
+  await p.send("我答應你的告白","failed",true);
+  assert.equal(p.current().status,"declined");
+  assert.equal((await p.send("我改變心意了，我答應你了")).intent,"yes");
+  assert.equal(p.api.scope(hero),null);
+  assert.equal(p.notices.length,1);
+  const s=p.context.lineStorySaveCurrentSettings();
+  assert.equal(chen?s.relationship.status:s.relationship,chen?"交往中":"dating");
+});
+test("only a fresh opening after real private exchanges allows an optional second confession",async()=>{
+  const p=await rejected();
+  const first=p.current().messageId;
+  await p.send("我想你","not-sent",true);
+  p.messages.push({...user("not-mine"),roleOwner:"player:other"});
+  await p.send("嗨","same");await p.send("嗨","same");
+  assert.equal((await p.send(moment)).intent,"later");
+  assert.equal((await p.send("晚餐想吃什麼")).intent,"later");
+  assert.equal((await p.send("她說她好想你")).intent,"later");
+  assert.equal((await p.send("我已經有男朋友了")).intent,"later");
+  assert.equal((await p.send("我有點後悔拒絕你了",randomUUID(),false,null)).intent,"chance");
+  for(const draft of [null,"格式不對",ask]){
+    assert.equal((await p.send(moment,randomUUID(),false,draft)).intent,"chance");
+    assert.equal(p.current().status,"declined");
+  }
+  const turn=await p.send(moment,randomUUID(),false,fresh);
+  const next=p.current().messageId;
+  assert.equal(turn.intent,"chance");assert.notEqual(next,first);
+  assert.equal(p.current().status,"queued");assert.equal(p.notices.length,1);
+  await p.api.deliver(turn,first);assert.equal(p.notices.length,1);
+  await Promise.all([p.api.deliver(turn,next),p.api.deliver(turn,next)]);
+  assert.equal(p.notices.length,2);assert.equal(p.messages.at(-1).content,fresh);
+  assert.equal(p.messages.at(-1).proactiveMessage,true);
+  assert.deepEqual(p.context.lineStorySaveCurrentSettings(),initial);
+  p.storage.clear();
+  assert.equal(p.current().status,"asked");assert.equal(p.current().messageId,next);
+  assert.equal((await p.send("好呀")).intent,"yes");
+  assert.equal(p.api.scope(hero),null);
+});
+test("boundaries pause pursuit, an explicit invitation reopens it, and each refusal stands on its own",async()=>{
+  const p=await rejected("請不要再追我了好嗎？");
+  assert.equal(p.response.intent,"stop");
+  await catchUp(p);
+  assert.equal((await p.send(moment)).intent,"later");assert.equal(p.current().status,"declined");
+  const retry=await p.send("你可以再跟我告白一次嗎？");
+  assert.equal(retry.intent,"again");
+  const id=p.current().messageId;
+  await p.api.deliver(retry,id);
+  assert.notEqual(p.messages.at(-1).content,ask);
+  assert.ok(A.proposal(p.messages.at(-1).content));
+  assert.equal((await p.send("不用了，我們還是當朋友吧")).intent,"no");
+  assert.notEqual(p.api.scope(hero),null);
+  assert.equal(p.current().status,"declined");
+  assert.equal((await p.send(moment)).intent,"later");
+  assert.equal((await p.send("我想好了，我願意跟你在一起")).intent,"yes");
+  assert.equal(p.api.scope(hero),null);assert.equal(p.notices.length,2);
+});
+test("an invitation does not transfer to another player or survive a change of mind in the queue",async()=>{
+  for(const answer of ["我願意跟你交往","先不要","別再告白","算了","不要"]){
+    const p=await rejected(),first=p.current().messageId;
+    const next=await p.send("再表白一次好不好"),id=p.current().messageId;
+    assert.equal(next.intent,"again");
+    p.context.owner="player:other";await p.api.deliver(next,id);
+    assert.equal(p.current().status,"growing");p.context.owner=owner;
+    p.context.StoryPhone.id="other";await p.api.deliver(next,id);
+    p.context.StoryPhone.id="current";assert.equal(p.current().status,"queued");
+    await p.send(answer);await p.api.deliver(next,id);
+    assert.equal(p.notices.length,1);
+    if(answer.startsWith("我"))assert.equal(p.api.scope(hero),null);
+    else{assert.equal(p.current().messageId,first);assert.equal(p.current().status,"declined")}
+  }
+});
+test("reading a second invitation never treats the earlier refusal as its answer",()=>{
+  const q={...event,id:"new"};
+  const rows=[event,{...user("no"),affectionAnswer:"no"},q];
+  assert.equal(A.initial(rows,0).status,"asked");
+  assert.equal(A.answer({...user("accept","好啊"),replyTo:{id:"ask"}},q,"new"),"");
+  assert.equal(A.answer({...user("accept","好啊"),replyTo:{id:"new"}},event,"new"),"yes");
+  for(const value of ["我答應你的告白","我想好了，我愿意跟你在一起","我接受你上次的告白","上次的告白，我答應了","我后悔了，我们在一起吧","我反悔了，我願意","那天拒絕你我後悔了，我們在一起吧"])
+    assert.equal(A.afterRefusal(user("ok",value),rows,"new"),"yes",value);
+  for(const value of ["我不要你再表白","你不要再跟我告白了","别再追我了","如果你再告白一次呢","你可以再跟她告白一次嗎","「再告白一次」"])
+    assert.ok(!A.canPropose(A.afterRefusal(user("no",value),rows,"new")),value);
+});
+
+test("switching the starting relationship drops a queued second question without undoing the refusal",async()=>{
+  const p=await rejected(),first=p.current().messageId;
+  const retry=await p.send("你可以再跟我告白一次嗎"),id=p.current().messageId;
+  p.context.lineStorySaveCurrentSettings().relationship=chen?{status:"曖昧中"}:"ambiguous";
+  await p.api.deliver(retry,id);
+  assert.equal(p.notices.length,1);
+  assert.equal(p.current().status,"declined");assert.equal(p.current().messageId,first);
+  assert.equal((await p.send("好呀")).intent,"later");
+  assert.equal(A.afterRefusal({...user("ok","好呀"),replyTo:{id:first}},p.messages,first),"yes");
 });

@@ -5911,7 +5911,7 @@ export default {
       hasUploadedSimulator ? "" : buildCharacterIdentityGuard(dateParticipantIds[0],dateParticipantIds.length>1,dateParticipantIds)
     ].filter(Boolean).join("\n\n");
     const affectionPrompt=globalThis.LineAffection.prompt(body,"chen",hasUploadedSimulator||groupMode);
-    const wantsConfession=!!affectionPrompt&&body.lineAffection==="ask";
+    const wantsConfession=!!affectionPrompt&&globalThis.LineAffection.canPropose(body.lineAffection);
     const finalSystemPrompt = dateSystem || linePrefix + "\n\n" + [
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
