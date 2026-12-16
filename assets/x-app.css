@@ -205,3 +205,93 @@ html #screen #appWindow[data-app="x"]>.app-homebar:after{background:var(--xt)}
 .xx .xx-inline .xx-post:last-child{padding-top:6px}
 .xx .xx-inline .xx-replying{display:none}
 .xx .xx-inline .xx-post:first-child .xx-actions{margin-top:2px}
+
+/* iPhone timeline and profile */
+.xx [hidden]{display:none!important}
+.xx .xx-logo{top:5px}
+.xx-head{height:48px;padding-inline:16px}
+.xx-nav button.xx-active:after{display:none}
+.xx-nav button[data-k=home]:after{display:block;width:6px;height:6px;top:7px}
+.xx-nav svg{stroke-width:1.75}
+.xx-nav sup{font-size:11px;line-height:15px;padding:0 5px}
+.xx-timelines{display:flex;align-items:center}
+.xx-timelines>.xx-tabs{flex:1;min-width:0}
+.xx-timelines>button{width:39px;height:42px;flex:none;color:var(--xmuted)}
+.xx-header .xx-tabs{overflow-x:auto;position:relative;scrollbar-width:none;overscroll-behavior-x:contain}
+.xx-header .xx-tabs::-webkit-scrollbar{display:none}
+.xx-header .xx-tabs button{flex:1 0 auto;padding:0 17px;white-space:nowrap}
+.xx-timelines .xx-tabs button{padding-inline:20px}
+.xx-stack{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex}
+.xx .xx-trend{position:relative;padding-right:100px;overflow-wrap:anywhere}
+.xx .xx-stack .xx-avatar{width:30px;height:30px}
+.xx-new .xx-avatar,.xx-stack .xx-avatar{margin-left:-9px;outline:1px solid var(--xbg)}
+.xx-new .xx-avatar:first-of-type{margin-left:1px}
+.xx .xx-new{padding:7px 12px 7px 9px;z-index:3}
+.xx .xx-rank{display:flex;align-items:center;justify-content:space-between;font-weight:650;min-height:46px;padding:0 16px;border-bottom:.6px solid var(--xline)}
+.xx-rank button{min-height:42px}
+.xx-rank .xx-gray{font-size:14px;font-weight:400;color:var(--xmuted)}
+.xx-ig-monster{background-image:url(ig/monster.jpg)}
+.xx-ig-ashin{background-image:url(ig/ashin.webp)}
+.xx-ig-stone{background-image:url(ig/stone.jpg)}
+.xx-ig-masa{background-image:url(ig/masa.jpg)}
+.xx-ig-guanyou{background-image:url(ig/guanyou.jpg)}
+.xx-avatar{width:var(--av,40px);height:var(--av,40px)}
+.xx-avatar.large{width:calc(var(--av,40px) * 2);height:calc(var(--av,40px) * 2);margin-top:calc(var(--av,40px) * -1)}
+.xx-avatar img,.xx-cover img{width:100%;height:100%;display:block;object-fit:cover}
+.xx-post{grid-template-columns:max-content minmax(0,1fr);padding-top:11px;column-gap:9px}
+.xx-post.xx-line:before{top:calc(15px + var(--face));left:calc(14px + var(--face) / 2)}
+.xx .xx-source,.xx .xx-fiction{display:block;font-size:13px;line-height:1.5;margin-top:5px}
+.xx .xx-source{text-decoration:none;color:var(--xblue);width:max-content;max-width:100%}
+.xx .xx-source:active{text-decoration:underline}
+.xx .xx-fiction{color:var(--xmuted)}
+.xx .xx-header:has(.xx-profile-nav){position:absolute;inset:0 0 auto 0;background:none;border:none;color:white}
+.xx-profile-nav button{border-radius:50%;background:#0f141999;width:34px;min-height:34px}
+.xx-profile-nav{gap:9px}
+.xx-profile-nav b{display:none;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:inherit}
+.xx .xx-header.xx-pinned{background:#091520bd;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+.xx-pinned .xx-profile-nav b{display:block}
+.xx-pinned .xx-profile-nav button{background:transparent}
+.xx-cover{height:clamp(100px,33cqw,160px);overflow:hidden}
+.xx .xx-joined{display:flex;align-items:center;gap:6px;color:var(--xmuted);font-size:14px;margin:7px 0 10px}
+.xx-profile h2{padding-top:14px}
+.xx-prof-tabs button span{gap:5px}
+.xx-prof-tabs .selected span:after{background:var(--xt);height:2.5px}
+.xx-prof-tabs .selected{flex:1.36}
+.xx .xx-request{width:100%;padding:13px 16px;font-size:16px;gap:12px;justify-content:flex-start;border-bottom:.6px solid var(--xline);font-weight:600}
+.xx-request i{height:40px;width:40px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--xline)}
+.xx-request b{background:var(--xblue);color:#fff;border-radius:18px;padding:2px 7px;font-size:13px}
+.xx-request>svg{color:var(--xmuted)}
+.xx-accept{border-top:.7px solid var(--xline);padding:13px 15px 6px;text-align:center;flex:none}
+.xx-accept>div{display:flex;margin-top:7px}
+.xx-accept button{flex:1;font-weight:650;min-height:42px}
+.xx-msg .xx-quote{margin:0 0 4px;max-width:88%;width:100%;cursor:pointer}
+.xx-msg .xx-quote .xx-img{max-height:150px;object-fit:cover}
+.xx-frame:has(.xx-accept,.xx-replybar) .xx-scroll{padding-bottom:10px}
+/* Account-local profile media */
+#screen:has(#appWindow[data-app="x"])>.lc-root{--lc-green:#1d9bf0}
+.xx-account .xx-head{border-bottom:.6px solid var(--xline)}
+.xx-account .xx-head button[type=submit]{font-weight:700;color:var(--xblue)}
+.xx-account .xx-head b{font-size:17px}
+.xx-change{margin:-12px -16px 0;position:relative}
+.xx-banner,.xx-face{display:block;cursor:pointer;position:relative}
+.xx-face{position:absolute;bottom:6px;left:15px}
+.xx-face .xx-avatar{margin:0}
+.xx-change i{display:grid;place-items:center;color:white;background:#0008;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:37px;height:37px}
+.xx-photoctrl{height:62px;display:flex;align-items:center;justify-content:flex-end;gap:13px;padding:0 16px 0 130px}
+.xx-photoctrl button{height:42px;font-size:14px;font-weight:600}
+.xx-choices{margin:7px 0 12px}
+.xx .xx-scale{display:flex;align-items:center;gap:16px;padding:13px 0;font-weight:500;border-block:.7px solid var(--xline)}
+.xx .xx-scale input{appearance:auto;accent-color:var(--xblue);flex:1;min-width:0;height:28px}
+.xx-scale output{color:var(--xmuted);font-variant-numeric:tabular-nums}
+.xx-account .xx-field{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:baseline;gap:5px;padding:11px 0;border:none;border-bottom:.7px solid var(--xline);border-radius:0;font-size:15px;margin:0;color:var(--xt)}
+.xx-account .xx-field :is(input,textarea){color:var(--xblue)}
+.xx-account .xx-compose-scroll>small{line-height:1.5;white-space:normal;padding:12px 0 28px}
+@container (max-width:355px){
+ .xx-post{column-gap:7px}
+ .xx-post.xx-line:before{left:calc(9px + var(--face) / 2)}
+ .xx .xx-actions button{font-size:10px;padding:0 1px;gap:2px}
+ .xx .xx-actions svg{width:15px}
+ .xx-photoctrl{gap:8px}
+ .xx-profile .xx-row{gap:4px}
+ .xx-header .xx-tabs button{padding-inline:13px}
+}

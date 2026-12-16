@@ -5709,7 +5709,7 @@ export default {
     }
     if(Object.hasOwn(body,"xFandom")){
       if(request.headers.get("Origin")!==corsHeaders(request)["Access-Control-Allow-Origin"])return jsonResponse(request,{error:"Forbidden"},403);
-      return xFanTurn(body.xFandom,"阿信",messages=>callPlayerApi(apiConfig,messages,{
+      return xFanTurn(body.xFandom,messages=>callPlayerApi(apiConfig,messages,{
         model:apiConfig.model,maxTokens:900,jsonMode:true,enableThinking:false,timeoutMs:24000
       }),toTraditionalTaiwan,(data,status)=>jsonResponse(request,data,status));
     }

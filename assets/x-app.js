@@ -8,7 +8,14 @@
     home:"M2.5 9.4 12 2.5l9.5 6.9V21h-6.3v-5a3.2 3.2 0 0 0-6.4 0v5H2.5z",
     search:"M18 10.5a7.6 7.6 0 1 1-15.2 0 7.6 7.6 0 1 1 15.2 0m-2 5.2 5.3 5.5",
     bell:"M3 18h18l-1.8-3.8V10a7.2 7.2 0 1 0-14.4 0v4.2zM10 21q2 2.5 4 0",
-    chat:"M5 4h14a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 5 4zM3 6l9 7 9-7",
+    chat:"M4.5 18A9 9 0 1 1 8 20.3L3 21.5z",
+    up:"M12 21V3M4 11l8-8 8 8",next:"m9 5 7 7-7 7",
+    camera:"M3 6.5h4l2-3h6l2 3h4q1 0 1 1v12H2v-12q0-1 1-1zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+    request:"M3 7v13h18V7l-9-5zM3 8l9 6 9-6M3 20l6-7m6 0 6 7",
+    gear:"M9.5 2h5l.5 2.7 2.1 1.2L20 5l2.3 4-2.1 1.9v2.2l2.1 1.9-2.3 4-2.9-.9-2.1 1.2-.5 2.7h-5L9 19.3 6.9 18 4 19l-2.3-4L4 13v-2L1.7 9 4 5l2.9.9L9 4.7zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+    calendar:"M3 5h18v16H3zM7 3v4m10-4v4M3 10h18",
+    posts:"M3 5h18v14H3zM7 9h10M7 13h6",
+    block:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5l14 14",
     lens:"M20.7 8.7A9 9 0 0 1 8 20l4-4m-9-1a9 9 0 0 1 12-11L9 11 22 2 11 15 2 22l9-11",
     reply:"M12 3h1.2a8 8 0 0 1 8 8 8.5 8.5 0 0 1-3.5 6.9L12 22v-3H11a8 8 0 1 1 0-16z",
     repost:"m1 8 4-4 4 4M5 4v12q0 3 3 3h4m11-3-4 4-4-4m4 4V8q0-3-3-3h-4",
@@ -31,11 +38,10 @@
   };
   const ico=(name,size=22,fill=false)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" aria-hidden="true">${icons[name].startsWith("<")?icons[name]:'<path d="'+icons[name]+'"/>'}</svg>`;
   const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#020202" rx="13"/><g color="white" transform="translate(9 9) scale(1.75)">${logo}</g></svg>`;
-  const artTypes=["tower","cat","bus","blue","sea","red","night","pink","stage","bear","cinema","coffee","peach","mono","lilac","lemon","lime","ink","mint","ruby","slate","jade","sky"];
+  const artTypes=["tower","cat","bus","blue","sea","red","night","pink","stage","bear","cinema","coffee","peach","mono","lilac","lemon","lime","ink","mint","ruby","slate","jade","sky",...W.bands.map(k=>"ig-"+k)];
   function art(key){
     return "xx-art xx-"+(artTypes.includes(key)?key:"cat");
   }
-  const av=(a,large="")=>`<span class="xx-avatar ${art(a?.avatar)} ${large}"></span>`;
   const cmd=(name,id="")=>`data-x="${name}" data-k="${esc(id)}"`;
   const btn=(action,label,inside,id="",cls="")=>`<button type="button" class="${cls}" ${cmd(action,id)} aria-label="${esc(label)}">${inside}</button>`;
   const fmt=n=>n>=10000?(n/10000).toFixed(1).replace(/\.0$/,"")+"萬":n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":n>0?n:"";
@@ -109,6 +115,11 @@
     }
     // Keep photo data out of both LINE's localStorage quota and model requests.
     const photos=new Map(),photoId=value=>typeof value==="string"&&/^shot-[a-f0-9-]{36}$/.test(value);
+    const isData=v=>typeof v==="string"&&/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+    const img=v=>photoId(v)?'<img alt="" data-shot="'+v+'">':isData(v)?'<img alt="" src="'+v+'">':"";
+    const sizeOf=a=>Math.min(56,Math.max(32,Number(a?.size)||40));
+    const av=(a,large="")=>`<span class="xx-avatar ${art(photoId(a?.avatar)||isData(a?.avatar)?"blue":a?.avatar)} ${large}" style="--av:${sizeOf(a)}px">${img(a?.avatar)}</span>`;
+    const cover=a=>`<div class="xx-cover ${art(a?.cover?"blue":a?.id?"night":"sea")}">${img(a?.cover)}</div>`;
     function photoOp(op,id,data){
       const phone=window.StoryPhone,dbName=key.split(":")[0]+"-x-media-v1";
       return phone.withStore(phone,dbName,"shots",db=>new Promise((resolve,reject)=>{
@@ -125,7 +136,7 @@
         if(!photos.has(id))photos.set(id,photoOp("get",id).catch(()=>""));
         photos.get(id).then(src=>{
           if(!active()||!img.isConnected)return;
-          if(src&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(src))img.src=src;
+          if(isData(src))img.src=src;
           else img.alt="照片已無法開啟";
         });
       }
@@ -165,13 +176,15 @@
     function post(p,big=false,line=false){
       if(!p)return empty("無法查看這則貼文");
       const a=by(p.a),to=p.p&&find(p.p),photo=picture(p);
+      const fact=p.news&&!p.p&&!p.q&&W.itemFor(state,ctx,p,Date.now());
+      const link=fact&&/^https:\/\//.test(fact.url)?`<a class="xx-source" href="${esc(fact.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(fact.date)} · ${fact.id.startsWith("bin-")?"相信音樂":"公開來源"} ↗</a>`:"";
       const info=big?`<div class="xx-who" ${cmd("profile",p.a)}><b>${esc(a.name)}</b><span>@${esc(a.tag)}</span></div>`:personHead(p.a)+`<small>· ${age(p.at)}</small>`;
       const stamp=new Date(p.at).toLocaleString("zh-TW",{hour:"numeric",minute:"2-digit"});
-      return `<article class="xx-post${big?' xx-full':''}${line?' xx-line':''}" ${cmd("thread",p.id)} aria-label="${esc(a.name)}的貼文">
+      return `<article style="--face:${sizeOf(a)}px" class="xx-post${big?' xx-full':''}${line?' xx-line':''}" ${cmd("thread",p.id)} aria-label="${esc(a.name)}的貼文">
         ${avatarBtn(p.a)}
         <div class="xx-row xx-by">${info}${btn("more","更多",ico("dots",19),p.id,"xx-more")}</div>
         <div class="xx-body">${to&&!line?`<div class="xx-replying">回覆 ${rich('@'+by(to.a).tag)}</div>`:""}
-        ${p.t?`<div class="xx-text">${rich(p.t)}</div>`:""}${photo?btn("image","查看圖片",photo,p.id,"xx-photo"):""}${p.q?quote(find(p.q)):""}
+        ${p.t?`<div class="xx-text">${rich(p.t)}</div>`:""}${photo?btn("image","查看圖片",photo,p.id,"xx-photo"):""}${p.q?quote(find(p.q)):""}${link}${p.clue?'<small class="xx-fiction">平行世界 · 故事討論</small>':""}
         ${big?`<div class="xx-stamp">${stamp} · ${new Date(p.at).toLocaleDateString("zh-TW")} · <b>${fmt(views(p))}</b> 次查看</div>`:""}
         ${actions(p)}</div></article>`;
     }
@@ -180,18 +193,21 @@
     const menu=()=>btn("menu","帳號選單",av(account(),"mini"),"","xx-menu");
     const head=(title,sub="",right="",base=false)=>`<div class="xx-head">${base?menu():btn("back","返回",ico("back"))}<div class="xx-title">${esc(title)}${sub?`<small>${esc(sub)}</small>`:""}</div>${right}</div>`;
     const center=(name,cls="")=>`<div class="xx-header ${cls}">${name}</div>`;
+    const focus=(p,id)=>p.focus===id||W.members(p.t).includes(id);
+    const topics=a=>[["for","為你推薦"],["following","正在跟隨"],...(a.pins||[]).filter(k=>W.bands.includes(k)).map(k=>[k,W.names[k]])];
     function timeline(){
       const a=account(),all=items();
+      if(W.bands.includes(a.tab))return all.filter(p=>!p.p&&focus(p,a.tab));
       const reposted=state.accounts.filter(u=>u.id===a.id||a.following.includes(u.id)).flatMap(u=>u.reposts.map(find).filter(Boolean));
       if(a.tab==="following")return [...new Set([...reposted,...all.filter(p=>a.following.includes(p.a)||p.a===a.id)])];
       const top=all.filter(p=>!p.p);
       if(a.latest)return top;
       const starter=top.find(p=>p.clue&&!p.early);
       const freshRT=reposted.filter(p=>state.accounts.some(u=>u.reposts.includes(p.id)&&Date.now()-(u.repostedAt?.[p.id]||0)<900000));
-      if(!starter)return [...new Set([...freshRT,...top])];
+      if(!starter||Date.now()-starter.at>W.period*2)return [...new Set([...freshRT,...top])];
       const image=top.find(p=>p.a==="lens"&&p.art);
       const reactions=top.filter(p=>p.q&&p.arc===starter.arc);
-      const order=[...freshRT,...top.filter(p=>p.at>(starter?.at||0)&&(!W.people[p.a]||p.to===a.id)),starter,reactions.find(p=>p.a==="dream"),reactions.find(p=>p.a==="salt"),image,...top];
+      const order=[...freshRT,...top.filter(p=>p.at>(starter?.at||0)&&(!W.people[p.a]||p.to===a.id||state.turn>0&&p.cycle&&Date.now()-p.at<W.period)),starter,reactions.find(p=>p.a==="dream"),reactions.find(p=>p.a==="salt"),image,...top];
       return [...new Set(order.filter(Boolean))];
     }
     function homePosts(){
@@ -211,56 +227,73 @@
       if(!p)return empty("這則貼文已無法查看");
       const chain=W.ancestors(all,p).slice(0,-1);
       const direct=all.filter(r=>r.p===id);
+      if(!screen.recent)direct.sort((a,b)=>(views(b)+count(b,"likes")*10)-(views(a)+count(a,"likes")*10));
       const child=r=>{
         const kids=all.filter(k=>k.p===r.id);
         return post(r,false,kids.length>0)+kids.slice(0,2).map(k=>post(k)).join("")+(kids.length>2?btn("thread","顯示其他回覆","顯示其他回覆",r.id,"xx-link xx-morelink"):"");
       };
       const quotes=all.filter(r=>r.q===id);
       return chain.map(r=>post(r,false,true)).join("")+post(p,true)+
-        tabs([["replies","回覆"],["quotes","引用 "+(quotes.length||"")]],screen.tab||"replies")+
+        `<div class="xx-rank">${btn("rank","切換回覆順序",(screen.recent?"最新回覆":"最相關的回覆")+ico("down",16))}${btn("tab","切換引用",screen.tab==="quotes"?"查看回覆":"引用 "+(quotes.length||""),screen.tab==="quotes"?"replies":"quotes","xx-gray")}</div>`+
         (screen.tab==="quotes"?list(quotes):direct.length?direct.map(child).join(""):empty("還沒有人回覆","搶先說說妳的想法"));
     }
     const fanList=(ids,act="profile")=>ids.map(id=>btn(act,by(id).name,av(by(id))+personHead(id)+ico(act==="dm"?"chat":"person",19),id,"xx-fan")).join("");
-    const fanIds=()=>Object.keys(W.people).filter(id=>!account().muted.includes(id));
+    const fanIds=()=>Object.keys(W.people).filter(id=>!W.hidden(account(),id));
     function search(text){
       const all=items(),term=text.trim().toLowerCase();
       if(term){
         const people=[...fanIds(),...state.accounts.map(a=>a.id)].filter(id=>(by(id).name+" @"+by(id).tag).toLowerCase().includes(term));
-        const hits=all.filter(r=>(r.t+" @"+by(r.a).tag+" "+by(r.a).name+" "+(r.topic?"#"+r.topic:"")).toLowerCase().includes(term));
+        const topic=term.length<=9?W.members(term):[];
+        const hits=all.filter(r=>topic.some(id=>focus(r,id))||(r.t+" @"+by(r.a).tag+" "+by(r.a).name+" "+(r.topic?"#"+r.topic:"")).toLowerCase().includes(term));
         return fanList(people)+(hits.length?list(hits):people.length?"":empty("找不到相關結果","試試其他關鍵字或帳號"));
       }
+      if(W.bands.includes(screen.tab))return list(all.filter(p=>!p.p&&focus(p,screen.tab)).slice(0,60));
+      if(screen.tab==="recent")return list(all.filter(p=>p.news&&!p.p&&!p.q).sort((a,b)=>b.published.localeCompare(a.published)));
       const tags=[...new Set(all.flatMap(p=>p.t.match(/#[\p{L}\p{N}_]+/gu)||[]))].slice(0,8);
-      return `<h2>為你推薦的趨勢</h2>`+tags.map((t,i)=>{
+      return tags.map((t,i)=>{
         const posts=all.filter(p=>p.t.includes(t)||"#"+p.topic===t);
-        return btn("term",t,`<small>${i+1} · ${posts[0]?.arc?"娛樂":"生活"} · 流行趨勢</small><b>${esc(t)}</b><small>${posts.length} 則貼文</small>`,t,"xx-trend");
+        const faces=[...new Set(posts.map(p=>p.a))].slice(0,3).map(id=>av(by(id),"tiny")).join("");
+        return btn("term",t,`<span class="xx-stack">${faces}</span><small>${i+1} · ${posts[0]?.arc?"娛樂":"生活"} · 流行趨勢</small><b>${esc(t)}</b><small>${posts.length} 則貼文</small>`,t,"xx-trend");
       }).join("")+'<h2>你可能會喜歡</h2>'+fanList(fanIds().filter(id=>!account().following.includes(id)).slice(0,5));
     }
     function profile(id){
       const a=by(id),own=id===state.active,npc=!!W.people[id],followed=account().following.includes(id),muted=account().muted.includes(id);
       const all=items(),mine=all.filter(p=>p.a===id);
-      const posts=screen.tab==="media"?mine.filter(p=>p.pic||p.art):screen.tab==="comments"?mine:
+      const posts=screen.tab==="media"?mine.filter(p=>p.pic||p.art):screen.tab==="comments"?mine.filter(p=>p.p):screen.tab==="reposts"?all.filter(p=>a.reposts?.includes(p.id)||p.a===id&&p.q):
         all.filter(p=>p.a===id&&!p.p||a.reposts?.includes(p.id));
-      return `<div class="xx-cover ${art(npc?"sea":"night")}"></div><div class="xx-profile">
-        <div class="xx-row">${av(a,"large")}<span class="xx-gap"></span>${own?btn("edit","編輯個人資料","編輯個人資料","","xx-outline"):
-        (npc?btn("dm","傳送訊息",ico("chat",18),id,"xx-round"):"")+btn("follow",followed?"正在跟隨":"跟隨",followed?"正在跟隨":"跟隨",id,followed?"xx-outline":"xx-dark")}
+      const tools=own?btn("edit","編輯個人資料","編輯個人資料","","xx-outline"):
+        (npc?btn("dm","傳送訊息",ico("chat",19),id,"xx-round"):"")+btn("follow",followed?"正在跟隨":"跟隨",followed?"正在跟隨":"跟隨",id,followed?"xx-outline":"xx-dark");
+      return cover(a)+`<div class="xx-profile">
+        <div class="xx-row">${own?btn("edit","更換頭像",av(a,"large")):av(a,"large")}<span class="xx-gap"></span>${tools}
         </div><h2>${esc(a.name)}</h2><div class="xx-gray">@${esc(a.tag)}</div>
         <div class="xx-bio">${esc(a.bio)}</div>
+        ${a.joined?`<div class="xx-joined">${ico("calendar",16)} ${new Date(a.joined).toLocaleDateString("zh-TW",{year:"numeric",month:"long"})} 加入</div>`:""}
         <b>${npc?103+id.length*17:a.following.length}</b> <span class="xx-gray">正在跟隨</span>　<b>${(npc?777+id.charCodeAt(0)*id.length:0)+state.accounts.filter(r=>r.following.includes(id)).length}</b> <span class="xx-gray">位跟隨者</span>
         ${muted?btn("mute","取消靜音","取消靜音",id,"xx-link"):""}</div>`+
-        tabs([["posts","貼文"],["comments","回覆"],["media","媒體"]],screen.tab||"posts")+
+        '<div class="xx-tabs xx-prof-tabs">'+[["posts","貼文","posts"],["comments","回覆","reply"],["reposts","轉發","repost"],["media","媒體","photo"]].map(([k,title,ic])=>{
+          const on=(screen.tab||"posts")===k;
+          return btn("tab",title,"<span>"+ico(ic,19)+(on?title:"")+"</span>",k,on?"selected":"");
+        }).join("")+"</div>"+
         (posts.length?posts.map(p=>(p.a!==id?`<div class="xx-credit">${ico("repost",15)}${esc(a.name)} 已轉發</div>`:"")+post(p)).join(""):empty("這裡還沒有貼文"));
     }
-    const myMail=()=>state.mail.filter(m=>(m.to===state.active||m.a===state.active)&&m.at<=Date.now()&&!account().muted.includes(m.a)).sort((a,b)=>a.at-b.at);
-    function inbox(){
+    const myMail=()=>W.mailFor(state,Date.now());
+    function inbox(requests=false){
       const last=new Map();
       myMail().forEach(m=>{const id=m.a===state.active?m.to:m.a;last.delete(id);last.set(id,m)});
-      return (last.size?Array.from(last).reverse().map(([id,m])=>btn("dm",by(id).name,av(by(id))+`<div>${personHead(id)}<div class="xx-snippet">${esc(m.t)}</div></div><small>${age(m.at)}</small>`,id,"xx-fan"+(m.a===id&&m.at>(account().mailSeen[id]||0)?" xx-unread":""))).join(""):empty("歡迎來到收件匣","在這裡和故事裡的粉絲私下聊天"))+
-        '<h2>開始對話</h2>'+fanList(fanIds().filter(id=>!last.has(id)),"dm");
+      const pending=Array.from(last.keys()).filter(id=>W.requestPending(state,id,Date.now()));
+      const rows=Array.from(last).reverse().filter(([id])=>pending.includes(id)===requests);
+      const top=requests?"":btn("requests","訊息請求",`<i>${ico("request",22)}</i>訊息請求<span class="xx-gap"></span>${pending.length?"<b>"+pending.length+"</b>":""}${ico("next",17)}`,"","xx-request");
+      return top+(rows.length?rows.map(([id,m])=>btn("dm",by(id).name,av(by(id))+`<div>${personHead(id)}<div class="xx-snippet">${esc(m.t)}</div></div><small>${age(m.at)}</small>`,id,"xx-fan"+(m.a===id&&m.at>(account().mailSeen[id]||0)?" xx-unread":""))).join(""):empty(requests?"沒有待處理的請求":"歡迎來到收件匣",requests?"其他帳號傳來的第一則訊息會出現在這裡":"和你想聊的粉絲私下聊聊"))+
+        (requests?"":'<h2>開始對話</h2>'+fanList(fanIds().filter(id=>!last.has(id)),"dm"));
     }
     function dm(id){
       const a=by(id);
-      return `<div class="xx-dm-top" ${cmd("profile",id)}>${av(a,"big")}<b>${esc(a.name)}</b><small>@${esc(a.tag)}</small>${esc(a.bio)}</div>`+myMail().filter(m=>m.to===id||m.a===id).map(m=>`<div class="xx-msg ${m.a===id?'':'out'}"><p>${esc(m.t)}</p><small>${age(m.at)}</small></div>`).join("");
+      return `<div class="xx-dm-top" ${cmd("profile",id)}>${av(a,"big")}<b>${esc(a.name)}</b><small>@${esc(a.tag)}</small>${esc(a.bio)}</div>`+myMail().filter(m=>m.to===id||m.a===id).map(m=>`<div class="xx-msg ${m.a===id?'':'out'}">${m.post&&find(m.post)?quote(find(m.post)):""}<p>${esc(m.t)}</p><small>${age(m.at)}</small></div>`).join("");
     }
+    function requestBar(id){
+      return `<div class="xx-accept"><b>接受 @${esc(by(id).tag)} 的訊息請求？</b><div>${btn("block","封鎖","封鎖",id,"xx-danger")}${btn("ignore","忽略","忽略",id)}${btn("accept","接受","接受",id,"xx-link")}</div></div>`;
+    }
+
     function summary(){
       const all=items(),p=all.find(r=>r.clue&&!r.early)||all.find(r=>r.fan&&!r.p&&!r.q)||all.find(r=>!r.p&&!r.q);
       if(!p)return empty("還沒有討論串");
@@ -280,8 +313,8 @@
       const unread=notes.filter(n=>n.at>a.seen).length;
       switch(page){
         case "home":
-          top=`<div class="xx-head">${menu()}${btn("top","回到最上方",ico("x",27),"","xx-logo")}${btn("adjust","時間軸設定",ico("adjust",21))}</div>`+
-            tabs([["for","為你推薦"],["following","正在跟隨"]],a.tab,"feed");
+          top=`<div class="xx-head">${menu()}${btn("top","回到最上方",ico("x",27),"","xx-logo")}${btn("adjust","時間軸設定",ico("gear",21))}</div>`+
+            `<div class="xx-timelines">${tabs(topics(a),a.tab,"feed")}${btn("pins","自訂時間軸",ico("plus",18))}</div>`;
           body=homePosts();floating=true;break;
         case "thread":
           top=head("貼文");body=thread(id);
@@ -289,9 +322,10 @@
           break;
         case "explore":
           top=`<div class="xx-head">${menu()}<form class="xx-search" data-form="search">${ico("search",17)}<input type="text" enterkeyhint="search" maxlength="80" placeholder="搜尋 X" aria-label="搜尋 X" value="${esc(screen.term)}"></form>${btn("clear","清除搜尋",ico(screen.term?"close":"adjust",20))}</div>`;
+          top+=tabs([["trends","趨勢"],["recent","公開近況"],...W.bands.map(k=>[k,W.names[k]])],tab||"trends","topic");
           body=search(screen.term||"");floating=true;break;
         case "brief":top=head("焦點討論","遊戲內公開串文", "",true);body=summary();break;
-        case "profile":top=head(by(id).name,all.filter(p=>p.a===id).length+" 則貼文");body=profile(id);floating=true;break;
+        case "profile":top=`<div class="xx-head xx-profile-nav">${btn("back","返回",ico("back",19))}<b>${esc(by(id).name)}</b><span class="xx-gap"></span>${btn("profile-search","搜尋此帳號",ico("search",18),id)}${btn(id===a.id?"menu":"dmMenu","更多",ico("dots",19),id)}</div>`;body=profile(id);floating=true;break;
         case "saves":top=head("紀錄","@"+a.tag);body=tabs([["marks","書籤"],["likes","喜歡的內容"]],tab||"marks")+list(a[tab||"marks"].map(find).filter(Boolean));break;
         case "alerts":{
           top=head("通知","",btn("adjust","偏好設定",ico("adjust",21)),true)+tabs([["all","全部"],["mentions","回覆"],["quotes","引用"]],tab||"all");
@@ -301,16 +335,23 @@
           break;
         }
         case "inbox":top=head("訊息","","",true);body=inbox();break;
+        case "requests":top=head("訊息請求");body=inbox(true);break;
         case "dm":
-          top=head(by(id).name,"@"+by(id).tag,avatarBtn(id,"mini"));body=dm(id);
+          top=head(by(id).name,"@"+by(id).tag,avatarBtn(id,"mini")+btn("dmMenu","對話資訊",ico("dots"),id));body=dm(id);
           if(myMail().some(m=>m.a===id&&m.at>(a.mailSeen[id]||0)))commit((s,a)=>{a.mailSeen[id]=Date.now()});
-          bottom=`<form class="xx-replybar" data-form="dm">${av(a,"mini")}<input type="text" name="msg" class="xx-inputlook" autocomplete="off" placeholder="開始新的訊息" maxlength="280" required><button type="submit" aria-label="送出訊息" class="xx-link">${ico("send")}</button></form>`;break;
+          bottom=W.requestPending(state,id,Date.now())?requestBar(id):`<form class="xx-replybar" data-form="dm">${av(a,"mini")}<input type="text" name="msg" class="xx-inputlook" autocomplete="off" placeholder="開始新的訊息" maxlength="280" required><button type="submit" aria-label="送出訊息" class="xx-link">${ico("send")}</button></form>`;break;
       }
       const nav=[["home","首頁","home"],["explore","搜尋","search"],["brief","焦點討論","lens"],["alerts","通知","bell",page==="alerts"?0:unread],["inbox","訊息","chat",messages]];
-      const navBar=bottom||'<nav class="xx-nav">'+nav.map(([to,label,ic,num])=>btn("nav",label,ico(ic,26,page===to&&["home","bell"].includes(ic))+(num?'<sup>'+fmt(num)+'</sup>':""),to,to===page?"xx-active":"")).join("")+"</nav>";
+      const navBar=bottom||'<nav class="xx-nav">'+nav.map(([to,label,ic,num])=>btn("nav",label,ico(ic,26,page===to&&["home","bell","chat"].includes(ic))+(num?'<sup>'+fmt(num)+'</sup>':""),to,to===page?"xx-active":"")).join("")+"</nav>";
       root.innerHTML=`<div class="xx-frame">${center(top)}<div class="xx-scroll">${body}</div>
         ${floating?btn("compose","發佈貼文",ico("plus",29),"","xx-fab"):""}${navBar}</div><div class="xx-layer"></div>`;
       const box=one(".xx-scroll");box.scrollTop=y===Infinity?box.scrollHeight:y;
+      const selected=one(".xx-header .xx-tabs .selected");
+      if(selected)selected.parentElement.scrollLeft=Math.max(0,selected.offsetLeft-(selected.parentElement.clientWidth-selected.offsetWidth)/2);
+      if(page==="profile"){
+        const bar=one(".xx-header"),sync=()=>bar.classList.toggle("xx-pinned",box.scrollTop>70);
+        box.addEventListener("scroll",sync,{passive:true});sync();
+      }
       snapshot=byId=counts=null;
       if(sheet)overlay();else fillPhotos();schedule();
     }
@@ -329,12 +370,78 @@
     }
     function editor(edit){
       const a=edit?account():{name:"",tag:"",bio:"",avatar:"cat"};
-      return `<form class="xx-editor" data-form="account"><div class="xx-head">${btn("dismiss","取消","取消")}<b>${edit?"編輯個人資料":"建立新帳號"}</b><button type="submit" class="xx-dark">${edit?"儲存":"建立"}</button></div>
-      <div class="xx-compose-scroll"><div class="xx-choices">${artTypes.map(k=>`<label><input type="radio" name="avatar" value="${k}" ${a.avatar===k?"checked":""} aria-label="${k}">${av({avatar:k})}</label>`).join("")}</div>
-      <label class="xx-field">名稱<input type="text" name="nickname" maxlength="25" autocomplete="off" value="${esc(a.name)}" placeholder="想怎麼被稱呼？" required></label>
-      <label class="xx-field">使用者名稱<input type="text" name="tag" autocomplete="off" autocapitalize="none" maxlength="16" placeholder="@username" value="${esc(a.tag)}" required></label>
-      <label class="xx-field">自我介紹<textarea rows="3" maxlength="120" name="bio">${esc(a.bio)}</textarea></label>
-      <small>這是故事內帳號，不連接真實 X。其他人只看得到這個帳號的公開資料。</small></div></form>`;
+      sheet.person=a.id;sheet.frame=a.avatar;sheet.cover=a.cover||"";
+      const size=a.size||40;
+      return `<form class="xx-editor xx-account" data-form="account">
+        <div class="xx-head">${btn("dismiss","取消","取消")}<b>${edit?"編輯個人資料":"建立新帳號"}</b><button type="submit">${edit?"儲存":"建立"}</button></div>
+        <div class="xx-compose-scroll">
+        <div class="xx-change">
+          <label class="xx-banner">${cover(a)}<i>${ico("camera",22)}</i><input type="file" accept="image/*" aria-label="更換橫幅" name="banner" hidden></label>
+          <label class="xx-face"><span id="xx-face">${av(a,"large")}</span><i>${ico("camera",22)}</i><input type="file" accept="image/*" aria-label="更換頭像" name="face" hidden></label>
+          <div class="xx-photoctrl">${btn("recrop","重新調整頭像","調整照片","","xx-link")}${btn("presets","選擇內建頭像","內建頭像","","xx-link")}</div>
+        </div>
+        <div class="xx-choices" hidden>${artTypes.map(k=>btn("preset","使用內建頭像",av({avatar:k}),k)).join("")}</div>
+        <label class="xx-scale">頭像大小<input name="size" type="range" min="32" max="56" step="1" value="${size}" aria-label="頭像大小"><output>${size}</output></label>
+        <label class="xx-field"><span>名稱</span><input type="text" name="nickname" maxlength="25" autocomplete="off" value="${esc(a.name)}" placeholder="加入你的名稱" required></label>
+        <label class="xx-field"><span>使用者名稱</span><input type="text" name="tag" autocomplete="off" autocapitalize="none" maxlength="16" placeholder="@username" value="${esc(a.tag)}" required></label>
+        <label class="xx-field"><span>自我介紹</span><textarea rows="3" maxlength="120" name="bio" placeholder="加入你的自我介紹">${esc(a.bio)}</textarea></label>
+        <small>遊戲內帳號。頭像與橫幅只儲存在這支遊戲手機。</small></div></form>`;
+    }
+    function paintDraft(){
+      const scale=one("[name=size]");
+      if(!scale)return;
+      one(".xx-scale output").textContent=scale.value;
+      one("#xx-face").innerHTML=av({avatar:sheet.frame,size:scale.value},"large");
+      one(".xx-banner .xx-cover").outerHTML=cover({cover:sheet.cover});
+      one('[data-x="recrop"]').hidden=!(photoId(sheet.frame)||isData(sheet.frame));
+      fillPhotos();
+    }
+    async function chooseFace(file){
+      const draft=sheet;
+      if(draft.busy)return;
+      draft.busy=true;
+      try{
+        if(!file){
+          file=draft.original;
+          if(!file){
+            const src=photoId(draft.frame)?await photoOp("get",draft.frame):draft.frame;
+            if(!isData(src))throw Error("請重新選一張照片");
+            const data=atob(src.split(",")[1]);
+            file=new Blob([Uint8Array.from(data,ch=>ch.charCodeAt(0))],{type:src.split(/[;:]/)[1]});
+          }
+        }
+        if(!active()||sheet!==draft||!valid())return;
+        const crop=await window.LineAvatarCrop.open(document.getElementById("screen"),file,"local");
+        if(crop&&sheet===draft&&active()&&valid()){
+          draft.frame=crop;draft.original=file;paintDraft();
+        }
+      }finally{draft.busy=false}
+    }
+    async function saveAccount(values){
+      const draft=sheet,activeId=state.active,edit=draft.type==="edit";
+      if(draft.busy)return;
+      const inputs={name:values.get("nickname"),tag:values.get("tag"),bio:values.get("bio"),size:values.get("size"),avatar:draft.frame,cover:draft.cover};
+      const pending=[],prior=account();
+      draft.busy=true;
+      try{
+        for(const key of ["avatar","cover"]){
+          if(!isData(inputs[key]))continue;
+          const id="shot-"+crypto.randomUUID();
+          await photoOp("put",id,inputs[key]);
+          pending.push(id);photos.set(id,Promise.resolve(inputs[key]));inputs[key]=id;
+        }
+        if(draft!==sheet||!active()||activeId!==state.active||!valid())throw Error("帳號已切換，沒有儲存");
+        commit(s=>W.account(s,inputs,edit));
+      }catch(e){
+        for(const id of pending){photos.delete(id);await photoOp("delete",id).catch(()=>{})}
+        throw e;
+      }finally{draft.busy=false}
+      if(edit){
+        sheet=null;draw();
+        for(const k of ["avatar","cover"])if(photoId(prior[k])&&prior[k]!==inputs[k]){
+          photos.delete(prior[k]);void photoOp("delete",prior[k]).catch(()=>{});
+        }
+      }else{reset();toast("已切換至 @"+account().tag)}
     }
     function composer(){
       const a=account(),p=sheet.id&&find(sheet.id),reply=sheet.mode==="reply",q=sheet.mode==="quote";
@@ -368,19 +475,21 @@
         case "menu":html=drawer();break;
         case "accounts":html=inSheet(accounts());break;
         case "edit":case "new":html=editor(type==="edit");break;
-        case "adjust":html=inSheet('<h2>時間軸設定</h2>'+row("sort","為你推薦",a.latest?"home":"check","rank")+row("sort","最新貼文優先",a.latest?"check":"home","latest")+'<h3>已靜音的帳號</h3>'+(a.muted.length?a.muted.map(k=>row("mute","取消靜音 @"+by(k).tag,"mute",k)).join(""):'<p class="xx-caption">尚未將任何人靜音</p>'));break;
+        case "pins":html=inSheet('<h2>自訂時間軸</h2>'+W.bands.map(k=>row("pin",W.names[k],a.pins?.includes(k)?"check":"plus",k)).join("")+row("dismiss","完成","check"));break;
+        case "dmMenu":html=inSheet(row("profile","查看個人資料","person",id)+row("mute","靜音 @"+by(id).tag,"mute",id)+(W.people[id]?row("block","封鎖 @"+by(id).tag,"block",id,"xx-danger"):""));break;
+        case "adjust":html=inSheet('<h2>時間軸設定</h2>'+row("sort","為你推薦",a.latest?"home":"check","rank")+row("sort","最新貼文優先",a.latest?"check":"home","latest")+'<h3>已靜音的帳號</h3>'+(a.muted.length?a.muted.map(k=>row("mute","取消靜音 @"+by(k).tag,"mute",k)).join(""):'<p class="xx-caption">尚未將任何人靜音</p>')+(a.blocked?.length?'<h3>已封鎖的帳號</h3>'+a.blocked.map(k=>row("unblock","解除封鎖 @"+by(k).tag,"block",k)).join(""):""));break;
         case "repost":html=inSheet(row("rt",a.reposts.includes(id)?"取消轉發":"轉發","repost",id)+row("quote","引用","quote",id));break;
         case "stats":html=inSheet('<h2>'+fmt(views(p))+' 次查看</h2><p class="xx-caption">故事中這則貼文的瀏覽次數，同一帳號可能看過多次。</p>');break;
         case "more":html=inSheet((p.a===a.id?row("delete","刪除貼文","trash",id,"xx-danger"):
-          row("follow",(a.following.includes(p.a)?"取消跟隨":"跟隨")+" @"+by(p.a).tag,"person",p.a)+row("mute","靜音 @"+by(p.a).tag,"mute",p.a))+
+          row("follow",(a.following.includes(p.a)?"取消跟隨":"跟隨")+" @"+by(p.a).tag,"person",p.a)+row("mute","靜音 @"+by(p.a).tag,"mute",p.a)+(W.people[p.a]?row("block","封鎖 @"+by(p.a).tag,"block",p.a,"xx-danger"):""))+
           row("mark",a.marks.includes(id)?"移除書籤":"加入書籤","mark",id));break;
         case "delete":html=inSheet('<h2>要刪除貼文嗎？</h2>'+row("confirmDelete","刪除","trash",id,"xx-danger"));break;
         case "share":html=inSheet(row("copy","複製貼文文字","copy",id)+row("quote","引用貼文","quote",id)+'<h3>透過遊戲內私訊分享</h3>'+fanList(fanIds(),"shareDM"));break;
         case "image":html=`<div class="xx-lightbox" ${cmd("dismiss")}>${btn("dismiss","關閉",ico("close"))}${picture(p)}</div>`;break;
         case "compose":html=composer();focus='[name="text"]';break;
       }
-      if(sheet&&!["menu","edit","new","compose","image"].includes(type))html=html.replace("</section>",btn("dismiss","取消","取消","","xx-cancel")+"</section>");
-      el.innerHTML=html;fillPhotos();
+      if(sheet&&!["menu","pins","edit","new","compose","image"].includes(type))html=html.replace("</section>",btn("dismiss","取消","取消","","xx-cancel")+"</section>");
+      el.innerHTML=html;if(type==="edit"||type==="new")paintDraft();else fillPhotos();
       if(focus){one(focus).focus({preventScroll:true});meter()}
     }
     function begin(type,id=""){sheet={type,id};overlay()}
@@ -396,29 +505,74 @@
       if(!sheet&&!one("input:focus,textarea:focus"))draw();
       else schedule();
     }
-    // Wake up for a scheduled post rather than re-reading every photo on a polling loop.
+    function newButton(){
+      if(one(".xx-new"))return;
+      const pics=[...new Set(items().filter(p=>!p.p).slice(0,4).map(p=>p.a))].slice(0,3).map(id=>av(by(id),"tiny")).join("");
+      one(".xx-frame").insertAdjacentHTML("beforeend",btn("top","顯示新貼文",ico("up",16)+pics,"","xx-new"));
+      fillPhotos();
+    }
+    function reveal(){
+      if(!active()||sheet||one("input:focus,textarea:focus"))return;
+      if(screen.page==="dm"){
+        const message=one("[name=msg]")?.value;
+        draw(Infinity);
+        if(message&&one("[name=msg]"))one("[name=msg]").value=message;
+      }
+      else if(screen.page==="home"&&one(".xx-scroll").scrollTop>55){newButton();schedule()}
+      else draw();
+    }
+    const pageBase=new URL(".",document.baseURI);
+    let pulling=false;
+    async function readNews(){
+      if(pulling||!W.horizon(ctx,Date.now())||!active())return;
+      pulling=true;
+      try{
+        const [module,res]=await Promise.all([
+          import(new URL("worker/mayday-recent.js",pageBase).href),
+          fetch(new URL("assets/mayday-recent.json",pageBase),{signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]),credentials:"omit",redirect:"error",cache:"no-cache"})
+        ]);
+        if(!res.ok||signal.aborted)return;
+        const doc=await res.json();
+        if(doc.disabled||doc.enabled===false||doc.paused){
+          if(valid()&&active()&&state.feed){
+            commit(s=>{delete s.feed;delete s.feedDay});reveal();
+          }
+          return;
+        }
+        module.validateFeed(doc,ctx.project);
+        if(!valid()||!active())return;
+        if(W.ingest(structuredCloneFeed(state),ctx,doc,Date.now())){
+          const changed=commit(s=>W.ingest(s,ctx,doc,Date.now()));
+          if(changed){reveal();schedule()}
+        }
+      }catch{/* The last validated copy and the dated discography remain available offline. */}
+      finally{pulling=false}
+    }
+    // Avoid an unnecessary localStorage write for unchanged feed data.
+    function structuredCloneFeed(s){return {...s,posts:s.posts.slice()}}
+    function updateDue(){
+      if(!active()||document.hidden)return;
+      if(!valid()){env.home();return}
+      const now=Date.now();
+      if(now>=state.nextTick||state.nextTick>now+W.period){
+        commit(s=>W.evolve(s,ctx,now));
+        void readNews();
+      }
+      reveal();schedule();
+    }
     function schedule(){
       clearTimeout(timer);
       const now=Date.now();
-      let next=Infinity;
+      let next=state.nextTick||now+W.period;
       for(const rows of [state.posts,state.mail])for(const m of rows){
         if(m.at>now&&m.at<next)next=m.at;
       }
-      if(!Number.isFinite(next))return;
-      const arrive=wrap(()=>{
-        if(!active())return;
-        if(!valid()){env.home();return}
-        if(sheet||one("input:focus,textarea:focus")){
-          timer=setTimeout(arrive,1200);return;
-        }
-        if(screen.page==="dm")draw(Infinity);
-        else if(screen.page==="home"&&one(".xx-scroll").scrollTop>55){
-          if(!one(".xx-new"))one(".xx-frame").insertAdjacentHTML("beforeend",btn("top","顯示新貼文","↑ 顯示新貼文","","xx-new"));
-          schedule();
-        }else draw();
-      });
-      timer=setTimeout(arrive,Math.min(2147483647,next-now+40));
+      if(next<=now&&document.hidden)return;
+      timer=setTimeout(wrap(updateDue),Math.max(60,Math.min(W.period,next-now+30)));
     }
+    document.addEventListener("visibilitychange",wrap(updateDue),{signal});
+    window.addEventListener("pageshow",wrap(updateDue),{signal});
+
     async function send(options){
       const ai=env.configured();
       const draft=sheet,author=state.active;
@@ -482,7 +636,21 @@
       finally{URL.revokeObjectURL(url)}
     }
     root.addEventListener("change",wrap(async e=>{
-      const file=e.target.files?.[0];if(!file||sheet?.type!=="compose")return;
+      const file=e.target.files?.[0];if(!file)return;
+      if(["new","edit"].includes(sheet?.type)){
+        const draft=sheet;if(draft.busy)return;
+        e.target.value="";
+        if(e.target.name==="face")await chooseFace(file);
+        else if(e.target.name==="banner"){
+          draft.busy=true;
+          try{
+            const banner=await shrink(file);
+            if(draft===sheet&&valid()&&active()){draft.cover=banner;paintDraft()}
+          }finally{draft.busy=false}
+        }
+        return;
+      }
+      if(sheet?.type!=="compose")return;
       const initial=sheet;if(initial.busy)return;initial.busy=true;meter();
       try{
         const pic=await shrink(file);
@@ -496,12 +664,7 @@
       const form=e.target,values=new FormData(form);
       switch(form.dataset.form){
         case "search":screen.term=form.querySelector("input").value;draw(0);break;
-        case "account":{
-          const edit=sheet.type==="edit";
-          commit(s=>W.account(s,{name:values.get("nickname"),tag:values.get("tag"),avatar:values.get("avatar"),bio:values.get("bio")},edit));
-          if(edit){sheet=null;draw()}else{reset();toast("已切換至 @"+account().tag)}
-          break;
-        }
+        case "account":await saveAccount(values);break;
         case "dm":await send({mail:screen.id,text:values.get("msg")});break;
         case "post":{
           if(sheet.busy)return;
@@ -512,21 +675,57 @@
     }),{signal});
     root.addEventListener("input",e=>{
       const el=e.target;
+      if(el.name==="size")paintDraft();
       if(el.name==="text"){el.style.height="auto";el.style.height=el.scrollHeight+"px";meter()}
       if(el.closest(".xx-search")){screen.term=el.value;one(".xx-scroll").innerHTML=search(screen.term);fillPhotos();one(".xx-scroll").scrollTop=0}
     },{signal});
+    let swipe;
+    root.addEventListener("touchstart",e=>{
+      swipe=!sheet&&e.touches.length===1&&e.target.closest(".xx-scroll")?e.touches[0]:null;
+    },{signal,passive:true});
+    root.addEventListener("touchend",wrap(e=>{
+      const start=swipe;swipe=null;
+      if(!start||sheet||!e.changedTouches.length||!valid())return;
+      const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+      if(Math.abs(dx)<72||Math.abs(dy)*2>Math.abs(dx))return;
+      if(screen.page==="home"){
+        const a=account(),opts=topics(a),i=opts.findIndex(([k])=>k===a.tab)+(dx<0?1:-1);
+        if(i<0)begin("menu");else if(opts[i]){commit((s,a)=>{a.tab=opts[i][0]});draw(0)}
+      }else if(dx>0&&stack.length)back();
+    }),{signal,passive:true});
     root.addEventListener("click",wrap(async e=>{
+      if(e.target.closest("a.xx-source")){e.stopPropagation();return}
       const b=e.target.closest("button[data-x]")||e.target.closest("[data-x]");
       if(!b||!root.contains(b))return;
       e.preventDefault();e.stopPropagation();
       if(!valid()){env.home();return}
       const {x,k}=b.dataset;
-      if(sheet?.type==="compose"&&sheet.busy)return;
+      if(sheet?.busy)return;
+      if(x==="presets"){one(".xx-choices").hidden=!one(".xx-choices").hidden;return}
+      if(x==="preset"){sheet.frame=k;sheet.original=null;paintDraft();one(".xx-choices").hidden=true;return}
+      if(x==="recrop"){await chooseFace();return}
+      if(x==="pin"&&W.bands.includes(k)){
+        commit((s,a)=>{a.pins||=[];W.toggle(a.pins,k);if(a.tab===k)a.tab="for"});
+        overlay();return;
+      }
+      if(x==="topic"){screen.term="";screen.tab=k;draw(0);return}
+      if(x==="rank"){screen.recent=!screen.recent;screen.tab="replies";draw();return}
+      if(x==="profile-search"){navigate("explore","",{term:"@"+by(k).tag});return}
+      if(x==="requests"){navigate("requests");return}
+      if(["accept","ignore","block","unblock"].includes(x)){
+        commit(s=>W.mailAction(s,k,x,Date.now()));
+        sheet=null;
+        if(x==="accept")draw(Infinity);
+        else if(x==="ignore")back();
+        else if(x==="block"){reset(screen.page==="dm"?"inbox":"home");toast("已封鎖 @"+by(k).tag)}
+        else{draw();toast("已解除封鎖")}
+        return;
+      }
       if(sheet?.type==="compose"&&!["as","dismiss","switch","emoji","insert","mention","hashtag","unpic"].includes(x))return;
-      if(["menu","new","edit","accounts","adjust","image","stats","share","more","delete","repost"].includes(x)){begin(x,k);return}
+      if(["pins","dmMenu","menu","new","edit","accounts","adjust","image","stats","share","more","delete","repost"].includes(x)){begin(x,k);return}
       if(["compose","reply","quote"].includes(x)){compose(x,k);return}
       if(["profile","saves","dm"].includes(x)){
-        if(x==="dm"&&account().muted.includes(k)){toast("請先取消靜音");return}
+        if(x==="dm"&&W.hidden(account(),k)){toast("請先取消靜音");return}
         navigate(x,k);if(x==="dm")one(".xx-scroll").scrollTop=one(".xx-scroll").scrollHeight;return;
       }
       if(["like","rt","mark","follow","mute"].includes(x)){
@@ -547,7 +746,7 @@
         commit(s=>{s.active=k});
         if(editing){
           one(".xx-as").innerHTML="@"+esc(account().tag)+ico("down",16);one(".xx-write .xx-avatar").outerHTML=av(account());
-          one(".xx-extras").replaceChildren();return;
+          one(".xx-extras").replaceChildren();fillPhotos();return;
         }
         reset();return;
       }
@@ -555,7 +754,7 @@
         const extras=one(".xx-extras");if(extras.children.length){extras.replaceChildren();return}
         extras.innerHTML=x==="as"?state.accounts.map(a=>btn("switch",a.name,av(a,"tiny")+" @"+esc(a.tag),a.id)).join(""):
           (x==="emoji"?["😂","🥹","🫠","🙃","😭","😌","🥲","🤍","🫶","👀","🤡","🤔"]:fanIds().map(id=>"@"+by(id).tag+" ")).map(t=>btn("insert",t,esc(t),t)).join("");
-        return;
+        fillPhotos();return;
       }
       if(x==="hashtag"||x==="insert"){
         const input=one('[name="text"]');input.setRangeText(x==="insert"?k:"#",input.selectionStart,input.selectionEnd,"end");
@@ -576,6 +775,7 @@
           const removed=s.posts.find(p=>p.a===a.id&&p.id===k);
           if(!removed)return;
           s.posts=s.posts.filter(p=>p.id!==k&&p.source!==k);
+          s.mail=s.mail.filter(m=>m.post!==k||m.at<=Date.now());
           for(const b of s.accounts)for(const prop of ["likes","marks","reposts"])b[prop]=b[prop].filter(v=>v!==k);
           return removed.pic;
         });
@@ -611,7 +811,7 @@
       return window.fitWritingViewport(editor,one(".xx-compose-scroll"),{preparing});
     },signal);
     dispose=()=>{ctrl.abort();clearTimeout(timer);root.remove()};
-    badge(env,state);draw(0);
+    badge(env,state);draw(0);void readNews();
   }
   window.XPhone={open,close,icon,badge};
 })();
