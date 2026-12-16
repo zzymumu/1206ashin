@@ -661,7 +661,9 @@
     // A drop reorders by default. Only a steady pause on one icon can arm a folder.
     function folderHover(target,cell,at,x,y){
       const hover=drag.hover;
-      if(hover&&hover.cell===cell&&hover.at===at&&(hover.ready||Math.hypot(x-hover.x,y-hover.y)<=10))return hover.ready;
+      // Measure cumulative travel from the start of the pause, even for very slow drags.
+      const tolerance=hover?.ready?6:pointer.mergeTolerance;
+      if(hover&&hover.cell===cell&&hover.at===at&&Math.hypot(x-hover.x,y-hover.y)<=tolerance)return hover.ready;
       clearMerge();
       const pending=drag.hover={cell,at,x,y,ready:false};
       pending.timer=setTimeout(()=>{
@@ -707,6 +709,7 @@
       if(folder&&!e.target.closest(".hd-folder-grid"))return;
       const cell=touchCell(e),key=cell?.dataset.key||"";
       const p=pointer={...point(e),key,cell,id:e.pointerId,from:folder,canSwipe:!e.target.closest("#dock"),held:false,swipe:false};
+      p.mergeTolerance=e.pointerType==="touch"?3:1;
       if(edit&&!key)return;
       const hold=()=>{
         if(pointer!==p||p.swipe||!visible())return;

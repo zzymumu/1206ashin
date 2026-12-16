@@ -135,3 +135,16 @@ test('quick drops beside a saved folder and moves to an empty slot preserve its 
   assert.equal(rows.find(i=>i.id==='line').at,16);
   assert.deepEqual(rows.find(i=>i.kind==='folder').children,['music','notes']);
 });
+test('slow continuous movement across the icon must not count as a pause, slight finger tremor can',t=>{
+  const d=phone(t);
+  d.hold();d.move(9,-20);
+  for(let dx=-18;dx<=0;dx+=2){
+    d.tick(200);d.move(9,dx);
+    assert.equal(d.hint(),'','still moving at '+dx);
+  }
+  d.up(9);assert.equal(d.at('line'),9);
+  d.down('line');d.move(8);
+  for(const dx of [2,-1,1]){d.tick(210);d.move(8,dx)}
+  assert.equal(d.hint(),'放開建立資料夾');
+  d.up(8);assert.deepEqual(d.saved().find(i=>i.kind==='folder').children,['music','line']);
+});
