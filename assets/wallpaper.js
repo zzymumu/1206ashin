@@ -1063,7 +1063,7 @@ async function open(api){
       event.preventDefault();
       handle.setPointerCapture(event.pointerId);
       anchor={id:event.pointerId,y:event.clientY,start:draft.clock.length||0,
-        span:Math.min(screen.clientWidth*.22,screen.clientHeight*.125)*2.48};
+        span:Math.min(screen.clientWidth*.22,screen.clientHeight*.125)*2.57};
     });
     handle.addEventListener('pointermove',event=>{
       if(anchor?.id!==event.pointerId)return;
@@ -1077,7 +1077,7 @@ async function open(api){
     const c=draft.clock;
     sheet('clock','字體與顏色',
       '<div class="wp-fonts">'+['system','round','serif','mono'].map((t,i)=>btn('font','12','字體 '+(i+1),t,c.family===t?'wp-on':'')).join('')+'</div>'+
-      '<label class="wp-range">A<input aria-label="字體粗細" data-weight type="range" min="300" max="850" step="50" value="'+c.weight+'"><b>A</b></label>'+
+      '<label class="wp-range">A<input aria-label="字體粗細" data-weight type="range" min="300" max="850" step="1" value="'+c.weight+'"><b>A</b></label>'+
       '<label class="wp-range wp-height">高度<input aria-label="時鐘高度" data-height type="range" min="0" max="100" value="'+Math.round((c.length||0)*100)+'"></label>'+
       '<div class="wp-material">'+btn('finish','玻璃','','glass',c.finish!=='solid'?'wp-on':'')+
       btn('finish','純色','','solid',c.finish==='solid'?'wp-on':'')+'</div>'+

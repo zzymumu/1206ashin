@@ -62,7 +62,7 @@ html.ios-home-launch #screen{
   --date-line:clamp(19px,6.36cqw,28px);
   --clock-gap:clamp(5px,1.1cqh,11px);
   --unit:min(22cqw,12.5cqh);
-  --clock-height:calc(var(--unit) * (1 + 2.48 * var(--clock-length,0)));
+  --clock-height:calc(var(--unit) * (1 + 2.57 * var(--clock-length,0)));
   --clock-y:calc(var(--clock-top) + var(--date-line) + var(--clock-gap));
   --shortcut:clamp(44px,14.5cqw,64px);
   --base:max(calc(var(--phone-bottom) + 10px),calc(8.92cqh - var(--shortcut)/2));
@@ -93,38 +93,33 @@ html.ios-home-launch #screen{
 }
 #screen #lockScreen #lockTime .lock-text{
   display:block;font:inherit;letter-spacing:inherit;color:inherit;
-  transform:scaleY(calc(1 + 2.48 * var(--clock-length,0)));
+  transform:scaleY(calc(1 + 2.57 * var(--clock-length,0)));
   text-shadow:0 1px 3px #0003,0 3px 12px #0002
 }
 #screen #lockScreen[data-wp-face=mono] #lockTime .lock-text {font-size:.94em}
 #screen #lockScreen:not([data-clock-finish=solid]) #lockTime:not(.lock-vector) .lock-text{
-  color:color-mix(in srgb,var(--lock-ink) 77%,transparent);
-  -webkit-text-stroke:.65px var(--lock-ink)
+  color:color-mix(in srgb,var(--lock-ink) 46%,transparent);
+  -webkit-text-stroke:.65px color-mix(in srgb,var(--lock-ink) 81%,transparent)
 }
 #screen #lockScreen #lockTime.lock-vector .lock-text{visibility:hidden}
 #screen #lockScreen #lockTime.lock-vector:before,
 #screen #lockScreen #lockTime.lock-vector:after{
   content:"";position:absolute;inset:0;margin:auto;
   width:min(86cqw,calc(var(--unit) * var(--number-width)));height:100%;
-  -webkit-mask:var(--digits) center/100% 100% no-repeat;
-  mask:var(--digits) center/100% 100% no-repeat;
 }
 #screen #lockScreen #lockTime.lock-vector:before{
+  -webkit-mask:var(--digits) center/100% 100% no-repeat;
+  mask:var(--digits) center/100% 100% no-repeat;
   background:var(--lock-ink);
-  background:linear-gradient(155deg,
-    color-mix(in srgb,var(--lock-ink) 78%,transparent),
-    color-mix(in srgb,var(--lock-ink) 51%,transparent) 34%,
-    color-mix(in srgb,var(--lock-ink) 69%,transparent) 59%,
-    color-mix(in srgb,var(--lock-ink) 45%,transparent) 81%,
-    color-mix(in srgb,var(--lock-ink) 76%,transparent));
-  -webkit-backdrop-filter:blur(5px) brightness(1.2) saturate(1.55);
-  backdrop-filter:blur(5px) brightness(1.2) saturate(1.55)
+  background:
+    linear-gradient(159deg,#fff1 4%,#ffffff39 23%,#fff0 37%,#ffffff02 60%,#ffffff30 75%,#fff0 95%),
+    linear-gradient(30deg,#ffffff22,transparent 28%,#ffffff10 68%,transparent 82%),
+    color-mix(in srgb,var(--lock-ink) 20%,transparent);
+  -webkit-backdrop-filter:blur(3.1px) brightness(1.26) saturate(1.32);
+  backdrop-filter:blur(3.1px) brightness(1.26) saturate(1.32)
 }
 #screen #lockScreen #lockTime.lock-vector:after{
-  background:linear-gradient(155deg,#fff,#fff7 34%,#fffe 74%,#fff6);
-  -webkit-mask-image:var(--digits),var(--digits);
-  -webkit-mask-position:center,.55px .8px;-webkit-mask-composite:xor;
-  mask-image:var(--digits),var(--digits);mask-position:center,.55px .8px;mask-composite:exclude;
+  background:var(--clock-glints) center/100% 100% no-repeat;
 }
 #screen #lockScreen[data-clock-finish=solid] #lockTime.lock-vector:before{
   background:var(--lock-ink);-webkit-backdrop-filter:none;backdrop-filter:none

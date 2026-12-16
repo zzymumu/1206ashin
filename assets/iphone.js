@@ -86,83 +86,176 @@ function systemArtwork(id) {
   document.addEventListener('DOMContentLoaded',syncDisplay);
 })();
 
-// A variable-height clock. Extend the stems without stretching the dots
-// or the bowls of the numerals. The two masks follow the wallpaper beneath.
-function lockClockArt(time,weight,length) {
-  const H=100+248*length, stroke=8+(weight-300)*.031+length*2;
-  const a=stroke/2+1.1, b=H-a, mid=H/2, bend=length*7;
-  const widths=[77,44,70,71,76,70,74,69,73,74];
-  let x=0,marks='';
-  for(const digit of time){
+// Optical sizes in units of one short numeral (100). Allocate the width
+// first so that even a long 20:00 has round dots and full-width stems.
+function lockClockArt(time, weight, length) {
+  const mix=(a,b)=>a+(b-a)*length;
+  const widths=[76,44,70,71,79,71,74,70,73,74];
+  const slots=[];
+  let width=0;
+  for(const [i,digit] of [...time].entries()){
+    if(i && digit!==':' && time[i-1]!==':')width+=digit==='1'?mix(2.6,1.4):mix(5.5,6);
+    const w=digit===':'?38.6:widths[Number(digit)];
+    slots.push({digit,x:width,w});
+    width+=w;
+  }
+  const zoom=Math.min(mix(1,1.3),389/width);
+  const h=(100+257*length)/zoom, mid=h/2;
+  // Thin settings open the counters. Above the regular weight, reduce the
+  // gain to avoid closing the smaller counters of 6, 8 and 9.
+  const adjustment=(weight-600)*(weight<=600 ? .033 : .021);
+  const vertical=15.85+adjustment+length*(2.1+(1.30-zoom)*5);
+  const bar=mix(12.6,15.1)+adjustment*.82;
+  const top=1.2, base=h-top, crown=top+bar, floor=base-bar;
+  const cap=top+1.45, foot=h-cap;
+  const shapes=slots.map(({digit,x,w})=>{
     if(digit===':'){
-      const radius=stroke*.42+3.45;
-      for(const y of [H*.265,H*.735])
-        marks+='<circle cx="'+(x+11)+'" cy="'+y+'" r="'+radius+'" fill="white" stroke-width="0"/>';
-      x+=30;
-      continue;
+      const radius=mix(8.95,10.6)+adjustment*.27;
+      const opening=time.length===4?length*.052:0;
+      return [.273+opening,.735+opening].map(f=>
+        `<circle cx="${x+w/2}" cy="${h*f}" r="${radius}"/>`).join('');
     }
-    const w=widths[Number(digit)],r=w-a,c=w/2,t=32+bend,v=H-t;
-    let d='';
+    const left=1.2, right=w-left, cx=w/2;
+    const il=left+vertical, ir=right-vertical;
+    let d;
     switch(digit){
       case '0': {
-        const h=45+bend;
-        d='M'+c+' '+a+' C'+(r-9)+' '+a+' '+r+' '+(h-24)+' '+r+' '+h+
-          ' V'+(H-h)+' C'+r+' '+(H-h+24)+' '+(r-9)+' '+b+' '+c+' '+b+
-          ' C'+(a+9)+' '+b+' '+a+' '+(H-h+24)+' '+a+' '+(H-h)+
-          ' V'+h+' C'+a+' '+(h-24)+' '+(a+9)+' '+a+' '+c+' '+a+'Z';
+        const y=mix(45,39), z=h-y;
+        const oval=(l,r,t,b)=>`M${cx} ${t}
+          C${cx+(r-cx)*.67} ${t} ${r} ${t+(y-t)*.36} ${r} ${y}
+          V${z} C${r} ${b-(b-z)*.36} ${cx+(r-cx)*.67} ${b} ${cx} ${b}
+          C${cx-(cx-l)*.67} ${b} ${l} ${b-(b-z)*.36} ${l} ${z}
+          V${y} C${l} ${t+(y-t)*.36} ${cx-(cx-l)*.67} ${t} ${cx} ${t}Z`;
+        d=oval(left,right,top,base)+oval(il,ir,crown,floor);
         break;
       }
-      case '1':
-        d='M6 '+(a+20)+' L'+(r-4)+' '+a+' H'+r+' V'+(H-1);
+      case '1': {
+        const flag=(ir-left)*.74;
+        d=`M${left} ${cap+flag} L${ir} ${cap} H${right} V${foot} H${ir}
+          V${crown+3} L${left} ${crown+3+flag}Z`;
         break;
-      case '2':
-        d='M'+a+' '+(t+1)+' C'+a+' '+(a+10)+' 20 '+a+' 35 '+a+
-          ' C50 '+a+' '+r+' '+(a+9)+' '+r+' '+(t-2)+
-          ' V'+(mid-20-length*38)+' Q'+r+' '+(mid-9-length*19)+' 47 '+(mid+4-length*2)+
-          ' L'+(a+7)+' '+(b-10)+' Q'+a+' '+(b-4)+' '+a+' '+b+' H'+(w-1);
+      }
+      case '2': {
+        // Offset two parallel rails by the pen width. The shoulder ends
+        // tangent to each rail at every height, including very thin faces.
+        const peak=mix(30,34), turn=mix(30,74), bend=mix(12.5,29);
+        const rise=floor+2-turn-bend;
+        let slope=(right-il)/rise;
+        for(let n=0;n<4;n++)slope=(right-left-vertical*Math.hypot(1,slope))/rise;
+        const inset=vertical*Math.hypot(1,slope);
+        const innerBend=bend-(inset-vertical)/slope;
+        d=`M${left} ${peak} C2 12 15 ${top} 35 ${top}
+          C55 ${top} ${right} 12 ${right} ${peak}
+          V${turn} Q${right} ${turn+bend} ${right-bend*slope} ${turn+2*bend}
+          L${left+inset+2*slope} ${floor} H${right} V${foot} H${left} V${floor+2}
+          L${ir-innerBend*slope} ${turn+2*innerBend}
+          Q${ir} ${turn+innerBend} ${ir} ${turn} V${peak}
+          C${ir} ${crown+5.5} 45 ${crown} 35 ${crown}
+          C25 ${crown} ${il} ${crown+6} ${il} ${peak}Z`;
         break;
-      case '3':
-        d='M'+(a+1)+' '+(t-2)+' C'+(a+2)+' '+(a+7)+' 23 '+a+' 35 '+a+
-          ' Q'+(r-2)+' '+a+' '+(r-2)+' '+(t-2)+' V'+(mid-22)+
-          ' Q'+(r-2)+' '+(mid-1)+' 35 '+(mid-1)+' H25 M35 '+(mid-1)+
-          ' Q'+r+' '+(mid-1)+' '+r+' '+(mid+20)+' V'+(v+1)+
-          ' Q'+r+' '+b+' 35 '+b+' C21 '+b+' '+a+' '+(b-8)+' '+a+' '+v;
+      }
+      case '3': {
+        const seam=mid-2, y=seam-bar*.47, z=seam+bar*.47;
+        d=`M2 28 C3 12 16 ${top} 35 ${top}
+          C55 ${top} ${right-2} 11 ${right-2} 27 V${seam-21}
+          Q${right-2} ${seam-5} 49 ${seam}
+          Q${right} ${seam+3} ${right} ${seam+22} V${base-27}
+          C${right} ${base-10} 55 ${base} 35 ${base}
+          C15 ${base} 2 ${base-11} 1 ${base-28} H${il}
+          Q${il+1} ${floor} 35 ${floor} Q${ir} ${floor} ${ir} ${base-28}
+          V${seam+22} Q${ir} ${z} 34 ${z} H24 V${y} H34
+          Q${ir-2} ${y} ${ir-2} ${seam-21} V27
+          Q${ir-2} ${crown} 35 ${crown} Q${il+2} ${crown} ${il+1} 28Z`;
         break;
-      case '4':
-        d='M'+(w-21)+' '+(H-1)+' V'+a+' H'+(w-30)+' L'+a+' '+(H-36)+
-          ' V'+(H-31)+' H'+(w-1);
+      }
+      case '4': {
+        const outer=65, inner=outer-vertical+mix(.55,1.55);
+        const low=base-mix(18.8,30), rail=low-bar;
+        const slope=inner-mix(10,13);
+        d=`M${left} ${rail-1} L${slope} ${cap} H${outer} V${rail} H${right}
+          V${low} H${outer} V${foot} H${inner} V${low} H${left}Z
+          M${il-1.7} ${rail} H${inner} V${crown+mix(-2,14)}Z`;
         break;
-      case '5':
-        d='M'+(w-5)+' '+a+' H'+(a+3)+' L'+a+' '+(mid-2)+' H'+(a+2)+
-          ' Q17 '+(mid-11)+' 36 '+(mid-11)+' Q'+r+' '+(mid-11)+' '+r+' '+(mid+15)+
-          ' V'+v+' Q'+r+' '+b+' 35 '+b+' Q'+(a+3)+' '+b+' '+a+' '+(v+3);
+      }
+      case '5': {
+        const y=mid-mix(14,19), z=base-32;
+        d=`M6 ${cap} H${right-5} V${crown+1} H${il+3} L${il+1} ${y+8}
+          Q26 ${y} 39 ${y} C58 ${y} ${right} ${y+13} ${right} ${y+31}
+          V${z} C${right} ${base-12} 56 ${base} 35 ${base}
+          C15 ${base} 2 ${base-12} 1 ${base-28} H${il}
+          Q${il+2} ${floor} 35 ${floor} Q${ir} ${floor} ${ir} ${z}
+          V${y+31} Q${ir} ${y+bar} 35 ${y+bar}
+          Q23 ${y+bar} ${il} ${y+bar+9} H3Z`;
         break;
-      case '6': case '9':
-        d='M'+(r-2)+' '+(t-4)+' Q'+(r-6)+' '+a+' 38 '+a+' Q'+a+' '+a+' '+a+' '+(t+13)+
-          ' V'+(v-5)+' C'+a+' '+(v+9)+' 19 '+b+' 38 '+b+' Q'+r+' '+b+' '+r+' '+(v-2)+
-          ' V'+(mid+15)+' Q'+r+' '+(mid-10)+' 38 '+(mid-10)+' Q'+a+' '+(mid-10)+' '+a+' '+(mid+15);
+      }
+      case '6': case '9': {
+        const y=h*mix(.35,.318), turn=mix(46,36), z=base-31;
+        const tail=top+mix(26,56), tip=ir-2+length, shoulder=mix(27,31);
+        d=`M${right-2+length} ${tail} H${tip} V${shoulder}
+          C${tip-1} ${crown+4} 45 ${crown} 38 ${crown}
+          C23 ${crown} ${il} ${turn-14} ${il} ${turn} V${y+12}
+          Q25 ${y} 40 ${y} C59 ${y} ${right} ${y+12} ${right} ${y+31}
+          V${z} C${right} ${base-12} 58 ${base} 37 ${base}
+          C14 ${base} ${left} ${base-16} ${left} ${z-10} V${turn}
+          C${left} 17 14 ${top} 38 ${top}
+          C56 ${top} ${right-4} 11 ${right-2+length} ${shoulder}Z
+          M37 ${y+bar} C${il+8} ${y+bar} ${il} ${y+21} ${il} ${y+31}
+          V${z} C${il} ${floor-7} ${il+8} ${floor} 37 ${floor}
+          C${ir-8} ${floor} ${ir} ${floor-7} ${ir} ${z} V${y+31}
+          C${ir} ${y+21} ${ir-7} ${y+bar} 37 ${y+bar}Z`;
         break;
+      }
       case '7':
-        d='M1 '+a+' H'+r+' V'+(a+4)+' L20 '+(H-2);
+        d=`M1 ${cap} H${right} V${crown+1} L${right-37} ${foot} H${ir-38}
+          L${ir+1} ${crown+1} H1Z`;
         break;
       case '8': {
-        const k=mid-2;
-        d='M'+c+' '+a+' Q'+(r-3)+' '+a+' '+(r-3)+' '+(t-3)+' V'+(k-19)+
-          ' Q'+(r-3)+' '+k+' '+c+' '+k+' Q'+(a+3)+' '+k+' '+(a+3)+' '+(k-19)+
-          ' V'+(t-3)+' Q'+(a+3)+' '+a+' '+c+' '+a+'Z M'+c+' '+k+
-          ' Q'+r+' '+k+' '+r+' '+(k+21)+' V'+(v+1)+' Q'+r+' '+b+' '+c+' '+b+
-          ' Q'+a+' '+b+' '+a+' '+(v+1)+' V'+(k+21)+' Q'+a+' '+k+' '+c+' '+k+'Z';
+        const k=mid-2, z=k+22, y=k-20, l=left+3, r=right-3;
+        d=`M${cx} ${top} C55 ${top} ${r} 12 ${r} 27 V${y}
+          Q${r} ${k-6} 53 ${k} Q${right} ${k+5} ${right} ${z} V${base-27}
+          Q${right} ${base} ${cx} ${base} Q${left} ${base} ${left} ${base-27} V${z}
+          Q${left} ${k+5} 20 ${k} Q${l} ${k-6} ${l} ${y} V27
+          C${l} 12 18 ${top} ${cx} ${top}Z`;
+        const inside=(x1,x2,t,b,s,e)=>`M${cx} ${t} Q${x2} ${t} ${x2} ${s} V${e}
+          Q${x2} ${b} ${cx} ${b} Q${x1} ${b} ${x1} ${e} V${s}
+          Q${x1} ${t} ${cx} ${t}Z`;
+        d+=inside(il+2,ir-2,crown,k-bar/2,27,y)+inside(il,ir,k+bar/2,floor,z,base-27);
         break;
       }
     }
-    marks+='<path transform="translate('+x+' 0)'+(digit==='9'?' rotate(180 '+c+' '+mid+')':'')+'" d="'+d+'"/>';
-    x+=w+8;
-  }
-  const width=x-8;
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+H+'" preserveAspectRatio="none">';
-  const ink='<g stroke="white" stroke-width="'+stroke+'" stroke-linejoin="round" fill="none">'+marks+'</g>';
-  const url=body=>'url("data:image/svg+xml,'+encodeURIComponent(svg+body+'</svg>')+'")';
-  return {image:url(ink), width:width/100*(1+length*.2)};
+    const rotation=digit==='9'?` rotate(180 ${cx} ${mid})`:'';
+    return `<path transform="translate(${x} 0)${rotation}" d="${d}"/>`;
+  }).join('');
+  return lockGlassLayers(shapes,width,h,zoom);
+}
+
+// Separate the silhouette from the bevel so the real wallpaper can show
+// through in the game and in the live crop preview, even while dragging.
+function lockGlassLayers(shapes,width,h,zoom){
+  shapes=shapes.replace(/\d+\.\d+/g,n=>String(Math.round(Number(n)*100)/100)).replace(/\s+/g,' ');
+  const open='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+width+' '+h+'" preserveAspectRatio="none">';
+  const source=body=>'url("data:image/svg+xml,'+encodeURIComponent(open+body+'</svg>')+'")';
+  const face='<g id="ink" fill-rule="evenodd" stroke-linejoin="round">'+shapes+'</g>';
+  const mask=source('<g stroke="white" stroke-width="2.1" fill="white">'+face+'</g>');
+  const shine=source(`<defs>${face}
+    <filter id="bevel" color-interpolation-filters="sRGB" x="-6%" y="-6%" width="112%" height="112%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.8" result="soft"/>
+      <feOffset in="soft" dx="1.4" dy="1.65" result="shade"/>
+      <feComposite in="SourceAlpha" in2="shade" operator="out" result="lip"/>
+      <feOffset in="SourceAlpha" dx=".45" dy=".85" result="low"/>
+      <feComposite in="SourceAlpha" in2="low" operator="out" result="rim"/>
+      <feOffset in="SourceAlpha" dx="-.65" dy="-1.05" result="high"/>
+      <feComposite in="SourceAlpha" in2="high" operator="out" result="base"/>
+      <feComposite in="rim" in2="base" operator="arithmetic" k2=".65" k3=".42" result="edges"/>
+      <feComposite in="edges" in2="lip" operator="arithmetic" k2="1" k3=".33" result="light"/>
+      <feFlood flood-color="white"/>
+      <feComposite in2="light" operator="in"/>
+    </filter>
+    </defs>
+
+    <use xlink:href="#ink" fill="none" stroke="white" stroke-width="1.8" opacity=".16"/>
+    <use xlink:href="#ink" fill="white" stroke="white" stroke-width="2.1" filter="url(#bevel)"/> `);
+  return {mask,shine,width:width*zoom/100};
 }
 function displayLockTime(node,time){
   const lock=node.closest('#lockScreen');
@@ -180,8 +273,9 @@ function displayLockTime(node,time){
   const vector=CSS.supports('(-webkit-mask-image:linear-gradient(black,black)) or (mask-image:linear-gradient(black,black))')&&family==='system'&&/^\d{1,2}:\d{2}$/.test(time);
   node.classList.toggle('lock-vector',vector);
   if(vector){
-    const art=lockClockArt(time,weight,length);
-    node.style.setProperty('--digits',art.image);
+    const art=lockClockArt(time.replace(/^0(?=[1-9]:)/,''),weight,length);
+    node.style.setProperty('--digits',art.mask);
+    node.style.setProperty('--clock-glints',art.shine);
     node.style.setProperty('--number-width',String(art.width));
   }
 }
