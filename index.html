@@ -2706,8 +2706,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/delivery-menu.js?v=20261213a"></script>
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261216aff1">
-  <link rel="stylesheet" href="assets/iphone.css?v=20261213-3">
-  <script src="assets/iphone.js?v=20261215lineStory1"></script>
+  <link rel="stylesheet" href="assets/iphone.css?v=20261216lock1">
+  <script src="assets/iphone.js?v=20261216lock1"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=10">
   <script src="assets/novel-books.js?v=7"></script>
@@ -2724,8 +2724,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script defer src="assets/photos.js?v=20261213c"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
-  <link rel="stylesheet" href="assets/wallpaper.css?v=20261213b">
-  <script defer src="assets/wallpaper.js?v=20261213c"></script>
+  <link rel="stylesheet" href="assets/wallpaper.css?v=20261216lock1">
+  <script defer src="assets/wallpaper.js?v=20261216lock1"></script>
   <link rel="stylesheet" href="assets/line-crop.css?v=20261213a">
   <script defer src="assets/line-crop.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/notes.css?v=20261216c1">
@@ -2792,7 +2792,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         </div>
         <div class="unlock-hint">向上滑動以解鎖</div>
         <div class="lock-bottom">
-          <button class="round-control" aria-label="手電筒" id="flashlight"><svg viewBox="0 0 24 28" fill="currentColor"><path d="M8 1h8a1.5 1.5 0 0 1 1.5 1.5v1H6.5v-1A1.5 1.5 0 0 1 8 1ZM6.5 4.7h11v1.1c0 2.1-2.2 3.1-2.2 5v14.4c0 1-.8 1.8-1.8 1.8h-3c-1 0-1.8-.8-1.8-1.8V10.8c0-1.9-2.2-2.9-2.2-5zM12 11a1.7 1.7 0 0 0-1.7 1.7V16a1.7 1.7 0 1 0 3.4 0v-3.3A1.7 1.7 0 0 0 12 11Z" fill-rule="evenodd"/><circle cx="12" cy="15.8" r="1.1"/></svg></button>
+          <button class="round-control" aria-label="手電筒" id="flashlight" aria-pressed="false"><svg viewBox="0 0 24 28" fill="currentColor"><path d="M8 1h8a1.5 1.5 0 0 1 1.5 1.5v1H6.5v-1A1.5 1.5 0 0 1 8 1ZM6.5 4.7h11v1.1c0 2.1-2.2 3.1-2.2 5v14.4c0 1-.8 1.8-1.8 1.8h-3c-1 0-1.8-.8-1.8-1.8V10.8c0-1.9-2.2-2.9-2.2-5zM12 11a1.7 1.7 0 0 0-1.7 1.7V16a1.7 1.7 0 1 0 3.4 0v-3.3A1.7 1.7 0 0 0 12 11Z" fill-rule="evenodd"/><circle cx="12" cy="15.8" r="1.1"/></svg></button>
           <button class="round-control" aria-label="相機" id="lockCamera"><svg viewBox="0 0 28 28" fill="currentColor"><path fill-rule="evenodd" d="M5.5 6.8H8l1.2-2.1c.4-.7 1-1.1 2-1.1h5.6c1 0 1.6.4 2 1.1L20 6.8h2.5A3.5 3.5 0 0 1 26 10.3v10a3.5 3.5 0 0 1-3.5 3.5h-17A3.5 3.5 0 0 1 2 20.3v-10a3.5 3.5 0 0 1 3.5-3.5ZM14 9a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z"/><circle cx="14" cy="15" r="4.3"/></svg></button>
         </div>
       </section>
@@ -3047,7 +3047,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   },{once:true});
   function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
-  const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"long"});
+  const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"short"});
   function readTimelineEventsForPhone(){
     try{
       const raw=localStorage.getItem(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY))||
@@ -3119,7 +3119,15 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const date=part("month")+"月"+part("day")+"日 "+part("weekday");
     displayLockTime($("#lockTime"),time);$("#statusTime").textContent=time;$("#lockDate").textContent=date;renderHomeWidgets();
   }
-  updateClock();setInterval(updateClock,10000);
+  let phoneMinuteTimer;
+  function syncPhoneMinute(){
+    clearTimeout(phoneMinuteTimer);
+    updateClock();
+    phoneMinuteTimer=setTimeout(syncPhoneMinute,60015-Date.now()%60000);
+  }
+  syncPhoneMinute();
+  window.addEventListener("pageshow",syncPhoneMinute);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPhoneMinute()});
   let statusAppearanceRequest=0;
   function clearStatusWallpaperAppearance(){
     const status=$("#status");
@@ -3217,7 +3225,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lockScreen.classList.remove("lock-return");
     lockScreen.classList.add("lock-exit");
     const onLockExit=e=>{
-      if(e.target!==lockScreen||e.animationName!=="lockScreenExit")return;
+      if(e.target!==lockScreen||e.animationName!=="lockExit")return;
       lockScreen.style.display="none";
       lockScreen.classList.remove("lock-exit");
       lockScreen.removeEventListener("animationend",onLockExit);
@@ -3242,7 +3250,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     lockScreen.classList.remove("lock-exit");
     lockScreen.classList.add("lock-return");
     const onLockReturn=e=>{
-      if(e.target!==lockScreen||e.animationName!=="lockScreenReturn")return;
+      if(e.target!==lockScreen||e.animationName!=="lockReturn")return;
       lockScreen.classList.remove("lock-return");
       lockScreen.removeEventListener("animationend",onLockReturn);
     };
@@ -3290,41 +3298,43 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   function deleteDigit(){if(!entered.length)return;entered=entered.slice(0,-1);updateDots();$("#passcodeError").classList.remove("show")}
   let touchStartX=0,touchStartY=null,lockMoved=false,suppressLockClick=false;
-  $("#lockScreen").addEventListener("touchstart",e=>{
-    if(e.target.closest("button")){touchStartY=null;return}
-    touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;lockMoved=false;
-    lockScreen.style.transition="none";
+  function releaseLockDrag(){
+    touchStartY=null;lockMoved=false;
+    lockScreen.classList.remove("lock-dragging");
+    lockScreen.style.removeProperty("--lock-drag");
+  }
+  lockScreen.addEventListener("touchstart",e=>{
+    releaseLockDrag();
+    if(e.touches.length!==1||e.target.closest("button"))return;
+    touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;
   },{passive:true});
-  $("#lockScreen").addEventListener("touchmove",e=>{
+  lockScreen.addEventListener("touchmove",e=>{
     if(touchStartY===null)return;
-    const delta=e.touches[0].clientY-touchStartY;
-    if(Math.abs(delta)>8)lockMoved=true;
-    if(delta<0){
-      const offset=Math.max(-42,delta);
-      lockScreen.style.transform="translate3d(0,"+offset+"px,0)";
-      lockScreen.style.opacity=String(Math.max(.76,1+offset/180));
+    const left=touchStartX-e.touches[0].clientX,up=touchStartY-e.touches[0].clientY;
+    if(!lockMoved){
+      if(Math.hypot(left,up)<=9)return;
+      cancelWallHold();
+      lockMoved=true;
+      lockScreen.classList.add("lock-dragging");
     }
+    const sideways=left>Math.abs(up)*1.4;
+    const x=sideways?-Math.min(62,left*.48):0;
+    const y=sideways?0:-Math.min(80,Math.max(0,up)*.68);
+    lockScreen.style.setProperty("--lock-drag",x+"px "+y+"px");
   },{passive:true});
-  $("#lockScreen").addEventListener("touchend",e=>{
+  lockScreen.addEventListener("touchend",e=>{
     if(touchStartY===null)return;
-    const distance=touchStartY-e.changedTouches[0].clientY;
-    lockScreen.style.transition="";
-    lockScreen.style.transform="";
-    lockScreen.style.opacity="";
-    touchStartY=null;
-    const left=touchStartX-e.changedTouches[0].clientX;
-    if(left>60&&left>Math.abs(distance)*1.4){
-      lockMoved=true;openLockCamera();
-    }else if(distance>48){
-      suppressLockClick=true;showPasscode();
-      setTimeout(()=>{suppressLockClick=false},450);
-    }
-    if(lockMoved&&!suppressLockClick){
+    const left=touchStartX-e.changedTouches[0].clientX,up=touchStartY-e.changedTouches[0].clientY;
+    if(lockMoved||Math.hypot(left,up)>9){
       suppressLockClick=true;
       setTimeout(()=>{suppressLockClick=false},450);
     }
-    lockMoved=false;
+    releaseLockDrag();
+    if(left>60&&left>Math.abs(up)*1.4)openLockCamera();
+    else if(up>48&&up>Math.abs(left)*.7)showPasscode();
   },{passive:true});
+  lockScreen.addEventListener("touchcancel",releaseLockDrag,{passive:true});
+  document.addEventListener("visibilitychange",releaseLockDrag);
   $("#lockScreen").addEventListener("click",e=>{
     if(suppressLockClick){suppressLockClick=false;return}
     if(!e.target.closest("button"))showPasscode();
@@ -3338,10 +3348,18 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       document.querySelectorAll("#keypad .key.pressed").forEach(b=>b.classList.remove("pressed"));
     });
   });
+  // A tap right after an upward flick may not synthesize a click. Accept
+  // one touch release on the original key, preserving keyboard/mouse input.
+  $("#keypad").addEventListener("touchend",e=>{
+    const key=e.target.closest("button[data-key]");
+    if(!key||!e.cancelable||e.changedTouches.length!==1)return;
+    e.preventDefault();
+    const t=e.changedTouches[0];
+    if(key.contains(document.elementFromPoint(t.clientX,t.clientY)))enterDigit(key.dataset.key);
+  },{passive:false});
   $("#keypad").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.key)enterDigit(b.dataset.key);if(b.dataset.action==="delete")deleteDigit()});
   $("#cancelPasscode").addEventListener("click",cancelPasscode);
   $("#deletePasscode").addEventListener("click",deleteDigit);
-  $("#flashlight").addEventListener("click",()=>showToast("手電筒已開啟"));
   // A hold on the wallpaper uses the same keypad as normal unlock.
   let waitingForGallery=false,wallPress=null,wallRelease=false;
   // A long press can end over the already visible keypad. Consume only the
@@ -3361,8 +3379,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const hold=wallPress={x:e.clientX,y:e.clientY,id:e.pointerId};
     hold.timer=setTimeout(()=>{
       if(wallPress!==hold||document.hidden||activeApp||homeScreen.classList.contains("visible")||lockScreen.classList.contains("lock-exit"))return;
-      cancelWallHold();touchStartY=null;lockMoved=false;suppressLockClick=true;
-      lockScreen.style.transition=lockScreen.style.opacity=lockScreen.style.transform="";
+      cancelWallHold();releaseLockDrag();suppressLockClick=true;
       setTimeout(()=>{suppressLockClick=false},700);
       waitingForGallery=true;wallRelease=true;hapticFeedback(18);showPasscode();
     },520);
@@ -3381,26 +3398,39 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     renderApp("camera");
   }
   function lockShortcut(button,activate){
-    let timer=0,ready=false;
-    function clear(){clearTimeout(timer);timer=0;ready=false;button.classList.remove("holding")}
+    let timer=0,press=null;
+    function clear(){clearTimeout(timer);press=null;button.classList.remove("holding")}
     button.addEventListener("pointerdown",event=>{
-      if(event.pointerType==="mouse")return;
+      if(!event.isPrimary||event.pointerType==="mouse"||event.button!==0)return;
       clear();button.setPointerCapture(event.pointerId);button.classList.add("holding");
-      timer=setTimeout(()=>{ready=true;hapticFeedback(12)},360);
+      press={id:event.pointerId,start:event.timeStamp};
+      timer=setTimeout(()=>hapticFeedback(12),360);
     });
     button.addEventListener("pointermove",event=>{
-      if(!timer)return;
+      if(press?.id!==event.pointerId)return;
       const box=button.getBoundingClientRect();
       if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)clear();
     });
-    button.addEventListener("pointerup",()=>{const fire=ready;clear();if(fire)activate()});
-    button.addEventListener("pointercancel",clear);
+    button.addEventListener("pointerup",event=>{
+      if(press?.id!==event.pointerId)return;
+      const fire=event.timeStamp-press.start>=360;
+      clear();
+      // The release can otherwise tap through to the newly opened camera.
+      if(fire){wallRelease=true;activate()}
+    });
+    for(const name of ["pointercancel","lostpointercapture"])button.addEventListener(name,clear);
+    document.addEventListener("visibilitychange",clear);
     button.addEventListener("contextmenu",event=>event.preventDefault());
     button.addEventListener("click",event=>{
       if(event.detail===0||event.pointerType==="mouse")activate();
     });
   }
   lockShortcut($("#lockCamera"),openLockCamera);
+  lockShortcut($("#flashlight"),()=>{
+    const on=$("#flashlight").getAttribute("aria-pressed")!=="true";
+    $("#flashlight").setAttribute("aria-pressed",String(on));
+    lockScreen.classList.toggle("screen-light",on);
+  });
   document.addEventListener("keydown",e=>{
     if(passcodeScreen.classList.contains("visible")){
       if(/^[0-9]$/.test(e.key))enterDigit(e.key);
@@ -17802,14 +17832,20 @@ function bshopProductCard(id,item){
   appWindow.addEventListener("pointerdown",e=>{
     const bar=e.target.closest(".app-homebar");
     if(!bar||!e.isPrimary||e.button!==0||activeApp==="voice-memos")return;
-    barPointer={id:e.pointerId,y:e.clientY};
+    barPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
     bar.setPointerCapture?.(e.pointerId);
   });
   appWindow.addEventListener("pointerup",e=>{
     if(barPointer?.id!==e.pointerId)return;
-    const dy=barPointer.y-e.clientY;
+    const dy=barPointer.y-e.clientY,dx=barPointer.x-e.clientX;
     barPointer=null;
-    if(dy>24&&activeApp&&appWindow.classList.contains("visible"))goHome();
+    if(!activeApp||!appWindow.classList.contains("visible"))return;
+    // A camera swipe can suppress the browser click on the next tap.
+    // Return to the locked screen on release and consume any delayed click.
+    if(lockedCamera&&activeApp==="camera"&&(dy>24||Math.hypot(dx,dy)<18)){
+      wallRelease=true;
+      goHome();
+    }else if(dy>24)goHome();
   });
   appWindow.addEventListener("pointercancel",()=>{barPointer=null});
   const clockObserver=new MutationObserver(()=>{const el=$("#clockAppTime");if(el){const now=new Date();el.textContent=phoneTimeFormat.format(now)}});

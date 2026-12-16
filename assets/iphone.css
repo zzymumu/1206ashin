@@ -56,92 +56,143 @@ html.ios-home-launch #screen{
   --phone-bottom:max(env(safe-area-inset-bottom,0px),var(--phone-gap-bottom,0px));
   --app-bar:max(34px,var(--phone-bottom),calc(var(--phone-gap-bottom,0px) + 30px));
 }
+/* Lock Screen and its full-size shadow preview use the same geometry. */
 #screen>#lockScreen{
-  --clock-top:max(calc(var(--phone-top) + 7px),calc(10cqh - 2.85cqw));
-  --shortcut:clamp(44px,13.27cqw,60px);
+  --clock-top:max(calc(var(--phone-top) + 12px),9.3cqh);
+  --date-line:clamp(19px,6.36cqw,28px);
+  --clock-gap:clamp(5px,1.1cqh,11px);
+  --unit:min(22cqw,12.5cqh);
+  --clock-height:calc(var(--unit) * (1 + 2.48 * var(--clock-length,0)));
+  --clock-y:calc(var(--clock-top) + var(--date-line) + var(--clock-gap));
+  --shortcut:clamp(44px,14.5cqw,64px);
+  --base:max(calc(var(--phone-bottom) + 10px),calc(8.92cqh - var(--shortcut)/2));
+  --lock-ink:var(--wp-clock,#fff);
+  --lock-rim:inset 0 1px 1px #ffffff9a,inset 0 -1px 1.2px #ffffff50,inset .6px 0 .8px #ffffff54,inset -.6px 0 .8px #fff3,0 4px 15px #0002;
   padding:0;touch-action:none;
-  background:linear-gradient(180deg,#03071358,transparent 34%,transparent 70%,#03071338 90%,#03071360);
+  background:linear-gradient(180deg,rgba(4,9,20,.29),rgba(7,9,14,.14) 22%,transparent 46%,transparent 71%,#08091425 91%,#04050c35);
 }
 #screen #lockScreen>.lock-content{padding:0;pointer-events:none}
 #screen #lockScreen .lock-face{
   position:absolute;top:var(--clock-top);left:0;right:0;display:flex;flex-direction:column;
-  align-items:center;padding:0;gap:0;pointer-events:none;color:white;
+  align-items:center;padding:0;gap:var(--clock-gap);pointer-events:none;color:var(--lock-ink)
 }
 #screen #lockScreen .face-padlock{display:none}
 #screen #lockScreen .lock-face #lockDate{
-  position:static!important;inset:auto!important;display:block;
-  font:550 clamp(15px,4.85cqw,22px)/1.18 var(--phone-font)!important;
-  letter-spacing:-.02em;text-shadow:0 1px 5px #0005;color:white;
+  position:static!important;display:block;height:var(--date-line);
+  font:590 clamp(15px,5.05cqw,22px)/var(--date-line) var(--phone-font)!important;
+  letter-spacing:-.025em;white-space:nowrap;text-shadow:0 .5px 3px #0003,0 2px 11px #0002!important;color:inherit!important
 }
 #screen #lockScreen .lock-face #lockTime.lock-time{
-  font:600 clamp(49px,min(30.4cqw,14cqh),144px)/.96 var(--phone-font)!important;
-  letter-spacing:-.035em!important;white-space:nowrap;
-  padding:0 .05em 0 .015em;margin:-.059em 0 0!important;
-  font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum"!important;
-  background:none!important;color:rgba(255,255,255,.97)!important;
-  -webkit-text-fill-color:currentColor!important;-webkit-text-stroke:0 transparent!important;
-  text-shadow:0 .008em .025em #0002,0 .02em .17em #0002!important;
-  width:max-content;filter:none!important;display:flex;align-items:center;
-  transform:scaleX(var(--time-fit,1))!important;transform-origin:center;
+  position:relative!important;inset:auto!important;flex:none;display:grid;place-items:center;
+  margin:0!important;padding:0!important;min-width:0;width:100%;height:var(--clock-height);
+  transform:none!important;filter:none!important;background:none!important;
+  font:600 calc(var(--unit) * 1.34)/1 var(--phone-font)!important;
+  font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.055em!important;
+  color:var(--lock-ink)!important;-webkit-text-fill-color:currentColor!important;
+  -webkit-text-stroke:0 transparent!important;text-shadow:none!important
 }
-#lockTime .time-divider{
-  position:relative;flex:none;width:.25em;height:.96em;overflow:hidden;
-  color:transparent;text-shadow:none;
+#screen #lockScreen #lockTime .lock-text{
+  display:block;font:inherit;letter-spacing:inherit;color:inherit;
+  transform:scaleY(calc(1 + 2.48 * var(--clock-length,0)));
+  text-shadow:0 1px 3px #0003,0 3px 12px #0002
 }
-#lockTime .time-divider:before,#lockTime .time-divider:after{
-  content:"";position:absolute;top:25%;left:50%;transform:translateX(-50%);
-  background:#fffffff7;border-radius:50%;width:.154em;height:.154em;
+#screen #lockScreen[data-wp-face=mono] #lockTime .lock-text {font-size:.94em}
+#screen #lockScreen:not([data-clock-finish=solid]) #lockTime:not(.lock-vector) .lock-text{
+  color:color-mix(in srgb,var(--lock-ink) 77%,transparent);
+  -webkit-text-stroke:.65px var(--lock-ink)
 }
-#lockTime .time-divider:after{top:59%}
+#screen #lockScreen #lockTime.lock-vector .lock-text{visibility:hidden}
+#screen #lockScreen #lockTime.lock-vector:before,
+#screen #lockScreen #lockTime.lock-vector:after{
+  content:"";position:absolute;inset:0;margin:auto;
+  width:min(86cqw,calc(var(--unit) * var(--number-width)));height:100%;
+  -webkit-mask:var(--digits) center/100% 100% no-repeat;
+  mask:var(--digits) center/100% 100% no-repeat;
+}
+#screen #lockScreen #lockTime.lock-vector:before{
+  background:var(--lock-ink);
+  background:linear-gradient(155deg,
+    color-mix(in srgb,var(--lock-ink) 78%,transparent),
+    color-mix(in srgb,var(--lock-ink) 51%,transparent) 34%,
+    color-mix(in srgb,var(--lock-ink) 69%,transparent) 59%,
+    color-mix(in srgb,var(--lock-ink) 45%,transparent) 81%,
+    color-mix(in srgb,var(--lock-ink) 76%,transparent));
+  -webkit-backdrop-filter:blur(5px) brightness(1.2) saturate(1.55);
+  backdrop-filter:blur(5px) brightness(1.2) saturate(1.55)
+}
+#screen #lockScreen #lockTime.lock-vector:after{
+  background:linear-gradient(155deg,#fff,#fff7 34%,#fffe 74%,#fff6);
+  -webkit-mask-image:var(--digits),var(--digits);
+  -webkit-mask-position:center,.55px .8px;-webkit-mask-composite:xor;
+  mask-image:var(--digits),var(--digits);mask-position:center,.55px .8px;mask-composite:exclude;
+}
+#screen #lockScreen[data-clock-finish=solid] #lockTime.lock-vector:before{
+  background:var(--lock-ink);-webkit-backdrop-filter:none;backdrop-filter:none
+}
+#screen #lockScreen[data-clock-finish=solid] #lockTime.lock-vector:after{display:none}
 #screen #lockScreen .lock-widgets{
-  position:absolute;inset:max(23.7cqh,calc(var(--clock-top) + 5.8cqw + min(27.7cqw,12.45cqh))) 9.8cqw auto;
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8.7cqw;
-  color:white;line-height:1.25;text-align:left;pointer-events:none;
-  text-shadow:0 1px 4px #0007,0 1px 12px #0003;z-index:3;
+  position:absolute;inset:calc(var(--clock-y) + var(--clock-height) + min(3.2cqw,1.7cqh)) 9.65cqw auto;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8.4cqw;
+  color:var(--lock-ink);text-align:left;pointer-events:none;
+  text-shadow:0 1px 4px #0005,0 1px 12px #0003;z-index:3;
 }
-#lockScreen .lock-widgets>div{min-width:0;font-size:min(3.8cqw,1.93cqh);font-weight:450}
+#screen #lockScreen[data-widget-edge=bottom] .lock-widgets{
+  top:auto;bottom:calc(var(--base) + var(--shortcut) + clamp(22px,4cqh,44px))
+}
+#lockScreen .lock-widgets>div{min-width:0;font-size:clamp(11px,min(3.75cqw,2.05cqh),17px);font-weight:450;line-height:1.32}
 #lockScreen .lock-widgets strong{
-  font-size:min(3.7cqw,1.92cqh);font-weight:600;line-height:1.3;
-  display:flex;align-items:center;gap:5px;margin:0 0 .15em;
+  font-size:1.01em;font-weight:640;line-height:1.3;
+  display:flex;align-items:center;gap:4px;margin:0 0 .11em;letter-spacing:-.02em;white-space:nowrap
 }
-#lockScreen .lock-widgets svg{width:1.1em;height:1.1em}
-#screen #lockScreen .lock-widgets :is(.lock-note,#lockWeatherPill){
+#lockScreen .lock-widgets svg{width:1.06em;height:1.06em;flex:none;stroke-linecap:round;stroke-linejoin:round}
+#screen #lockScreen .lock-widgets :is(.lock-note,#lockWeatherPill,[data-lock-birthday]){
   display:block!important;position:static!important;inset:auto!important;
   width:100%!important;max-width:100%!important;border-radius:0!important;
-  margin:0!important;padding:0!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;height:1.32em!important;min-height:0!important;
   background:none!important;font:inherit!important;box-shadow:none!important;
   border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   transform:none!important;letter-spacing:0!important;white-space:nowrap;
   color:inherit!important;text-shadow:inherit!important;text-overflow:ellipsis;overflow:hidden;
   text-align:left!important;
 }
-#lockWeatherEmoji{display:none}
+#screen #lockScreen .lock-widgets #lockWeatherPill #lockWeatherEmoji{display:none!important}
+#screen #lockScreen .lock-widgets #lockWeatherLabel{font:inherit;color:inherit;white-space:nowrap}
 #lockScreen .lock-widgets i{
-  display:block;height:clamp(3px,1.15cqw,6px);border-radius:12px;overflow:hidden;
-  margin-top:min(1.75cqw,1cqh);background:#ffffff62;box-shadow:0 1px 4px #0002;
+  display:block;height:clamp(3px,1.08cqw,5px);border-radius:12px;overflow:hidden;
+  margin-top:min(1.7cqw,.9cqh);background:#ffffff5c;box-shadow:0 1px 3px #0002;
 }
 #lockScreen .lock-widgets>div:first-child i:after{
   content:"";display:block;background:currentColor;border-radius:inherit;
-  height:100%;width:max(5px,var(--birthday-progress));
+  height:100%;width:max(5px,var(--birthday-progress))
 }
 #screen #lockScreen .lock-bottom{
-  position:absolute;inset:auto 0 max(calc(var(--phone-bottom) + 6px),calc(9.08cqh - var(--shortcut)/2));
-  padding:0 12.24cqw;display:flex;justify-content:space-between;align-items:center;z-index:4;
+  position:absolute;inset:auto 0 var(--base);
+  padding:0 calc(18.6cqw - var(--shortcut)/2);display:flex;justify-content:space-between;align-items:center;z-index:4
 }
 #screen #lockScreen .round-control{
-  width:var(--shortcut);height:var(--shortcut);padding:0;display:grid;place-items:center;
-  border:0!important;border-radius:50%;color:white;background:#1c1c1e52!important;
-  box-shadow:var(--glass-edge)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(1.45)!important;backdrop-filter:blur(22px) saturate(1.45)!important;
-  transition:transform .22s cubic-bezier(.2,.8,.3,1.4),background .18s;
+  position:relative;display:grid;place-items:center;flex:none;
+  width:var(--shortcut);height:var(--shortcut);padding:0;overflow:hidden;
+  border:0!important;border-radius:50%;color:white;
+  background:linear-gradient(145deg,#ffffff14,#ffffff02 45%,#FFFFFF0d),#1c1c2673!important;
+  box-shadow:var(--lock-rim)!important;touch-action:none;
+  -webkit-backdrop-filter:blur(17px) saturate(1.6);backdrop-filter:blur(17px) saturate(1.6)!important;
+  transition:transform .23s cubic-bezier(.24,.82,.22,1.65),color .18s;
 }
-#screen #lockScreen .round-control svg{width:55%;height:55%}
-#screen #lockScreen .round-control:is(:active,.holding){transform:scale(1.1)}
-#screen #lockScreen :is(.round-control.on,#flashlight[aria-pressed=true]){background:#fffffff0!important;color:#171920}
-#screen #lockScreen.screen-light{background:#fffa}
+#screen #lockScreen .round-control svg{display:block;width:52%;height:52%;margin:0;pointer-events:none}
+#screen #lockScreen #flashlight svg{width:56%;height:56%}
+#screen #lockScreen .round-control:is(:active,.holding){transform:scale(1.13);transition:transform .28s cubic-bezier(.18,.8,.27,1)}
+#screen #lockScreen #flashlight[aria-pressed=true]{background:white!important;color:#171920}
+#screen #lockScreen.screen-light{background:#fffd}
+#screen #lockScreen.screen-light :is(.lock-face,.lock-widgets,#lockDate,#lockTime.lock-time){
+  --lock-ink:#18191f;color:#18191f!important;text-shadow:none!important
+}
+#screen #lockScreen #flashlight[aria-pressed=true] svg{color:#171920!important;fill:currentColor!important}
+#screen #lockScreen.screen-light .lock-widgets i{background:#17192030}
+#screen #lockScreen.screen-light #lockTime.lock-vector:after{display:none}
 #screen #lockScreen .unlock-hint{
   position:absolute;inset:50% auto auto 50%!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none;
 }
+
 /* PIN is anchored to the usable screen even in a browser with its bars expanded. */
 #screen #passcodeScreen{
   --pin-size:clamp(40px,min(19.65cqw,9.65cqh),84px);
@@ -494,15 +545,13 @@ html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) 
 html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) #homeScreen{
   --widget-top:max(9.82cqh,calc(var(--phone-top) + 36px));
 }
-html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) #lockScreen{--clock-top:max(calc(var(--phone-top) + 32px),calc(10cqh - 2.85cqw))}
+html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) #lockScreen{--clock-top:max(calc(var(--phone-top) + 35px),9.3cqh)}
 @container (height < 625px){
   #homeScreen #homeWidgets>:is(.home-widget,.widget){padding-inline:2.65cqw;padding-bottom:2.6cqw}
   #homeWidgets .home-calendar-widget{padding-top:2.3cqw}
   #homeWidgets .home-calendar-days span{font-size:min(2.75cqw,1.48cqh)}
   #homeWidgets .home-calendar-month{font-size:2.55cqw;line-height:1.25}
-  #screen #lockScreen .lock-face #lockTime.lock-time{font-size:min(26cqw,13cqh)!important}
   #homeScreen{--widget-spacing:max(23px,calc(22.75cqh - var(--widget-size)))}
-  #screen #lockScreen .lock-widgets{top:calc(var(--clock-top) + 6cqw + 13cqh)}
 }
 @container (height < 535px){
   #screen #passcodeScreen .passcode-title{top:calc(var(--phone-top) + 7px)}
@@ -800,3 +849,40 @@ html:is(.ios-home-launch,.ios-browser) #screen:has(>.music-global-host.visible) 
 #appWindow #playerApiForm [data-ai-api-action="clear"] {background: white; color: #d72924}
 #appWindow .wallpaper-settings-buttons :is(button,.wallpaper-file-picker):active,
 #appWindow #playerApiForm button:active {opacity: .7}
+
+/* Only the controls follow the gesture. The wallpaper always fills the display. */
+@media (prefers-reduced-motion:no-preference){
+  #screen #lockScreen :is(.lock-face,.lock-bottom,.lock-widgets){
+    translate:var(--lock-drag,0 0);
+    transition:translate .32s cubic-bezier(.18,.8,.2,1.12)
+  }
+  #screen #lockScreen.lock-dragging :is(.lock-face,.lock-bottom,.lock-widgets){transition:none}
+  #screen #lockScreen.lock-exit :is(.lock-face,.lock-bottom,.lock-widgets){
+    translate:0 -86px;transition:translate .26s ease-out
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  #screen #lockScreen #lockTime.lock-vector:before{
+    background:var(--lock-ink);-webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  #screen #lockScreen #lockTime.lock-vector:after{display:none}
+}
+
+/* The installed version leaves the hardware status area entirely to iOS. */
+html:not(.ios-browser) #screen>#lockScreen:before{
+  content:"";position:absolute;right:10.4%;top:calc(var(--phone-top) - 12px);
+  height:clamp(0px,calc(var(--phone-top) - 38px),2px);width:13.7%;
+  border-radius:2px;background:#ffffff63;pointer-events:none
+}
+#screen:has(>#lockScreen:not([style*="display: none"]))>#status #statusTime{visibility:hidden}
+#screen:has(>#lockScreen:not([style*="display: none"]))>.dynamic-island:before{
+  content:"";position:absolute;top:50%;left:10px;translate:0 -50%;width:12px;height:15px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Crect x='1' y='8' width='14' height='11' rx='3' fill='white'/%3E%3Cpath d='M4 9V6a4 4 0 1 1 8 0v3' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E")
+}
+#screen #lockScreen.lock-screen:is(.lock-exit,.lock-return) :is(.lock-content,.lock-bottom,.unlock-hint){animation:none!important}
+#screen #lockScreen.lock-screen.lock-exit{animation:lockExit .26s cubic-bezier(.22,.61,.36,1) both!important}
+#screen #lockScreen.lock-screen.lock-return{animation:lockReturn .24s ease-out both!important}
+@media (prefers-reduced-motion:reduce){
+  #screen #lockScreen.lock-screen:is(.lock-exit,.lock-return){animation-duration:1ms!important}
+}
+#screen #passcodeScreen.closing{pointer-events:none!important}

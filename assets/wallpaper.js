@@ -607,7 +607,7 @@ async function wpImage(blob,frame,gestureLayer,state,onChange,onSwipe){
 const wpShelf='@wallpaper:gallery',sides=['lock','home'];
 const key=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const copy=x=>JSON.parse(JSON.stringify(x));
-const baseClock=()=>({family:'system',color:'#ffffff',weight:600,widgets:true});
+const baseClock=()=>({family:'system',color:'#ffffff',weight:600,widgets:true,length:0,finish:'glass',edge:'top'});
 const picture=(src='default')=>({src,zoom:1,x:.5,y:.5,style:'natural',blur:false});
 const blank=()=>({id:key(),lock:picture(),home:picture(),clock:baseClock()});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -625,6 +625,11 @@ function setClock(node,c){
   node.classList.toggle('wp-no-widgets',!c.widgets);
   node.style.setProperty('--wp-clock',c.color);
   node.style.setProperty('--wp-weight',c.weight);
+  node.dataset.clockLength=String(c.length||0);
+  node.dataset.clockFinish=c.finish==='solid'?'solid':'glass';
+  node.dataset.widgetEdge=c.edge==='bottom'?'bottom':'top';
+  const time=node.querySelector('#lockTime');
+  if(time)displayLockTime(time,time.textContent);
 }
 async function restore(open){
   try{
@@ -782,7 +787,7 @@ function mirrorSheet(){
     'html #screen.screen #homeScreen,html #screen.screen #lockScreen{position:absolute!important;display:block!important;inset:0!important;opacity:1!important;transform:none!important;visibility:visible!important}'+
     '#screen #homeScreen{background:none!important}#homeScreen #appPages,#homeScreen #homePager{transform:none!important;left:0!important;scroll-behavior:auto!important}'+
     '#screen .home-wallpaper,.home-wallpaper,#screen #lockScreen .unlock-hint{display:none!important}'+
-    ':host([editing]) #screen #lockScreen .lock-bottom{display:none!important}'+
+    ':host([editing]) #screen #lockScreen{--clock-top:max(calc(var(--phone-top) + 49px),9.3cqh)}:host([editing]) #screen #lockScreen .lock-bottom{display:none!important}'+
     ':host([editing]) #screen #homeScreen :is(#dock,.page-dots,.phone-find){display:none!important}'+
     ':host([editing]) #screen #homeScreen{--widget-top:max(calc(var(--phone-top) + 54px),9.82cqh)!important;mask-image:linear-gradient(black 70%,transparent 87%);-webkit-mask-image:linear-gradient(black 70%,transparent 87%)}';
   if(typeof CSSStyleSheet!=='undefined'&&CSSStyleSheet.prototype.replaceSync){
@@ -805,7 +810,7 @@ function wpMirror(screen,host,k,clock,editing=false){
   node.removeAttribute('style');node.removeAttribute('inert');
   node.classList.remove('lock-exit','lock-return','unlocking','entering','closing');
   for(const n of node.querySelectorAll('.home-wallpaper,.home-page:not(:first-child),.app-page:not(:first-child),[data-notification],script,iframe'))n.remove();
-  if(k==='lock')setClock(node,clock);
+  if(k==='lock'){node.classList.remove('screen-light');node.querySelector('#flashlight')?.setAttribute('aria-pressed','false');setClock(node,clock)}
   else node.classList.add('visible');
   wrap.append(node);html.append(wrap);root.append(html);
   function resize(){
@@ -815,20 +820,23 @@ function wpMirror(screen,host,k,clock,editing=false){
     el.style.transform='scale('+(host.clientWidth/w)+','+(host.clientHeight/h)+')';
     const time=node.querySelector('#lockTime');
     if(time?.offsetWidth){
-      const target=Math.min(w,h*.461)*(time.textContent.length===5?.781:.605);
-      time.style.setProperty('--time-fit',Math.min(1.14,Math.max(.85,target/time.offsetWidth)));
       if(editing){
-        const top=host.getBoundingClientRect().top;
-        const clockBox=time.getBoundingClientRect();
+        const top=host.getBoundingClientRect().top,box=time.getBoundingClientRect();
         const widgets=node.querySelector('.lock-widgets')?.getBoundingClientRect();
         const ring=host.querySelector('.wp-clock-ring'),group=host.querySelector('.wp-widget-ring');
-        const bottom=widgets?.height?widgets.top-top-8:clockBox.bottom-top-2;
-        const y=clockBox.top-top+1;
-        ring.style.top=y+'px';
-        ring.style.height=Math.max(40,bottom-y)+'px';
-        group.style.top=bottom+5+'px';
-        group.style.height=Math.max(44,(widgets?.height||h*.05)+10)+'px';
+        const handle=host.querySelector('.wp-stretch');
+        const slope=parseFloat(node.dataset.clockLength)||0;
+        ring.style.top=(box.top-top-5)+'px';
+        ring.style.height=(box.height+10)+'px';
+        handle.style.top=(box.bottom-top-17)+'px';
+        handle.value=Math.round(100*slope);
+        const low=node.dataset.widgetEdge==='bottom';
+        const y=widgets?.height?widgets.top-top-4:low?h*.73:box.bottom-top+10;
+        group.style.top=y+'px';
+        host.classList.toggle('wp-compact-tools',low||y+(widgets?.height||44)>h-165);
+        group.style.height=Math.max(44,(widgets?.height||h*.05)+8)+'px';
       }
+
     }
   }
   const watcher=new ResizeObserver(resize);watcher.observe(host);resize();
@@ -1034,19 +1042,45 @@ async function open(api){
     page('editor','<div class="wp-canvas"></div><div class="wp-stage"></div><div class="wp-edge"></div>'+
       '<header class="wp-toolbar">'+btn('cancel',homeFromLock?'返回':'取消','','','wp-pill')+
       (!lock?'<strong>主畫面</strong>':'')+btn('done',lock&&creating?'加入':'完成','','','wp-pill wp-blue')+'</header>'+
-      (lock?btn('clock','','自訂時鐘字體和顏色','','wp-clock-ring')+btn('widgets',draft.clock.widgets?'':icon('plus',17)+'加入小工具','顯示或隱藏小工具','','wp-widget-ring'):
+      (lock?btn('clock','','自訂時鐘字體和顏色','','wp-clock-ring')+'<input type="range" class="wp-stretch" min="0" max="100" step="1" value="'+Math.round((draft.clock.length||0)*100)+'" aria-label="拖移調整時鐘高度">'+btn('widgets',draft.clock.widgets?'':icon('plus',17)+'加入小工具','顯示或隱藏小工具','','wp-widget-ring'):
         (!color?btn('zoom',icon('crop',16)+'<span class="wp-zoom-label"></span>','','','wp-zoom wp-home-zoom'):'')+
         btn('toggle-preview',icon('eye',19),'顯示或隱藏桌面預覽','','wp-eye'))+
       (!color&&lock?'<div class="wp-styles"></div>':'')+
       '<div class="wp-tools '+(lock?'wp-tools-lock':'wp-tools-home')+'">'+opts+'</div>');
     mirror=attach(main,side,draft.clock,true);
+    if(lock)bindClockSize();
     styleBar();zoomInfo();stageReady();render();
   }
+  function bindClockSize(){
+    const handle=q('.wp-stretch');
+    let anchor=null;
+    function stretch(value){
+      draft.clock.length=Math.round(Math.min(1,Math.max(0,value))*100)/100;
+      mirror.update(draft.clock);
+    }
+    handle.addEventListener('pointerdown',event=>{
+      if(!event.isPrimary||event.button!==0)return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      anchor={id:event.pointerId,y:event.clientY,start:draft.clock.length||0,
+        span:Math.min(screen.clientWidth*.22,screen.clientHeight*.125)*2.48};
+    });
+    handle.addEventListener('pointermove',event=>{
+      if(anchor?.id!==event.pointerId)return;
+      stretch(anchor.start+(event.clientY-anchor.y)/anchor.span);
+    });
+    handle.addEventListener('lostpointercapture',()=>{anchor=null});
+    handle.addEventListener('input',()=>{if(!anchor)stretch(+handle.value/100)});
+  }
+
   function enterClock(){
     const c=draft.clock;
     sheet('clock','字體與顏色',
       '<div class="wp-fonts">'+['system','round','serif','mono'].map((t,i)=>btn('font','12','字體 '+(i+1),t,c.family===t?'wp-on':'')).join('')+'</div>'+
       '<label class="wp-range">A<input aria-label="字體粗細" data-weight type="range" min="300" max="850" step="50" value="'+c.weight+'"><b>A</b></label>'+
+      '<label class="wp-range wp-height">高度<input aria-label="時鐘高度" data-height type="range" min="0" max="100" value="'+Math.round((c.length||0)*100)+'"></label>'+
+      '<div class="wp-material">'+btn('finish','玻璃','','glass',c.finish!=='solid'?'wp-on':'')+
+      btn('finish','純色','','solid',c.finish==='solid'?'wp-on':'')+'</div>'+
       palette(inks,'ink',inks.indexOf(c.color))+
       '<div class="wp-sheet-end">'+btn('default-clock','預設')+'<label class="wp-custom">自訂顏色<input type="color" aria-label="自訂時鐘顏色" data-ink value="'+c.color+'"></label>'+btn('hide','完成')+'</div>');
   }
@@ -1059,7 +1093,8 @@ async function open(api){
     pop.dataset.paint=kind;
   }
   function adjust(){
-    sheet('adjust','鎖定畫面',row('clock','type','字體與顏色')+row('widgets','grid',(draft.clock.widgets?'隱藏':'顯示')+'小工具')+row('reset-crop','crop','重設裁切')+row('hide','','取消','','wp-cancel'));
+    sheet('adjust','鎖定畫面',row('clock','type','字體與顏色')+
+      (draft.clock.widgets?row('edge','grid',draft.clock.edge==='bottom'?'將小工具移到時鐘下方':'將小工具移到底部',draft.clock.edge==='bottom'?'top':'bottom'):'')+row('widgets','grid',(draft.clock.widgets?'隱藏':'顯示')+'小工具')+row('reset-crop','crop','重設裁切')+row('hide','','取消','','wp-cancel'));
   }
   function zoom(){
     sheet('zoom','雙指縮放，拖移照片','<label class="wp-range">'+icon('minus',19)+'<input aria-label="縮放比例" data-zoom type="range" min="1" max="6" step=".01" value="'+draft[side].zoom+'">'+icon('plus',18)+'</label>'+
@@ -1118,6 +1153,8 @@ async function open(api){
       case 'replace':changing=true;chooseSource();break;
       case 'cancel':cancel();break;
       case 'clock':enterClock();break;
+      case 'finish':draft.clock.finish=id;mirror.update(draft.clock);enterClock();break;
+      case 'edge':draft.clock.edge=id;mirror.update(draft.clock);hideSheet();break;
       case 'widgets':draft.clock.widgets=!draft.clock.widgets;mirror.update(draft.clock);
         q('.wp-widget-ring').innerHTML=draft.clock.widgets?'':icon('plus',17)+'加入小工具';hideSheet();break;
       case 'font':draft.clock.family=id;mirror.update(draft.clock);enterClock();break;
@@ -1196,6 +1233,7 @@ async function open(api){
   });
   host.addEventListener('input',e=>{
     const b=e.target;
+    if(b.matches('[data-height]')){draft.clock.length=Number(b.value)/100;mirror.update(draft.clock)}
     if(b.matches('[data-weight]')){draft.clock.weight=+b.value;mirror.update(draft.clock)}
     if(b.matches('[data-ink]')){draft.clock.color=b.value;mirror.update(draft.clock);pop.querySelector('.wp-on[data-wp=ink]')?.classList.remove('wp-on')}
     if(b.matches('[data-zoom]')){draft[side].zoom=+b.value;editor?.render();zoomInfo()}

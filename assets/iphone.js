@@ -86,15 +86,106 @@ function systemArtwork(id) {
   document.addEventListener('DOMContentLoaded',syncDisplay);
 })();
 
-function displayLockTime(node,time){
-  if(node.textContent===time&&node.childElementCount)return;
-  const parts=time.split(':');
-  if(parts.length!==2){node.textContent=time;return}
-  const divider=document.createElement('span');
-  divider.className='time-divider';
-  divider.textContent=':';
-  node.replaceChildren(parts[0],divider,parts[1]);
+// A variable-height clock. Extend the stems without stretching the dots
+// or the bowls of the numerals. The two masks follow the wallpaper beneath.
+function lockClockArt(time,weight,length) {
+  const H=100+248*length, stroke=8+(weight-300)*.031+length*2;
+  const a=stroke/2+1.1, b=H-a, mid=H/2, bend=length*7;
+  const widths=[77,44,70,71,76,70,74,69,73,74];
+  let x=0,marks='';
+  for(const digit of time){
+    if(digit===':'){
+      const radius=stroke*.42+3.45;
+      for(const y of [H*.265,H*.735])
+        marks+='<circle cx="'+(x+11)+'" cy="'+y+'" r="'+radius+'" fill="white" stroke-width="0"/>';
+      x+=30;
+      continue;
+    }
+    const w=widths[Number(digit)],r=w-a,c=w/2,t=32+bend,v=H-t;
+    let d='';
+    switch(digit){
+      case '0': {
+        const h=45+bend;
+        d='M'+c+' '+a+' C'+(r-9)+' '+a+' '+r+' '+(h-24)+' '+r+' '+h+
+          ' V'+(H-h)+' C'+r+' '+(H-h+24)+' '+(r-9)+' '+b+' '+c+' '+b+
+          ' C'+(a+9)+' '+b+' '+a+' '+(H-h+24)+' '+a+' '+(H-h)+
+          ' V'+h+' C'+a+' '+(h-24)+' '+(a+9)+' '+a+' '+c+' '+a+'Z';
+        break;
+      }
+      case '1':
+        d='M6 '+(a+20)+' L'+(r-4)+' '+a+' H'+r+' V'+(H-1);
+        break;
+      case '2':
+        d='M'+a+' '+(t+1)+' C'+a+' '+(a+10)+' 20 '+a+' 35 '+a+
+          ' C50 '+a+' '+r+' '+(a+9)+' '+r+' '+(t-2)+
+          ' V'+(mid-20-length*38)+' Q'+r+' '+(mid-9-length*19)+' 47 '+(mid+4-length*2)+
+          ' L'+(a+7)+' '+(b-10)+' Q'+a+' '+(b-4)+' '+a+' '+b+' H'+(w-1);
+        break;
+      case '3':
+        d='M'+(a+1)+' '+(t-2)+' C'+(a+2)+' '+(a+7)+' 23 '+a+' 35 '+a+
+          ' Q'+(r-2)+' '+a+' '+(r-2)+' '+(t-2)+' V'+(mid-22)+
+          ' Q'+(r-2)+' '+(mid-1)+' 35 '+(mid-1)+' H25 M35 '+(mid-1)+
+          ' Q'+r+' '+(mid-1)+' '+r+' '+(mid+20)+' V'+(v+1)+
+          ' Q'+r+' '+b+' 35 '+b+' C21 '+b+' '+a+' '+(b-8)+' '+a+' '+v;
+        break;
+      case '4':
+        d='M'+(w-21)+' '+(H-1)+' V'+a+' H'+(w-30)+' L'+a+' '+(H-36)+
+          ' V'+(H-31)+' H'+(w-1);
+        break;
+      case '5':
+        d='M'+(w-5)+' '+a+' H'+(a+3)+' L'+a+' '+(mid-2)+' H'+(a+2)+
+          ' Q17 '+(mid-11)+' 36 '+(mid-11)+' Q'+r+' '+(mid-11)+' '+r+' '+(mid+15)+
+          ' V'+v+' Q'+r+' '+b+' 35 '+b+' Q'+(a+3)+' '+b+' '+a+' '+(v+3);
+        break;
+      case '6': case '9':
+        d='M'+(r-2)+' '+(t-4)+' Q'+(r-6)+' '+a+' 38 '+a+' Q'+a+' '+a+' '+a+' '+(t+13)+
+          ' V'+(v-5)+' C'+a+' '+(v+9)+' 19 '+b+' 38 '+b+' Q'+r+' '+b+' '+r+' '+(v-2)+
+          ' V'+(mid+15)+' Q'+r+' '+(mid-10)+' 38 '+(mid-10)+' Q'+a+' '+(mid-10)+' '+a+' '+(mid+15);
+        break;
+      case '7':
+        d='M1 '+a+' H'+r+' V'+(a+4)+' L20 '+(H-2);
+        break;
+      case '8': {
+        const k=mid-2;
+        d='M'+c+' '+a+' Q'+(r-3)+' '+a+' '+(r-3)+' '+(t-3)+' V'+(k-19)+
+          ' Q'+(r-3)+' '+k+' '+c+' '+k+' Q'+(a+3)+' '+k+' '+(a+3)+' '+(k-19)+
+          ' V'+(t-3)+' Q'+(a+3)+' '+a+' '+c+' '+a+'Z M'+c+' '+k+
+          ' Q'+r+' '+k+' '+r+' '+(k+21)+' V'+(v+1)+' Q'+r+' '+b+' '+c+' '+b+
+          ' Q'+a+' '+b+' '+a+' '+(v+1)+' V'+(k+21)+' Q'+a+' '+k+' '+c+' '+k+'Z';
+        break;
+      }
+    }
+    marks+='<path transform="translate('+x+' 0)'+(digit==='9'?' rotate(180 '+c+' '+mid+')':'')+'" d="'+d+'"/>';
+    x+=w+8;
+  }
+  const width=x-8;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+H+'" preserveAspectRatio="none">';
+  const ink='<g stroke="white" stroke-width="'+stroke+'" stroke-linejoin="round" fill="none">'+marks+'</g>';
+  const url=body=>'url("data:image/svg+xml,'+encodeURIComponent(svg+body+'</svg>')+'")';
+  return {image:url(ink), width:width/100*(1+length*.2)};
 }
+function displayLockTime(node,time){
+  const lock=node.closest('#lockScreen');
+  const family=lock?.dataset.wpFace||'system';
+  const weight=Math.min(850,Math.max(300,Number(lock?.style.getPropertyValue('--wp-weight'))||600));
+  const length=Math.min(1,Math.max(0,Number(lock?.dataset.clockLength)||0));
+  const stamp=[time,family,weight,length].join('/');
+  lock?.style.setProperty('--clock-length',String(length));
+  if(node.dataset.stamp===stamp)return;
+  node.dataset.stamp=stamp;
+  node.setAttribute('aria-label',time);
+  const text=document.createElement('span');
+  text.className='lock-text';text.textContent=time;
+  node.replaceChildren(text);
+  const vector=CSS.supports('(-webkit-mask-image:linear-gradient(black,black)) or (mask-image:linear-gradient(black,black))')&&family==='system'&&/^\d{1,2}:\d{2}$/.test(time);
+  node.classList.toggle('lock-vector',vector);
+  if(vector){
+    const art=lockClockArt(time,weight,length);
+    node.style.setProperty('--digits',art.image);
+    node.style.setProperty('--number-width',String(art.width));
+  }
+}
+
 // Measure after fonts, viewport changes and wake-from-standby. Leave room for all labels.
 function fitPhoneGrid(container, available, itemHeight) {
   const rows = Math.max(1, Math.floor((available + 12) / (itemHeight + 12)));
@@ -108,16 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const home=document.getElementById('homeScreen');
   const win=document.getElementById('appWindow');
   const lock=document.getElementById('lockScreen');
-  // Keep the same clock silhouette with SF Pro and browser fallback fonts.
-  const digits=lock.querySelector('#lockTime');
-  function sizeTime(){
-    if(!digits.offsetWidth||!lock.clientWidth)return;
-    const factor=digits.textContent.length===5?0.781:0.605;
-    const target=Math.min(lock.clientWidth,lock.clientHeight*.461)*factor;
-    digits.style.setProperty('--time-fit',Math.min(1.14,Math.max(.85,target/digits.offsetWidth)));
-  }
-  const fitTime=new ResizeObserver(sizeTime);
-  fitTime.observe(digits);fitTime.observe(lock);
   const isNovember=document.documentElement.dataset.phone==='1128';
   const caption=lock.querySelector('.lock-note,#lockWeatherPill');
   const widgets=document.createElement('div');

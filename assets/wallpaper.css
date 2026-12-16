@@ -75,8 +75,6 @@
 }
 #screen #lockScreen[data-wp-face] .lock-face #lockDate,
 #screen #lockScreen[data-wp-face] .lock-widgets{color:var(--wp-clock,white)!important}
-#screen #lockScreen[data-wp-face] #lockTime .time-divider:before,
-#screen #lockScreen[data-wp-face] #lockTime .time-divider:after{background:var(--wp-clock,white)}
 #screen #lockScreen.wp-no-widgets .lock-widgets{display:none!important}
 #screen [data-wp-face=round],.wp-fonts [data-id=round]{--wp-type:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
 #screen [data-wp-face=serif],.wp-fonts [data-id=serif]{--wp-type:ui-serif,Georgia,"Times New Roman",serif}
@@ -199,9 +197,41 @@
 .wp-fonts button{font-family:var(--wp-type,var(--phone-font));font-size:min(10cqw,47px);font-weight:650;letter-spacing:-.04em;border:2px solid transparent;border-radius:20px;width:23%;min-height:65px}
 .wp-fonts button.wp-on{background:#ffffff18;border-color:#fff}
 @container (height < 620px){
- .wp-root .wp-widget-ring,.wp-root .wp-clock-ring{display:none}
  .wp-root .wp-tools{height:50px}
  .wp-root .wp-tools-home{height:71px}
  .wp-styles{bottom:calc(var(--wb) + 44px)}
  .wp-root .wp-eye,.wp-root .wp-home-zoom{bottom:calc(var(--wb) + 77px)}
+}
+
+/* A separate corner target lets a single finger resize the time without
+   taking the two-finger crop gesture away from the rest of the clock. */
+.wp-root .wp-clock-ring,.wp-root .wp-widget-ring{
+  left:4.2%;width:91.6%;border:1.3px solid #ffffff85;border-radius:min(5.6cqw,24px);
+  box-shadow:0 0 0 .6px #0002,inset 0 0 0 .6px #0001;
+}
+.wp-root .wp-stretch{
+  position:absolute;right:calc(4.2% - 12px);z-index:4;touch-action:none;cursor:ns-resize;
+  width:44px;height:44px;border:0;padding:0;margin:0;appearance:none;-webkit-appearance:none;
+  background:center/39px 39px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M8 33 Q33 33 33 8' fill='none' stroke='%2300000026' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M8 33 Q33 33 33 8' fill='none' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E")
+}
+.wp-root .wp-stretch::-webkit-slider-thumb{width:44px;height:44px;-webkit-appearance:none;appearance:none;opacity:0}
+.wp-root .wp-stretch::-moz-range-thumb{opacity:0}
+.wp-root .wp-stretch:active {filter:drop-shadow(0 0 6px #fff9)}
+.wp-root .wp-material{display:flex;padding:3px;margin:3px 0 10px;border-radius:28px;background:#0003}
+.wp-root .wp-material button{flex:1;height:34px;border-radius:24px;font-size:15px}
+.wp-root .wp-material button.wp-on{background:#ffffff30;box-shadow:var(--wglass)}
+.wp-root .wp-height{font-size:14px}
+
+
+/* Keep filter selection and crop accessible below low widgets. */
+.wp-main.wp-compact-tools .wp-styles{
+  bottom:var(--wb);left:calc(50% + 26px);translate:-50% 0;width:122px;z-index:5
+}
+.wp-main.wp-compact-tools .wp-styles .wp-dots button{height:25px}
+.wp-main.wp-compact-tools .wp-tools-lock .wp-zoom{
+  position:absolute;left:52px;width:46px;height:46px;padding:0
+}
+.wp-main.wp-compact-tools .wp-tools-lock .wp-zoom svg{width:22px;height:22px}
+.wp-main.wp-compact-tools .wp-tools-lock .wp-zoom-label{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
 }
