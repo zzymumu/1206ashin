@@ -57,7 +57,47 @@
     ["grin","ashin","2020-12-03","阿信夾著一筷子麵，皺鼻子露齒笑",1953,1953,"阿信 FB · ETtoday 轉載"],
     ["window","ashin","2019-07-04","阿信穿白 T 和黃球鞋坐在窗邊，窗外是夜景",495,450,"@ashin_ig · ETtoday 轉載"],
     ["glance","ashin","2019 年報導配圖","阿信穿黑色紅圖案 T 恤，眼睛往斜上方瞄的室內自拍",600,433,"@ashin_ig · ETtoday 轉載"],
-    ["chair","ashin","2018 年報導配圖","阿信窩在椅子上，黑色黃字上衣，從上往下拍的近照",338,450,"阿信 FB · ETtoday 轉載"]
+    ["chair","ashin","2018 年報導配圖","阿信窩在椅子上，黑色黃字上衣，從上往下拍的近照",338,450,"阿信 FB · ETtoday 轉載"],
+    ["toast","ashin","2019-01-09 轉載","阿信戴黑框眼鏡咬早餐吐司，手邊有外帶杯",1080,1080,"@ashin_ig · PTT 轉載"],
+    ["nightwalk","ashin","2016-04-30 轉載","阿信夜裡在亮著路燈的街口自拍",600,799,"阿信 FB · PTT 轉載"],
+    ["table","ashin","2021-03-26 轉載","窗邊的木桌與三張空椅子",1125,1268,"@ashin_ig · PTT 轉載"],
+    ["dessert","ashin","2021-03-26 轉載","木桌上，一圈小甜點排在白盤子裡，旁邊放著刀叉",1125,1271,"@ashin_ig · PTT 轉載"],
+    ["crescent","ashin","2021-03-28 轉載","清晨深藍的天空，建築之間有一點月光",1080,1080,"@ashin_ig · PTT 轉載"],
+    ["fog101","ashin","2019-12-18 轉載","台北早晨，雲霧圍著 101 大樓",1440,1637,"@ashin_ig · PTT 轉載"],
+    ["snowcity","ashin","2019-12-17 轉載","從兩棟大樓之間望出去，下雪的北京白茫茫的",1420,1618,"@ashin_ig · PTT 轉載"],
+    ["dawn","ashin","2019-10-04 轉載","早晨水面那頭有粉藍的天空和城市的塔",1080,1080,"@ashin_ig · PTT 轉載"],
+    ["sunset","ashin","2019-10-03 轉載","夕陽把水邊的城市天際線染成橘色",1125,1119,"@ashin_ig · PTT 轉載"],
+    ["palm","ashin","2019-06-09 轉載","棕櫚樹的影子映在台北的白牆上",1080,1080,"@ashin_ig · PTT 轉載"],
+    ["sun101","ashin","2019-06-04 轉載","晴朗的台北街口，陽光照在 101 大樓上",1125,1119,"@ashin_ig · PTT 轉載"],
+    ["street101","ashin","2019-06-02 轉載","從街上看過去，遠處的台北 101 映著藍天",1242,1246,"@ashin_ig · PTT 轉載"],
+    ["snowfield","ashin","2018-10-22 轉載","一大片雪地和遠處的山坡",1280,1264,"@ashin_ig · PTT 轉載"],
+    ["summit","ashin","2018-10-22 轉載","積雪的尖山在水面留下倒影",1280,1271,"@ashin_ig · PTT 轉載"],
+    ["waterside","ashin","2018-10-20 轉載","藍天下沿著水岸延伸的小路",1113,1113,"@ashin_ig · PTT 轉載"],
+    ["jar","ashin","2018-08-28 轉載","玻璃罐子裡裝滿了暖色的小燈",1125,1268,"@ashin_ig · PTT 轉載"],
+    ["wing","ashin","2017-05-28 轉載","飛機舷窗外的機翼和雲海",720,960,"阿信 FB · PTT 轉載"],
+    ["rose","ashin","2017-05-28 轉載","路旁一大叢橘色玫瑰",720,540,"阿信 FB · PTT 轉載"],
+    ["plane","ashin","2017-05-28 轉載","從底下仰望一架穿過雲間的飛機",720,540,"阿信 FB · PTT 轉載"],
+    ["avenue","ashin","2017-05-28 轉載","從高處俯瞰兩棟高樓之間的街景",720,960,"阿信 FB · PTT 轉載"],
+    ["arch","ashin","2017-05-28 轉載","夜裡亮著燈的一排拱形窗戶",720,718,"阿信 FB · PTT 轉載"],
+    ["plush","ashin","2021-02-10 轉載","書架前，阿信穿淺藍色 T 恤和桌上的白色絨毛玩偶自拍",1242,1233,"@ashin_ig · PTT 轉載"],
+    ["pastry","ashin","2020-12-11 轉載","陽光照在盤裡的螺旋麵包和一旁的黑咖啡上",1080,1080,"@ashin_ig · PTT 轉載"],
+    ["book","ashin","2021-05-06 轉載","手裡拿著讀到的書《The Nolan Variations》",1076,1280,"@ashin_ig · PTT 轉載"],
+    ["runway","ashin","2023-07-18 轉載","隔著飛機舷窗看停機坪上的飛機",1026,1280,"@ashin_ig · PTT 轉載"],
+    ["yellow","ashin","2018-11-28 回顧","阿信低頭彈一把貼滿黃色海綿寶寶圖案的木吉他，背後堆著琴盒和器材",600,450,"阿信 FB · ETtoday 轉載"],
+    ["robot","ashin","2018-11-28 回顧","木桌上立著金屬機器人造型的手機架，手機橫放顯示海綿寶寶的眼睛，阿信湊近舉手",600,448,"阿信 FB · ETtoday 轉載"],
+    ["mirror","ashin","2012-07-01","穿白色滾邊 T 恤，舉手遮在頭頂，旁邊有鏡面反光",440,330,"阿信微博 · ETtoday 轉載"],
+    ["dumpling","ashin","2020-12-03 報導配圖","阿信托著大耳朵小象玩偶，臉貼在手心旁看鏡頭",2048,1375,"阿信 FB · ETtoday 轉載"],
+    ["thumb","ashin","2012-03-05 轉載","阿信戴黑框眼鏡舉起拇指的暖黃色自拍",368,490,"阿信微博 · PTT 轉載"],
+    ["suncloud","ashin","2013-04-20 轉載","陽光穿過厚雲灑在一片金色雲海上",1600,904,"阿信微博 · PTT 轉載"],
+    ["map","ashin","2012-04-20 轉載","摺疊起來的紙地圖，像一排排小山",480,479,"阿信微博 · PTT 轉載"],
+    ["headphones","ashin","2012-05-24 轉載","黑白照片裡，耳機放在兩份報紙上",1600,1200,"阿信微博 · PTT 轉載"],
+    ["london","ashin","2012-03-29 轉載","倫敦鐘塔的剪影，頂端正好接著一輪夕陽",720,960,"阿信微博 · PTT 轉載"],
+    ["mono","ashin","2018-11-09 轉載","黑白自拍，阿信用手比了一個 L",1217,961,"阿信微博 · PTT 轉載"],
+    ["autumn","ashin","2019-10-03 轉載","阿信穿著迷彩外套站在欄杆旁，後面是藍天和城市",1536,2048,"阿信 FB · PTT 轉載"],
+    ["typewriter","ashin","2024-03-06 轉載","打字機、白色貓頭鷹和積木地球儀擺在一起",1028,1280,"@ashin_ig · PTT 轉載"],
+    ["globe","ashin","2024-03-06 轉載","一顆用彩色積木拼成的地球，上面有小小的建築",1028,1280,"@ashin_ig · PTT 轉載"],
+    ["tower","ashin","2024-03-06 轉載","積木地球上紅白相間的小鐵塔特寫",1028,1280,"@ashin_ig · PTT 轉載"],
+    ["car","ashin","2020-03-05 轉載","藍色桌面上停著一輛黑色積木小車",1080,1080,"@ashin_ig · PTT 轉載"]
   ].map(([key,actor,date,alt,w,h,source])=>[key,Object.freeze({key,actor,date,alt,w,h,source})]));
   function lookup(key,actor){
     const photo=photos.get(key);
@@ -66,8 +106,8 @@
   function prompt(actor,key){
     if(!key)return "";
     const photo=lookup(key,actor);
-    if(!photo)return key==="none"?"【此輪 LINE】這次沒有附圖。只用文字自然回話，不要說已傳送或提示玩家看照片，也不要輸出圖片佔位符。":"";
-    return "【此輪 LINE】文字後會附一張已核對的舊照（"+photo.date+"，"+photo.alt+"）。請就眼前的話題自然聊一個畫面細節，用自己的口吻接話。別說是現在拍的或妳傳來的，不要杜撰同行者、所在地、拍攝者。別輸出網址、圖說、佔位符或系統提示。";
+    if(!photo)return key==="none"?"【此輪 LINE】這次沒有附圖。只用文字自然回話，不要承諾補傳、描述不存在的附件、叫對方看照片或輸出圖片佔位符。":"";
+    return "【此輪 LINE】這則訊息已配好一張你曾分享過的舊照。畫面是「"+photo.alt+"」。用自己的口吻順著話題聊一個看得到的細節。對方要看照片就直接給她看，沒收到就順口補傳。別再問要不要看，別說沒有照片、要找找或等一下。不要杜撰拍攝日期、原因、地點、拍攝者、寵物歸屬或現在的狀況。別輸出網址、圖說、佔位符或系統提示。";
   }
   function enabled(settings){
     return settings && settings.interactionMode!=="story" && settings.outputMode!=="story" &&
@@ -89,8 +129,14 @@
   function compactMomentText(value){
     return String(value||"").toLowerCase().replace(/[\s，。！？、,.!?～~「」『』]/gu,"");
   }
+  // These short replies depend on a recent photo exchange in this private chat.
+  const missingPhoto=/^[啊欸咦但可是還还怎麼么我這这裡里都又也就完全根本真的照相片圖图]*(?:哪有|哪[裡里]有|[沒没](?:有)?(?:看[到見见]|顯示|显示|收到|出[來来])|看不[到見见]|收不到|[圖图]呢|[圖图]片?在[哪那]|[請请你幫帮我再]*重[發发傳传貼贴])[照相片圖图一張张下給给我嘛啦嗎吗啊呀喔哦欸誒诶耶呢吧哇噢唷]*(?:[請请你可以能不幫帮我]*[重再][新來来]?[發发傳传貼贴寄][一張张下給给我嘛啦嗎吗吧]*)?$/;
+  const shortPhoto=/^[那也我你再能可以有沒没不想要讓让請请先幫帮給给傳传發发來来張张個个一看下圖图片照相嗎吗嘛啊呀吧啦欸呢哦喔唄呗換换另多求次其他的]{1,24}$/;
+  const generalPhoto=/^(?:[寶宝]{1,2}|怪[獸兽]|[獸兽]哥|阿信|信哥|[溫温]尚翊|[陳陈]信宏)?[那啊欸我你想要再也先讓让給给幫帮請请可以能不看一下來来發发傳传分享張张個个隨随便幾几日常生活的有沒没]*(?:照片|相片|[圖图]片|[張张][圖图照])(?:[給给]我(?:看看?)?)?[嗎吗嘛呀啊呢唄呗吧啦喔哦好不]*$/;
   function asksPhoto(text){
     const s=compactMomentText(text);
+    if(missingPhoto.test(s)||/(?:想要看|能看看?|可以看|要看|可不可以看|想瞧瞧).{0,20}(?:你|琴|[貓猫]|早餐|吉他|照片|[圖图]|街景)/.test(s))return true;
+    if(/(?:你家(?:的)?|你[養养]的)(?:[貓猫]咪?|喵喵?)呢|(?:想看|看看|看一下|[給给]我看).{0,18}(?:日常|穿搭|街景|甜[品點点]|[麵面]包|吐司|夜[遊游]|散心|玻璃罐|[雲云]海|小象|玩偶|耳[機机]|台北|臺北|101|[禮礼]物|玫瑰|[書书]|外套|玩具|[樂乐]高|[積积]木|[飛飞][機机])|(?:另|[換换])[一個个]?[張张]/.test(s))return true;
     return /[^依按遵護护光關关對对參参執执]照$|照片|相片|[圖图]片|自拍|[發发傳传給给看來来求曬晒貼贴秀拍寄分享].{0,15}(?:照(?!顧|顾|明)|[圖图張张])|(?:想看|看看|看一下|看一眼|[給给]我看|[讓让]我看).{0,24}(?:琴|吉他|[撥拨]片|[櫻樱]花|散步|[煮做]飯|做饭|下[廚厨]|生[蠔蚝]|海[鮮鲜]|盆栽|你的[樣样]子|咖啡|火[鍋锅]|早餐|水果|超市|[雞鸡]湯|手指|羽[絨绒]服|桌|[手指]|[麵面]條|月亮|月牙|夕[陽阳]|晚霞|日落|路[燈灯]|天空|[雲云]|[麵面][線线]|[貓猫]|[練练][團团]|效果器|海[邊边]|彩虹|雪|夜景|你吃[麵面]|[塗涂][鴉鸦]|[畫画]|香蕉|你[寫写]字|你(?:呀|啦|本人|的[臉脸])?$)|再[來来給给發发傳传]?[個个一]?[張张]|[發发傳传]我看看|[給给]我看看|我想看看$/.test(s);
   }
   const blockedMomentTopics=[
@@ -98,10 +144,10 @@
     /[嬰婴][兒儿]|小[寶宝][寶宝]|[寶宝][寶宝]的照|小孩|女[兒儿]|[詠咏][詠咏]|亮晶晶|女生|女人|女孩|孩子|[兒儿]子|小朋友|小[寶宝]|[寶宝][寶宝]照|[親亲]子|老婆|太太|合照|合影|全家|家人|家屬|家属|一家人|跟她|[和跟與与](?:你|妳|我|朋友|同事|家人|他|她)|另一半|女友|女朋友/,
     /舞[台臺]|演唱[會会]|[後后][台臺]|[廣广]告|宣[傳传]|[視视][頻频]|影片|[錄录]影|歌[詞词]|[樂乐]譜|曲[譜谱]|[譜谱]子|月亮代表|吉他[譜谱手]|[鋼钢]琴|小提琴/,
     /[現现]拍|剛拍|刚拍|[直實实][播況况]|[滿满圓圆]月|月[圓圆]|月[蝕蚀餅饼]/,
-    /[黑木黃黄綠绿]色?(?:的|那把)?(?:吉他|琴)|(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/
+    /[黑綠绿]色?(?:的|那把)?(?:吉他|琴)|(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/
   ];
   function momentTopics(actor,s){
-    const portrait=/自拍|[近舊旧]照|生活照|大[頭头]照|(?:看|想瞧|[曬晒])看?(?:你|[獸兽]哥|怪[獸兽]|阿信)(?:本人|的?[臉脸]|一眼|的[樣样]子)?[啦呀啊喔欸嘛嗎吗好不好]*$|(?:你|自己|本人|怪[獸兽]|阿信)的(?:照片|相片|[圖图])/.test(s);
+    const portrait=/你的日常|你[長长]什[麼么]樣|你[長长]什[麼么]样|自拍|[近舊旧]照|生活照|大[頭头]照|(?:看|想瞧|[曬晒])看?(?:你|[獸兽]哥|怪[獸兽]|阿信)(?:本人|的?[臉脸]|一眼|的[樣样]子)?[啦呀啊喔欸嘛嗎吗好不好]*$|(?:你|自己|本人|怪[獸兽]|阿信)的(?:照片|相片|[圖图])/.test(s);
     if(actor!=="monster"){
       if(/[麵面][線线]|[豬猪][腳脚蹄]|[線线][麵面]/.test(s))return ["noodles"];
       if(/(?:[湯汤]|一碗|整碗|桌上(?:的)?|碗[裡里]的)[麵面](?!包|粉)|(?:好吃的|宵夜|晚餐|午餐|[飯饭]菜).{0,4}(?:照片|相片|[圖图])/.test(s))return ["bowl"];
@@ -109,13 +155,62 @@
       if(/[筷夾夹挑]子?.{0,5}[麵面](?!包|粉)/.test(s))return ["chopsticks","grin"];
       if(/[吃煮碗湯汤吸嗦][了個个一碗熱热點点]*[麵面](?!包|粉)|[麵面][食條条]|🍜/.test(s))return ["slurp","chopsticks","grin","bowl"];
       if(/[畫画]([畫画貓猫]|一[隻只]?[貓猫]|的|稿)|[塗涂][鴉鸦]|手[繪绘]|[筆笔][記记]本|宵夜|夜宵|肚子[好很又有點点]*[餓饿]|[我好很超真][餓饿]/.test(s))return ["sketch"];
-      if(/下雪|雪[景地天花]|看雪|[積积]雪|寒流|❄|毛帽/.test(s))return ["snow"];
-      if(/窗[邊边台臺外]|夜景|[黃黄]色?(?:球|帆布)?鞋/.test(s))return ["window"];
-      if(/穿搭|穿什[麽麼么]|穿的衣服/.test(s))return ["window","chair","glance"];
+      if(/吐司|三明治|吃早餐/.test(s))return ["toast"];
+      if(/咖啡[館廳馆厅]/.test(s))return ["table","dessert"];
+      if(/咖啡|coffee|☕|[麵面]包|肉桂捲|肉桂卷/.test(s))return ["pastry"];
+      if(/早[餐飯饭]|早午餐/.test(s))return ["toast","pastry"];
+      if(/甜[品點点食]|下午茶|[點点]心/.test(s))return ["dessert","pastry"];
+      if(/木桌|窗[邊边]的?桌/.test(s))return ["table","dessert"];
+      if(/小象|大象/.test(s))return ["dumpling"];
+      if(/玩偶|娃娃|[絨绒]毛|[淺浅][藍蓝]色?t/.test(s))return ["plush","dumpling"];
+      if(/[機机]器人|手[機机]架/.test(s))return ["robot"];
+      if(/(?:[藍蓝紅红]色?的?|[電电])(?:那把)?(?:[電电]?吉他|琴)|效果器|[撥拨]片/.test(s))return [];
+      if(/吉他|[練练彈弹]琴|guitar|🎸/.test(s))return ["yellow"];
+      if(/打字[機机]|[貓猫][頭头][鷹鹰]|[書书]架/.test(s))return ["typewriter"];
+      if(/[積积]木[車车]|模型[車车]|小[賽赛]?[車车]/.test(s))return ["car"];
+      if(/[鐵铁]塔|[積积]木塔/.test(s))return ["tower"];
+      if(/地球[儀仪]|[積积]木[地星]球/.test(s))return ["globe","typewriter"];
+      if(/[樂乐]高|[積积]木|lego/.test(s))return ["globe","car","tower","typewriter"];
+      if(/[書书]本|[看讀读本的]的?[書书]|[閱阅][讀读]|[諾诺][蘭兰]/.test(s))return ["book"];
+      if(/[報报][紙纸]|耳[機机]/.test(s))return ["headphones"];
+      if(/地[圖图]|[摺折][紙纸]/.test(s))return ["map"];
+      if(/桌上|桌面|[書书]桌/.test(s))return ["typewriter","car","robot","dessert","plush"];
+      if(/[倫伦]敦|大[笨本][鐘钟]|[鐘钟]塔/.test(s))return ["london"];
+      if(/[機机][場场]|停[機机]坪/.test(s))return ["runway"];
+      if(/舷窗|[機机]翼|[飛飞][機机].{0,4}窗/.test(s))return ["wing","runway"];
+      if(/[飛飞][機机]|[飛飞]行|✈/.test(s))return ["plane","wing","runway"];
+      if(/[雲云]海|金色的?[雲云]/.test(s))return ["suncloud","wing"];
+      if(/玻璃罐|[燈灯]串|小[燈灯]泡/.test(s))return ["jar"];
+      if(/玫瑰|[橘橙]色的?花|花[叢丛]|🌹/.test(s))return ["rose"];
+      if(/棕[櫚榈]|[樹树]影/.test(s))return ["palm"];
+      if(/夜[遊游]|夜[裡里間间]散步|晚上散步|路[燈灯]/.test(s))return ["nightwalk"];
+      if(/散步|走一走|散心|遛[彎弯]/.test(s))return ["palm","waterside","nightwalk"];
+      if(/[霧雾]|[雲云]中的?101/.test(s))return ["fog101"];
+      if(/[臺台]北|101大[樓楼]|101照/.test(s))return ["street101","sun101","fog101","palm"];
+      if(/街[景道角口]|城市風光|城市风光/.test(s))return ["street101","avenue","sun101","arch"];
+      if(/雪山|山[頂顶峰]|倒影/.test(s))return ["summit","snowfield"];
+      if(/北京.{0,4}雪/.test(s))return ["snowcity"];
+      if(/下雪|雪[景地天花]|看雪|[積积]雪|寒流|❄|毛帽/.test(s))return ["snow","snowcity","snowfield","summit"];
+      if(/窗[邊边台臺外]|夜景|[黃黄]色?(?:球|帆布)?鞋/.test(s))return ["window","arch"];
+      if(/拱[形門门]窗/.test(s))return ["arch"];
+      if(/月亮|月牙|[彎弯]月|新月|月色|🌙/.test(s))return ["crescent"];
+      if(/夕[陽阳]|日落|落日|[黃黄]昏|晚霞|🌇|🌆/.test(s))return ["sunset","london"];
+      if(/[清早]晨|清早|日出|晨光|朝霞/.test(s))return ["dawn","crescent","fog101"];
+      if(/海[邊边景岸]|看海|湖[邊边]|水[邊边岸]|海[風风浪]|🌊/.test(s))return ["waterside"];
+      if(/天空|藍天|蓝天|[雲云]朵/.test(s))return ["dawn","suncloud","sunset","plane"];
+      if(/比[讚赞]|[豎竖]大拇指|起床照|👍/.test(s))return ["thumb"];
+      if(/眼[鏡镜]/.test(s))return ["thumb","toast","snow"];
+      if(/黑白照|黑白自拍|手[勢势]/.test(s))return ["mono"];
+      if(/迷彩|秋天|秋[裝装]|外套/.test(s))return ["autumn"];
+      if(/白色?[tＴ]|[舉举]手/.test(s))return ["mirror","window"];
+      if(/穿搭|穿什[麽麼么]|穿的衣服/.test(s))return ["window","autumn","chair","glance"];
       if(/斜眼|偷瞄|眼神/.test(s))return ["glance"];
       if(/窩在椅子|窝在椅子|黑[色的]?[tＴ]恤/.test(s))return ["chair","glance"];
-      return portrait?["glance","chair","snow"]:[];
+      if(/日常照|生活照|你的日常|(?:你|阿信)的照片/.test(s))return ["glance","toast","plush","nightwalk","dumpling","mono","thumb","autumn","mirror","snow","chair","window","grin","yellow"];
+      return portrait?["glance","chair","snow","nightwalk","thumb","mono","plush","toast"]:[];
     }
+
+    if(/[木黃黄]色?(?:的|那把)?(?:吉他|琴)/.test(s))return [];
     if(/夜[景遊游]|夜[裡里間间]散步|夜探|[奧奥]克[蘭兰]夜/.test(s))return ["night"];
     if(/散步|走一走|[傍黃黄]晚散心|遛[彎弯]/.test(s))return ["walk","night"];
     if(/[櫻樱]花|[賞赏]花|🌸/.test(s))return ["blossom"];
@@ -164,35 +259,57 @@
     if(/天空|天[邊边上]的[雲云]|[看朵片][雲云]/.test(s))return ["cloud","lamp","bridge","dusk"];
     if(/高架[橋桥]/.test(s))return ["bridge"];
     if(/街景/.test(s))return ["dusk","bridge","lamp"];
-    if(/日常照|生活照|(?:你|怪[獸兽])的照片/.test(s))return ["closeup","write","jacket","red","sea","banana","blue","pick","score","market","coffee","coat","walk","cook","plant","floor","shop","night","oyster","blossom"];
+    if(/你的日常|日常照|生活照|(?:你|怪[獸兽])的照片/.test(s))return ["closeup","write","jacket","red","sea","banana","blue","pick","score","market","coffee","coat","walk","cook","plant","floor","shop","night","oyster","blossom"];
     return portrait?["closeup","jacket"]:[];
   }
   const related=[
     ["slurp","chopsticks","grin","bowl"],["cats","lap","nap","paw","kibble","score","soup","hide","floor","stool"],["blue","red","coffee","stool","score"],
-    ["bridge","lamp","cloud","dusk","gold"],["glance","chair","snow"],["closeup","jacket","write","sea","banana","pick","coat","coffee"],["market","fruit"],["walk","night"],["rainbow","airport"],["shop","duck"]
+    ["bridge","lamp","cloud","dusk","gold"],
+    ["glance","chair","nightwalk","mono","mirror","thumb","autumn","plush","dumpling","toast"],
+    ["snow","snowcity","summit","snowfield"],["toast","pastry","dessert"],["plush","dumpling","robot"],
+    ["sunset","london","dawn","suncloud","crescent"],["table","typewriter","car","robot","headphones","book","map"],
+    ["street101","avenue","sun101","fog101","arch","palm"],["globe","car","tower","typewriter"],
+    ["wing","plane","runway"],["palm","waterside","nightwalk"],
+    ["closeup","jacket","write","sea","banana","pick","coat","coffee"],["market","fruit"],["walk","night"],["rainbow","airport"],["shop","duck"]
   ];
   function choose(actor,text,history,year,proactive=false,now=Date.now(),random=Math.random,unavailable=null){
     if(!["monster","ashin","chen"].includes(actor))return "";
     const s=compactMomentText(text);
     const other=actor==="monster"?/阿信|陳信宏|陈信宏|ashin/:/怪[獸兽]|[溫温]尚翊|monster/;
-    const blocked=value=>other.test(value)||blockedMomentTopics.some(re=>re.test(value));
+    const blocked=value=>other.test(value)||blockedMomentTopics.some(re=>re.test(value.replace(/要不要/g,"要")));
     if(!s||blocked(s)||!Number.isFinite(+year)||+year<1992)return "";
-    const asking=!proactive&&asksPhoto(s);
+    const asking=!proactive&&(asksPhoto(s)||/(?:想看|看看|看一下|[給给]我看)/.test(s));
     const rows=(history||[]).filter(m=>m&&m.deliveryStatus!=="failed"&&!m.proactiveTest);
     let topics=momentTopics(actor,s);
-    // A bare “再來一張” can continue the last exchange, never a different subject.
-    if(!topics.length&&asking&&/^[那也我你再能可以有沒没不想要讓让請请先幫帮給给傳传發发來来張张個个一看下圖图片照相嗎吗嘛啊呀吧啦欸呢哦喔唄呗]{1,24}$/.test(s)){
+    const eligible=k=>!unavailable?.has(k)&&Number(lookup(k,actor)?.date.slice(0,4))<=+year;
+    // Only continue an immediately relevant user turn. Multiple assistant bubbles
+    // are one reply. Do not infer topics from imagined details in generated text.
+    if(!topics.length&&asking&&(shortPhoto.test(s)||missingPhoto.test(s)||generalPhoto.test(s))){
+      const retry=missingPhoto.test(s);
       let i=rows.length-1;
       if(rows[i]?.role==="user"&&compactMomentText(rows[i].content)===s)i--;
-      for(let j=0;j<4&&i>=0;j++,i--){
+      for(const end=Math.max(0,i-11);i>=end;i--){
         const m=rows[i],prior=compactMomentText(m.content);
-        if(now-Number(m.time||0)>15*60000||blocked(prior))break;
-        if(m.role==="assistant"&&lookup(m.momentKey,actor)){
+        if(!(Number(m.time)>=now-15*60000))break;
+        if(m.role==="assistant"){
+          if(!lookup(m.momentKey,actor))continue;
+          if(retry&&eligible(m.momentKey))return m.momentKey;
           topics=related.find(items=>items.includes(m.momentKey))||[];
           break;
         }
+        if(m.role!=="user"||blocked(prior))return "";
         topics=momentTopics(actor,prior);
-        if(topics.length||m.role==="user")break;
+        if(topics.length){
+          if(retry&&!asksPhoto(prior))return "";
+          break;
+        }
+        if(missingPhoto.test(prior)||generalPhoto.test(prior)||shortPhoto.test(prior)&&asksPhoto(prior))continue;
+        // Never fall back to a portrait after an unmatched request for another subject.
+        if(asksPhoto(prior))return "";
+        break;
+      }
+      if(!topics.length&&!retry&&generalPhoto.test(s)&&!/[再另換换]/.test(s)){
+        topics=momentTopics(actor,"你的照片");
       }
     }
     if(!topics.length)return "";
@@ -204,21 +321,36 @@
     }
     if(!asking&&topics.some(k=>["slurp","chopsticks","grin","bowl"].includes(k))&&
        rows.some(m=>["slurp","chopsticks","grin","bowl"].includes(m.momentKey)&&now-m.time<86400000))return "";
-    const key=topics.find(k=>!used.has(k)&&!unavailable?.has(k)&&Number(lookup(k,actor)?.date.slice(0,4))<=+year);
+    const key=topics.find(k=>!used.has(k)&&eligible(k));
     if(!key)return "";
     if(!asking&&((latest&&now-latest<(proactive?24:3)*3600000)||random()>=(proactive?0.3:0.4)))return "";
     return key;
   }
   function shouldAttach(key,reply){
-    const s=compactMomentText(reply);
+    const s=compactMomentText(reply).replace(/有[沒没]有/g,"有");
     if(!s||!photos.has(key))return false;
-    if(/[沒没無无不未][辦办]法|找不到|找不[著着]|[沒没]有|[沒没]拍|[沒没]存|[無无]法|不能|不方便|不[傳传發发給给拍貼贴行]|不想|不太想|下次|改天|等一下|等我|晚[點点]再|之[後后]再|[剛刚現现新][剛刚在才]?(?:隨手|随手|才|拍的|[幫帮]你)?拍|今天拍|[現现]拍|我拍的|我(?:自己|之前)拍|[拍照寄貼贴發发傳传]不了|[沒没]得[發发傳传拍]|[別别]看|不[會会]再[傳传發发]|[剛刚]出[爐炉]|[騙骗]你|[開开]玩笑|https?:/.test(s))return false;
-    if(key==="blue"&&/[沒没]有?[練练彈弹]|不[練练彈弹]|[紅红黑木黃黄綠绿]色?(?:的|那把)?(?:吉他|琴)|舞[台臺]|[鋼钢]琴/.test(s))return false;
+    // Negations such as "今天沒練", "有沒有" and "沒看到嗎" are compatible
+    // with an archived picture. Reject an actual refusal or a false source claim.
+    if(/(?:[沒没]有?|找不到|找不[著着]|[沒没]存|[沒没]留)(?:那[張张]|[這这]種|任何|那[個个]|[這这]類|可[以發发傳传]*)?(?:[照相]片|[圖图]片?)|(?:不太?想|不能|不方便|[無无]法|[沒没][辦办]法|不[會会]再?)(?:給妳|给你|再)?[傳传發发貼贴寄給给秀]|[傳传發发寄貼贴]不了|不[傳传發发給给](?:[照相片圖图了你妳啦]|$)|(?:下次|改天|晚[點点]|之[後后])再?(?:[給给][你妳]看|[傳传發发貼贴])|[別别]看$|[剛刚現现新][剛刚在才]?(?:隨手|随手|才|[幫帮]你)?拍|今天拍|我拍的|我(?:自己|之前)拍|https?:/.test(s))return false;
+    if(key==="blue"&&/[紅红黑木黃黄綠绿]色?(?:的|那把)?(?:吉他|琴)|舞[台臺]|[鋼钢]琴/.test(s))return false;
     if(key==="red"&&/[藍蓝黑木黃黄綠绿]色?(?:的|那把)?(?:吉他|琴)/.test(s))return false;
-    if(key==="moon"&&/[滿满圓圆]月|月[圓圆]|[圓圆]的/.test(s))return false;
+    if(key==="yellow"&&/[紅红藍蓝黑綠绿]色?的?(?:吉他|琴)|[電电]吉他/.test(s))return false;
+    if((key==="moon"||key==="crescent")&&/[滿满圓圆]月|月[圓圆]|[圓圆]的/.test(s))return false;
     if(["noodles","bowl","slurp","chopsticks","grin"].includes(key)&&/(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/.test(s))return false;
     return true;
   }
+  function replyText(actor,key,text){
+    if(!key||!text)return text;
+    const s=compactMomentText(text);
+    if(key==="none"&&/(?:[已經经剛刚才我再又現现在]+[傳传發发貼贴](?:了|過去|过去|給|给|另|一|張|张)|[這这那另][一]?[張张](?:是|就|總|总|有|看|收|應|应)|[傳传發发]好了|[圖图]片?在[上下]面|[\[【（(](?:照片|圖片|图片)[\]】）)])/.test(s)){
+      return actor==="monster"?"欸，這次沒找到合適的照片耶。":"翻了一下，這次沒找到可以給妳看的照片。";
+    }
+    if(actor==="monster"&&["cats","lap","nap","kibble","paw","score","hide","soup","stool","floor"].includes(key)&&
+       /我(?:家)?(?:哪有|[沒没]有?|從來沒|从来没|不)[養养][過过]?[貓猫]/.test(s)){
+      return "翻到一張以前的，妳看牠"+(key==="cats"?"們睡成這樣。":"。");
+    }
+    return text;
+  }
 
-  globalThis.LineMoments=Object.freeze({choose,asksPhoto,shouldAttach,lookup,prompt,enabled,storyYear,daily});
+  globalThis.LineMoments=Object.freeze({choose,asksPhoto,shouldAttach,replyText,lookup,prompt,enabled,storyYear,daily});
 })();

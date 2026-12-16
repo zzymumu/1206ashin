@@ -107,7 +107,87 @@ const reviewed=new Map([
   // https://star.ettoday.net/news/1427274
   ["glance",["https://cdn2.ettoday.net/images/4040/d4040731.jpg","63ba2e552a07bc24abe886d3c7857d9697ed74bbb1282aed201e9392c50adef6"]],
   // https://star.ettoday.net/news/1232477
-  ["chair",["https://cdn2.ettoday.net/images/3476/d3476372.jpg","7544bcd4b0535ee6ce5c64375a65e1177715cf5d36f938836ae79178bdaf43df"]]
+  ["chair",["https://cdn2.ettoday.net/images/3476/d3476372.jpg","7544bcd4b0535ee6ce5c64375a65e1177715cf5d36f938836ae79178bdaf43df"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1546989520.A.41D
+  ["toast",["https://i.imgur.com/2EBxdS0.jpg","17235bd257f463fe65bcb56933e23cc2806573ae94269065e47033b5b30412bb"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1462030472.A.4C7
+  ["nightwalk",["https://i.imgur.com/EzXcNMr.png","c376c13293968844b49550cf599cd65554a02b98f3830ba5f160cbd282cb83d5"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1616739706.A.C49
+  ["table",["https://i.imgur.com/mxbze6y.jpg","695b55b4938cb82a4a7d3b7e0b813dbe1fdaf92a29c31a34174bf25ea84087dc"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1616739706.A.C49
+  ["dessert",["https://i.imgur.com/QrLb3OC.jpg","39bd2370f1aeafd1daa5b28745412c55a3e4e90fdfbee727847e20ead1a2b212"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1616879680.A.A75
+  ["crescent",["https://i.imgur.com/JRFruoi.jpg","b1b90938e4171eea2e3560dc542eacc80a4e253ec508a88231fab2bdef4f9237"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1576623217.A.B00
+  ["fog101",["https://i.imgur.com/axS9GyA.jpg","dc47e21df718af051456fcfb3324206aa6f2623436e437badbbb59a9fea2379b"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1576530752.A.B07
+  ["snowcity",["https://i.imgur.com/vdDXGra.jpg","174f850f0bd152f6198d4d4d76ba81d533b9ce5266d09b78688d76840b084108"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1570154153.A.9C2
+  ["dawn",["https://i.imgur.com/B1iLXrG.jpg","fe4e87f17d199beeabf26ca3575dd479494db3c6e357dbef33891b2fa7befb17"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1570105046.A.4D7
+  ["sunset",["https://i.imgur.com/y3zaWIN.jpg","6ff2273b5993a05404d6314b6e43e0cca818d6265224efe8328666e7e3cae366"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1560049499.A.675
+  ["palm",["https://i.imgur.com/fdqdk4W.jpg","d442c09d741e22b25a14401600659a6dc9583e2631f48c93d8d9f672d7110ee1"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1559655757.A.7E8
+  ["sun101",["https://i.imgur.com/dj9yk1G.jpg","f699ec21887cdbbdf8a652c3100f62c807e518d93709cd6bb2c33bdf9b1272f2"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1559481802.A.43E
+  ["street101",["https://i.imgur.com/QQJIOGA.jpg","37fca58168b7b01ce774b5927c564d277888973f5d78c52518534a68b3b9b747"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1540202255.A.4DF
+  ["snowfield",["https://i.imgur.com/DeD2Vi9.jpg","2833deaea085c88e5ec386b1818650bf6b60e385b86cf61c4003a480bdf418d0"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1540144896.A.4F2
+  ["summit",["https://i.imgur.com/JN6ZbKu.jpg","bfa19f49ab0bc0b88ab6db65010105aee0e84922953d1c0255164503e2b9507c"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1540020404.A.37E
+  ["waterside",["https://i.imgur.com/eHrbYfP.jpg","d8744786438b07866a2752590f5592a357c28a62b93ae1a99533d323b0f794e6"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1535430728.A.D2B
+  ["jar",["https://i.imgur.com/ZJu2w9p.jpg","e026d75c4c2129dbc7a55fa20989eb7d6b93ec7972fc8e75d4758ca8bf1aecbb"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1495978769.A.FD4
+  ["wing",["https://i.imgur.com/S5TZqJH.jpg","eefcde6512d1209802f042357eaa6be1985a3d60e6297e70ce4a35bdd0263b0c"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1495978769.A.FD4
+  ["rose",["https://i.imgur.com/Pqmutgl.jpg","ea3f694402ddba3db5509f87bd8078f519740c1732d1044f62e445da9bf4aa33"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1495978769.A.FD4
+  ["plane",["https://i.imgur.com/Ws3TbKg.jpg","e5f423977234a16acdd398a3ae096718988fe8d05f0946a85480f2f0a0d5af43"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1495978769.A.FD4
+  ["avenue",["https://i.imgur.com/L5cBnQD.jpg","89cac8b3a4d52df4dce0041d0e4582159ee207992f9e3f8d3ac56a92b9fa081b"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1495978769.A.FD4
+  ["arch",["https://i.imgur.com/Vct6BnP.jpg","491bdc8ae63815b19670a8a626fa31d281301b585369901c3d9bd018f9450842"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1612955080.A.94F
+  ["plush",["https://i.imgur.com/kYmcBHg.jpg","dc8527682be90a81021a56f5314047d86e64d82a6c3d86f64d1cec1521c6c254"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1607673167.A.1C5
+  ["pastry",["https://i.imgur.com/7ZXjNbZ.jpg","016969d1bd06ebd02910306fd6ff74d4ed1108cdf92add989ee48f3dad817c11"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1620279814.A.3F3
+  ["book",["https://i.imgur.com/YGcUrUx.jpg","9aa3538c6c32ff608c2d3ad553fb7be14a82725c49ccaee4441ac618eabf5de0"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1689669759.A.BFC
+  ["runway",["https://i.imgur.com/HCvjX6w.jpg","918d6d685a2df1f622aea9da43c6e6d243af37f8a58c96642194ce50e7e39422"]],
+  // https://star.ettoday.net/news/1318283
+  ["yellow",["https://cdn2.ettoday.net/images/3727/d3727100.jpg","7dd1f487567139effb76ec1141083bdbfc62786df7a9c1545084b87e4577a4c1"]],
+  // https://star.ettoday.net/news/1318283
+  ["robot",["https://cdn2.ettoday.net/images/3727/d3727099.jpg","19738eb4c2930f73ea7b3a0818384c872bd629b250abfa3321378d3029865d8c"]],
+  // https://star.ettoday.net/news/69168
+  ["mirror",["https://cdn2.ettoday.net/images/113/d113512.jpg","5952851994fdd6fbffed62e37e9632714c1682578c7cd098d30078cbeab766cc"]],
+  // https://star.ettoday.net/news/1868823
+  ["dumpling",["https://cdn2.ettoday.net/images/5312/5312692.jpg","7c9ad3aa27d6dc87cbac29b4580edda778c1879a13ce3cbf0d557cdf19e78705"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1330933324.A.9F4
+  ["thumb",["https://ww2.sinaimg.cn/bmiddle/4b66ade8jw1dqoyohxsahj.jpg","db991108ce50faae2b6ed4d11c7c7cc13a08d2d4f93c52defb333f9e6a7bb7d7"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1366440091.A.C15
+  ["suncloud",["https://ppt.cc/-hvM@.jpg","37e2f5c91998c01d7b4e031ac510a5ed1ec658d0963fe524865fc6634e07f36a"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1334921289.A.C19
+  ["map",["https://ww4.sinaimg.cn/large/4b66ade8jw1ds6b3fejm6j.jpg","cc0f7542500fd817706facc1ab47e183e6c1241b5eb03ed1093279e4cfb17f6b"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1337873708.A.5C3
+  ["headphones",["https://ww4.sinaimg.cn/large/4b66ade8jw1dt9ty0t4adj.jpg","27abbd9493fd5fc89e5f0cd28f613b168731a46e5a2dc11c6512a15f653794ae"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1332967067.A.62A
+  ["london",["https://ppt.cc/xkwZ@.jpg","9aaa1dd4b2a91816f86e4b0c35503b4cc885f4387d7da7178d4ce2a2b6f57092"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1541775976.A.F37
+  ["mono",["https://i.imgur.com/oEVtMty.jpg","15b99ca64d11d58d2881140db5a1d49952c181773cf00a19abf9d6ec558ea3af"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1570070549.A.CA6
+  ["autumn",["https://i.imgur.com/GW8urHs.jpg","212d0d7bff8c655b192d3871e36b352a23d110601b0c3c24cdea057e0ee614e8"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1709734961.A.72F
+  ["typewriter",["https://i.imgur.com/phVulEo.jpg","233a7389a1037e0cb5ef247d7c8143ec1714cc61f5549f0bcddd48c24b330c6d"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1709734961.A.72F
+  ["globe",["https://i.imgur.com/By3s610.jpg","6c56ea04cc57c16fe10c877013c6106893352b545540be58ca335e17add82a95"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1709734961.A.72F
+  ["tower",["https://i.imgur.com/1Kd2Ei4.jpg","901c7d48cdacbac77682271e9dfbef029468ff44c3d6b88e3ac499bf3972adf0"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1583389357.A.7D3
+  ["car",["https://i.imgur.com/YLEw2Ik.jpg","93cfcade9cb49396a02f09058548851ffb1e33a7f2d74be2f3687119823e37a0"]]
 ]);
 
 // Public IG cards use just the individually reviewed 320px thumbnails.
@@ -133,7 +213,8 @@ export async function linePreview(request,url,headers,ctx){
   if(request.method!=="GET" || url.search || !reviewed.has(key) ||
     request.headers.get("Origin")!=="https://zzymumu.github.io")return miss();
   const [src,expected]=reviewed.get(key);
-  const type=src.endsWith(".webp")?"image/webp":"image/jpeg";
+  // The reviewed foggy skyline is a PNG served at a .jpg URL.
+  const type=key==="fog101"||src.endsWith(".png")?"image/png":src.endsWith(".webp")?"image/webp":"image/jpeg";
   const cacheKey=url.origin+"/line-moments/cache/"+expected;
   const cache=globalThis.caches?.default;
   try{

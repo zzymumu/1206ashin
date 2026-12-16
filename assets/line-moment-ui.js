@@ -11,7 +11,7 @@
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6800);
         try{
           const res=await fetch(endpoint+photo.key,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
-          if(!res.ok||!["image/jpeg","image/webp"].includes(res.headers.get("Content-Type")))return;
+          if(!res.ok||!["image/jpeg","image/webp","image/png"].includes(res.headers.get("Content-Type")))return;
           const blob=await res.blob();
           if(!blob.size||blob.size>1200000)return;
           const img=new Image();
@@ -41,8 +41,8 @@
       const photo=rules.lookup(key,actor);
       if(photo){
         if(await load(photo))return key;
-        // If a host rejects a preview quickly, try one other match to this exact topic.
-        if(Date.now()-start<1300){
+        // Give explicit requests one same-topic fallback, even on a slow network.
+        if(Date.now()-start<1300||rules.asksPhoto(pending.content)){
           failed.add(key);
           const next=rules.lookup(choose(),actor);
           if(next && await load(next))return next.key;

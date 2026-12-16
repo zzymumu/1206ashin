@@ -2764,8 +2764,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/line-calendar.js?v=20261216c2"></script>
   <script src="assets/line-calendar-view.js?v=20261216c2"></script>
   <link rel="stylesheet" href="assets/line-moments.css?v=1">
-  <script src="assets/line-moments.js?v=1"></script>
-  <script src="assets/line-moment-ui.js?v=2"></script>
+  <script src="assets/line-moments.js?v=3"></script>
+  <script src="assets/line-moment-ui.js?v=3"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=2">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261216c1">
@@ -10195,7 +10195,8 @@ function linePageHtml(){
       const parsedCommercePayment=lineParseCommercePaymentMarker(data.reply);
       const parsedCommerceSearch=lineParseCommerceSearchMarkers(parsedCommercePayment.text);
       const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
-      const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
+      const chatText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
+      const safeReplyText=globalThis.LineMoments?.replyText(turnCharacterId,lineMoment,chatText)??chatText;
       const isGameShopPayTurn=!!pending.commerce?.gameShop?.ask;
       const storyMode=storySettings.interactionMode==="story"&&data.storyMode===true;
       const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText,turnCharacterId==="chen");

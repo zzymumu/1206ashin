@@ -10,12 +10,12 @@ test("photo requests require a topical match to that speaker in that year",()=>{
   for(const msg of ["想看你练琴的照片","給我看你那把藍色吉他","宝宝，想看你彈琴的樣子！"]){
     assert.equal(pick("monster",msg,[],.99),"blue");
     assert.equal(pick("monster",msg,[],0,false,2025),msg.includes("藍")?"":"red");
-    assert.equal(pick("chen",msg),"");
+    assert.equal(pick("chen",msg),msg.includes("藍")?"":"yellow");
   }
   for(const who of ["chen","ashin"]){
     assert.equal(pick(who,"想看你吃豬腳麵線的照片",[],.99),"noodles");
     assert.equal(pick(who,"发张吃猪脚面线的图"),"noodles");
-    assert.equal(pick(who,"想看你的吉他"),"");
+    assert.equal(pick(who,"想看你的吉他"),"yellow");
     assert.equal(pick(who,"发张你吃牛肉面的照片"),"");
   }
   for(const [msg,key] of [["今晚月亮好漂亮","moon"],["晚霞好美","bridge"],["亮起來的路燈","lamp"],["想看粉色的云","cloud"]]){
@@ -24,7 +24,7 @@ test("photo requests require a topical match to that speaker in that year",()=>{
   }
 });
 test("unrelated, unsafe, declined and unverified requests remain text only",()=>{
-  for(const msg of ["想看照片","不要发吉他照","我想看你女兒的照片","看詠詠彈吉他","阿信有吉他照嗎","給我看演唱會吉他照片","我给你发个吉他照","吉他譜","想看你和朋友的自拍","今天的月亮代表我的心","帮我拍个满月的照片","想看黑色吉他","我想看你吃早餐","今天傍晚幾點吃飯","粉紅色的衣服"]){
+  for(const msg of ["想看小狗照片","不要发吉他照","我想看你女兒的照片","看詠詠彈吉他","阿信有吉他照嗎","給我看演唱會吉他照片","我给你发个吉他照","吉他譜","想看你和朋友的自拍","今天的月亮代表我的心","帮我拍个满月的照片","想看黑色吉他","我想看你吃早餐","今天傍晚幾點吃飯","粉紅色的衣服"]){
     assert.equal(pick("monster",msg),"",msg);
   }
   for(const who of ["group","masa","player","unknown"])assert.equal(pick(who,"给我看月亮的照片"),"");
@@ -119,4 +119,89 @@ test("preview rejects unapproved paths, origin, redirects and changed image byte
   assert.equal((await run("red")).status,404);
   mock.mock.mockImplementation(async()=>new Response("<html>wrong type</html>"));
   assert.equal((await run("red")).status,404);
+});
+
+import worker from "../worker/index.js";
+const user=content=>({role:"user",content,time:now-2500});
+test("private LINE screenshot: requests survive conversational negatives and split replies",()=>{
+  const first="那想看看你练琴的样子";
+  const answer="今天沒練啦\n但妳是要看照片還是我現在彈給妳看";
+  const second="那妳等我一下，我找找\n這張是七月拍的，剛好錄音空檔在試一段東西";
+  const history=[user("你家的猫呢"),sent("cats","之前拍的"),user(first)];
+  assert.equal(pick("monster","你家的猫呢",[],.99),"cats");
+  assert.equal(pick("monster",first,history,.99),"blue");
+  for(const reply of [answer,second,"妳看這張，藍色的吉他有沒有很帥？","蛤 沒看到嗎\n不然我傳另一張\n這張總有了吧"]){
+    assert.equal(shouldAttach("blue",reply),true,reply);
+  }
+  const replies=text=>text.split("\n").map(part=>sent("",part));
+  history.push(...replies(answer),user("照片！"));
+  assert.equal(pick("monster","照片！",history,.99),"blue");
+  history.push(...replies(second),user("哪有哦？"));
+  assert.equal(pick("monster","哪有哦？",history,.99),"blue");
+  const tools=globalThis.LineMoments;
+  assert.doesNotMatch(tools.replyText("monster","cats","我哪有養貓"),/哪有/);
+  assert.doesNotMatch(tools.replyText("monster","none",second),/這張/);
+  assert.equal(tools.replyText("monster","","今天沒練啦"),"今天沒練啦");
+  assert.equal(shouldAttach("blue","我找不到照片，這次沒辦法傳給妳"),false);
+});
+test("a missing photo can be resent, but another means a different picture",()=>{
+  const prev=sent("blue","練琴的舊照");
+  for(const msg of ["哪有哦？","没看到","照片没显示","我沒收到照片","没看到，重发一下","再重發一下","看不見耶"]){
+    assert.equal(pick("monster",msg,[prev,user(msg)],.999),"blue",msg);
+    assert.equal(pick("monster",msg,[prev,user("今天天气如何")],.999),"",msg);
+    assert.equal(pick("monster",msg,[sent("blue","很久以前",now-20*60000)],.999),"",msg);
+    assert.equal(pick("chen",msg,[prev],.999),"",msg);
+  }
+  assert.equal(pick("monster","再来一张",[prev],.999),"red");
+  assert.equal(pick("monster","再来一张",[prev,user("不要再发了")],.999),"");
+  assert.equal(pick("monster","哪有哦？",[user("今天练琴好累")],.999),"");
+  assert.equal(pick("monster","照片！",[user("想看你家小狗的照片")],.999),"");
+});
+test("a direct generic request gets a personal photo; unrelated topics stay text",()=>{
+  for(const msg of ["想看照片","宝宝，我想看照片！","給我發張照片","照片！","發一張照片給我看看","要不要发张你的照片呀"]){
+    assert.equal(pick("monster",msg,[],.999),"closeup",msg);
+    for(const who of ["chen","ashin"])assert.equal(pick(who,msg,[],.999),"glance",msg);
+  }
+  for(const msg of ["不要发照片","发詠詠的照片","刚拍的自拍","我给你发张照片","想看看你弹蓝色吉他","我想看你家小狗的照片","想看我俩的合照","发几张演唱会的照片","我想看看你太太的照片"]){
+    assert.equal(pick("chen",msg,[],.999),"",msg);
+  }
+});
+test("Ashin daily photos work for both ids and stay within the chosen year",()=>{
+  const requests={
+    "想看你吃早餐的照片":"toast","你夜游的照片":"nightwalk","木桌照片":"table","想看甜点":"dessert",
+    "月牙照片":"crescent","雾里的台北101照片":"fog101","北京的雪景照":"snowcity","清晨照片":"dawn","夕阳照片":"sunset",
+    "棕榈树照片":"palm","台北街景照片":"street101","雪山照片":"summit","水岸照片":"waterside","玻璃罐照片":"jar",
+    "机翼照片":"wing","玫瑰照片":"rose","飞机照片":"plane","拱形窗照片":"arch","桌上玩偶的照片":"plush",
+    "咖啡照片":"pastry","想看你在看的书":"book","机场照片":"runway","想看你弹琴的照片":"yellow",
+    "手机架照片":"robot","白T照片":"mirror","小象照片":"dumpling","比赞照片":"thumb","云海照片":"suncloud",
+    "地图照片":"map","耳机照片":"headphones","伦敦照片":"london","黑白自拍":"mono","迷彩外套照片":"autumn",
+    "打字机照片":"typewriter","乐高照片":"globe","铁塔照片":"tower","积木小车照片":"car"
+  };
+  for(const who of ["ashin","chen"]){
+    for(const [msg,key] of Object.entries(requests))assert.equal(pick(who,msg,[],.999),key,msg);
+    assert.equal(pick(who,"早餐照片",[],.999,false,2018),"");
+    assert.equal(pick(who,"街景照片",[sent("street101","先看這張")],.999),"avenue");
+    assert.equal(pick(who,"雪景照片",[sent("snow","舊照"),sent("snowcity","再一張")],.999),"snowfield");
+    assert.equal(pick(who,"台北照片",[sent("street101","看看")],.999),"sun101");
+  }
+});
+test("the provider sees the verified caption even with a cached private chat prefix",async t=>{
+  const systems=[];
+  t.mock.method(globalThis,"fetch",async(_url,init)=>{
+    const req=JSON.parse(init.body);
+    systems.push(req.messages.filter(m=>m.role==="system").map(m=>m.content).join(""));
+    return Response.json({choices:[{message:{content:"好啊，看看這張。"},finish_reason:"stop"}]});
+  });
+  const lead=readFileSync(new URL("../index.html",import.meta.url),"utf8").includes("lineStoryForReply(turnCharacterId)")?"chen":"monster";
+  const call=async lineMoment=>{
+    const body={apiConfig:{provider:"deepseek",model:"deepseek-v4-pro",apiKey:"offline-only"},characterId:lead,lineMoment,
+      storySettings:{storyPeriod:"2026",currentStoryYear:2026,storyWorld:"modern"},messages:[user("想看照片")]};
+    const res=await worker.fetch(new Request("https://example.test/chat",{method:"POST",
+      headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json"},body:JSON.stringify(body)}),{});
+    assert.equal(res.status,200,await res.text());
+    return systems.at(-1);
+  };
+  const key=lead==="chen"?"toast":"blue";
+  assert.ok((await call(key)).includes(globalThis.LineMoments.lookup(key,lead).alt));
+  assert.match(await call("none"),/這次沒有附圖/);
 });

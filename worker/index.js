@@ -5938,7 +5938,6 @@ export default {
               ? buildChenDynamicPrompt(body, cacheLine)
               : buildMaydayDirectDynamicPrompt(body, characterId, cacheLine),
         hasUploadedSimulator ? buildHistoryRecallPrompt(body.historyRecallContext) : "",
-        !hasUploadedSimulator && !storyMode && !groupMode && !body.channelMode ? globalThis.LineMoments.prompt(characterId,body.lineMoment) : "",
         cacheLine ? "" : voomPrompt,
         buildInteractionSurfacePrompt(body.channelMode, groupMode),
         buildRealTimeTonePrompt(cacheStableCurrentTime(body.currentTime), body.channelMode, groupMode),
@@ -6027,7 +6026,9 @@ export default {
       recallInstruction,
       affectionPrompt,
       voom?.prompt,
-      eventCard?lineEventPrompt(false):""
+      eventCard?lineEventPrompt(false):"",
+      !hasUploadedSimulator && !storyMode && !groupMode && (!body.channelMode||body.channelMode==="line")
+        ? globalThis.LineMoments.prompt(characterId,body.lineMoment) : ""
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
