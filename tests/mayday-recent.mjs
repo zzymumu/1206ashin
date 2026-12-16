@@ -8,7 +8,7 @@ import {createRecentProfiles, validateFeed, bandIds, storyYearLimit} from "../wo
 
 const project = "1206ashin", lead = project === "1128hbd" ? "monster" : "chen";
 const ashin = lead === "chen" ? "chen" : "ashin";
-const url = "https://zzymumu.github.io/" + project + "/assets/mayday-recent.json?format=public-social-1";
+const url = "https://zzymumu.github.io/" + project + "/assets/mayday-recent.json?format=public-social-schedule-1";
 const today = "2026-12-15", official = "https://www.bin-music.com.tw/news/2585";
 const news = ["https://www.nownews.com/news/6898683", "https://www.mirrormedia.mg/story/20261206-90ent-182358"];
 const names = {monster:"怪獸",ashin:"阿信",masa:"瑪莎",stone:"石頭",guanyou:"冠佑"};
@@ -306,9 +306,41 @@ test("published archive routes every verified item to the right card with no ext
   for(const member of bandIds) {
     const prompt=await read([member==="ashin"?ashin:member]);
     const lines=prompt.split("\n").slice(2);
-    const expected=doc.entries.filter(r=>r.member===member||r.to?.includes(member));
+    const expected=doc.entries.filter(r=>r.member===member||r.to?.includes(member)||r.announcement?.absent.includes(member));
     assert.equal(lines.length,expected.length);
     for(const item of expected)assert(lines.some(s=>s.endsWith(item.text)),item.id);
   }
   assert.equal((await read(bandIds)).split("\n").slice(2).length,doc.entries.length);
+});
+
+test("official schedule announcements are visible from publication, never fictional past events",async t=>{
+  const announcement={publisher:"bin-music",type:"schedule",dates:["2026-12-20","2026-12-21"],absent:["stone"]};
+  const planned={...row("monster","2026-12-15","2026-12-15"),to:["ashin","masa","guanyou"],
+    text:"怪獸、阿信、瑪莎、冠佑預定12月20日、21日公開演出，石頭不出席。",
+    announcement,sources:["https://www.sina.cn/news/detail/5376508165882409.html"]};
+  assert.equal(validateFeed(feed([planned]),project,today).length,1);
+  for(const patch of [
+    {announcement:undefined}, {announcement:{...announcement,publisher:"fan"}},
+    {announcement:{...announcement,dates:["2026-02-30"]}},
+    {announcement:{...announcement,absent:["monster"]}},
+    {announcement:{...announcement,absent:["ashin"]}},
+    {announcement:{...announcement,absent:["stone","stone"]}},
+    {sources:["https://www.sina.cn/news/detail/5376508165882409.html?x=1"]},
+    {sources:["https://example.org/news/detail/5376508165882409.html"]},
+    {social:{platform:"weibo",account:"1691327452",action:"post"}},
+    {published:"2026-12-16"}, {date:"2026-12-20"}]) {
+    assert.throws(()=>validateFeed(feed([{...planned,...patch}]),project,today),undefined,JSON.stringify(patch));
+  }
+  assert.throws(()=>validateFeed(feed([planned,{...planned,id:planned.id+"-copy",text:planned.text+"更新"}]),project,today));
+  offline(t,()=>Response.json(feed([planned])));
+  const profiles=createRecentProfiles(project);
+  for(const member of [...bandIds,ashin]){
+    const prompt=await profiles.forStory(body,2026)([member]);
+    assert.ok(prompt.includes(planned.text));
+    assert.ok(prompt.includes("行程公告"));
+  }
+  assert.equal(await profiles.forStory({...body,storyDate:"2026-12-14"},2026)(["monster"]),"");
+  assert.equal(await profiles.forStory(body,1997)(["monster"]),"");
+  assert.equal(await profiles.forStory(body,2026)(["custom"]),"");
+  assert.equal((await profiles.forStory(body,2026)(bandIds)).split(planned.text).length,2);
 });
