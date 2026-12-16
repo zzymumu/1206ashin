@@ -232,14 +232,12 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
   .nt-toptools{gap:6px}
   .nt-root .nt-bottom{padding-inline:14px}
 }
-@media(prefers-color-scheme:dark){
-  html #screen #appWindow.device-notes:has(>.nt-root){--nt-bg:#000;--nt-ink:#fafafa;--nt-card:#1c1c1e;--nt-gray:#a1a1a6;--nt-lite:#626265;--nt-sep:#ffffff2c;--nt-fill:#ffffff12;--nt-press:#ffffff20;--nt-clear:#353537c9;--nt-menu:#2b2b2cd9;--nt-line:#ffffff22;--nt-accent:#ffcf20;--nt-red:#ff4944;color-scheme:dark}
-  html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:#000}
-  .nt-writing .nt-stage{background:#000}
-  .nt-paper span[style*="background-color: rgb"]{color:#101010}
-  .nt-formats,.nt-format .nt-panel{--nt-bg:#202022;--nt-card:#38383b}
-  .nt-form .nt-panel,.nt-sheet .nt-panel{--nt-card:#3b3b3d}
-}
+html[data-appearance="dark"] #screen #appWindow.device-notes:has(>.nt-root){--nt-bg:#000;--nt-ink:#fafafa;--nt-card:#1c1c1e;--nt-gray:#a1a1a6;--nt-lite:#626265;--nt-sep:#ffffff2c;--nt-fill:#ffffff12;--nt-press:#ffffff20;--nt-clear:#353537c9;--nt-menu:#2b2b2cd9;--nt-line:#ffffff22;--nt-accent:#ffcf20;--nt-red:#ff4944;color-scheme:dark}
+html[data-appearance="dark"] #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:#000}
+html[data-appearance="dark"] .nt-writing .nt-stage{background:#000}
+html[data-appearance="dark"] .nt-paper span[style*="background-color: rgb"]{color:#101010}
+html[data-appearance="dark"] .nt-formats,html[data-appearance="dark"] .nt-format .nt-panel{--nt-bg:#202022;--nt-card:#38383b}
+html[data-appearance="dark"] .nt-form .nt-panel,html[data-appearance="dark"] .nt-sheet .nt-panel{--nt-card:#3b3b3d}
 @media(prefers-reduced-motion:reduce){
   .nt-root *{transition:none!important;animation:none!important}
 }
@@ -256,9 +254,7 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
   .nt-root .nt-forward{animation:nt-slide .18s ease-out}
   .nt-root .nt-backwards{animation:nt-return .18s ease-out}
 }
-@media(prefers-color-scheme:dark){
-  html.ios-home-launch #screen #appWindow.device-notes{--status-tint:transparent}
-}
+html[data-appearance="dark"].ios-home-launch #screen #appWindow.device-notes{--status-tint:transparent}
 .nt-root :is(.nt-page,.nt-feed){touch-action:pan-y}
 .nt-root .nt-page:has([data-grid]){touch-action:pan-x pan-y}
 
@@ -350,10 +346,8 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
   .nt-root .jn-fields textarea{padding-bottom:3px}
 }
 @media(max-width:355px){.nt-root .nt-jnform .nt-panel{padding-inline:11px}.nt-root .nt-jnform .nt-sheethead strong{font-size:15px}}
-@media(prefers-color-scheme:dark){
-  .nt-root .nt-jneditor .nt-panel{background:#000}
-  .nt-root .nt-jnform .nt-panel{--nt-bg:#1c1c1e;--nt-card:#2c2c2e;--nt-gray:#b2b2b8}
-}
+html[data-appearance="dark"] .nt-root .nt-jneditor .nt-panel{background:#000}
+html[data-appearance="dark"] .nt-root .nt-jnform .nt-panel{--nt-bg:#1c1c1e;--nt-card:#2c2c2e;--nt-gray:#b2b2b8}
 
 /* Shared checklists and replies */
 .nt-root .nt-jneditor,.nt-root .nt-stage:has(>.jn-paper){top:var(--jn-top,0);bottom:var(--jn-bottom,0)}
@@ -386,7 +380,7 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
 .jn-quote,.jn-target span{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .jn-quote{font-size:14px;color:var(--nt-gray);margin:6px 0 2px;padding-left:8px;border-left:2px solid var(--nt-accent)}
 .nt-root .jn-answer{margin:-9px 0 -2px -8px;padding:0 8px;min-height:34px;font-size:14px;font-weight:550;color:var(--nt-accent)}
-@media(prefers-color-scheme:light){.nt-root .jn-answer,.jn-thread .jn-status{color:#936400}}
+html[data-appearance="light"] .nt-root .jn-answer,html[data-appearance="light"] .jn-thread .jn-status{color:#936400}
 .jn-commentbox{min-width:0;flex:1}
 .jn-entry{display:flex;align-items:center;background:var(--nt-fill);border:1px solid var(--nt-sep);padding:5px 6px 5px 15px;border-radius:26px;min-height:48px}
 .jn-entry input{flex:1;width:0;min-width:0;height:35px}

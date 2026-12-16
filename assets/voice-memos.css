@@ -15,17 +15,15 @@ html #screen #appWindow.visible.device-voice-memos.voice-memos-window.vm-sheet-u
 #screen #appWindow.voice-memos-window>.app-homebar:after{background:var(--vm-ink)}
 #screen #appWindow.voice-memos-window.vm-keyboard>.app-homebar{display:none!important}
 #screen.voice-memos-active>#homeIndicator{display:none!important;pointer-events:none!important}
-@media(prefers-color-scheme:dark){
-  html #screen #appWindow.visible.device-voice-memos.voice-memos-window{
-    --vm-bg:#000;--vm-grouped:#000;--vm-card:#1c1c1e;--vm-ink:#fff;
-    --vm-muted:#a1a1a9;--vm-secondary:#98989f;--vm-line:rgba(84,84,88,.68);
-    --vm-dim:#46464a;--vm-fill:#76768042;--vm-bar:#69696f;--vm-overlay:#27272bd9;
-    --vm-blue:#0a84ff;--vm-red:#ff453a;--vm-star:#ffcc00;--vm-glass:#242426d9;
-    --vm-elevation:inset 0 1px 1px #ffffff32,inset 0 -1px 1px #ffffff19,inset 0 0 0 .7px #ffffff0b,0 2px 12px #0004;
-    --status-tint:transparent;color-scheme:dark;
-  }
-  html #screen #appWindow.visible.device-voice-memos.voice-memos-window.vm-sheet-up{--edge-bottom:#1c1c1e}
+html[data-appearance="dark"] #screen #appWindow.visible.device-voice-memos.voice-memos-window{
+  --vm-bg:#000;--vm-grouped:#000;--vm-card:#1c1c1e;--vm-ink:#fff;
+  --vm-muted:#a1a1a9;--vm-secondary:#98989f;--vm-line:rgba(84,84,88,.68);
+  --vm-dim:#46464a;--vm-fill:#76768042;--vm-bar:#69696f;--vm-overlay:#27272bd9;
+  --vm-blue:#0a84ff;--vm-red:#ff453a;--vm-star:#ffcc00;--vm-glass:#242426d9;
+  --vm-elevation:inset 0 1px 1px #ffffff32,inset 0 -1px 1px #ffffff19,inset 0 0 0 .7px #ffffff0b,0 2px 12px #0004;
+  --status-tint:transparent;color-scheme:dark;
 }
+html[data-appearance="dark"] #screen #appWindow.visible.device-voice-memos.voice-memos-window.vm-sheet-up{--edge-bottom:#1c1c1e}
 .vm-root{
   position:relative;isolation:isolate;flex:1 1 0;min-height:0;overflow:hidden;
   font:400 17px/1.28 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,"PingFang TC",sans-serif;
@@ -230,11 +228,9 @@ html #screen #appWindow.visible.device-voice-memos.voice-memos-window.vm-sheet-u
   .vm-empty{padding:16px}
   .vm-sheet .vm-group{margin-bottom:10px}
 }
-@media(prefers-color-scheme:dark){
-  .vm-root .vm-sheet{background:#1c1c1e}
-  .vm-sheet .vm-group,.vm-sheet .vm-folder{background:#2c2c2e}
-  .vm-shade{background:#0007}
-}
+html[data-appearance="dark"] .vm-root .vm-sheet{background:#1c1c1e}
+html[data-appearance="dark"] .vm-sheet .vm-group,html[data-appearance="dark"] .vm-sheet .vm-folder{background:#2c2c2e}
+html[data-appearance="dark"] .vm-shade{background:#0007}
 @media(prefers-reduced-motion:reduce){
   .vm-root *:not(.vm-spinner),.vm-root *:after{animation:none!important;transition:none!important}
 }

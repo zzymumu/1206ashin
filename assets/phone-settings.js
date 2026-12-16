@@ -96,7 +96,7 @@
     account:"我的帳號 账号 iCloud 暱稱 頭像", ai:"ai模型设定 自訂 API Key 模型设置 語音 中轉站 DeepSeek",
     flight:"飞行模式 飛航模式 airplane",wifi:"wifi 無線網路 无线局域网 WLAN",bluetooth:"蓝牙 bluetooth",
     cell:"行動數據 流量 蜂窝网络",hotspot:"热点",battery:"电池 低耗電模式",general:"通用 general",
-    about:"关于本机 裝置 名稱",display:"顯示與亮度 外觀 深色模式 淺色模式 显示与亮度 夜间 暗黑 dark",
+    about:"关于本机 裝置 名稱",display:"顯示與亮度 外觀 深色模式 淺色模式 显示与亮度 夜间 暗黑 深色 浅色 跟隨系統 跟随系统 自动 light dark system",
     wallpaper:"桌布 牆紙 墙纸 壁纸 壁紙 背景图片 主畫面 wallpaper",lock:"鎖屏 锁屏 锁定屏幕",
     notifications:"LINE 訊息 消息",profile:"頭像 头像 暱稱 昵称",reset:"重置 清除 重設 剧情初始化",apps:"應用程式 软件"
   };
@@ -104,7 +104,23 @@
   const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","apps"],["reset"]];
   const sub = {about:"general",time:"general",profile:"account",alerts:"notifications"};
   const boolKeys = ["flight","wifi","bluetooth","cell","hotspot","lowPower","wifiBeforeFlight"];
+  const appearanceLabels = {light:"淺色",dark:"深色",system:"跟隨系統"};
+  // A change to automatic mode can leave the current color unchanged.
+  function refreshAppearance(event) {
+    const panel=event.currentTarget.querySelector(".ps-root");
+    if(!panel)return;
+    const {preference,current}=window.AppAppearance;
+    const summary=panel.querySelector('[data-ps="display"] .ps-value');
+    if(summary)summary.textContent=appearanceLabels[preference];
+    panel.querySelectorAll(".ps-mode").forEach(button=>{
+      button.setAttribute("aria-pressed",String(button.dataset.mode===current()));
+    });
+    panel.querySelector('[data-ps="follow-system"]')?.setAttribute("aria-checked",String(preference==="system"));
+  }
+
   function mount(host, env) {
+    const appearance=window.AppAppearance;
+    host.addEventListener("appearancechange",refreshAppearance);
     const key="phone-settings-"+env.phone+"-v1";
     const state={flight:false,wifi:true,bluetooth:true,cell:true,hotspot:false,lowPower:false,wifiBeforeFlight:true};
     try {
@@ -121,6 +137,7 @@
     const on = b => b ? "開啟" : "關閉";
     const radio = id => state[id] && (id==="wifi" || !state.flight);
     const summaries = {
+      display:()=>appearanceLabels[appearance.preference],
       wifi:()=>radio("wifi")?"HomeNet":"關閉",bluetooth:()=>on(state.bluetooth),
       hotspot:()=>on(radio("cell")&&state.hotspot),ai:()=>env.configured?"已設定":"尚未設定"
     };
@@ -148,7 +165,14 @@
       general:()=>pack(row("about"))+pack(row("time"))+pack(row("reset")),
       about:()=>pack(info("名稱",title+" 的 iPhone")+info("機型名稱","iPhone · "+env.phone)+info("語言","繁體中文")),
       time:()=>pack(info("自動設定","開啟")+info("時區",esc(Intl.DateTimeFormat().resolvedOptions().timeZone||"裝置時區"))),
-      display:()=>'<h3>外觀</h3>'+pack('<div class="ps-palettes">'+["淺色","深色"].map((name,i)=>'<div class="ps-mode ps-mode-'+i+'"><div aria-hidden="true"><i></i><i></i><i></i></div>'+name+'<span>'+path("M4 12l5 5 11-11",16)+'</span></div>').join("")+'</div>'+info("自動","跟隨裝置"))+text("App 外觀會跟著 iPhone 切換。可在裝置的「設定」中調整外觀與亮度。"),
+      display:()=>'<h3>外觀</h3>'+pack(
+        '<div class="ps-palettes" role="group" aria-label="外觀">'+["light","dark"].map(mode=>
+          '<button type="button" class="ps-mode" data-mode="'+mode+'" aria-pressed="'+(appearance.current()===mode)+'">'+
+          '<div aria-hidden="true"><i></i><i></i><i></i></div>'+appearanceLabels[mode]+
+          '<span aria-hidden="true">'+path("M4 12l5 5 11-11",16)+'</span></button>'
+        ).join("")+'</div>'+item("follow-system",'<span>跟隨系統</span><i class="ps-toggle"></i>',
+          "ps-switch",'role="switch" aria-checked="'+(appearance.preference==="system")+'"')
+      )+text("開啟後，App 會跟著 iPhone 切換外觀。點選淺色或深色即可固定外觀。"),
       notifications:()=>pack(row("alerts")),
       apps:()=>pack(env.apps.map((app,i)=>item("app-"+i,'<span class="ps-app-icon">'+env.art(app)+'</span><span class="ps-name">'+esc(app.name)+'</span>'+chevron)).join(""))
     };
@@ -217,7 +241,14 @@
       results.replaceChildren();
       page.scrollTop=previousScroll;
     }
+    function chooseAppearance(mode){
+      if(!appearance.setPreference(mode))env.toast("無法儲存外觀，這次開啟期間仍會套用");
+    }
     function activate(id){
+      if(id==="follow-system"){
+        chooseAppearance(appearance.preference==="system"?appearance.current():"system");
+        return;
+      }
       if(id==="back"){
         const entry=history.pop();
         if(entry){current=entry.id;paint(entry.pos)}
@@ -267,6 +298,7 @@
       if(btn.classList.contains("ps-cancel"))finish();
       if(btn.classList.contains("ps-clear")){input.value="";list();input.focus()}
       if(btn.classList.contains("ps-mic")){input.focus();env.toast("點一下鍵盤上的麥克風即可聽寫")}
+      if(btn.dataset.mode)chooseAppearance(btn.dataset.mode);
       if(btn.dataset.ps)activate(btn.dataset.ps);
     });
     paint();

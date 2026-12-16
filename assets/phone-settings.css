@@ -132,14 +132,36 @@ html[data-appearance=dark] #screen #appWindow[data-app=settings] {
 .ps-root .ps-info,.ps-root h3 {font-size:13px;font-weight:400;margin:9px 16px;color:var(--ps-sub);line-height:1.5}
 .ps-root .ps-network {color:var(--ps-tint)}
 .ps-root .ps-network .ps-icon {margin-left:auto}
-.ps-root .ps-palettes {display:flex;justify-content:space-evenly;padding:20px 0}
-.ps-root .ps-mode {display:grid;gap:9px;place-items:center;font-size:14px}
-.ps-root .ps-mode div {width:60px;height:104px;border-radius:12px;background:linear-gradient(35deg,#6d7bfa,#79ccff);padding:21px 6px;box-shadow:inset 0 0 0 2px #0006}
-.ps-root .ps-mode i {background:#fff;display:block;height:15px;margin:5px 0;border-radius:4px}
-.ps-root .ps-mode-1 div {background:linear-gradient(35deg,#201862,#314592)}
-.ps-root .ps-mode-1 i {background:#1c1c1e}
+.ps-root .ps-palettes {display:flex;position:relative;padding:10px 13px}
+.ps-root .ps-palettes::after {content:"";position:absolute;inset:auto 16px 0;height:1px;background:var(--ps-line);transform:scaleY(.5)}
+.ps-root button.ps-mode {flex:1;display:grid;gap:9px;place-items:center;padding:11px 0;font-size:14px;border-radius:18px}
+.ps-root button.ps-mode:active {background:var(--ps-press)}
+.ps-root .ps-mode div {
+  position:relative;box-sizing:border-box;width:62px;height:110px;border-radius:14px;overflow:hidden;
+  background:radial-gradient(ellipse 69% 54% at 83% 68%,#c1faff 10%,transparent 97%),
+    radial-gradient(ellipse 90% 48% at 10% 26%,#fcbba6,transparent 98%),linear-gradient(145deg,#f6e6fb,#828fff 73%,#b8ceff);
+  padding:23px 7px 0;box-shadow:inset 0 0 0 2px #1c1c20,0 1px 3px #0002;
+}
+.ps-root .ps-mode div:before {content:"";position:absolute;top:5px;left:50%;width:17px;height:5px;transform:translateX(-50%);border-radius:4px;background:#101012}
+.ps-root .ps-mode div:after {content:"";position:absolute;bottom:6px;left:50%;width:19px;height:2px;transform:translateX(-50%);border-radius:1px;background:var(--ps-preview-ink,#222)}
+.ps-root .ps-mode i {
+  display:block;position:relative;height:17px;margin-bottom:4px;border-radius:5px;background:#ffffffec;
+  box-shadow:0 1px 3px #182a6126
+}
+.ps-root .ps-mode i:before {content:"";position:absolute;width:9px;height:9px;left:4px;top:4px;border-radius:3px;background:#2687ff}
+.ps-root .ps-mode i:nth-child(2):before {background:#35c759}
+.ps-root .ps-mode i:nth-child(3):before {background:#ff5649}
+.ps-root .ps-mode i:after {content:"";position:absolute;left:16px;right:7px;top:6px;height:2px;border-radius:1px;background:var(--ps-preview-ink,#25252a);opacity:.65;box-shadow:0 4px 0 #9999}
+.ps-root .ps-mode[data-mode=dark] div {
+  --ps-preview-ink:#fff;
+  background:radial-gradient(ellipse 88% 51% at 89% 69%,#324fba,transparent 90%),
+    radial-gradient(ellipse 90% 56% at 10% 26%,#6e346f,transparent 98%),linear-gradient(145deg,#45347c,#060a31 70%,#051937);
+  box-shadow:inset 0 0 0 2px #0b0b0d,0 0 0 .7px #8888,0 1px 3px #0002
+}
+.ps-root .ps-mode[data-mode=dark] i {background:#202025ee}
 .ps-root .ps-mode span {display:grid;place-items:center;width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ps-arrow);color:transparent}
-html[data-appearance=dark] .ps-root .ps-mode-1 span,html[data-appearance=light] .ps-root .ps-mode-0 span {background:var(--ps-tint);color:#fff;box-shadow:none}
+.ps-root .ps-mode[aria-pressed=true] span {background:var(--ps-tint);color:#fff;box-shadow:none}
+.ps-root .ps-row[data-ps=display] .ps-name {flex-shrink:0}
 @media (prefers-reduced-motion:reduce){.ps-root *,.ps-root *:after{transition:none!important}}
 
 /* Model settings reuse the existing form, event handlers and validation. */
@@ -178,19 +200,17 @@ html #screen #appWindow[data-app=settings] [data-ai-api-action=back] {
   color-scheme: light;
   background: var(--ws-base);
 }
-@media (prefers-color-scheme: dark) {
-  #screen > .wp-root[data-view=settings] {
-    --ws-base: #000;
-    --ws-card: #1c1c1e;
-    --ws-tip: #1c1c1e;
-    --ws-ink: #fff;
-    --ws-label: #ababaf;
-    --ws-muted: #b2b2b8;
-    --ws-tint: #0a84ff;
-    --ws-nav: #252527d9;
-    --ws-rim: inset 0 1px 1px #ffffff36, inset 0 0 0 .5px #ffffff29, 0 2px 14px #0003;
-    color-scheme: dark;
-  }
+html[data-appearance="dark"] #screen > .wp-root[data-view=settings]{
+  --ws-base: #000;
+  --ws-card: #1c1c1e;
+  --ws-tip: #1c1c1e;
+  --ws-ink: #fff;
+  --ws-label: #ababaf;
+  --ws-muted: #b2b2b8;
+  --ws-tint: #0a84ff;
+  --ws-nav: #252527d9;
+  --ws-rim: inset 0 1px 1px #ffffff36, inset 0 0 0 .5px #ffffff29, 0 2px 14px #0003;
+  color-scheme: dark;
 }
 .wp-root[data-view=settings] .wp-main { background: var(--ws-base); color: var(--ws-ink) }
 .wp-root[data-view=settings] .wp-page {

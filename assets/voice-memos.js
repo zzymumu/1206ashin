@@ -672,13 +672,8 @@ function render(app, {project = document.documentElement.dataset.phone} = {}) {
   root.addEventListener('focusin',() => requestAnimationFrame(viewport));
   root.addEventListener('focusout',() => requestAnimationFrame(viewport));
   for (const event of ['resize','scroll']) window.visualViewport?.addEventListener(event,viewport,{signal,passive:true});
-  const scheme = matchMedia('(prefers-color-scheme: dark)');
-  function appearance() {
-    document.getElementById('status')?.classList.toggle('dark',!scheme.matches);
-    resetWave();
-  }
-  scheme.addEventListener('change',appearance,{signal});
-  appearance();
+  app.addEventListener("appearancechange",resetWave,{signal});
+  resetWave();
   const resize = new ResizeObserver(resetWave);
   resize.observe(root);
   const replaced = new MutationObserver(() => {

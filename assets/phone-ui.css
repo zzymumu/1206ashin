@@ -9,12 +9,10 @@ html #screen #appWindow:has(>.telui-ui){
 html #screen #appWindow:has(>.telui-ui)>.app-status-spacer{background:var(--telui-bg)!important}
 html #screen #appWindow:has(>.telui-ui)>.app-homebar{background:var(--telui-bar)!important}
 html #screen #appWindow:has(>.telui-ui)>.app-homebar:after{background:var(--telui-text)!important}
-@media(prefers-color-scheme:dark){
-  html #screen #appWindow:has(>.telui-ui){
-    --telui-bg:#000;--telui-text:white;--telui-bar:#121212;--telui-blue:#0a84ff;
-    --telui-group:#000;--telui-paper:#1c1c1e;--telui-line:rgba(84,84,88,.65);--telui-alert:#ff453a;
-    --telui-pressed:#48484a;--telui-field:rgba(118,118,128,.29);--telui-key:#333;
-  }
+html[data-appearance="dark"] #screen #appWindow:has(>.telui-ui){
+  --telui-bg:#000;--telui-text:white;--telui-bar:#121212;--telui-blue:#0a84ff;
+  --telui-group:#000;--telui-paper:#1c1c1e;--telui-line:rgba(84,84,88,.65);--telui-alert:#ff453a;
+  --telui-pressed:#48484a;--telui-field:rgba(118,118,128,.29);--telui-key:#333;
 }
 :is(.telui-ui,.phone-call-layer){
   font:400 17px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;

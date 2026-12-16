@@ -567,9 +567,6 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
   window.addEventListener('resize',viewport,{signal,passive:true});
   root.addEventListener('focusin',()=>requestAnimationFrame(viewport));
   root.addEventListener('focusout',()=>requestAnimationFrame(viewport));
-  const scheme=window.matchMedia('(prefers-color-scheme: dark)');
-  const tint=()=>document.getElementById('status')?.classList.toggle('dark',!scheme.matches);
-  scheme.addEventListener?.('change',tint,{signal});tint();
   root.addEventListener('keydown',e=>{
     if(e.isComposing)return;
     if(e.key==='Escape'){

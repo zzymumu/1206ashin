@@ -120,7 +120,6 @@
       </section><nav aria-label="電話">${nav}</nav></main>
       <div class="app-homebar" role="button" aria-label="回到主畫面"></div>`;
     const root = host.querySelector('.telui-ui');
-    document.querySelector('#status')?.classList.toggle('dark', !matchMedia('(prefers-color-scheme: dark)').matches);
     if (p.tab==='keypad') {
       bindKeys(root, p.digits, p.onDigits);
       return;
