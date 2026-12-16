@@ -207,7 +207,32 @@ async function fetchPhoto(src,type,timeout){
   finally{clearTimeout(timer)}
 }
 
-export async function linePreview(request,url,headers,ctx){
+// Only the previously reviewed bytes can enter the library. Hashing before
+// display also protects against stale edge entries and corrupt database rows.
+async function matches(bytes,digest){
+  if(!bytes?.byteLength||bytes.byteLength>1200000)return false;
+  const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+  return Array.from(hash,n=>n.toString(16).padStart(2,"0")).join("")===digest;
+}
+function fromBase64(data){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data);
+  const str=atob(data),result=new Uint8Array(str.length);
+  for(let i=0;i<result.length;i++)result[i]=str.charCodeAt(i);
+  return result;
+}
+function encode(bytes){
+  const data=new Uint8Array(bytes);
+  if(data.toBase64)return data.toBase64();
+  const parts=[];
+  for(let i=0;i<data.length;i+=8192)parts.push(String.fromCharCode(...data.subarray(i,i+8192)));
+  return btoa(parts.join(""));
+}
+async function remember(db,expected,bytes){
+  // D1 text bindings avoid the overhead of serializing one JSON number per byte.
+  await db.prepare("INSERT INTO line_moment_library(digest,image_b64) VALUES (?,?) ON CONFLICT(digest) DO UPDATE SET image_b64=excluded.image_b64 WHERE image_b64<>excluded.image_b64")
+    .bind(expected,encode(bytes)).run();
+}
+export async function linePreview(request,url,headers,ctx,db){
   const key=url.pathname.slice("/line-moments/".length);
   const miss=()=>new Response(null,{status:404,headers:{...headers,"Cache-Control":"no-store"}});
   if(request.method!=="GET" || url.search || !reviewed.has(key) ||
@@ -215,33 +240,46 @@ export async function linePreview(request,url,headers,ctx){
   const [src,expected]=reviewed.get(key);
   // The reviewed foggy skyline is a PNG served at a .jpg URL.
   const type=key==="fog101"||src.endsWith(".png")?"image/png":src.endsWith(".webp")?"image/webp":"image/jpeg";
-  const cacheKey=url.origin+"/line-moments/cache/"+expected;
+  const cacheKey=url.origin+"/line-moments/library/"+expected;
   const cache=globalThis.caches?.default;
   try{
-    let bytes,remote=false;
+    let bytes,source;
     if(smallCards.has(key)){
-      bytes=Uint8Array.from(atob(smallCards.get(key)),ch=>ch.charCodeAt(0));
+      bytes=fromBase64(smallCards.get(key));
+      if(!await matches(bytes,expected))return miss();
+      source="built-in";
     }else{
-      try{bytes=await (await cache?.match(cacheKey))?.arrayBuffer()}catch{}
+      try{
+        const hit=await (await cache?.match(cacheKey))?.arrayBuffer();
+        if(await matches(hit,expected)){bytes=hit;source="edge"}
+      }catch{}
+      if(!bytes&&db){
+        try{
+          const b64=await db.prepare("SELECT image_b64 FROM line_moment_library WHERE digest=?").bind(expected).first("image_b64");
+          const saved=b64&&fromBase64(b64);
+          if(await matches(saved,expected)){bytes=saved;source="library"}
+        }catch{}
+      }
       if(!bytes){
-        remote=true;
-        // Keep the same overall budget, but don't abort a large photo mid-transfer
-        // just to start downloading the same bytes again. Retry early transient failures.
         const deadline=Date.now()+5600;
         bytes=await fetchPhoto(src,type,5600);
         const left=deadline-Date.now();
         if(bytes===null&&left>500)bytes=await fetchPhoto(src,type,left);
+        if(!await matches(bytes,expected))return miss();
+        source="origin";
+        if(db){
+          const write=remember(db,expected,bytes).catch(()=>{});
+          if(ctx?.waitUntil)ctx.waitUntil(write);
+          else await write;
+        }
+      }
+      // Cache only confirmed library hits. A failed write can heal on the next request.
+      if(source==="library"&&cache&&ctx?.waitUntil){
+        const entry=new Response(bytes,{headers:{"Content-Type":type,"Cache-Control":"public, max-age=604800, no-transform"}});
+        ctx.waitUntil(cache.put(cacheKey,entry).catch(()=>{}));
       }
     }
-    if(!bytes||bytes.byteLength>1200000)return miss();
-    const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-    if(Array.from(hash,n=>n.toString(16).padStart(2,"0")).join("")!==expected)return miss();
-    // Cache by digest only, never by player or message. Check cached bytes on read too.
-    if(remote&&cache&&ctx?.waitUntil){
-      const entry=new Response(bytes,{headers:{"Content-Type":type,"Cache-Control":"public, max-age=21600, no-transform"}});
-      ctx.waitUntil(cache.put(cacheKey,entry).catch(()=>{}));
-    }
     return new Response(bytes,{headers:{...headers,"Content-Type":type,"X-Content-Type-Options":"nosniff",
-      "Cache-Control":"private, max-age=86400, no-transform"}});
+      "Cache-Control":"private, max-age=86400, no-transform","X-Line-Photo":source}});
   }catch{return miss()}
 }

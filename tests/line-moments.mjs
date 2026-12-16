@@ -94,7 +94,7 @@ test("client and worker use the same identifiers and only supply the actor's des
     assert.equal(rules.prompt(a?"chen":"monster",key),"");
     assert.doesNotMatch(rules.prompt(p.actor,key),/https?:|imgur|cdninstagram/);
   }
-  assert.equal(rules.enabled({interactionMode:"story"}),false);
+  assert.equal(rules.enabled({interactionMode:"story"}),true);
   assert.equal(rules.enabled({storyWorld:"fantasy"}),false);
   assert.equal(rules.storyYear({worldline:"2010 年"}),2010);
   assert.equal(rules.prompt("monster","https://invalid.example"),"");

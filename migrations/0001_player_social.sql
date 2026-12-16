@@ -316,3 +316,9 @@ CREATE TABLE IF NOT EXISTS line_event_clocks (
 );
 CREATE INDEX IF NOT EXISTS idx_line_event_due ON line_event_clocks(next_at) WHERE sent_at=0;
 CREATE INDEX IF NOT EXISTS idx_line_event_expire ON line_event_clocks(due_at);
+
+-- Curated LINE media only. No player IDs, messages, uploads or story data.
+CREATE TABLE IF NOT EXISTS line_moment_library (
+  digest TEXT PRIMARY KEY CHECK(length(digest)=64),
+  image_b64 TEXT NOT NULL CHECK(length(image_b64) BETWEEN 4 AND 1600000)
+) WITHOUT ROWID;
