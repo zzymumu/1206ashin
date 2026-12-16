@@ -384,3 +384,79 @@ test("The worker allows an in-character retort and rejects threats without impor
   line="感謝您的留言，理解您的感受";assert.equal((await execute()).status,502);
   line="我要去堵妳";assert.equal((await execute()).status,502);
 });
+
+test("X fan identities and the preset picker never use band profile photos",()=>{
+  const app=read("assets/x-app.js"),css=read("assets/x-app.css");
+  assert.doesNotMatch(JSON.stringify(W.people)+app+css,/\big-|(?:^|[/"'(])ig\//m);
+  const art=["pick","pen","wood","bass","kick"].map(id=>W.people[id].avatar);
+  assert.equal(new Set(art).size,5);
+  for(const key of art){
+    assert.ok(app.includes('"'+key+'"'));
+    assert.ok(css.includes(".xx-"+key+"{background:"));
+  }
+  assert.ok(app.includes('artTypes.includes(key)?key:"cat"'));
+});
+test("A week of ten-minute updates survives reloads and pruning without repeating posts or reskinning the same joke",()=>{
+  let s=W.create();s.seed=4201;
+  const doc=JSON.parse(read("assets/mayday-recent.json"));
+  doc.entries=validateFeed(doc,couple.project,"2099-12-31").filter(r=>r.published<="2026-12-16");
+  const ids=new Set(),seen=new Set(),news=new Set(),authors=new Set();
+  const clean=t=>t.normalize("NFKC").toLowerCase()
+    .replace(/[#@][\p{L}\p{N}_]+|怪獸|阿信|瑪莎|石頭|冠佑|五月天|陳信宏|溫尚翊|[\p{N}\p{P}\p{S}\s]/gu,"");
+  let recycled=false,previous=0;
+  for(let i=0;i<=7*day/W.period;i++){
+    const time=now+i*W.period;
+    if(i%37===0)s=JSON.parse(JSON.stringify(s));
+    assert.ok(W.evolve(s,couple,time));
+    W.ingest(s,couple,doc,time);
+    assert.equal(W.evolve(s,couple,time+1),false);
+    let newLead=false;
+    for(const p of s.posts){
+      if(ids.has(p.id))continue;
+      ids.add(p.id);
+      if(!p.cycle)continue;
+      assert.ok(W.people[p.a]);
+      const key=clean(p.t);
+      assert.ok(key&&!seen.has(key),i+" repeated "+p.t);
+      seen.add(key);
+      if(p.p||p.q){assert.ok(find(s,p.p||p.q));continue}
+      if(p.news){
+        assert.ok(!news.has(p.news),p.news);
+        news.add(p.news);
+      }else{
+        authors.add(p.a);
+        if(p.at<=time)newLead=true;
+      }
+    }
+    assert.ok(newLead,"no new conversation at tick "+i);
+    if(s.posts.length<previous)recycled=true;
+    previous=s.posts.length;
+  }
+  assert.ok(recycled&&news.size>5&&authors.size>10);
+});
+test("Home collapses legacy copies and near-copies, preserving original threads and player interactions",()=>{
+  const s=W.create(),line="散場之後我跟朋友一直在門口找車，才想到今天是搭捷運來的";
+  const old=(id,a,t)=>({id,a,t,at:now,cycle:true,fan:true});
+  const rows=[old("1","pen","阿信！"+line+" #歌迷"),old("2","pick","怪獸 "+line+"！ #演出"),
+    old("3","wood",line.replace("門口","路邊")),old("4","bass",line),old("5","me",line),
+    old("6","trade",line),old("7","rain",line),old("8","lens","把今天的底片拿去沖洗")];
+  s.posts=[...rows,{a:"me",p:"6",id:"my-reply",t:"我也是",at:now},{a:"me",q:"7",id:"my-quote",t:"笑死",at:now}];
+  W.me(s).marks.push("4");
+  const before=JSON.stringify(s);
+  assert.deepEqual(W.homeRows(rows,s).map(p=>p.id),["1","4","5","6","7","8"]);
+  assert.equal(JSON.stringify(s),before);
+  assert.ok(W.visible(s,normal,now).some(p=>p.id==="2"));
+});
+test("Upgrading a saved timeline keeps the next wave and prevents a pruned news item coming back as new",()=>{
+  const s=start(normal);
+  const p=s.posts.find(p=>p.news&&!p.p);
+  assert.ok(p);
+  delete s.rotation;delete s.coverage;delete s.phrases;
+  for(const post of s.posts)delete post.fresh;
+  assert.equal(W.evolve(s,normal,now+1),true);
+  assert.ok(Object.hasOwn(s.coverage,p.news));
+  s.posts=s.posts.filter(post=>post.news!==p.news);
+  for(let i=1;i<=72;i++)W.evolve(s,normal,now+1+i*W.period);
+  assert.equal(s.posts.some(post=>post.news===p.news),false);
+  assert.ok(s.posts.some(post=>post.fresh&&post.cycle));
+});

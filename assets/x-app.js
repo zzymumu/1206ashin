@@ -38,7 +38,7 @@
   };
   const ico=(name,size=22,fill=false)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" aria-hidden="true">${icons[name].startsWith("<")?icons[name]:'<path d="'+icons[name]+'"/>'}</svg>`;
   const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><rect width="60" height="60" fill="#020202" rx="13"/><g color="white" transform="translate(9 9) scale(1.75)">${logo}</g></svg>`;
-  const artTypes=["tower","cat","bus","blue","sea","red","night","pink","stage","bear","cinema","coffee","peach","mono","lilac","lemon","lime","ink","mint","ruby","slate","jade","sky",...W.bands.map(k=>"ig-"+k)];
+  const artTypes=["tower","cat","bus","blue","sea","red","night","pink","stage","bear","cinema","coffee","peach","mono","lilac","lemon","lime","ink","mint","ruby","slate","jade","sky","pickart","paperart","groveart","discart","waveart"];
   function art(key){
     return "xx-art xx-"+(artTypes.includes(key)?key:"cat");
   }
@@ -172,7 +172,7 @@
         <span>${action("mark","加入書籤","mark",0,"xx-mark",me.marks.includes(p.id))}${action("share","分享","share")}</span>
       </div>`;
     }
-    function post(p,big=false,line=false){
+    function post(p,big=false,line=false,compact=false){
       if(!p)return empty("無法查看這則貼文");
       const a=by(p.a),to=p.p&&find(p.p),photo=picture(p);
       const fact=p.news&&!p.p&&!p.q&&W.itemFor(state,ctx,p,Date.now());
@@ -183,7 +183,7 @@
         ${avatarBtn(p.a)}
         <div class="xx-row xx-by">${info}${btn("more","更多",ico("dots",19),p.id,"xx-more")}</div>
         <div class="xx-body">${to&&!line?`<div class="xx-replying">回覆 ${rich('@'+by(to.a).tag)}</div>`:""}
-        ${p.t?`<div class="xx-text">${rich(p.t)}</div>`:""}${photo?btn("image","查看圖片",photo,p.id,"xx-photo"):""}${p.q?quote(find(p.q)):""}${link}${p.clue?'<small class="xx-fiction">平行世界 · 故事討論</small>':""}
+        ${p.t?`<div class="xx-text">${rich(p.t)}</div>`:""}${photo?btn("image","查看圖片",photo,p.id,"xx-photo"):""}${p.q?compact?btn("thread","查看原貼文","查看原貼文",p.q,"xx-link"):quote(find(p.q)):""}${link}${p.clue?'<small class="xx-fiction">平行世界 · 故事討論</small>':""}
         ${big?`<div class="xx-stamp">${stamp} · ${new Date(p.at).toLocaleDateString("zh-TW")} · <b>${fmt(views(p))}</b> 次查看</div>`:""}
         ${actions(p)}</div></article>`;
     }
@@ -210,13 +210,24 @@
       return [...new Set(order.filter(Boolean))];
     }
     function homePosts(){
-      const rows=timeline(),a=account(),all=items(),limit=screen.limit||40;
+      const a=account(),all=items(),limit=screen.limit||40;
+      const rows=W.homeRows(timeline(),state);
+      const inline=new Map();
+      if(!a.latest&&a.tab!=="following"){
+        const quoted=new Set(rows.map(p=>p.q).filter(Boolean));
+        const replies=all.filter(p=>p.p&&p.fan&&!p.source&&W.people[p.a]&&!quoted.has(p.id));
+        for(const r of W.homeRows(replies,state))if(!inline.has(r.p))inline.set(r.p,r);
+      }
       if(!rows.length)return empty("還沒有跟隨的貼文","到搜尋找幾個喜歡的帳號吧");
+      const shown=new Set();
       const content=rows.slice(0,limit).map(p=>{
+        const compact=p.q&&shown.has(p.q);
+        shown.add(p.id);
+        if(p.q)shown.add(p.q);
         const rt=state.accounts.find(b=>(b.id===a.id||a.following.includes(b.id))&&b.reposts.includes(p.id));
         const credit=rt?`<div class="xx-credit" ${cmd("profile",rt.id)}>${ico("repost",15)}${esc(rt.name)} 已轉發</div>`:"";
-        if(a.latest||a.tab==="following"||!p.fan||p.p||p.q)return credit+post(p);
-        const reply=all.find(r=>r.p===p.id&&!r.source);
+        if(a.latest||a.tab==="following"||!p.fan||p.p||p.q)return credit+post(p,false,false,compact);
+        const reply=inline.get(p.id);
         return credit+(reply?'<div class="xx-inline">'+post(p,false,true)+post(reply)+'</div>':post(p));
       }).join("");
       return content+(rows.length>limit?btn("older","顯示更多貼文","顯示更多貼文","","xx-morelink xx-link"):"");
@@ -502,7 +513,8 @@
       else schedule();
     }
     function newButton(){
-      if(one(".xx-new"))return;
+      const first=W.homeRows(timeline(),state)[0];
+      if(!first||first.id===one(".xx-scroll>.xx-post,.xx-scroll>.xx-inline>.xx-post")?.dataset.k||one(".xx-new"))return;
       const pics=[...new Set(items().filter(p=>!p.p).slice(0,4).map(p=>p.a))].slice(0,3).map(id=>av(by(id),"tiny")).join("");
       one(".xx-frame").insertAdjacentHTML("beforeend",btn("top","顯示新貼文",ico("up",16)+pics,"","xx-new"));
       fillPhotos();

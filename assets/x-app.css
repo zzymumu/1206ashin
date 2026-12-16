@@ -230,11 +230,11 @@ html #screen #appWindow[data-app="x"]>.app-homebar:after{background:var(--xt)}
 .xx .xx-rank{display:flex;align-items:center;justify-content:space-between;font-weight:650;min-height:46px;padding:0 16px;border-bottom:.6px solid var(--xline)}
 .xx-rank button{min-height:42px}
 .xx-rank .xx-gray{font-size:14px;font-weight:400;color:var(--xmuted)}
-.xx-ig-monster{background-image:url(ig/monster.jpg)}
-.xx-ig-ashin{background-image:url(ig/ashin.webp)}
-.xx-ig-stone{background-image:url(ig/stone.jpg)}
-.xx-ig-masa{background-image:url(ig/masa.jpg)}
-.xx-ig-guanyou{background-image:url(ig/guanyou.jpg)}
+.xx-pickart{background:radial-gradient(ellipse 13% 7% at 62% 17%,#47694b 95%,transparent 100%),radial-gradient(circle at 49% 55%,#ffb344 0 26%,#ea782f 28% 36%,transparent 37%),#f9ebc8}
+.xx-paperart{background:linear-gradient(34deg,transparent 43%,#fcf9ef 44% 51%,transparent 52%),linear-gradient(145deg,#443365,#8879b5 50%,#e9acbf)}
+.xx-groveart{background:radial-gradient(circle at 68% 27%,#ffe899 0 9%,transparent 10%),linear-gradient(40deg,#19484b 0 42%,transparent 43%),linear-gradient(-36deg,#488879 0 47%,#c8e3db 48%)}
+.xx-discart{background:radial-gradient(circle,#272430 0 5%,#f58995 6% 22%,transparent 23% 40%,#332e39 41% 48%,#dbc3a0 49%),repeating-radial-gradient(#151219 0 2px,#4b4654 3px 4px)}
+.xx-waveart{background:radial-gradient(ellipse 70% 36% at 77% 100%,#383c65 0 95%,transparent 97%),radial-gradient(ellipse 68% 39% at 22% 85%,#438db3 0 95%,transparent 97%),radial-gradient(circle at 45% 37%,#ffe0a9 0 16%,transparent 17%),#e79c88}
 .xx-avatar img,.xx-cover img{width:100%;height:100%;display:block;object-fit:cover}
 .xx-post{grid-template-columns:max-content minmax(0,1fr);padding-top:11px;column-gap:9px}
 .xx .xx-source,.xx .xx-fiction{display:block;font-size:13px;line-height:1.5;margin-top:5px}
