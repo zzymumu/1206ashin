@@ -100,9 +100,10 @@
   const pin='<svg class="ls-pin" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true"><path d="M17 41S1 26 1 16a16 16 0 1 1 32 0C33 26 17 41 17 41Z" fill="#08b957" stroke="white" stroke-width="1.6"/><circle cx="17" cy="16" r="6.3" fill="white"/></svg>';
   const mapModule=()=>import("./maps/line-picker.js?v=2");
   // Build links ourselves from checked coordinates. Received text never supplies HTML or an arbitrary URL.
-  function card(value,mid="",state){
+  function card(value,mid="",state,message){
     const p=clean(value);
     if(!p)return "";
+    if(p.kind==="event"&&window.LineEventView)return window.LineEventView.card(p,mid,esc,icon,message);
     const {kind,name}=p;
     const visual=kind==="location"?'<span class="ls-map-thumb"><line-mini-map data-lat="'+p.lat+'" data-lon="'+p.lon+'" aria-hidden="true"></line-mini-map>'+pin+'<small>© OpenStreetMap</small></span>':
       '<span class="ls-kind">'+icon(kind)+title[kind]+'</span>';
@@ -198,6 +199,9 @@
     const row=(k,label,sub,index)=>'<button type="button" class="ls-row" data-row="'+index+'"><i>'+icon(k)+'</i><span><b>'+esc(label)+'</b><small>'+esc(sub)+'</small></span>'+icon("next")+'</button>';
     const actions=(items,handler)=>main.querySelectorAll("[data-row]").forEach(b=>b.onclick=()=>handler(items[+b.dataset.row]));
     const act=(label,fn)=>{send.hidden=false;send.disabled=false;send.textContent=label;send.onclick=fn};
+    if(kind==="event"&&window.LineEventView){
+      window.LineEventView.mount({env,root,main,view,alive,close,signal,esc,icon,publish,clean,ics});return;
+    }
     if(kind==="location"){
       main.className="ls-map";
       main.innerHTML='<p role="status">正在載入地圖…</p>';

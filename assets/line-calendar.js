@@ -34,7 +34,7 @@
     }
   }
   function candidate(m,room){
-    if(!m||m.calendarPending||m.calendarSent||m.share?.kind!=="event"||
+    if(!m||m.calendarCancelledAt||m.calendarPending||m.calendarSent||m.share?.kind!=="event"||
        (room.custom?m.speaker!=="user":m.role!=="user")||
        ["sending","pending","failed","reply-failed"].includes(m.deliveryStatus))return null;
     const key=String(m.calendarKey||m.share.id||"").replace(/-/g,"");
@@ -51,10 +51,18 @@
     const receipts=Array.isArray(old?.receipts)?old.receipts.slice():[];
     const fresh=[],deliver=[],future=[];
     if(!active||signal&&(!token.test(signal.key)||active.storyId!==signal.storyId))return null;
+    // Keep only the opaque keys of still-future cancellations. An older tab
+    // must not put a cancelled clock back on the device or on the server.
+    const tag=c=>JSON.stringify([c.scope,c.storyId,c.key]);
+    const cancelled=new Map((old?.cancelled||[]).filter(c=>c.end>now).map(c=>[tag(c),c]));
+    for(const c of plan?.stops||[])if(token.test(c.key)&&c.end>now){
+      const stopped={...c,scope:plan.scope,storyId:plan.storyId};
+      cancelled.set(tag(stopped),stopped);
+    }
     const byKey=new Map(receipts.filter(r=>r.scope===active.scope&&r.storyId===active.storyId).map(r=>[r.key,r]));
     for(const job of active.jobs){
       if(signal&&(job.key!==signal.key||job.end!==signal.expires))continue;
-      if(!token.test(job.key)||job.end!==job.at+lead)continue;
+      if(!token.test(job.key)||cancelled.has(tag({scope:active.scope,storyId:active.storyId,key:job.key}))||job.end!==job.at+lead)continue;
       let receipt=byKey.get(job.key);
       if(!receipt){
         if(now<job.at){future.push(job);continue}
@@ -69,7 +77,7 @@
     }
     if(signal&&!fresh.length)return null;
     const next=signal?active.jobs.filter(j=>j.key!==signal.key):future;
-    return {hadClocks:!!old?.active?.jobs?.length,state:{active:{...active,jobs:next},receipts:receipts.slice(-512)},deliver,fresh,future};
+    return {hadClocks:!!old?.active?.jobs?.length,state:{active:{...active,jobs:next},cancelled:[...cancelled.values()],receipts:receipts.slice(-512)},deliver,fresh,future};
   }
   function change(app,plan,signal,guard){
     return new Promise((resolve,reject)=>{
@@ -156,7 +164,7 @@
         if(!env.current(plan))return;
         if(!result){timer=setTimeout(wake,1500);return}
         local=result.state;
-        if(stored&&(remote||network||result.future.length||result.hadClocks))void publish(plan,result.future);
+        if(stored&&(remote||network||retry||result.future.length||result.hadClocks))void publish(plan,result.future);
         let wait=Infinity;
         for(const j of result.future)wait=Math.min(wait,j.at-Date.now());
         for(const job of result.deliver){
