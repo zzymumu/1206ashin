@@ -48,6 +48,17 @@ function fixture(view='tabs'){
   return {root,calls,docs,ctx,emit,click:(book,key='')=>emit('click',{closest:()=>({dataset:{book,key}})})};
 }
 
+test('the relationship selector shows names without scores or hints about future events',async()=>{
+  const {ctx,root}=fixture();
+  ctx.window.LineAffection={stage:()=>({start:20})};
+  ctx.openLineStorySettings();await settle();
+  const key=profile?'relationship.status':'relationship';
+  const field=root.innerHTML.split('data-field="'+key+'"')[1]?.split('</label>')[0];
+  assert.ok(field);
+  assert.match(field,profile?/>初次認識<.*>交往中</:/>普通朋友<.*>戀愛中</);
+  assert.doesNotMatch(root.innerHTML,/data-affection-hint|好感度|起始\s*\d+\s*分|主動告白|滿\s*100/);
+});
+
 test('LINE edits the active story, preserves its year and returns to the originating menu',async()=>{
   const {ctx,root,docs,calls,emit,click}=fixture('direct-menu');
   ctx.openLineStorySettings();await settle();

@@ -148,6 +148,26 @@ test("full old chats wait for a new successful send, then deliver one real LINE 
   if(chen){assert.equal(settings.relationship.status,"交往中");assert.equal(settings.relationship.howMet,"同學")}
   else{assert.equal(settings.relationship,"dating");assert.equal(settings.playerIdentity,"同學")}
 });
+test("only a delivered acceptance changes the active relationship in subsequent requests",async()=>{
+  const p=phone(),turn=await p.send("今天想喝奶茶");
+  await p.api.deliver(turn,p.current().messageId);
+  const before=p.context.lineStorySaveCurrentSettings();
+  await p.send("我願意","failed-answer",true);
+  assert.equal(p.current().status,"asked");
+  assert.deepEqual(p.context.lineStorySaveCurrentSettings(),initial);
+  assert.equal((await p.send("我願意")).intent,"yes");
+  const saved=p.context.lineStorySaveCurrentSettings();
+  assert.ok(saved.bookEdits[chen?"relationship.status":"relationship"]>0);
+  const window={};
+  runInNewContext(readFileSync(new URL("../assets/story-book.js",import.meta.url),"utf8"),{window});
+  const next=window.StoryBook.forRequest(saved,chen);
+  assert.equal(chen?next.relationship.status:next.relationship,chen?"交往中":"dating");
+  assert.match(chen?next.storyRules:next.boundaries,/雙方關係/);
+  assert.deepEqual(before,initial);
+  assert.equal(await p.send("明天見"),null);
+  assert.equal(p.notices.length,1);
+});
+
 test("isolation, retry deduplication, refusal and a story reset",async()=>{
   const p=phone(78);p.messages.push({...user("foreign"),roleOwner:"player:other"});
   assert.equal(p.api.scope(other),null);assert.equal(p.current().count,78);
