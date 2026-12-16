@@ -225,8 +225,12 @@ export async function linePreview(request,url,headers,ctx){
       try{bytes=await (await cache?.match(cacheKey))?.arrayBuffer()}catch{}
       if(!bytes){
         remote=true;
-        // One retry for a slow connection or a transient server error only.
-        bytes=await fetchPhoto(src,type,2400)??await fetchPhoto(src,type,3200);
+        // Keep the same overall budget, but don't abort a large photo mid-transfer
+        // just to start downloading the same bytes again. Retry early transient failures.
+        const deadline=Date.now()+5600;
+        bytes=await fetchPhoto(src,type,5600);
+        const left=deadline-Date.now();
+        if(bytes===null&&left>500)bytes=await fetchPhoto(src,type,left);
       }
     }
     if(!bytes||bytes.byteLength>1200000)return miss();

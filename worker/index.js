@@ -5568,6 +5568,7 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    // Only reviewed photo keys are accepted here. No LINE messages go to the image host.
     if (url.pathname.startsWith("/line-moments/")) return linePreview(request,url,corsHeaders(request),ctx);
 
     if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status));
