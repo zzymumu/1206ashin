@@ -243,6 +243,7 @@ function libraryStore({openWallpaperDB,inStory,isStarter,readBlobAsArrayBuffer,n
   const allowed=r=>r&&!r.deleted&&(r.data||r.blob)&&!['avatar','sticker'].includes(r.album)&&inStory(r);
   const purge=(s,r)=>{if(isStarter(r.id))s.put({id:r.id,deleted:true});else s.delete(r.id)};
   function view(r){
+    r=globalThis.LineMomentUI?.displayRecord?.(r)??r;
     const {data,ph={},blob,...rest}=r;
     const {original,...fields}=ph;
     return {...rest,...fields,original:!!original,blob:blob||new Blob([data],{type:r.type||'image/jpeg'})};

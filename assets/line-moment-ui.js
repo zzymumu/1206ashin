@@ -196,11 +196,19 @@
     // Reserve its final height before LINE calculates the bottom scroll offset.
     return '<img style="aspect-ratio:'+photo.w+'/'+photo.h+'" data-lm-pending="'+photo.key+'" data-lm-actor="'+photo.actor+'" alt="'+photo.alt+'" width="'+photo.w+'" height="'+photo.h+'" draggable="false">';
   }
+  // Older builds saved an automatic source line. Suppress only that exact
+  // caption at read time, leaving the stored photo and player edits intact.
+  function displayRecord(record){
+    const prefix="line-preview-";
+    if(!record?.caption||typeof record.id!=="string"||!record.id.startsWith(prefix))return record;
+    const key=record.id.slice(prefix.length);
+    const photo=rules.lookup(key,"monster")||rules.lookup(key,"ashin");
+    return photo&&record.caption===photo.source+" · "+photo.date?{...record,caption:""}:record;
+  }
   function bubble(m,actor){
     const p=forMessage(m,actor);
     if(!p)return "";
-    const credit=p.source;
-    return '<div class="lm-row"><button type="button" class="lm-image" data-lm-key="'+p.key+'" data-lm-actor="'+p.actor+'" aria-label="查看照片，'+p.alt+'">'+imageTag(p)+'<span>'+credit+'</span></button></div>';
+    return '<div class="lm-row"><button type="button" class="lm-image" data-lm-key="'+p.key+'" data-lm-actor="'+p.actor+'" aria-label="查看照片，'+p.alt+'">'+imageTag(p)+'</button></div>';
   }
   function view(photo,record){
     if(document.querySelector("dialog.lm-modal"))return;
@@ -208,7 +216,7 @@
     dialog.className="lm-modal";
     dialog.setAttribute("aria-label",photo.alt);
     dialog.innerHTML='<button type="button" class="lm-close" aria-label="關閉照片">×</button>'+
-      '<img src="'+record.src+'" alt="'+photo.alt+'"><div class="lm-footer"><div><strong>'+photo.source+'</strong><br>'+photo.date+'</div>'+
+      '<img src="'+record.src+'" alt="'+photo.alt+'"><div class="lm-footer">'+
       '<button type="button" class="lm-save">儲存到照片</button></div>';
     document.body.append(dialog);
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
@@ -234,6 +242,6 @@
     const record=await load(p);
     if(record&&button.isConnected)view(p,record);
   });
-  globalThis.LineMomentUI={warm,direct,prepare,attach,bubble,forMessage,imageTag,historyLabel,
+  globalThis.LineMomentUI={warm,direct,prepare,attach,bubble,forMessage,imageTag,historyLabel,displayRecord,
     setup(base,save){endpoint=new URL("/line-moments/",base).href;savePhoto=save}};
 })();

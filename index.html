@@ -2723,7 +2723,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261213b"></script>
-  <script defer src="assets/photos.js?v=20261213c"></script>
+  <script defer src="assets/photos.js?v=20261216d"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/wallpaper.css?v=20261216lock1">
@@ -2763,9 +2763,9 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/line-share.js?v=20261216c2"></script>
   <script src="assets/line-calendar.js?v=20261216c2"></script>
   <script src="assets/line-calendar-view.js?v=20261216c2"></script>
-  <link rel="stylesheet" href="assets/line-moments.css?v=1">
+  <link rel="stylesheet" href="assets/line-moments.css?v=2">
   <script src="assets/line-moments.js?v=5"></script>
-  <script src="assets/line-moment-ui.js?v=5"></script>
+  <script src="assets/line-moment-ui.js?v=6"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=2">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261216c1">
@@ -3482,7 +3482,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   globalThis.LineMomentUI?.setup(LINE_API_URL,async(photo,blob)=>{
     const id="line-preview-"+photo.key;
     if(await getPhotoRecord(id))return;
-    await putPhotoRecord({id,blob,name:photo.alt,caption:photo.source+" · "+photo.date,album:"library"});
+    await putPhotoRecord({id,blob,name:photo.alt,album:"library"});
   });
   function lineAiEndpoint(kind="chat"){
     const endpoint=kind==="test-api"||kind==="models"?kind:"chat";
@@ -12834,6 +12834,7 @@ function linePageHtml(){
   }
   function revokePhotoUrls(list){list.forEach(url=>{try{URL.revokeObjectURL(url)}catch(_){}});list.length=0}
   function hydratePhotoRecord(record){
+    record=globalThis.LineMomentUI?.displayRecord?.(record)??record;
     if(!record)return null;
     const normalized={...record,sharedWithChen:record.sharedWithChen===true||record.sharedWithMonster===true,chenReply:typeof record.chenReply==="string"?record.chenReply:typeof record.monsterReply==="string"?record.monsterReply:""};
     if(normalized.blob&&typeof normalized.blob.slice==="function")return normalized;
@@ -12856,7 +12857,7 @@ function linePageHtml(){
         }else if(!r.ph?.deletedAt&&!r.ph?.hidden&&!r.deleted&&
             r.album!=="avatar"&&(includeStickers===true||r.album!=="sticker")&&
             !r.type?.startsWith("video/")&&(r.blob||r.data)&&(r.album!=="shared"||(r.storyId||"default")===lineActiveStoryId)){
-          const {ph,data,blob,...fields}=r;
+          const {ph,data,blob,...fields}=globalThis.LineMomentUI?.displayRecord?.(r)??r;
           items.push({...fields,blob:blob||new Blob([data],{type:r.type||"image/jpeg"})});
         }
         cursor.continue();

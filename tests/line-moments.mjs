@@ -271,3 +271,34 @@ test("a verified cached picture works without a network, including missing-photo
   assert.equal(remote,0);
 });
 
+
+test("LINE photos render without a source strip and retain their accessible labels",()=>{
+  const ui=localUI({queueMicrotask(){}});
+  for(const [actor,key] of [["monster","blue"],["chen","glance"],["ashin","glance"]]){
+    const photo=globalThis.LineMoments.lookup(key,actor);
+    const html=ui.bubble(sent(key,"好啊"),actor);
+    assert.ok(html.includes('alt="'+photo.alt+'"'));
+    assert.ok(!html.includes(photo.source)&&!html.includes(photo.date));
+    assert.match(html,/<img [^>]+><\/button>/);
+  }
+  const js=readFileSync(new URL("../assets/line-moment-ui.js",import.meta.url),"utf8");
+  assert.doesNotMatch(js.slice(js.indexOf("function view(photo"),js.indexOf('  document.addEventListener("click"')),/photo\.(?:source|date)/);
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  assert.ok(html.includes('putPhotoRecord({id,blob,name:photo.alt,album:"library"})'));
+});
+test("only the legacy default caption disappears, without overwriting album data",()=>{
+  const ui=localUI();
+  for(const [actor,key] of [["monster","blue"],["ashin","glance"]]){
+    const photo=globalThis.LineMoments.lookup(key,actor);
+    const old=Object.freeze({id:"line-preview-"+key,caption:photo.source+" · "+photo.date,album:"library",data:new Uint8Array([19])});
+    const displayed=ui.displayRecord(old);
+    assert.equal(displayed.caption,"");
+    assert.ok(old.caption.includes(photo.source));
+    assert.equal(displayed.data,old.data);
+    for(const row of [{...old,id:"camera-1"},{...old,id:"line-preview-unknown"},{...old,caption:"我的備註"},{...old,caption:""}]){
+      assert.equal(ui.displayRecord(row),row);
+    }
+  }
+  assert.equal(ui.displayRecord(null),null);
+});
+
