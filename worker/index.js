@@ -10,6 +10,7 @@ import { marketSearch } from "./market-search.js";
 import { sharedAlbums } from "./shared-albums.js";
 import "../assets/line-proactive-corpus.js";
 import "../assets/line-proactive-daily.js";
+import "../assets/line-affection.js";
 // Dedicated 1206 endpoint; this Worker does not share 1128 secrets or prompt state.
 import { toTraditionalTaiwan } from "./opencc-s2tw.js";
 import { CHEN_CORE_PROFILE } from "./ashin-core-profile.js";
@@ -5909,6 +5910,8 @@ export default {
       uploadedSimulatorPriorityPrompt,
       hasUploadedSimulator ? "" : buildCharacterIdentityGuard(dateParticipantIds[0],dateParticipantIds.length>1,dateParticipantIds)
     ].filter(Boolean).join("\n\n");
+    const affectionPrompt=globalThis.LineAffection.prompt(body,"chen",hasUploadedSimulator||groupMode);
+    const wantsConfession=!!affectionPrompt&&body.lineAffection==="ask";
     const finalSystemPrompt = dateSystem || linePrefix + "\n\n" + [
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
@@ -5921,7 +5924,8 @@ export default {
         groupMode || (body.channelMode === "date" && dateParticipantIds.length > 1),
         body.channelMode === "date" ? dateParticipantIds : []
       ),
-      recallInstruction
+      recallInstruction,
+      affectionPrompt
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
@@ -6080,7 +6084,8 @@ export default {
         return jsonResponse(request, { groupMessages: groupMessages });
       }
 
-      const parsedLineTransfer = parseLineTransferMarker(modelReply,transferContext,toTraditionalTaiwan);
+      const affection=wantsConfession?globalThis.LineAffection.split(modelReply,toTraditionalTaiwan):{reply:modelReply};
+      const parsedLineTransfer = parseLineTransferMarker(affection.reply,transferContext,toTraditionalTaiwan);
       const cleanModelReply = parsedLineTransfer.text;
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
       // In this one-to-one roleplay, second-person references always address the female player.
@@ -6128,6 +6133,7 @@ export default {
 
       return jsonResponse(request, {
         reply: reply,
+        ...(affection.confession?{lineConfession:affection.confession}:{}),
         storyMode,
         voiceRequested: voiceRequested,
         voiceMessages: voiceMessages,

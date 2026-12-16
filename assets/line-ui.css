@@ -1371,3 +1371,19 @@
 }
 .line-root .line-wallet-empty strong {color: #252729; font-weight: 600; font-size: 16px}
 .line-root .li-file[hidden] {display: none !important}
+
+/* The main character's private room keeps its original, tappable header. */
+.line-root .line-room-header .line-chat-title-button:has(.la-meter) {
+  text-align: left; display: flex; flex-direction: column; justify-content: center;
+  align-items: stretch; gap: 2px; overflow: hidden;
+}
+.line-room-header .la-name {display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.line-room-header .la-meter {
+  display: flex; align-items: center; gap: 3px; min-width: 0; white-space: nowrap;
+  font-size: 10px; line-height: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.line-root .line-room-header .la-meter svg {height: 11px; width: 11px; flex: none; color: #dd5278}
+.line-room-header .la-meter b {font-size: 11px; font-weight: 700}
+.line-room-header .la-meter span {opacity: .68}
+.line-room-header .la-meter i {flex: 1 1 38px; max-width: 46px; height: 4px; margin-left: 2px; border-radius: 4px; background: #d657792e; overflow: hidden}
+.line-room-header .la-meter i::before {content: ""; display: block; width: var(--la-value); height: 100%; background: #dd5278; border-radius: inherit}

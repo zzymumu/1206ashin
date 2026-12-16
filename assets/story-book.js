@@ -346,16 +346,28 @@
       const attrs=`id="${id}" name="${key}" autocomplete="off"`;
       let control;
       if(Array.isArray(config)){
-        const opts=options(config);
+        const opts=options(config).map(([k,n])=>{
+          if(key!=="relationship"&&key!=="relationship.status")return [k,n];
+          const stage=window.LineAffection?.stage({relationship:k});
+          return [k,stage?n+" · 起始 "+stage.start+" 分":n];
+        });
         if(val&&!opts.some(([k])=>k===val))opts.push([val,val]);
         control=`<select ${attrs}>${opts.map(([k,n])=>`<option value="${escape(k)}" ${k===val?"selected":""}>${escape(n)}</option>`).join("")}</select>`;
       }else if(long===true){
         control=`<textarea ${attrs} placeholder="${escape(hint)}" maxlength="${config}" rows="${["monsterPersona","currentPlot","characterVersionNotes","currentScene.event"].includes(key)?6:3}">${escape(val)}</textarea>`;
       }else control=`<input ${attrs} type="text" value="${escape(val)}" maxlength="${config}" placeholder="${escape(hint)}" ${key==="playerIdentity"?'list="sb-identities"':""}>`;
+      if(key==="relationship"||key==="relationship.status")control+='<small data-affection-hint hidden></small>';
       return `<label class="sb-field" data-field="${key}" for="${id}"><span>${escape(title)}</span>${control}${typeof long==="string"?"<small>"+long+"</small>":""}</label>`;
     }
     function showOptions(){
       const form=q(".sb-editor");
+      const hint=q("[data-affection-hint]");
+      if(hint){
+        const relation=form.elements[profile?"relationship.status":"relationship"]?.value;
+        const stage=window.LineAffection?.stage({relationship:relation,relationshipCustom:form.elements.relationshipCustom?.value});
+        hint.hidden=!stage;
+        hint.textContent=stage?"好感度從 "+stage.start+" 分起算，過去成功送達的私訊也算，每則加 1 分。滿 100 分時，他會主動告白。":"";
+      }
       for(const [key,condition] of [["storyPeriod",["storyWorld","modern"]],["storyWorldCustom",["storyWorld","custom"]],["relationshipCustom",["relationship","custom"]],["toneCustom",["tone","custom"]]]){
         const node=q('[data-field="'+key+'"]');
         if(node&&form.elements[condition[0]])node.hidden=form.elements[condition[0]].value!==condition[1];
@@ -457,7 +469,7 @@
         const d=editor.docs.find(doc=>doc.id===el.dataset.enable);
         if(d){editor.docs=editor.docs.map(row=>row===d?{...d,enabled:el.checked}:row);editor.changedDocs=true;dirty=true}
       }
-      if(el.tagName==="SELECT"){dirty=true;showOptions()}
+      if(el.tagName==="SELECT"||el.name==="relationshipCustom"){dirty=true;showOptions()}
     });
     async function load(){
       try{await begin()}catch(e){
