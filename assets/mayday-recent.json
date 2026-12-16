@@ -3,6 +3,32 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "monster-20261216-shanghai-screenings",
+      "member": "monster",
+      "date": "2026-12-16",
+      "published": "2026-12-16",
+      "text": "怪獸、阿信、瑪莎、冠佑預定12月20日17時、21日18時於上海體育場參加《五月天5525昨日重現》巨幕盛典，映後演出至少40分鐘，石頭不出席，兩場均售罄。",
+      "to": [
+        "ashin",
+        "masa",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "absent": [
+          "stone"
+        ]
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5376746930307692.html"
+      ]
+    },
+    {
       "id": "ashin-20261215-mute",
       "member": "ashin",
       "date": "2026-12-15",
