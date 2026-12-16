@@ -15,7 +15,7 @@ html[data-appearance="dark"] #screen #appWindow:has(>.telui-ui){
   --telui-pressed:#48484a;--telui-field:rgba(118,118,128,.29);--telui-key:#333;
 }
 :is(.telui-ui,.phone-call-layer){
-  font:400 17px/1.25 "Pian Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
+  font:400 17px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
   letter-spacing:-.2px;color:var(--telui-text);text-align:left;
   -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;
 }

@@ -3,7 +3,7 @@ html #screen #appWindow.device-notes:has(>.nt-root){
   --nt-bg:#f2f2f7;--nt-card:#fff;--nt-ink:#111113;--nt-gray:#76767d;--nt-lite:#b8b8be;--nt-sep:#3c3c432b;
   --nt-fill:#76768018;--nt-press:#76768028;--nt-clear:#ffffffc7;--nt-menu:#f7f7facf;--nt-line:#ffffffd9;
   --nt-accent:#e4ab00;--nt-gold:#ffcc02;--nt-red:#e92e24;--nt-shadow:0 3px 17px #00000014,0 1px 3px #17171709;
-  --nt-font:"Pian Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang TC",Arial,sans-serif;
+  --nt-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang TC",Arial,sans-serif;
   --nt-gutter:clamp(16px,5.12cqw,24px);
   --edge-top:var(--nt-bg);--edge-bottom:var(--edge-top);color:var(--nt-ink);background:var(--edge-top);
 }
@@ -150,7 +150,7 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
 .nt-paper [data-kind=title]{font-size:27px;letter-spacing:-.9px;line-height:1.22;font-weight:700;margin-bottom:6px}
 .nt-paper [data-kind=heading]{font-size:22px;font-weight:660;letter-spacing:-.65px;line-height:1.32;margin-top:7px}
 .nt-paper [data-kind=sub]{font-size:18px;letter-spacing:-.4px;font-weight:620;line-height:1.4;margin-top:6px}
-.nt-paper [data-kind=mono]{font:16px/1.48 "Pian Sans",ui-monospace,"SFMono-Regular",monospace;letter-spacing:0;background:var(--nt-fill);padding:4px 7px;border-radius:5px}
+.nt-paper [data-kind=mono]{font:16px/1.48 ui-monospace,"SFMono-Regular",monospace;letter-spacing:0;background:var(--nt-fill);padding:4px 7px;border-radius:5px}
 .nt-paper :is([data-kind=dot],[data-kind=dash],[data-kind=num],[data-kind=todo]){padding-left:26px}
 .nt-paper [data-kind=todo]{min-height:29px}
 .nt-paper [data-kind=todo][data-done="1"]{color:var(--nt-gray)}
@@ -193,7 +193,7 @@ html #screen #appWindow.device-notes.nt-writing:has(>.nt-root){--edge-top:var(--
 .nt-formats [data-k=title]{font-size:25px;font-weight:700}
 .nt-formats [data-k=heading]{font-size:21px;font-weight:650}
 .nt-formats [data-k=sub]{font-size:18px;font-weight:600}
-.nt-formats [data-k=mono]{font-family:"Pian Sans",ui-monospace,monospace}
+.nt-formats [data-k=mono]{font-family:ui-monospace,monospace}
 .nt-styleline,.nt-swatches{margin-top:10px;display:flex;gap:12px}
 .nt-styleline>div,.nt-swatches{display:flex;flex:1;align-items:center;border-radius:13px;background:var(--nt-card);overflow:hidden}
 .nt-styleline>div.nt-highlight{flex:0 0 29%}

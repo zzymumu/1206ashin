@@ -8,7 +8,7 @@ html #screen #appWindow.photos-window.ph-viewing{
 #screen #appWindow.photos-window.ph-viewing>.app-homebar:after{background:white}
 .ph-root{
   flex:1;position:relative;min-height:0;min-width:0;overflow:hidden;container-type:size;
-  color:#101012;background:white;font-family:"Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC",sans-serif;
+  color:#101012;background:white;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .ph-page{
@@ -213,7 +213,7 @@ html #screen #appWindow.photos-window.ph-viewing{
 .ph-memories{
   --pm-edge:inset 0 1px .8px #ffffff4a,inset 0 -1px .8px #ffffff1f,inset 1px 0 1px #ffffff1f,inset -1px 0 1px #ffffff14;
   display:flex;flex-direction:column;overflow:hidden;isolation:isolate;container-type:size;
-  color:#fff;color-scheme:dark;font:500 15px/1.26 "Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  color:#fff;color-scheme:dark;font:500 15px/1.26 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
 }
 .ph-memories *{box-sizing:border-box}
@@ -293,7 +293,7 @@ html #screen #appWindow.photos-window.ph-viewing{
   --pv-glass:linear-gradient(160deg,rgba(80,80,84,.45),rgba(39,39,43,.52) 70%,rgba(65,65,69,.42)),rgba(24,24,26,.52);
   --pv-shadow:inset 0 1px .6px #ffffff63,inset 0 -1px 1px #ffffff26,inset 1px 0 1px #ffffff1f,inset -1px 0 1px #ffffff17,0 2px 8px #0003;
   background:#000;color:white;color-scheme:dark;
-  font:500 15px/1.2 "Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   isolation:isolate;overflow:hidden;overscroll-behavior:contain;container-type:size;
 }
@@ -406,7 +406,7 @@ html #screen #appWindow.photos-window.ph-viewing{
   --pe-edge:inset 0 .7px .6px #ffffff54,inset 0 -1px .8px #ffffff18,inset 1px 0 1px #ffffff12;
   position:absolute;inset:0;z-index:24;isolation:isolate;container-type:size;display:flex;flex-direction:column;
   overflow:hidden;background:#000;color:#fff;color-scheme:dark;
-  font:500 15px/1.25 "Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  font:500 15px/1.25 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
 }
 .ph-editor *{box-sizing:border-box}
@@ -561,7 +561,7 @@ html #screen #appWindow.photos-window.ph-viewing{
   max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:10px 16px 14px;
   display:block;width:min(100%,470px);background:linear-gradient(150deg,#fffffff5,#f3f3f7eb);border-radius:32px;
   -webkit-backdrop-filter:saturate(180%) blur(26px);backdrop-filter:saturate(180%) blur(26px);
-  color:#151518;box-shadow:0 4px 28px #0002,inset 0 0 2px 1px #fff;font:400 16px/1.35 "Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  color:#151518;box-shadow:0 4px 28px #0002,inset 0 0 2px 1px #fff;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   animation:ph-up .22s ease-out;scrollbar-width:none;text-align:left
 }
 .ph-center .ph-dialog{width:min(320px,94%);border-radius:26px}
@@ -625,7 +625,7 @@ html.ios-home-launch #appWindow.ph-flow .ph-grid{
   position:absolute;left:var(--pv-edge);top:calc(var(--pv-round) + 19px);z-index:1;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
   margin:0;padding:0 11px 0 8px;border:0;border-radius:22px;height:32px;
-  color:white;font:600 13px/1 "Pian Sans",-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  color:white;font:600 13px/1 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
   appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:none;
   -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
   transition:color .15s,transform .14s,opacity .15s;

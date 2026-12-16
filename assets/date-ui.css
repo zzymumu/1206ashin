@@ -8,12 +8,12 @@ html #screen #appWindow.app-window:has(>.date-page){
 .date-page.writing-typing{padding-block:var(--writing-top) var(--writing-bottom)}
 .date-page{
   --ink:#262624;--sub:#716f69;--hair:#deddd5;--wash:#efeee7;--paper:#f9f8f4;
-  --serif:"Pian Serif",'Songti TC','Songti SC','Noto Serif TC','Noto Serif CJK TC','Hiragino Mincho ProN',serif;
+  --serif:'Songti TC','Songti SC','Noto Serif TC','Noto Serif CJK TC','Hiragino Mincho ProN',serif;
   --mono:'SFMono-Regular','Menlo','Consolas',monospace;
   --pad:clamp(16px,5.25cqw,27px);--max:536px;
   display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;position:relative;
   background:var(--paper);color:var(--ink);container:date-ui / size;overflow:hidden;
-  font:400 15px/1.45 "Pian Sans",-apple-system,BlinkMacSystemFont,'PingFang TC','Helvetica Neue',sans-serif;
+  font:400 15px/1.45 -apple-system,BlinkMacSystemFont,'PingFang TC','Helvetica Neue',sans-serif;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
   -webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;color-scheme:light
 }
@@ -89,7 +89,7 @@ html #screen #appWindow.app-window:has(>.date-page){
 .dt-unexposed .dt-photo{filter:blur(16px) saturate(.58) brightness(.79);inset:-32px}
 .dt-unexposed .dt-negative:before{content:"";position:absolute;inset:0;background:#251f1740;z-index:1}
 .dt-unexposed .dt-stamp{z-index:2;bottom:5%}
-.dt-unexposed+.dt-index h2{font:590 16px/1.4 "Pian Sans",-apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;letter-spacing:.05em}
+.dt-unexposed+.dt-index h2{font:590 16px/1.4 -apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;letter-spacing:.05em}
 .dt-viewfinder{
   position:absolute;inset:15% 9%;z-index:2;display:grid;place-items:center;padding:0 4%;font:500 clamp(19px,5.8cqw,27px)/1.6 var(--serif);
   text-align:center;overflow:hidden;overflow-wrap:anywhere;letter-spacing:.12em;color:#fffdf6;text-shadow:0 1px 4px #1f180759;text-wrap:balance;
