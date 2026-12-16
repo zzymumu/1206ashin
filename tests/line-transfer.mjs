@@ -131,3 +131,66 @@ test("client rechecks pending, ownership and replay on arrival and never reconst
     assert(create({...data,turnId:"later"},"later",history,2,1));
   }
 });
+
+test("a live private reimbursement uses the player's price or NT$13,140, never a travel date",()=>{
+  const request="那你给我报销好啦！";
+  const history=[input("我19号出发"),answer("我比較在意 19 號妳會不會太趕")];
+  const claim="好喔，妳都開口了就報銷啊。\n來，轉過去了，妳看一下有沒有收到。\n倒是錢收了，19號要好好睡。";
+  for(const msg of [request,"你幫我報銷好嗎","帮我转账","轉錢給我","給我紅包"]){
+    const ctx=intent(msg,history);
+    assert.equal(ctx?.amount,13140,msg);
+    for(const output of [claim,"好啊",reply,"妳要我轉多少？"]){
+      const r=parse(output,ctx);
+      assert.equal(r.transfer?.amount,13140,msg);
+      assert.equal(r.transfer.turnId,turn);
+      assert.doesNotMatch(r.text,/多少|LINE_TRANSFER/);
+    }
+  }
+  assert.equal(intent("可以帮我报销车费1200元吗")?.amount,1200);
+  assert.equal(intent(request,[input("車票 850 元"),answer("路上小心")])?.amount,850);
+  assert.equal(intent(request,[input("票價是850元，餐費是120元"),answer("知道啦")])?.amount,13140);
+  assert.equal(parse(claim,intent("给我报销500元")).transfer.amount,500);
+  for(const msg of ["別給我報銷","報銷流程是什麼","公司幫我報銷了","你幫他報銷","给我报销0元","你报销19号的车票吗","我幫你報銷","好啦「那你給我報銷好啦」","哪有轉！","不夠","飯吃不夠"]){
+    assert.equal(intent(msg),null,msg);
+  }
+  for(const denied of ["我不想幫妳轉帳","這筆我不報銷","我不給妳報銷","我拒絕報銷","我不愿意转给你","妳自己付"])
+    assert.equal(parse(denied,intent(request)).transfer,null,denied);
+  assert.equal(parse(claim,intent(request,history,{lineTransferTurn:""})).transfer,null);
+});
+test("only consecutive missing-card complaints can recover a missed transfer, never duplicate it",()=>{
+  const h=[input("那你给我报销好啦！"),answer("來，轉過去了，妳看一下有沒有收到"),input("哪有转！"),answer("哪有沒有，妳看清楚一點啦，我明明就轉了"),answer("妳去查一下餘額嘛")];
+  assert.equal(parse("再看一下",intent("哪有转！",h)).transfer?.amount,13140);
+  assert.equal(intent("哪有转！",[...h,input("今天吃什么"),answer("麵")]),null);
+  assert.equal(intent("哪有转！",[...h,{...answer("一筆"),type:"transfer"}]),null);
+  for(const flags of [{hasPendingLineTransfer:true},{lineTransferAlreadyHandled:true}]){
+    const r=parse(reply,intent("哪有转！",h,flags));
+    assert.equal(r.transfer,null);
+    assert.match(r.text,/轉帳卡/);
+  }
+});
+test("saying the last card was insufficient asks for a top-up and waits for a number",()=>{
+  const h=[input("幫我報銷"),answer("轉過去了")];
+  for(const extra of [{hasPendingLineTransfer:true},{lineTransferAlreadyHandled:true}]){
+    for(const s of ["不够","不夠！","钱不够啊","还是不够啦"]){
+      const ask=parse(reply,intent(s,h,extra));
+      assert.equal(ask.transfer,null);
+      assert.match(ask.text,/補給妳多少/);
+      const q=[...h,input(s),answer(ask.text)];
+      for(const [amount,n] of [["3000",3000],["五百元",500],["2,000元",2000]]){
+        assert.equal(parse("好啦",intent(amount,q)).transfer?.amount,n);
+        assert.equal(parse(reply,intent(amount,q,{hasPendingLineTransfer:true})).transfer,null);
+      }
+      for(const a of ["19号","明天","0","算了","不够","3点","-20"]){
+        assert.equal(parse(reply,intent(a,q)).transfer,null);
+      }
+    }
+  }
+});
+
+
+test("card reminders keep complaints and shortfalls scoped to the previous card",()=>{
+  for(const prompt of ["上一筆還等妳收，往上看一下那張轉帳卡。","這筆已經處理過了，先看一下原本的轉帳卡好嗎？"]){
+    assert.equal(parse(reply,intent("哪有转！",[answer(prompt)])).transfer,null);
+    assert.match(parse(reply,intent("不够",[answer(prompt)])).text,/補給妳多少/);
+  }
+});

@@ -187,7 +187,67 @@ const reviewed=new Map([
   // https://www.pttweb.cc/bbs/MayDay/M.1709734961.A.72F
   ["tower",["https://i.imgur.com/1Kd2Ei4.jpg","901c7d48cdacbac77682271e9dfbef029468ff44c3d6b88e3ac499bf3972adf0"]],
   // https://www.pttweb.cc/bbs/MayDay/M.1583389357.A.7D3
-  ["car",["https://i.imgur.com/YLEw2Ik.jpg","93cfcade9cb49396a02f09058548851ffb1e33a7f2d74be2f3687119823e37a0"]]
+  ["car",["https://i.imgur.com/YLEw2Ik.jpg","93cfcade9cb49396a02f09058548851ffb1e33a7f2d74be2f3687119823e37a0"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1310866525.A.E26
+  ["kittens",["https://ww3.sinaimg.cn/bmiddle/64cf9bdcgw1dj8g59f5gwj.jpg","dc8af34dffc032b3eaf8f0ee04daa942a4b877eed59af448955130491500145e"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1543419013.A.20A
+  ["shore",["https://i.imgur.com/WZuZe6O.jpg","fab704eb5326e1ab10110abd8925f571d1a6951f94dafd2f1540d6ada361b580"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1542300327.A.700
+  ["helmet",["https://i.imgur.com/mZlYvbd.jpg","4dc28c7961a1f75ffc56f8f80cad606b021ce5e5ead97f79439b747633dd2e6a"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1448726511.A.081
+  ["vase",["https://i.imgur.com/M81yhDc.jpg","2103c8ad7d06b962cfdf3e0a6e89a4abb01ecccd5961d548ae45ef40c18ff946"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1388899373.A.54E
+  ["rock",["https://i.imgur.com/mpatqSG.jpg","40d8447f90099a56d6a8da26acc2c7d824288aa785bd925f782de40474c1a683"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1336327682.A.AEE
+  ["mooncity",["https://ppt.cc/vCpR@.jpg","ccef67211789befb053c5b9415aa3c5295ab14fdcc05d1959c21a2021a90fb1b"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1335278228.A.0FE
+  ["train",["https://ppt.cc/Lc8g@.jpg","e8bd7fc8f0fcc71cc744bcd2ade7d7a4f672846644e21f2b5c10b49a54b365c5"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1350945140.A.008
+  ["river",["https://ppt.cc/mep_@.jpg","e39bb3e4de4d9f83be51abf860e875d4c1975bfd0f8470d08ddc99014d8324d4"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1371774375.A.C51
+  ["smile",["https://ppt.cc/soTa@.jpg","3fc52c464a864469308c966a90d097bea683921d4efad50d0347ec4340e50436"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1542026601.A.2C1
+  ["cases",["https://i.imgur.com/l1fssaL.jpg","96383ffccc925c4405f54a422a696692e522f06e46f62a922862a98c0fb1ed76"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1523198871.A.C5C
+  ["frog",["https://i.imgur.com/M5Bchjq.jpg","674cfe7470845e48c3dcb08e1a29225b059889b285188bfd4401eb4bb7d94b3f"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1598538740.A.9D5
+  ["sofa",["https://i.imgur.com/RUS3bbe.jpg","c9fde027cc6803e328717b4e6a2292f2e1378c7b6e576fb38efe9726219edb66"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1485489847.A.8B9
+  ["eve",["https://i.imgur.com/TnAoM3U.jpg","d7ecda8e2f3de85abf1f2ecb9ff5a7616ccac4b4473dbf8d77e96758c0180d2a"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1423435649.A.F49
+  ["tree",["https://i.imgur.com/cSBQXPo.jpg","71930bf6de43fdbd5a1ca84d635119976b41cba252adcd208cd285633cfa105a"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1681012275.A.A04
+  ["bunny",["https://i.imgur.com/v8qjXwy.jpg","30812b0238ccf4a0306f2556bcd3637cb79d2120f2e039a792a445125642a577"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1607782928.A.5AE
+  ["trio",["https://i.imgur.com/OtpMuj1.jpg","37d696397e3135b53782d0a35fb52577745401fbdbdb5c7130495ae1cc2f81d8"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1586674775.A.6B7
+  ["mixer",["https://i.imgur.com/7RzeDNi.jpg","00ac748fd2d7e509b10b4ebb248e3b4c68420c8a2ebcec2a3f59e28714e4057c"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1442146003.A.812
+  ["board",["https://i.imgur.com/p4rWbbb.jpg","abb0e65ecd091979a912e82c9a308fc0597ec051ab3a72a113c80d9db3f54ad0"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1442146003.A.812
+  ["mics",["https://i.imgur.com/dG9Ow1t.jpg","591759ed787d59b4488a691268692f3a5d8b708f1554892a16535de3778b093c"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1575167259.A.5FC
+  ["chairs",["https://i.imgur.com/0tzWwIe.jpg","bbcccf230c610fe436213dcb14c7962486ab0c1604e96a363373ed8e48888848"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1335434040.A.1FC
+  ["plaid",["https://ww2.sinaimg.cn/large/4b66ade8jw1dsd68oilxyj.jpg","b51cf93220a5789720e96c4932e25e72a4732c345d489f3fea200399c2fefbbe"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1541775976.A.F37
+  ["grassapple",["https://i.imgur.com/LQ3uAR9.jpg","8ab06745d6c1937ea674c87f364bc18b95d81de3227759a2d99e592388b86883"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1533401940.A.CFA
+  ["bags",["https://i.imgur.com/TgT2GeU.jpg","c095a81125d1e2c27db66fda0c24f14e3951f80ec5d5b60563cc70edc2db9c0c"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1526197365.A.A1D
+  ["acoustic",["https://i.imgur.com/UHY5Xbb.jpg","026406d9b2864064f30cd546b38eddcabb8210bb072f55d00a178e61b66c1a98"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1546519940.A.BF1
+  ["plaza",["https://i.imgur.com/r1NSrBk.jpg","f3ae3dd1a4ebb3f296379b852edb29c72d78a73deb6641f24ff271d53665ea02"]],
+  // https://star.ettoday.net/news/1868823
+  ["yellowtee",["https://cdn2.ettoday.net/images/5312/5312690.jpg","bb4208b5ec122ca32976a756a7efa9bae7240cec7014586cd72e2af0271b7e54"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1626324924.A.FC2
+  ["stoolseat",["https://i.imgur.com/rdroJoU.jpg","6ce5fb70de644bdabfeffecba1f9e6798bf2306d9b8fa54eb2d0f9f8b4f62c38"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1709902629.A.4EE
+  ["brickcity",["https://i.imgur.com/w634vvU.jpg","f309095dcac0781baa6460940e8d8b858ff9b2bc170f5eae4501eceeafcc5d25"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1709902629.A.4EE
+  ["brickbridge",["https://i.imgur.com/o7TmKcF.jpg","dc949ceb74168c290a3c243f40a8afe3677e4364779ce8da305a76eb48156522"]],
+  // https://www.pttweb.cc/bbs/MayDay/M.1607000700.A.4CF
+  ["noodlepeek",["https://i.imgur.com/snMRqhm.jpg","6b46c03d97d5477b15160585ae5d68fe306a88cacb25b9078fd653bdc62c0ea8"]]
 ]);
 
 // Public IG cards use just the individually reviewed 320px thumbnails.
