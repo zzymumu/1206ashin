@@ -14,7 +14,7 @@
   --line:rgba(242,248,255,.26);--dim:#f0f8ffd9;--muted:#d4e3f4c9;--card:rgba(20,64,104,.34);--inset:clamp(14px,4.8cqw,21px);
   --glass:inset 0 1px 1px #ffffff36,inset 0 -.6px 1px #ffffff24,inset 0 0 0 .55px #ffffff1d,0 3px 16px #08264012;
   container:weather / size;position:relative;flex:1 1 0;min-height:0;overflow:hidden;isolation:isolate;
-  font:400 17px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,"PingFang TC",sans-serif;
+  font:400 17px/1.25 "Pian Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,"PingFang TC",sans-serif;
   color:#fff;letter-spacing:-.34px;text-align:left;color-scheme:dark;-webkit-text-size-adjust:100%;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 }

@@ -11,7 +11,7 @@ html #screen #appWindow.visible:has(>.fd-meituan.fd-brand){--edge-top:#ffd100;--
   --pad:clamp(12px,3.86cqw,19px);--ground:#f6f6f7;
   position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1 1 0;min-height:0;
   overflow:hidden;container:food / size;background:#fff;color:var(--ink);text-align:left;
-  font:400 14px/1.38 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang TC",sans-serif;
+  font:400 14px/1.38 "Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"PingFang TC",sans-serif;
   -webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;color-scheme:light;
 }
 .fd-meituan{--y:#ffd100;--soft:#fff5cb;--red:#fb4e35;--ground:#f5f5f5}

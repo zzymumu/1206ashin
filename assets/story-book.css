@@ -2,7 +2,7 @@
 #screen #appWindow.visible:has(>.sb-app){--edge-top:#f7f6f2;--edge-bottom:#fff;background:var(--edge-top)}
 #appWindow:has(>.sb-app)>.app-status-spacer{background:var(--edge-top)}
 #appWindow:has(>.sb-app)>.app-homebar{background:var(--edge-bottom)}
-.sb-app{--ink:#202f40;--sub:#636c74;--accent:#264562;--pill:#edf1f4;--hair:#e2e5e6;--pad:clamp(13px,4.5cqw,22px);position:relative;isolation:isolate;container:story/inline-size;display:flex;flex-direction:column;flex:1;min-height:0;background:#f7f6f2;color:var(--ink);font:400 15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;text-align:left;color-scheme:light;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;overflow:hidden}
+.sb-app{--ink:#202f40;--sub:#636c74;--accent:#264562;--pill:#edf1f4;--hair:#e2e5e6;--pad:clamp(13px,4.5cqw,22px);position:relative;isolation:isolate;container:story/inline-size;display:flex;flex-direction:column;flex:1;min-height:0;background:#f7f6f2;color:var(--ink);font:400 15px/1.45 "Pian Sans",-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;text-align:left;color-scheme:light;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;overflow:hidden}
 .sb-app *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .sb-app [hidden]{display:none!important}
 .sb-app :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere;line-height:1.4}

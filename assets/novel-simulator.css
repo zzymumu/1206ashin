@@ -5,8 +5,8 @@ html #screen #appWindow.visible:has(>.nv-app){
 #screen #appWindow:has(>.nv-app)>:is(.app-homebar,.app-status-spacer){background:#fff}
 .nv-app{
   --ink:#212324;--muted:#666966;--fine:#e2e3e1;--rule:#abafaa;--soft:#f5f6f5;--red:#a63c2e;
-  --type:"Songti TC","Songti SC","Hiragino Mincho ProN","Noto Serif CJK TC","Noto Serif TC","Yu Mincho",PMingLiU,serif;
-  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif;
+  --type:"Pian Serif","Songti TC","Songti SC","Hiragino Mincho ProN","Noto Serif CJK TC","Noto Serif TC","Yu Mincho",PMingLiU,serif;
+  --sans:"Pian Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif;
   --num:"SFMono-Regular",Menlo,Consolas,monospace;
   --pad:clamp(18px,6.2cqw,32px);
   --reading:17px;

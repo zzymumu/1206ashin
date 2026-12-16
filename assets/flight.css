@@ -1,9 +1,9 @@
 .app-content:has(>.ft-table){background:#f3eee2}
 .app-window:has(.ft-table) .app-nav{background:#f3eee2;color:#253f3c;border-color:#d8d4c7}
-.ft-table{--pine:#244c46;--paper:#fffaf0;--line:#d5d0c1;color:#293e39;padding:14px clamp(10px,3vw,20px) 28px;font:15px/1.45 "Hedvig Letters Sans",-apple-system,system-ui,sans-serif;max-width:540px;margin:auto;box-sizing:border-box}
+.ft-table{--pine:#244c46;--paper:#fffaf0;--line:#d5d0c1;color:#293e39;padding:14px clamp(10px,3vw,20px) 28px;font:15px/1.45 "Pian Sans","Hedvig Letters Sans",-apple-system,system-ui,sans-serif;max-width:540px;margin:auto;box-sizing:border-box}
 .ft-table button{font:inherit;cursor:pointer;color:inherit}.ft-table button:focus-visible,.ft-table summary:focus-visible{outline:3px solid #af683b;outline-offset:2px}
 .ft-ticket{position:relative;display:flex;align-items:center;justify-content:space-between;isolation:isolate;overflow:hidden;min-height:119px;padding:0 0 0 20px;background:var(--pine);color:#fff8e9;border-radius:16px;box-shadow:0 3px 0 #c7c2b3}
-.ft-ticket h3{font:700 clamp(23px,6vw,30px)/1.25 "Songti TC","PingFang TC",serif;margin:0;letter-spacing:.05em}
+.ft-ticket h3{font:700 clamp(23px,6vw,30px)/1.25 "Pian Serif","Songti TC","PingFang TC",serif;margin:0;letter-spacing:.05em}
 .ft-ticket p{font-size:13px;margin:7px 0 0;color:#d6e3d5}
 .ft-ticket-art{align-self:stretch;display:grid;place-items:center;width:27%;border-left:2px dashed #b2b6a3;background:#d4dfc8;color:#244c46;font:42px/1 Georgia,serif}
 .ft-ticket::before,.ft-ticket::after{content:"";position:absolute;right:calc(27% - 6px);width:14px;height:14px;background:#f3eee2;border-radius:50%}.ft-ticket::before{top:-7px}.ft-ticket::after{bottom:-7px}

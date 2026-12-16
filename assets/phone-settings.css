@@ -26,7 +26,7 @@ html[data-appearance=dark] #screen #appWindow[data-app=settings] {
 .ps-root {
   --ps-blur:blur(22px) saturate(170%);--ps-dock:var(--ps-bottom);
   flex:1;min-height:0;position:relative;isolation:isolate;color:var(--ps-ink);
-  font:400 17px/1.24 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
+  font:400 17px/1.24 "Pian Sans",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif;
   letter-spacing:-.32px;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 .ps-root :is(button,input) {

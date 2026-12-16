@@ -18,7 +18,7 @@
     radial-gradient(ellipse 37% 8% at 98% 96%, #f4f7ff1c, transparent);
 }
 .line-root {
-  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
+  font-family: "Pian Sans",-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "PingFang TC", "Noto Sans CJK TC", sans-serif;
   color: var(--line-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -773,7 +773,7 @@
 
 /* Call screens reuse the contact picture and the current call state. */
 #screen .line-incoming-call,.line-window .line-call-layer {
-  background: #25313d; isolation: isolate; overflow: hidden; color: #fff; font-family: -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+  background: #25313d; isolation: isolate; overflow: hidden; color: #fff; font-family: "Pian Sans",-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
 }
 #screen .line-call-backdrop {position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none}
 #screen .line-call-backdrop > * {
@@ -992,7 +992,7 @@
 .line-root .lb-chat.theirs .line-text-bubble {background: #fff}
 .line-root .lb-chat .line-text-bubble {text-shadow: none}
 .line-root .lb-chat.mine {justify-content: flex-end}
-.line-root .lb-count {position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%); pointer-events: none; background: #10203278; color: white; border-radius: 20px; font: 500 12px/23px -apple-system,sans-serif; font-variant-numeric: tabular-nums; padding: 0 11px}
+.line-root .lb-count {position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%); pointer-events: none; background: #10203278; color: white; border-radius: 20px; font: 500 12px/23px "Pian Sans",-apple-system,sans-serif; font-variant-numeric: tabular-nums; padding: 0 11px}
 .line-root .lb-footer {flex: none; display: flex; gap: 8px; padding: 9px var(--line-gutter) 5px; background: white}
 .line-root .lb-footer button {flex: 1; height: 47px; border: 1px solid #1113191c; border-radius: 5px; background: white; color: #111; font-size: 16px; font-weight: 600}
 .line-root .lb-footer button:last-child {background: var(--line-accent); color: white; border-color: transparent}

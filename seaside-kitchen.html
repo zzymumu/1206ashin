@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#249ac1">
 <title>海風大排檔 · 萌爪雙廚</title>
-<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{padding:0;margin:0;height:100%;overscroll-behavior:none;overflow:hidden;background:#279cb8;color:#592e28;font:700 16px/1.32 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+<link rel="stylesheet" href="assets/pian.css?v=1">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{padding:0;margin:0;height:100%;overscroll-behavior:none;overflow:hidden;background:#279cb8;color:#592e28;font:700 16px/1.32 "Pian Sans",-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit;outline-offset:1px;border:0;margin:0;padding:0;appearance:none;-webkit-appearance:none}
 button{background:none;cursor:pointer;line-height:1.25;transition:transform .08s,filter .12s;touch-action:manipulation}
 button:active{transform:translateY(2px) scale(.96);filter:brightness(1.08)}
@@ -2005,7 +2006,7 @@ function box(c,x,y,w,h,r,f,l,b=2){
 }
 function orb(c,x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()}
 function txt(c,str,x,y,size=13,color='#fff6d5',outline='#57302a',weight=3){
- c.font='1000 '+size+'px system-ui,"PingFang TC","Noto Sans CJK TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ c.font='1000 '+size+'px "Pian Sans",system-ui,"PingFang TC","Noto Sans CJK TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  if(outline){c.strokeStyle=outline;c.lineWidth=weight;c.strokeText(str,x,y)}
  c.fillStyle=color;c.fillText(str,x,y)
 }

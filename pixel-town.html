@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#7fcdf1">
 <title>海風小鎮</title>
 <link rel="preload" href="assets/seabreeze/homestead.webp" as="image">
+<link rel="stylesheet" href="assets/pian.css?v=1">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--ink:#583824;--brown:#925433;--teal:#237060;--edge:#d7ab6c;--paper:#fff5d9;--pale:#fffbee;--sub:#835c3c;color:var(--ink);background:#77b9bd;font:600 15px/1.4 ui-rounded,"PingFang TC",-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;color-scheme:light}
+:root{--ink:#583824;--brown:#925433;--teal:#237060;--edge:#d7ab6c;--paper:#fff5d9;--pale:#fffbee;--sub:#835c3c;color:var(--ink);background:#77b9bd;font:600 15px/1.4 "Pian Sans",ui-rounded,"PingFang TC",-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;color-scheme:light}
 body,html{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{user-select:none;-webkit-user-select:none}
 button,input{background:none;border:none;outline-offset:1px;color:inherit;font:inherit;padding:0;margin:0;appearance:none}
@@ -116,7 +117,7 @@ small{font-size:12px;color:var(--sub)}
 #tools{position:absolute;display:flex;gap:8px;top:clamp(62px,9vh,94px);left:3%;flex-direction:column;pointer-events:none;z-index:1;align-items:flex-start}
 #tools button{pointer-events:auto;display:flex;align-items:center;justify-content:center;min-width:42px;height:42px;border:2px solid #955b37;border-radius:50%;background:linear-gradient(#fffdeb,#ffe3a7);box-shadow:inset 0 0 0 2px #fff7d5,0 2px #793a20,0 4px 8px #38250650}
 #petPicker canvas{width:34px;height:34px;image-rendering:pixelated}
-#tools .label{position:absolute;left:32px;top:-3px;background:#e65843;border:1px solid #fff1c4;color:white;font:800 13px/16px sans-serif;width:17px;height:17px;border-radius:50%}
+#tools .label{position:absolute;left:32px;top:-3px;background:#e65843;border:1px solid #fff1c4;color:white;font:800 13px/16px "Pian Sans",sans-serif;width:17px;height:17px;border-radius:50%}
 .buddy canvas{image-rendering:pixelated;width:58px;height:58px}
 #fishingView{width:100%;height:auto;border-radius:14px;border:2px solid #926243}
 #fishStatus{font-size:16px;margin-top:10px}
@@ -3214,7 +3215,7 @@ const town=(()=>{
     }
   }
   function caption(text,x,y,rich=false){
-    c.save();c.font='700 16px "PingFang TC",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.save();c.font='700 16px "Pian Sans","PingFang TC",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
     const w=Math.min(156,Math.ceil(c.measureText(text).width)+25);
     c.translate(x,y);c.beginPath();c.roundRect(-w/2,-14,w,28,rich?10:14);
     const tint=c.createLinearGradient(0,-14,0,14);
@@ -4035,7 +4036,7 @@ const supper=(()=>{
    }
    c.save();c.translate(b.px,b.py+unit*.16);
    const txt=i?Array.from(mate.name).slice(0,5).join(''):'妳';
-   c.font='bold 11px system-ui';c.textAlign='center';c.textBaseline='middle';
+   c.font='bold 11px "Pian Sans",system-ui';c.textAlign='center';c.textBaseline='middle';
    const width=c.measureText(txt).width+16;
    c.beginPath();c.roundRect(-width/2,-9,width,18,9);c.fillStyle=i?'#8d4334':'#1f6b59';c.fill();
    c.strokeStyle='#fff2c7';c.lineWidth=1.3;c.stroke();
