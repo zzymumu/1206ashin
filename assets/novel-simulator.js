@@ -182,7 +182,7 @@
   function select(row,keys){
     return Object.fromEntries(keys.filter(k=>row?.[k]!==undefined).map(k=>[k,row[k]]));
   }
-  function submission(run,task,shelfWriting){
+  function submission(run,task,shelfWriting,jumpTo){
     const {book,history}=run;
     const last=history.at(-1);
     const input={task,book,mode:run.mode,turn:history.length,
@@ -196,13 +196,19 @@
     input.action=run.draft;
     input.recap=last?.recap;
     input.recent=window.NovelBooks.recentChapters(history,input.turn);
+    if(jumpTo)input.jumpTo=jumpTo;
+    if(history.length){
+      const memory=window.NovelBooks.memory;
+      if(!memory)throw problem("本局記憶尚未載入，請重新整理後從書架繼續");
+      input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book);
+    }
     if(!book)return input;
     if(last?.progress)input.progress=select(last.progress,progressKeys[book]||[]);
     if(book==="years"||book==="stage")input.plan=run.plan==="已確認"?"":run.plan;
     if(book==="marriage")input.secret=last?.secret;
     if(["years","stage","marriage","yellow"].includes(book)){
       input.mail=history.slice(-12).flatMap(t=>t.mail||[]).slice(-12)
-        .map(m=>select(m,["app","sender","original"]));
+        .map(m=>select(m,["app","sender","original","view","self","time","status"]));
     }
     if(book==="years"){
       input.periodLog=history.flatMap(t=>t.events||[]).slice(-80)
@@ -973,8 +979,7 @@
         if(!redraft&&!jumpTo)await persist({...run,draft:action});
         if(!valid())return;
         const source={...run,history:redraft?run.history.slice(0,-1):run.history,draft:action};
-        const input=submission(source,redraft?"turn":task,shelfWriting);
-        if(jumpTo)input.jumpTo=jumpTo;
+        const input=submission(source,redraft?"turn":task,shelfWriting,jumpTo);
         if(redraft){
           input.rewrite=++attempt;
           if(run.book==="marriage"&&!source.history.length)input.secret=current().secret;

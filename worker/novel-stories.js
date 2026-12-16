@@ -77,7 +77,10 @@ export function storyContext(raw,state,book) {
   const now=state.turn+1;
   if(id==="years"||id==="stage")state.plan=cut(raw.plan,3500);
   if(state.turn&&["years","stage","marriage","yellow"].includes(id)){
-    const mail=lines(raw.mail,12).map(m=>({app:cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original)}));
+    const mail=lines(raw.mail,12).map(m=>({
+      app:cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original),
+      view:cut(m?.view,10),self:m?.self===true,time:cut(m?.time,40),status:cut(m?.status,24)
+    }));
     if(mail.length)state.mail=mail;
   }
   if(id==="priest")return cloisterContext(state,old);
