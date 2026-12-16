@@ -7,7 +7,7 @@
       "member": "ashin",
       "date": "2026-12-15",
       "published": "2026-12-15",
-      "text": "阿信提醒電影首映的觀眾把手機調成靜音，自己倒是要放開嗓子唱",
+      "text": "阿信在《昨日重現》首映前提醒觀眾把手機調成靜音，人可別跟著靜音，還預告四月天要陪大家唱",
       "social": {
         "platform": "weibo",
         "account": "1265020392",
@@ -219,6 +219,56 @@
       ]
     },
     {
+      "id": "ashin-20261206-opening-gift",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在生日個唱用〈當每顆星星〉開場，笑說大家替他慶生讓他害羞得想鑽地洞，台下的歌迷才是他的生日禮物",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-band-songs",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在個唱首唱〈棠棣賦〉，接著選唱和團員一起創作的歌，從〈香水〉一路唱到〈轉眼〉",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-glasses",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信和方Q、阿蘭、王士榛及AJ同台，打趣說組樂團一定得有個戴眼鏡的人",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-star-ride",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在個唱坐上飛天星儀車，一邊繞場一邊唱〈恆星不忘〉",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-dance-crew",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信為個唱跟著幾位老師密集練舞，唱〈福爾摩斯〉和〈黑暗騎士〉等歌時帶著十六位舞者上陣",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
       "id": "ashin-20261205-credits",
       "member": "ashin",
       "date": "2026-12-05",
@@ -231,6 +281,16 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5372858738941749.html"
+      ]
+    },
+    {
+      "id": "ashin-20261204-wide-view",
+      "member": "ashin",
+      "date": "2026-12-04",
+      "published": "2026-12-04",
+      "text": "阿信談演唱會電影怎麼拍，說攝影師得貼近舞台移動，連觀眾眼角餘光瞥見的燈海都想收進畫面",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2579"
       ]
     },
     {
@@ -432,6 +492,22 @@
       ]
     },
     {
+      "id": "ashin-20261201-immersive-film",
+      "member": "ashin",
+      "date": "2026-12-01",
+      "published": "2026-12-01",
+      "text": "阿信、怪獸、石頭、瑪莎和冠佑共同演出的巡演拍成沉浸式影片，相信音樂公布片中連走下專機登台的視角都有",
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2577"
+      ]
+    },
+    {
       "id": "ashin-20261130-onion",
       "member": "ashin",
       "date": "2026-11-30",
@@ -534,6 +610,16 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5368841106623357.html"
+      ]
+    },
+    {
+      "id": "ashin-20261124-side-quests",
+      "member": "ashin",
+      "date": "2026-11-24",
+      "published": "2026-11-24",
+      "text": "阿信形容休團期間解了不少支線任務，除了打磨演唱會電影，也替《兩京十五日》寫了〈棠棣賦〉",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2569"
       ]
     },
     {
@@ -702,6 +788,22 @@
       ]
     },
     {
+      "id": "ashin-20261021-slow-days",
+      "member": "ashin",
+      "date": "2026-10-21",
+      "published": "2026-10-21",
+      "text": "阿信寫巡演結束後終於能慢慢吃飯、多睡一會兒，也覺得五個人能各過生活、再聚時仍有彼此的位置很幸福",
+      "social": {
+        "platform": "threads",
+        "account": "ashin_ig",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.nownews.com/news/6885216",
+        "https://www.mirrormedia.mg/story/20261020-90ent-010744"
+      ]
+    },
+    {
       "id": "monster-20260809-tolaku",
       "member": "monster",
       "date": "2026-08-09",
@@ -750,6 +852,51 @@
       ]
     },
     {
+      "id": "monster-20260520-summer-dragon",
+      "member": "monster",
+      "date": "2026-05-20",
+      "published": "2026-05-20",
+      "text": "怪獸分享〈盛夏光年〉，寫到巨龍的身影，還有大家一起在風雨中搖滾的回憶",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5300752152528911.html"
+      ]
+    },
+    {
+      "id": "masa-20260518-camera",
+      "member": "masa",
+      "date": "2026-05-18",
+      "published": "2026-05-18",
+      "text": "瑪莎發文強調是自己掌鏡，還把演唱會、動物奇遇記和生物多樣性放在同一串標籤裡",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5300067189658849.html"
+      ]
+    },
+    {
+      "id": "monster-20260511-washer-guitar",
+      "member": "monster",
+      "date": "2026-05-11",
+      "published": "2026-05-11",
+      "text": "怪獸在北京場的〈洗衣機〉貼文裡談日常小事，還列出酒紅色的 Gibson J-45 吉他",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5297503764483396.html"
+      ]
+    },
+    {
       "id": "masa-20260507-noodle",
       "member": "masa",
       "date": "2026-05-07",
@@ -762,6 +909,379 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5296035049769818.html"
+      ]
+    },
+    {
+      "id": "masa-20260401-candle",
+      "member": "masa",
+      "date": "2026-04-01",
+      "published": "2026-04-01",
+      "text": "瑪莎在四月一日晚間發文，把努力往前和心裡的掛念寫在一起，末尾點了一盞燭光",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5283007742348059.html"
+      ]
+    },
+    {
+      "id": "monster-20260216-new-year-wishes",
+      "member": "monster",
+      "date": "2026-02-16",
+      "published": "2026-02-16",
+      "text": "怪獸向大家拜年，祝大家平安順心，還拿自己不常上來聊天開玩笑",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5267091857087088.html"
+      ]
+    },
+    {
+      "id": "monster-20260216-new-year-eve",
+      "member": "monster",
+      "date": "2026-02-16",
+      "published": "2026-02-16",
+      "text": "怪獸祝大家馬年好運，說五月天陪大家一起守歲",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5267054271924625.html"
+      ]
+    },
+    {
+      "id": "ashin-20260104-matchstick",
+      "member": "ashin",
+      "date": "2026-01-04",
+      "published": "2026-01-06",
+      "text": "阿信笑說冠佑遠看近看都像火柴棒，冠佑反問怎麼不能像大蟒蛇，瑪莎立刻接話把大蟒蛇留給蔡依林",
+      "to": [
+        "guanyou",
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2337"
+      ]
+    },
+    {
+      "id": "guanyou-20260104-hoarse-pun",
+      "member": "guanyou",
+      "date": "2026-01-04",
+      "published": "2026-01-06",
+      "text": "冠佑在台中尾場拿團名 Mayday 玩諧音，笑說全場唱到沙啞，人人都成了啞 Mayday",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2337"
+      ]
+    },
+    {
+      "id": "monster-20260104-save-energy",
+      "member": "monster",
+      "date": "2026-01-04",
+      "published": "2026-01-06",
+      "text": "怪獸在台中尾場一開場就被歌迷的熱情嚇到，擔心大家第一段就把體力用光，趕緊勸大家冷靜",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2337"
+      ]
+    },
+    {
+      "id": "ashin-20260104-coach",
+      "member": "ashin",
+      "date": "2026-01-04",
+      "published": "2026-01-06",
+      "text": "阿信在台中尾場想起以前還沒有高鐵，得搭客運到台中，覺得日子過得相似，寫出的歌才容易讓人有共鳴",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2337"
+      ]
+    },
+    {
+      "id": "stone-20251228-sports-car",
+      "member": "stone",
+      "date": "2025-12-28",
+      "published": "2025-12-29",
+      "text": "石頭笑說阿信頭一回坐跑車前座就想開車，打趣說這場搞不好會一路唱到天亮",
+      "to": [
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2327"
+      ]
+    },
+    {
+      "id": "stone-20251228-partners",
+      "member": "stone",
+      "date": "2025-12-28",
+      "published": "2025-12-29",
+      "text": "石頭接著阿信跟別人組團的玩笑，說大家是快樂小夥伴，阿信回他彼此一直都是夥伴",
+      "to": [
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2327"
+      ]
+    },
+    {
+      "id": "masa-20251228-taichung-cheers",
+      "member": "masa",
+      "date": "2025-12-28",
+      "published": "2025-12-29",
+      "text": "瑪莎謝謝台中首場觀眾的熱情，怪獸接著說一回來就覺得親切，還要大家先別管隔天上班上課的事，盡情唱個過癮",
+      "to": [
+        "monster"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2327"
+      ]
+    },
+    {
+      "id": "ashin-20251228-dance-medley",
+      "member": "ashin",
+      "date": "2025-12-28",
+      "published": "2025-12-29",
+      "text": "阿信在台中場跟丁噹一起跳起經典舞曲組曲，跳得太認真，還被丁噹當場點名稱讚",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2327"
+      ]
+    },
+    {
+      "id": "monster-20251216-guangzhou-thanks",
+      "member": "monster",
+      "date": "2025-12-16",
+      "published": "2025-12-16",
+      "text": "怪獸跟廣州歌迷道早安，謝過大家後還盼著很快就能再見面",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5244435885721065.html"
+      ]
+    },
+    {
+      "id": "monster-20251128-birthday-wishes",
+      "member": "monster",
+      "date": "2025-11-28",
+      "published": "2025-11-28",
+      "text": "怪獸說生日祝福都收到了，謝謝一路支持他的歌迷，也祝受災的人平安度過難關",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5238092413015586.html"
+      ]
+    },
+    {
+      "id": "monster-20251117-shanghai-wave",
+      "member": "monster",
+      "date": "2025-11-17",
+      "published": "2025-11-17",
+      "text": "怪獸跟上海歌迷道謝，用一串墨鏡和揮手的表情符號相約下次見",
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5233901932906702.html"
+      ]
+    },
+    {
+      "id": "masa-20250913-wave",
+      "member": "masa",
+      "date": "2025-09-13",
+      "published": "2025-09-13",
+      "text": "瑪莎發文說阿信在玩波浪舞，還配了一個翻白眼的表情",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5210518715635349.html"
+      ]
+    },
+    {
+      "id": "masa-20250817-beijing-thanks",
+      "member": "masa",
+      "date": "2025-08-17",
+      "published": "2025-08-17",
+      "text": "瑪莎謝謝北京歌迷照顧，算了算這一年有十二分之一都在北京度過",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5200756806524554.html"
+      ]
+    },
+    {
+      "id": "masa-20250808-talking-again",
+      "member": "masa",
+      "date": "2025-08-08",
+      "published": "2025-08-08",
+      "text": "瑪莎隔了五天再度播報阿信在說話，這回比上次多寫了一個又字",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5197463852161403.html"
+      ]
+    },
+    {
+      "id": "masa-20250803-talking",
+      "member": "masa",
+      "date": "2025-08-03",
+      "published": "2025-08-03",
+      "text": "瑪莎發文轉播阿信正在講話，整段文字只用了五個字",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5195652948825589.html"
+      ]
+    },
+    {
+      "id": "masa-20250716-two-answers",
+      "member": "masa",
+      "date": "2025-07-16",
+      "published": "2025-07-16",
+      "text": "瑪莎寫了兩段問答，笑說自己承認是五月天或否認是五月天，都是因為怕被抓走",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5188824078750205.html"
+      ]
+    },
+    {
+      "id": "stone-20250629-monday",
+      "member": "stone",
+      "date": "2025-06-29",
+      "published": "2025-06-29",
+      "text": "石頭和怪獸提醒隔天要上班，阿信吐槽才開場就讓人厭世，石頭笑著回他還是得面對現實",
+      "to": [
+        "monster",
+        "ashin"
+      ],
+      "sources": [
+        "https://news.tvbs.com.tw/entertainment/2917575",
+        "https://www.nownews.com/news/6701190"
+      ]
+    },
+    {
+      "id": "ashin-20250629-dome-lock",
+      "member": "ashin",
+      "date": "2025-06-29",
+      "published": "2025-06-29",
+      "text": "阿信在大巨蛋開玩笑說乾脆把大家都鎖在場內，隔天就不用上班了",
+      "sources": [
+        "https://news.tvbs.com.tw/entertainment/2917575",
+        "https://www.nownews.com/news/6701190"
+      ]
+    },
+    {
+      "id": "masa-20250629-album-joke",
+      "member": "masa",
+      "date": "2025-06-29",
+      "published": "2025-06-29",
+      "text": "瑪莎看冠佑被虧，故作正經替他說話，接著把《後青春期的詩》改成更年期版本，笑稱是下一張專輯的名字",
+      "to": [
+        "guanyou"
+      ],
+      "sources": [
+        "https://news.tvbs.com.tw/entertainment/2917575",
+        "https://www.nownews.com/news/6701190"
+      ]
+    },
+    {
+      "id": "masa-20250625-bass-seventh",
+      "member": "masa",
+      "date": "2025-06-25",
+      "published": "2025-06-25",
+      "text": "瑪莎笑說練了大巨蛋不會唱的歌，反而忘了該演的，重聽自己在 C 和弦裡跑的七音又覺得意外好聽",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5181245366731308.html"
+      ]
+    },
+    {
+      "id": "masa-20250620-airport-piano",
+      "member": "masa",
+      "date": "2025-06-20",
+      "published": "2025-06-20",
+      "text": "瑪莎發了機場鋼琴的貼文，好奇在機場是不是該彈跟旅行有關的歌",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5179662820970895.html"
+      ]
+    },
+    {
+      "id": "masa-20250617-horns",
+      "member": "masa",
+      "date": "2025-06-17",
+      "published": "2025-06-17",
+      "text": "瑪莎說練團時聽到新編曲很驚喜，還開玩笑說加了管樂也不加價",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5178547980209258.html"
+      ]
+    },
+    {
+      "id": "masa-20250615-deadman-bass",
+      "member": "masa",
+      "date": "2025-06-15",
+      "published": "2025-06-15",
+      "text": "瑪莎分享〈Deadman〉的貝斯翻奏，說原來的貝斯就很好聽，還把它和〈Creep〉聯想在一起",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5177873268214130.html"
+      ]
+    },
+    {
+      "id": "masa-20250508-shampoo",
+      "member": "masa",
+      "date": "2025-05-08",
+      "published": "2025-05-08",
+      "text": "瑪莎拿洗髮精的話題開玩笑，說自己比較在意怎麼留住青春",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5164175584137329.html"
       ]
     }
   ]
