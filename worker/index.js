@@ -5698,9 +5698,8 @@ export default {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // Generate prose and actions together, isolated from LINE. Missing priest choices
-    // are filled from story progress without another model call or turn.
-    // Retries use the state before the turn, never a second automatic continuation.
+    // Story continuity, prose and choices use one isolated novel request.
+    // Retries reuse only the accepted chapters before this turn, never LINE data.
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, (messages,maxTokens) => callPlayerApi(apiConfig, messages, {
