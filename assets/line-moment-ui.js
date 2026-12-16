@@ -76,6 +76,37 @@
     },400);
   }
   const lines={
+    kittens:"妳數一下，四隻。這個位子是沒我的份了。",
+    shore:"太陽再下去一點，就只剩我黑黑一塊了。",
+    helmet:"有沒有看過練琴還要戴安全帽的？",
+    vase:"兩枝就好，桌上還要放別的東西。",
+    rock:"來，換妳比一個。",
+    mooncity:"高雄那晚的月亮。手機拍起來怎麼這麼小顆。",
+    train:"有拍到車頭，這張給妳看。",
+    river:"天都亮了，河邊的燈還沒關。",
+    smile:"有笑啦，嘴角有上去一點點。",
+    cases:"我在收琴，牠在旁邊監工。",
+    frog:"這隻臉比我還大欸。",
+    sofa:"那張紅沙發很搶戲齁。",
+    bags:"兩手都滿了，誰來幫我開門。",
+    acoustic:"妳看琴身，連天都一起拍進去了。",
+    plaza:"這張要找一下，我在右邊啦。",
+    eve:"過年最怕的問題，我先列給妳看。",
+    tree:"抬頭的時候，剛好遇到一整棵春天。",
+    bunny:"牠有圍巾了，今天不用借我的。",
+    trio:"這三位自己排的隊，妳看帽子上的號碼。",
+    mixer:"混音台被幾個小傢伙佔領了。",
+    board:"錄音室裡的黑板，今天不考試。",
+    mics:"這幾支排在一起，像不像在開會？",
+    chairs:"一張給妳，一張給我。要聊到幾點？",
+    plaid:"這張只有半個我，另外一半在鏡頭外面。",
+    grassapple:"拍成黑白的，現在妳猜它是紅的還是綠的？",
+    yellowtee:"妳有發現嗎？衣服跟枕頭是一組的。",
+    stoolseat:"這麼小一張椅子，還是被我坐下去了。",
+    brickbridge:"靠近一點拍，給妳看橋上的小細節。",
+    brickcity:"從橋走到摩天輪，大概只要兩根手指。",
+    noodlepeek:"有一隻眼睛在看妳。找到了嗎？",
+
     blue:"那天在練這把藍的，妳看。",red:"這把紅的也有拍到，耳機還掛在脖子上。",cats:"這兩隻睡成這樣，誰捨得叫牠們。",lap:"三隻都上來了，我還能去哪。",closeup:"半張臉也算吧，哈哈。",coffee:"練到一半，先喝口咖啡。",score:"有人佔著譜，我就只好先陪牠啦。",
     glance:"有啦，這張。眼睛在看哪裡我也忘了。",chair:"翻到這張，整個人都快陷進椅子裡了。",thumb:"這張有幫妳比個讚。",toast:"早餐吃到一半的我，也給妳看。",slurp:"先說好，看到這張不准喊餓。",yellow:"這把琴，上面的圖案比我搶鏡吧。",mono:"今天給妳看一張黑白的。",snow:"那天的雪跟我一起入鏡了。",sketch:"這隻貓替我把心聲都說完了。"
   };
@@ -97,9 +128,9 @@
       /^(?:阿宏|阿信|信哥|[陳陈]信宏)[，,！! ]*|(?:阿宏|阿信|信哥|[陳陈]信宏)(?=[，,。！？!?~～ ]*$)/gu;
     const text=original.replace(name,"").replace(/^的/,"你的");
     if(discussingPhoto(text))return;
-    if(!text||text.length>150||/(?:[幫帮]我[付買买]|代付|[轉转][帳账]|[約约][會会]|[語语]音|推[薦荐].*歌|[圖图]片?[裡里]是|怎[麼么]|為什麼|为什么|什[麼么]意思|自拍技巧|拍得如何|好看[嗎吗]|[誰谁]拍)/.test(text))return;
+    if(!text||text.length>150||/(?:[幫帮]我[付買买]|代付|[報报][銷销]|[轉转][帳账帐賬]|[約约][會会]|[語语]音|推[薦荐].*歌|[圖图]片?[裡里]是|怎[麼么]|為什麼|为什么|什[麼么]意思|自拍技巧|拍得如何|好看[嗎吗]|[誰谁]拍)/.test(text))return;
     const bare=text.replace(/[，。！？,.!?\s「」“”]/gu,"");
-    const keyword=/^(?:你(?:的|家(?:的)?)?)?(?:自拍|日常照|照片|吉他|[練练彈弹]琴(?:的[樣样]子)?|[貓猫]咪?|早餐|吐司|吃[麵面]|咖啡|甜[點点]|夜景|晚霞|街景|夕[陽阳]|天空|月亮|雪景|海[邊边]|[櫻樱]花|[樂乐]高|火[鍋锅]|[飛飞][機机]|彩虹|[撥拨]片|打字[機机]|[塗涂][鴉鸦]|[書书]桌|耳[機机]|[積积]木|玫瑰|雲海|云海|[藍蓝紅红]色?吉他|小象|[麵面][線线])$/.test(bare);
+    const keyword=rules.subjectKeyword(actor,bare)||/^(?:你(?:的|家(?:的)?)?)?(?:自拍|日常照|照片|吉他|[練练彈弹]琴(?:的[樣样]子)?|[貓猫]咪?|早餐|吐司|吃[麵面]|咖啡|甜[點点]|夜景|晚霞|街景|夕[陽阳]|天空|月亮|雪景|海[邊边]|[櫻樱]花|[樂乐]高|火[鍋锅]|[飛飞][機机]|彩虹|[撥拨]片|打字[機机]|[塗涂][鴉鸦]|[書书]桌|耳[機机]|[積积]木|玫瑰|雲海|云海|[藍蓝紅红]色?吉他|小象|[麵面][線线])$/.test(bare);
     if(!keyword&&!rules.asksPhoto(text)&&!/(?:想看|看看|[給给]我看)/.test(text))return;
     const year=rules.storyYear(settings);
     const query=keyword&&!rules.asksPhoto(text)?"想看"+text:text;
@@ -137,7 +168,7 @@
   }
   async function prepare(actor,pending,history,settings,request){
     try{
-      if(pending.type!=="text"||discussingPhoto(pending.content)||pending.calendarCancelId||pending.requestSongRecommendation||
+      if(pending.type!=="text"||discussingPhoto(pending.content)||/[報报][銷销]|[轉转][帳账帐賬]/.test(pending.content)||pending.calendarCancelId||pending.requestSongRecommendation||
          pending.commerce||pending.sharedSongId||pending.share||request.uploadedSimulatorMode||
          !rules.enabled(settings)||!["monster","ashin","chen"].includes(actor))return "";
       const year=rules.storyYear(settings);

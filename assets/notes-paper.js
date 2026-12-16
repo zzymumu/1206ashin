@@ -53,7 +53,7 @@ function paper(api){
   const lifetime=new AbortController(),{signal}=lifetime;
   const here=()=>!signal.aborted&&api.alive(),locked=!!n.trash;
   let note=n,backup=null,active=fresh,selection=null,composing=false,saving=false,unwritten=false,dirty=false;
-  let previous=[],future=[],lastInput=0,lastType='',shade=0,frame,findIndex=0,findMatches=[],currentTable;
+  let commitFrame=0,previous=[],future=[],lastInput=0,lastType='',shade=0,frame,findIndex=0,findMatches=[],currentTable;
   let rows=n.rows?.length?n.rows:asRows(n.text),last=JSON.stringify(rows);
   const attached=new Set(rows.filter(r=>r.media).map(r=>r.media));
   function html(r){
@@ -75,7 +75,10 @@ function paper(api){
   const snap=()=>({rows,sel:selection?{...selection}:null});
   function readPoint(el,offset){
     const line=block(el,body);
-    if(!line)return {i:Math.min(offset,body.childElementCount-1),pos:0};
+    if(!line){
+      const i=Math.max(0,Math.min(offset,body.childElementCount-1));
+      return {i,pos:offset>i?body.lastElementChild?.textContent.length||0:0};
+    }
     const cell=(el.nodeType===3?el.parentElement:el).closest('td');
     const base=cell||line,r=new Range();r.selectNodeContents(base);r.setEnd(el,offset);
     const obj={i:lines().indexOf(line),pos:r.toString().length};
@@ -171,21 +174,57 @@ function paper(api){
     if(active!==yes){active=yes;controls()}
     if(!yes){if(body.contains(document.activeElement))document.activeElement.blur();getSelection()?.removeAllRanges();save()}
   }
-  function normalize(){
-    if(!body.childNodes.length||body.childNodes.length===1&&body.firstChild.nodeName==='BR'){
-      body.innerHTML=html({kind:'title',runs:''});if(active)jump(0);
+  // WebKit can commit a candidate as bare text or several styled siblings.
+  // Moving one of these nodes collapses its native range to (article, 0).
+  // Keep both ends by node identity, including backward selections and
+  // article-level offsets between siblings. Leave normal input untouched.
+  function normalize(target){
+    const nodes=Array.from(target.childNodes);
+    if(!nodes.length||nodes.length===1&&nodes[0].nodeName==='BR'){
+      target.innerHTML=html({kind:'title',runs:''});
+      if(target===body&&active&&body.contains(getSelection()?.focusNode))jump(0);
+      return;
     }
-    for(const child of Array.from(body.childNodes)){
-      if(child.nodeType===3||child.tagName==='BR'||child.tagName==='SPAN'||child.nodeName!=='DIV'){
-        const line=document.createElement('div');line.dataset.kind=child===body.firstChild?'title':'body';
-        child.replaceWith(line);line.append(child);
-      }else if(!child.dataset.kind&&!child.dataset.grid&&!child.dataset.media)child.dataset.kind='body';
+    const sel=target===body&&getSelection();
+    const keep=sel&&body.contains(sel.anchorNode)&&body.contains(sel.focusNode);
+    const endpoint=(node,offset)=>{
+      if(node!==target)return ()=>[node,offset];
+      const adjacent=nodes[offset]||nodes[offset-1],after=offset===nodes.length;
+      return ()=>{
+        const parent=adjacent.parentNode;
+        return [parent,Array.prototype.indexOf.call(parent.childNodes,adjacent)+(after?1:0)];
+      };
+    };
+    const anchor=keep&&endpoint(sel.anchorNode,sel.anchorOffset);
+    const focus=keep&&endpoint(sel.focusNode,sel.focusOffset);
+    let wrap=null,moved=false;
+    for(const child of nodes){
+      if(child.nodeName==='DIV'){
+        wrap=null;
+        if(!child.dataset.kind&&!child.dataset.grid&&!child.dataset.media)child.dataset.kind='body';
+        continue;
+      }
+      if(!wrap){
+        wrap=document.createElement('div');
+        wrap.dataset.kind=child===target.firstChild?'title':'body';
+        target.insertBefore(wrap,child);
+      }
+      wrap.append(child);
+      moved=true;
+      if(child.nodeName==='BR')wrap=null;
+    }
+    if(keep&&moved){
+      sel.setBaseAndExtent(...anchor(),...focus());
+      remember();
     }
   }
   function save(){
     if(locked||saving||!here()||!dirty&&!unwritten)return true;
-    if(!composing)normalize();
-    const list=lines().map(extract),serialized=JSON.stringify(list);
+    // A tab switch or close may flush a partially composed note. Never
+    // restructure the keyboard's live marked text while doing that.
+    const source=composing||commitFrame?body.cloneNode(true):body;
+    normalize(source);
+    const list=Array.from(source.children,extract),serialized=JSON.stringify(list);
     if(serialized===last&&!unwritten){dirty=false;return true}
     const text=list.map(textOf).join('\n');
     if(fresh&&!text.trim()&&!list.some(r=>r.media||r.cells)&&!unwritten&&!note.saved){rows=list;dirty=false;return true}
@@ -208,7 +247,15 @@ function paper(api){
   function changed(){
     dirty=true;remember();save();updateNav();schedule();
   }
+  // A second key can arrive before Safari paints the committed candidate.
+  // Finish that edit before taking an undo snapshot or splitting its line.
+  function finishCommit(){
+    if(!commitFrame||composing)return;
+    cancelAnimationFrame(commitFrame);commitFrame=0;
+    if(here())changed();
+  }
   function undo(backward){
+    finishCommit();
     const source=backward?previous:future;
     if(!source.length)return;
     (backward?future:previous).push(snap());
@@ -218,13 +265,14 @@ function paper(api){
     changed();haptic(4);
   }
   function split(){
+    finishCommit();
     remember();
     if(!selection||selection.a.cell!=null)return;
     before();
     const range=getSelection().getRangeAt(0);
     if(!range.collapsed)range.deleteContents();
     const line=block(range.startContainer,body);
-    if(!line||!line.dataset.kind){body.insertAdjacentHTML('beforeend',html({kind:'body'}));jump(body.childElementCount-1);changed();return}
+    if(!line?.dataset?.kind){body.insertAdjacentHTML('beforeend',html({kind:'body'}));jump(body.childElementCount-1);changed();return}
     const kind=line.dataset.kind;
     if(!line.textContent&&listTypes.includes(kind)){
       line.dataset.kind='body';delete line.dataset.done;delete line.dataset.level;
@@ -239,6 +287,7 @@ function paper(api){
     changed();
   }
   function handleBack(){
+    finishCommit();
     remember();
     if(!selection||selection.a.pos||selection.a.cell!=null||!getSelection().isCollapsed)return false;
     const line=body.children[selection.a.i];if(!line)return false;
@@ -250,6 +299,8 @@ function paper(api){
   }
   function input(e){
     if(locked||composing||e.isComposing)return;
+    if(commitFrame&&/Composition/i.test(e.inputType))return;
+    finishCommit();
     if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();undo(e.inputType==='historyUndo');return}
     if(e.target.closest('td')&&e.inputType==='insertParagraph'){e.preventDefault();return}
     if((e.inputType==='insertParagraph'||e.inputType==='insertLineBreak')&&!e.target.closest('td')){e.preventDefault();split();return}
@@ -258,6 +309,7 @@ function paper(api){
   }
   function paste(e){
     if(locked)return;
+    finishCommit();
     e.preventDefault();
     const pic=Array.from(e.clipboardData.files).find(f=>f.type.startsWith('image/'));
     if(pic){insertPhotos([pic]);return}
@@ -506,6 +558,7 @@ function paper(api){
     };render();
   }
   function handle(a,k){
+    finishCommit();
     if(!here())return false;
     switch(a){
       case 'back':if(save())back();break;
@@ -551,9 +604,20 @@ function paper(api){
   document.addEventListener('selectionchange',()=>{if(!composing&&here())remember()},{signal});
   body.addEventListener('focusin',()=>{setActive(true);schedule()});
   body.onbeforeinput=input;
-  body.oninput=()=>{dirty=true;if(!composing)changed()};
-  body.addEventListener('compositionstart',()=>{before('composition');composing=true});
-  body.addEventListener('compositionend',()=>{composing=false;changed()});
+  body.oninput=e=>{
+    dirty=true;
+    if(!composing&&!e.isComposing&&!commitFrame)changed();
+  };
+  body.addEventListener('compositionstart',()=>{
+    finishCommit();
+    before('composition');composing=true;
+  });
+  body.addEventListener('compositionend',()=>{
+    composing=false;dirty=true;
+    // iOS may send the final input event after compositionend.
+    cancelAnimationFrame(commitFrame);
+    commitFrame=requestAnimationFrame(finishCommit);
+  });
   body.onpaste=paste;body.ondrop=e=>e.preventDefault();
   body.onkeydown=e=>{
     if(composing||e.isComposing||locked)return;
@@ -584,7 +648,7 @@ function paper(api){
       save();
       if(backup)api.keepDraft(backup);
       else if(fresh&&!note.text.trim()&&!note.pinned)api.discardBlank(note.id);
-      lifetime.abort();observer.disconnect();cancelAnimationFrame(frame);
+      lifetime.abort();observer.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(commitFrame);
       window.CSS?.highlights?.delete('nt-find');collect([...attached]);
     }
   };

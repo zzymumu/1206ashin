@@ -302,3 +302,60 @@ test("only the legacy default caption disappears, without overwriting album data
   assert.equal(ui.displayRecord(null),null);
 });
 
+
+test("new photo subjects use the same reviewed asset on direct, ordinary and immersive turns",()=>{
+  const ui=localUI();
+  const subjects=[
+    ["monster","四只小猫","kittens"],
+    ["monster","海边剪影","shore"],
+    ["monster","安全帽","helmet"],
+    ["monster","天堂鸟","vase"],
+    ["monster","摇滚手势","rock"],
+    ["monster","高雄的月亮","mooncity"],
+    ["monster","车站月台","train"],
+    ["monster","清晨河景","river"],
+    ["monster","戴眼镜的自拍","smile"],
+    ["monster","吉他琴盒","cases"],
+    ["monster","青蛙玩偶","frog"],
+    ["monster","红沙发","sofa"],
+    ["monster","买菜","bags"],
+    ["monster","木吉他","acoustic"],
+    ["monster","广场","plaza"],
+    ["ashin","除夕自拍","eve"],
+    ["ashin","树梢","tree"],
+    ["ashin","兔子玩偶","bunny"],
+    ["ashin","三只公仔","trio"],
+    ["ashin","混音台","mixer"],
+    ["ashin","小黑板","board"],
+    ["ashin","麦克风","mics"],
+    ["ashin","小木椅","chairs"],
+    ["ashin","格子衬衫","plaid"],
+    ["ashin","草地上的苹果","grassapple"],
+    ["ashin","皮卡丘","yellowtee"],
+    ["ashin","黑靴","stoolseat"],
+    ["ashin","积木吊桥","brickbridge"],
+    ["ashin","积木城市","brickcity"],
+    ["ashin","躲在面后","noodlepeek"]
+  ];
+  for(const [actor,phrase,key] of subjects){
+    for(const id of actor==="ashin"?["chen","ashin"]:["monster"]){
+      const request="想看"+phrase;
+      const year=Number(globalThis.LineMoments.lookup(key,id).date.slice(0,4));
+      assert.equal(pick(id,request,[],.99),key,phrase);
+      assert.equal(pick(id,request,[],.99,false,year-1),"",phrase);
+      assert.equal(pick(id,"不要发"+phrase+"的照片"),"",phrase);
+      for(const settings of [modern,{...modern,outputMode:"story"},{...modern,interactionMode:"story"}]){
+        assert.equal(typeof ui.direct(id,plain(request),[],settings),"function",phrase);
+        assert.equal(typeof ui.direct(id,plain(phrase),[],settings),"function",phrase);
+      }
+    }
+    assert.equal(globalThis.LineMoments.lookup(key,actor==="monster"?"chen":"monster"),undefined);
+  }
+  for(const [actor,last,key] of [["monster","closeup","smile"],["chen","glance","plaid"],["ashin","globe","brickcity"]]){
+    assert.equal(pick(actor,"再来一张",[sent(last,"以前的照片")],.99),key);
+  }
+  for(const k of ["doze","gear"])for(const id of ["monster","chen","ashin"])
+    assert.equal(globalThis.LineMoments.lookup(k,id),undefined);
+  assert.equal(ui.direct("chen",plain("那你给我报销好啦！"),[sent("plaid","自拍")],modern),undefined);
+  assert.equal(ui.direct("chen",plain("没收到"),[sent("plaid","自拍",Date.now()),user("帮我报销"),{role:"assistant",time:Date.now(),content:"轉過去了"}],modern),undefined);
+});

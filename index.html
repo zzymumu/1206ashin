@@ -2731,7 +2731,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="assets/line-crop.css?v=20261213a">
   <script defer src="assets/line-crop.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/notes.css?v=20261216c1">
-  <script defer src="assets/notes-paper.js?v=20261213a"></script>
+  <script defer src="assets/notes-paper.js?v=20261216ime1"></script>
   <script defer src="assets/notes-journal.js?v=20261215r3"></script>
   <script defer src="assets/notes-sharing.js?v=20261215r3"></script>
   <script defer src="assets/notes.js?v=20261216c1"></script>
@@ -2764,8 +2764,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <script src="assets/line-calendar.js?v=20261216c2"></script>
   <script src="assets/line-calendar-view.js?v=20261216c2"></script>
   <link rel="stylesheet" href="assets/line-moments.css?v=2">
-  <script src="assets/line-moments.js?v=5"></script>
-  <script src="assets/line-moment-ui.js?v=6"></script>
+  <script src="assets/line-moments.js?v=7"></script>
+  <script src="assets/line-moment-ui.js?v=7"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=2">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261216c1">
@@ -5146,7 +5146,19 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const hasPendingLineTransfer=lead&&lineOwnedRows(messages,characterId).some(m=>
       m.type==="transfer"&&m.transfer&&(m.transfer.status||"pending")==="pending");
     const enabled=lead&&!hasPendingLineTransfer&&pending.type==="text"&&!pending.requestSongRecommendation;
-    return {hasPendingLineTransfer,lineTransferTurn:enabled?crypto.randomUUID():""};
+    const recent=lead?lineOwnedRows(messages,characterId):[];
+    let lineTransferAlreadyHandled=false,complaints=0;
+    for(let i=recent.length-1;i>=0;i--){
+      const row=recent[i];
+      if(row===pending)continue;
+      if(row.role==="user"){
+        if(complaints++<2&&/(?:哪有[轉转]|[沒没]有?(?:收到|看到|[轉转]|到[帳账])|[轉转][帳账]卡|[錢钱]呢)/.test(String(row.content||"")))continue;
+        break;
+      }
+      if(row.type==="transfer"&&row.transfer){lineTransferAlreadyHandled=true;break}
+    }
+    const moneyTurn=lead&&/(?:[報报][銷销]|[轉转匯汇][帳账帐賬錢钱給给]|[給给]我[轉转]|[幫帮]我[轉转]|哪有[轉转]|不[够夠]|太少|[沒没]收到|[紅红]包|借我|[缺沒没]錢|^[\s0-9零〇一二兩两三四五六七八九十百千萬万.，,]+(?:元|[塊块])?)/.test(String(pending.content||""));
+    return {hasPendingLineTransfer,lineTransferAlreadyHandled,moneyTurn,lineTransferTurn:enabled?crypto.randomUUID():""};
   }
   function createLineTransferMessage(raw,turnId,messages,time,sourceMessageTime){
     if(!turnId||raw?.turnId!==turnId)return null;
@@ -9905,7 +9917,7 @@ function linePageHtml(){
       utcOffset:"UTC"+offsetSign+pad(Math.floor(offsetAbs/60))+":"+pad(offsetAbs%60)
     };
   }
-  function shouldRequestOccasionalLineVoice(payload){
+  function shouldRequestOccasionalLineVoice(payload,moneyTurn){
     if(lineActiveCharacterId!=="chen"||!payload||payload.type!=="text"||payload.requestSongRecommendation===true)return false;
     // Normalize the small set of voice-intent keywords so both Simplified and Traditional Chinese work.
     const text=String(payload.content||"")
@@ -9923,7 +9935,7 @@ function linePageHtml(){
       if(message&&message.role==="user"&&(message.type==="text"||!message.type))textTurnsSinceLastVoice++;
     }
     // Keep unsolicited voice notes genuinely occasional; explicit voice requests above always take priority.
-    if(textTurnsSinceLastVoice<8)return false;
+    if(moneyTurn||textTurnsSinceLastVoice<8)return false;
     // Immersive story replies should remain readable text; explicit voice requests above still work.
     if(lineCurrentStorySettings().interactionMode==="story")return false;
     return Math.random()<0.08;
@@ -10214,12 +10226,12 @@ function linePageHtml(){
       linePendingMessage=null;
       const turnVoom=await lineVoomContextForPrompt(pending.content,turnCharacterId);
       checkTurn();
-      const {lineTransferTurn,hasPendingLineTransfer}=lineTransferContext(pending,lineState.messages,turnCharacterId);
+      const {lineTransferTurn,hasPendingLineTransfer,lineTransferAlreadyHandled,moneyTurn}=lineTransferContext(pending,lineState.messages,turnCharacterId);
       const storySettings=lineStoryForReply(turnCharacterId);
       const lineMoment=await globalThis.LineMomentUI?.prepare(turnCharacterId,pending,lineOwnedRows(lineState.messages,turnCharacterId),storySettings,requestContext);
       checkTurn();
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineMoment:lineMoment||undefined,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
-          storySettings,memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:!lineMoment&&shouldRequestOccasionalLineVoice(payload)})});
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineMoment:lineMoment||undefined,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,lineTransferAlreadyHandled,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
+          storySettings,memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:!lineMoment&&shouldRequestOccasionalLineVoice(payload,moneyTurn)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");

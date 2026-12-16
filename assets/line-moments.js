@@ -97,7 +97,37 @@
     ["typewriter","ashin","2024-03-06 轉載","打字機、白色貓頭鷹和積木地球儀擺在一起",1028,1280,"@ashin_ig · PTT 轉載","233a7389a1037e0cb5ef247d7c8143ec1714cc61f5549f0bcddd48c24b330c6d"],
     ["globe","ashin","2024-03-06 轉載","一顆用彩色積木拼成的地球，上面有小小的建築",1028,1280,"@ashin_ig · PTT 轉載","6c56ea04cc57c16fe10c877013c6106893352b545540be58ca335e17add82a95"],
     ["tower","ashin","2024-03-06 轉載","積木地球上紅白相間的小鐵塔特寫",1028,1280,"@ashin_ig · PTT 轉載","901c7d48cdacbac77682271e9dfbef029468ff44c3d6b88e3ac499bf3972adf0"],
-    ["car","ashin","2020-03-05 轉載","藍色桌面上停著一輛黑色積木小車",1080,1080,"@ashin_ig · PTT 轉載","93cfcade9cb49396a02f09058548851ffb1e33a7f2d74be2f3687119823e37a0"]
+    ["car","ashin","2020-03-05 轉載","藍色桌面上停著一輛黑色積木小車",1080,1080,"@ashin_ig · PTT 轉載","93cfcade9cb49396a02f09058548851ffb1e33a7f2d74be2f3687119823e37a0"],
+    ["kittens","monster","2011-07-17 轉載","沙發上一個粉紅色坐墊，四隻小貓擠在一起把位子佔滿了",440,329,"怪獸 微博 · PTT 轉載","dc8af34dffc032b3eaf8f0ee04daa942a4b877eed59af448955130491500145e"],
+    ["shore","monster","2018-11-28 轉載","夕陽快落到海平面，戴帽子站在岸邊的剪影",1280,853,"怪獸 FB · PTT 轉載","fab704eb5326e1ab10110abd8925f571d1a6951f94dafd2f1540d6ada361b580"],
+    ["helmet","monster","2018-11-16 轉載","戴著黑色安全帽在練團室彈紅色電吉他，旁邊是麥克風和音箱",1080,809,"怪獸 FB · PTT 轉載","4dc28c7961a1f75ffc56f8f80cad606b021ce5e5ead97f79439b747633dd2e6a"],
+    ["vase","monster","2015-11-29 轉載","深色桌面上，一只透明玻璃杯插著兩枝橘色天堂鳥",960,1280,"怪獸 FB · PTT 轉載","2103c8ad7d06b962cfdf3e0a6e89a4abb01ecccd5961d548ae45ef40c18ff946"],
+    ["rock","monster","2014-01-05 轉載","黑框眼鏡、深色外套，手指朝鏡頭比了個搖滾手勢",960,1280,"怪獸 FB · PTT 轉載","40d8447f90099a56d6a8da26acc2c7d824288aa785bd925f782de40474c1a683"],
+    ["mooncity","monster","2012-05-07 轉載","高雄的夜空裡一輪明月，下方是路燈和建築的尖頂",720,960,"怪獸 FB · PTT 轉載","ccef67211789befb053c5b9415aa3c5295ab14fdcc05d1959c21a2021a90fb1b"],
+    ["train","monster","2012-04-24 轉載","車站月台旁停著白色的和諧號列車",640,480,"怪獸 微博 · PTT 轉載","e8bd7fc8f0fcc71cc744bcd2ade7d7a4f672846644e21f2b5c10b49a54b365c5"],
+    ["river","monster","2012-10-23 轉載","天剛亮，從高處望見彎彎的河面、一艘船和岸邊還亮著的燈",640,853,"怪獸 FB · PTT 轉載","e39bb3e4de4d9f83be51abf860e875d4c1975bfd0f8470d08ddc99014d8324d4"],
+    ["smile","monster","2013-06-21 轉載","戴眼鏡，穿黑色上衣，手指托著下巴微微笑的近距離自拍",544,960,"怪獸 FB · PTT 轉載","3fc52c464a864469308c966a90d097bea683921d4efad50d0347ec4340e50436"],
+    ["cases","monster","2018-11-12 轉載","蹲在地上整理琴盒，黑貓伸長身子趴在旁邊的地毯上",1026,1280,"怪獸 FB · PTT 轉載","96383ffccc925c4405f54a422a696692e522f06e46f62a922862a98c0fb1ed76"],
+    ["frog","monster","2018-04-08 轉載","在夾娃娃機旁戴著帽子和眼鏡，手上拿著一隻綠色青蛙玩偶",720,960,"怪獸 FB · PTT 轉載","674cfe7470845e48c3dcb08e1a29225b059889b285188bfd4401eb4bb7d94b3f"],
+    ["sofa","monster","2020-08-27 轉載","坐在紅色沙發上，背後是木色牆面，手臂搭著椅背",1125,1116,"怪獸 IG · PTT 轉載","c9fde027cc6803e328717b4e6a2292f2e1378c7b6e576fb38efe9726219edb66"],
+    ["eve","ashin","2017-01-27 轉載","阿信回家吃年夜飯前的自拍，旁邊列了七個不想被問的問題",949,1239,"阿信 FB · PTT 轉載","d7ecda8e2f3de85abf1f2ecb9ff5a7616ccac4b4473dbf8d77e96758c0180d2a"],
+    ["tree","ashin","2015-02-09 轉載","抬頭望見藍天下的一樹新綠",1151,720,"阿信 FB · PTT 轉載","71930bf6de43fdbd5a1ca84d635119976b41cba252adcd208cd285633cfa105a"],
+    ["bunny","ashin","2023-04-09 轉載","繫著紅圍巾的條紋兔子玩偶坐在白色被子上",1031,1280,"@ashin_ig · PTT 轉載","30812b0238ccf4a0306f2556bcd3637cb79d2120f2e039a792a445125642a577"],
+    ["trio","ashin","2020-12-12 轉載","木桌上並排站著三個戴數字尖帽的小人",1125,1116,"阿信 FB · PTT 轉載","37d696397e3135b53782d0a35fb52577745401fbdbdb5c7130495ae1cc2f81d8"],
+    ["mixer","ashin","2020-04-12 轉載","錄音室的混音台上站著兩隻小公仔，手上還拿著一個盒子",1024,1024,"@ashin_ig · PTT 轉載","00ac748fd2d7e509b10b4ebb248e3b4c68420c8a2ebcec2a3f59e28714e4057c"],
+    ["board","ashin","2015-09-13 轉載","錄音室磚牆上掛著小黑板，用粉筆畫了彩旗和 Mayday",1280,720,"阿信 FB · PTT 轉載","abb0e65ecd091979a912e82c9a308fc0597ec051ab3a72a113c80d9db3f54ad0"],
+    ["mics","ashin","2015-09-13 轉載","盒子裡放著幾支銀色錄音麥克風",1280,720,"阿信 FB · PTT 轉載","591759ed787d59b4488a691268692f3a5d8b708f1554892a16535de3778b093c"],
+    ["chairs","ashin","2019-12-01 轉載","兩張小木椅並排靠在牆邊，阿信寫的是想和老朋友聊聊天",1440,1414,"@ashin_ig · PTT 轉載","bbcccf230c610fe436213dcb14c7962486ab0c1604e96a363373ed8e48888848"],
+    ["plaid","ashin","2012-04-26 轉載","阿信伸長手自拍，穿著格子襯衫只露半張臉",480,640,"阿信 微博 · PTT 轉載","b51cf93220a5789720e96c4932e25e72a4732c345d489f3fea200399c2fefbbe"],
+    ["grassapple","ashin","2018-11-09 轉載","草地上一隻手托著蘋果的黑白照片",1134,1134,"阿信 微博 · PTT 轉載","8ab06745d6c1937ea674c87f364bc18b95d81de3227759a2d99e592388b86883"],
+    ["bags","monster","2018-08-05 轉載","夜裡穿白色上衣提著兩大袋菜走樓梯的背影",720,900,"怪獸 FB · PTT 轉載","c095a81125d1e2c27db66fda0c24f14e3951f80ec5d5b60563cc70edc2db9c0c"],
+    ["acoustic","monster","2018-05-13 轉載","木吉他琴身映出一片藍天",720,480,"怪獸 FB · PTT 轉載","026406d9b2864064f30cd546b38eddcabb8210bb072f55d00a178e61b66c1a98"],
+    ["plaza","monster","2019-01-03 轉載","戴著帽子走過一排旗桿旁的廣場",960,720,"怪獸 FB · PTT 轉載","f3ae3dd1a4ebb3f296379b852edb29c72d78a73deb6641f24ff271d53665ea02"],
+    ["yellowtee","ashin","2020-12-03 轉載","阿信穿著黃色皮卡丘上衣，靠著同款靠枕自拍",586,592,"阿信 FB · ETtoday 轉載","bb4208b5ec122ca32976a756a7efa9bae7240cec7014586cd72e2af0271b7e54"],
+    ["stoolseat","ashin","2021-07-15 轉載","阿信穿黑 T 和黑靴坐在灰牆旁的小椅子上",689,960,"阿信 FB · PTT 轉載","6ce5fb70de644bdabfeffecba1f9e6798bf2306d9b8fa54eb2d0f9f8b4f62c38"],
+    ["brickcity","ashin","2024-03-08 轉載","桌上用積木排成一整列迷你城市，有吊橋和摩天輪",1028,1280,"IG · @ashin_ig · PTT 轉載","f309095dcac0781baa6460940e8d8b858ff9b2bc170f5eae4501eceeafcc5d25"],
+    ["brickbridge","ashin","2024-03-08 轉載","積木小城裡的紅色吊橋特寫",1028,1280,"IG · @ashin_ig · PTT 轉載","dc949ceb74168c290a3c243f40a8afe3677e4364779ce8da305a76eb48156522"],
+    ["noodlepeek","ashin","2020-12-03 轉載","阿信從筷子挑起的一口麵後面露出一隻眼睛",1080,1080,"阿信微博 · PTT 轉載","6b46c03d97d5477b15160585ae5d68fe306a88cacb25b9078fd653bdc62c0ea8"]
   ].map(([key,actor,date,alt,w,h,source,digest])=>[key,Object.freeze({key,actor,date,alt,w,h,source,digest})]));
   function lookup(key,actor){
     const photo=photos.get(key);
@@ -142,6 +172,7 @@
   const generalPhoto=/^(?:[寶宝]{1,2}|怪[獸兽]|[獸兽]哥|阿信|信哥|[溫温]尚翊|[陳陈]信宏)?[那啊欸我你想要再也先讓让給给幫帮請请可以能不看一下來来發发傳传分享張张個个隨随便幾几日常生活的有沒没]*(?:照片|相片|[圖图]片|[張张][圖图照])(?:[給给]我(?:看看?)?)?[嗎吗嘛呀啊呢唄呗吧啦喔哦好不]*$/;
   function asksPhoto(text){
     const s=dialogue(text);
+    if(/(?:想看|看看|看一下|看一眼|給我看|给我看|想瞧瞧)/.test(s)&&subjects.some(([,re])=>re.test(s)))return true;
     if(photoNudge.test(s)||missingPhoto.test(s)||/(?:想要看|能看看?|可以看|要看|可不可以看|想瞧瞧).{0,20}(?:你|琴|[貓猫]|早餐|吉他|照片|[圖图]|街景)/.test(s))return true;
     if(/(?:你家(?:的)?|你[養养]的)(?:[貓猫]咪?|喵喵?)呢|(?:想看|看看|看一下|[給给]我看).{0,18}(?:日常|穿搭|街景|甜[品點点]|[麵面]包|吐司|夜[遊游]|散心|玻璃罐|[雲云]海|小象|玩偶|耳[機机]|台北|臺北|101|[禮礼]物|玫瑰|[書书]|外套|玩具|[樂乐]高|[積积]木|[飛飞][機机])|(?:另|[換换])[一個个]?[張张]/.test(s))return true;
     return /[^依按遵護护光關关對对參参執执]照$|照片|相片|[圖图]片|自拍|[發发傳传給给看來来求曬晒貼贴秀拍寄分享].{0,15}(?:照(?!顧|顾|明)|[圖图張张])|(?:想看|看看|看一下|看一眼|[給给]我看|[讓让]我看).{0,24}(?:琴|吉他|[撥拨]片|[櫻樱]花|散步|[煮做]飯|做饭|下[廚厨]|生[蠔蚝]|海[鮮鲜]|盆栽|你的[樣样]子|咖啡|火[鍋锅]|早餐|水果|超市|[雞鸡]湯|手指|羽[絨绒]服|桌|[手指]|[麵面]條|月亮|月牙|夕[陽阳]|晚霞|日落|路[燈灯]|天空|[雲云]|[麵面][線线]|[貓猫]|[練练][團团]|效果器|海[邊边]|彩虹|雪|夜景|你吃[麵面]|[塗涂][鴉鸦]|[畫画]|香蕉|你[寫写]字|你(?:呀|啦|本人|的[臉脸])?$)|再[來来給给發发傳传]?[個个一]?[張张]|[發发傳传]我看看|[給给]我看看|我想看看$/.test(s);
@@ -153,14 +184,58 @@
     /[現现]拍|剛拍|刚拍|[直實实][播況况]|[滿满圓圆]月|月[圓圆]|月[蝕蚀餅饼]/,
     /[黑綠绿]色?(?:的|那把)?(?:吉他|琴)|(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/
   ];
+  // Specific subjects take precedence over broader albums such as selfies.
+  const subjects=[
+    ["kittens",/四[只隻]小[貓猫]|粉[紅红色]?色?坐[墊垫]|[貓猫]咪?[擠挤]在一起/],
+    ["shore",/海[邊边岸].{0,4}(?:剪影|夕[陽阳]|日落)|夕[陽阳]下的?剪影/],
+    ["helmet",/安全帽|戴[著着]?[頭头]盔/],
+    ["vase",/天堂[鳥鸟]|桌上的?花|花瓶[裡里]的?花|插花/],
+    ["rock",/[搖摇][滾滚]手[勢势]|比[個个]?[搖摇][滾滚]|🤘/],
+    ["mooncity",/高雄.{0,5}(?:月亮|月色|夜空|夜景)|月亮.{0,4}高雄/],
+    ["train",/(?:[車车]站)?月[台臺]|[動动][車车]|和[諧谐][號号]|火[車车]站|列[車车]/],
+    ["river",/(?:清晨的?)?河景|清晨的?河|河面|河[畔岸]/],
+    ["smile",/(?:戴[著着]?)?眼[鏡镜](?:的?(?:自拍|照片|近照))?|托[著着]?下巴/],
+    ["cases",/(?:吉他)?琴[箱盒]|吉他[箱盒]/],
+    ["frog",/青蛙(?:玩偶|娃娃)?|夾娃娃|夹娃娃/],
+    ["sofa",/[紅红]色?的?沙[發发]|坐沙[發发]/],
+    ["bags",/[買买]完?菜|[提拎][著着]?[兩两]袋/],
+    ["acoustic",/木吉他|民[謠谣]吉他|原[聲声]吉他/],
+    ["plaza",/[廣广][場场]|一排旗[桿杆]/],
+    ["eve",/除夕(?:自拍)?|年夜[飯饭]|[過过]年自拍/],
+    ["tree",/新[綠绿]|[樹树]梢|[樹树]冠|[綠绿][葉叶]|一棵[樹树]/],
+    ["bunny",/兔子(?:玩偶|娃娃)?|小兔|[圍围]巾兔/],
+    ["trio",/三[個个隻只]小?(?:公仔|人偶|玩偶|小人)|尖帽[子公仔]*/],
+    ["mixer",/混音[台臺]|[調调]音[台臺]|[錄录]音室.{0,5}公仔/],
+    ["board",/小?黑板|粉[筆笔][畫画]/],
+    ["mics",/[麥麦]克[風风]|[話话]筒|[收錄录]音[麥麦]/],
+    ["chairs",/小?木椅|[兩两][張张]小?椅子/],
+    ["plaid",/格(?:子|紋|纹)的?[襯衬]衫|格[子紋纹]衣|半[張张][臉脸]/],
+    ["grassapple",/草地(?:上的?|的)?[蘋苹]果|手[上裡里中]的?[蘋苹]果|黑白.{0,4}[蘋苹]果/],
+    ["yellowtee",/皮卡丘|[黃黄]色?的?t恤?|[黃黄]色上衣/],
+    ["stoolseat",/黑[色的]?靴|黑[色的]?短靴|灰[牆墙]旁/],
+    ["brickbridge",/[紅红]色?吊[橋桥]|[積积]木.{0,4}[橋桥]|[樂乐]高.{0,4}[橋桥]/],
+    ["brickcity",/[積积]木.{0,4}(?:城市?|摩天[輪轮])|[樂乐]高.{0,4}城|摩天[輪轮]/],
+    ["noodlepeek",/躲在.{0,5}[麵面][後后]|[麵面].{0,5}(?:一[隻只]眼|偷看)|筷子/]
+  ];
+  function namedSubject(actor,s){
+    return subjects.find(([k,re])=>lookup(k,actor)&&re.test(s))?.[0];
+  }
+  function subjectKeyword(actor,text){
+    const bare=dialogue(text).replace(/^你(?:的|家(?:的)?)?/,"");
+    return subjects.some(([k,re])=>lookup(k,actor)&&re.exec(bare)?.[0]===bare);
+  }
   function momentTopics(actor,s){
+    const key=namedSubject(actor,s);
+    if(key)return [key];
     const portrait=/你的日常|你[長长]什[麼么]樣|你[長长]什[麼么]样|自拍|[近舊旧]照|生活照|大[頭头]照|(?:看|想瞧|[曬晒])看?(?:你|[獸兽]哥|怪[獸兽]|阿信)(?:本人|的?[臉脸]|一眼|的[樣样]子)?[啦呀啊喔欸嘛嗎吗好不好]*$|(?:你|自己|本人|怪[獸兽]|阿信)的(?:照片|相片|[圖图])/.test(s);
     if(actor!=="monster"){
+      if(/[錄录]音室|[錄录]音[設備设备]/.test(s))return ["mixer","mics","board"];
+      if(/[蘋苹]果(?:照|$)/.test(s))return ["grassapple"];
       if(/[麵面][線线]|[豬猪][腳脚蹄]|[線线][麵面]/.test(s))return ["noodles"];
       if(/(?:[湯汤]|一碗|整碗|桌上(?:的)?|碗[裡里]的)[麵面](?!包|粉)|(?:好吃的|宵夜|晚餐|午餐|[飯饭]菜).{0,4}(?:照片|相片|[圖图])/.test(s))return ["bowl"];
       if(/吃[麵面].{0,5}(?:鬼[臉脸]|露[齒齿]|搞笑)|笑[得到]露[齒齿]/.test(s))return ["grin"];
       if(/[筷夾夹挑]子?.{0,5}[麵面](?!包|粉)/.test(s))return ["chopsticks","grin"];
-      if(/[吃煮碗湯汤吸嗦][了個个一碗熱热點点]*[麵面](?!包|粉)|[麵面][食條条]|🍜/.test(s))return ["slurp","chopsticks","grin","bowl"];
+      if(/[吃煮碗湯汤吸嗦][了個个一碗熱热點点]*[麵面](?!包|粉)|[麵面][食條条]|🍜/.test(s))return ["slurp","chopsticks","grin","bowl","noodlepeek"];
       if(/[畫画]([畫画貓猫]|一[隻只]?[貓猫]|的|稿)|[塗涂][鴉鸦]|手[繪绘]|[筆笔][記记]本|宵夜|夜宵|肚子[好很又有點点]*[餓饿]|[我好很超真][餓饿]/.test(s))return ["sketch"];
       if(/吐司|三明治|吃早餐/.test(s))return ["toast"];
       if(/咖啡[館廳馆厅]/.test(s))return ["table","dessert"];
@@ -169,7 +244,7 @@
       if(/甜[品點点食]|下午茶|[點点]心/.test(s))return ["dessert","pastry"];
       if(/木桌|窗[邊边]的?桌/.test(s))return ["table","dessert"];
       if(/小象|大象/.test(s))return ["dumpling"];
-      if(/玩偶|娃娃|[絨绒]毛|[淺浅][藍蓝]色?t/.test(s))return ["plush","dumpling"];
+      if(/玩偶|娃娃|[絨绒]毛|[淺浅][藍蓝]色?t/.test(s))return ["plush","bunny","trio","dumpling"];
       if(/[機机]器人|手[機机]架/.test(s))return ["robot"];
       if(/(?:[藍蓝紅红]色?的?|[電电])(?:那把)?(?:[電电]?吉他|琴)|效果器|[撥拨]片/.test(s))return [];
       if(/吉他|[練练彈弹]琴|guitar|🎸/.test(s))return ["yellow"];
@@ -177,11 +252,12 @@
       if(/[積积]木[車车]|模型[車车]|小[賽赛]?[車车]/.test(s))return ["car"];
       if(/[鐵铁]塔|[積积]木塔/.test(s))return ["tower"];
       if(/地球[儀仪]|[積积]木[地星]球/.test(s))return ["globe","typewriter"];
-      if(/[樂乐]高|[積积]木|lego/.test(s))return ["globe","car","tower","typewriter"];
+      if(/公仔/.test(s))return ["trio","mixer"];
+      if(/[樂乐]高|[積积]木|lego/.test(s))return ["globe","brickcity","brickbridge","car","tower","typewriter"];
       if(/[書书]本|[看讀读本的]的?[書书]|[閱阅][讀读]|[諾诺][蘭兰]/.test(s))return ["book"];
       if(/[報报][紙纸]|耳[機机]/.test(s))return ["headphones"];
       if(/地[圖图]|[摺折][紙纸]/.test(s))return ["map"];
-      if(/桌上|桌面|[書书]桌/.test(s))return ["typewriter","car","robot","dessert","plush"];
+      if(/桌上|桌面|[書书]桌/.test(s))return ["typewriter","trio","brickcity","car","robot","dessert","plush"];
       if(/[倫伦]敦|大[笨本][鐘钟]|[鐘钟]塔/.test(s))return ["london"];
       if(/[機机][場场]|停[機机]坪/.test(s))return ["runway"];
       if(/舷窗|[機机]翼|[飛飞][機机].{0,4}窗/.test(s))return ["wing","runway"];
@@ -210,16 +286,16 @@
       if(/黑白照|黑白自拍|手[勢势]/.test(s))return ["mono"];
       if(/迷彩|秋天|秋[裝装]|外套/.test(s))return ["autumn"];
       if(/白色?[tＴ]|[舉举]手/.test(s))return ["mirror","window"];
-      if(/穿搭|穿什[麽麼么]|穿的衣服/.test(s))return ["window","autumn","chair","glance"];
+      if(/穿搭|穿什[麽麼么]|穿的衣服/.test(s))return ["window","plaid","yellowtee","stoolseat","autumn","chair","glance"];
       if(/斜眼|偷瞄|眼神/.test(s))return ["glance"];
       if(/窩在椅子|窝在椅子|黑[色的]?[tＴ]恤/.test(s))return ["chair","glance"];
-      if(/日常照|生活照|你的日常|(?:你|阿信)的照片/.test(s))return ["glance","toast","plush","nightwalk","dumpling","mono","thumb","autumn","mirror","snow","chair","window","grin","yellow"];
-      return portrait?["glance","chair","snow","nightwalk","thumb","mono","plush","toast"]:[];
+      if(/日常照|生活照|你的日常|(?:你|阿信)的照片/.test(s))return ["glance","plaid","yellowtee","brickcity","bunny","toast","plush","nightwalk","dumpling","mono","thumb","autumn","mirror","snow","chair","window","grin","yellow"];
+      return portrait?["glance","plaid","yellowtee","eve","stoolseat","chair","snow","nightwalk","thumb","mono","plush","toast"]:[];
     }
 
-    if(/[木黃黄]色?(?:的|那把)?(?:吉他|琴)/.test(s))return [];
+    if(/[黃黄]色?(?:的|那把)?(?:吉他|琴)/.test(s))return [];
     if(/夜[景遊游]|夜[裡里間间]散步|夜探|[奧奥]克[蘭兰]夜/.test(s))return ["night"];
-    if(/散步|走一走|[傍黃黄]晚散心|遛[彎弯]/.test(s))return ["walk","night"];
+    if(/散步|走一走|[傍黃黄]晚散心|遛[彎弯]/.test(s))return ["walk","night","plaza"];
     if(/[櫻樱]花|[賞赏]花|🌸/.test(s))return ["blossom"];
     if(/盆栽|[種种養养](花|植物)|綠植|绿植/.test(s))return ["plant"];
     if(/門擋|门挡|門檔|[企小]鵝|小企鹅/.test(s))return ["duck","shop"];
@@ -233,9 +309,9 @@
     if(/黑[貓猫].{0,6}(?:吉他|[練练彈弹]琴)|(?:吉他|[練练彈弹]琴).{0,6}黑[貓猫]|[書书]架.{0,5}吉他/.test(s))return ["stool"];
     if(/火[鍋锅]|麻辣[鍋锅]|涮[鍋锅]|🍲/.test(s))return ["hotpot"];
     if(/咖啡|coffee|☕/.test(s))return ["coffee"];
-    if(/超市|挑水果|[買买]水果|水果[攤摊]|逛賣場/.test(s))return /挑水果/.test(s)?["fruit","market"]:["market","fruit"];
+    if(/超市|挑水果|[買买]水果|水果[攤摊]|逛賣場/.test(s))return /挑水果/.test(s)?["fruit","market"]:["market","fruit","bags"];
     if(/[雞鸡][湯汤]|[煲熬燉炖煮顧顾][雞鸡]?[湯汤]/.test(s))return ["soup"];
-    if(/黑[貓猫]/.test(s))return ["hide","soup","stool","kibble"];
+    if(/黑[貓猫]/.test(s))return ["hide","cases","soup","stool","kibble"];
     if(/[貓猫喵].{0,8}(?:[練练彈弹][團团琴]|吉他|[樂乐]?[譜谱])|(?:[練练彈弹][團团琴]|吉他|[樂乐]?[譜谱]).{0,8}[貓猫喵]|摸[摸了下]?[貓猫]/.test(s))return ["score","stool"];
     if(/羽[絨绒]|天[氣气].{0,3}冷|冷[颼嗖飕]{2}|寒流|好冷|外套保暖/.test(s))return ["coat"];
     if(/[掛挂].{0,6}(?:吉他|琴)|(?:吉他|琴).{0,6}(?:牆|墙|[掛挂])/.test(s))return ["wall"];
@@ -248,36 +324,38 @@
     if(/熊[貓猫]|香蕉|搞笑照|[耍搞]怪[的照]|鬼[臉脸]/.test(s))return ["banana"];
     if(/[貓猫咪][爪掌]|[貓猫].{0,8}[擊击]掌/.test(s))return ["paw"];
     if(/[貓猫].{0,8}腿|腿上.{0,6}[貓猫]|三[隻只]?[貓猫]/.test(s))return ["lap","nap"];
-    if(/[貓猫]咪?|喵|肉[墊垫]|🐈|🐱/.test(s)&&!/[黑橘布]色?[貓猫]|[貓猫]耳|[貓猫]嘴|[貓猫]系|[貓猫]眼|[貓猫]砂/.test(s))return ["cats","lap","nap","paw","kibble","score","soup","hide","floor","stool"];
+    if(/[貓猫]咪?|喵|肉[墊垫]|🐈|🐱/.test(s)&&!/[黑橘布]色?[貓猫]|[貓猫]耳|[貓猫]嘴|[貓猫]系|[貓猫]眼|[貓猫]砂/.test(s))return ["cats","lap","kittens","cases","nap","paw","kibble","score","soup","hide","floor","stool"];
     if(/[紅红]色?的?(?:那把)?(?:[電电]?吉他|琴)|[後后][來来]的我[們们]/.test(s))return ["red"];
     if(/[藍蓝]色?的?(?:那把)?(?:[電电]?吉他|琴)/.test(s))return ["blue"];
     if(/效果器|音箱|吉他[設设裝装][備备]|踏板/.test(s))return ["pedals"];
     if(/[練练][團团]室|排[練练]室|[臥卧]室改|以前.{0,6}[練练][團团]/.test(s))return ["room","pedals"];
     if(/伏案|[寫写]字|[書书]桌|[趴桌].{0,6}[寫写]|桌上的[紙纸]/.test(s))return ["write"];
-    if(/海[邊边景岸]|大海|看海|海[風风浪]|海[邊边]照|🌊/.test(s))return ["sea"];
+    if(/海[邊边景岸]|大海|看海|海[風风浪]|海[邊边]照|🌊/.test(s))return ["sea","shore"];
     if(/彩虹|🌈/.test(s))return ["rainbow","airport"];
-    if(/吉他|[練练彈弹]琴|[練练][團团]|guitar|🎸/.test(s))return ["blue","red","coffee","stool","score"];
+    if(/吉他|[練练彈弹]琴|[練练][團团]|guitar|🎸/.test(s))return ["blue","red","helmet","coffee","stool","score","acoustic","cases"];
     if(/藍色的天|蓝色的天|陰天|阴天|深藍的雲|深蓝的云|[兩两][棟栋]樓/.test(s))return ["dusk"];
     if(/月亮|月牙|[彎弯]月|新月|月色|🌙/.test(s))return ["moon"];
     if(/路[燈灯]|街[燈灯]/.test(s))return ["lamp","bridge"];
     if(/粉[紅红色]?(?:色)?(?:的)?(?:天空|[雲云]|晚霞)|[雲云]朵|彩[雲云]|火[燒烧][雲云]/.test(s))return ["cloud","lamp"];
     if(/金[黃黄]?色?的?(?:夕[陽阳]|日落)/.test(s))return ["gold"];
-    if(/夕[陽阳]|日落|落日|[黃黄]昏|晚霞|🌇|🌆/.test(s))return ["bridge","lamp","cloud","gold"];
+    if(/夕[陽阳]|日落|落日|[黃黄]昏|晚霞|🌇|🌆/.test(s))return ["bridge","lamp","cloud","gold","shore"];
     if(/天空|天[邊边上]的[雲云]|[看朵片][雲云]/.test(s))return ["cloud","lamp","bridge","dusk"];
     if(/高架[橋桥]/.test(s))return ["bridge"];
     if(/街景/.test(s))return ["dusk","bridge","lamp"];
-    if(/你的日常|日常照|生活照|(?:你|怪[獸兽])的照片/.test(s))return ["closeup","write","jacket","red","sea","banana","blue","pick","score","market","coffee","coat","walk","cook","plant","floor","shop","night","oyster","blossom"];
-    return portrait?["closeup","jacket"]:[];
+    if(/你的日常|日常照|生活照|(?:你|怪[獸兽])的照片/.test(s))return ["closeup","smile","bags","cases","frog","shore","sofa","write","jacket","red","sea","banana","blue","pick","score","market","coffee","coat","walk","cook","plant","floor","shop","night","oyster","blossom"];
+    return portrait?["closeup","smile","rock","frog","sofa","jacket"]:[];
   }
   const related=[
-    ["slurp","chopsticks","grin","bowl"],["cats","lap","nap","paw","kibble","score","soup","hide","floor","stool"],["blue","red","coffee","stool","score"],
-    ["bridge","lamp","cloud","dusk","gold"],
-    ["glance","chair","nightwalk","mono","mirror","thumb","autumn","plush","dumpling","toast"],
-    ["snow","snowcity","summit","snowfield"],["toast","pastry","dessert"],["plush","dumpling","robot"],
+    ["slurp","chopsticks","grin","bowl","noodlepeek"],["cats","lap","kittens","cases","nap","paw","kibble","score","soup","hide","floor","stool"],["blue","red","helmet","coffee","stool","score","acoustic","cases"],
+    ["bridge","lamp","cloud","dusk","gold","shore"],
+    ["mixer","mics","board"],["sea","shore","river"],["moon","mooncity"],["vase","plant","blossom"],
+    ["chairs","table","trio"],["tree","palm"],["train","airport","plaza"],
+    ["glance","plaid","yellowtee","eve","stoolseat","chair","nightwalk","mono","mirror","thumb","autumn","plush","dumpling","toast"],
+    ["snow","snowcity","summit","snowfield"],["toast","pastry","dessert"],["plush","bunny","trio","dumpling","robot"],
     ["sunset","london","dawn","suncloud","crescent"],["table","typewriter","car","robot","headphones","book","map"],
-    ["street101","avenue","sun101","fog101","arch","palm"],["globe","car","tower","typewriter"],
+    ["street101","avenue","sun101","fog101","arch","palm"],["globe","brickcity","brickbridge","car","tower","typewriter"],
     ["wing","plane","runway"],["palm","waterside","nightwalk"],
-    ["closeup","jacket","write","sea","banana","pick","coat","coffee"],["market","fruit"],["walk","night"],["rainbow","airport"],["shop","duck"]
+    ["closeup","smile","rock","frog","sofa","jacket","write","sea","banana","pick","coat","coffee"],["market","fruit","bags"],["walk","night","plaza"],["rainbow","airport"],["shop","duck"]
   ];
   function choose(actor,text,history,year,proactive=false,now=Date.now(),random=Math.random,unavailable=null){
     if(!["monster","ashin","chen"].includes(actor))return "";
@@ -331,8 +409,8 @@
       used.add(m.momentKey);
       latest=Math.max(latest,Number(m.time)||0);
     }
-    if(!asking&&topics.some(k=>["slurp","chopsticks","grin","bowl"].includes(k))&&
-       rows.some(m=>["slurp","chopsticks","grin","bowl"].includes(m.momentKey)&&now-m.time<86400000))return "";
+    if(!asking&&topics.some(k=>["slurp","chopsticks","grin","bowl","noodlepeek"].includes(k))&&
+       rows.some(m=>["slurp","chopsticks","grin","bowl","noodlepeek"].includes(m.momentKey)&&now-m.time<86400000))return "";
     let key=topics.find(k=>!used.has(k)&&eligible(k));
     // Don't exhaust the selfie album forever. A fresh explicit request may
     // start a new rotation. A request for a different photo still cannot repeat.
@@ -353,7 +431,7 @@
     if(key==="red"&&/[藍蓝黑木黃黄綠绿]色?(?:的|那把)?(?:吉他|琴)/.test(s))return false;
     if(key==="yellow"&&/[紅红藍蓝黑綠绿]色?的?(?:吉他|琴)|[電电]吉他/.test(s))return false;
     if((key==="moon"||key==="crescent")&&/[滿满圓圆]月|月[圓圆]|[圓圆]的/.test(s))return false;
-    if(["noodles","bowl","slurp","chopsticks","grin"].includes(key)&&/(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/.test(s))return false;
+    if(["noodles","bowl","slurp","chopsticks","grin","noodlepeek"].includes(key)&&/(?:牛肉|泡|拉|拌|炸[醬酱]|排骨|凉|涼|乾|干)[麵面]/.test(s))return false;
     return true;
   }
   function replyText(actor,key,text,story=false){
@@ -365,12 +443,12 @@
     if(key==="none"&&/(?:[已經经剛刚才我再又現现在]+[傳传發发貼贴](?:了|過去|过去|給|给|另|一|張|张)|[這这那另][一]?[張张](?:是|就|總|总|有|看|收|應|应)|[傳传發发]好了|[圖图]片?在[上下]面|[\[【（(](?:照片|圖片|图片)[\]】）)])/.test(s)){
       return actor==="monster"?"欸，這次沒找到合適的照片耶。":"翻了一下，這次沒找到可以給妳看的照片。";
     }
-    if(actor==="monster"&&["cats","lap","nap","kibble","paw","score","hide","soup","stool","floor"].includes(key)&&
+    if(actor==="monster"&&["cats","lap","kittens","cases","nap","kibble","paw","score","hide","soup","stool","floor"].includes(key)&&
        /我(?:家)?(?:哪有|[沒没]有?|從來沒|从来没|不)[養养][過过]?[貓猫]/.test(s)){
       return "翻到一張以前的，妳看牠"+(key==="cats"?"們睡成這樣。":"。");
     }
     return text;
   }
 
-  globalThis.LineMoments=Object.freeze({choose,asksPhoto,shouldAttach,replyText,lookup,prompt,enabled,storyYear,daily});
+  globalThis.LineMoments=Object.freeze({choose,asksPhoto,subjectKeyword,shouldAttach,replyText,lookup,prompt,enabled,storyYear,daily});
 })();
