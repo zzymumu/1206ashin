@@ -270,16 +270,25 @@
   // Only delivered conversation slots may start a timer. A follow-up never
   // enters pick()/record(), advances the calendar or becomes another parent.
   const followDelay=30*minute, followWindow=15*minute;
+  // A sign-off must stay a sign-off even in an old job with a mismatched slot.
+  function followSource(key,source){
+    const item=byId.get(source);
+    if(!Number.isInteger(key)||key<=0||key%10>=goodnightSlot||item?.category==="goodnight")return null;
+    return item;
+  }
   function followFor(cfg,key,now,item){
-    if(!cfg.enabled||!cfg.followScope||!Number.isInteger(key)||key<=(cfg.followClosed||0)||key%10>=goodnightSlot)return null;
+    if(!cfg.enabled||!cfg.followScope||key<=(cfg.followClosed||0))return null;
     const source=item.id.split(".")[0];
-    if(!byId.has(source))return null;
-    return {key,scope:cfg.followScope,source,at:now+followDelay};
+    const parent=followSource(key,source);
+    if(!parent)return null;
+    // The next sync drops past-slot hints. Keep only the tone cue, never chat text.
+    const cue=followCue(cfg,key,parent);
+    return {key,scope:cfg.followScope,source,at:now+followDelay,...(cue?{cue}:{})};
   }
   function followActive(cfg,job,now){
     return !!(job && cfg.enabled && cfg.followScope && job.scope===cfg.followScope &&
-      Number.isInteger(job.key) && job.key>(cfg.followClosed||0) && job.key%10<goodnightSlot &&
-      byId.has(job.source) && now<job.at+followWindow && deliveryDay(job.key)===clock(cfg.zone,now).day);
+      job.key>(cfg.followClosed||0) && followSource(job.key,job.source) &&
+      now<job.at+followWindow && deliveryDay(job.key)===clock(cfg.zone,now).day);
   }
   // Test pushes and read receipts are not replies. Any kind of outgoing
   // private bubble counts, including a sticker, a photo or a send in flight.
@@ -295,42 +304,170 @@
     }
     return null;
   }
+  // A second bubble asks after the person, not for a new conversation topic.
+  const followLines={
+    wake:[
+      "還沒起床嗎？那我把早安再放一下喔",
+      "妳醒了沒呀？我剛剛是不是叫得太小聲了",
+      "還在睡嗎？睡飽了再跟我說早安就好",
+      "欸，妳是不是也把鬧鐘按掉又睡著了？",
+      "妳起床了嗎？我來補一聲小小的早安",
+      "怎麼這麼安靜，還在做夢呀？",
+      "棉被今天也捨不得放妳走嗎？睡醒再回我喔"
+    ],
+    sleepy:[
+      "小豬豬還沒起床嗎？那我再陪妳賴五分鐘好了",
+      "妳是不是只醒了一下下，又把自己捲回棉被裡了呀",
+      "欸，睡美人醒了沒？我還在等妳的早安餒",
+      "小豬豬還在賴床喔？妳的五分鐘是不是比我的長呀 🐷",
+      "妳還在做夢嗎？有沒有聽到我在夢外面叫妳",
+      "起床了沒呀？醒一隻眼睛也可以先跟我說嗨喔",
+      "小懶豬，還捨不得起來喔？那再睡一下下",
+      "我的早安還在等妳耶，妳是不是睡得很香呀",
+      "妳是不是又睡回去了？我剛剛還偷偷等妳回我餒",
+      "小豬豬醒了嗎？還是要我再叫得溫柔一點",
+      "欸，還沒起床嗎？棉被可不可以把妳還給我一下下"
+    ],
+    new:[
+      "剛剛找妳的時候，妳是不是正好在忙呀？",
+      "我剛傳的那句有收到嗎？不急，妳有空再回就好",
+      "妳現在是不是不太方便？那我晚一點再來喔",
+      "欸，剛才有沒有打擾到妳？看妳沒回，想問一下",
+      "還在忙嗎？等妳有空再跟我說就好",
+      "妳有看到剛剛那則訊息嗎？怕我自己忘了按送出",
+      "我是不是挑錯時間來找妳了呀？"
+    ],
+    friends:[
+      "咦，妳怎麼沒回我呀？是不是還在忙",
+      "有人在嗎？剛剛好像只有我在自言自語耶",
+      "欸，妳跑去哪裡啦？我又回來看了一次",
+      "妳有收到我剛剛那一句嗎？怎麼這麼安靜",
+      "請問一下，現在有人方便理我嗎 🙋🏻‍♂️",
+      "妳還在忙齁？那有空的時候再回我一下喔",
+      "怎麼都沒聽到妳說話呀？在忙什麼呢",
+      "我來看看妳回我了沒，咦，妳人呢",
+      "是不是我剛剛講太小聲了？妳有聽到嗎",
+      "欸，妳怎麼不理我了呀",
+      "有沒有空回個信呀？就是回我這個信"
+    ],
+    close:[
+      "妳怎麼不理我呀，我都回來探頭第二次了 👀",
+      "欸，妳是不是在忙？不然怎麼還沒來笑我",
+      "喂喂，這裡有人在等妳回話，妳有聽到嗎",
+      "怎麼突然這麼安靜呀？妳偷偷溜去哪裡了",
+      "每次手機一響都以為是妳，妳跑去哪裡了呀",
+      "妳的回覆是不是還在路上呀？我要去接它嗎",
+      "欸，可以理我一下嗎？我好像被妳忘在這裡了",
+      "忙完了沒有呀？我又來看妳有沒有回我了",
+      "妳怎麼不見了？我一個人接不下去了餒",
+      "啊，妳是不是在等我再叫妳一次才要理我",
+      "妳有看到我嗎？我在聊天室裡揮手揮好久了"
+    ],
+    romantic:[
+      "妳怎麼不理我呀？我都偷偷跑回來看兩次了",
+      "是不是還在忙呢？我有一點點想被妳理一下",
+      "欸，妳有空回我了嗎？我好像有點太期待了",
+      "妳怎麼突然這麼安靜呀？我還想跟妳說說話餒",
+      "欸，妳還在忙齁？我好像有點想妳了",
+      "妳在忙喔？我剛剛一聽到手機響就以為是妳",
+      "可以理我一下下嗎？一下下就好 🤏",
+      "還沒等到妳的訊息，我可以先說我有點想妳嗎",
+      "咦，妳跑去哪裡了？剛剛有個人一直在等妳喔",
+      "妳是不是忘了回我呀？我有偷偷在等，只有一點點",
+      "本來想裝作沒有在等妳回，怎麼辦，好像裝不太像耶"
+    ],
+    dating:[
+      "妳怎麼不理我呀？我都偷偷跑回來看兩次了",
+      "妳是不是還在忙呀？我有一點點想被妳理一下 🥺",
+      "寶貝，妳人呢？這裡有一個很想妳的我餒",
+      "可以理我一下下嗎？好啦，兩下也可以",
+      "怎麼都沒等到妳回我，是不是又忙到忘記看手機了呀",
+      "欸，妳有沒有聽到我在小小聲叫妳？理我一下嘛",
+      "剛才想說再等一下就好，妳怎麼還沒回我呀",
+      "寶貝還沒忙完嗎？那我再乖乖等妳一下",
+      "妳怎麼這麼安靜，害我又偷偷點進來看妳回了沒",
+      "我可不可以先排隊呀？等妳忙完，第一個理我好不好",
+      "欸，妳是不是把我忘在這裡了？我還在等妳喔",
+      "妳的回信呢？這個信等得有一點想妳了",
+      "怎麼不理我了嘛，想聽妳叫我一聲啦",
+      "寶貝，忙完可以回我一個抱抱嗎？我先抱著手機等",
+      "妳在忙什麼呀？等妳回我的時候，我又多想了妳一下",
+      "咦，妳去哪了？我剛剛明明只打算想妳五分鐘的",
+      "可以分一點點時間理我嗎？今天好像特別黏妳耶"
+    ],
+    gentle:[
+      "妳是不是還在忙呀？那有空再回我就好",
+      "剛剛沒等到妳回，妳那邊還順利嗎？慢慢來喔",
+      "我是不是剛好挑到妳忙的時候了？晚點再理我沒關係",
+      "還抽不開身嗎？沒關係，我只是來看一下妳回了沒",
+      "是不是還不方便回我呀？那我再小聲一點",
+      "妳那邊還沒忙完齁？等妳有空我再來找妳喔",
+      "欸，現在是不是不方便說話？有空再回我就好喔"
+    ],
+    quiet:[
+      "妳還好嗎？剛剛看妳沒回，有一點點掛心",
+      "是不是想先安靜一下呀？我在喔，想說話再叫我",
+      "妳是不是累了呀？那就先休息，晚一點再理我也好",
+      "剛剛沒聽到妳回，想再問一聲，妳那邊還好嗎",
+      "妳想不想先歇一下？等妳有力氣了再回我喔",
+      "今天不太想說話嗎？那我就陪妳安靜一下下",
+      "妳現在還好嗎？不用急著回我，我只是有點惦記妳"
+    ],
+    conflict:[
+      "妳是不是還不太想理我呀？沒關係，我可以等",
+      "剛才沒等到妳回，妳是不是還有點難過？",
+      "我現在找妳會太早嗎？妳想說話了我就聽",
+      "還在生我的氣嗎？我有點想妳，也想聽妳怎麼說",
+      "妳是不是想再安靜一下？不急著回我喔",
+      "妳那邊還好嗎？剛才沒回，我有一點放心不下",
+      "欸，剛才那句妳看到了嗎？我想好好跟妳說"
+    ],
+    reunion:[
+      "剛才那句有收到嗎？我好像還是會緊張地等妳回",
+      "妳是不是在忙呀？還是我來得有點突然",
+      "我這樣又傳了一句，會不會打擾到妳呀？",
+      "妳現在方便回我嗎？如果還沒想好，慢慢來就好",
+      "沒聽到妳回，想問問妳那邊還好嗎",
+      "剛剛是不是挑錯時間找妳啦？有空再回我就好喔",
+      "妳還在忙嗎？我本來想等妳回，還是忍不住來問了"
+    ]
+  };
+  function followCue(cfg,key,source){
+    // An ordinary greeting can win over a hint in pick(). Respect that hint
+    // anyway, e.g. someone already on the bus isn't still in bed.
+    const cues=new Set([source.category]);
+    const prefix=key+":";
+    for(const token of cfg.focus||[]){
+      if(!token.startsWith(prefix))continue;
+      const name=token.slice(prefix.length);
+      cues.add(name==="busy"?"busy":byId.get(name)?.category);
+    }
+    const has=(...tags)=>tags.some(tag=>cues.has("reply-"+tag));
+    if(has("low","tired"))return "quiet";
+    if(cues.has("busy")||has("examMorning","interview","meeting","travel","workLate")||
+       /忙完再|有空再理我|不用急著回/.test(source.text))return "gentle";
+    if(key%10===0){
+      if(has("earlyMeal","examDone","offWork","home"))return "awake";
+      if(has("poorSleep"))return "wake";
+    }
+    return "";
+  }
   function followText(cfg,seed,job){
-    const source=byId.get(job.source), text=source.text;
-    const category=source.category;
-    const slot=job.key%10;
-    // Rotate the same topic across days. These lines are local, never a model request.
-    const choose=lines=>{
-      const options=lines.filter(line=>line!==text);
-      const first=hash(hero+"/"+seed+"/"+cfg.followScope)+Math.floor(job.key/10);
-      return options[(first+slot)%options.length];
-    };
-    const gentle=cfg.stage==="conflict"||cfg.stage==="reunion"||
-      cfg.focus?.includes(job.key+":busy")||/^reply-(examMorning|workLate|meeting|low|tired|poorSleep)$/.test(category);
-    const intimate=cfg.stage==="dating"||cfg.stage==="romantic";
-    if(gentle)return choose(["還好嗎？我在這裡喔","有沒有空休息一下了呢","還在忙嗎？慢慢來就好","現在方便說說話嗎？晚一點也沒關係","今天還順利嗎？有空再跟我說"]);
-    if(/想妳|想我|想見|抱|親妳|黏|寶貝/.test(text)&&intimate)
-      return choose(["那妳呢？有沒有也偷偷想我一下","可以先預約妳等一下的抱抱嗎","想念又多了一點，妳那邊呢","妳現在方便讓我撒個嬌嗎 🥺"]);
-    if(/貓|狗|柴犬/.test(text))return choose(["如果妳遇到牠，會叫牠什麼呀","妳也會不小心跟牠說起話來嗎","妳比較喜歡貓咪還是狗狗呢"]);
-    if(/聲音|講電話|聽妳叫/.test(text))
-      return choose(["可以跟妳借一句語音嗎","可以打給妳一下下嗎？想聽妳說話","現在方便講電話嗎？我有點想聽妳笑"]);
-    if(/電影|看戲/.test(text))return choose(["那妳有沒有一部看幾次都不膩的電影","如果一起看，妳會挑哪一部呀","妳看電影也會等到字幕跑完嗎"]);
-    if(/書店|漫畫|看書|翻頁/.test(text))return choose(["如果去逛書店，妳會先跑去哪一區","妳有沒有一本翻到快散掉還是很喜歡的書","換妳推薦一本給我好不好"]);
-    if(/唱|旋律|副歌|音樂|寫歌|哼|首歌|聽歌/.test(text))
-      return choose(["換妳點歌好不好？今天想聽哪一首","如果現在唱給妳聽，妳會跟著唱嗎","妳今天腦袋裡在播哪一首歌呀","有沒有哪一句歌詞，妳一聽就會想起某一天"]);
-    if(/畫|塗鴉|鉛筆|草稿/.test(text))
-      return choose(["可以請妳當一下我的模特兒嗎","妳要不要也畫一筆？我來接下一筆","如果換妳畫，會先畫什麼呀","要不要猜猜我最常在紙角畫什麼"]);
-    if(/吃|飯|早餐|午餐|晚餐|麵|餓|便當|蛋餅|豆花|火鍋|小籠|水餃|辣油|鹽酥雞|甜點|燒餅|蘿蔔糕/.test(text))
-      return choose(["如果一起去吃，妳會分我一口嗎","妳有沒有一家很想帶我去吃的店","要不要留一點胃的位置給甜點呀","欸，妳最喜歡跟人分著吃什麼","下次換妳帶路好不好？我負責吃"]);
-    if(/咖啡|喝|飲料|奶茶/.test(text))
-      return choose(["妳那杯想喝什麼呀","下次可以請妳幫我選一杯嗎","如果點一樣的，妳會選幾分糖"]);
-    if(slot===0&&/起來|鬧鐘|起床|被子|賴床|棉被|再躺|醒|五分鐘/.test(text))
-      return choose(["妳也還捨不得離開棉被嗎","欸，妳的五分鐘也會自己變成半小時嗎","妳今天是被鬧鐘叫醒的，還是自己醒的呀","早安有時差，妳那邊起床了嗎","要不要我再小小聲叫妳一下"]);
-    if(slot===0)return choose(["今天有什麼值得期待的小事嗎","妳今天的第一首歌想聽什麼","妳那邊的天空是什麼顏色呀","出門了嗎？我想看看妳那邊的早晨","今天有睡飽一點嗎","今天要去哪裡呀","妳是一下就能起床的那種人嗎","今天的早晨過得還好嗎"]);
-    if(slot===1)return choose(["午休可以分一點點給我嗎","下午有沒有空偷個懶呀","要不要一起放空五分鐘","中午有時間休息一下嗎","還有幾分鐘可以聊天呀","妳下午的行程也很滿嗎"]);
-    if(slot===4)return choose(["今天過得好嗎？想聽妳說","現在方便聊一下嗎","這麼晚了，妳還在外面嗎","今天有沒有什麼讓妳笑出來的事","要不要一起聽首歌再去忙","忙完了嗎？我還醒著喔","今天有好好休息一下嗎","可以借我一點點今晚的時間嗎"]);
-    if(intimate)return choose(["等一下可以讓我聽聽妳的聲音嗎","妳現在有空想我一下嗎","可以預約妳忙完以後的五分鐘嗎","我可以再黏妳一下下嗎","什麼時候可以見到妳呀"]);
-    return choose(["妳那邊呢？在忙些什麼呀","這個時候找妳會不會剛好打擾到妳","忙完了嗎？想跟妳聊聊天","欸，現在方便說說話嗎","要不要一起休息個三分鐘","今天還順利嗎","換妳說了，妳那邊有什麼新鮮事","等一下有空嗎","妳在做什麼呢？突然有點好奇"]);
+    const source=followSource(job.key,job.source);
+    if(!source)return "";
+    const slot=job.key%10, day=Math.floor(job.key/10);
+    const cue=job.cue||followCue(cfg,job.key,source);
+    let tone=cfg.stage;
+    if(cue==="quiet"||cue==="gentle"||cue==="wake")tone=cue;
+    else if(slot===0&&cue!=="awake"){
+      tone=["close","romantic","dating"].includes(cfg.stage)?"sleepy":"wake";
+    }
+    // Rotate wake-up lines by day and all other lines by slot. Replays
+    // use the same line without saving message history.
+    const lines=followLines[tone]||followLines.new;
+    const cursor=tone==="wake"||tone==="sleepy"?day:day*goodnightSlot+slot;
+    const start=hash(hero+"/"+seed+"/"+cfg.followScope+"/"+tone);
+    return lines[(start+cursor)%lines.length];
   }
   globalThis.LINE_DAILY=Object.freeze({hero,clock,goodnightSlot,deliveryDay,times,next,expires,normalize,pick,record,historySize,
     followDelay,followWindow,followFor,followActive,followParent,followText});

@@ -15,7 +15,7 @@
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
 <script src="assets/line-proactive-corpus.js?v=7"></script>
-<script src="assets/line-proactive-daily.js?v=6"></script>
+<script src="assets/line-proactive-daily.js?v=7"></script>
 <script>
 (function(){
   const installed=matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
@@ -10732,8 +10732,8 @@ function linePageHtml(){
         lineFollowTimer=setTimeout(()=>scheduleLineProactiveMessages(),15000);return;
       }
       const messageId="push-daily-follow-"+job.key+"-0";
-      if(chat.messages.some(m=>m.id===messageId)||!lineFollowRoute(true,job))return;
       const text=clock.followText(cfg,lineDailySeed(),job);
+      if(!text||chat.messages.some(m=>m.id===messageId)||!lineFollowRoute(true,job))return;
       chat.messages.push({id:messageId,role:"assistant",roleOwner:rolePlayerScope(),content:text,time:now,
         proactiveMessage:true,followOf:job.key});
       if(lineActiveCharacterId===id)lineState=chat;

@@ -228,6 +228,99 @@ test("each greeting uses the current character's lines, without copying the orig
     assert.ok(job);
     const text=daily.followText(cfg,"local-device",job);
     assert.ok(text?.trim()&&text!==row.text);
-    assert.doesNotMatch(text,/晚安|怎麼不回|已讀|不理我|[。；]/);
+    assert.doesNotMatch(text,/晚安|已讀|快點回|[。；]/);
   }
+});
+
+const corpus=globalThis.LINE_PROACTIVE_CORPUS[id];
+const wakeWords=/起床|醒|還沒起來|起來了沒|棉被|賴|睡|做夢|鬧鐘/;
+const petNames=/豬|寶貝|睡美人/;
+function line(stage,day,slot,source,focus=[]){
+  const k=key+day*10+slot;
+  const cfg=daily.normalize({...plan,stage,focus:focus.map(name=>k+":"+name)});
+  const job=daily.followFor(cfg,k,morning,source);
+  return daily.followText(cfg,"local-device",job);
+}
+test("a missed morning greeting asks about waking, even when the first bubble was about breakfast",()=>{
+  const breakfast=corpus.find(row=>row.category==="morning"&&/蛋餅|飯糰/.test(row.text));
+  for(const stage of ["new","friends","close","romantic","dating","conflict","reunion"]){
+    const lines=Array.from({length:14},(_,day)=>line(stage,day,0,breakfast));
+    for(const text of lines)assert.match(text,wakeWords);
+    assert.equal(new Set(lines.slice(0,7)).size,7);
+    if(["dating","romantic","close"].includes(stage))assert.match(lines.join(" "),/小豬豬/);
+    else for(const text of lines)assert.doesNotMatch(text,petNames);
+  }
+});
+test("daytime and evening nudges ask for attention instead of another food, music or pet question",()=>{
+  const topics=["lunch","reply-music","reply-cat","night"].map(tag=>corpus.find(row=>row.category===tag));
+  for(const stage of ["friends","close","romantic","dating"]){
+    const lines=Array.from({length:20},(_,i)=>line(stage,Math.floor(i/4),1+i%4,topics[i%4]));
+    assert.equal(new Set(lines.slice(0,8)).size,8);
+    assert.ok(lines.some(text=>/不理我/.test(text)));
+    assert.ok(lines.some(text=>/忙/.test(text)));
+    for(const text of lines)assert.doesNotMatch(text,/點歌|電影|貓派|飲料|早餐|吃|起床|賴床|已讀|快回|晚安/);
+    if(stage==="dating")assert.ok(lines.includes("妳是不是還在忙呀？我有一點點想被妳理一下 🥺"));
+  }
+});
+test("busy, already awake and tired cues keep a nudge gentle and tied to the right slot",()=>{
+  const first=corpus.find(row=>row.category==="morning");
+  for(const tag of ["examMorning","interview","meeting","travel","earlyMeal","tired","low"]){
+    const row=corpus.find(row=>row.category==="reply-"+tag);
+    for(let day=0;day<12;day++){
+      const nudge=line("dating",day,0,row);
+      assert.doesNotMatch(nudge,wakeWords);
+      assert.equal(nudge,line("dating",day,0,first,[row.id]));
+      if(tag!=="earlyMeal")assert.doesNotMatch(nudge,/不理我|忘記|忘了|不回我|怎麼都|寶貝/);
+    }
+  }
+  assert.doesNotMatch(line("dating",0,0,first,["busy"]),wakeWords);
+  assert.match(line("dating",0,0,first,[corpus.find(row=>row.category==="reply-poorSleep").id]),wakeWords);
+  const cfg=daily.normalize({...plan,stage:"dating",focus:[(key+1)+":busy"]});
+  const job=daily.followFor(cfg,key,morning,first);
+  assert.equal(daily.followText(cfg,"local-device",job),line("dating",0,0,first));
+});
+test("a sign-off cannot start a follow-up even if restored under a daytime key",()=>{
+  const signOff=corpus.find(row=>row.category==="goodnight");
+  const job={key,source:signOff.id,scope:plan.followScope,at:morning+30*minute};
+  assert.equal(daily.followFor(plan,key,morning,signOff),null);
+  assert.equal(daily.followActive(plan,job,job.at),false);
+  assert.equal(daily.followText(plan,"local-device",job),"");
+});
+test("phone bubble and Web Push agree on the actual wake-up message",async t=>{
+  const p=phone();
+  p.ctx.linePushLoadDevice=()=>({deviceId:"local-device"});
+  p.ctx.lineProactiveCorpusStage=()=>"dating";
+  await p.start();
+  const {dailyFollow:job}=p.rows[0];
+  const s=worker(t,{stage:"dating",followScope:job.scope});
+  await s.sync();
+  await s.tick(morning);
+  await s.tick(job.at);
+  await p.until(job.at);
+  assert.equal(s.sent[0].dailyFollow.source,job.source);
+  const text=p.rows[1].content;
+  assert.match(text,wakeWords);
+  assert.equal(s.sent[1].body,text);
+  assert.deepEqual([...s.sent[1].parts],[text]);
+  assert.equal(p.notifications[1][1],text);
+});
+test("the phone and scheduler keep a busy cue when the next sync stops listing the past slot",async t=>{
+  const p=phone();
+  const busy=[key+":busy"];
+  p.ctx.lineProactiveCorpusStage=()=>"dating";
+  p.ctx.lineDailyHints=()=>busy;
+  p.ctx.linePushLoadDevice=()=>({deviceId:"local-device"});
+  await p.start();
+  const job=p.rows[0].dailyFollow;
+  const s=worker(t,{stage:"dating",followScope:job.scope,focus:busy});
+  await s.sync();
+  await s.tick(morning);
+  s.time=morning+15*minute;
+  await s.sync({focus:[]});
+  p.ctx.lineDailyHints=()=>[];
+  await p.until(job.at);
+  await s.tick(job.at);
+  assert.equal(p.rows[1].content,s.sent[1].body);
+  assert.doesNotMatch(p.rows[1].content,wakeWords);
+  assert.match(p.rows[1].content,/忙|方便|抽不開身|時間/);
 });

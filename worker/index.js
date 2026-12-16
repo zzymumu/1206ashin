@@ -5243,6 +5243,7 @@ async function lineDeliverFollowUp(row,env,cfg,now){
   if(!claim.meta.changes || job.key!==row.last_slot || now<job.at ||
      row.send_at<=now || !dailyClock.followActive(cfg,job,now))return;
   const text=dailyClock.followText(cfg,row.device_id,job);
+  if(!text)return; // The original line may no longer be eligible after a deployment.
   const payload={
     id:"daily-follow-"+job.key,characterId:dailyClock.hero,storyId:cfg.storyId,
     title:cfg.title,icon:cfg.icon,body:text,parts:[text],
