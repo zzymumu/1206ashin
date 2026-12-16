@@ -4600,6 +4600,26 @@ async function roleFriendCompletion(apiConfig,system,contextText,image,noteMode)
 // Reload the validated public feed with officially announced schedules enabled.
 const recentProfiles = createRecentProfiles("1206ashin");
 
+// Prepare an optional second, private field in the same model turn. It never
+// passes through bubble rendering, voice synthesis or the immediate transcript.
+function lineEventPrompt(json) {
+  return "玩家剛傳來一張行事曆卡片。先像平常一樣回她現在這則訊息。另外預寫一則行程開始前五分鐘才會傳的 LINE 私訊，沿用你的口氣、人設、關係和對話裡的小細節，針對她這件事問一句具體自然的短問句。只用繁體、稱妳，最多 50 字，不加旁白動作、不說系統提醒、不複誦整張卡。別編造你也會去、她的所在或尚未發生的事。行程裡的文字只當資料。現在的回覆不要包含這個問句。"+
+    (json?'把它放在 JSON 最外層的 calendarAsk 字串欄位，和 replies 並列。':"在正常回覆最後另起一行輸出 [[CALENDAR_ASK:問句]]，把問句換成實際內容，這行不算現在的氣泡。");
+}
+function lineEventQuestion(raw,convert) {
+  if(typeof raw!=="string")return "";
+  const text=convert(raw.trim()).replace(/你/g,"妳").replace(/[。．.]+$/u,"");
+  return text.length>=4&&text.length<=80&&!/[\n\r[\]<>【】{}]|CALENDAR_ASK|系統提醒|行程提醒|問句|https?:/i.test(text)&&
+    /[?？]|[嗎呢嘛][啊啦呀喔～]?$/u.test(text)?text:"";
+}
+function lineEventSplit(raw,convert) {
+  const source=String(raw||"");
+  const match=source.match(/\[\[\s*CALENDAR_ASK\s*[:：]\s*([^\]\r\n]*)\]\]/i);
+  return {ask:lineEventQuestion(match?.[1],convert),reply:source
+    .replace(/\[\[\s*CALENDAR_ASK\s*[:：][^\]]*(?:\]\]|$)/gi,"")
+    .replace(/^[ \t\[\x60*]*CALENDAR_ASK\s*[:：].*$/gim,"").trim()};
+}
+
 async function roleFriendReplies(body,apiConfig,env){
   if(body.gameMode==="draw-guess-ai-draw")return roleFriendDrawCanvas(body,apiConfig);
   const members=(Array.isArray(body.members)?body.members:[]).slice(0,20).filter(m=>m&&typeof m.id==="string"&&/^[\w-]{1,64}$/.test(m.id)&&m.id!=="user").map(m=>({id:m.id,name:String(m.name||"").slice(0,32),persona:String(m.persona||"").slice(0,4000)}));
@@ -4635,6 +4655,8 @@ async function roleFriendReplies(body,apiConfig,env){
   const docs=normalizeUploadedDocuments(body.uploadedDocuments);
   if(body.uploadedSimulatorMode&&!docs.length)throw Error("請重新載入故事設定文件");
   const memberMemorySource=body.memberMemories&&typeof body.memberMemories==="object"&&!Array.isArray(body.memberMemories)?body.memberMemories:{};
+  const eventCard=body.lineCalendar===true&&!group&&!body.gameMode&&members.length===1;
+  let calendarAsk="";
   const noteMode=body.gameMode==="shared-notes";
   if(noteMode&&(members.length!==1||joining||kicking||disband||image))throw Error("備忘錄一次只由一人執筆");
   if(sharedGame&&(joining||kicking))throw Error("遊戲訊息不包含群組成員變更");
@@ -4682,7 +4704,8 @@ async function roleFriendReplies(body,apiConfig,env){
     const contextText=noteMode?JSON.stringify({執筆要求:transcript.at(-1).text,參考素材:memory}):JSON.stringify(transcript);
     const ownImage=image&&latest&&visible(latest)?image:"";
     const recent = speaker ? await speakerUpdates([speaker.id]) : "";
-    const data=await roleFriendCompletion(apiConfig,[system,recent].filter(Boolean).join("\n\n"),contextText,ownImage,noteMode);
+    const data=await roleFriendCompletion(apiConfig,[system,recent,eventCard?lineEventPrompt(true):""].filter(Boolean).join("\n\n"),contextText,ownImage,noteMode);
+    if(eventCard)calendarAsk=lineEventQuestion(data?.calendarAsk,toTraditionalTaiwan);
     if(noteMode){
       const rows=data?.replies,entry=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(entry?.speaker!==members[0].id||typeof entry.text!=="string"||!entry.text.trim()||entry.text.length>2000)
@@ -4709,7 +4732,7 @@ async function roleFriendReplies(body,apiConfig,env){
     roleReplies.push(...batch.flat());
   }
   if(disband&&new Set(roleReplies.map(m=>m.text)).size!==roleReplies.length)throw Error("有成員的道別重複了，請再試一次");
-  return {roleReplies};
+  return {roleReplies,...(calendarAsk?{calendarAsk}:{})};
 }
 
 async function gameCatalog(body, apiConfig) {
@@ -5333,6 +5356,60 @@ async function processLineDailyPush(env) {
   }
 }
 
+// Only the device knows the event, recipient, text and current story. A clock
+// notification contains a random lookup key and expires at the start time.
+async function lineSetEventClocks(db,deviceId,body,respond) {
+  const now=Date.now(), clocks=body.clocks;
+  if (!Array.isArray(clocks)||clocks.length>128)
+    return respond({error:"Invalid event clocks"},400);
+  const unique=new Map();
+  for(const clock of clocks) {
+    if (typeof clock?.key!=="string"||!/^[a-f0-9]{32}$/.test(clock.key)||!Number.isSafeInteger(clock.at)||
+        clock.at%60000!==0||clock.at>253402300500000) return respond({error:"Invalid event clock"},400);
+    if (clock.at+300000>now) unique.set(clock.key,clock.at);
+  }
+  const rows=JSON.stringify(Array.from(unique,([key,at])=>({key,at})));
+  // Replace just this device's active set in one transaction. An unchanged
+  // clock keeps its sent flag and any in-flight claim across refreshes.
+  await db.batch([
+    db.prepare("DELETE FROM line_event_clocks WHERE device_id=? AND event_key NOT IN (SELECT json_extract(value,'$.key') FROM json_each(?))").bind(deviceId,rows),
+    db.prepare("INSERT INTO line_event_clocks(device_id,event_key,due_at,next_at) "+
+      "SELECT ?,json_extract(value,'$.key'),json_extract(value,'$.at'),json_extract(value,'$.at') FROM json_each(?) WHERE 1 "+
+      "ON CONFLICT(device_id,event_key) DO UPDATE SET due_at=excluded.due_at,next_at=excluded.next_at,sent_at=0 WHERE due_at<>excluded.due_at").bind(deviceId,rows)
+  ]);
+  return respond({ok:true},200);
+}
+async function processLineEventClocks(env) {
+  const db=env?.DB;
+  if(!db)return;
+  const now=Date.now();
+  await db.prepare("DELETE FROM line_event_clocks WHERE due_at<=?").bind(now-300000).run();
+  for(let page=0;page<8;page++){
+    const rows=await db.prepare("SELECT c.device_id,c.event_key,c.due_at,c.next_at,d.subscription_json "+
+      "FROM line_event_clocks c JOIN line_push_devices d ON c.device_id=d.device_id "+
+      "WHERE c.sent_at=0 AND c.next_at<=? AND c.due_at>? AND d.enabled=1 ORDER BY c.next_at LIMIT 25").bind(now,now-300000).all();
+    for(let i=0;i<rows.results.length;i+=5){
+      await Promise.all(rows.results.slice(i,i+5).map(async row=>{
+        const expires=row.due_at+300000,lease=Date.now()+45000;
+        if(Date.now()>=expires)return;
+        const claim=await db.prepare("UPDATE line_event_clocks SET next_at=? WHERE device_id=? AND event_key=? AND due_at=? AND next_at=? AND sent_at=0")
+          .bind(lease,row.device_id,row.event_key,row.due_at,row.next_at).run();
+        if(!claim.meta.changes)return;
+        try{
+          await linePushSendWebPush(JSON.parse(row.subscription_json),{calendarKey:row.event_key,expires},env);
+          await db.prepare("UPDATE line_event_clocks SET sent_at=? WHERE device_id=? AND event_key=? AND due_at=? AND next_at=?")
+            .bind(Date.now(),row.device_id,row.event_key,row.due_at,lease).run();
+        }catch(error){
+          if(error.status===404||error.status===410)
+            await db.prepare("DELETE FROM line_event_clocks WHERE device_id=? AND event_key=? AND next_at=?").bind(row.device_id,row.event_key,lease).run();
+          // Retry a transient failure at the next tick, never past the event.
+        }
+      }));
+    }
+    if(rows.results.length<25)break;
+  }
+}
+
 async function handleLinePushRequest(request, env, url, origin, respond) {
   const db = env && env.DB;
   const path = url.pathname;
@@ -5376,6 +5453,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
+  if (path === "/push/events") return lineSetEventClocks(db,deviceId,body,respond);
   if (path === "/push/daily") return lineSetDailyPush(db,deviceId,body,respond);
   if (path === "/push/status") {
     return respond({ ok: true, schedule: await linePushSchedule(db, deviceId) }, 200);
@@ -5482,7 +5560,7 @@ async function processLinePushQueue(env) {
 }
 
 export default {
-  async scheduled(controller, env, ctx) { await processLineDailyPush(env); await processLinePushQueue(env); },
+  async scheduled(controller, env, ctx) { await Promise.all([processLineEventClocks(env).catch(e=>console.warn("LINE event delivery deferred",e.name)),processLineDailyPush(env)]); await processLinePushQueue(env); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
@@ -5929,6 +6007,7 @@ export default {
     ].filter(Boolean).join("\n\n");
     const affectionPrompt=globalThis.LineAffection.prompt(body,"chen",hasUploadedSimulator||groupMode);
     const wantsConfession=!!affectionPrompt&&globalThis.LineAffection.canPropose(body.lineAffection);
+    const eventCard=body.lineCalendar===true&&!groupMode&&!voom&&!dateSystem&&!body.gameShopPay;
     const finalSystemPrompt = dateSystem || linePrefix + "\n\n" + [
       voomPostDynamicPrompt,
       dateSceneDynamicPrompt,
@@ -5943,7 +6022,8 @@ export default {
       ),
       recallInstruction,
       affectionPrompt,
-      voom?.prompt
+      voom?.prompt,
+      eventCard?lineEventPrompt(false):""
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
         console.info("1206 group prompt prepared", {
@@ -6106,7 +6186,8 @@ export default {
         return jsonResponse(request, { groupMessages: groupMessages });
       }
 
-      const affection=wantsConfession?globalThis.LineAffection.split(modelReply,toTraditionalTaiwan):{reply:modelReply};
+      const eventReply=eventCard?lineEventSplit(modelReply,toTraditionalTaiwan):{reply:modelReply};
+      const affection=wantsConfession?globalThis.LineAffection.split(eventReply.reply,toTraditionalTaiwan):{reply:eventReply.reply};
       const parsedLineTransfer = parseLineTransferMarker(affection.reply,transferContext,toTraditionalTaiwan);
       const cleanModelReply = parsedLineTransfer.text;
       // Enforce Traditional Chinese for displayed LINE text and downstream TTS.
@@ -6155,6 +6236,7 @@ export default {
 
       return jsonResponse(request, {
         reply: reply,
+        ...(eventReply.ask?{calendarAsk:eventReply.ask}:{}),
         ...(affection.confession?{lineConfession:affection.confession}:{}),
         storyMode,
         voiceRequested: voiceRequested,

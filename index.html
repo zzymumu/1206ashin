@@ -2759,7 +2759,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   <link rel="stylesheet" href="./assets/maps/maps.css?v=1">
   <link rel="stylesheet" href="assets/line-share.css?v=20261215p2">
   <script src="assets/line-poll.js?v=20261215p2"></script>
-  <script src="assets/line-share.js?v=20261215p2-dark1"></script>
+  <script src="assets/line-share.js?v=20261216c1"></script>
+  <script src="assets/line-calendar.js?v=20261216c1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=2">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261216c1">
@@ -3507,7 +3508,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{
       if(lineSocialSession)localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(lineSocialSession));
       else localStorage.removeItem(LINE_SOCIAL_STORAGE_KEY);
-      if(previous!==lineSocialSession?.profile?.id)queueMicrotask(scheduleLineProactiveMessages);
+      if(previous!==lineSocialSession?.profile?.id){queueMicrotask(scheduleLineProactiveMessages);queueMicrotask(()=>window.lineEventWake?.())}
     }catch(_){showToast("玩家帳號無法儲存在這台裝置，請檢查瀏覽器儲存空間")}
   }
 
@@ -3739,7 +3740,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         }:null;
         return {...message,reactions,replyTo};
       })
-      .flatMap(message=>message.role==="assistant"&&!message.affectionConfession&&!message.storyMode&&message.type!=="sticker"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}])
+      .flatMap(message=>message.role==="assistant"&&!message.calendarContext&&!message.affectionConfession&&!message.storyMode&&message.type!=="sticker"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}])
       .filter((message,index,all)=>{
         const previous=all[index-1];
         return !(message.role==="user"&&message.deliveryStatus==="failed"&&previous&&previous.role==="user"&&previous.deliveryStatus==="failed"&&String(previous.content||"")===String(message.content||"")&&String(previous.type||"text")===String(message.type||"text")&&Math.abs((Number(message.time)||0)-(Number(previous.time)||0))<=5000);
@@ -5367,6 +5368,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       showToast(error.message||"刪除失敗，請稍後再試");
       return;
     }
+    if(removed?.share?.kind==="event")window.lineEventWake?.();
     if(activeApp==="line")renderLine();
     showToast("已刪除這則訊息");
   }
@@ -5463,7 +5465,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         delete lineChatBackgroundLoading[historyKey];
         try{localStorage.removeItem(historyKey)}catch(_){}
       }
-      roleRoomId="";roleEditId="";rolePending.clear();
+      roleRoomId="";roleEditId="";rolePending.clear();window.lineEventWake?.();
       const resetDateKey=dateStorageKey();
       dateScene=null;datePending=null;dateHistoryView="plan";dateReplayRecord=null;
       try{localStorage.removeItem(resetDateKey);localStorage.removeItem(dateHistoryStorageKey());localStorage.removeItem(dateRelationshipMemoryKey(resetDateKey))}catch(_){}
@@ -5570,7 +5572,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           }
         }
         if(!resetAt)await migrateLegacyChenMessagesFromMonster();
-        lineHistoryLoaded=true;queueMicrotask(lineAffectionWake);
+        lineHistoryLoaded=true;queueMicrotask(lineAffectionWake);queueMicrotask(()=>window.lineEventWake?.());
         saveLineMetadata();lineUpdateAppUnreadBadge();
         scheduleLineIncomingCall();
         try{if(navigator.storage&&typeof navigator.storage.persist==="function")await navigator.storage.persist()}catch(_){}
@@ -5579,7 +5581,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         scheduleLineProactiveMessages();
       }catch(error){
         lineHistoryFallback=true;
-        lineHistoryLoaded=true;queueMicrotask(lineAffectionWake);
+        lineHistoryLoaded=true;queueMicrotask(lineAffectionWake);queueMicrotask(()=>window.lineEventWake?.());
         if(lineStoryMemoryResetAt()){
           LINE_CHARACTERS.forEach(character=>{const chat=lineStore.chats[character.id];if(chat)chat.messages=[]});
           lineGroupMessages=[];
@@ -6452,7 +6454,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!device)throw new Error("尚未建立這台手機的推播識別");
     const response=await fetch(LINE_PUSH_API_BASE+path,{
       method:"POST",headers:{"Content-Type":"application/json"},
-      keepalive:path==="/push/daily",
+      keepalive:path==="/push/daily"||path==="/push/events",
       signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined,
       body:JSON.stringify({deviceId:device.deviceId,token:device.token,...(payload||{})})
     });
@@ -6473,6 +6475,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(!subscription)return false;
         const data=await linePushRegisterDevice(subscription);
         linePushReady=data.configured===true;
+        if(linePushReady)window.lineEventWake?.();
         return linePushReady;
       }catch(error){
         console.warn("LINE Web Push restore skipped:",error);
@@ -6591,12 +6594,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   }
   async function lineOpenCharacterChatFromNotification(characterId,storyId){
     const id=String(characterId||"");
-    if(!LINE_CHARACTERS.some(character=>character.id===id))return;
     if((storyId||"default")!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
+    const custom=Object.hasOwn(roleCatalog().friends,id);
+    if(!custom&&!LINE_CHARACTERS.some(character=>character.id===id))return;
     lineDismissMessageNotification();
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(activeApp!=="line")launchApp("line");
-    openLineChat(id);
+    if(custom){roleCheckScope(roleKey());roleRoomId=id;lineView="role-chat";renderLine()}
+    else openLineChat(id);
   }
   let linePendingMessageNotifications=[];
   function lineShowCharacterMessageNotification(characterId,messageText,force,messageCount){
@@ -6641,6 +6646,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   function lineSocialHandleServiceWorkerMessage(event){
     const data=event&&event.data||{};
+    if(data.type==="LINE_CALENDAR_RECEIVED"){if(data.storyId===linePushStoryId())window.lineEventWake?.();return}
     if(data.type==="LINE_PUSH_RECEIVED"){linePushHandleIncoming(data).finally(scheduleLineProactiveMessages).catch(error=>console.warn("LINE pushed message sync skipped:",error));return}
     if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
     lineOpenCharacterChatFromNotification(data.characterId,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"));
@@ -6931,7 +6937,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function roleTranscript(room,rows){
     const ids=room.members||[room.id];
     return roleUniqueMessages(rows).slice(-48).map(m=>({
-      speaker:m.speaker,text:m.pollState&&m.share?LineShare.prompt(m.share,m.pollState):m.text,visibleTo:ids.filter(id=>roleVisible(room,id,m))
+      speaker:m.speaker,text:m.calendarContext?m.text+"\n（回應妳先前分享的"+m.calendarContext+"）":m.pollState&&m.share?LineShare.prompt(m.share,m.pollState):m.text,visibleTo:ids.filter(id=>roleVisible(room,id,m))
     })).filter(m=>m.visibleTo.length);
   }
   function roleMemoryContext(ids,query,currentRoom,includeBandChats,maxChars,cache=new Map(),matches=new Map(),audience=null,onlyRoom=""){
@@ -7342,6 +7348,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     latest.id||=roleId();
     if(room.members&&latest!==previous&&latest.visibleTo===undefined)
       latest.visibleTo=[...room.members];
+    if(!room.members&&latest.share?.kind==="event"&&window.LineCalendar?.start(latest.share)>Date.now())latest.calendarPending=true;
     const turn=latest.id;
     localStorage.setItem(key,JSON.stringify(history));
     rolePending.add(key);
@@ -7366,7 +7373,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const transcript=roleTranscript(room,history);
       if(latest.share&&transcript.at(-1)?.speaker==="user")transcript.at(-1).text=LineShare.prompt(latest.share);
       if(!disband&&!invitation&&!kick&&transcript.at(-1)?.speaker!=="user")throw Error("這則訊息缺少有效的可見成員");
-      const body={...context,roleFriendChat:true,roleGroup:Array.isArray(room.members),
+      const body={...context,roleFriendChat:true,roleGroup:Array.isArray(room.members),lineCalendar:latest.calendarPending||undefined,
         disband,image,invitation,kickTarget:kick,roomTitle:room.name,memberMemories,storySettings,
         recallSpeakerIds:[...matches].sort((a,b)=>b[1]-a[1]).map(([id])=>id),
         members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),
@@ -7406,6 +7413,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         // Remaining members see the group reactions. The removed person's
         // response travels only to the DM even at the same millisecond.
         if(room.members)for(const m of updates)m.visibleTo=[...room.members];
+        if(latest.calendarPending&&!room.members){
+          const source=current.at(-1);
+          source.calendarStart=LineCalendar.start(source.share);
+          source.calendarAsk=data.calendarAsk||"";
+          source.calendarKey=crypto.randomUUID().replace(/-/g,"");
+          delete source.calendarPending;
+        }
         localStorage.setItem(key,JSON.stringify(current.concat(updates)));
         if(kicking&&privateKickUpdates.length){
           if(catalog.friends?.[kickTargetId]){
@@ -7437,7 +7451,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
           }
         }
       }
-    }finally{rolePending.delete(key);roleRefresh(key)}
+    }finally{rolePending.delete(key);roleRefresh(key);if(latest.calendarPending)window.lineEventWake?.()}
   }
   async function roleKickMember(memberId){
     const catalog=roleCatalog(),room=catalog.groups[roleRoomId];
@@ -7573,7 +7587,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:linePushApplicationServerKey(pushConfig.publicKey)});
       const result=await linePushRegisterDevice(subscription);
       linePushRestoreAttempted=true;linePushReady=result.configured===true;
-      if(linePushReady){showToast("LINE 鎖屏推播已開啟 ♡");scheduleLineProactiveMessages()}
+      if(linePushReady){window.lineEventWake?.();showToast("LINE 鎖屏推播已開啟 ♡");scheduleLineProactiveMessages()}
       else showToast("通知權限已開啟，還差伺服器推播密鑰設定，完成後就能鎖屏收訊息");
       if(activeApp==="line")renderLine();
     }catch(error){showToast(error.message||"目前無法完成鎖屏通知設定")}
@@ -10119,6 +10133,7 @@ function linePageHtml(){
     try{
       checkTurn();
       pending={...payload,roleOwner,replyTo:payload.replyTo||lineTakeQuote(false),role:"user",deliveryStatus:"sending",time:Date.now()};
+      if(pending.share?.kind==="event"&&window.LineCalendar?.start(pending.share)>pending.time)pending.calendarPending=true;
       affectionTurn=lineAffectionStart(turnCharacterId,pending);
       const currentUserContent=lineApiContent(pending);
       const cacheText=requestContext.apiConfig.provider==="deepseek"&&!pending.requestSongRecommendation&&!pending.commerce?.gameShop?.ask;
@@ -10150,7 +10165,7 @@ function linePageHtml(){
       checkTurn();
       const {lineTransferTurn,hasPendingLineTransfer}=lineTransferContext(pending,lineState.messages,turnCharacterId);
       const storySettings=lineStoryForReply(turnCharacterId);
-      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
+      const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings,memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
@@ -10170,6 +10185,12 @@ function linePageHtml(){
       const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText,turnCharacterId==="chen");
       const replyParts=isGameShopPayTurn?(splitReplyParts.length>3?[splitReplyParts[0],splitReplyParts[1],splitReplyParts.slice(2).join("")]:splitReplyParts):storyMode?[safeReplyText]:splitReplyParts;
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
+      if(pending.calendarPending){
+        pending.calendarStart=LineCalendar.start(pending.share);
+        pending.calendarAsk=data.calendarAsk||"";
+        pending.calendarKey=crypto.randomUUID().replace(/-/g,"");
+        delete pending.calendarPending;
+      }
       pending.deliveryStatus="read";
       await saveLineState();
       checkTurn();
@@ -10219,7 +10240,9 @@ function linePageHtml(){
         }catch(error){console.warn("Monster song recommendation skipped:",error);showToast("歌曲已加入共同歌單，但卡片暫時沒有準備成功")}
       }
       await lineAffectionFinish(affectionTurn,pending,data);
-      await saveLineState();lineReplyTarget=null;lineReactionPickerIndex=-1;linePendingMessage=null;lineSending=false;lineForceScrollBottom=true;
+      await saveLineState();
+      if(pending.calendarKey)window.lineEventWake?.();
+      lineReplyTarget=null;lineReactionPickerIndex=-1;linePendingMessage=null;lineSending=false;lineForceScrollBottom=true;
       if(linePushReady)scheduleLineProactiveMessages();
       if(activeApp==="line")renderLine();
     }catch(error){
@@ -13218,6 +13241,7 @@ function linePageHtml(){
   }
   function lineApiContent(message){
     const suffix=lineMessageContextSuffix(message);
+    if(message.role==="assistant"&&message.calendarContext)return message.content+"\n（回應妳先前分享的"+message.calendarContext+"）"+suffix;
     if(message.type==="share"&&message.share)return LineShare.prompt(message.share)+suffix;
     if(message.type==="image"&&message.imageData){
       const context=typeof message.imageContext==="string"&&message.imageContext.trim()?message.imageContext.trim():"她傳了一張圖片，請看圖自然回應。";
@@ -16681,6 +16705,96 @@ function bshopProductCard(id,item){
 
   // The picker survives a polling render but must never follow a room, story
   // or account switch. Resolve messages and recipients at the point of action.
+  // Only one-to-one character chats own a reminder. Use the same player and
+  // story checks as ordinary outgoing messages, including after an async wait.
+  function lineEventCurrent(plan){
+    try{
+      StoryPhone.assertCurrent();
+      return !StoryPhone.leaving&&lineHistoryLoaded&&plan.storyId===linePushStoryId()&&
+        plan.story===StoryPhone.id&&plan.scope===roleKey()&&rolePlayerScope()===rolePlayerScope(loadLineSocialSession());
+    }catch{return false}
+  }
+  function lineEventPlan(){
+    if(!lineHistoryLoaded||StoryPhone.leaving)return null;
+    const plan={scope:roleKey(),story:StoryPhone.id,storyId:linePushStoryId(),jobs:[]};
+    if(!lineEventCurrent(plan))return null;
+    function collect(rows,room){
+      if(!Array.isArray(rows))return;
+      for(const m of rows){
+        if(m?.share?.kind!=="event"||m.calendarSent)continue;
+        const job=LineCalendar.candidate(m,room);
+        if(job)plan.jobs.push(job);
+      }
+    }
+    const contacts=new Set(lineVoomAcceptedMemberIds().map(lineMaydayCharacterId));
+    for(const {id} of LINE_CHARACTERS){
+      if(!contacts.has(id))continue;
+      const cards=(lineStore.chats[id]?.messages||[]).filter(m=>m?.share?.kind==="event"&&!m.calendarSent);
+      if(cards.length)collect(lineOwnedRows(cards,id),{id,title:lineDisplayNameFor(id)});
+    }
+    const reset=lineStoryMemoryResetAt();
+    for(const person of Object.values(roleCatalog().friends)){
+      const id=person.id;
+      if(person.members||!id)continue;
+      const rows=roleRead(roleHistoryKey(id),[]);
+      if(!Array.isArray(rows)||rows.at(-1)?.closed)continue;
+      collect(rows.filter(m=>m?.time>reset),{id,custom:true,title:roleLabel(person),persona:person.persona});
+    }
+    return plan;
+  }
+  async function lineEventAppend(job,notify,plan){
+    if(!lineEventCurrent(plan))return true;
+    const {id,custom,key,body,time}=job,mid="line-event-"+key;
+    const room=custom?roleCatalog().friends[id]:null;
+    if(custom&&(!room||room.members))return true;
+    const roomKey=custom?roleHistoryKey(id):"";
+    if(lineStorySaveBusy||custom&&rolePending.has(roomKey))return false;
+    const chat=custom?null:lineStore.chats[id];
+    const rows=custom?roleRead(roomKey,[]):chat?.messages;
+    if(!Array.isArray(rows)||rows.some(m=>m?.id===mid))return true;
+    const source=rows.find(m=>m?.share?.kind==="event"&&LineCalendar.candidate(m,{id,custom})?.key===key);
+    if(!source||!custom&&!lineOwnedRows([source],id).length||custom&&source.time<=lineStoryMemoryResetAt())return true;
+    const context=LineShare.caption(source.share);
+    const message={id:mid,time,calendarContext:context,proactiveMessage:true,
+      ...(custom?{speaker:id,name:room.name,text:body}:{role:"assistant",roleOwner:rolePlayerScope(),content:body})};
+    const later=rows.findIndex(m=>Number(m?.time)>time);
+    rows.splice(later<0?rows.length:later,0,message);
+    source.calendarSent=true;
+    const viewing=()=>!document.hidden&&activeApp==="line"&&(custom?lineView==="role-chat"&&roleRoomId===id:lineView==="chat"&&lineActiveCharacterId===id);
+    if(custom){
+      roleCheckScope(roomKey,id);
+      localStorage.setItem(roomKey,JSON.stringify(rows));
+      if(viewing())roleRefresh(roomKey);
+      else if(notify){
+        if(document.hidden)lineSocialNotify(job.title,body,"line-calendar-"+key,{type:"LINE_OPEN_CHARACTER_CHAT",storyId:plan.storyId,characterId:id});
+        else showToast(job.title+" · "+body);
+      }
+      if(activeApp==="line"&&lineView==="tabs")renderLine();
+    }else{
+      if(lineActiveCharacterId===id)lineState=chat;
+      try{await writeLineHistory(linePushHistoryStorageId(id,plan.storyId),rows)}
+      catch{
+        if(!lineEventCurrent(plan))return true;
+        lineHistoryFallback=true;
+        saveLineMetadata();
+      }
+      if(!lineEventCurrent(plan)||lineStore.chats[id]!==chat)return true;
+      if(viewing()){lineForceScrollBottom=true;renderLine()}
+      else if(notify)lineShowCharacterMessageNotification(id,body,false,1);
+      else lineAddCharacterUnread(id,1);
+    }
+    return true;
+  }
+  const lineEventClock=window.LineCalendar?.create({
+    app:"1206ashin",plan:lineEventPlan,current:lineEventCurrent,append:lineEventAppend,
+    device:()=>linePushHasDevice()?linePushLoadDevice()?.deviceId:"",
+    publish:clocks=>linePushApi("/push/events",{clocks})
+  });
+  window.lineEventWake=()=>lineEventClock?.wake();
+  window.addEventListener("online",window.lineEventWake);
+  window.addEventListener("pageshow",window.lineEventWake);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.lineEventWake()});
+
   function lineShareOpen(button){
     const view=lineView,social=view==="social-chat",role=view==="role-chat",group=view==="group-chat";
     if(!["chat","group-chat","social-chat","role-chat"].includes(view))return;
@@ -16751,7 +16865,7 @@ function bshopProductCard(id,item){
     const polls=(kind==="poll"||kind==="vote")&&(social||group||role&&room.group)
       ?lineRoomPolls({social,role,id,owner,valid,rows}):null;
     lineHideTools();
-    LineShare.open({host:appWindow,valid,busy,polls,mid,rows,contacts,visit,send,toast:showToast,recipient,social,ownCode:lineSocialProfile?.friendCode},kind,record);
+    LineShare.open({host:appWindow,valid,busy,polls,mid,rows,contacts,visit,send,toast:showToast,recipient,social,calendarAsk:view==="chat"||role&&!room.group,ownCode:lineSocialProfile?.friendCode},kind,record);
   }
   function lineHideTools(){
     const pad=appWindow.querySelector(".li-tools");

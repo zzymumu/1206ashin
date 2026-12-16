@@ -303,3 +303,16 @@ CREATE TABLE IF NOT EXISTS line_poll_votes (
   PRIMARY KEY (message_id, player_id)
 );
 CREATE INDEX IF NOT EXISTS line_poll_room ON line_poll_votes(conversation_id, message_id);
+
+-- The Web Push service sees opaque event clocks only. The local phone resolves
+-- the active account and story, conversation and reminder wording on delivery.
+CREATE TABLE IF NOT EXISTS line_event_clocks (
+  device_id TEXT NOT NULL REFERENCES line_push_devices(device_id) ON DELETE CASCADE,
+  event_key TEXT NOT NULL,
+  due_at INTEGER NOT NULL,
+  next_at INTEGER NOT NULL,
+  sent_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(device_id,event_key)
+);
+CREATE INDEX IF NOT EXISTS idx_line_event_due ON line_event_clocks(next_at) WHERE sent_at=0;
+CREATE INDEX IF NOT EXISTS idx_line_event_expire ON line_event_clocks(due_at);

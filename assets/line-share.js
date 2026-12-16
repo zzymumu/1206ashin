@@ -256,6 +256,11 @@
       const d=new Date(),today=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
       const field=(name,label,max)=>'<label>'+label+'<input type="text" name="'+name+'" maxlength="'+max+'" autocomplete="off" placeholder="請輸入'+label+'"></label>';
       main.innerHTML='<form>'+field("title",isPoll?"投票主題":"行程名稱",80)+(isPoll?'<div class="ls-choices">'+field("option","選項 1",40)+field("option","選項 2",40)+'</div><button type="button" class="ls-add">＋ 新增選項</button>':'<label>日期<input type="date" name="day" value="'+today+'"></label><label>時間<input type="time" name="time" value="18:00"></label>'+field("place","地點（選填）",90))+'<p role="alert"></p><p>傳送至「'+esc(env.recipient)+'」</p></form>';
+      if(!isPoll&&env.calendarAsk){
+        const note=document.createElement("p");
+        note.textContent="開始前 5 分鐘，"+env.recipient+" 會傳 LINE 問妳";
+        $("form").appendChild(note);
+      }
       const form=$("form");
       if(isPoll)$(".ls-add").onclick=()=>{
         const n=form.querySelectorAll("input[name=option]").length+1;

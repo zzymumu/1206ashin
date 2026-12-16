@@ -1,4 +1,5 @@
 
+if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c1");
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 const LINE_PUSH_HISTORY_DB = "1206ashin-line-history";
 const LINE_PUSH_APP_PREFIX = "1206ashin";
@@ -139,6 +140,7 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    if(data.calendarKey!==undefined)return LineCalendar.push(self,LINE_PUSH_APP_PREFIX,data);
     data.storyId = String(data.storyId || "default");
     if (data.storyId && !/^[\w-]{1,80}$/.test(data.storyId)) return;
     const characterId = String(data.testCharacterId || data.characterId || "");
