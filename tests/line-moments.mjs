@@ -106,11 +106,17 @@ test("preview rejects unapproved paths, origin, redirects and changed image byte
   const mock=t.mock.method(globalThis,"fetch",async()=>new Response(null,{status:302,headers:{Location:"https://example.org/image"}}));
   for(const key of ["", "unknown","blue?url=something","blue/all"])assert.equal((await run(key)).status,404);
   assert.equal((await run("blue","https://example.org")).status,404);
+  for(const id of ["blue","moon","cloud","lamp","bridge"]){
+    const card=await run(id);
+    assert.equal(card.status,200);
+    assert.equal(card.headers.get("Content-Type"),"image/jpeg");
+    assert.ok((await card.arrayBuffer()).byteLength<24000);
+  }
   assert.equal(mock.mock.callCount(),0);
-  assert.equal((await run("blue")).status,404);
+  assert.equal((await run("red")).status,404);
   assert.equal(mock.mock.callCount(),1);
   mock.mock.mockImplementation(async()=>new Response("different photo",{headers:{"Content-Type":"image/jpeg"}}));
   assert.equal((await run("red")).status,404);
   mock.mock.mockImplementation(async()=>new Response("<html>wrong type</html>"));
-  assert.equal((await run("blue")).status,404);
+  assert.equal((await run("red")).status,404);
 });

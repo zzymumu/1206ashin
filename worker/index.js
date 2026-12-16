@@ -5562,13 +5562,13 @@ async function processLinePushQueue(env) {
 
 export default {
   async scheduled(controller, env, ctx) { await Promise.all([processLineEventClocks(env).catch(e=>console.warn("LINE event delivery deferred",e.name)),processLineDailyPush(env)]); await processLinePushQueue(env); },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
-    if (url.pathname.startsWith("/line-moments/")) return linePreview(request,url,corsHeaders(request));
+    if (url.pathname.startsWith("/line-moments/")) return linePreview(request,url,corsHeaders(request),ctx);
 
     if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status));
 

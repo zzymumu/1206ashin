@@ -110,32 +110,53 @@ const reviewed=new Map([
   ["chair",["https://cdn2.ettoday.net/images/3476/d3476372.jpg","7544bcd4b0535ee6ce5c64375a65e1177715cf5d36f938836ae79178bdaf43df"]]
 ]);
 
-export async function linePreview(request,url,headers){
+// Public IG cards use just the individually reviewed 320px thumbnails.
+// Never fetch a carousel, related posts or login pages.
+import {smallCards} from "./line-moment-cards.js";
+async function fetchPhoto(src,type,timeout){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeout);
+  try{
+    const r=await fetch(src,{redirect:"manual",signal:controller.signal});
+    if(r.status>=500||r.status===408)return null;
+    if(r.status!==200 || r.headers.get("Content-Type")?.split(";")[0]!==type ||
+       Number(r.headers.get("Content-Length"))>1200000)return false;
+    const bytes=await r.arrayBuffer();
+    return bytes.byteLength<=1200000&&bytes;
+  }catch{return null}
+  finally{clearTimeout(timer)}
+}
+
+export async function linePreview(request,url,headers,ctx){
   const key=url.pathname.slice("/line-moments/".length);
   const miss=()=>new Response(null,{status:404,headers:{...headers,"Cache-Control":"no-store"}});
   if(request.method!=="GET" || url.search || !reviewed.has(key) ||
     request.headers.get("Origin")!=="https://zzymumu.github.io")return miss();
   const [src,expected]=reviewed.get(key);
   const type=src.endsWith(".webp")?"image/webp":"image/jpeg";
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),4200);
-  const init={redirect:"manual",signal:controller.signal};
+  const cacheKey=url.origin+"/line-moments/cache/"+expected;
+  const cache=globalThis.caches?.default;
   try{
-    let response=await fetch(src,init);
-    if(src.startsWith("https://www.instagram.com/") && [301,302,307,308].includes(response.status)){
-      const to=new URL(response.headers.get("Location"));
-      if(to.protocol!=="https:" || to.port || to.username || to.password ||
-        !to.hostname.endsWith(".cdninstagram.com"))return miss();
-      response=await fetch(to.href,init);
+    let bytes,remote=false;
+    if(smallCards.has(key)){
+      bytes=Uint8Array.from(atob(smallCards.get(key)),ch=>ch.charCodeAt(0));
+    }else{
+      try{bytes=await (await cache?.match(cacheKey))?.arrayBuffer()}catch{}
+      if(!bytes){
+        remote=true;
+        // One retry for a slow connection or a transient server error only.
+        bytes=await fetchPhoto(src,type,2400)??await fetchPhoto(src,type,3200);
+      }
     }
-    if(response.status!==200 || response.headers.get("Content-Type")?.split(";")[0]!==type ||
-      Number(response.headers.get("Content-Length"))>1200000)return miss();
-    const bytes=await response.arrayBuffer();
-    if(bytes.byteLength>1200000)return miss();
+    if(!bytes||bytes.byteLength>1200000)return miss();
     const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
     if(Array.from(hash,n=>n.toString(16).padStart(2,"0")).join("")!==expected)return miss();
+    // Cache by digest only, never by player or message. Check cached bytes on read too.
+    if(remote&&cache&&ctx?.waitUntil){
+      const entry=new Response(bytes,{headers:{"Content-Type":type,"Cache-Control":"public, max-age=21600, no-transform"}});
+      ctx.waitUntil(cache.put(cacheKey,entry).catch(()=>{}));
+    }
     return new Response(bytes,{headers:{...headers,"Content-Type":type,"X-Content-Type-Options":"nosniff",
       "Cache-Control":"private, max-age=86400, no-transform"}});
   }catch{return miss()}
-  finally{clearTimeout(timer)}
 }

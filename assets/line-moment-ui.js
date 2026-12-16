@@ -8,7 +8,7 @@
   function load(photo){
     if(!cache.has(photo.key)){
       const task=(async()=>{
-        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4900);
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6800);
         try{
           const res=await fetch(endpoint+photo.key,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
           if(!res.ok||!["image/jpeg","image/webp"].includes(res.headers.get("Content-Type")))return;
