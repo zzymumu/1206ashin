@@ -5723,6 +5723,13 @@ export default {
         return respond(votes,200);
       }catch(error){return respond({error:error.message},502)}
     }
+    // Older phones sent the lead's preference for every LINE room. Scope it before building
+    // any prompts (including uploaded stories). Dates and other apps have their own formats.
+    if ((!body.channelMode || body.channelMode === "line") && !body.gameMode &&
+        body.storySettings?.interactionMode === "story" &&
+        (body.roleFriendChat === true || body.groupMode===true || (body.characterId || "chen") !== "chen")) {
+      body.storySettings.interactionMode = "line";
+    }
     if(body.roleFriendChat===true){
       try{return jsonResponse(request,await roleFriendReplies(body,apiConfig,env),200);}
       catch(error){return jsonResponse(request,{error:error.message},502);}

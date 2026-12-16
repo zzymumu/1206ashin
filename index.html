@@ -2166,6 +2166,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
 .market-item-photo{display:block;width:100%;height:100%;object-fit:cover}
 .market-feature{display:flex;width:calc(100% - 24px);margin:12px;align-items:stretch;padding:0;overflow:hidden;text-align:left;border:0;border-radius:14px;background:var(--bshop-soft);color:#242424}.market-hungrypanda .bshop-shelf .bshop-store-card{display:block;width:100%}.market-hungrypanda .bshop-shelf .bshop-store-image{display:block;width:100%;height:108px}.market-hungrypanda .bshop-shelf .bshop-store-copy{display:grid;padding:8px}.market-feature img{width:48%;height:132px}.market-feature span{display:grid;align-content:center;gap:8px;padding:12px}.market-feature strong{font-size:17px}.market-feature small{font-size:11px}.bshop-app .bshop-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.line-root .line-message-content-row + .line-message-content-row{margin-top:5px}
+.line-root .line-message-content-row + .line-message-content-row .line-text-bubble::before{content:none}
 .line-story-paragraph{margin:0;line-height:1.7}.line-story-paragraph+.line-story-paragraph{margin-top:.8em}
 
 /* LINE keyboard: shrink the message list, not the iPhone frame. */
@@ -3557,8 +3559,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function markLineStoryMemoryReset(){const stamp=Date.now();try{localStorage.setItem(lineStoryMemoryResetKey(),String(stamp));return stamp}catch(_){throw new Error("故事記憶重置標記無法保存，請檢查手機儲存空間")}}
   function lineCurrentStory(){return lineStoryProfiles.find(item=>item.id===lineActiveStoryId)||lineStoryProfiles[0]}
   function lineCurrentStorySettings(){const story=lineCurrentStory();return story&&story.storySettings&&typeof story.storySettings==="object"?story.storySettings:{}}
-  function lineStoryForReply(){
-    const raw=lineCurrentStorySettings();
+  // Scope only the LINE presentation. Keep the saved world, relationships and lead's preference intact.
+  function lineSettingsForChat(settings,chatId){
+    return chatId&&chatId!=="chen"&&settings?.interactionMode==="story"
+      ?{...settings,interactionMode:"line"}:settings;
+  }
+  function lineStoryForReply(chatId){
+    const raw=lineSettingsForChat(lineCurrentStorySettings(),chatId);
     return window.StoryBook?.forRequest(raw,true)||raw;
   }
   function advanceLineStoryYear(content){
@@ -6179,7 +6186,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"群組聊天記錄暫時無法載入");return}
     }
     let requestContext;
-    try{await hydrateLineHistories();requestContext=await lineApiRequestContext(lineActiveStoryId);roleCheckScope(turnOwnerKey);}
+    try{await hydrateLineHistories();requestContext=await lineApiRequestContext(lineActiveStoryId,"group");roleCheckScope(turnOwnerKey);}
     catch(error){lineGroupSending=false;lineGroupSetComposerBusy(false);if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
     let pending={...payload,roleOwner,replyTo:payload.replyTo||lineTakeQuote(true),id:lineGroupNewMessageId(),type:type,role:"user",content:content,time:Date.now(),deliveryStatus:"sending"};
     lineGroupMessages.push(pending);lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
@@ -6209,7 +6216,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       roleCheckScope(turnOwnerKey);
       const response=await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply(),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
+        body:JSON.stringify({...requestContext,characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
       });
       let data={};try{data=await response.json()}catch(_){}
       roleCheckScope(turnOwnerKey);
@@ -7340,7 +7347,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     rolePending.add(key);
     try{
       roleRefresh(key);
-      const storySettings=lineStoryForReply();
+      const storySettings=lineStoryForReply("role");
       await hydrateLineHistories();
       roleCheckScope(key,room.id);
       const cache=new Map([[null,catalog]]),matches=new Map();
@@ -7348,7 +7355,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const memberMemories=Object.fromEntries(members.map(p=>[
         p.id,lineExperience([p.id],latest.text,{room:room.id,direct:true,limit:memoryBudget,cache,matches})
       ]).filter(([,memory])=>!!memory));
-      const context=await lineApiRequestContext();
+      const context=await lineApiRequestContext(undefined,"role");
       let image="";
       if(history.at(-1).photoId){
         const photo=await readWallpaperRecord(history.at(-1).photoId);
@@ -9339,6 +9346,29 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   function lineCleanVoiceTranscript(value){
     return String(value||"").replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u,"").trim();
   }
+  function linePrivateBubbleRows(message,index,css,html,meta){
+    const row=(cls,body)=>'<div class="line-message-content-row"><div class="line-message-bubble'+cls+'">'+body+'</div>'+meta+'</div>';
+    let more="";
+    if(!css){
+      css=" line-text-bubble";
+      if(message.storyMode){
+        const parts=splitAssistantReply(message.content);
+        if(message.role==="assistant"&&lineActiveCharacterId!=="chen"&&!message.affectionConfession&&(!message.type||message.type==="text")){
+          // Display old secondary-character paragraphs separately without changing stored messages,
+          // quote targets, reactions, unread counts or the conversation sent back to the model.
+          html=lineEscape(parts[0]??message.content);
+          more=parts.slice(1).map(part=>row(css,lineEscape(part))).join("");
+        }else{
+          html=parts.map(part=>'<p class="line-story-paragraph">'+lineEscape(part)+'</p>').join("");
+        }
+      }else html=lineEscape(message.content);
+    }
+    if(message.replyTo?.preview){
+      css+=" li-quoted";
+      html=lineQuoteBlock(message,index,false)+html;
+    }
+    return row(css,html)+more;
+  }
   function lineQuotePreview(message){
     if(!message)return "訊息";
     if(message.type==="image")return "照片"+(message.content?"："+message.content:"");
@@ -9393,17 +9423,12 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       bubbleClass=" line-voice-bubble";
       const audioMime=["audio/wav","audio/mpeg","audio/mp4","audio/webm","audio/ogg"].includes(message.audioMime)?message.audioMime:"audio/mpeg";
       bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音" aria-pressed="false"></button>'+lineVoiceTrackHtml()+'</div><div class="line-voice-transcript">'+lineEscape(lineCleanVoiceTranscript(message.content||""))+'</div>';
-    }else{
-      bubbleContent=message.storyMode ? splitAssistantReply(message.content).map(part=>'<p class="line-story-paragraph">'+lineEscape(part)+'</p>').join("") : lineEscape(message.content);
     }
     const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':'<span class="line-message-time-label">'+meta+'</span>';
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':"";
-    if(message.replyTo?.preview){
-      bubbleClass=(bubbleClass||" line-text-bubble")+" li-quoted";
-      bubbleContent=lineQuoteBlock(message,index,false)+bubbleContent;
-    }
-    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+(bubbleClass||" line-text-bubble")+'">'+bubbleContent+'</div>'+metaLabel+'</div>'+lineReactionBadge(message,index)+'</div>';
+    const rows=linePrivateBubbleRows(message,index,bubbleClass,bubbleContent,metaLabel);
+    const stack='<div class="line-message-stack">'+noteLabel+rows+lineReactionBadge(message,index)+'</div>';
     const deleteAttributes=index>=0&&lineMessageCanBeCopied(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
@@ -10084,7 +10109,7 @@ function linePageHtml(){
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"聊天記錄暫時無法載入");return}
     try{await hydrateLineCallHistory()}catch(error){console.warn("LINE call memory history could not load:",error)}
     let requestContext;
-    try{requestContext=await lineApiRequestContext(lineActiveStoryId)}
+    try{requestContext=await lineApiRequestContext(lineActiveStoryId,turnCharacterId)}
     catch(error){lineSending=false;if(activeApp==="line")renderLine();showToast(error.message||"請先設定自己的 API");return}
     if(payload&&payload.type==="text"){
       try{payload=await linePrepareCommercePayload(payload)}
@@ -10124,8 +10149,9 @@ function linePageHtml(){
       const turnVoom=await lineVoomContextForPrompt(pending.content,turnCharacterId);
       checkTurn();
       const {lineTransferTurn,hasPendingLineTransfer}=lineTransferContext(pending,lineState.messages,turnCharacterId);
+      const storySettings=lineStoryForReply(turnCharacterId);
       const response=await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:lineActiveCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
-          storySettings:lineStoryForReply(),memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
+          storySettings,memories:lineActiveCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:lineActiveCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:shouldRequestOccasionalLineVoice(payload)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
@@ -10140,8 +10166,9 @@ function linePageHtml(){
       const rawReplyText=lineActiveCharacterId==="chen"&&isLineVoiceScaffoldMessage({role:"assistant",content:parsedCommerceSearch.text})?"欸，妳剛剛說什麼？我沒聽清楚，再講一次啦。":parsedCommerceSearch.text;
       const safeReplyText=lineCommerceSanitizeCurrencySymbols(rawReplyText);
       const isGameShopPayTurn=!!pending.commerce?.gameShop?.ask;
-      const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText,lineActiveCharacterId==="chen");
-      const replyParts=isGameShopPayTurn?(splitReplyParts.length>3?[splitReplyParts[0],splitReplyParts[1],splitReplyParts.slice(2).join("")]:splitReplyParts):data.storyMode===true?[safeReplyText]:splitReplyParts;
+      const storyMode=storySettings.interactionMode==="story"&&data.storyMode===true;
+      const splitReplyParts=splitAssistantReplyForBubbles(safeReplyText,turnCharacterId==="chen");
+      const replyParts=isGameShopPayTurn?(splitReplyParts.length>3?[splitReplyParts[0],splitReplyParts[1],splitReplyParts.slice(2).join("")]:splitReplyParts):storyMode?[safeReplyText]:splitReplyParts;
       if(!replyParts.length)throw new Error("對方還沒有回覆，請再試一次");
       pending.deliveryStatus="read";
       await saveLineState();
@@ -10159,7 +10186,7 @@ function linePageHtml(){
         }
         if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");
       }else{
-        replyParts.forEach(part=>lineState.messages.push({roleOwner,role:"assistant",content:part,storyMode:data.storyMode===true,time:now}));
+        replyParts.forEach(part=>lineState.messages.push({roleOwner,role:"assistant",content:part,storyMode,time:now}));
         if(data.voiceRequested)showToast(data.voiceError||"語音暫時無法生成，先把文字回覆給妳");
       }
       const autoSticker=voiceMessages.length?null:lineAutoStickerForReply(safeReplyText,lineState.messages,lineActiveCharacterId);
@@ -17086,11 +17113,10 @@ function bshopProductCard(id,item){
     if(images.length)Promise.allSettled(images.map(img=>img.decode())).then(()=>{
       if(row.isConnected&&Math.abs(list.scrollTop-top)<2)center();
     });
-    const bubble=row.querySelector(".line-text-bubble,.line-voice-transcript,.line-image-caption");
-    if(term&&bubble){
-      const walker=document.createTreeWalker(bubble,NodeFilter.SHOW_TEXT);
+    if(term){
+      const walker=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);
       for(let node;node=walker.nextNode();){
-        if(node.parentElement.closest(".li-quote"))continue;
+        if(!node.parentElement.closest(".line-text-bubble,.line-voice-transcript,.line-image-caption")||node.parentElement.closest(".li-quote"))continue;
         const at=node.data.toLowerCase().indexOf(term.toLowerCase());
         if(at<0||at+term.length>node.length)continue;
         const match=node.splitText(at);match.splitText(term.length);
@@ -18691,13 +18717,13 @@ function bshopProductCard(id,item){
     throw new Error("目前支援 TXT、MD、JSON、CSV、PDF 和 DOCX 檔案");
   }
   async function getLineStoryDocuments(storyId){return await readLineStoryDocuments(storyId||"default")}
-  async function lineApiRequestContext(storyId){
+  async function lineApiRequestContext(storyId,chatId){
     const apiConfig=loadPlayerApiSettings();
     if(!apiConfig.apiKey||!apiConfig.model)throw new Error("請先到 iPhone「設定 → AI 模型設定」填入自己的 API Key 和模型名稱");
     const target=storyId||lineActiveStoryId;
     const docs=await getLineStoryDocuments(target);
     const settings=lineStoryProfiles.find(row=>row.id===target)?.storySettings||{};
-    const uploadedDocuments=storyBookDocuments(docs,settings);
+    const uploadedDocuments=storyBookDocuments(docs,lineSettingsForChat(settings,chatId));
     return {apiConfig,uploadedDocuments,uploadedSimulatorMode:uploadedDocuments.length>0};
   }
 
@@ -18909,17 +18935,12 @@ function bshopProductCard(id,item){
       bubbleClass=" line-voice-bubble";
       const audioMime=["audio/wav","audio/mpeg","audio/mp4","audio/webm","audio/ogg"].includes(message.audioMime)?message.audioMime:"audio/mpeg";
       bubbleContent='<div class="line-voice-player"><button type="button" class="line-voice-play" data-line-voice-play data-line-voice-index="'+index+'" aria-label="播放語音" aria-pressed="false"></button>'+lineVoiceTrackHtml()+'</div><div class="line-voice-transcript">'+lineEscape(lineCleanVoiceTranscript(message.content||""))+'</div>';
-    }else{
-      bubbleContent=message.storyMode ? splitAssistantReply(message.content).map(part=>'<p class="line-story-paragraph">'+lineEscape(part)+'</p>').join("") : lineEscape(message.content);
     }
     const deliveryLabel=message.deliveryStatus==="failed"?"未送達":message.deliveryStatus==="sending"?"傳送中":"已讀";
     const metaLabel=mine?'<div class="line-message-status-stack"><span class="line-message-read-state">'+deliveryLabel+'</span><span class="line-message-time-label">'+meta+'</span></div>':'<span class="line-message-time-label">'+meta+'</span>';
     const noteLabel=message.voomFollowUp?'<span class="line-daily-note-label voom-follow-up-label">接著妳的 VOOM 動態</span>':message.anniversaryReminder?'<span class="line-daily-note-label anniversary-reminder-label">明日有約 · 共同紀念日</span>':message.topicFollowUp?'<span class="line-daily-note-label topic-follow-up-label">接著上次的話題</span>':"";
-    if(message.replyTo?.preview){
-      bubbleClass=(bubbleClass||" line-text-bubble")+" li-quoted";
-      bubbleContent=lineQuoteBlock(message,index,false)+bubbleContent;
-    }
-    const stack='<div class="line-message-stack">'+noteLabel+'<div class="line-message-content-row"><div class="line-message-bubble'+(bubbleClass||" line-text-bubble")+'">'+bubbleContent+'</div>'+metaLabel+'</div>'+lineReactionBadge(message,index)+'</div>';
+    const rows=linePrivateBubbleRows(message,index,bubbleClass,bubbleContent,metaLabel);
+    const stack='<div class="line-message-stack">'+noteLabel+rows+lineReactionBadge(message,index)+'</div>';
     const deleteAttributes=index>=0&&lineMessageCanBeCopied(message)?' data-line-message-scope="direct" data-line-message-index="'+index+'"':"";
     return '<div class="line-message-row '+(mine?"mine":"theirs")+(message.dailyNote?" daily-note":"")+'"'+deleteAttributes+'>'+(mine?stack+avatar:avatar+stack)+'</div>';
   }
