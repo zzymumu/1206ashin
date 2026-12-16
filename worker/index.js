@@ -1,3 +1,4 @@
+import { linePreview } from "./line-moment-preview.js";
 import { bandIds, createRecentProfiles, storyYearLimit } from "./mayday-recent.js";
 import { lineTransferContext, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
@@ -5567,6 +5568,8 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    if (url.pathname.startsWith("/line-moments/")) return linePreview(request,url,corsHeaders(request));
+
     if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status));
 
     if (url.pathname.startsWith("/social/")) {
@@ -5935,6 +5938,7 @@ export default {
               ? buildChenDynamicPrompt(body, cacheLine)
               : buildMaydayDirectDynamicPrompt(body, characterId, cacheLine),
         hasUploadedSimulator ? buildHistoryRecallPrompt(body.historyRecallContext) : "",
+        !hasUploadedSimulator && !storyMode && !groupMode && !body.channelMode ? globalThis.LineMoments.prompt(characterId,body.lineMoment) : "",
         cacheLine ? "" : voomPrompt,
         buildInteractionSurfacePrompt(body.channelMode, groupMode),
         buildRealTimeTonePrompt(cacheStableCurrentTime(body.currentTime), body.channelMode, groupMode),
