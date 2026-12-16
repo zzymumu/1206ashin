@@ -86,7 +86,9 @@
   }
   function imageTag(photo){
     if(!queued){queued=true;queueMicrotask(hydrate)}
-    return '<img data-lm-pending="'+photo.key+'" data-lm-actor="'+photo.actor+'" alt="'+photo.alt+'" width="'+photo.w+'" height="'+photo.h+'" draggable="false">';
+    // WebKit gives a sourceless img only one line until the blob loads.
+    // Reserve its final height before LINE calculates the bottom scroll offset.
+    return '<img style="aspect-ratio:'+photo.w+'/'+photo.h+'" data-lm-pending="'+photo.key+'" data-lm-actor="'+photo.actor+'" alt="'+photo.alt+'" width="'+photo.w+'" height="'+photo.h+'" draggable="false">';
   }
   function bubble(m,actor){
     const p=forMessage(m,actor);
