@@ -18,19 +18,58 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   }
   const raw=access("localStorage"), tab=access("sessionStorage"), factory=window.indexedDB;
   const valid = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
-  const current = () => raw.getItem(selection) || root;
+  // Bind the page to one account for its entire lifetime. Original data stays
+  // in place. Other accounts have independent settings, backups and media.
+  const loginKey=app+"_player_social_v1", guestKey=app+":role-guest-v2";
+  function account(){
+    try {
+      const session=JSON.parse(raw.getItem(loginKey)||"null");
+      const id=String(session?.profile?.id??"").trim();
+      if(typeof session?.token==="string"&&session.token&&id)return "player:"+encodeURIComponent(id);
+    } catch {}
+    const guest=raw.getItem(guestKey);
+    return guest?"guest:"+guest:"";
+  }
+  const first=raw.getItem(guestKey+"/first-player"), original=raw.getItem(guestKey+"/original");
+  const identity=account();
+  const secondary=first?first!==identity:!identity.startsWith("player:")&&!!original&&original!==identity;
+  // Expired logins start a fresh guest phone, never the previous player's.
+  if(secondary&&!identity){
+    try{raw.setItem(guestKey,window.crypto.randomUUID())}catch{}
+  }
+  let bound=account();
+  const partition=secondary?marker+"@account/"+encodeURIComponent(bound||"anonymous")+"/":"";
+  const physicalSelection=partition+selection;
+  const current = () => raw.getItem(physicalSelection) || root;
+  const currentAccount=()=>bound===account()||!bound&&!first&&account().startsWith("guest:");
+  function bindFirstPlayer(){
+    const next=account();
+    if(secondary||first||bound.startsWith("player:")||!next.startsWith("player:")||
+       next!==raw.getItem(guestKey+"/first-player"))throw Error("帳號已切換，請重新開啟 LINE");
+    bound=next;
+    publishRoute();
+  }
+  function owns(owner){
+    return owner===undefined||owner===accountAtLaunch()||(!secondary&&owner===raw.getItem(guestKey+"/original")&&owner?.startsWith("guest:"));
+  }
+  function accountAtLaunch(){
+    if(!bound&&account().startsWith("guest:"))bound=account();
+    return bound;
+  }
   const initial = current();
   let active = initial;
   if (!valid(active)) active = root;
   if (profiles && active !== root) {
     try {
-      const saved = JSON.parse(raw.getItem(profileKey) || "{}");
+      const saved = JSON.parse(raw.getItem(partition+profileKey) || "{}");
       if (active.length>48 || !saved.profiles?.slice(0,20).some(item => item?.id === active)) active = root;
     } catch { active = root; }
   }
   // On the first transition, leave all previously unscoped storage in place.
   // The active story owns it. This also keeps large photos out of localStorage.
-  const owner = raw.getItem(ownerKey) || active;
+  const owner = raw.getItem(ownerKey) || (secondary ? root : active);
+  // Do not reassign an older unprefixed phone when a different player signs in.
+  if(!secondary&&!raw.getItem(ownerKey)&&active!==root)try{raw.setItem(ownerKey,owner)}catch{}
   const followKey=app+"_line_push_device_v1_follow_v1";
   const shared = new Set([
     selection, profileKey, app + "_player_api_v1", app + "_player_social_v1",
@@ -45,18 +84,36 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     const device = id === owner || alias === "original" ? "" : valid(alias) ? alias : id;
     const prefix = device ? marker + device + "/" : "";
     // Retain 1206's existing profile-aware records and the global story catalog.
-    function key(name) {
+    function legacyKey(name) {
       if (shared.has(name)) return name;
       if (profiles && (name.includes("::story::") || name.startsWith(app+"_mayday_group_history::") ||
           name.startsWith(app+":ig:v1:"+id+":") ||
           (id === root && (existingDefaults.has(name) || name.includes("chen::call-history"))))) return name;
       return prefix + name;
     }
-    function dbName(name) {
+    function legacyDb(name) {
       if (name === app+"-story-saves-v1") return name;
       if (profiles && (nativeStoryDBs.has(name) || name.startsWith(app+"-line-voom::") ||
           name==="shared-photos:"+app+":"+id)) return name;
       return prefix + name;
+    }
+    // These keys already contain the owner or store independently owned rows.
+    // Keep their historical addresses so verified old records remain reachable.
+    function keyed(name){
+      return name.startsWith(app+":role-friends:v2:")||name.startsWith(app+":ig:v1:")||
+        name.startsWith(app+"-date-v1")&&bound&&name.includes(":"+bound)||
+        name.startsWith(app+"-shared-journal-v1::story::")||
+        name.startsWith("local-date-claims-v1/")||name.startsWith("local-fixed-claims-v1/")||name.startsWith(app+"-novel-");
+    }
+    function key(name){
+      if(shared.has(name))return name===selection||name===profileKey||name===app+"_player_api_v1"?partition+name:name;
+      return (keyed(name)?"":partition)+legacyKey(name);
+    }
+    function dbName(name){
+      const rows=name===app+"-line-history"||name===app+"-line-calls"||
+        name===app+"-line-voom"||name.startsWith(app+"-line-voom::")||
+        name===app+"-x-media-v1"||name===app+"-novel-simulator-v1";
+      return (rows?"":partition)+legacyDb(name);
     }
     function storage(store) {
       // Enumerate logical names only. Reverse scans used by the old save reader
@@ -65,8 +122,10 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
         const names = [];
         for (let i=0; i<store.length; i++) {
           const physical = store.key(i);
-          if (physical == null || (physical.startsWith("phone-v1/") && (!prefix || !physical.startsWith(prefix)))) continue;
-          const logical = prefix && physical.startsWith(prefix) ? physical.slice(prefix.length) : physical;
+          if (physical == null)continue;
+          const path=partition&&physical.startsWith(partition)?physical.slice(partition.length):physical;
+          if(path.startsWith("phone-v1/")&&(!prefix||!path.startsWith(prefix)))continue;
+          const logical = prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path;
           if (key(logical) !== physical) continue;
           if (profiles && logical.includes("::story::") && logical.split("::story::")[1].split(/[:/]/)[0] !== id) continue;
           if (profiles && logical.startsWith(app+"_mayday_group_history::") && !logical.endsWith("::"+id)) continue;
@@ -86,7 +145,9 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       };
     }
     return {
-      id, device, prefix, localStorage:storage(raw), sessionStorage:storage(tab),
+      id, device, prefix,
+      legacyGet:name=>secondary?raw.getItem(legacyKey(name)):null,
+      localStorage:storage(raw), sessionStorage:storage(tab),
       indexedDB:{
         open:(name,...args)=>factory.open(dbName(name),...args),
         deleteDatabase:name=>factory.deleteDatabase(dbName(name))
@@ -104,9 +165,23 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       req.onsuccess=()=>{
         const db=req.result;
         try{
-          if(!leaving&&current()===initial){
+          if(!leaving&&current()===initial&&currentAccount()){
             const store=db.transaction("routing","readwrite").objectStore("routing");
             store.put(profiles?active:here.device,"active");
+            const scope=accountAtLaunch();
+            if(scope)store.put(scope,"player");
+            if(follow===undefined){
+              // A reminder already scheduled on the device must not follow
+              // another account even when both are using the default story.
+              const calendar=store.get("calendar");
+              calendar.onsuccess=()=>{
+                const state=calendar.result;
+                if(state?.active&&!state.active.scope?.startsWith(app+":role-friends:v2:"+scope+":"))
+                  store.put({...state,active:null},"calendar");
+              };
+              const old=store.get("follow");
+              old.onsuccess=()=>{if(old.result&&old.result.owner!==scope)store.delete("follow")};
+            }
             if(follow!==undefined && raw.getItem(followKey)===JSON.stringify(follow))store.put(follow,"follow");
           }
         }finally{db.close()}
@@ -116,6 +191,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   let leaving = false;
   publishRoute();
   function assertCurrent() {
+    if(!currentAccount())throw Error("帳號已切換，請重新開啟 LINE");
     if (leaving || current() !== initial) throw Error("故事已切換，請重新開啟遊戲");
   }
   function alias(target) {
@@ -126,20 +202,20 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     if (!valid(target)) throw Error("找不到這條故事線");
     try {
       if (!raw.getItem(ownerKey)) raw.setItem(ownerKey,owner);
-      raw.setItem(selection,target);
+      raw.setItem(physicalSelection,target);
     } catch {
       throw Error("沒有足夠空間切換故事，原本的手機已保留");
     }
     leaving = true;
-    try { tab.setItem(resumeKey,JSON.stringify({id:target, name, backedUp, time:Date.now()})); } catch {}
+    try { tab.setItem(partition+resumeKey,JSON.stringify({id:target, name, backedUp, time:Date.now()})); } catch {}
     // Dispose the entire JS context, including any running app and its timers.
     // The old page always writes to its own namespace, even while unloading.
     location.reload();
   }
   function resume() {
     try {
-      const item=JSON.parse(tab.getItem(resumeKey)||"null");
-      tab.removeItem(resumeKey);
+      const item=JSON.parse(tab.getItem(partition+resumeKey)||"null");
+      tab.removeItem(partition+resumeKey);
       if (item?.id===active && Date.now()-item.time < 30000)
         return {name:item.name || "故事線",backedUp:item.backedUp===true};
     } catch {}
@@ -147,15 +223,27 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   }
   window.addEventListener("storage",event=>{
     here.localStorage.invalidate();
-    if (event.key === selection && !leaving && current() !== active) location.reload();
+    if (!leaving&&(!currentAccount()||event.key===physicalSelection&&current()!==initial)) {
+      event.stopImmediatePropagation();
+      return changeAccount();
+    }
     // A storage event carries the physical name. Do not deliver an old
     // device's clock or journal updates to a different open phone.
-    if (event.key && here.prefix && !shared.has(event.key) && !event.key.startsWith(here.prefix)
+    if(event.key&&partition&&!event.key.startsWith(partition)&&!shared.has(event.key)&&!event.key.includes("-shared-journal-v1::story::")){
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (event.key && here.prefix && !shared.has(event.key) && !event.key.startsWith(partition+here.prefix)
         && !event.key.endsWith("::story::"+active)) event.stopImmediatePropagation();
   });
   window.addEventListener("pageshow",event=>{
-    if (event.persisted && current() !== active) location.reload();
+    if (event.persisted && (!currentAccount()||current()!==initial))changeAccount();
   });
+  function changeAccount(){
+    leaving=true;
+    if(document.body)document.body.replaceChildren();
+    location.reload();
+  }
   // Explicit loads can target a different phone. Never point live app handles at
   // the destination while the previous page can still finish asynchronous work.
   async function withStore(phone, name, store, task) {
@@ -173,6 +261,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, owner, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

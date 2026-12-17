@@ -120,3 +120,67 @@ assert.equal(backups()[0].historyRecords.length,0);
 assert.equal(backups()[1].historyRecords.length,1);
 assert.equal(rows.get('save-manual').name,'keep');
 console.log('Pre-creation backups, retention and failed refresh passed');
+
+// Same device, two players and two stories each. Old namespaces must be
+// readable by the original account without anyone else's profile or saves.
+{
+  const raw=new Storage(),tab=new Storage(),login=app+"_player_social_v1";
+  const guest=app+":role-guest-v2",profiles=app+"_story_profiles_v1";
+  const keys=[app+"_line_meta_v2",app+"_line_wallet_v1",app+"_shared_playlist_v1",
+    app+"_shared_timeline_v1",app+":phone-note:01",app+"-brand-app-shopee"];
+  if(profile)keys.push(app+"_line_meta_v2::story::default",app+"_shared_timeline_v1::story::default");
+  raw.setItem(guest+"/original","guest:old");
+  raw.setItem(guest+"/first-player","player:a");
+  const sign=id=>raw.setItem(login,JSON.stringify({token:"mock",profile:{id}}));
+  function open(){
+    const window={localStorage:raw,sessionStorage:tab,indexedDB:{open:name=>({name})},addEventListener(){}};
+    vm.runInNewContext(source,{window,document:{documentElement:{dataset:{phone:game}}},location:{reload(){}}});
+    return window.StoryPhone;
+  }
+  sign("a");
+  const a=open();
+  assert.ok(a.owns("guest:old"));
+  assert.ok(!a.owns("player:b"));
+  for(const k of keys)a.localStorage.setItem(k,"a-only");
+  a.localStorage.setItem(profiles,JSON.stringify({profiles:[{id:"second"}]}));
+  a.localStorage.setItem(app+"_player_api_v1","a-model");
+  a.enter("second","A2");
+  const a2=open();
+  assert.equal(a2.id,"second");
+  assert.equal(a2.localStorage.getItem(app+"_player_api_v1"),"a-model");
+  a2.localStorage.setItem(keys[0],"a2-only");
+  sign("b");
+  assert.throws(()=>a2.assertCurrent(),/帳號/);
+  const b=open();
+  assert.equal(b.id,root);
+  assert.ok(b.owns("player:b")&&!b.owns("guest:old")&&!b.owns("player:a"));
+  assert.equal(b.localStorage.getItem(profiles),null);
+  assert.equal(b.localStorage.getItem(app+"_player_api_v1"),null);
+  for(const k of keys){
+    assert.equal(b.localStorage.getItem(k),null);
+    assert.ok(!b.localStorage.keys().includes(k));
+    b.localStorage.setItem(k,"b-only");
+  }
+  for(const name of [app+"-story-saves-v1",app+"-story-documents",app+"-phone-wallpapers","shared-photos:"+app+":"+root])
+    assert.notEqual(a.indexedDB.open(name).name,b.indexedDB.open(name).name);
+  b.localStorage.setItem(profiles,JSON.stringify({profiles:[{id:"second"}]}));
+  b.enter("second","B2");
+  const b2=open();
+  assert.equal(b2.id,"second");
+  assert.equal(b2.localStorage.getItem(keys[0]),null);
+  b2.localStorage.setItem(keys[0],"b2-only");
+  sign("a");
+  assert.equal(open().localStorage.getItem(keys[0]),"a2-only");
+  open().enter(root);
+  for(const k of keys)assert.equal(open().localStorage.getItem(k),"a-only");
+  sign("b");
+  assert.equal(open().localStorage.getItem(keys[0]),"b2-only");
+  open().enter(root);
+  for(const k of keys)assert.equal(open().localStorage.getItem(k),"b-only");
+  raw.removeItem(login);
+  raw.setItem(guest,"new-guest");
+  const anonymous=open();
+  assert.equal(anonymous.localStorage.getItem(keys[0]),null);
+  assert.ok(!anonymous.owns("player:a")&&!anonymous.owns("player:b"));
+}
+console.log("Player changes, stale tabs, independent story catalogs, local data and media passed");

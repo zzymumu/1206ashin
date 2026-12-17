@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/story-phone.js?v=3"></script>
+<script src="assets/story-phone.js?v=4"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -3063,7 +3063,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const raw=localStorage.getItem(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY))||
         (lineActiveStoryId==="default"?localStorage.getItem(LINE_TIMELINE_STORAGE_KEY):null);
       const parsed=raw?JSON.parse(raw):{};
-      return Array.isArray(parsed.events)?parsed.events.filter(item=>item&&typeof item.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))):[];
+      return Array.isArray(parsed.events)?parsed.events.filter(item=>item&&StoryPhone.owns(item.roleOwner)&&typeof item.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.date||""))):[];
     }catch(_){return []}
   }
   function phoneCalendarDateKey(date){
@@ -3796,9 +3796,33 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineSongProvider(song){
     return song&&LINE_MUSIC_PROVIDERS[song.provider]&&song.provider!=="auto"?song.provider:lineMusicProviderFromUrl(song?.link||"");
   }
+  // Keep mixed legacy rows in storage. Filter before applying the 100-row
+  // limit, so another account cannot evict or redisplay this player's rows.
+  function lineCollectionRows(key,field){
+    const value=localStorage.getItem(key);
+    const source=value??StoryPhone.legacyGet(key);
+    const rows=JSON.parse(source||"{}")?.[field];
+    return Array.isArray(rows)?rows.filter(r=>r&&(value!==null||r.roleOwner===StoryPhone.accountAtLaunch())):[];
+  }
+  function loadLineCollection(base,field){
+    try{
+      const key=lineStoryStorageKey(base);
+      if(key!==base&&StoryPhone.id==="default"&&localStorage.getItem(key)===null&&StoryPhone.legacyGet(key)===null)
+        return lineCollectionRows(base,field);
+      return lineCollectionRows(key,field);
+    }catch{return []}
+  }
+  function saveLineCollection(key,field,items){
+    StoryPhone.assertCurrent();
+    const other=lineCollectionRows(key,field).filter(row=>!StoryPhone.owns(row.roleOwner));
+    const rows=items.map(row=>({...row,roleOwner:row.roleOwner??rolePlayerScope()}));
+    localStorage.setItem(key,JSON.stringify({[field]:other.concat(rows),updatedAt:Date.now()}));
+    return true;
+  }
   function normalizeLinePlaylistSongs(raw){
     if(!Array.isArray(raw))return [];
-    return raw.filter(item=>item&&typeof item==="object"&&typeof item.title==="string"&&item.title.trim()).slice(-100).map((item,index)=>({
+    return raw.filter(item=>item&&typeof item==="object"&&StoryPhone.owns(item.roleOwner)&&typeof item.title==="string"&&item.title.trim()).slice(-100).map((item,index)=>({
+      ...(typeof item.roleOwner==="string"?{roleOwner:item.roleOwner}:{}),
       id:typeof item.id==="string"&&item.id?item.id:"song-"+index+"-"+String(item.createdAt||Date.now()),
       title:item.title.replace(/[\u0000-\u001f]/g," ").trim().slice(0,80),
       artist:typeof item.artist==="string"?item.artist.replace(/[\u0000-\u001f]/g," ").trim().slice(0,80):"",
@@ -3819,14 +3843,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     try{const url=new URL(raw);return url.protocol==="https:"||url.protocol==="http:"?url.href:""}catch(_){return ""}
   }
   function loadLinePlaylistSongs(){
-    const saved=readLineScopedStorage(LINE_PLAYLIST_STORAGE_KEY);
-    return normalizeLinePlaylistSongs(saved.songs);
+    return normalizeLinePlaylistSongs(loadLineCollection(LINE_PLAYLIST_STORAGE_KEY,"songs"));
   }
   let linePlaylistSongs=loadLinePlaylistSongs();
   let linePlaylistPreviousView="friend-profile",linePlaylistFormOpen=false,linePlaylistEditingId=null,linePlaylistReturnOnBack=false;
   function saveLinePlaylistSongs(){
     const normalized=normalizeLinePlaylistSongs(linePlaylistSongs);
-    try{localStorage.setItem(lineStoryStorageKey(LINE_PLAYLIST_STORAGE_KEY),JSON.stringify({songs:normalized,updatedAt:Date.now()}));return true}
+    try{return saveLineCollection(lineStoryStorageKey(LINE_PLAYLIST_STORAGE_KEY),"songs",normalized)}
     catch(error){showToast("共同歌單儲存空間不足，請先刪除部分歌曲");return false}
   }
   function normalizeLineMemories(raw){
@@ -3854,10 +3877,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function normalizeLineTimelineEvents(raw){
     if(!Array.isArray(raw))return [];
     const validTypes=new Set(LINE_TIMELINE_TYPES.map(item=>item.id));
-    return raw.filter(item=>item&&typeof item==="object"&&typeof item.title==="string"&&item.title.trim()).slice(-100).map((item,index)=>{
+    return raw.filter(item=>item&&typeof item==="object"&&StoryPhone.owns(item.roleOwner)&&typeof item.title==="string"&&item.title.trim()).slice(-100).map((item,index)=>{
       const source=["manual","photo","song"].includes(item.source)?item.source:"manual";
       const type=validTypes.has(item.type)?item.type:source==="photo"?"photo":source==="song"?"song":"anniversary";
       return {
+        ...(typeof item.roleOwner==="string"?{roleOwner:item.roleOwner}:{}),
         id:typeof item.id==="string"&&item.id?item.id:"timeline-"+index+"-"+String(item.createdAt||Date.now()),
         date:lineTimelineValidDate(item.date)?item.date:lineTimelineToday(),
         type,title:item.title.replace(/[\u0000-\u001f]/g," ").trim().slice(0,60),
@@ -3870,15 +3894,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }).filter(item=>item.title);
   }
   function loadLineTimelineEvents(){
-    const saved=readLineScopedStorage(LINE_TIMELINE_STORAGE_KEY);
-    return normalizeLineTimelineEvents(saved.events);
+    return normalizeLineTimelineEvents(loadLineCollection(LINE_TIMELINE_STORAGE_KEY,"events"));
   }
   let lineTimelineEvents=loadLineTimelineEvents();
   let lineTimelinePreviousView="friend-profile",lineTimelineFormOpen=false,lineTimelineEditingId=null;
   let calendarViewDate=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarSelectedDate=lineTimelineToday(),calendarFormOpen=false,calendarEditingId=null;
   function saveLineTimelineEvents(){
     lineTimelineEvents=normalizeLineTimelineEvents(lineTimelineEvents);
-    try{localStorage.setItem(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY),JSON.stringify({events:lineTimelineEvents,updatedAt:Date.now()}));return true}
+    try{return saveLineCollection(lineStoryStorageKey(LINE_TIMELINE_STORAGE_KEY),"events",lineTimelineEvents)}
     catch(error){showToast("共同紀念日儲存空間不足，請先整理舊紀錄");return false}
   }
   function lineTimelineDateLabel(value){
@@ -4045,6 +4068,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       proactiveSettings:normalizeLineProactiveSettings(saved.proactiveSettings)
     };
   }
+  let lineFixedOwner="";
+  const lineFixedLegacy=new Map();
   let lineStore=loadLineStore();
   lineActiveCharacterId=lineStore.activeCharacterId;
   let lineState=lineStore.chats[lineActiveCharacterId];
@@ -5266,33 +5291,97 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }).catch(error=>{lineHistoryDbPromise=null;throw error});
     return lineHistoryDbPromise;
   }
+  // Older phones kept all owners in one physical record. Present only this
+  // player's rows. On write replace that partition, retaining everyone else's
+  // original rows (even when the current player clears or resets a chat).
+  function linePriorFixedStorage(key){
+    if(!StoryPhone.secondary||lineStoryMemoryResetAt())return null;
+    try{return JSON.parse(StoryPhone.legacyGet(key)||"null")}catch{return null}
+  }
+  function lineFixedRoom(id){
+    const room=String(id||"").split("::")[0];
+    return room==="mayday-group"?"mayday":room;
+  }
+  function lineMergeFixedRows(previous,current,id=""){
+    if(!lineFixedOwner||lineFixedOwner!==rolePlayerScope())throw Error("帳號已切換，請重新開啟 LINE");
+    const rows=Array.isArray(previous)?previous:[];
+    // Ignore the reset boundary only while identifying which old rows to
+    // replace. Otherwise a reset would retain the very rows it should remove.
+    const owned=new Set(lineOwnedRows(rows,id,0));
+    return rows.filter(row=>row&&!owned.has(row)).concat(lineOwnedRows(current,id));
+  }
+  function lineFixedGroupBackup(){
+    const key="1206ashin_mayday_group_history::"+lineActiveStoryId,prior=localStorage.getItem(key)===null;
+    const saved=prior?linePriorFixedStorage(key):safeReadLineStorage(key);
+    const rows=saved;
+    return prior?lineOwnedRows(rows,"mayday"):rows;
+  }
+  function lineSaveFixedGroupBackup(rows){
+    const messages=lineMergeFixedRows(lineFixedGroupBackup(),rows,"mayday");
+    localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify(messages));
+  }
+  function lineFixedChatRecord(record,id){
+    if(!record||!Array.isArray(record.messages))return record;
+    const messages=lineOwnedRows(record.messages,lineFixedRoom(id));
+    if(messages.length===record.messages.length)return record;
+    const visiblePush=record.lastPushId&&messages.some(m=>m.pushMessage&&m.id==="push-"+record.lastPushId+"-0");
+    return {...record,messages,unreadCount:visiblePush&&Number(record.unreadCount)>0?1:0,...(visiblePush?{}:{
+      lastPushId:"",lastPushSentAt:0,lastPushActivityAt:0
+    })};
+  }
+  // Read and merge in the same transaction so a second tab cannot replace
+  // another owner's history between a read and a write.
+  function lineWriteFixedRecord(db,store,id,makeRecord){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(store,"readwrite"),table=tx.objectStore(store),request=table.get(id);
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||new Error("LINE 記錄寫入中止"));
+      tx.onerror=()=>reject(tx.error||new Error("LINE 記錄寫入失敗"));
+      request.onsuccess=()=>{
+        try{table.put(makeRecord(request.result))}
+        catch(error){tx.abort();reject(error)}
+      };
+    });
+  }
   async function readLineHistory(id){
     const db=await openLineHistoryDB();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction("chats","readonly");
       const request=tx.objectStore("chats").get(id);
-      request.onsuccess=()=>resolve(request.result||null);
+      request.onsuccess=()=>{
+        try{resolve(lineFixedChatRecord(request.result||null,id))}
+        catch(error){reject(error)}
+      };
       request.onerror=()=>reject(request.error||new Error("無法讀取聊天記錄"));
     });
   }
   async function writeLineHistory(id,messages,unreadCountOverride){
-    const db=await openLineHistoryDB(),previous=await readLineHistory(id).catch(()=>null);
-    const characterId=LINE_CHARACTERS.some(character=>character.id===id)?id:String(id||"").split("::story::")[0];
-    const chat=LINE_CHARACTERS.some(character=>character.id===characterId)?lineStore.chats[characterId]:null;
-    const override=Number(unreadCountOverride),hasOverride=unreadCountOverride!==undefined&&Number.isFinite(override);
-    const unreadCount=hasOverride?Math.max(0,Math.floor(override)):Math.max(0,Math.floor(Number(chat?.unreadCount)||0),Math.floor(Number(previous?.unreadCount)||0));
-    const record={id:id,messages:messages,updatedAt:Date.now(),unreadCount,lastPushSentAt:Math.max(Number(previous?.lastPushSentAt)||0,Number(chat?.lastPushSentAt)||0),lastPushActivityAt:Math.max(Number(previous?.lastPushActivityAt)||0,Number(chat?.lastPushActivityAt)||0),lastPushId:String(chat?.lastPushId||previous?.lastPushId||"")};
-    return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction("chats","readwrite");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("聊天記錄寫入失敗"));tx.onabort=()=>reject(tx.error||new Error("聊天記錄寫入中止"));tx.objectStore("chats").put(record)}catch(error){reject(error)}});
+    const db=await openLineHistoryDB();
+    return lineWriteFixedRecord(db,"chats",id,raw=>{
+      const previous=lineFixedChatRecord(raw,id),room=lineFixedRoom(id);
+      const backup=raw?.messages??(room==="mayday"?lineFixedGroupBackup():lineFixedLegacy.get(room));
+      const characterId=LINE_CHARACTERS.some(character=>character.id===id)?id:String(id||"").split("::story::")[0];
+      const chat=LINE_CHARACTERS.some(character=>character.id===characterId)?lineStore.chats[characterId]:null;
+      const override=Number(unreadCountOverride),hasOverride=unreadCountOverride!==undefined&&Number.isFinite(override);
+      const unreadCount=hasOverride?Math.max(0,Math.floor(override)):Math.max(0,Math.floor(Number(chat?.unreadCount)||0),Math.floor(Number(previous?.unreadCount)||0));
+      const record={id:id,messages:lineMergeFixedRows(backup,messages,room),updatedAt:Date.now(),unreadCount,lastPushSentAt:Math.max(Number(previous?.lastPushSentAt)||0,Number(chat?.lastPushSentAt)||0),lastPushActivityAt:Math.max(Number(previous?.lastPushActivityAt)||0,Number(chat?.lastPushActivityAt)||0),lastPushId:String(chat?.lastPushId||previous?.lastPushId||"")};
+      return record;
+    });
   }
   function saveLineMetadata(){
+    if(!lineFixedOwner||lineFixedOwner!==rolePlayerScope())return false;
+    const previous=readLineScopedStorage(LINE_STORAGE_KEY);
     const chats={};
     LINE_CHARACTERS.forEach(character=>{
       const state=lineStore.chats[character.id]||{remark:"",messages:[]};
       chats[character.id]={remark:state.remark||"",unreadCount:Math.max(0,Math.floor(Number(state.unreadCount)||0))};
-      if(lineHistoryFallback)chats[character.id].messages=lineMessagesForLocalFallback(state.messages||[]);
+      if(lineHistoryFallback||!lineHistoryLoaded){
+        const old=previous?.chats?.[character.id]?.messages??lineFixedLegacy.get(character.id);
+        chats[character.id].messages=lineMergeFixedRows(old,lineMessagesForLocalFallback(state.messages||[]),character.id);
+      }
     });
     try{
-      localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",displayName:String(lineStore.displayName||"").slice(0,24),activeCharacterId:lineActiveCharacterId,chats:chats,memories:normalizeLineMemories(lineStore.memories),callSettings:normalizeLineCallSettings(lineStore.callSettings),proactiveSettings:normalizeLineProactiveSettings(lineStore.proactiveSettings)}));
+      localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",displayName:String(lineStore.displayName||"").slice(0,24),activeCharacterId:lineActiveCharacterId,chats:chats,memories:lineMergeFixedRows(previous?.memories,normalizeLineMemories(lineStore.memories)),callSettings:normalizeLineCallSettings(lineStore.callSettings),proactiveSettings:normalizeLineProactiveSettings(lineStore.proactiveSettings)}));
       return true;
     }catch(error){showToast("LINE 設定儲存空間不足");return false}
   }
@@ -5499,13 +5588,13 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       roleRoomId="";roleEditId="";rolePending.clear();window.lineEventWake?.();
       const resetDateKey=dateStorageKey();
       dateScene=null;datePending=null;dateHistoryView="plan";dateReplayRecord=null;
-      try{localStorage.removeItem(resetDateKey);localStorage.removeItem(dateHistoryStorageKey());localStorage.removeItem(dateRelationshipMemoryKey(resetDateKey))}catch(_){}
+      clearDateSlot(resetDateKey);
       lineGroupMessages=[];
       lineGroupLoadedStoryId=lineActiveStoryId;
       lineGroupPendingMessage=null;
       lineGroupScrollPosition=0;
       try{await writeLineHistory(lineStoryHistoryId("mayday-group"),[]);try{localStorage.removeItem("1206ashin_mayday_group_history::"+lineActiveStoryId)}catch(_){}}
-      catch(error){lineHistoryFallback=true;try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){throw new Error("五月天群組聊天記錄無法清除，請確認瀏覽器儲存空間")}}
+      catch(error){lineHistoryFallback=true;try{lineSaveFixedGroupBackup([])}catch(_){throw new Error("五月天群組聊天記錄無法清除，請確認瀏覽器儲存空間")}}
       lineStore.memories=[];
       const resetCallSettings=normalizeLineCallSettings(lineStore.callSettings);
       lineStore.callSettings={...resetCallSettings,lastIncomingAt:0,nextIncomingAt:0};
@@ -5596,13 +5685,14 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
             const normalized=normalizeLineMessages(stored.messages);
             lineStore.chats[character.id].messages=normalized;
             if(JSON.stringify(normalized)!==JSON.stringify(stored.messages))await writeLineHistory(lineStoryHistoryId(character.id),normalized);
-          }else if(legacyMessages.length){
+          }else if(legacyMessages.length||lineFixedLegacy.has(character.id)){
             const normalized=normalizeLineMessages(legacyMessages);
             lineStore.chats[character.id].messages=normalized;
             await writeLineHistory(lineStoryHistoryId(character.id),normalized);
           }
         }
         if(!resetAt)await migrateLegacyChenMessagesFromMonster();
+        lineFixedLegacy.clear();
         lineHistoryLoaded=true;queueMicrotask(lineAffectionWake);queueMicrotask(()=>window.lineEventWake?.());
         saveLineMetadata();lineUpdateAppUnreadBadge();
         scheduleLineIncomingCall();
@@ -5616,7 +5706,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(lineStoryMemoryResetAt()){
           LINE_CHARACTERS.forEach(character=>{const chat=lineStore.chats[character.id];if(chat)chat.messages=[]});
           lineGroupMessages=[];
-          try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){}
+          try{lineSaveFixedGroupBackup([])}catch(_){}
         }
         saveLineMetadata();
         showToast("聊天記錄儲存空間暫時無法開啟，請先不要清除網站資料");
@@ -6022,17 +6112,17 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         try{localStorage.removeItem("1206ashin_mayday_group_history::"+lineActiveStoryId)}catch(_){}
       }else if(stored&&Array.isArray(stored.messages))messages=stored.messages;
       else if(!resetAt){
-        try{const fallback=JSON.parse(localStorage.getItem("1206ashin_mayday_group_history::"+lineActiveStoryId)||"[]");messages=Array.isArray(fallback)?fallback:[]}catch(_){}
+        try{const fallback=lineFixedGroupBackup();messages=Array.isArray(fallback)?fallback:[]}catch(_){}
       }
     }catch(error){
       if(resetAt){
         messages=[];
-        try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify([]))}catch(_){}
+        try{lineSaveFixedGroupBackup([])}catch(_){}
       }else{
-        try{const fallback=JSON.parse(localStorage.getItem("1206ashin_mayday_group_history::"+lineActiveStoryId)||"[]");messages=Array.isArray(fallback)?fallback:[]}catch(_){}
+        try{const fallback=lineFixedGroupBackup();messages=Array.isArray(fallback)?fallback:[]}catch(_){}
       }
     }
-    lineGroupMessages=normalizeLineGroupMessages(messages);
+    lineGroupMessages=normalizeLineGroupMessages(lineOwnedRows(messages,"mayday"));
     lineGroupLoadedStoryId=lineActiveStoryId;
     lineGroupScrollPosition=Infinity;
   }
@@ -6040,7 +6130,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const historyId=lineStoryHistoryId("mayday-group");
     try{await writeLineHistory(historyId,lineGroupMessages)}
     catch(error){
-      try{localStorage.setItem("1206ashin_mayday_group_history::"+lineActiveStoryId,JSON.stringify(lineGroupMessages))}
+      try{lineSaveFixedGroupBackup(lineGroupMessages)}
       catch(_){throw new Error("群組聊天記錄儲存空間不足")}
     }
     scheduleLineProactiveMessages();
@@ -6371,8 +6461,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       throw Error("帳號已切換，請重新開啟 LINE");
     if(!response.ok){
       if(response.status===401){
-        lineSocialSession=null;lineSocialProfile=null;saveLineSocialSession();
-        resetLineVoomRuntimeState(true);
+        localStorage.removeItem(LINE_SOCIAL_STORAGE_KEY);
+        StoryPhone.changeAccount();
       }
       throw new Error(data.error||"玩家 LINE 服務暫時無法使用");
     }
@@ -6384,18 +6474,37 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     for(let i=0;i<input.length;i++){hash^=input.charCodeAt(i);hash=Math.imul(hash,16777619)}
     return (hash>>>0).toString(36)+":"+input.length;
   }
-  function lineSocialSaveProfile(profile,token){
+  function lineSocialSaveProfile(profile,token,recoveryCode=""){
+    StoryPhone.assertCurrent();
+    if(token&&!String(profile?.id||"").trim())throw Error("帳號資料不完整，請重新登入");
+    const changed=token&&profile.id!==lineSocialSession?.profile?.id;
+    // Only the first login can adopt this phone's original guest session.
+    // Keep the old JS context bound to its owner right through page unload.
+    if(changed&&(lineFirstPlayer||StoryPhone.secondary||lineSocialSession?.token)){
+      if(recoveryCode)window.prompt("請複製並保存這組一次性帳號恢復碼，再進入新帳號",recoveryCode);
+      localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify({token,profile,avatarSyncedFingerprint:""}));
+      window.localStorage.removeItem(roleGuestKey);
+      StoryPhone.changeAccount();
+      return false;
+    }
     if(!token&&(!profile?.id||profile.id!==lineSocialSession?.profile?.id||lineSocialSession?.token!==loadLineSocialSession()?.token))
       throw Error("帳號已切換，請重新開啟 LINE");
-    // End the anonymous session when a player signs in on a shared device.
-    if(token&&profile?.id)window.localStorage.removeItem(roleGuestKey);
-    lineSocialProfile=profile||null;
     if(token){
-      const sameAccount=lineSocialSession?.profile?.id&&lineSocialSession.profile.id===lineSocialProfile?.id;
-      lineSocialSession={token,profile:lineSocialProfile,avatarSyncedFingerprint:sameAccount?(lineSocialSession.avatarSyncedFingerprint||""):""};
-      if(!sameAccount)resetLineVoomRuntimeState(true);
-      lineFirstPlayer=lineArchivePlayer();
-    }else if(lineSocialSession)lineSocialSession.profile=lineSocialProfile;
+      const next={token,profile,avatarSyncedFingerprint:changed?"":lineSocialSession?.avatarSyncedFingerprint||""};
+      localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(next));
+      lineSocialSession=next;
+      if(changed){
+        lineFirstPlayer=lineArchivePlayer();
+        if(!lineFirstPlayer){StoryPhone.changeAccount();return false}
+        StoryPhone.bindFirstPlayer();
+        window.localStorage.removeItem(roleGuestKey);
+        lineFixedOwner=rolePlayerScope();
+        resetLineVoomRuntimeState(true);
+        queueMicrotask(scheduleLineProactiveMessages);
+        queueMicrotask(()=>window.lineEventWake?.());
+      }
+    }else if(lineSocialSession)lineSocialSession.profile=profile;
+    lineSocialProfile=profile||null;
     const remoteName=String(lineSocialProfile?.displayName||"").trim().slice(0,24);
     if(remoteName&&lineStore.displayName!==remoteName){lineStore.displayName=remoteName;saveLineMetadata()}
     saveLineSocialSession();
@@ -6449,7 +6558,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const data=await fetch(LINE_SOCIAL_API_URL+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({displayName})});
       const result=await data.json().catch(()=>({}));
       if(!data.ok)throw new Error(result.error||"暫時無法建立玩家帳號");
-      lineSocialSaveProfile(result.profile,result.token);
+      if(lineSocialSaveProfile(result.profile,result.token,result.recoveryCode)===false)return;
       lineSocialRecoveryCode=result.recoveryCode||"";
       await lineSocialRefresh();
       lineView="social-recovery";renderLine();
@@ -6462,7 +6571,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       const response=await fetch(LINE_SOCIAL_API_URL+"/recover",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({friendCode,recoveryCode})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||"帳號恢復失敗");
-      lineSocialSaveProfile(data.profile,data.token);
+      if(lineSocialSaveProfile(data.profile,data.token)===false)return;
       await lineSocialRefresh();
       lineView="tabs";activeLineTab="home";renderLine();showToast("已登入原本的玩家 LINE 帳號");
     }catch(error){showToast(error.message||"帳號恢復失敗")}
@@ -6557,7 +6666,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     if(!LINE_CHARACTERS.some(character=>character.id===id))return;
     if(String(data.storyId||"default")!==lineActiveStoryId)return;
     const store=lineStore,stored=await readLineHistory(linePushHistoryStorageId(id,data.storyId));
-    if(!stored||lineStore!==store||!data.pushId||stored.lastPushId!==data.pushId)return;
+    if(!stored||lineStore!==store||lineFixedOwner!==rolePlayerScope()||!data.pushId||stored.lastPushId!==data.pushId)return;
+    if(!stored.messages?.some(m=>m?.pushMessage&&m.id==="push-"+data.pushId+"-0"))return;
     const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]});
     const fresh=chat.lastPushId!==data.pushId;
     if(Array.isArray(stored.messages)){
@@ -7092,14 +7202,20 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineFixedClaimKey(id){
     return "local-fixed-claims-v1/"+LINE_STORY_SAVE_APP+"/"+lineStorySaveCurrentStoryId()+"/"+roleCanonicalId(id);
   }
-  function lineOwnedRows(rows,id=""){
-    const owner=rolePlayerScope(),reset=lineStoryMemoryResetAt();
+  function lineOwnedRows(rows,id="",reset=lineStoryMemoryResetAt(),phone=null){
+    const owner=rolePlayerScope();
     let claims=[];
     if(id){
-      try{claims=roleRead(lineFixedClaimKey(id),[])}catch{return []}
+      try{
+        if(phone){
+          const story=LINE_STORY_SAVE_IS_1206?phone.id:"main";
+          const name="local-fixed-claims-v1/"+LINE_STORY_SAVE_APP+"/"+story+"/"+roleCanonicalId(id);
+          claims=JSON.parse(phone.localStorage.getItem(name)||"[]");
+        }else claims=roleRead(lineFixedClaimKey(id),[]);
+      }catch{return []}
       if(!Array.isArray(claims))return [];
     }
-    return (rows||[]).filter(m=>{
+    return (Array.isArray(rows)?rows:[]).filter(m=>{
       if(!m||reset&&!(Number(m.time||m.updatedAt||m.createdAt)>reset))return false;
       if(!id||m.roleOwner?.startsWith("player:"))return lineOwnsExperience(m.roleOwner,owner);
       const claim=claims.find(c=>c.source===(m.roleOwner??null)&&m.time>0&&m.time<=c.until);
@@ -7355,7 +7471,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
               const sourceKey="kick:"+roomId+":"+(event.id||event.time||i)+":"+reply.index;
               const content=String(reply.message.text||"").trim();
               if(content&&!directChat.messages.some(message=>message?.kickSourceKey===sourceKey)){
-                directChat.messages.push({role:"assistant",content,time:Number(reply.message.time)||Date.now(),kickSourceKey:sourceKey});
+                directChat.messages.push({roleOwner:rolePlayerScope(),role:"assistant",content,time:Number(reply.message.time)||Date.now(),kickSourceKey:sourceKey});
                 added=true;
               }
             }
@@ -8176,7 +8292,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }).filter(Boolean);
     const hasMemberInteractions=!!(item.memberInteractions&&typeof item.memberInteractions==="object");
     const allowed=new Set(LINE_GROUP_MEMBERS.map(member=>member.id));
-    const comments=(Array.isArray(item.comments)?item.comments:[]).filter(comment=>comment&&typeof comment.text==="string").map((comment,index)=>{
+    const comments=lineVoomVisibleComments(item).filter(comment=>typeof comment.text==="string").map((comment,index)=>{
       let author=comment.author;
       if(author==="chen"||(!hasMemberInteractions&&author==="monster"))author="ashin";
       else if(!allowed.has(author))author="you";
@@ -8187,6 +8303,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
         if(["pending","done","failed"].includes(state))replyStates[member.id]={state,repliedAt:Number.isFinite(Number(source.repliedAt))?Number(source.repliedAt):0};
       }
       return {
+        ...(comment.roleOwner!==undefined?{roleOwner:comment.roleOwner}:{}),
         id:typeof comment.id==="string"?comment.id:"comment-"+index+"-"+String(comment.time||Date.now()),
         author,
         parentId:typeof comment.parentId==="string"?comment.parentId.slice(0,120):"",
@@ -8309,25 +8426,28 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     });
   }
   async function removeLineVoomPostFromDB(id){
+    if(!id)throw Error("找不到這則動態");
+    return clearLineVoomPosts(id);
+  }
+  async function clearLineVoomPosts(id){
+    const scope=voomAuthorScope(),owner=rolePlayerScope();
     const db=await openLineVoomDB();
+    if(scope!==voomAuthorScope())throw Error("請重新開啟目前帳號的 VOOM");
+    // Legacy databases may contain multiple owners. A story reset advances
+    // its timestamp before cleanup, so check ownership without filtering time.
     return new Promise((resolve,reject)=>{
       const tx=db.transaction("posts","readwrite");
       tx.oncomplete=resolve;
-      tx.onerror=()=>reject(tx.error||new Error("VOOM 動態刪除失敗"));
-      tx.objectStore("posts").delete(id);
-    });
-  }
-  async function clearLineVoomPosts(){
-    const db=await openLineVoomDB();
-    return new Promise((resolve,reject)=>{
-      let tx;
-      try{
-        tx=db.transaction("posts","readwrite");
-        tx.oncomplete=resolve;
-        tx.onerror=()=>reject(tx.error||new Error("VOOM 動態初始化失敗"));
-        tx.onabort=()=>reject(tx.error||new Error("VOOM 動態初始化已中止"));
-        tx.objectStore("posts").clear();
-      }catch(error){reject(error)}
+      tx.onerror=tx.onabort=()=>reject(tx.error||new Error("VOOM 動態清除失敗"));
+      const request=tx.objectStore("posts").openCursor(id);
+      request.onsuccess=()=>{
+        if(scope!==voomAuthorScope()){tx.abort();return}
+        const cursor=request.result;
+        if(!cursor)return;
+        if(lineOwnsExperience(cursor.value.roleOwner,owner))cursor.delete();
+        else if(id){tx.abort();return}
+        cursor.continue();
+      };
     });
   }
   let voomAuthorBusy=false,voomNextCheck=0,voomResetGeneration=0;
@@ -8500,6 +8620,11 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 
   // Read the actual thread at send time. Deleting a post also removes its
   // recall, and a public reply never becomes a synthetic LINE message.
+  function lineVoomVisibleComments(post){
+    const scope=rolePlayerScope();
+    // Untagged comments belong to the containing post.
+    return (Array.isArray(post.comments)?post.comments:[]).filter(c=>c&&(c.roleOwner===undefined||lineOwnsExperience(c.roleOwner,scope)));
+  }
   function lineVoomRecall(posts,query,viewer,inVoom,excludeId,budget=2850,requireTopic=false){
     const contacts=lineVoomAcceptedMemberIds();
     const viewers=(Array.isArray(viewer)?viewer:[viewer]).map(roleCanonicalId);
@@ -8511,7 +8636,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     const candidates=[];
     for(const post of lineOwnedRows(posts)){
       if(post.id===excludeId)continue;
-      const comments=post.comments||[],byId=new Map(comments.map(c=>[c.id,c]));
+      const comments=lineVoomVisibleComments(post),byId=new Map(comments.map(c=>[c.id,c]));
       const playerPost=post.author==="you",hasReply=comments.some(c=>c.author==="you");
       const postScore=score(post.text);
       if(!playerPost&&!hasReply&&!inVoom&&!explicit){
@@ -8676,8 +8801,8 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   function lineVoomPage(){
     if(lineVoomLoaded)queueMicrotask(maybePublishMemberVoom);
     if(lineVoomComposerOpen)return lineVoomComposerHtml();
-    const feed=lineVoomPosts.slice().sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
-    const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div class="li-voom-outline">'+lineIcons.voom+'</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。<br>已加入好友的團員看到後，可能會來留言，也可能直接私訊妳。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
+    const feed=lineOwnedRows(lineVoomPosts).sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
+    const empty=lineVoomLoaded&&!feed?'<div class="line-voom-empty"><div class="li-voom-outline">'+lineIcons.voom+'</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。<br>已加入好友的團員看到後，可能會來留言，也可能直接私訊妳。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
     const loading=!lineVoomLoaded?'<div class="line-voom-empty"><strong>正在載入 VOOM⋯</strong></div>':"";
     return lineTop("VOOM",'<button type="button" data-voom-action="open-composer" aria-label="發布動態">'+lineIcons.add+'</button>')+'<div class="line-voom-page">'+lineVoomComposerHtml()+loading+empty+feed+'</div>'+lineTabsHtml();
   }
@@ -8750,16 +8875,24 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
     }
   }
   async function toggleLineVoomLike(id){
-    const post=lineVoomPosts.find(item=>item.id===id);
+    const post=lineOwnedRows(lineVoomPosts).find(item=>item.id===id);
     if(!post)return;
     post.likedByYou=!post.likedByYou;
     try{await writeLineVoomPost(post);renderLine()}catch(error){showToast(error.message||"更新喜歡狀態失敗")}
   }
   async function deleteLineVoomPost(id){
-    const post=lineVoomPosts.find(item=>item.id===id);
+    const post=lineOwnedRows(lineVoomPosts).find(item=>item.id===id);
     if(!post||!window.confirm("確定刪除這則 VOOM 動態嗎？"))return;
+    const scope=voomAuthorScope();
     lineVoomPosts=lineVoomPosts.filter(item=>item.id!==id);
-    try{await removeLineVoomPostFromDB(id);renderLine();showToast("動態已刪除")}catch(error){lineVoomPosts.unshift(post);renderLine();showToast(error.message||"動態刪除失敗")}
+    try{
+      await removeLineVoomPostFromDB(id);
+      if(scope!==voomAuthorScope())return;
+      renderLine();showToast("動態已刪除");
+    }catch(error){
+      if(scope!==voomAuthorScope())return;
+      lineVoomPosts.unshift(post);renderLine();showToast(error.message||"動態刪除失敗");
+    }
   }
   function appendLineVoomPrompt(history,prompt,imageParts){
     const extra=imageParts.length?[{type:"text",text:prompt}].concat(imageParts):prompt;
@@ -10492,15 +10625,9 @@ function linePageHtml(){
   }
   async function writeLineCallHistoryStore(id,records){
     const db=await openLineCallHistoryDB();
-    return new Promise((resolve,reject)=>{
-      let tx;
-      try{
-        tx=db.transaction("calls","readwrite");
-        tx.oncomplete=resolve;
-        tx.onerror=()=>reject(tx.error||new Error("LINE 通話記錄寫入失敗"));
-        tx.onabort=()=>reject(tx.error||new Error("LINE 通話記錄寫入中止"));
-        tx.objectStore("calls").put({id:id,records:records,updatedAt:Date.now()});
-      }catch(error){reject(error)}
+    return lineWriteFixedRecord(db,"calls",id,previous=>{
+      const backup=previous?.records??safeReadLineStorage(LINE_CALL_HISTORY_STORAGE_KEY+"::"+id)?.records;
+      return {id,records:lineMergeFixedRows(backup,records,LINE_CALL_CHARACTER_ID),updatedAt:Date.now()};
     });
   }
   function normalizeLineCallHistoryRecord(record,index){
@@ -10536,7 +10663,9 @@ function linePageHtml(){
         callRecording:record.callRecording.map(turn=>({...turn,audio:[]}))
       }));
       try{
-        localStorage.setItem(lineCallHistoryFallbackKey(),JSON.stringify({records:textOnly,updatedAt:Date.now()}));
+        const key=lineCallHistoryFallbackKey();
+        const records=lineMergeFixedRows(safeReadLineStorage(key)?.records,textOnly,LINE_CALL_CHARACTER_ID);
+        localStorage.setItem(key,JSON.stringify({records,updatedAt:Date.now()}));
         lineCallHistoryUsingFallback=true;
         return false;
       }catch(_){throw new Error("LINE 通話記錄儲存空間不足，這筆紀錄沒有保存")}
@@ -10556,20 +10685,26 @@ function linePageHtml(){
       let storedRecords=[];
       try{
         const stored=await readLineCallHistoryStore(storageId);
-        storedRecords=Array.isArray(stored&&stored.records)?stored.records:[];
+        const fallbackKey=LINE_CALL_HISTORY_STORAGE_KEY+"::"+storageId;
+        const fallback=!stored&&(safeReadLineStorage(fallbackKey)?.records??linePriorFixedStorage(fallbackKey)?.records);
+        storedRecords=Array.isArray(stored?.records)?stored.records:Array.isArray(fallback)?fallback:[];
         lineCallHistoryUsingFallback=false;
       }catch(error){
         lineCallHistoryUsingFallback=true;
         try{
-          const fallback=JSON.parse(localStorage.getItem(LINE_CALL_HISTORY_STORAGE_KEY+"::"+storageId)||"{}");
+          const fallbackKey=LINE_CALL_HISTORY_STORAGE_KEY+"::"+storageId;
+          const saved=safeReadLineStorage(fallbackKey);
+          const fallback=saved?.records?saved:linePriorFixedStorage(fallbackKey)||{};
           storedRecords=Array.isArray(fallback.records)?fallback.records:[];
         }catch(_){storedRecords=[]}
       }
       const chatId=LINE_CALL_CHARACTER_ID;
       const chat=lineStore.chats[chatId]||(lineStore.chats[chatId]={remark:"",messages:[]});
-      const messages=Array.isArray(chat.messages)?chat.messages:[];
+      storedRecords=lineOwnedRows(storedRecords,chatId);
+      const messages=lineOwnedRows(chat.messages,chatId);
       const legacyCalls=messages.filter(message=>message&&message.type==="call"&&!message.callArchiveId);
       const migrated=legacyCalls.map((message,index)=>normalizeLineCallHistoryRecord({
+        roleOwner:message.roleOwner??rolePlayerScope(),
         id:message.id||("line-call-migrated-"+(Number(message.time)||Date.now())+"-"+index),
         time:message.time,
         callOutcome:message.callOutcome||"",
@@ -10600,6 +10735,7 @@ function linePageHtml(){
       const nextSummaries=existingSummaries.slice();
       for(const record of missingSummaries){
         nextSummaries.push({
+          roleOwner:record.roleOwner??rolePlayerScope(),
           id:"line-call-summary-"+record.id,
           role:"assistant",
           type:"call",
@@ -15286,6 +15422,20 @@ function bshopProductCard(id,item){
   function dateReadable(item,scope){
     return item&&typeof item==="object"&&(item.roleOwner===undefined||lineOwnsExperience(item.roleOwner,scope));
   }
+  // A verified owner takes precedence over untagged copies in *all* old
+  // slots, including a guest slot linked to the first signed-in player.
+  function dateReservedIds(claims,scope){
+    return new Set((claims||[]).filter(r=>!r.roleOwner||!lineOwnsExperience(r.roleOwner,scope)).map(r=>r.archiveId));
+  }
+  function dateRecordAllowed(row,source,scope,reserved){
+    if(!dateReadable(row,scope)||row.key&&row.key!==source||reserved.has(row.archiveId))return false;
+    // Drafts, summaries and preview text may derive from any turn in a
+    // replay. Never reconstruct a mixed-owner visit from selected lines.
+    return !Array.isArray(row.turns)||!row.turns.some(turn=>turn?.roleOwner!==undefined&&!lineOwnsExperience(turn.roleOwner,scope));
+  }
+  function dateVisiblePersonal(data,scope){
+    return dateAliases(Object.fromEntries(Object.entries(data).filter(([,entry])=>dateReadable(entry,scope))));
+  }
   function dateAfterReset(item){
     const reset=lineStoryMemoryResetAt();
     return !reset||Number(item.endedAt||item.createdAt||item.savedAt)>reset;
@@ -15297,11 +15447,13 @@ function bshopProductCard(id,item){
   // Reading a scene for recall must not open the date UI, resume a request or write a save.
   function currentDateForRecall(){
     const key=dateStorageKey(),scope=rolePlayerScope();
-    if(dateScene?.key===key&&lineOwnsExperience(dateScene.roleOwner,scope)&&dateAfterReset(dateScene))return dateScene;
+    const claims=dateClaims(),reserved=dateReservedIds(claims,scope);
+    if(dateScene?.key===key&&lineOwnsExperience(dateScene.roleOwner,scope)&&dateAfterReset(dateScene)&&
+       dateRecordAllowed(dateScene,key,scope,reserved))return dateScene;
     for(const source of dateSourceKeys(scope)){
       try{
         const saved=JSON.parse(localStorage.getItem(source));
-        if(!dateReadable(saved,scope)||saved.key&&saved.key!==source||!dateAfterReset(saved)||
+        if(source===dateBaseKey()&&!claims||!dateRecordAllowed(saved,source,scope,reserved)||!dateAfterReset(saved)||
             !Array.isArray(saved.turns)||typeof saved.place!=="string")continue;
         const ids=dateRecordParticipantIds(saved);
         if(!ids.length||ids.length!==(Array.isArray(saved.ids)?saved.ids.length:1))continue;
@@ -15309,7 +15461,7 @@ function bshopProductCard(id,item){
         const stamp=JSON.stringify([saved.createdAt,saved.place,ids]);
         if(inherited&&JSON.parse(localStorage.getItem(key+":finished-v1")||"{}")[source]===stamp)continue;
         const current={...saved,key,roleOwner:scope,ids,id:ids[0],mode:ids.length>1?(saved.mode==="outing"?"outing":"rivalry"):"solo"};
-        if(saved.linePersonal)current.linePersonal=dateAliases(saved.linePersonal);
+        if(saved.linePersonal)current.linePersonal=dateVisiblePersonal(saved.linePersonal,scope);
         if(inherited)current.continuedFrom={source,stamp};
         return current;
       }catch(_){}
@@ -15359,14 +15511,14 @@ function bshopProductCard(id,item){
   }
   function readDateHistoryRecords(){
     const scope=rolePlayerScope(),key=dateStorageKey(),sources=dateSourceKeys(scope),rows=new Map();
-    const claims=dateClaims(),taken=new Set((claims||[]).map(r=>r.archiveId));
+    const claims=dateClaims(),taken=new Set((claims||[]).map(r=>r.archiveId)),reserved=dateReservedIds(claims,scope);
     function accept(r,source){
-      if(!dateReadable(r,scope)||r.key&&r.key!==source||!dateAfterReset(r)||
+      if(!dateRecordAllowed(r,source,scope,reserved)||!dateAfterReset(r)||
           typeof r.archiveId!=="string"||!r.archiveId||rows.has(r.archiveId)||!Array.isArray(r.turns))return;
       const ids=dateRecordParticipantIds(r);
       if(!ids.length)return;
       const record={...r,key,ids,id:ids[0],roleOwner:scope};
-      if(r.linePersonal)record.linePersonal=dateAliases(r.linePersonal);
+      if(r.linePersonal)record.linePersonal=dateVisiblePersonal(r.linePersonal,scope);
       rows.set(r.archiveId,record);
     }
     for(const source of sources){
@@ -15381,6 +15533,18 @@ function bshopProductCard(id,item){
       if(r.roleOwner&&sources.includes(r.key))accept(r,r.key);
     }
     return [...rows.values()].sort((a,b)=>Number(b.endedAt||b.createdAt)-Number(a.endedAt||a.createdAt));
+  }
+  function clearDateSlot(key){
+    const scope=rolePlayerScope(),reserved=dateReservedIds(dateClaims(),scope);
+    const owns=row=>dateRecordAllowed(row,key,scope,reserved);
+    for(const name of [key,dateRelationshipMemoryKey(key)]){
+      try{if(owns(JSON.parse(localStorage.getItem(name))))localStorage.removeItem(name)}catch(_){}
+    }
+    try{
+      const retained=dateLocalHistory(key).filter(r=>!owns(r));
+      if(retained.length)localStorage.setItem(dateHistoryStorageKey(key),JSON.stringify(retained));
+      else localStorage.removeItem(dateHistoryStorageKey(key));
+    }catch(_){}
   }
   function saveDateHistoryRecords(records){
     try{localStorage.setItem(dateHistoryStorageKey(),JSON.stringify((Array.isArray(records)?records:[]).slice(0,60)));return true}
@@ -15509,6 +15673,7 @@ function bshopProductCard(id,item){
   function rememberDateInLine(record){
     let memory;
     try{memory=dateLocalRelationships(record.key)}catch{return}
+    if(!dateReadable(memory,rolePlayerScope())||memory.key&&memory.key!==record.key)return;
     const turns=dateLineTurns(record);
     const recent=[turns.filter(t=>t.role==="妳").pop(),turns[turns.length-1]].filter(Boolean)
       .map(t=>t.role+"："+t.text.slice(-104));
@@ -15689,20 +15854,20 @@ function bshopProductCard(id,item){
     const memory={version:1,characters:{},dynamics:[],events:[]};
     if(sceneKey!==dateStorageKey())return memory;
     const scope=rolePlayerScope(),claims=dateClaims();
-    const reserved=new Set((claims||[]).filter(r=>!r.roleOwner||!lineOwnsExperience(r.roleOwner,scope)).map(r=>r.archiveId));
+    const reserved=dateReservedIds(claims,scope);
     const allowed=r=>dateReadable(r,scope)&&!reserved.has(r.archiveId);
     const aliases=ids=>Array.isArray(ids)?ids.map(lineMaydayCharacterId):ids;
     for(const source of dateSourceKeys(scope).reverse()){
       let raw;
       try{raw=dateLocalRelationships(source)}catch{continue}
-      if(!allowed(raw)||source===dateBaseKey()&&!claims)continue;
+      if(!allowed(raw)||raw.key&&raw.key!==source||source===dateBaseKey()&&!claims)continue;
       // Old aggregate fields have no archive IDs. If another player owns
       // one of the source replays, only use identifiable compact entries.
       const aggregate=(source===sceneKey||dateAfterReset(raw))&&!(source===dateBaseKey()&&reserved.size);
       for(const [id,state] of Object.entries(dateAliases(raw.characters))){
         if(!allowed(state))continue;
         const previous=memory.characters[id]||{};
-        const dates=(Array.isArray(state.lineDates)?state.lineDates:[]).filter(d=>allowed(d)&&dateAfterReset(d));
+        const dates=(Array.isArray(state.lineDates)?state.lineDates:[]).filter(d=>allowed(d)&&(!d.key||d.key===source)&&dateAfterReset(d));
         const lineDates=[...(previous.lineDates||[]),...dates.map(d=>({...d,ids:aliases(d.ids)}))];
         if(!aggregate&&!dates.length)continue;
         const memories=(aggregate&&Array.isArray(state.memories)?state.memories:[]).filter(allowed);
@@ -15738,6 +15903,7 @@ function bshopProductCard(id,item){
     const allowed=new Set(ids),now=getLineDeviceDateTime();
     let memory;
     try{memory=dateLocalRelationships(scene.key)}catch{showToast("無法更新約會記憶，已保留原檔");return}
+    if(!dateReadable(memory,rolePlayerScope())||memory.key&&memory.key!==scene.key)return;
     const stamp=[now?.date,now?.time].filter(Boolean).join(" ")||new Date().toISOString();
     const clean=(value,max=180)=>typeof value==="string"?value.replace(/[\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,max):"";
     if(!scene.linePersonal){
@@ -15803,6 +15969,11 @@ function bshopProductCard(id,item){
     if(!ui){
       appWindow.innerHTML=appShell("約會",'<p style="padding:20px">約會畫面暫時無法載入，請重新整理。</p>');
       return;
+    }
+    const stale=record=>record&&(record.key!==dateStorageKey()||!lineOwnsExperience(record.roleOwner)||!dateAfterReset(record));
+    if(stale(dateScene)||stale(dateReplayRecord)){
+      dateScene=currentDateForRecall();dateReplayRecord=null;datePending=null;dateNavState={};
+      dateHistoryView=dateScene?"scene":"plan";
     }
     const scene=dateScene;
     const writingKey=dateStorageKey()+":writing-v1";
@@ -16637,7 +16808,10 @@ function bshopProductCard(id,item){
     const scope=instagramScope(),owner=rolePlayerScope();
     const character=id=>lineMaydayCharacterId(id);
     const session=lineSocialSession?.token;
-    const valid=()=>instagramScope()===scope&&rolePlayerScope()===owner&&frame.isConnected;
+    const valid=()=>{
+      try{StoryPhone.assertCurrent()}catch{return false}
+      return instagramScope()===scope&&rolePlayerScope()===owner&&frame.isConnected;
+    };
     appWindow.innerHTML='<div class="app-status-spacer" style="background:white"></div><iframe title="Instagram" style="width:100%;min-height:0;flex:1;border:0;display:block;background:white"></iframe><div role="button" aria-label="回到主畫面" class="app-homebar" style="background:white"></div>';
     const bar=appWindow.querySelector(".app-homebar");
     bar.onclick=()=>{if(activeApp==="instagram")goHome()};
@@ -18525,6 +18699,22 @@ function bshopProductCard(id,item){
 
   const LINE_STORY_SAVE_APP="1206ashin";
   const LINE_STORY_SAVE_IS_1206=true;
+  // The original guest, first account and per-room legacy claims are now
+  // initialized. Restrict the local snapshot before the first render or DB read.
+  lineFixedOwner=rolePlayerScope();
+  {
+    const linePriorMetadata=StoryPhone.secondary&&localStorage.getItem(lineStoryStorageKey(LINE_STORAGE_KEY))===null&&!lineStoryMemoryResetAt()?
+      linePriorFixedStorage(lineStoryStorageKey(LINE_STORAGE_KEY))??(lineActiveStoryId==="default"?linePriorFixedStorage(LINE_STORAGE_KEY):null):null;
+    lineStore.memories=normalizeLineMemories(lineOwnedRows(readLineScopedStorage(LINE_STORAGE_KEY)?.memories??linePriorMetadata?.memories));
+    for(const [id,chat] of Object.entries(lineStore.chats)){
+      const original=chat.messages.length?chat.messages:normalizeLineMessages(lineOwnedRows(linePriorMetadata?.chats?.[id]?.messages,id));
+      chat.messages=lineOwnedRows(original,id);
+      if(original.length!==chat.messages.length){
+        lineFixedLegacy.set(id,original);
+        chat.unreadCount=0;
+      }
+    }
+  }
   const LINE_STORY_SAVE_DB_NAME=LINE_STORY_SAVE_APP+"-story-saves-v1";
   let lineStorySaveDbPromise=null,lineStorySaveBusy=false;
 
@@ -18540,6 +18730,13 @@ function bshopProductCard(id,item){
     }).catch(error=>{lineStorySaveDbPromise=null;throw error});
     return lineStorySaveDbPromise;
   }
+  function lineOwnsSave(record){
+    if(!record)return false;
+    if(record.roleOwner!==undefined)return lineOwnsExperience(record.roleOwner);
+    // A guest save can be continued by the first player who linked this device.
+    return record.roleOwnerKey?lineOwnedScopes().some(scope=>record.roleOwnerKey===
+      roleKeyForStory(record.sourceStoryId||"default",scope)):lineOwnsExperience(undefined);
+  }
   async function readLineStorySaveSlots(){
     const db=await openLineStorySaveDB();
     // Keep only card metadata in memory. Photos, recordings and conversations load only when selected.
@@ -18549,7 +18746,7 @@ function bshopProductCard(id,item){
         const cursor=request.result;
         if(!cursor)return;
         const r=cursor.value;
-        if(r&&typeof r.id==="string"&&r.app===LINE_STORY_SAVE_APP){
+        if(r&&typeof r.id==="string"&&r.app===LINE_STORY_SAVE_APP&&lineOwnsSave(r)){
           const {id,name,auto,branch,branchOf,branchId,livePhone,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt}=r;
           list.push({id,name,auto,branch,branchOf,branchId,livePhone,sourceStoryName,sourceStoryId,storySettings,stats,createdAt,updatedAt});
         }
@@ -18563,7 +18760,7 @@ function bshopProductCard(id,item){
     const db=await openLineStorySaveDB();
     return new Promise((resolve,reject)=>{
       const request=db.transaction("saves","readonly").objectStore("saves").get(id);
-      request.onsuccess=()=>resolve(request.result);
+      request.onsuccess=()=>resolve(lineOwnsSave(request.result)?request.result:null);
       request.onerror=()=>reject(request.error||Error("無法讀取這份存檔"));
     });
   }
@@ -18585,6 +18782,14 @@ function bshopProductCard(id,item){
   }
   function lineStorySaveLocalKeyAllowed(key,storyId){
     if(!key||StoryPhone.shared(key)||key===STORY_BRANCH_KEY)return false;
+    // Shared notebooks have their own multi-owner history. Never replace an
+    // entire folder collection when one player rolls back a LINE save.
+    if(key.startsWith(LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"))return false;
+    const ig=LINE_STORY_SAVE_APP+":ig:v1:"+(LINE_STORY_SAVE_APP==="1206ashin"?storyId+":":"");
+    if(key.startsWith(ig)){
+      const owner=rolePlayerScope(),suffix=owner===lineOriginalGuest?"":":"+owner;
+      return /^\d+:memory:[\w-]+$/.test(key.slice(ig.length,suffix?-suffix.length:undefined))&&key.endsWith(suffix);
+    }
     if(key.startsWith(LINE_STORY_SAVE_APP+"-date-v1")){
       const base=LINE_STORY_SAVE_APP+"-date-v1"+(LINE_STORY_SAVE_IS_1206?"::story::"+storyId:"");
       const id=rolePlayerScope(),owned=base+(id===lineOriginalGuest?"":":"+id);
@@ -18618,7 +18823,15 @@ function bshopProductCard(id,item){
       request.onerror=()=>reject(request.error||new Error("讀取故事資料失敗"));
     });
   }
-  async function lineStorySaveReplaceRecords(db,storeName,records,shouldReplace){
+  async function lineStorySaveReplaceRecords(db,storeName,records,shouldReplace,phone=StoryPhone){
+    const field=storeName==="chats"?"messages":storeName==="calls"?"records":"";
+    const incoming=new Map((records||[]).map(r=>[r.id,r]));
+    // A restore can target another story. Its legacy claims, not the
+    // currently open story's claims, decide who owns each unlabelled row.
+    const owned=(row,list)=>{
+      const room=lineFixedRoom(row.id);
+      return lineOwnedRows(list,room,0,phone);
+    };
     if(!db||!db.objectStoreNames.contains(storeName))return;
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(storeName,"readwrite"),store=tx.objectStore(storeName),request=store.openCursor();
@@ -18626,10 +18839,24 @@ function bshopProductCard(id,item){
         try{
           const cursor=request.result;
           if(cursor){
-            if(shouldReplace(cursor.value))cursor.delete();
+            const row=cursor.value;
+            if(shouldReplace(row)){
+              if(field){
+                const before=Array.isArray(row[field])?row[field]:[],mine=new Set(owned(row,before));
+                const other=before.filter(m=>!mine.has(m)),next=incoming.get(row.id);
+                if(other.length||next)cursor.update({...(next||{id:row.id}),[field]:other.concat(owned(row,next?.[field]))});
+                else cursor.delete();
+                incoming.delete(row.id);
+              }else if(storeName==="posts"&&!lineOwnsExperience(row.roleOwner)){
+                incoming.delete(row.id);
+              }else cursor.delete();
+            }
             cursor.continue();return;
           }
-          (Array.isArray(records)?records:[]).forEach(item=>store.put(item));
+          for(const item of incoming.values()){
+            if(storeName==="posts"&&!lineOwnsExperience(item.roleOwner))continue;
+            store.put(field?{...item,[field]:owned(item,item[field])}:item);
+          }
         }catch(error){try{tx.abort()}catch(_){}reject(error)}
       };
       request.onerror=()=>{try{tx.abort()}catch(_){}reject(request.error||new Error("整理故事資料失敗"))};
@@ -18696,14 +18923,16 @@ function bshopProductCard(id,item){
       if(!LINE_STORY_SAVE_IS_1206)return true;
       const id=String(item.id||"");
       return storyId==="default"?!id.includes("::story::"):id.endsWith("::story::"+storyId);
-    });
+    }).map(row=>lineFixedChatRecord(row,row.id));
 
     const voomDb=await openLineVoomDB(LINE_STORY_SAVE_IS_1206);
-    const voomPosts=await lineStorySavePackVoomPosts(await lineStorySaveReadAllFromDb(voomDb,"posts"));
+    const visible=lineOwnedRows(await lineStorySaveReadAllFromDb(voomDb,"posts"));
+    const voomPosts=await lineStorySavePackVoomPosts(visible.map(post=>({...post,comments:lineVoomVisibleComments(post)})));
 
     const callDb=await openLineCallHistoryDB();
     const callId=lineCallHistoryStorageId();
-    const callRecords=(await lineStorySaveReadAllFromDb(callDb,"calls")).filter(item=>item.id===callId);
+    const callRecords=(await lineStorySaveReadAllFromDb(callDb,"calls")).filter(item=>item.id===callId)
+      .map(row=>({...row,records:lineOwnedRows(row.records,LINE_CALL_CHARACTER_ID)}));
 
     const docsDb=await openLineStoryDocumentsDB(LINE_STORY_SAVE_IS_1206);
     const allDocs=await lineStorySaveReadAllFromDb(docsDb,"documents");
@@ -18723,7 +18952,7 @@ function bshopProductCard(id,item){
       sourceStoryId:storyId,
       sourceStoryName:storyName,
       storySettings:storySettings,
-      roleOwnerKey,
+      roleOwner:rolePlayerScope(),roleOwnerKey,
       localStorageEntries,
       historyRecords,
       voomPosts,
@@ -18738,12 +18967,14 @@ function bshopProductCard(id,item){
   // Branch changes reopen the live phone. Only explicit saves and legacy
   // snapshots need to import their original LINE records.
   async function lineStorySaveApplySnapshot(record,targetId){
+    StoryPhone.assertCurrent();
+    if(!lineOwnsSave(record))throw Error("這份存檔屬於其他帳號");
     const multi=LINE_STORY_SAVE_IS_1206,phone=StoryPhone.forStory(targetId);
     const storage=phone.localStorage,original=targetId==="default";
     const suffix="::story::"+targetId;
     const belongs=row=>!multi||(original?!String(row.id).includes("::story::"):String(row.id).endsWith(suffix));
     const replace=(name,store,items,match)=>StoryPhone.withStore(phone,name,store,
-      db=>lineStorySaveReplaceRecords(db,store,items,match));
+      db=>lineStorySaveReplaceRecords(db,store,items,match,phone));
     // A legacy or foreign save must not erase the current owner's rooms.
     const allowed=k=>lineStorySaveLocalKeyAllowed(k,targetId)&&
       (!k.includes(":role-friends:")&&!k.startsWith(LINE_STORY_SAVE_APP+"-date-v1")||
@@ -18911,7 +19142,7 @@ function bshopProductCard(id,item){
       const tx=db.transaction("saves","readwrite"),store=tx.objectStore("saves");
       tx.oncomplete=resolve;
       tx.onabort=()=>reject(tx.error||Error("儲存失敗，原本的存檔已保留"));
-      try{for(const id of prune)store.delete(id);for(const row of rows)store.put(row)}
+      try{for(const id of prune)store.delete(id);for(const row of rows)store.put({...row,roleOwner:rolePlayerScope()})}
       catch(error){tx.abort();reject(error)}
     });
   }
@@ -19191,10 +19422,13 @@ function bshopProductCard(id,item){
   }
   async function getLineStoryDocuments(storyId){return await readLineStoryDocuments(storyId||"default")}
   async function lineApiRequestContext(storyId,chatId){
+    StoryPhone.assertCurrent();
     const apiConfig=loadPlayerApiSettings();
     if(!apiConfig.apiKey||!apiConfig.model)throw new Error("請先到 iPhone「設定 → AI 模型設定」填入自己的 API Key 和模型名稱");
     const target=storyId||lineActiveStoryId;
+    if(target!==lineActiveStoryId)throw Error("故事已切換，請重新開啟 LINE");
     const docs=await getLineStoryDocuments(target);
+    StoryPhone.assertCurrent();
     const settings=lineStoryProfiles.find(row=>row.id===target)?.storySettings||{};
     const uploadedDocuments=storyBookDocuments(docs,lineSettingsForChat(settings,chatId));
     return {apiConfig,uploadedDocuments,uploadedSimulatorMode:uploadedDocuments.length>0};
@@ -19219,11 +19453,8 @@ function bshopProductCard(id,item){
   async function deleteLineHistoryRecord(id){
     try{
       const db=await openLineHistoryDB();
-      await new Promise((resolve,reject)=>{
-        const tx=db.transaction("chats","readwrite");
-        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("刪除聊天記錄失敗"));
-        tx.objectStore("chats").delete(id);
-      });
+      const phone=StoryPhone.forStory(id.split("::story::")[1]);
+      await lineStorySaveReplaceRecords(db,"chats",[],r=>r.id===id,phone);
     }catch(error){console.warn("Story history cleanup skipped:",error)}
   }
   async function switchLineStory(storyId){
@@ -19250,12 +19481,16 @@ function bshopProductCard(id,item){
     try{localStorage.removeItem("1206ashin_mayday_group_history::"+storyId)}catch(_){}
     await deleteLineStoryDocumentsForStory(storyId);
     try{const photos=await getPhotoRecords(false,true);for(const photo of photos){if(photo.album==="shared"&&photo.storyId===storyId)await removePhotoRecord(photo.id)}}catch(error){console.warn("Story shared photo cleanup skipped:",error)}
-    try{indexedDB.deleteDatabase(LINE_VOOM_DB_NAME+"::"+storyId)}catch(_){}
+    const branch=StoryPhone.forStory(storyId);
+    await StoryPhone.withStore(branch,LINE_VOOM_DB_NAME+"::"+storyId,"posts",
+      db=>lineStorySaveReplaceRecords(db,"posts",[],()=>true,branch));
     lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
     try{
       const suffix="::story::"+storyId;
       const target=StoryPhone.forStory(storyId).localStorage;
       for(const key of target.keys()){
+        if(key.startsWith(LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"))continue;
+        if(key.startsWith(LINE_STORY_SAVE_APP+"-date-v1")&&!lineStorySaveLocalKeyAllowed(key,storyId))continue;
         if(key.endsWith(suffix)||key.startsWith("1206ashin-date-v1"+suffix+":"))target.removeItem(key);
       }
     }catch(_){}
@@ -19340,8 +19575,8 @@ function bshopProductCard(id,item){
   function lineVoomPage(){
     if(lineVoomLoaded)queueMicrotask(maybePublishMemberVoom);
     if(lineVoomComposerOpen)return lineVoomComposerHtml();
-    const feed=lineVoomPosts.slice().sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
-    const empty=lineVoomLoaded&&!lineVoomPosts.length?'<div class="line-voom-empty"><div class="li-voom-outline">'+lineIcons.voom+'</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
+    const feed=lineOwnedRows(lineVoomPosts).sort((a,b)=>b.createdAt-a.createdAt).map(lineVoomPostHtml).join("");
+    const empty=lineVoomLoaded&&!feed?'<div class="line-voom-empty"><div class="li-voom-outline">'+lineIcons.voom+'</div><strong>還沒有動態</strong><p>分享一張照片或今天的小事吧。</p><button type="button" data-voom-action="open-composer">發布第一則動態</button></div>':"";
     const loading=!lineVoomLoaded?'<div class="line-voom-empty"><strong>正在載入 VOOM⋯</strong></div>':"";
     return lineTop("VOOM",'<button type="button" data-voom-action="open-composer" aria-label="發布動態">'+lineIcons.add+'</button>')+'<div class="line-voom-page">'+lineVoomComposerHtml()+loading+empty+feed+'</div>'+lineTabsHtml();
   }

@@ -160,11 +160,17 @@ self.addEventListener("push", event => {
     };
     if (icon) options.icon = icon;
     if (data.testCharacterId) return self.registration.showNotification(title, options);
+    // The push payload is not an authority on local identity. An obsolete
+    // follow-up or a queued daily for a different account must not be reassigned.
+    const player=await linePushRoute("player").catch(()=>null);
+    delete data.roleOwner;
+    if(player)data.roleOwner=player;
     const follow=String(data.id||"").startsWith("daily-follow-");
     if (follow || data.dailyFollow) {
       const route=await linePushFollowRoute(data).catch(()=>null);
       if (follow && (!route || !data.followOf || characterId!=="chen" ||
           !await linePushIsActive(data.storyId).catch(()=>false))) return;
+      if(player&&(!route||route.owner!==player))return;
       if (route) data.roleOwner=route.owner;
       else delete data.dailyFollow;
     }
@@ -179,6 +185,7 @@ self.addEventListener("push", event => {
     // A queued delivery may arrive after a switch. Keep it in its own chat
     // without showing the old message or badge over the newly active phone.
     if (!await linePushIsActive(data.storyId).catch(() => true)) return;
+    if(player&&player!==await linePushRoute("player").catch(()=>null))return;
     if (follow && !await linePushFollowRoute(data).catch(()=>null)) return;
     await self.registration.showNotification(title, options);
     try {
