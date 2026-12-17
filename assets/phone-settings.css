@@ -358,3 +358,39 @@ html[data-appearance="dark"] #screen > .wp-root[data-view=settings]{
   .wp-root[data-view=settings] .wp-page::before,
   .wp-root[data-view=settings] .wp-page::after { font-size: 14px; padding-right: 79px }
 }
+
+/* Settings > local encrypted transfer. Native file and share sheets open
+   only on a tap so they work in both Safari and a Home Screen install. */
+.ps-root .ps-backup {--pb-accent:#0671e5;--pb-copy:#64646a}
+html[data-appearance="dark"] .ps-root .ps-backup {--pb-accent:#57a9ff;--pb-copy:#acacb1}
+.ps-root .ps-backup :is(.ps-info,h3) {color:var(--pb-copy);font-size:14px}
+.ps-root .ps-backup h3 {margin:26px 16px 8px}
+.ps-root .ps-backup h3:first-child {margin-top:0}
+.ps-root .ps-backup .ps-info+.ps-section {margin-top:25px}
+.ps-root .ps-backup .ps-info+.ps-info {margin-top:16px}
+.ps-root .ps-backup .ps-row>svg {flex:none;color:var(--pb-accent);stroke-width:1.85}
+.ps-root .ps-backup .ps-row .ps-value {color:var(--pb-copy);font-size:16px;white-space:normal;overflow-wrap:anywhere}
+.ps-root .ps-backup .ps-row span:first-child {flex:none}
+.ps-root .pb-intro,.ps-root .pb-ready {display:grid;justify-items:center;text-align:center;gap:10px;padding:24px 21px 22px}
+.ps-root .pb-intro svg {color:var(--ps-tint);margin-bottom:4px}
+.ps-root .ps-backup strong {font-size:21px;line-height:1.26;letter-spacing:-.42px}
+.ps-root :is(.pb-intro,.pb-ready) p {margin:0;font-size:15px;line-height:1.44;color:var(--pb-copy);overflow-wrap:anywhere}
+.ps-root .pb-ready {padding:12px 10px 0}
+.ps-root .pb-ready svg {box-sizing:content-box;padding:9px;color:#fff;background:#32b560;border-radius:50%;stroke-width:2.8}
+.ps-root .ps-backup .ps-row input {font-size:17px;min-width:0;flex:1;caret-color:var(--ps-tint);outline:none;user-select:text;-webkit-user-select:text}
+.ps-root .ps-backup label.ps-row {gap:18px}
+.ps-root .ps-backup label:focus-within {box-shadow:inset 0 -2px var(--ps-tint)}
+.ps-root .ps-backup .pb-filename {overflow-wrap:anywhere}
+.ps-root .pb-button {display:block;font-weight:500;color:var(--pb-accent,var(--ps-tint));width:100%;border-radius:25px;min-height:49px;padding:10px 16px;text-align:center}
+.ps-root .pb-button:active {background:var(--ps-press)}
+.ps-root .ps-backup .pb-primary {background:#0671e5;color:white;font-weight:600;margin:26px 0 6px}
+.ps-root .ps-backup .pb-primary:active {background:#035fbf}
+.ps-root .ps-backup .ps-info.pb-error {color:var(--ps-red);text-align:center;overflow-wrap:anywhere}
+.ps-root .pb-alert {border:0;padding:21px 16px 14px;width:min(305px,90vw);max-height:90dvh;text-align:center;margin:auto;overflow:auto;border-radius:31px;background:var(--ps-card);color:var(--ps-ink);box-shadow:var(--ps-rim);font:inherit}
+.ps-root .pb-alert::backdrop {background:#0006}
+.ps-root .pb-alert p {margin:8px 4px 12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.ps-root .pb-alert progress {display:block;margin:14px auto;width:78%;height:7px;accent-color:var(--ps-tint)}
+.ps-root .pb-alert .pb-button {font-weight:600;background:var(--ps-bg);margin-top:6px}
+.ps-root .pb-alert .ps-danger {color:var(--ps-red)}
+.ps-root .pb-alert .pb-button:active {background:var(--ps-press)}
+

@@ -52,6 +52,7 @@
       path("M13 7q.48 0 .6.86C14.59 13.64 15.76 14.8 21 16q1.26.25 0 .79C15.58 18 14.42 19.12 13.5 25q-.47 1.13-1 0c-.94-5.88-2.1-7-7.5-8.21q-1.28-.54 0-.79 7.12-1.45 7.4-8.14.12-.86.6-.86Z")+
       path("M21.66 4.1q.66 3.24 3.77 3.88.94.31 0 .66-3.1.54-3.77 3.96-.34.74-.66 0-.68-3.42-3.82-3.96-.95-.35 0-.66Q20.43 7.35 21 4.1q.32-.77.66 0Z"),true),
     reset: tile(["#ff7661","#ff3b30"],line("M7.55 10.45A8.45 8.45 0 1 1 6.7 16.8M7.1 5.95v5.04h5.05",2.05)),
+    backup: tile(blue,line("M8 11.2V8.1A2.6 2.6 0 0 1 10.6 5.5h8.8A2.6 2.6 0 0 1 22 8.1v3.1M8 17.7v4.2a2.6 2.6 0 0 0 2.6 2.6h8.8a2.6 2.6 0 0 0 2.6-2.6v-4.2M13 21.9h4M4 14.5h22m-4-3.4 4 3.4-4 3.4",1.85)),
     apps: tile(["#aaaeb8","#818590"],
       repeat(9,i=>rect(6.22+(i%3)*6.22,6.22+Math.floor(i/3)*6.22,5.12,5.12,1.45))),
     privacy: tile(blue,
@@ -85,7 +86,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const icon = name => '<span class="ps-icon">'+tiles[name]+'</span>';
   const labels = {
-    account:"Apple 帳號", ai:"AI 模型設定", flight:"飛航模式", wifi:"Wi-Fi", bluetooth:"藍牙",
+    account:"Apple 帳號", backup:"備份與移轉", ai:"AI 模型設定", flight:"飛航模式", wifi:"Wi-Fi", bluetooth:"藍牙",
     cell:"行動服務", hotspot:"個人熱點", battery:"電池", general:"一般", about:"關於本機",
     display:"螢幕顯示與亮度", wallpaper:"背景圖片", lock:"鎖定螢幕", notifications:"通知",
     apps:"App", reset:"劇情初始化", profile:"LINE 個人資料", alerts:"LINE 主動訊息", time:"日期與時間"
@@ -93,6 +94,7 @@
   const icons = {account:"general",about:"general",time:"general",profile:"apps",alerts:"notifications"};
   const rowIDs = {ai:"aiApiRow",lock:"lockRow",wallpaper:"wallpaperRow",reset:"storyResetRow"};
   const aliases = {
+    backup:"備份 還原 移轉 轉移 匯入 匯出 下載 換機 存檔 备份 还原 恢复 转移 迁移 导入 导出 下载 换机 存档 backup restore",
     account:"我的帳號 账号 iCloud 暱稱 頭像", ai:"ai模型设定 自訂 API Key 模型设置 語音 中轉站 DeepSeek",
     flight:"飞行模式 飛航模式 airplane",wifi:"wifi 無線網路 无线局域网 WLAN",bluetooth:"蓝牙 bluetooth",
     cell:"行動數據 流量 蜂窝网络",hotspot:"热点",battery:"电池 低耗電模式",general:"通用 general",
@@ -101,8 +103,8 @@
     notifications:"LINE 訊息 消息",profile:"頭像 头像 暱稱 昵称",reset:"重置 清除 重設 剧情初始化",apps:"應用程式 软件"
   };
   const normalize = v => v.normalize("NFKC").toLowerCase().replace(/[\s-]/g,"");
-  const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","apps"],["reset"]];
-  const sub = {about:"general",time:"general",profile:"account",alerts:"notifications"};
+  const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","apps"],["backup","reset"]];
+  const sub = {backup:"general",about:"general",time:"general",profile:"account",alerts:"notifications"};
   const boolKeys = ["flight","wifi","bluetooth","cell","hotspot","lowPower","wifiBeforeFlight"];
   const appearanceLabels = {light:"淺色",dark:"深色",system:"跟隨系統"};
   // A change to automatic mode can leave the current color unchanged.
@@ -117,6 +119,203 @@
     });
     panel.querySelector('[data-ps="follow-system"]')?.setAttribute("aria-checked",String(preference==="system"));
   }
+
+  // This view owns only transient UI state. No password, file or restore
+  // ticket is written to the simulated phone's settings.
+  function transferPage(host,page,phone) {
+    const engine=window.PhoneBackup,box=page.querySelector(".ps-backup"),heading=page.querySelector(".ps-nav h2");
+    const find=selector=>box.querySelector(selector);
+    const group=rows=>'<div class="ps-section">'+rows+'</div>';
+    const note=message=>'<p class="ps-info">'+message+'</p>';
+    const action=(id,label,style="")=>'<button type="button" data-pb="'+id+'" class="pb-button '+style+'">'+label+'</button>';
+    const choice=(id,label,d)=>'<button type="button" class="ps-row" data-pb="'+id+'">'+path(d,23)+'<span>'+label+'</span>'+chevron+'</button>';
+    const detail=(label,v)=>'<div class="ps-row"><span>'+esc(label)+'</span><span class="ps-value">'+esc(v)+'</span></div>';
+    const field=(id,label,hint,isNew)=>'<label class="ps-row"><span>'+label+'</span><input type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="'+(isNew?'new-password':'off')+'" id="pb-'+id+'" placeholder="'+hint+'" enterkeyhint="'+(id==="password"&&isNew?"next":"go")+'"></label>';
+    const size=bytes=>bytes<1024?bytes+" B":bytes<1048576?Math.ceil(bytes/1024)+" KB":(bytes/1048576).toFixed(1)+" MB";
+    let view="",file=null,output=null,ticket=null,shareFiles=null,busy=false,disposed=false;
+    const modal=document.createElement("dialog");
+    modal.className="pb-alert";
+    modal.setAttribute("aria-labelledby","pb-alert-title");
+    box.after(modal);
+    function show(key,title,body){
+      view=key;heading.textContent=title;
+      box.innerHTML=body+'<p role="alert" class="ps-info pb-error" hidden></p>';
+      page.scrollTop=0;
+    }
+    function warn(message){
+      const label=find(".pb-error");
+      label.hidden=false;label.textContent=message;
+      label.scrollIntoView({block:"nearest"});
+    }
+    function clear(){
+      if(ticket)engine?.cancel?.(ticket);
+      ticket=output=shareFiles=file=null;
+    }
+    function main(){
+      clear();
+      const graphic='<svg width="94" height="70" viewBox="0 0 94 70" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">'+
+        '<rect x="4" y="9" width="31" height="56" rx="7" opacity=".5"/><path d="M16 15h7m-9 44h11" opacity=".5"/>'+
+        '<rect x="56" y="4" width="34" height="62" rx="8" fill="currentColor" fill-opacity=".07"/><path d="M69 10h8m-6 50h5"/>'+
+        '<rect x="25" y="22" width="43" height="26" rx="13" fill="var(--ps-card)" stroke="none"/><path d="M24 35h36m-9-9 9 9-9 9" stroke-width="4"/></svg>';
+      show("main",labels.backup,group('<div class="pb-intro">'+graphic+'<strong>移轉 '+phone+' 的遊戲資料</strong>'+
+        '<p>將這位玩家在本機的聊天紀錄、照片、備忘錄、劇情、小遊戲進度和設定存成一個加密檔案。</p></div>')+
+        group(choice("export","建立備份","M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")+
+          choice("import","從檔案還原","M3 17V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 18l2-8h17l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"))+
+        note("1128 和 1206 需分別備份。換機時，請在新裝置開啟 "+phone+"，選取備份檔並輸入密碼。")+
+        note("訪客可直接還原。若已登入遊戲內的 LINE，請先在新裝置登入同一個玩家帳號。角色私聊與群聊會從備份還原，玩家之間的訊息需連網讀取。"));
+    }
+    function create(){
+      show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 8 個字元",true)+field("repeat","確認","再輸入一次",true))+
+        note("還原時需要這組密碼，忘記後無法找回。")+
+        group('<button type="button" class="ps-row ps-switch" data-pb="secrets" role="switch" aria-checked="false"><span>包含模型 API 設定與金鑰</span><i class="ps-toggle"></i></button>')+
+        note("預設不包含金鑰。開啟後，請妥善保管檔案和密碼，避免他人使用你的額度。")+action("create","建立加密備份","pb-primary"));
+    }
+    function select(){
+      clear();
+      show("select","從檔案還原",'<h3>備份檔案</h3><input type="file" hidden id="pb-file">'+
+        group('<button type="button" class="ps-row" data-pb="choose">'+path("M3 18V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",22)+'<span class="pb-filename">選擇備份檔</span>'+chevron+'</button>')+
+        '<h3>備份密碼</h3>'+group(field("password","密碼","建立備份時的密碼",false))+
+        note("請選擇自己建立的 "+phone+" 備份檔。檢查與解密都在本機進行，確認還原前不會更動資料。")+
+        action("inspect","檢查備份","pb-primary"));
+      find("#pb-file").onchange=event=>{
+        const chosen=event.target.files[0];if(!chosen)return;
+        file=chosen;
+        find(".pb-filename").textContent=file.name+" · "+size(file.size);
+        find(".pb-error").hidden=true;
+      };
+    }
+    function details(summary,bytes){
+      const date=new Date(summary.createdAt).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+      const rows=Object.entries(summary.counts||{}).map(([name,count])=>detail(name,count.toLocaleString("zh-TW"))).join("");
+      return group(detail("遊戲版本",summary.phone)+detail("建立時間",date)+detail("檔案大小",size(bytes))+
+        detail("模型 API 設定與金鑰",summary.includeSecrets?"已包含":"未包含"))+(rows?'<h3>備份內容</h3>'+group(rows):"");
+    }
+    function ready(){
+      const {blob,filename,summary}=output;
+      try{
+        const data={files:[new File([blob],filename,{type:blob.type||"application/octet-stream"})]};
+        if(navigator.share&&navigator.canShare?.(data))shareFiles=data;
+      }catch{}
+      show("ready","儲存備份",'<div class="pb-ready">'+path("M4 12l5 5 11-11",23)+'<strong>備份檔已建立</strong><p>'+esc(filename)+' · '+size(blob.size)+'</p></div>'+
+        action("download","下載備份檔","pb-primary")+(shareFiles?action("share","分享或儲存到「檔案」"):"")+
+        note("離開前請確認檔案已儲存。換機時，可透過 AirDrop 或 iCloud 雲碟將檔案帶到新裝置。")+details(summary,blob.size));
+    }
+    function preview(){
+      show("review","確認備份",details(ticket.summary,file.size)+
+        note("還原會以這份備份取代本機 "+phone+" 的遊戲資料。若要保留目前的進度，請先返回建立另一份備份。")+
+        action("restore","還原此備份","pb-primary")+action("cancel","取消"));
+    }
+    function pop(title,body){
+      modal.innerHTML='<strong id="pb-alert-title">'+title+'</strong>'+body;
+      if(!modal.open)modal.showModal();
+    }
+    function confirm(){
+      pop("取代目前的資料？",'<p>本機 '+phone+' 的進度與設定將被覆蓋。完成後會自動重新開啟遊戲。</p>'+
+        action("dismiss","取消")+action("confirm","取代並還原","ps-danger"));
+    }
+    async function run(id){
+      const restoring=id==="confirm",exporting=id==="create";
+      const password=find("#pb-password")?.value;
+      if(!engine)return warn("無法載入備份功能，請重新整理後再試。");
+      if(!restoring){
+        if(!exporting&&!file)return warn("請先選擇備份檔。");
+        if(!password)return warn("請輸入備份密碼。");
+        if(exporting&&password.length<8)return warn("備份密碼至少需要 8 個字元。");
+        if(exporting&&password!==find("#pb-repeat").value)return warn("兩次輸入的密碼不同，請重新確認。");
+      }
+      busy=true;
+      find(".pb-error").hidden=true;
+      document.activeElement?.blur();
+      const onProgress=message=>{if(!disposed&&busy)modal.querySelector("[role=status]").textContent=message};
+      try{
+        pop(restoring?"正在還原":exporting?"正在建立備份":"正在檢查備份",'<progress aria-hidden="true"></progress><p role="status">請保持此頁面開啟。</p>');
+        if(restoring){
+          await engine.restore({phone,backup:ticket,onProgress});
+          ticket=null;
+          location.reload();
+          return;
+        }
+        if(exporting){
+          const includeSecrets=find('[data-pb="secrets"]').getAttribute("aria-checked")==="true";
+          output=await engine.create({phone,password,includeSecrets,onProgress});
+          if(!disposed)ready();
+        }else{
+          ticket=await engine.inspect({phone,password,file,onProgress});
+          if(!disposed)preview();
+        }
+      }catch(e){
+        if(!disposed){
+          if(restoring)select();
+          warn(e?.message||"無法完成操作，請再試一次。");
+        }
+      }finally{
+        busy=false;
+        modal.close();
+        if(disposed)clear();
+      }
+    }
+    function download(){
+      const url=URL.createObjectURL(output.blob);
+      const link=document.createElement("a");
+      link.href=url;link.download=output.filename;
+      box.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    function clicked(e){
+      const button=e.target.closest("[data-pb]");if(!button||busy)return;
+      switch(button.dataset.pb){
+        case "export":return create();
+        case "import":return select();
+        case "choose":return find("#pb-file").click();
+        case "secrets":return button.setAttribute("aria-checked",String(button.getAttribute("aria-checked")!=="true"));
+        case "create":case "inspect":case "confirm":return run(button.dataset.pb);
+        case "download":return download();
+        case "share":return navigator.share(shareFiles).catch(e=>{if(e.name!=="AbortError"&&!disposed)warn("無法分享，請改用「下載備份檔」。")});
+        case "restore":return confirm();
+        case "dismiss":return modal.close();
+        case "cancel":return main();
+      }
+    }
+    function back(){
+      if(busy)return true;
+      if(modal.open){modal.close();return true}
+      if(view==="main")return false;
+      main();return true;
+    }
+    function key(event){
+      if(event.key==="Escape"){
+        event.stopImmediatePropagation();event.preventDefault();
+        if(!back())page.querySelector('[data-ps="back"]').click();
+      }
+      if(event.key!=="Enter"||event.isComposing||event.target.type!=="password"||busy)return;
+      event.preventDefault();
+      if(view==="create"&&event.target.id==="pb-password")find("#pb-repeat").focus();
+      else run(view==="create"?"create":"inspect");
+    }
+    function keyboard(){
+      const field=document.activeElement,v=window.visualViewport;
+      const gap=v&&field?.type==="password"&&box.contains(field)?Math.max(0,page.getBoundingClientRect().bottom-v.height-v.offsetTop):0;
+      box.style.paddingBottom=gap+"px";
+      if(gap)field.scrollIntoView({block:"nearest"});
+    }
+    function close(){
+      if(disposed)return;
+      disposed=true;observer.disconnect();window.removeEventListener("keydown",key,true);
+      window.visualViewport?.removeEventListener("resize",keyboard);
+      if(!busy)clear();
+      modal.close();modal.remove();box.replaceChildren();
+    }
+    const observer=new MutationObserver(()=>{if(!box.isConnected||!host.classList.contains("visible"))close()});
+    observer.observe(host,{childList:true,attributes:true,attributeFilter:["class"]});
+    window.addEventListener("keydown",key,true);
+    window.visualViewport?.addEventListener("resize",keyboard);
+    box.addEventListener("click",clicked);
+    modal.addEventListener("click",clicked);
+    modal.addEventListener("cancel",e=>{if(busy)e.preventDefault()});
+    main();
+    return {back,close};
+  }
+
 
   function mount(host, env) {
     const appearance=window.AppAppearance;
@@ -162,7 +361,8 @@
       cell:()=>pack(toggle("cell","行動數據")+row("hotspot"))+connectionNote,
       hotspot:()=>pack(toggle("hotspot","允許其他人加入"))+connectionNote,
       battery:()=>pack(toggle("lowPower","低耗電模式"))+text("此開關僅模擬低耗電狀態，不會調整手機亮度或限制背景活動。"),
-      general:()=>pack(row("about"))+pack(row("time"))+pack(row("reset")),
+      general:()=>pack(row("about"))+pack(row("time"))+pack(row("backup")+row("reset")),
+      backup:()=>'<section class="ps-backup"></section>',
       about:()=>pack(info("名稱",title+" 的 iPhone")+info("機型名稱","iPhone · "+env.phone)+info("語言","繁體中文")),
       time:()=>pack(info("自動設定","開啟")+info("時區",esc(Intl.DateTimeFormat().resolvedOptions().timeZone||"裝置時區"))),
       display:()=>'<h3>外觀</h3>'+pack(
@@ -186,7 +386,7 @@
     const root=host.querySelector(".ps-root"),q=s=>root.querySelector(s);
     const page=q(".ps-page"),results=q(".ps-items"),input=q("input"),find=q(".ps-find"),bar=q(".ps-title");
     const history=[];
-    let current="", previousScroll=0;
+    let current="", previousScroll=0, backupPage;
     const search = () => root.classList.contains("ps-searching");
     function restoreKeyboard(){
       root.style.removeProperty("--keyboard");
@@ -204,7 +404,9 @@
       bar.classList.toggle("ps-show",page.scrollTop>55);
     }
     function paint(pos=0){
+      backupPage?.close();backupPage=null;
       page.innerHTML=current?'<div class="ps-nav"><button aria-label="返回" data-ps="back">'+back+'</button><h2>'+labels[current]+'</h2></div>'+pages[current]():menu();
+      if(current==="backup")backupPage=transferPage(host,page,env.phone);
       bar.hidden=!!current;
       find.hidden=!!current;
       page.scrollTop=pos;
@@ -250,6 +452,7 @@
         return;
       }
       if(id==="back"){
+        if(backupPage?.back())return;
         const entry=history.pop();
         if(entry){current=entry.id;paint(entry.pos)}
         return;
