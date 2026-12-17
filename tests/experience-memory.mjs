@@ -453,3 +453,15 @@ test('the exact active outing and a long public post are searchable without over
   assert.equal(await api.bandVoom('今天大家好嗎',[],general),'');
   assert.equal(general.groupRecallSpeakers,undefined);
 });
+
+test('a recent generic acknowledgement cannot displace the named object or expose an unrelated exchange',()=>{
+  const {api,ctx,roleOwner}=setup();
+  ctx.lineStore.chats[ash].messages=['明天怕冷嗎','我幫妳留了紅色毛衣','那次約會在哪裡','我記得啊'].map((content,i)=>({
+    role:i%2?'assistant':'user',roleOwner,content,time:201+i
+  }));
+  for(const query of ['@阿信 我們私聊說好的毛衣還記得嗎','@阿信 我们私聊说好的毛衣还记得吗']){
+    const recall=api.band(query,[{id:'ashin'}]);
+    assert.match(recall.privateRecall.text,/明天怕冷嗎[\s\S]*紅色毛衣/);
+    assert.doesNotMatch(recall.privateRecall.text,/那次約會|我記得啊/);
+  }
+});
