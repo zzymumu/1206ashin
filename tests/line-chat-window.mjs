@@ -140,3 +140,47 @@ test('notification permission and a live subscription are separate checks',()=>{
   env.window.Notification.permission='denied';
   assert.match(status(),/已關閉/);
 });
+
+test('a failed band reply survives reload and retries its original text batch only once',()=>{
+  const calls=[];
+  const env={
+    LINE_GROUP_MEMBERS:[{id:'ashin'}],lineGroupLoadedStoryId:'s',lineActiveStoryId:'s',
+    activeApp:'line',lineView:'group-chat',StoryPhone:{leaving:false},lineCallActive:false,
+    lineGroupSending:false,lineHasQueued:()=>false,roleKey:()=> 'A/s',roleCheckScope:()=>{},
+    lineOwnedRows:rows=>rows.filter(m=>m.roleOwner==='A'),
+    lineQuotedGroupContext:m=>m.replyTo?.preview?'引用「'+m.replyTo.preview+'」\n':'',
+    sendLineGroupPayload:(message,options)=>{env.lineGroupSending=true;calls.push({message,...options})}
+  };
+  const section=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  const api=runInNewContext(section('  function normalizeLineGroupMessages(','  async function hydrateLineGroupHistory(')+
+    section('  function lineRetryableBandText(','  function lineCancelBandBatch(')+
+    '({normalize:normalizeLineGroupMessages,retry:lineRetryGroupReply})',env);
+  const base={role:'user',roleOwner:'A',type:'text',deliveryStatus:'read'};
+  const rows=env.lineGroupMessages=api.normalize([
+    {...base,id:'old',content:'其他人呢'},
+    {...base,id:'a',content:'等一下',replyTo:{preview:'講完整'}},
+    {...base,id:'foreign',roleOwner:'B',content:'另一個玩家的訊息'},
+    {...base,id:'b',content:'这么凶！！！！',deliveryStatus:'reply-failed',retryBatchIds:['a','foreign','b']}
+  ]);
+  assert.equal(rows.at(-1).deliveryStatus,'reply-failed');
+  api.retry('a');
+  env.lineActiveStoryId='other';api.retry('b');env.lineActiveStoryId='s';
+  env.lineHasQueued=()=>true;api.retry('b');env.lineHasQueued=()=>false;
+  assert.equal(calls.length,0);
+  api.retry('b');api.retry('b');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].message,rows.at(-1));
+  assert.equal(calls[0].retry,true);
+  assert.equal(calls[0].text,'等一下\n这么凶！！！！');
+  assert.equal(calls[0].prompt,'引用「講完整」\n等一下\n这么凶！！！！');
+  assert.equal(calls[0].prior.length,1);
+  assert.equal(calls[0].prior[0],rows[0]);
+  env.lineGroupSending=false;
+  rows.push({...base,id:'c',content:'最近的訊息'});api.retry('b');
+  assert.equal(calls.length,1);
+  rows.pop();
+  delete rows.at(-1).retryBatchIds;
+  api.retry('b');
+  assert.equal(calls[1].text,'这么凶！！！！');
+  assert.equal(calls[1].prior.length,2);
+});

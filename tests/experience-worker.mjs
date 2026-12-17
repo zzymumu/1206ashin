@@ -9,15 +9,16 @@ const allowed = {speaker: lead === 'chen' ? 'chen' : 'ashin', text:'我在這裡
 const outsider = {speaker:'masa', text:'不是我的回憶'};
 const group = {characterId:'group', groupMode:true, groupRecallSpeakers:['ashin']};
 
-function provider(t) {
+function provider(t, {rawMessage = false} = {}) {
   const calls = [];
   let answer;
   t.mock.method(console, 'info', () => {});
   t.mock.method(console, 'warn', () => {});
   t.mock.method(globalThis, 'fetch', async (_, init) => {
     calls.push(JSON.parse(init.body).messages);
-    const content = JSON.stringify(answer(calls.length));
-    return Response.json({choices:[{message:{content}, finish_reason:'stop'}]});
+    const reply = answer(calls.length);
+    const message = rawMessage ? reply : {content:JSON.stringify(reply)};
+    return Response.json({choices:[{message, finish_reason:'stop'}]});
   });
   return async (body, respond, expectedStatus = 200) => {
     calls.length = 0;
@@ -66,6 +67,67 @@ test('targeted group never falls back to a different speaker', async t => {
     const {count} = await send({...group, groupRecallSpeakers:['monster']}, () => ({}), 502);
     assert.equal(count, 1);
   }
+});
+
+test('LINE group reads attributed replies across provider formats without retrying', async t => {
+  const send = provider(t, {rawMessage:true});
+  const chat = {...group, groupRecallSpeakers:undefined, messages:[{role:'user', content:'这么凶！！！！'}]};
+  const bubble = {speaker:'ashin', text:'哪有兇妳啦'};
+  const payload = {messages:[bubble]};
+  for (const message of [
+    {content:payload}, {content:null, parsed:payload},
+    {content:{messages:[{speaker:'陳信宏（阿信）',text:bubble.text}]}},
+    {content:[{type:'text',text:'{"messages":[{"speaker":"ashin","text":"哪有'}, {type:'text',text:'兇妳啦"}]}'}]},
+    {content:[{type:'reasoning', text:'阿信：不能公開'}, {type:'output_text', text:JSON.stringify(payload)}]},
+    {content:'{"messages":[{"speaker":"ashin","text":"哪有兇妳啦",},],}'},
+    {content:'{"messages":["陳信宏：哪有兇妳啦"]}'},
+    {content:'{"messages":{"ashin":"哪有兇妳啦"}}'},
+    {content:'{"speaker":"ashin","reply":"哪有兇妳啦"}'},
+    {content:'【阿信】哪有兇妳啦'}, {content:'chen: 哪有兇妳啦'}
+  ]) {
+    const {data, count} = await send(chat, () => message);
+    assert.equal(count, 1, JSON.stringify(message));
+    assert.deepEqual(data.groupMessages, [bubble]);
+  }
+  const {data, count} = await send(chat, () => ({content:'{"messages":[{"speaker":"ashin","text":["哪有兇妳啦","我在聽"]}]}'}));
+  assert.equal(count, 1);
+  assert.deepEqual(data.groupMessages, [bubble, {speaker:'ashin', text:'我在聽'}]);
+});
+
+test('LINE group rejects ambiguous speakers, player impersonation and model reasoning', async t => {
+  const send = provider(t, {rawMessage:true});
+  const chat = {...group, groupRecallSpeakers:undefined};
+  for (const message of [
+    {content:'{"messages":[{"speaker":"user_AShin","text":"我在"}]}'},
+    {content:'{"messages":[{"speaker":"玩家","name":"阿信","text":"阿信：我在"}]}'},
+    {content:'陌生人：我在'}, {content:'我在'},
+    {content:['路人：我在',{type:'reasoning_content',text:'阿信：機密推理'}]},
+    {content:{messages:[{speaker:'阿信（瑪莎）',text:'我在'}]}},
+    {content:{messages:[{speaker:'阿信',text:'瑪莎：我在'}]}},
+    {content:{messages:[{speaker:'ashin',text:'訊息內容'}]}},
+    {content:[{type:'reasoning', text:'阿信：機密推理'}], reasoning_content:'阿信：機密推理'}
+  ]) {
+    const {data, count, prompt} = await send(chat, () => message, 502);
+    assert.equal(count, 2);
+    assert.equal(data.groupMessages, undefined);
+    assert.doesNotMatch(JSON.stringify(data) + prompt, /機密推理/);
+  }
+});
+
+test('LINE group applies speaker scope and private echo checks to recovered replies', async t => {
+  const send = provider(t, {rawMessage:true});
+  const scoped = {...group, groupPrivateRecall:{id:'ashin', text:'妳：藏在咖啡店二樓角落的藍色信封'}};
+  const {data, count} = await send(scoped, n => n === 1
+    ? {content:'【瑪莎】不是我的回憶'}
+    : {parsed:{messages:['瑪莎：不是我的回憶', '陳信宏：我在這裡']}});
+  assert.equal(count, 2);
+  assert.deepEqual(data.groupMessages, [{speaker:'ashin', text:'我在這裡'}]);
+  const split = await send(scoped, () => ({content:{messages:[{speaker:'ashin',text:'我在這裡\n瑪莎：我也在'}]}}));
+  assert.deepEqual(split.data.groupMessages, [{speaker:'ashin', text:'我在這裡'}]);
+  const denied = await send(scoped, () => ({content:'【阿信】二樓角落的藍色信封'}), 502);
+  assert.equal(denied.count, 1);
+  assert.match(denied.data.error, /私訊/);
+  assert.doesNotMatch(JSON.stringify(denied.data), /二樓角落的藍色信封/);
 });
 
 test('multiplayer games accept only exact audiences and bound the shared excerpt', async t => {

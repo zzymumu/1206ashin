@@ -1482,6 +1482,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-message-row.mine .line-group-message-bubble{border-radius:16px 16px 5px 16px;background:#a4e87a;color:#1d2b19}
 .line-group-message-row.mine .line-group-message-bubble.line-image-bubble{background:transparent;box-shadow:none;padding:0}
 .line-group-message-time{font-size:10px;line-height:1.25;color:#465762;font-weight:550;padding:0 4px}
+.line-group-message-time .line-band-retry{display:block;margin:0 0 2px auto;padding:4px 8px;min-height:30px;border:0;border-radius:15px;background:rgba(255,255,255,.92);color:#a52e24;font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .line-group-empty{margin:auto;text-align:center;color:#9aa1a9;font-size:12px;line-height:1.8;padding:24px}
 .line-group-typing{
   display:block;
@@ -6186,7 +6187,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         ...(type==="commerce_payment"&&item.payment&&typeof item.payment==="object"?{payment:item.payment}:{}),
         ...(type==="commerce_search"&&item.commerceSearch&&typeof item.commerceSearch==="object"?{commerceSearch:item.commerceSearch}:{}),
         time:messageTime,
-        deliveryStatus:item.role==="user"?(["failed","sending","pending"].includes(item.deliveryStatus)?"failed":"read"):"read"
+        ...(item.role==="user"&&item.deliveryStatus==="reply-failed"&&Array.isArray(item.retryBatchIds)
+          ?{retryBatchIds:item.retryBatchIds.filter(id=>typeof id==="string").slice(-500)}:{}),
+        deliveryStatus:item.role==="user"?(item.deliveryStatus==="reply-failed"?"reply-failed":["failed","sending","pending"].includes(item.deliveryStatus)?"failed":"read"):"read"
       };
     }).filter(Boolean);
   }
@@ -6298,7 +6301,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       bubbleContent=lineQuoteBlock(message,index,true)+bubbleContent;
     }
     const bubble='<div class="line-group-message-bubble'+(bubbleClass||" line-text-bubble")+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
-    const status=mine&&message.deliveryStatus==="failed"?"未送達　":mine&&message.deliveryStatus==="reply-failed"?"回覆失敗　":"";
+    const canRetry=mine&&index===lineGroupMessages.length-1&&!lineGroupSending&&lineRetryableBandText(message);
+    const status=canRetry?'<button type="button" class="line-band-retry" data-line-action="retry-group-reply" data-reply-id="'+lineEscape(message.id)+'" aria-label="重新取得群聊回覆">↻ 重試</button>'
+      :mine&&message.deliveryStatus==="failed"?"未送達　":mine&&message.deliveryStatus==="reply-failed"?"回覆失敗　":"";
     return '<div class="line-group-message-row '+(mine?"mine":sameSender?"theirs line-following":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span>'+lineReactionBadge(message,index)+'</div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
@@ -6432,13 +6437,31 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const batch=rows.filter(m=>m.lineQueued&&m.role==="user"&&!["failed","reply-failed"].includes(m.deliveryStatus));
     const last=batch.at(-1);
     if(!last||last.id!==id)return;
+    return lineSendBandBatch(rows,batch);
+  }
+  function lineRetryableBandText(row){
+    return row?.role==="user"&&row.deliveryStatus==="reply-failed"&&(!row.type||row.type==="text")
+      &&!row.calendarCancelId&&!!row.content?.trim()&&!row.lineQueued;
+  }
+  function lineRetryGroupReply(id){
+    if(!id||activeApp!=="line"||lineView!=="group-chat"||lineGroupLoadedStoryId!==lineActiveStoryId||
+       StoryPhone.leaving||lineCallActive||lineGroupSending||lineHasQueued("band"))return;
+    try{roleCheckScope(roleKey())}catch(error){showToast(error.message);return}
+    const rows=lineOwnedRows(lineGroupMessages,"mayday"),last=rows.at(-1);
+    if(last?.id!==id||last!==lineGroupMessages.at(-1)||!lineRetryableBandText(last))return;
+    const ids=new Set(last.retryBatchIds||[]);
+    const batch=rows.filter(m=>m===last||(ids.has(m.id)&&m.role==="user"&&(!m.type||m.type==="text")&&!m.calendarCancelId));
+    return lineSendBandBatch(rows,batch,true);
+  }
+  function lineSendBandBatch(rows,batch,retry=false){
+    const last=batch.at(-1),members=new Set(batch);
     // A reply to the previous batch may have arrived after these bubbles.
     // Keep the UI chronology, but present all unanswered lines last to the model.
-    const prior=rows.filter(m=>!m.lineQueued);
+    const prior=rows.filter(m=>!m.lineQueued&&!members.has(m));
     const text=batch.map(m=>m.content).join("\n").slice(-12000);
     const prompt=batch.map(m=>lineQuotedGroupContext(m)+m.content).join("\n").slice(-14000);
     for(const m of batch)delete m.lineQueued;
-    return sendLineGroupPayload(last,{prior,text,prompt});
+    return sendLineGroupPayload(last,{prior,text,prompt,retry,batchIds:batch.map(m=>m.id)});
   }
   function lineCancelBandBatch(earlier){
     // A card preview can finish after a new text was submitted. Only consume
@@ -6479,9 +6502,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const turnRows=prior.concat(queued?{...pending,content:queued.prompt}:pending);
     lineGroupPendingMessage=pending;lineGroupScrollPosition=Infinity;
     try{await saveLineGroupHistory()}catch(error){const index=lineGroupMessages.findIndex(m=>m.id===pending.id);
-      if(index>=0){if(queued)lineGroupMessages[index].deliveryStatus="failed";else lineGroupMessages.splice(index,1)}
+      if(index>=0){if(queued)lineGroupMessages[index].deliveryStatus=queued.retry?"reply-failed":"failed";else lineGroupMessages.splice(index,1)}
       lineGroupSending=false;lineGroupSetComposerBusy(false);lineGroupPendingMessage=null;lineRefreshBand();showToast(error.message||"群組訊息暫時無法儲存");return}
-    advanceLineStoryYear(content);
+    if(!queued?.retry)advanceLineStoryYear(content);
     pending=lineGroupMessages.find(message=>message&&message.id===pending.id)||pending;
     lineGroupPendingMessage=pending;
     lineRefreshBand();
@@ -6504,7 +6527,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     try{
       const turnVoom=await lineBandVoom(content,mentionedMembers,bandRecall);
       roleCheckScope(turnOwnerKey);
-      const response=queued&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{
+      const response=queued&&!queued.retry&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({...requestContext,...linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id)),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
       });
@@ -6513,7 +6536,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(!response.ok){const requestError=new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");if(data.finishReason)requestError.groupReplyFailed=true;throw requestError}
       const allowed=new Set(bandRecall.groupRecallSpeakers||LINE_GROUP_MEMBERS.map(item=>item.id));
       const replies=(Array.isArray(data.groupMessages)?data.groupMessages:[]).filter(item=>item&&allowed.has(item.speaker)&&typeof item.text==="string"&&item.text.trim()).slice(0,4);
-      if(!replies.length)throw new Error("大家這次沒有整理好訊息，再傳一次看看吧");
+      if(!replies.length)throw Object.assign(new Error("這次沒收到完整的群聊回覆，請再試一次"),{groupReplyFailed:true});
+      delete pending.retryBatchIds;
       pending.deliveryStatus="read";
       const now=Date.now();
       const replyStart=lineGroupMessages.length;
@@ -6542,11 +6566,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }
       lineRefreshBand();
     }catch(error){
-      pending.deliveryStatus=error&&error.groupReplyFailed?"reply-failed":"failed";lineGroupPendingMessage=null;
+      pending.deliveryStatus=error?.groupReplyFailed||queued?.retry?"reply-failed":"failed";
+      if(pending.deliveryStatus==="reply-failed"&&queued?.batchIds?.length>1)pending.retryBatchIds=queued.batchIds;
+      lineGroupPendingMessage=null;
       try{await saveLineGroupHistory()}catch(_){}
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       lineRefreshBand();
-      showToast(error.message||"群組暫時連線不穩定，請稍後再試");
+      if(error?.groupReplyFailed&&pending===lineGroupMessages.at(-1)&&lineRetryableBandText(pending)){
+        showToast("這次沒收到完整回覆，點訊息旁的「重試」就好");
+      }else showToast(error.message||"群組暫時連線不穩定，請稍後再試");
     }
   }
   async function sendLineGroupMessage(){
@@ -19653,6 +19681,7 @@ function bshopProductCard(id,item){
         if(name==="load-older-chat"){loadOlderLineChatMessages(action.dataset.chatScope||"direct");return}
         if(name==="open-chat"){openLineChat(action.dataset.characterId||"chen");return}
         if(name==="open-mayday-group"){openLineGroupChat();return}
+        if(name==="retry-group-reply"){lineRetryGroupReply(action.dataset.replyId);return}
         if(name==="open-mayday-member-profile"){openLineMaydayMemberProfile(action.dataset.memberId||"");return}
         if(name==="add-mayday-friend"){addLineMaydayFriend(action.dataset.memberId||"");return}
         if(name==="open-mayday-group-info"){openLineGroupInfo();return}

@@ -2077,67 +2077,118 @@ function parseGroupChatMessages(value, recallSpeakers = null) {
     "ashin":"ashin","chen":"ashin","chen xinhong":"ashin","chenxinhong":"ashin",
     "阿信":"ashin","陳信宏":"ashin","陈信宏":"ashin",
     "masa":"masa","masha":"masa","cai shengyan":"masa","caishengyan":"masa",
-    "瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa",
+    "瑪莎":"masa","玛莎":"masa","蔡昇晏":"masa","蔡升晏":"masa",
     "stone":"stone","shi jinhang":"stone","shijinhang":"stone",
     "石頭":"stone","石头":"stone","石錦航":"stone","石锦航":"stone",
     "guanyou":"guanyou","liu guanyou":"guanyou","liuguanyou":"guanyou",
     "冠佑":"guanyou","劉冠佑":"guanyou","刘冠佑":"guanyou"
   };
-  const raw = String(value || "").trim();
-  if (!raw) return [];
-  const fenced = raw.match(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i);
-  const cleaned = raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
-  const candidates = [cleaned];
-  if (fenced && fenced[1]) candidates.push(fenced[1].trim());
-  let payload = null;
-  for (const candidate of candidates) {
-    try { payload = JSON.parse(candidate); break; } catch (_) {}
-    const objectStart = candidate.indexOf("{");
-    const objectEnd = candidate.lastIndexOf("}");
-    if (objectStart >= 0 && objectEnd > objectStart) {
-      try { payload = JSON.parse(candidate.slice(objectStart, objectEnd + 1)); break; } catch (_) {}
-    }
-    const arrayStart = candidate.indexOf("[");
-    const arrayEnd = candidate.lastIndexOf("]");
-    if (arrayStart >= 0 && arrayEnd > arrayStart) {
-      try { payload = JSON.parse(candidate.slice(arrayStart, arrayEnd + 1)); break; } catch (_) {}
-    }
-  }
-  let items = Array.isArray(payload) ? payload
-    : Array.isArray(payload?.messages) ? payload.messages
-    : Array.isArray(payload?.groupMessages) ? payload.groupMessages
-    : Array.isArray(payload?.replies) ? payload.replies
-    : payload && typeof payload === "object" ? [payload] : [];
-  if (!items.length) {
-    const speakerLine = /^(monster|ashin|masa|stone|guanyou|怪獸|怪兽|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*(.+)$/i;
-    items = cleaned.split(/\r?\n/).map(line => {
-      const match = line.trim().match(speakerLine);
-      return match ? { speaker: match[1], text: match[2] } : null;
-    }).filter(Boolean);
+  // Only whole aliases identify a member. A player's ID can contain a nickname.
+  function member(name) {
+    if (typeof name !== "string") return "";
+    const key = name.trim().toLowerCase().replace(/[_\s-]+/g," ");
+    const pair = key.match(/^([^()（）/／]+)(?:[（(]([^()（）]+)[）)]|[/／]([^/／]+))$/);
+    const names = pair ? [pair[1].trim(),(pair[2] || pair[3]).trim()] : [key];
+    const id = aliases[names[0]];
+    return allowed.has(id) && names.every(n => aliases[n] === id) ? id : "";
   }
   const result = [];
-  for (const item of items.slice(0,4)) {
-    if (!item || typeof item !== "object") continue;
-    const rawSpeaker = String(item.speaker ?? item.speakerId ?? item.speaker_id ?? item.characterId ?? item.character_id ?? item.character ?? item.speakerName ?? item.speaker_name ?? item.name ?? item.id ?? item.role ?? "").trim();
-    const normalizedSpeaker = rawSpeaker.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-    const compactSpeaker = normalizedSpeaker.replace(/[\s.（）()【】「」『』]/g, "");
-    const speaker = allowed.has(compactSpeaker) ? compactSpeaker
-      : aliases[normalizedSpeaker] || aliases[compactSpeaker] ||
-        Object.entries(aliases).find(([alias]) => alias.length >= 2 && compactSpeaker.includes(alias.replace(/[\s.（）()【】「」『』]/g, "")))?.[1];
-    const rawText = typeof item.text === "string" ? item.text
-      : typeof item.content === "string" ? item.content
-      : typeof item.message === "string" ? item.message : "";
-    if (!speaker || !rawText.trim()) continue;
-    if (recallSpeakers && (!recallSpeakers.includes(speaker) ||
-        !(allowed.has(normalizedSpeaker) || Object.hasOwn(aliases, normalizedSpeaker)))) continue;
-    const text = toTraditionalTaiwan(rawText)
-      .replace(/^(?:怪獸|怪兽|溫尚翊|温尚翊|阿信|陳信宏|陈信宏|瑪莎|玛莎|蔡昇晏|石頭|石头|石錦航|石锦航|冠佑|劉冠佑|刘冠佑)\s*[：:]\s*/,"")
-      .replace(/^[（(].*[）)]$/u,"")
-      .replace(/[。．.]+$/u,"")
-      .trim().slice(0,180);
+  function addLine(line, speaker) {
+    const raw = line.trim().replace(/^[-*]\s+/, "").replace(/^\*\*([^*]+)\*\*/, "$1");
+    const label = raw.match(/^(?:【([^】]{1,32})】|\[([^\]]{1,32})\])\s*[：:]?\s*/)
+      || raw.match(/^([^：:\n]{1,32})[：:]\s*/);
+    let body = raw;
+    if (label) {
+      const name = label[1] || label[2];
+      const named = member(name);
+      if (named && speaker && speaker !== named) return;
+      if (named) {
+        speaker = named;
+        body = raw.slice(label[0].length);
+      } else if (/^(?:user|player|system|assistant|玩家|妳|你|我)$/i.test(name.trim())) return;
+    }
+    if (recallSpeakers && !recallSpeakers.includes(speaker)) return;
+    if (!speaker || /^(?:訊息內容|消息内容|另一則訊息|另一条消息|\.{3}|…|null|undefined)$/i.test(body.trim()) ||
+        /[{}]|\x60{3}|<\/?(?:think|analysis|reasoning)\b/i.test(body)) return;
+    const text = toTraditionalTaiwan(body)
+      .replace(/^[（(].*[）)]$/u,"").replace(/[。．.]+$/u,"").trim().slice(0,180);
     if (text) result.push({speaker,text});
   }
+  function read(input, speaker = "", depth = 0) {
+    if (depth > 6 || result.length >= 4 || input == null) return;
+    if (Array.isArray(input)) {
+      for (const item of input.slice(0,32)) read(item,speaker,depth+1);
+      return;
+    }
+    if (typeof input === "string") {
+      const raw = input.trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
+      if (!raw || /<\/?(?:think|analysis|reasoning)\b/i.test(raw)) return;
+      // Accept JSON in a code fence or with a short preface. Repair only
+      // trailing commas outside quoted strings, never evaluate model output.
+      const start = raw.search(/[\[{]/);
+      const preface = start > 0 ? raw.slice(0,start).trim() : "";
+      if (preface && /^(?:user|player|玩家|我)\s*[：:]/i.test(preface)) return;
+      if (start === 0 || (!speaker && start > 0) || raw.startsWith('"')) {
+        const end = raw.lastIndexOf(raw[start] === "[" ? "]" : "}");
+        const candidate = raw.startsWith('"') ? raw : raw.slice(start,end+1);
+        if (candidate) {
+          let decoded;
+          try { decoded = JSON.parse(candidate); }
+          catch {
+            const fixed = candidate.replace(/"(?:\\.|[^"\\])*"|,\s*(?=[}\]])/g, token => token.startsWith(",") ? "" : token);
+            if (fixed !== candidate) try { decoded = JSON.parse(fixed); } catch {}
+          }
+          if (decoded !== undefined) return read(decoded,speaker,depth+1);
+        }
+      }
+      if (/[{}]/.test(raw)) return;
+      if (speaker && !/\n\s*(?:【|\[|[^\n：:]{1,32}[：:])/.test(raw)) addLine(raw,speaker);
+      else for (const line of raw.split(/\r?\n/,32)) {
+        if (result.length >= 4) break;
+        addLine(line,speaker);
+      }
+      return;
+    }
+    if (typeof input !== "object" || ["user","system","tool","developer"].includes(input.role) ||
+        /^(?:reasoning|thinking|analysis|refusal|redacted_thinking)(?:_|$)/i.test(input.type)) return;
+    const name = input.speaker ?? input.speakerId ?? input.speaker_id ?? input.characterId ??
+      input.character_id ?? input.character ?? input.speakerName ?? input.speaker_name ??
+      input.sender ?? input.name ?? input.id ?? (input.role !== "assistant" ? input.role : undefined);
+    if (name !== undefined) {
+      const id = member(name);
+      if (!id || (speaker && speaker !== id) || (recallSpeakers && !recallSpeakers.includes(id))) return;
+      speaker = id;
+    }
+    const inner = input.messages ?? input.groupMessages ?? input.replies ?? input.bubbles ??
+      input.text ?? input.content ?? input.message ?? input.reply ?? input.data;
+    if (inner != null) return read(inner,speaker,depth+1);
+    for (const [key,body] of Object.entries(input).slice(0,32)) {
+      const id = member(key);
+      if (id && (!speaker || speaker === id)) read(body,id,depth+1);
+    }
+  }
+  read(value);
   return result;
+}
+
+function parseGroupChoice(choice, recallSpeakers) {
+  const message = choice?.message;
+  if (!message || message.refusal || choice.finish_reason === "content_filter") return [];
+  const content = message.parsed ?? message.content;
+  if (Array.isArray(content) && content.every(part => part?.type && !part.speaker && !part.speakerId &&
+      !part.speaker_id && !part.characterId && !part.name && !part.role && !part.sender)) {
+    const parts = content.filter(part => part?.type === "text" || part?.type === "output_text")
+      .map(part => part.text?.value ?? part.text).filter(text => typeof text === "string");
+    const joiner = /^(?:\{|\[)/.test(parts[0]?.trim()) ? "" : "\n";
+    return parseGroupChatMessages(parts.join(joiner),recallSpeakers);
+  }
+  return parseGroupChatMessages(content,recallSpeakers);
+}
+
+function groupReplyFormat(speakers = ["monster","ashin","masa","stone","guanyou"]) {
+  return '【群聊訊息格式】只輸出一個 JSON 物件 {"messages":[{"speaker":"'+speakers[0]+'","text":"訊息內容"}]}。'
+    + '產生 1 至 4 則實際回覆，speaker 只可選 '+speakers.join("、")+'，每則 text 只寫一句台灣口語。'
+    + '歷史對話的姓名前綴只用來辨識發言者，不要複製前綴、範例文字、角色設定或加上說明。';
 }
 
 const DEFAULT_PUBLIC_CONFIG = { characterNotes: "", globalStoryRules: "", storyTemplates: [] };
@@ -6230,7 +6281,8 @@ const lineWorker = {
       !transferContext && !hasUploadedSimulator && !groupMode && !body.gameShopPay && !body.requestSongRecommendation &&
         (!body.channelMode||body.channelMode==="line") && !voiceRequested
         ? globalThis.LineMoments.prompt(characterId,body.lineMoment,storyMode,body.storySettings||{},inferStoryEconomyYear(body.storySettings)) : "",
-      linePersonaPrompt(body,personaRows)
+      linePersonaPrompt(body,personaRows),
+      groupMode ? groupReplyFormat(recallSpeakers) : ""
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
         if (!ctx?.lineBackgroundReply) console.info("1206 group prompt prepared", {
@@ -6347,28 +6399,20 @@ const lineWorker = {
       }
       if (groupMode) {
         failureStage = "parse_group_response";
-        let groupMessages = parseGroupChatMessages(modelReply, recallSpeakers);
+        let groupMessages = parseGroupChoice(completionChoice, recallSpeakers);
         // Retry once when a compatible provider ignores the required group-message JSON shape.
         if (!groupMessages.length && !["length","content_filter","aborted","insufficient_system_resource"].includes(finishReason)) {
           try {
-            const repairInstruction = "【群聊 JSON 格式校正｜本輪最高優先】請只輸出一個可直接 JSON.parse 的 JSON 物件，格式必須是：{\"messages\":[{\"speaker\":\"ashin\",\"text\":\"訊息內容\"}]}。speaker 只能是 monster、ashin、masa、stone、guanyou。只輸出 1 至 3 則自然短訊息，不要 Markdown、程式碼框、前言、結尾或任何額外文字。";
-            const repairPrompt = finalSystemPrompt + "\n\n" + (recallSpeakers
-              ? '請只輸出合法 JSON {"messages":[{"speaker":"'+recallSpeakers[0]+'","text":"訊息內容"}]}，遵守本輪發言名單。'
-              : repairInstruction);
+            const repairPrompt = finalSystemPrompt + "\n\n請重新產生群聊回覆，務必遵守最後的 JSON 格式，不要加上 Markdown 或說明。";
             const retryUpstream = await callPlayerApi(apiConfig, [
               { role: "system", content: repairPrompt },
               ...generationMessages
             ], { model: model, enableThinking: false, maxTokens: Math.min(maxTokens, 1400), jsonMode: true });
             if (retryUpstream.ok) {
               const retryResult = await retryUpstream.json();
-              const retryContent = retryResult?.choices?.[0]?.message?.content;
-              const retryReply = typeof retryContent === "string"
-                ? retryContent.trim()
-                : Array.isArray(retryContent)
-                  ? retryContent.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n").trim()
-                  : "";
-              const retryFinishReason = retryResult?.choices?.[0]?.finish_reason || "unknown";
-              groupMessages = parseGroupChatMessages(retryReply, recallSpeakers);
+              const retryChoice = retryResult?.choices?.[0];
+              const retryFinishReason = retryChoice?.finish_reason || "unknown";
+              groupMessages = parseGroupChoice(retryChoice, recallSpeakers);
               if (!ctx?.lineBackgroundReply) console.info("1206 group format retry completed", {
                 model: model,
                 finishReason: retryFinishReason,
@@ -6384,10 +6428,8 @@ const lineWorker = {
         if (!groupMessages.length) {
           if (!ctx?.lineBackgroundReply) console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
           const groupError = finishReason === "length"
-            ? "群聊回覆超出長度限制（finish_reason=length），請稍後再試"
-            : (finishReason === "insufficient_system_resource" || finishReason === "aborted")
-              ? "服務商中斷了群聊回覆（finish_reason=" + finishReason + "），請稍後再試"
-              : "群聊回覆格式無法解析（finish_reason=" + finishReason + "），請稍後再試";
+            ? "這次群聊回覆太長了，請再試一次"
+            : "這次沒收到完整的群聊回覆，請再試一次";
           return jsonResponse(request, { error: groupError, finishReason: finishReason }, 502);
         }
         if (privateRecall) {
