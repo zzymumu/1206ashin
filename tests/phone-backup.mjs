@@ -27,6 +27,9 @@ function fixture(edition=phone,owner='guest:reader',secondary=false){
 test('both directions live together in Settings and maintenance precedes game hydration',()=>{
   const settings=readFileSync(new URL('../assets/phone-settings.js',import.meta.url),'utf8');
   assert.match(settings,/備份與移轉/);
+  const transfer=settings.slice(settings.indexOf('function transferPage('),settings.indexOf('function preview()'));
+  assert.ok(transfer.includes('從檔案還原'));
+  assert.ok(!transfer.includes(other),'Backup instructions must only name this edition');
   for(const label of ['建立備份','從檔案還原'])assert.ok(settings.includes(label));
   const start=html.indexOf('window.PhoneBackup.resume()');
   assert.ok(start>0&&start<html.lastIndexOf('hydrateLineHistories()'));
@@ -53,7 +56,7 @@ test('multipart file authenticates header, password and all bytes; media survive
   const bytes=new Uint8Array(await encrypted.arrayBuffer());
   bytes[bytes.length-19]^=1;
   await assert.rejects(f.crypt(new Blob([bytes]),pw,()=>{}));
-  await assert.rejects(fixture(other).crypt(encrypted,pw,()=>{}),new RegExp(phone));
+  await assert.rejects(fixture(other).crypt(encrypted,pw,()=>{}),e=>e.message.includes(other)&&!e.message.includes(phone));
 });
 test('credentials, ephemeral replies, foreign records and sibling databases are out of scope',async()=>{
   const f=fixture(),user=f.identity();
@@ -94,3 +97,12 @@ test('legacy ownership boundaries and mixed shared notes are retained',()=>{
   assert.deepEqual(remaining,{v:1,folders:[{owner:secondary.owner,id:'other'}]});
 });
 
+
+test('a four-digit password accepts leading zeroes and a shorter one cannot create a backup',async()=>{
+  const f=fixture(),quiet=()=>{};
+  const {plain,metadata}=f.serialize({message:'換機'});
+  await assert.rejects(f.crypt(plain,'123',quiet,metadata),/至少需要 4 位/);
+  const file=await f.crypt(plain,'0123',quiet,metadata);
+  assert.deepEqual(await f.crypt(file,'0123',quiet),{message:'換機'});
+  await assert.rejects(f.crypt(file,'0124',quiet),/密碼不正確/);
+});

@@ -19,7 +19,7 @@ function requirePhone(id){
   check(window.crypto?.subtle&&window.indexedDB,"此瀏覽器不支援安全備份，請使用新版 Safari 或 Chrome。");
 }
 async function derive(password,header){
-  check(typeof password==="string"&&password.length>=8,"備份密碼至少需要 8 個字元。");
+  check(typeof password==="string"&&password.length>=4,"備份密碼至少需要 4 位，可使用純數字。");
   const key=await crypto.subtle.importKey("raw",utf.encode(password),"PBKDF2",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt:header.slice(12,28)},key,
     {name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
@@ -115,7 +115,7 @@ async function crypt(input,password,progress,meta){
     check(decode.decode(head.subarray(0,8))===signature,"請選擇遊戲建立的 .phonebackup 備份檔。");
     const edition=decode.decode(head.subarray(8,12));
     check(["1128","1206"].includes(edition));
-    check(edition===phone,"這是 "+edition+" 的備份，請在 "+edition+" 還原。");
+    check(edition===phone,"備份版本不符，請選擇 "+phone+" 的備份檔。");
   }
   const size=info.getFloat64(36), count=Math.ceil(size/chunk), length=info.getUint32(44);
   check(Number.isSafeInteger(size)&&size>=length&&length>0&&count<2**32);

@@ -161,14 +161,14 @@
         '<p>將這位玩家在本機的聊天紀錄、照片、備忘錄、劇情、小遊戲進度和設定存成一個加密檔案。</p></div>')+
         group(choice("export","建立備份","M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")+
           choice("import","從檔案還原","M3 17V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 18l2-8h17l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"))+
-        note("1128 和 1206 需分別備份。換機時，請在新裝置開啟 "+phone+"，選取備份檔並輸入密碼。")+
+        note("換機時，在新裝置開啟 "+phone+"，點選「從檔案還原」，再選取備份檔並輸入密碼。")+
         note("訪客可直接還原。若已登入遊戲內的 LINE，請先在新裝置登入同一個玩家帳號。角色私聊與群聊會從備份還原，玩家之間的訊息需連網讀取。"));
     }
     function create(){
-      show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 8 個字元",true)+field("repeat","確認","再輸入一次",true))+
+      show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 4 位，可用純數字",true)+field("repeat","確認","再輸入一次",true))+
         note("還原時需要這組密碼，忘記後無法找回。")+
         group('<button type="button" class="ps-row ps-switch" data-pb="secrets" role="switch" aria-checked="false"><span>包含模型 API 設定與金鑰</span><i class="ps-toggle"></i></button>')+
-        note("預設不包含金鑰。開啟後，請妥善保管檔案和密碼，避免他人使用你的額度。")+action("create","建立加密備份","pb-primary"));
+        note("預設不包含金鑰。若要一起備份，建議使用較長的密碼，並妥善保管檔案。")+action("create","建立加密備份","pb-primary"));
     }
     function select(){
       clear();
@@ -220,7 +220,7 @@
       if(!restoring){
         if(!exporting&&!file)return warn("請先選擇備份檔。");
         if(!password)return warn("請輸入備份密碼。");
-        if(exporting&&password.length<8)return warn("備份密碼至少需要 8 個字元。");
+        if(exporting&&password.length<4)return warn("備份密碼至少需要 4 位，可使用純數字。");
         if(exporting&&password!==find("#pb-repeat").value)return warn("兩次輸入的密碼不同，請重新確認。");
       }
       busy=true;
@@ -310,6 +310,7 @@
     window.addEventListener("keydown",key,true);
     window.visualViewport?.addEventListener("resize",keyboard);
     box.addEventListener("click",clicked);
+    box.addEventListener("input",e=>{if(e.target.type==="password")find(".pb-error").hidden=true});
     modal.addEventListener("click",clicked);
     modal.addEventListener("cancel",e=>{if(busy)e.preventDefault()});
     main();
