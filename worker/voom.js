@@ -58,7 +58,7 @@ export function voomAction(body, characterId) {
 
 // Catch verbatim private echoes even if the model disregards visibility. A
 // phrase already written publicly in the post or its thread can be repeated.
-function privateEcho(text, recall, visible) {
+export function privateEcho(text, recall, visible) {
   const compact = s => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
   const output = compact(text), hidden = compact(recall), published = compact(visible);
   for (let i=0; i+8<=output.length; i++) {

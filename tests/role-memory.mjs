@@ -18,6 +18,7 @@ const client=[
   part('  function loadLineSocialSession','  function saveLineSocialSession'),
   part('  function lineCallHistoryStorageId()', '  function lineCallHistoryFallbackKey()'),
   part('  let roleRoomId=', '  const roleAvatarDrafts='),
+  part('  function voomName(', '  function lineVoomComposerHtml('),
   part('  async function roleReply(', '  async function roleKickMember('),
   part('  function crossSurfaceRecallScore(', '  function dateMemoryClean('),
   part('  function lineStorySaveLocalKeyAllowed(', '  async function lineStorySaveReadAllFromDb('),
@@ -60,7 +61,8 @@ function open(raw=new Store(),player='P1'){
   const ctx={lineStorySaveBusy:false,StoryPhone,window,localStorage:storage,crypto,LINE_SOCIAL_STORAGE_KEY:login,
     LINE_CALL_CHARACTER_ID:multi?'chen':'monster',LINE_STORY_SAVE_APP:app,STORY_BRANCH_KEY:'branch',
     lineSocialSession:session(player),LINE_GROUP_MEMBERS:[],lineVoomAcceptedMemberIds:()=>[],
-    roleRefresh(){},lineStoryForReply:()=>({}),lineStorySettingsForApi:()=>({}),hydrateLineHistories:async()=>{},
+    voomAuthorScope:()=>StoryPhone.id,lineVoomLoading:null,lineVoomLoaded:true,lineVoomPosts:[],lineVoomDateLabel:String,
+    hydrateLineGroupHistory:async()=>{},roleRefresh(){},lineStoryForReply:()=>({}),lineStorySettingsForApi:()=>({}),hydrateLineHistories:async()=>{},
     lineStoryMemoryResetAt:()=>0,lineStorySaveCurrentStoryId:()=>StoryPhone.id,buildDateMemoryRecallContext:()=>"",
     lineMaydayCharacterId:id=>id,LINE_API_URL:'https://example.test/chat',
     lineApiRequestContext:async()=>({apiConfig:{provider:'deepseek',model:'deepseek-v4-pro',apiKey:'offline-only'}}),
@@ -201,12 +203,15 @@ test('mixed groups give legacy conversations only to the original fixed particip
   x.ctx.lineVoomAcceptedMemberIds=()=>['monster'];
   x.ctx.lineGroupMemberDisplayName=()=> '怪獸';
   x.ctx.lineGroupMember=()=>({nickname:'怪獸'});
+  x.ctx.lineVoomPosts=[{id:'v',createdAt:70,author:'you',text:'好友限定的車票',roleOwner:'player:P1',comments:[]},
+    {id:'q',createdAt:72,author:'you',text:'其他帳號的留言',roleOwner:'player:P2',comments:[]}];
   x.ctx.lineStore={chats:{monster:{messages:[row('未歸戶的私聊'),row('怪獸的私聊',2,{roleOwner:'player:P1'})]}}};
   x.ctx.lineGroupMessages=[row('未歸戶的群聊'),row('怪獸看過的群聊',3,{roleOwner:'player:P1'})];
   x.ctx.buildDateMemoryRecallContext=id=>id==='monster'?'怪獸的約會':'';
-  x.put(a,[row('個人行程')]);await x.send('g','週末');
+  x.put(a,[row('個人行程')]);await x.send('g','週末 VOOM 留言');
   assert.match(prompt(a),/個人行程/);assert.doesNotMatch(prompt('monster'),/個人行程/);
-  for(const w of ['怪獸的私聊','怪獸看過的群聊','怪獸的約會','未歸戶的私聊','未歸戶的群聊']){
+  assert.doesNotMatch(prompt('monster'),/其他帳號的留言/);
+  for(const w of ['好友限定的車票','怪獸的私聊','怪獸看過的群聊','怪獸的約會','未歸戶的私聊','未歸戶的群聊']){
     assert.ok(prompt('monster').includes(w));assert.ok(!prompt(a).includes(w));
   }
 });

@@ -125,3 +125,36 @@ test('solo dates retain the selected participant’s private context', async t =
   for (const key of ['PERSONAL_DM','PERSONAL_BOND','PERSONAL_EVENT']) assert.ok(prompt.includes(key), key);
   assert.doesNotMatch(prompt, /OTHER_BOND|DATE_SHARED/);
 });
+
+test('the final date prompt includes the public thread once only for the exact cast',async t=>{
+  const send=provider(t);
+  for(const roster of [[lead],participants]){
+    for(const [ids,ok] of [[roster,true],[[...roster].reverse(),true],[['stone'],false],[[lead,lead],false],[[],false],[undefined,false]]){
+      const {prompt}=await send({...scene,dateParticipants:roster,voomContext:'UNSCOPED-VOOM',
+        dateVoom:{ids,text:'本人的公開回覆 PUBLIC-THREAD'}},dateAnswer);
+      assert.equal(prompt.split('PUBLIC-THREAD').length-1,Number(ok));
+      assert.doesNotMatch(prompt,/UNSCOPED-VOOM/);
+      if(roster.length>1)assert.doesNotMatch(prompt,/PERSONAL_DM/);
+    }
+  }
+});
+
+test('private hints stay with one targeted band speaker and cannot be repeated publicly',async t=>{
+  const send=provider(t);
+  const groupPrivateRecall={id:'ashin',text:'妳：藏在咖啡店二樓角落的藍色信封'};
+  const scoped={...group,groupPrivateRecall};
+  const regular=()=>({messages:[allowed]});
+  const answer=await send(scoped,regular);
+  assert.match(answer.prompt,/二樓角落的藍色信封/);
+  for(const ids of [undefined,['ashin','masa'],['masa']]){
+    const body={...scoped,groupRecallSpeakers:ids};
+    const {prompt}=await send(body,()=>({messages:[outsider]}));
+    assert.doesNotMatch(prompt,/二樓角落的藍色信封/);
+  }
+  const {data}=await send(scoped,()=>({messages:[{...allowed,text:'二樓角落的藍色信封'}]}),502);
+  assert.equal(data.groupMessages,undefined);
+  assert.doesNotMatch(JSON.stringify(data),/二樓角落的藍色信封/);
+  const publicText='二樓角落的藍色信封';
+  const shared=await send({...scoped,messages:[{role:'user',content:publicText}]},()=>({messages:[{...allowed,text:publicText}]}));
+  assert.equal(shared.data.groupMessages[0].text,publicText);
+});

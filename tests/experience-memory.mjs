@@ -16,6 +16,7 @@ const source=[
   readFileSync(new URL('../assets/date-story.js',import.meta.url),'utf8'),
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
   part('  const roleCanonicalId=', '  const roleLegacyKey='),
+  part(multi?'  function lineGroupRowsForMember(':'  function lineGroupPromptMessageText(',multi?'  function lineGroupChatRow(':'  async function sendLineGroupPayload('),
   part('  function dateBaseKey()', '  function renderDateApp()'),
   part('  async function sendDateTurn(', '  const DRAW_GAME_STORAGE_KEY'),
   part('  function normalizeLineMemories(', '  function lineTimelineToday('),
@@ -24,7 +25,7 @@ const source=[
   part('  function voomPostVoice(', '  async function triggerLineVoomMemberReaction('),
   part('  async function addLineVoomComment(', '  async function triggerLineVoomCommentReplies('),
   part('  async function triggerLineVoomCommentReply(', '  function lineWalletPage('),
-  '({collect:lineExperience,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI,voom:lineVoomContextForPrompt,normalize:normalizeLineVoomPost,comment:addLineVoomComment,reply:triggerLineVoomCommentReply,dm:appendLineVoomPrivateMessage,parse:parseLineVoomReaction,repeats:voomRepeatsPost})'
+  '({collect:lineExperience,groupInDM:buildLineGroupSharedContext,bandVoom:lineBandVoom,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI,voom:lineVoomContextForPrompt,normalize:normalizeLineVoomPost,comment:addLineVoomComment,reply:triggerLineVoomCommentReply,dm:appendLineVoomPrivateMessage,parse:parseLineVoomReaction,repeats:voomRepeatsPost})'
 ].join('\n');
 function setup(guest=false){
   // 1128's StoryPhone wraps localStorage, 1206 additionally embeds the active story in date keys.
@@ -313,4 +314,142 @@ test('post style learns only recurring sentence endings and previous public post
   assert.equal(api.repeats(prior+'耶','ashin',ctx.lineVoomPosts),true);
   assert.equal(api.repeats('車票上原來是昨天的日期','ashin',ctx.lineVoomPosts),false);
   assert.equal(api.repeats(prior,'monster',ctx.lineVoomPosts),false);
+});
+
+test('VOOM → band → DM → solo and shared date → VOOM keeps the actual exchange and excludes strangers',async()=>{
+  const {api,ctx,roleOwner,key}=setup();
+  const post={id:'post',author:'monster',roleOwner,createdAt:120,text:'花蓮的火車',
+    comments:[{id:'p',author:'ashin',time:121,text:'要哪個位置'},
+      {id:'mine',author:'you',parentId:'p',time:122,text:'藍色車票留給你'},
+      {id:'answer',author:'ashin',parentId:'mine',time:123,text:'我坐靠窗'}]};
+  ctx.lineVoomPosts=[post,{...post,id:'intruder',roleOwner:'player:q',text:'OTHER-ACCOUNT'}];
+  const band=api.band('剛剛VOOM的藍色車票',[]);
+  const thread=await api.bandVoom('剛剛VOOM的藍色車票',[],band);
+  assert.deepEqual([...band.groupRecallSpeakers],['monster','ashin']);
+  assert.match(thread,/回覆 ashin.*藍色車票[\s\S]+回覆 玩家.*我坐靠窗/);
+  assert.equal(await api.bandVoom('VOOM',[{id:'stone'}],{}),'');
+  assert.equal(await api.bandVoom('大家好',[],{}),'');
+  assert.match(await api.voom('蓝色车票',ash),/藍色車票/);
+  const scene=ids=>({id:ids[0],ids,key,roleOwner,place:'花蓮',turns:[{role:'assistant',content:'月台上有點冷'}],createdAt:130});
+  for(const ids of [[ash],['monster',ash],['monster','stone']]){
+    ctx.dateScene=scene(ids);
+    await api.turn(ctx.dateScene,'我们说过的蓝色车票呢');
+    assert.equal(ctx.dateNavState.error,undefined);
+    const {dateVoom,sharedDateContext,dateParticipantContext}=ctx.dateBody;
+    if(ids.includes('stone'))assert.equal(dateVoom,undefined);
+    else {
+      assert.deepEqual([...dateVoom.ids],ids);
+      assert.match(dateVoom.text,/花蓮的火車[\s\S]*哪個位置[\s\S]*藍色車票[\s\S]*我坐靠窗/);
+      assert.doesNotMatch(dateVoom.text,/OTHER-ACCOUNT|PRIVATE|MAYDAY|-DM/);
+    }
+    if(ids.length>1){
+      assert.equal(dateParticipantContext,'');
+      assert.doesNotMatch(sharedDateContext,/PRIVATE|-DM/);
+    }else assert.match(dateParticipantContext,/ASH-DM/);
+  }
+  ctx.lineVoomPosts=[];ctx.dateScene=scene([ash]);
+  await api.turn(ctx.dateScene,'我收好剛才選的票');
+  assert.equal(ctx.dateBody.dateVoom,undefined);
+  await api.social('ashin','回覆',[],false,false,'',post);
+  assert.match(ctx.socialBody.voomTurn.recall,/我收好剛才選的票/);
+  assert.doesNotMatch(JSON.stringify(ctx.socialBody.messages),/我收好剛才選的票/);
+  await api.social('monster','回覆',[],false,false,'',post);
+  assert.doesNotMatch(ctx.socialBody.voomTurn.recall,/我收好剛才選的票/);
+});
+
+test('a cold start can read just the active story’s saved date, never a draft, private feeling or old account',async()=>{
+  const {api,ctx,roleOwner,key,save}=setup();
+  save(key,{id:ash,key,roleOwner,ids:[ash],place:'海生館',draft:'DRAFT',createdAt:190,
+    unfinished:{paragraphs:[{text:'UNFINISHED'}]},turns:[{role:'assistant',content:'在水母旁邊替妳拍照'}]});
+  const line=api.private(ash,false,'水母');
+  assert.match(line,/進行中的約會[\s\S]*水母旁邊/);
+  assert.doesNotMatch(line,/DRAFT|UNFINISHED/);
+  assert.equal(ctx.dateScene,null);
+  assert.doesNotMatch(api.private('monster',false,'水母'),/水母旁邊/);
+  assert.doesNotMatch(api.private(ash,false,'水母',false),/水母旁邊/);
+  await api.social('ashin','回覆',[],true);
+  assert.match(ctx.socialBody.voomTurn.recall,/水母旁邊/);
+  ctx.story='second';assert.doesNotMatch(api.private(ash,false,'水母'),/水母旁邊/);
+  ctx.story='first';ctx.scope='player:q';assert.doesNotMatch(api.private(ash,false,'水母'),/水母旁邊/);
+  ctx.scope=roleOwner;ctx.reset=195;assert.doesNotMatch(api.private(ash,false,'水母'),/水母旁邊/);
+});
+
+test('a matched band line outside the recent excerpt still reaches the DM with its answer, once',()=>{
+  const {api,ctx,roleOwner}=setup();
+  const row=(content,time,extras={})=>({role:'assistant',speakerId:'monster',roleOwner,time,content,...extras});
+  ctx.lineGroupMessages=[row('藍色車票還在嗎',2,{role:'user'}),row('收在吉他的背袋裡',3),
+    row('不該看到的車票',4,{visibleTo:['monster']}),row('別人的車票',5,{roleOwner:'player:q'}),
+    row('失敗的車票',6,{deliveryStatus:'failed'}),
+    ...Array.from({length:250},(_,i)=>row('練團結束'.repeat(18)+i,10+i))];
+  const text=api.groupInDM('蓝色车票',ash);
+  assert.match(text,/妳：藍色車票還在嗎\nmonster：收在吉他的背袋裡/);
+  assert.equal(text.split('收在吉他的背袋裡').length,2);
+  assert.match(text,/249$/);
+  assert.ok(text.length<=(multi?4500:6000));
+  assert.doesNotMatch(text,/不該看到|別人的|失敗的/);
+});
+
+test('old private answer is found on the right solo date and only when explicitly addressed in the band',async()=>{
+  const {api,ctx,roleOwner,key}=setup();
+  const msg=(content,time,role='user')=>({content,time,roleOwner,role});
+  ctx.lineStore.chats[ash].messages=[msg('藍色車票放哪裡',101),msg('在白色外套口袋',102,'assistant'),
+    ...Array.from({length:65},(_,i)=>msg('無關的近況'.repeat(40)+i,103+i))];
+  const prompt='还记得蓝色车票吗';
+  const scene=ids=>({key,roleOwner,id:ids[0],ids,place:'花蓮',createdAt:201,turns:[{role:'assistant',content:'風很大'}]});
+  ctx.dateScene=scene([ash]);
+  await api.turn(ctx.dateScene,prompt);
+  assert.match(ctx.dateBody.dateParticipantContext,/妳：藍色車票放哪裡[\s\S]*白色外套口袋/);
+  assert.ok(ctx.dateBody.dateParticipantContext.length<=9000);
+  ctx.dateScene=scene([ash,'monster']);
+  await api.turn(ctx.dateScene,prompt);
+  assert.doesNotMatch(JSON.stringify(ctx.dateBody),/白色外套口袋/);
+  const mention=[{id:'ashin'}];
+  const targeted=api.band('@ashin 我們私聊講過的藍色車票',mention);
+  assert.deepEqual([...targeted.groupRecallSpeakers],['ashin']);
+  assert.match(targeted.privateRecall.text,/白色外套口袋/);
+  assert.doesNotMatch(targeted.text,/白色外套口袋/);
+  for(const named of [[],[{id:'monster'}],[...mention,{id:'monster'}]]){
+    assert.doesNotMatch(JSON.stringify(api.band('我們私聊講過的藍色車票',named)),/白色外套口袋/);
+  }
+  assert.doesNotMatch(JSON.stringify(api.band('嗨',mention)),/白色外套口袋/);
+});
+
+test('a reply to an older custom group topic follows its speaker into LINE and VOOM without leaking the next private row',async()=>{
+  const {api,ctx,save,roleOwner}=setup();
+  const row=(id,speaker,text,extra={})=>({id,speaker,text,time:100+id,...extra});
+  save(ctx.roleHistoryKey('room'),[row(1,'user','紅色吉他放哪裡'),row(2,'monster','地下室第六排'),
+    row(3,'monster','另外的密碼',{visibleTo:['monster']}),
+    ...Array.from({length:85},(_,i)=>row(4+i,'extra','後來的對話'+i))]);
+  assert.match(api.private(ash,false,'红色吉他'),/monster：地下室第六排/);
+  await api.social('ashin','回覆',[],false,false,'',{id:'p',text:'红色吉他',roleOwner,comments:[]});
+  assert.match(ctx.socialBody.voomTurn.recall,/地下室第六排/);
+  assert.doesNotMatch(ctx.socialBody.voomTurn.recall,/另外的密碼/);
+});
+
+test('VOOM author can recognize a matching post before the player comments, and an account switch cancels a pending date turn',async()=>{
+  const {api,ctx,roleOwner,key}=setup();
+  ctx.lineVoomPosts=[{id:'own',author:'ashin',roleOwner,createdAt:130,text:'藍色紙飛機',comments:[]}];
+  assert.match(await api.voom('蓝色紙飛機',ash),/藍色紙飛機/);
+  assert.equal(await api.voom('蓝色紙飛機','monster'),'');
+  ctx.lineVoomLoaded=false;ctx.lineVoomContextLoaded=false;
+  ctx.readLineVoomPosts=async()=>{ctx.scope='player:q';return []};
+  ctx.dateScene={key,roleOwner,ids:[ash],id:ash,place:'街角',turns:[]};
+  await api.turn(ctx.dateScene,'那個紙飛機');
+  assert.equal(ctx.dateBody,undefined);
+});
+
+test('the exact active outing and a long public post are searchable without overriding general band conversations',async()=>{
+  const {api,ctx,key,roleOwner,save}=setup();
+  save(key,{id:ash,ids:[ash],key,roleOwner,place:'唱片行',createdAt:201,
+    turns:[{role:'assistant',content:'挑了一張爵士唱片'}],linePersonal:{[ash]:{feeling:'NEVER-PUBLIC'}}});
+  const band=api.band('@ashin 這次唱片行約會',[{id:'ashin'}]);
+  assert.deepEqual([...band.groupRecallSpeakers],['ashin']);
+  assert.match(band.text,/挑了一張爵士唱片/);
+  assert.doesNotMatch(band.text,/NEVER-PUBLIC|海邊撿石頭/);
+  assert.doesNotMatch(api.band('這次唱片行約會',[{id:'monster'}]).text,/爵士唱片/);
+  ctx.lineVoomPosts=[{id:'long',roleOwner,author:'you',text:'今天大家'+'逛了好久'.repeat(128)+'石階邊的橘貓',createdAt:119,comments:[]}];
+  assert.match(await api.voom('橘猫',ash),/橘貓/);
+  const general={};
+  assert.equal(await api.bandVoom('今天大家好嗎',[],general),'');
+  assert.equal(general.groupRecallSpeakers,undefined);
 });
