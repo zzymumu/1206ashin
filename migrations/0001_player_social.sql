@@ -322,3 +322,16 @@ CREATE TABLE IF NOT EXISTS line_moment_library (
   digest TEXT PRIMARY KEY CHECK(length(digest)=64),
   image_b64 TEXT NOT NULL CHECK(length(image_b64) BETWEEN 4 AND 1600000)
 ) WITHOUT ROWID;
+
+-- The input and the one-time encryption key never go into D1. Only a
+-- completed, client-decryptable response may be stored for up to 15 minutes.
+CREATE TABLE IF NOT EXISTS line_reply_jobs (
+  device_id TEXT NOT NULL REFERENCES line_push_devices(device_id) ON DELETE CASCADE,
+  reply_key TEXT NOT NULL,
+  due_at INTEGER NOT NULL,
+  expires INTEGER NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('waiting','running','ready','cancelled','failed')),
+  box TEXT,
+  PRIMARY KEY(device_id,reply_key)
+);
+CREATE INDEX IF NOT EXISTS idx_line_reply_expire ON line_reply_jobs(expires);

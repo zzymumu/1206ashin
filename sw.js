@@ -1,5 +1,5 @@
 
-if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c2");
+if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c2","./assets/line-reply.js?v=20261217a");
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 const LINE_PUSH_HISTORY_DB = "1206ashin-line-history";
 const LINE_PUSH_APP_PREFIX = "1206ashin";
@@ -136,10 +136,16 @@ async function linePushPersistMessage(data) {
     db.close();
   }
 }
+self.addEventListener("message",event=>{
+  if(event.data?.type!=="LINE_BACKGROUND_CHAT"||!event.source?.url?.startsWith(self.registration.scope))return;
+  const box=LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX);
+  event.waitUntil(box.start("https://1206ashin-line-ai.332128272.workers.dev",event.data.payload).catch(()=>{}));
+});
 self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    if(data.replyKey!==undefined)return LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX).receive(data,"https://1206ashin-line-ai.332128272.workers.dev",self);
     if(data.calendarKey!==undefined)return LineCalendar.push(self,LINE_PUSH_APP_PREFIX,data);
     data.storyId = String(data.storyId || "default");
     if (data.storyId && !/^[\w-]{1,80}$/.test(data.storyId)) return;
@@ -207,6 +213,10 @@ self.addEventListener("notificationclick",event=>{
   const data=event.notification.data&&typeof event.notification.data==="object"?event.notification.data:{};
   event.notification.close();
   event.waitUntil((async()=>{
+    if(data.type==="LINE_OPEN_REPLY"){
+      const route=await LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX).route(data.replyKey,true);
+      if(!route)return;
+    }
     const scopeUrl=new URL(self.registration.scope);
     const clientsList=await self.clients.matchAll({type:"window",includeUncontrolled:true});
     for(const client of clientsList){
@@ -214,6 +224,10 @@ self.addEventListener("notificationclick",event=>{
       try{clientUrl=new URL(client.url)}catch(_){continue}
       if(clientUrl.origin!==scopeUrl.origin||!clientUrl.pathname.startsWith(scopeUrl.pathname))continue;
       if("focus" in client)await client.focus();
+      if(data.type==="LINE_OPEN_REPLY"&&LineReplyDelivery.valid(data.replyKey)){
+        client.postMessage({type:"LINE_OPEN_REPLY",replyKey:data.replyKey});
+        return;
+      }
       if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&typeof client.postMessage==="function"){
         client.postMessage({type:"LINE_OPEN_CHARACTER_CHAT",characterId:String(data.characterId||""),storyId:String(data.storyId||"")});
       }
@@ -221,6 +235,7 @@ self.addEventListener("notificationclick",event=>{
     }
     if(self.clients.openWindow){
       const target=new URL(self.registration.scope);
+      if(data.type==="LINE_OPEN_REPLY"&&LineReplyDelivery.valid(data.replyKey))target.searchParams.set("lineReply",data.replyKey);
       if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&data.characterId){
         target.searchParams.set("lineNotification",String(data.characterId));
         if(data.storyId)target.searchParams.set("lineStory",String(data.storyId));

@@ -2319,7 +2319,7 @@ async function callPlayerApi(config, messages, options = {}) {
       }
       lastError = error;
       if (attempt === 0) {
-        console.warn("Player AI provider network request failed; retrying once:", error && error.message ? error.message : error);
+        console.warn("Player AI provider network request failed; retrying once");
         await new Promise(resolve => setTimeout(resolve, 800));
         continue;
       }
@@ -5446,7 +5446,109 @@ async function processLineEventClocks(env) {
   }
 }
 
-async function handleLinePushRequest(request, env, url, origin, respond) {
+// This request owns the input and one-time reply key only in memory. Neither
+// the scheduled handler nor a repeated POST can reissue a model request.
+const lineReplyTTL = 15*60000;
+function lineReplyTextChat(chat) {
+  if (!chat || typeof chat!=="object" || !chat.apiConfig || typeof chat.apiConfig.apiKey!=="string" ||
+      chat.apiConfig.ttsApiKey || (chat.channelMode && chat.channelMode!=="line") ||
+      Object.hasOwn(chat,"novelSimulator") || Object.hasOwn(chat,"xFandom") ||
+      chat.groupPoll || chat.gameMode || chat.gameCatalog || chat.gameShopPay || chat.friendRequest ||
+      chat.invitation || chat.kickTarget || chat.lineCalendar || chat.voomTurn || chat.requestSongRecommendation ||
+      chat.voiceReplyMode || chat.proactiveVoiceEligible || chat.voiceRequested || chat.image) return false;
+  try { if (!normalizePlayerApiConfig(chat.apiConfig)) return false; } catch { return false; }
+  if (chat.roleFriendChat===true) {
+    const last=Array.isArray(chat.transcript)&&chat.transcript.at(-1);
+    return Array.isArray(chat.members)&&chat.members.length>0&&chat.members.length<=20&&
+      last?.speaker==="user"&&typeof last.text==="string"&&!!last.text.trim();
+  }
+  if (chat.characterId!=="group" && (!linePushSafeCharacterId(chat.characterId)||chat.groupMode)) return false;
+  const last=Array.isArray(chat.messages)&&chat.messages.at(-1);
+  return last?.role==="user" && (typeof last.content==="string" ? !!last.content.trim() :
+    Array.isArray(last.content)&&!!last.content.length&&last.content.every(p=>p?.type==="text"&&typeof p.text==="string"&&p.text.trim()));
+}
+async function lineReadReply(db,deviceId,key) {
+  const now=Date.now();
+  // A disconnected Worker can be evicted mid-request. Never restart that job
+  // or pretend a response exists. Let a returning device recover locally.
+  const read=()=>db.prepare("SELECT state,box,due_at FROM line_reply_jobs WHERE device_id=? AND reply_key=? AND expires>?")
+    .bind(deviceId,key,now).first();
+  let row=await read();
+  if ((row?.state==="waiting" && row.due_at<now-10000) || (row?.state==="running" && row.due_at<now-140000)) {
+    await db.prepare("UPDATE line_reply_jobs SET state='failed' WHERE device_id=? AND reply_key=? AND state=?")
+      .bind(deviceId,key,row.state).run();
+    row=await read();
+  }
+  if (!row) return {state:"missing"};
+  return row.state==="ready"?{state:"ready",box:row.box}:{state:row.state};
+}
+async function lineRunReply(env,deviceId,body,url,origin) {
+  const {replyKey,boxKey,chat,due}=body, db=env.DB;
+  try {
+    const delay=due-Date.now();
+    if (delay>0) await new Promise(resolve=>setTimeout(resolve,delay));
+    const claim=await db.prepare("UPDATE line_reply_jobs SET state='running' WHERE device_id=? AND reply_key=? "+
+      "AND state='waiting' AND expires>? AND EXISTS(SELECT 1 FROM line_push_devices WHERE device_id=? AND enabled=1)")
+      .bind(deviceId,replyKey,Date.now(),deviceId).run();
+    if (!claim.meta.changes) return;
+    const request=new Request(new URL("/chat",url),{method:"POST",headers:{"Origin":origin,"Content-Type":"application/json"},body:JSON.stringify(chat)});
+    const response=await lineWorker.fetch(request,env,{lineBackgroundReply:true});
+    if (!response.ok) throw Error("No response");
+    const raw=await response.text(), data=JSON.parse(raw);
+    const text=chat.roleFriendChat===true?data.roleReplies?.at(-1)?.text:
+      chat.characterId==="group"?data.groupMessages?.at(-1)?.text:data.reply;
+    if (data.error || typeof text!=="string" || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(text) || raw.length>200000) throw Error("No text");
+    const key=await crypto.subtle.importKey("raw",linePushB64UrlBytes(boxKey),"AES-GCM",false,["encrypt"]);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:linePushUtf8(replyKey)},key,linePushUtf8(raw));
+    const box=linePushBytesB64Url(linePushConcat(iv,new Uint8Array(ciphertext))), expires=Date.now()+lineReplyTTL;
+    const saved=await db.prepare("UPDATE line_reply_jobs SET state='ready',box=?,expires=? WHERE device_id=? AND reply_key=? AND state='running'")
+      .bind(box,expires,deviceId,replyKey).run();
+    if (!saved.meta.changes) return;
+    // Deliver after commit. A failed push cannot invalidate an existing reply.
+    const device=await db.prepare("SELECT subscription_json FROM line_push_devices WHERE device_id=? AND enabled=1").bind(deviceId).first();
+    if (device) await linePushSendWebPush(JSON.parse(device.subscription_json),
+      {replyKey,expires,...(box.length<=2600?{box}:{})},env);
+  } catch {
+    await db.prepare("UPDATE line_reply_jobs SET state='failed' WHERE device_id=? AND reply_key=? AND state IN ('waiting','running')")
+      .bind(deviceId,replyKey).run();
+  }
+}
+async function lineReplyRequest(env,deviceId,body,url,origin,respond,ctx) {
+  const {replyKey,boxKey,due,cancel}=body, db=env.DB, now=Date.now();
+  if (typeof replyKey!=="string"||!/^[a-f0-9]{32}$/.test(replyKey)) return respond({error:"Invalid reply key"},400);
+  const result=async()=>respond(await lineReadReply(db,deviceId,replyKey),200);
+  if (url.pathname==="/push/reply-result") return result();
+  if (cancel===true) {
+    // A cancellation arriving first must also defeat delayed registrations.
+    await db.prepare("INSERT INTO line_reply_jobs(device_id,reply_key,due_at,expires,state) "+
+      "SELECT ?,?,?,?,'cancelled' WHERE (SELECT count(*) FROM line_reply_jobs WHERE device_id=?)<360 "+
+      "OR EXISTS(SELECT 1 FROM line_reply_jobs WHERE device_id=? AND reply_key=?) "+
+      "ON CONFLICT(device_id,reply_key) DO UPDATE SET state='cancelled' WHERE state='waiting'")
+      .bind(deviceId,replyKey,now,now+lineReplyTTL,deviceId,deviceId,replyKey).run();
+    return result();
+  }
+  if (!Number.isSafeInteger(due)||due>now+45000||due<now-10000||
+      typeof boxKey!=="string"||!/^[\w-]{43}$/.test(boxKey)||!lineReplyTextChat(body.chat))
+    return respond({error:"Invalid reply request"},400);
+  const inserted=await db.prepare("INSERT OR IGNORE INTO line_reply_jobs(device_id,reply_key,due_at,expires,state) "+
+    "SELECT ?,?,?,?,'waiting' WHERE (SELECT count(*) FROM line_reply_jobs WHERE device_id=?)<360 "+
+    "AND (SELECT count(*) FROM line_reply_jobs WHERE device_id=? AND state IN ('waiting','running'))<24")
+    .bind(deviceId,replyKey,due,now+lineReplyTTL,deviceId,deviceId).run();
+  if (inserted.meta.changes) {
+    const task=lineRunReply(env,deviceId,body,url,origin);
+    ctx?.waitUntil?.(task);
+    await task;
+    return result();
+  }
+  const existing=await lineReadReply(db,deviceId,replyKey);
+  return existing.state==="missing"?respond({error:"Too many reply jobs"},429):respond(existing,200);
+}
+async function lineExpireReplies(env) {
+  if (env?.DB) await env.DB.prepare("DELETE FROM line_reply_jobs WHERE expires<=?").bind(Date.now()).run();
+}
+
+async function handleLinePushRequest(request, env, url, origin, respond, ctx) {
   const db = env && env.DB;
   const path = url.pathname;
   if (request.method === "GET" && path === "/push/config") {
@@ -5458,9 +5560,10 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   let body;
   try {
     const raw = await request.text();
-    if (raw.length > 24000) return respond({ error: "Push request is too large" }, 413);
+    if (raw.length > (path==="/push/reply"?7000000:24000)) return respond({ error: "Push request is too large" }, 413);
     body = JSON.parse(raw || "{}");
   } catch (_) { return respond({ error: "Invalid push request body" }, 400); }
+  if (!body || typeof body !== "object") return respond({ error: "Invalid push request body" }, 400);
   const deviceId = String(body.deviceId || "").slice(0, 64);
   const token = String(body.token || "").slice(0, 160);
   if (!/^[a-zA-Z0-9_-]{12,64}$/.test(deviceId) || token.length < 32) return respond({ error: "Invalid push device credentials" }, 400);
@@ -5489,6 +5592,7 @@ async function handleLinePushRequest(request, env, url, origin, respond) {
   }
   const device = await db.prepare("SELECT device_id FROM line_push_devices WHERE device_id = ? AND token_hash = ? AND enabled = 1").bind(deviceId, tokenHash).first();
   if (!device) return respond({ error: "Push device is not registered" }, 403);
+  if (path === "/push/reply" || path === "/push/reply-result") return lineReplyRequest(env,deviceId,body,url,origin,respond,ctx);
   if (path === "/push/events") return lineSetEventClocks(db,deviceId,body,respond);
   if (path === "/push/daily") return lineSetDailyPush(db,deviceId,body,respond);
   if (path === "/push/status") {
@@ -5595,8 +5699,8 @@ async function processLinePushQueue(env) {
   }
 }
 
-export default {
-  async scheduled(controller, env, ctx) { await Promise.all([processLineEventClocks(env).catch(e=>console.warn("LINE event delivery deferred",e.name)),processLineDailyPush(env)]); await processLinePushQueue(env); },
+const lineWorker = {
+  async scheduled(controller, env, ctx) { await Promise.all([lineExpireReplies(env).catch(()=>console.warn("LINE reply cleanup deferred")),processLineEventClocks(env).catch(e=>console.warn("LINE event delivery deferred",e.name)),processLineDailyPush(env)]); await processLinePushQueue(env); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
@@ -5606,7 +5710,7 @@ export default {
     // Only reviewed photo keys are accepted here. No LINE messages go to the image host.
     if (url.pathname.startsWith("/line-moments/")) return linePreview(request,url,corsHeaders(request),ctx,env.DB);
 
-    if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status));
+    if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status), ctx);
 
     if (url.pathname.startsWith("/social/")) {
       return await handleSocialRequest(request, env, url, request.headers.get("Origin") || "");
@@ -5810,7 +5914,7 @@ export default {
         return jsonResponse(request, await gameCatalog(body, catalogApiConfig), 200);
       } catch (error) {
         const message = String(error && error.message || "AI 商品搜尋暫時失敗");
-        console.error("[commerce] AI catalogue generation failed", { market: body.market, message: message.slice(0, 220) });
+        if (!ctx?.lineBackgroundReply) console.error("[commerce] AI catalogue generation failed", { market: body.market, message: message.slice(0, 220) });
         return jsonResponse(request, { error: message.slice(0, 240) }, 502);
       }
     }
@@ -5899,7 +6003,7 @@ export default {
         return jsonResponse(request, { error: "已啟用模擬器文件，但本輪沒有收到文件內容。請重新整理故事設定後再傳送，避免角色退回舊人設。" }, 409);
       }
       const uploadedDocumentsPrompt = buildRelevantDocumentsPrompt(uploadedDocuments);
-      console.info("[1206 simulator override]", { active: hasUploadedSimulator, documentCount: uploadedDocuments.length, documentCharacters: uploadedDocuments.reduce((sum, item) => sum + item.text.length, 0), characterId: characterId, groupMode: groupMode, channelMode: body.channelMode || "chat" });
+      if (!ctx?.lineBackgroundReply) console.info("[1206 simulator override]", { active: hasUploadedSimulator, documentCount: uploadedDocuments.length, documentCharacters: uploadedDocuments.reduce((sum, item) => sum + item.text.length, 0), characterId: characterId, groupMode: groupMode, channelMode: body.channelMode || "chat" });
       const voiceReplyMode = body.voiceReplyMode === true;
       const latestUserText = extractPlainMessageText(normalized.messages[normalized.messages.length - 1].content);
       const voiceRequested = !voom && body.channelMode !== "date" && characterId === "chen" && (body.voiceRequested === true || voiceReplyMode || isExplicitVoiceRequest(latestUserText));
@@ -6079,7 +6183,7 @@ export default {
       linePersonaPrompt(body,lineSpeakers)
     ].filter(Boolean).join("\n\n");
       if (groupMode) {
-        console.info("1206 group prompt prepared", {
+        if (!ctx?.lineBackgroundReply) console.info("1206 group prompt prepared", {
           promptCharacters: finalSystemPrompt.length,
           messageCount: normalized.messages.length,
           messageTextCharacters: normalized.messages.reduce((sum,item)=>sum+textLength(item.content),0),
@@ -6096,7 +6200,7 @@ export default {
     const generationMessages = datePrompt ? dateManuscriptMessages(normalized.messages,dateWriting) : normalized.messages;
       const upstream = await callPlayerApi(apiConfig,
         linePromptMessages(finalSystemPrompt, linePrefix, generationMessages, cacheLine), { model: model, enableThinking: enableThinking, maxTokens: maxTokens, timeoutMs: datePrompt ? 180000 : PLAYER_API_TIMEOUT_MS, jsonMode: groupMode || Boolean(datePrompt) });
-      console.info("1206 AI provider response", {
+      if (!ctx?.lineBackgroundReply) console.info("1206 AI provider response", {
         characterId: characterId,
         groupMode: groupMode,
         model: model,
@@ -6116,7 +6220,7 @@ export default {
               : "";
         } catch (_) {}
         providerDetail = apiConfig.provider === "custom" ? "" : String(providerDetail || "").replace(/Bearer\\s+[^\\s]+/gi, "Bearer [hidden]").slice(0, 150);
-        console.error("Player-selected AI provider request failed:", {
+        if (!ctx?.lineBackgroundReply) console.error("Player-selected AI provider request failed:", {
           status: upstream.status,
           groupMode: groupMode,
           detail: providerDetail
@@ -6152,7 +6256,7 @@ export default {
       const finishReason = completionChoice.finish_reason || "unknown";
       const usage = result && result.usage ? result.usage : {};
       const usageDetails = usage.completion_tokens_details || {};
-      console.info("1206 AI completion received", {
+      if (!ctx?.lineBackgroundReply) console.info("1206 AI completion received", {
         provider: apiConfig.provider,
         characterId: characterId,
         groupMode: groupMode,
@@ -6215,20 +6319,20 @@ export default {
                   : "";
               const retryFinishReason = retryResult?.choices?.[0]?.finish_reason || "unknown";
               groupMessages = parseGroupChatMessages(retryReply, recallSpeakers);
-              console.info("1206 group format retry completed", {
+              if (!ctx?.lineBackgroundReply) console.info("1206 group format retry completed", {
                 model: model,
                 finishReason: retryFinishReason,
                 parsedMessageCount: groupMessages.length
               });
             } else {
-              console.warn("1206 group format retry returned HTTP", retryUpstream.status);
+              if (!ctx?.lineBackgroundReply) console.warn("1206 group format retry returned HTTP", retryUpstream.status);
             }
           } catch (retryError) {
-            console.warn("1206 group format retry failed", retryError && retryError.message ? retryError.message : retryError);
+            if (!ctx?.lineBackgroundReply) console.warn("1206 group format retry failed", retryError && retryError.message ? retryError.message : retryError);
           }
         }
         if (!groupMessages.length) {
-          console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
+          if (!ctx?.lineBackgroundReply) console.error("1206 group chat returned no valid messages", { finishReason: finishReason, model: model });
           const groupError = finishReason === "length"
             ? "群聊回覆超出長度限制（finish_reason=length），請稍後再試"
             : (finishReason === "insufficient_system_resource" || finishReason === "aborted")
@@ -6257,7 +6361,7 @@ export default {
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
       if (voiceRequested) reply = reply.replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u, "").trim();
       if (!reply.trim() || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(reply)) {
-        console.error("DeepSeek returned an empty or punctuation-only visible reply:", {
+        if (!ctx?.lineBackgroundReply) console.error("DeepSeek returned an empty or punctuation-only visible reply:", {
           finishReason: finishReason,
           model: model,
           hasReasoningContent: Boolean(result && result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.reasoning_content)
@@ -6287,7 +6391,7 @@ export default {
               voiceParts.map(part => synthesizePlayerVoice(part, apiConfig))
             );
           } catch (ttsError) {
-            console.error("1206 player-owned voice generation failed:", ttsError && ttsError.message ? ttsError.message : ttsError);
+            if (!ctx?.lineBackgroundReply) console.error("1206 player-owned voice generation failed:", ttsError && ttsError.message ? ttsError.message : ttsError);
             voiceMessages = [];
             voiceError = "阿信的語音暫時沒有生成成功，先把文字回覆給妳。";
           }
@@ -6311,7 +6415,7 @@ export default {
         .replace(/Bearer\s+[^\s]+/gi, "Bearer [hidden]")
         .replace(/(?:api[_-]?key|authorization)(?:\s*[:=]\s*)[^\s,;]+/gi, "credential=[hidden]")
         .slice(0, 180);
-      console.error("1206 Ashin AI request failed", {
+      if (!ctx?.lineBackgroundReply) console.error("1206 Ashin AI request failed", {
         characterId: characterId,
         groupMode: groupMode,
         stage: failureStage,
@@ -6333,4 +6437,4 @@ export default {
   }
 };
 
-
+export default lineWorker;
