@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/story-phone.js?v=4"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
-<script src="assets/line-worldbook.js?v=20261217long"></script>
+<script src="assets/line-worldbook.js?v=20261217shelf"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -2250,31 +2250,28 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 html[data-appearance="dark"] .line-persona-fields{--voice-accent:#64d997}
 .line-persona-fields .role-field{min-width:0;grid-template-columns:minmax(0,1fr)}
 .line-persona-fields .role-field textarea[name=personaStyle]{min-height:116px}
-.line-persona-fields [hidden],.line-voice-preview:not([hidden])+.line-persona-tools,
-form:has(>.line-persona-fields>.line-voice-preview:not([hidden]))>:is(.role-save,.line-remark-save){display:none}
-.line-voice-import,.line-voice-buttons{display:flex;align-items:center;gap:10px}
-.line-voice-import{margin-top:-6px;justify-content:space-between}
-.line-voice-import button,.line-voice-buttons button,.line-voice-choices button{
+.line-persona-fields [hidden]{display:none}
+.line-voice-import{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.line-voice-import button,.line-world-row button{
   display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:7px 11px;
   border:0;border-radius:10px;background:transparent;color:var(--voice-accent);font-size:14px;font-weight:600;cursor:pointer
 }
 .line-voice-import button{background:#08aa5915;flex:none;white-space:nowrap}
 .line-voice-import small{text-align:right;text-wrap:balance}
 .line-voice-import svg{width:18px;height:18px}
-.line-voice-preview:not([hidden]){display:grid;gap:9px;min-width:0;grid-template-columns:minmax(0,1fr);padding:12px;border:1px solid #08aa5945;border-radius:14px}
-.line-voice-preview .role-field textarea{min-height:140px}
+.line-world-shelf{display:grid;gap:8px;min-width:0;border-top:.5px solid var(--line-hairline);padding-top:14px}
+.line-world-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;font-size:14px}
+.line-world-row+.line-world-row{border-top:.5px solid var(--line-hairline)}
+.line-world-row span{overflow-wrap:anywhere;line-height:1.4}
+.line-world-row button{padding:0 2px;min-width:44px;color:var(--line-sub);font-weight:400;font-size:13px}
 .line-persona-fields [data-voice-notice]{overflow-wrap:anywhere}
-.line-persona-fields [data-voice-notice]:empty{display:none}
-.line-voice-buttons button{flex:auto;padding-inline:5px}
-.line-voice-buttons [data-voice-action=cancel]{color:var(--line-sub)}
-.line-voice-buttons [data-voice-action=replace]{background:#00864f;color:#fff}
-.line-voice-buttons :disabled{opacity:.44}
-.line-voice-choices{font-size:14px}
-.line-voice-choices summary{cursor:pointer;color:var(--voice-accent);padding:6px 0}
-.line-voice-choices>div{overflow:auto;max-height:165px;overscroll-behavior:contain}
-.line-voice-choices label{display:flex;align-items:center;gap:8px;min-height:40px;border-top:.5px solid var(--line-hairline)}
-.line-voice-choices input{accent-color:#00864f;width:18px;height:18px;flex:none}
-.line-voice-choices label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line-persona-fields [data-voice-notice]:empty,.line-world-shelf [data-world-books]:empty{display:none}
+.line-world-row [role=switch]{position:relative;width:48px;height:44px}
+.line-world-row [role=switch]::before{content:"";width:42px;height:25px;background:#89899161;border-radius:14px}
+.line-world-row [role=switch][aria-checked=true]::before{background:#06b654}
+.line-world-row [role=switch]::after{content:"";position:absolute;left:5px;width:21px;height:21px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0003}
+.line-world-row [role=switch][aria-checked=true]::after{transform:translateX(17px)}
+.line-world-row:has([aria-checked=false]) span{color:var(--line-sub)}
 .line-persona-panel{margin-top:9px;padding:0;border-bottom:.5px solid var(--line-hairline)}
 .line-persona-panel>summary.line-memory-open{list-style:none;cursor:pointer;width:100%;margin:0;padding:13px var(--line-gutter);color:var(--line-ink);background:transparent;text-align:left}
 .line-persona-panel>summary::-webkit-details-marker{display:none}
@@ -2809,11 +2806,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
-  <link rel="stylesheet" href="assets/novel-simulator.css?v=20261217brief">
+  <link rel="stylesheet" href="assets/novel-simulator.css?v=20261217shelf">
   <script src="assets/novel-books.js?v=20261217flex"></script>
   <script src="assets/novel-roles.js?v=20261217brief"></script>
   <script src="assets/novel-memory.js?v=1"></script>
-  <script src="assets/novel-simulator.js?v=20261217flex"></script>
+  <script src="assets/novel-simulator.js?v=20261217shelf"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -8103,36 +8100,38 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function linePersonaKey(id){
     return roleKey()+"/persona-v1/"+encodeURIComponent(roleCanonicalId(id));
   }
-  // Read text only. Entry labels are local picker captions, never model input.
-  function lineVoiceEntries(source,fileName=""){
-    const text=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim();
-    if(!text||text.includes("\0"))throw Error("請選擇有文字內容的世界書");
-    if(!/\.json$/i.test(fileName)&&!/^\{\s*"|^\[\s*[{"\]]/.test(text))return [{text}];
-    let data;
-    try{data=JSON.parse(text)}catch{throw Error("世界書 JSON 格式有誤，請檢查檔案")}
-    const rows=Array.isArray(data)?data:data?.entries??data?.character_book?.entries??
-      data?.data?.character_book?.entries??data?.world_info?.entries??data?.worldbook?.entries;
-    if(!rows||typeof rows!=="object")throw Error("找不到世界書條目，請匯入含 entries 的 JSON 或純文字檔");
-    const entries=[];
-    for(const item of Object.values(rows)){
-      if(!item||item.enabled===false||item.enable===false||item.disable||item.disabled)continue;
-      const value=typeof item==="string"?item:item.content??item.text;
-      if(typeof value!=="string"||!value.trim())continue;
-      const label=[item.comment,item.name,item.title].find(v=>typeof v==="string"&&v.trim());
-      entries.push({text:value.trim(),label:(label||value).trim().slice(0,80)});
-    }
-    if(!entries.length)throw Error("沒有可匯入的文字，請確認世界書條目已啟用");
-    return entries;
-  }
-  function lineVoiceCombine(current,next){
-    return [current.trim(),next.trim()].filter(Boolean).join("\n\n");
-  }
+  // A single owner/character marker commits edits atomically. Book text
+  // lives in independent immutable records, never in the speech textarea.
   function linePersonaValue(raw){
     let value;
     try{value=JSON.parse(raw||"{}")}catch{}
-    return {personality:typeof value?.personality==="string"?value.personality.trim().slice(0,800):"",
+    const prefs={version:2,
+      personality:typeof value?.personality==="string"?value.personality.trim().slice(0,800):"",
       style:typeof value?.style==="string"?value.style.trim():"",
-      styleRef:typeof value?.styleRef==="string"?value.styleRef:""};
+      styleRef:typeof value?.styleRef==="string"?value.styleRef:"",
+      books:Array.isArray(value?.books)?value.books.filter(b=>typeof b?.name==="string"&&
+        (typeof b.ref==="string"&&b.ref||typeof b.text==="string"&&b.text.trim())):[]};
+    return prefs;
+  }
+  function linePersonaRefs(prefs){
+    return [prefs.styleRef,...prefs.books.map(b=>b.ref)].filter(Boolean);
+  }
+  async function lineLoadBooks(phone,key,books){
+    return Promise.all(books.map(async b=>({name:b.name,enabled:b.enabled!==false,text:b.ref?await lineLoadVoice(phone,key,b.ref):b.text})));
+  }
+  async function lineStageSettings(phone,key,value,staged){
+    async function put(text){
+      const {styleRef}=await lineStageVoice(phone,key,"",text);
+      staged.push([key,styleRef]);
+      return styleRef;
+    }
+    if(value.style.length>8000){
+      value.styleRef=await put(value.style);
+      value.style="";
+    }
+    for(const [index,b] of value.books.entries()){
+      if(!b.ref)value.books[index]={name:b.name,enabled:b.enabled!==false,ref:await put(b.text)};
+    }
   }
   function linePersonaFor(id){
     return linePersonaValue(localStorage.getItem(linePersonaKey(id)));
@@ -8171,40 +8170,56 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(linePersonaFor(id).styleRef!==styleRef)throw Error("角色設定已更新，請重新開啟");
     return {personality,style:full};
   }
-  async function lineSavePersona(id,{personality,style},commit){
+  async function lineSavePersona(id,changes,commit){
     const owner=roleKey();
     roleCheckScope(owner);
     if(!id)throw Error("找不到這位角色");
     const key=linePersonaKey(id),old=localStorage.getItem(key);
-    personality=String(personality||"").trim().slice(0,800);
-    style=String(style||"").trim();
-    const value=style.length>8000?await lineStageVoice(StoryPhone,key,personality,style):{personality,style};
+    const previous=linePersonaValue(old),value={...previous,books:previous.books.slice()};
+    // An upload may happen while there are unsaved changes in the two manual fields.
+    if(!changes.booksOnly){
+      value.personality=String(changes.personality||"").trim().slice(0,800);
+      value.style=String(changes.style||"").trim();
+      value.styleRef="";
+    }
+    if(changes.books)value.books=changes.books.slice();
+    const staged=[];
     let rollback;
     try{
+      if(value.style.length>8000||value.books.some(b=>!b.ref))
+        await lineStageSettings(StoryPhone,key,value,staged);
       roleCheckScope(owner);
       if(localStorage.getItem(key)!==old)throw Error("角色設定已更新，請重新開啟");
       rollback=commit?.();
-      if(personality||style)localStorage.setItem(key,JSON.stringify(value));
+      if(value.personality||value.style||value.styleRef||value.books.length)
+        localStorage.setItem(key,JSON.stringify(value));
       else localStorage.removeItem(key);
     }catch(error){
-      if(value.styleRef)lineDropVoice(StoryPhone,key,value.styleRef);
+      for(const [k,ref] of staged)lineDropVoice(StoryPhone,k,ref);
       rollback?.();
       throw error;
     }
-    const previous=linePersonaValue(old);
-    if(previous.styleRef)lineDropVoice(StoryPhone,key,previous.styleRef);
+    const keep=new Set(linePersonaRefs(value));
+    for(const ref of linePersonaRefs(previous))if(!keep.has(ref))lineDropVoice(StoryPhone,key,ref);
     if(typeof lineRestageWindows==="function")lineRestageWindows();
   }
   async function linePersonaPayload(ids,query=""){
     const owner=roleKey(),entries=[];
     for(const id of new Set(ids)){
-      const value=await lineReadPersona(id);
-      if(value.style.length>8000){
-        const text=Array.isArray(query)?query.filter(m=>m.speaker==="user"&&m.visibleTo?.includes(id))
-          .slice(-4).map(m=>m.text).join("\n"):query;
-        value.style=globalThis.LineWorldBook.selectStyle(value.style,typeof text==="string"?text:"");
+      const key=linePersonaKey(id),raw=localStorage.getItem(key);
+      const {personality,style,styleRef,books:all}=linePersonaValue(raw);
+      const books=all.filter(b=>b.enabled!==false);
+      if(!personality&&!style&&!styleRef&&!books.length)continue;
+      const text=Array.isArray(query)?query.filter(m=>m.speaker==="user"&&m.visibleTo?.includes(id))
+        .slice(-4).map(m=>m.text).join("\n"):query;
+      const pick=s=>s.length<=8000?s:globalThis.LineWorldBook.selectStyle(s,typeof text==="string"?text:"");
+      const value={personality,style:pick(styleRef?await lineLoadVoice(StoryPhone,key,styleRef):style)};
+      if(books.length){
+        const loaded=await lineLoadBooks(StoryPhone,key,books);
+        value.worldbook=globalThis.LineWorldBook.selectBooks(loaded.map(b=>b.text),typeof text==="string"?text:"");
       }
-      if(value.personality||value.style)entries.push([id,value]);
+      if(localStorage.getItem(key)!==raw)throw Error("角色設定已更新，請再試一次");
+      entries.push([id,value]);
     }
     roleCheckScope(owner);
     return entries.length?{linePersonas:Object.fromEntries(entries)}:{};
@@ -8425,30 +8440,27 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const field=(name,label,value,hint,max)=>`<label class="role-field"><span>${label}<small aria-hidden="true">${lineVoiceCount(value,max)}</small></span><textarea name="${name}" rows="3"${max?' maxlength="'+max+'"':prefs.styleRef?" disabled":""} aria-label="${label}" placeholder="${hint}">${lineEscape(value)}</textarea></label>`;
     return `<div class="line-persona-fields" data-persona-scope="${lineEscape(linePersonaEditorScope(id))}"${prefs.styleRef?' data-voice-ref="'+lineEscape(prefs.styleRef)+'"':""}>
       ${field("personaPersonality","個性",prefs.personality||"","例如，嘴硬心軟，習慣用行動照顧人",800)}
-      ${field("personaStyle","說話語氣",prefs.style||"","自己寫，或匯入世界書。例：回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音")}
+      ${field("personaStyle","說話語氣",prefs.style||"","例如，回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音")}
+      <div class="line-persona-tools"><p>手寫設定會在儲存後生效，留白就沿用原設定。</p><button type="button" data-persona-clear>清空兩欄</button></div>
+      <div class="line-world-shelf">
       <div class="line-voice-import">
-        <input type="file" data-voice-file accept=".doc,.docx,.json,.txt,.md,.markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json,text/plain,text/markdown" hidden>
-        <button type="button" data-voice-action="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.8-10-1.8v14c4-1 7-.2 10 1.8 3-2 6-2.8 10-1.8v-14c-4-1-7-.2-10 1.8zM12 6v14"/></svg>匯入世界書</button>
+        <input type="file" data-voice-file accept=".doc,.docx,.json,.txt,.md,.markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json,text/plain,text/markdown" multiple hidden>
+        <button type="button" data-voice-action="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.8-10-1.8v14c4-1 7-.2 10 1.8 3-2 6-2.8 10-1.8v-14c-4-1-7-.2-10 1.8zM12 6v14"/></svg>上傳世界書</button>
         <small>DOC、DOCX、JSON、TXT、MD</small>
       </div>
+      <div data-world-books>${lineBooksHtml(prefs.books||[])}</div>
       <p role="status" data-voice-notice></p>
-      <div class="line-voice-preview" hidden>
-        <details class="line-voice-choices" hidden><summary></summary><div></div></details>
-        <label class="role-field"><span>語氣預覽<small></small></span><textarea rows="5" aria-label="編輯世界書語氣預覽"></textarea></label>
-        <p aria-live="polite"></p>
-        <div class="line-voice-buttons">
-          <button type="button" data-voice-action="cancel">取消</button>
-          <button type="button" data-voice-action="append">接在後面</button>
-          <button type="button" data-voice-action="replace">套用語氣</button>
-        </div>
+      <p>${id?"上傳後開啟，同名檔案會更新並保留開關。":"加入好友後生效。"}只讀取開啟的世界書，優先沿用書中設定，保留人物經歷和台灣口吻。</p>
       </div>
-      <div class="line-persona-tools"><p>儲存後，私聊和群聊會優先用妳寫的語氣，保留台灣口吻與繁體字。留白就沿用原本設定</p><button type="button" data-persona-clear>清空兩欄</button></div>
     </div>`;
+  }
+  function linePersonaStatus(prefs){
+    return prefs.books?.length?(prefs.books.some(b=>b.enabled!==false)?"世界書已啟用":"世界書已關閉"):prefs.personality||prefs.style||prefs.styleRef?"已自訂":"自己寫或上傳世界書";
   }
   function linePersonaProfile(id){
     const prefs=linePersonaFor(id)||{};
     return `<details class="line-persona-panel line-profile-settings">
-      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話語氣</strong><small>${prefs.personality||prefs.style||prefs.styleRef?"已自訂":"自己寫或匯入世界書"}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
+      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話語氣</strong><small>${linePersonaStatus(prefs)}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
       <form id="linePersonaForm">${linePersonaFields(id,prefs)}<button class="line-remark-save" type="submit">儲存角色設定</button></form>
     </details>`;
   }
@@ -8457,10 +8469,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const fields=form.querySelector(".line-persona-fields");
     if(!form.isConnected||fields?.dataset.personaScope!==linePersonaEditorScope(id))
       throw Error("故事或角色已變更，請重新開啟角色設定");
-    if(fields.dataset.voiceRef)throw Error("請等完整世界書讀取完畢");
-    if(fields.dataset.reading||!fields.querySelector(".line-voice-preview").hidden)
-      throw Error("請先套用或取消世界書預覽");
-    return {personality:form.elements.namedItem("personaPersonality").value.trim(),style:form.elements.namedItem("personaStyle").value.trim()};
+    if(fields.dataset.voiceRef)throw Error("請等說話語氣讀取完畢");
+    if(fields.dataset.reading)throw Error("請等世界書處理完畢");
+    return {personality:form.elements.namedItem("personaPersonality").value.trim(),
+      style:form.elements.namedItem("personaStyle").value.trim(),books:id?undefined:linePendingBooks.get(fields)};
   }
   async function lineHydrateVoice(){
     const fields=appWindow.querySelector(".line-persona-fields[data-voice-ref]");
@@ -8468,7 +8480,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
     const field=fields.querySelector("[name=personaStyle]"),notice=fields.querySelector("[data-voice-notice]");
     fields.dataset.reading="1";
-    notice.textContent="正在讀取完整世界書";
+    notice.textContent="正在讀取說話語氣";
     try{
       const prefs=await lineReadPersona(id);
       if(!fields.isConnected)return;
@@ -8479,7 +8491,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       linePersonaCounter(field);
       notice.textContent="";
       delete fields.dataset.voiceRef;
-    }catch{notice.textContent="世界書尚未讀取完成，原設定已保留，請重新開啟角色設定"}
+    }catch{notice.textContent="說話語氣尚未讀取完成，原設定已保留，請重新開啟角色設定"}
     finally{delete fields.dataset.reading}
   }
   function lineVoiceCount(text,max){
@@ -8488,117 +8500,102 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function linePersonaCounter(field){
     field.closest("label").querySelector("small").textContent=lineVoiceCount(field.value,field.maxLength);
   }
-  function lineVoiceReview(fields){
-    const panel=fields.querySelector(".line-voice-preview");
-    if(panel.hidden)return;
-    const preview=panel.querySelector("textarea"),next=preview.value.trim();
-    const current=fields.querySelector("[name=personaStyle]").value.trim();
-    linePersonaCounter(preview);
-    const append=panel.querySelector("[data-voice-action=append]"),replace=panel.querySelector("[data-voice-action=replace]");
-    append.hidden=!current;
-    append.disabled=!next;
-    replace.textContent=current?"取代語氣":"套用語氣";
-    replace.disabled=!next;
-    panel.querySelector("p").textContent="套用後記得儲存。長篇世界書會保留全文，聊天時依話題選取相關段落。";
+  const linePendingBooks=new WeakMap();
+  function lineBooksHtml(books){
+    return books.map((b,i)=>{
+      const name=lineEscape(b.name),ref=lineEscape(b.ref||"");
+      return '<div class="line-world-row"><span>'+name+'</span>'+
+        '<button type="button" data-world-toggle="'+i+'" data-book-ref="'+ref+'" role="switch" aria-checked="'+
+        (b.enabled!==false)+'" aria-label="啟用世界書 '+name+'"></button>'+
+        '<button type="button" data-world-remove="'+i+'" data-book-ref="'+ref+'" aria-label="移除世界書 '+name+'">移除</button></div>';
+    }).join("");
   }
-  function lineVoiceClose(fields){
-    const panel=fields.querySelector(".line-voice-preview");
-    panel.hidden=true;
-    panel.querySelector("textarea").value="";
-    const list=panel.querySelector(".line-voice-choices>div");
-    list.onchange=null;
-    list.replaceChildren();
-    fields.querySelector("[data-voice-notice]").textContent="";
+  function lineBookOwner(fields){
+    const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
+    if(!fields.isConnected||fields.dataset.personaScope!==linePersonaEditorScope(id))
+      throw Error("角色或故事已變更，請重新開啟設定");
+    roleCheckScope(roleKey());
+    return id;
   }
-  async function lineVoiceImport(fields,file,pasted=""){
-    if(fields.dataset.reading||fields.dataset.voiceRef||fields.closest("form")?.dataset.saving)return;
-    const panel=fields.querySelector(".line-voice-preview"),notice=fields.querySelector("[data-voice-notice]");
-    if(!panel.hidden){showToast("請先套用或取消這次預覽");return}
+  function lineBookList(fields,id){
+    return id?linePersonaFor(id).books:linePendingBooks.get(fields)||[];
+  }
+  async function lineChangeBooks(fields,files,action){
+    if(fields.dataset.reading||fields.closest("form")?.dataset.saving)return;
+    const notice=fields.querySelector("[data-voice-notice]");
     fields.dataset.reading="1";
-    notice.textContent="正在讀取世界書";
     try{
-      if(file&&file.size>2*1024*1024)throw Error("世界書超過 2 MB，請先取出語氣相關的條目");
-      if(file&&!/\.(json|txt|md|markdown|docx?)$/i.test(file.name))throw Error("請選擇 DOC、DOCX、JSON、TXT 或 MD 檔案");
-      const word=file&&/\.docx?$/i.test(file.name);
-      if(word&&!globalThis.LineWorldBook)throw Error("Word 讀取功能尚未載入，請重新整理後再試一次");
-      const source=word?await globalThis.LineWorldBook.readWord(file):file?await file.text():pasted;
-      const entries=lineVoiceEntries(source,file?.name);
+      const id=lineBookOwner(fields);
+      let books,status;
+      if(action){
+        const current=lineBookList(fields,id),index=Number(action.dataset.worldRemove??action.dataset.worldToggle);
+        const book=current[index];
+        if(!book||(book.ref||"")!==action.dataset.bookRef)throw Error("世界書已變更，請重新開啟設定");
+        if(action.hasAttribute("data-world-remove")){
+          if(!window.confirm("要移除「"+book.name+"」嗎？"))return;
+          books=current.filter((_,i)=>i!==index);
+          status="已移除世界書";
+        }else{
+          const enabled=book.enabled===false;
+          books=current.slice();
+          books[index]={...book,enabled};
+          status=enabled?"已開啟，下次回覆會讀取":"已關閉，下次回覆不會讀取";
+        }
+      }else{
+        notice.textContent="正在讀取世界書";
+        if(!globalThis.LineWorldBook?.readFile)throw Error("請重新整理後再上傳世界書");
+        const added=[];
+        for(const file of files){
+          const text=await globalThis.LineWorldBook.readFile(file);
+          lineBookOwner(fields);
+          added.push({name:file.name,text});
+        }
+        books=lineBookList(fields,id);
+        for(const file of added){
+          const previous=books.find(b=>b.name===file.name);
+          books=books.filter(b=>b.name!==file.name);
+          books.push({...file,enabled:previous?.enabled!==false});
+        }
+        status=id?"世界書已儲存":"已加入世界書";
+      }
+      // New friends get their first permanent id when the player adds them.
+      if(id)await lineSavePersona(id,{booksOnly:true,books},()=>{lineBookOwner(fields)});
+      else linePendingBooks.set(fields,books);
       if(!fields.isConnected)return;
-      const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
-      if(fields.dataset.personaScope!==linePersonaEditorScope(id))throw Error("角色已變更，請重新匯入");
-      const preview=panel.querySelector("textarea"),choices=panel.querySelector(".line-voice-choices");
-      const list=choices.querySelector("div");
-      notice.textContent=(file?.name||"貼上的世界書")+" · "+entries.length+" 筆";
-      // For exceptionally large books keep the complete text editable
-      // without mounting thousands of checkboxes on a mobile screen.
-      choices.hidden=entries.length<2||entries.length>1000;
-      choices.open=false;
-      if(!choices.hidden){
-        list.innerHTML='<button type="button">取消全選</button>'+entries.map(e=>'<label><input type="checkbox" checked><span>'+lineEscape(e.label||e.text.slice(0,80))+'</span></label>').join("");
-        const checks=[...list.querySelectorAll("input")],toggle=list.querySelector("button");
-        const refresh=()=>{
-          const selected=entries.filter((_,i)=>checks[i].checked);
-          choices.querySelector("summary").textContent="選擇條目（"+selected.length+" / "+entries.length+"）";
-          toggle.textContent=selected.length?"取消全選":"全部選取";
-          preview.value=selected.map(e=>e.text).join("\n\n");
-          lineVoiceReview(fields);
-        };
-        toggle.onclick=()=>{const all=!checks.some(c=>c.checked);checks.forEach(c=>c.checked=all);refresh()};
-        list.onchange=refresh;
-        refresh();
-      }else preview.value=entries.map(e=>e.text).join("\n\n");
-      panel.hidden=false;
-      lineVoiceReview(fields);
-      panel.scrollIntoView({block:"nearest"});
+      const list=fields.querySelector("[data-world-books]");
+      list.innerHTML=lineBooksHtml(lineBookList(fields,id));
+      if(action?.hasAttribute("data-world-toggle"))list.querySelectorAll("[data-world-toggle]")[Number(action.dataset.worldToggle)]?.focus({preventScroll:true});
+      const summary=fields.closest(".line-persona-panel")?.querySelector("summary small");
+      if(summary)summary.textContent=linePersonaStatus(linePersonaFor(id));
+      notice.textContent=status;
     }catch(error){notice.textContent=error.message||"讀取失敗，請重新選取檔案"}
     finally{delete fields.dataset.reading}
   }
   appWindow.addEventListener("change",e=>{
     const input=e.target;
     if(!input.matches?.("[data-voice-file]")||!input.files.length)return;
-    const file=input.files[0];input.value="";
-    lineVoiceImport(input.closest(".line-persona-fields"),file);
+    const files=Array.from(input.files);input.value="";
+    lineChangeBooks(input.closest(".line-persona-fields"),files);
   });
   for(const event of ["dragover","drop"])appWindow.addEventListener(event,e=>{
     const fields=e.target.closest?.(".line-persona-fields");
     if(!fields||!e.dataTransfer?.types.includes("Files"))return;
     e.preventDefault();
-    if(event==="drop"&&e.dataTransfer.files[0])lineVoiceImport(fields,e.dataTransfer.files[0]);
-  });
-  appWindow.addEventListener("paste",e=>{
-    const field=e.target;
-    if(!field.matches?.(".line-persona-fields [name=personaStyle]"))return;
-    const text=e.clipboardData?.getData("text/plain");
-    if(!text||!/^\s*(?:\{\s*"|\[\s*[{"\]])/.test(text))return;
-    e.preventDefault();
-    lineVoiceImport(field.closest(".line-persona-fields"),null,text);
+    if(event==="drop"&&e.dataTransfer.files.length)lineChangeBooks(fields,Array.from(e.dataTransfer.files));
   });
   appWindow.addEventListener("input",e=>{
-    if(!e.target.matches?.(".line-persona-fields textarea"))return;
-    const fields=e.target.closest(".line-persona-fields");
-    // Once edited by hand, don't let a selection reset the draft.
-    if(e.target.closest(".line-voice-preview"))fields.querySelector(".line-voice-choices").hidden=true;
-    else linePersonaCounter(e.target);
-    lineVoiceReview(fields);
+    if(e.target.matches?.(".line-persona-fields textarea"))linePersonaCounter(e.target);
   });
   appWindow.addEventListener("click",e=>{
-    const button=e.target.closest?.("[data-persona-clear],[data-voice-action]");
+    const button=e.target.closest?.("[data-persona-clear],[data-voice-action],[data-world-remove],[data-world-toggle]");
     if(!button)return;
-    const fields=button.closest(".line-persona-fields"),act=button.dataset.voiceAction;
-    if(fields.dataset.reading||fields.dataset.voiceRef||fields.closest("form")?.dataset.saving)return;
-    if(act==="pick"){fields.querySelector("[data-voice-file]").click();return}
-    if(act==="replace"||act==="append"){
-      const field=fields.querySelector("[name=personaStyle]");
-      const next=fields.querySelector(".line-voice-preview textarea").value.trim();
-      const value=act==="append"?lineVoiceCombine(field.value,next):next;
-      if(!next)return;
-      field.value=value;linePersonaCounter(field);
-      field.scrollTop=act==="append"?field.scrollHeight:0;
-    }else if(button.hasAttribute("data-persona-clear")){
+    const fields=button.closest(".line-persona-fields");
+    if(!fields||fields.dataset.reading||fields.closest("form")?.dataset.saving)return;
+    if(button.dataset.voiceAction==="pick"){fields.querySelector("[data-voice-file]").click();return}
+    if(button.matches("[data-world-remove],[data-world-toggle]")){lineChangeBooks(fields,null,button);return}
+    if(button.hasAttribute("data-persona-clear")&&!fields.dataset.voiceRef){
       for(const field of fields.querySelectorAll("textarea[name]")){field.value="";linePersonaCounter(field)}
     }
-    lineVoiceClose(fields);
-    if(act==="replace"||act==="append")fields.querySelector("[name=personaStyle]").scrollIntoView({block:"nearest"});
   });
   appWindow.addEventListener("submit",async e=>{
     const form=e.target;
@@ -8613,8 +8610,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         if(current.style!==prefs.style||current.personality!==prefs.personality)throw Error("內容已變更，請重新儲存");
       });
       if(!form.isConnected)return;
-      const custom=!!(prefs.personality||prefs.style);
-      form.closest("details").querySelector("summary small").textContent=custom?"已自訂":"自己寫或匯入世界書";
+      const saved=linePersonaFor(id),custom=!!(prefs.personality||prefs.style||saved.books.length);
+      form.closest("details").querySelector("summary small").textContent=linePersonaStatus(saved);
       for(const field of form.querySelectorAll("textarea[name]")){
         field.value=field.defaultValue=field.value.trim();linePersonaCounter(field);
       }
@@ -9075,10 +9072,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const prefs=type==="friends"?linePersonaEditorValues(form,editId):null;
       const previous=prefs?localStorage.getItem(key):null;
       catalog[type][entry.id]=entry;
-      if(prefs&&(editId||prefs.personality||prefs.style)){
+      if(prefs&&(editId||prefs.personality||prefs.style||prefs.books?.length)){
         await lineSavePersona(entry.id,prefs,()=>{
           const current=linePersonaEditorValues(form,editId);
-          if(localStorage.getItem(key)!==previous||current.style!==prefs.style||current.personality!==prefs.personality)
+          if(localStorage.getItem(key)!==previous||current.style!==prefs.style||current.personality!==prefs.personality||current.books!==prefs.books)
             throw Error("內容已變更，請重新儲存");
           localStorage.setItem(key,JSON.stringify(catalog));
           return ()=>{if(previous==null)localStorage.removeItem(key);else localStorage.setItem(key,previous)};
@@ -20309,11 +20306,11 @@ function bshopProductCard(id,item){
     // Backups own their text, never a pointer to a mutable live phone.
     for(const entry of localStorageEntries){
       if(!entry[0].startsWith(roleOwnerKey+"/persona-v1/"))continue;
-      const {personality,styleRef}=linePersonaValue(entry[1]);
-      if(styleRef){
-        const style=await lineLoadVoice(StoryPhone,entry[0],styleRef);
-        entry[1]=JSON.stringify({personality,style});
-      }
+      const prefs=linePersonaValue(entry[1]);
+      if(prefs.styleRef)prefs.style=await lineLoadVoice(StoryPhone,entry[0],prefs.styleRef);
+      prefs.styleRef="";
+      prefs.books=await lineLoadBooks(StoryPhone,entry[0],prefs.books);
+      entry[1]=JSON.stringify(prefs);
     }
     roleCheckScope(roleOwnerKey);
 
@@ -20398,11 +20395,9 @@ function bshopProductCard(id,item){
     try{
       for(const [key,raw] of changes){
         if(!key.startsWith(personaPrefix))continue;
-        const {personality,style,styleRef}=linePersonaValue(raw);
-        if(styleRef)throw Error("存檔缺少完整世界書，已保留原設定");
-        if(style.length<=8000)continue;
-        const value=await lineStageVoice(phone,key,personality,style);
-        staged.push([key,value.styleRef]);
+        const value=linePersonaValue(raw);
+        if(linePersonaRefs(value).length)throw Error("存檔缺少完整世界書，已保留原設定");
+        await lineStageSettings(phone,key,value,staged);
         changes.set(key,JSON.stringify(value));
       }
       StoryPhone.assertCurrent();
@@ -20426,7 +20421,7 @@ function bshopProductCard(id,item){
       throw error;
     }
     for(const [key,raw] of previous){
-      if(key.startsWith(personaPrefix))lineDropVoice(phone,key,linePersonaValue(raw).styleRef);
+      if(key.startsWith(personaPrefix))for(const ref of linePersonaRefs(linePersonaValue(raw)))lineDropVoice(phone,key,ref);
     }
   }
   // The desktop app owns navigation. Keep LINE's open chat independent of this controller.

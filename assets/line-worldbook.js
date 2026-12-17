@@ -266,9 +266,12 @@
   }
   // Only the request is budgeted. Keep the core, recent edits and up to seven
   // distinct topical excerpts in book order, without changing the saved text.
-  function selectStyle(style, query) {
+  function selectStyle(style, query, limit = 8000) {
     const n = style.length;
-    if (n <= 8000) return style;
+    if (n <= limit) return style;
+    const width = Math.min(600, Math.floor((limit - 8) * 0.55));
+    const padding = Math.floor(width / 20);
+    const maxHits = Math.min(7, Math.max(1, Math.floor((limit - 2) * 0.6 / (width + 2))));
     const freq = new Map(), blocks = [], ranges = [], phrases = new Set(), words = new Set();
     const recent = String(query || "").slice(-320).toLowerCase();
     for (const word of recent.match(/[a-z0-9]+|[\u3400-\u9fff]{2,}/g) || []) {
@@ -285,8 +288,8 @@
       for (const term of phrases) if (term.length === 2) pairs.add(pair(term,0));
     }
     // Overlap protects matches on block boundaries even in unbroken prose.
-    for (let i = 0; (phrases.size || words.size) && i < n; i += 480) {
-      const text = style.slice(i, i + 540), hits = new Set();
+    for (let i = 0; (phrases.size || words.size) && i < n; i += width - padding * 4) {
+      const text = style.slice(i, i + width - padding * 2), hits = new Set();
       if (pairs.size) {
         for (let j = 0; j + 1 < text.length; j++) {
           if (!pairs.has(pair(text,j))) continue;
@@ -312,7 +315,7 @@
     }
     // Rare phrases beat generic chatter. Count a shared cue only once so
     // repeated boilerplate cannot fill every slot.
-    while (freq.size && ranges.length < 7) {
+    while (freq.size && ranges.length < maxHits) {
       let best, top = 0;
       for (const block of blocks) {
         let score = 0;
@@ -322,10 +325,10 @@
         if (score > 0 && score >= top) { top = score; best = block; }
       }
       if (!best) break;
-      ranges.push([Math.max(0, best.i - 30), Math.min(n, best.i + 570)]);
+      ranges.push([Math.max(0, best.i - padding), Math.min(n, best.i + width - padding)]);
       for (const term of best.hits) freq.delete(term);
     }
-    const edge = 3992 - ranges.length * 300; // reserve up to 8 separators
+    const edge = Math.floor((limit - 2 - ranges.length * (width + 2)) / 2);
     ranges.push([0, edge], [n - edge, n]);
     const merged = [];
     for (const range of ranges.sort((a, b) => a[0] - b[0])) {
@@ -345,5 +348,49 @@
     return merged.map(([a, b]) => style.slice(cut(a, true), cut(b, false))).join("\n\n");
   }
 
-  globalThis.LineWorldBook = {readWord, selectStyle};
+  function entries(source,fileName=""){
+    const text=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim();
+    if(!text||text.includes("\0"))throw Error("請選擇有文字內容的世界書");
+    if(!/\.json$/i.test(fileName)&&!/^\{\s*"|^\[\s*[{"\]]/.test(text))return [{text}];
+    let data;
+    try{data=JSON.parse(text)}catch{throw Error("世界書 JSON 格式有誤，請檢查檔案")}
+    const rows=Array.isArray(data)?data:data?.entries??data?.character_book?.entries??
+      data?.data?.character_book?.entries??data?.world_info?.entries??data?.worldbook?.entries;
+    if(!rows||typeof rows!=="object")throw Error("找不到世界書條目，請匯入含 entries 的 JSON 或純文字檔");
+    const entries=[];
+    for(const item of Object.values(rows)){
+      if(!item||item.enabled===false||item.enable===false||item.disable||item.disabled)continue;
+      const value=typeof item==="string"?item:item.content??item.text;
+      if(typeof value!=="string"||!value.trim())continue;
+      entries.push({text:value.trim()});
+    }
+    if(!entries.length)throw Error("沒有可匯入的文字，請確認世界書條目已啟用");
+    return entries;
+  }
+  // Read text only. Names, comments and disabled rows are not sent to a model.
+  async function readFile(file){
+    if(file.size>maxFile)throw Error("單一檔案上限為 2 MB，請分成幾份上傳");
+    if(!/\.(json|txt|md|markdown|docx?)$/i.test(file.name))throw Error("請選擇 DOC、DOCX、JSON、TXT 或 MD 檔案");
+    const source=/\.docx?$/i.test(file.name)?await readWord(file):await file.text();
+    return entries(source,file.name).map(e=>e.text).join("\n\n");
+  }
+  // Let every active book contribute, even if a long file precedes it.
+  // Short books release their unused share to longer ones. Preserve file order.
+  function selectBooks(texts,query){
+    const total=texts.reduce((n,s)=>n+s.length+2,-2);
+    if(total<=8000)return texts.join("\n\n");
+    if(texts.length===1)return selectStyle(texts[0],query);
+    const result=[];
+    let remaining=8000-2*(texts.length-1);
+    // For hundreds of files, use one relevance search instead of tiny fragments.
+    if(remaining<80*texts.length)return selectStyle(texts.join("\n\n"),query);
+    const order=texts.map((_,i)=>i).sort((a,b)=>texts[a].length-texts[b].length);
+    for(const [position,i] of order.entries()){
+      const limit=Math.floor(remaining/(texts.length-position));
+      result[i]=selectStyle(texts[i],query,limit);
+      remaining-=result[i].length;
+    }
+    return result.join("\n\n");
+  }
+  globalThis.LineWorldBook = {readWord, selectStyle, entries, readFile, selectBooks};
 })();

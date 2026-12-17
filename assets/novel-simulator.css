@@ -389,3 +389,23 @@ html #screen #appWindow.visible:has(>.nv-app){
   .nv-app .nv-plot p{font-size:15px;line-height:1.74;margin-top:9px}
   .nv-app .nv-play{margin-top:13px;padding-top:9px}
 }
+
+/* A run's world books are managed separately from the manuscript and writing prompt. */
+.nv-app .nv-world-open{width:100%;min-height:44px;border-block:1px solid var(--fine);font-size:14px;margin:0 0 16px}
+.nv-app .nv-world-open small{margin-left:auto;font-variant-numeric:tabular-nums}
+.nv-app .nv-world-open svg:first-child{color:#466558}
+.nv-app .nv-world-open svg:last-child{color:var(--muted)}
+.nv-app[data-view=reader] .nv-world-open{margin:9px 0 0}
+.nv-app .nv-worldbooks .nv-world-help{font-size:14px;line-height:1.85;color:var(--ink)}
+.nv-app .nv-worldbooks .nv-section h2{font-size:16px}
+.nv-app .nv-worldbooks [data-world-add]{width:100%;margin:14px 0 0;color:#31594d;border-color:#9cb3ab}
+.nv-app .nv-worldbooks [data-world-list]{border-top:1px solid var(--ink)}
+.nv-app .nv-world-row{display:grid;grid-template-columns:minmax(0,1fr) 52px 40px;align-items:center;border-bottom:1px solid var(--fine);padding:11px 0;gap:6px}
+.nv-app .nv-world-row strong{display:block;font-size:15px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.nv-app .nv-world-row small{display:block;margin-top:3px}
+.nv-app .nv-world-row button{height:44px;color:var(--muted)}
+.nv-app [data-world-toggle] span{display:flex;align-items:center;width:46px;height:28px;padding:3px;border-radius:16px;background:#b3b7b6}
+.nv-app [data-world-toggle] span:before{content:"";width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002}
+.nv-app [data-world-toggle][aria-checked=true] span{background:#286058;justify-content:flex-end}
+.nv-app .nv-worldbooks [role=status]{margin-top:14px;color:#31594d}
+.nv-app .nv-worldbooks[aria-busy] button{opacity:.5}

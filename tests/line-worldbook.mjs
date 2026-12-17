@@ -13,7 +13,7 @@ assert(start>0&&end>start);
 function device(store=new Map(),scope='player1/story1',books=new Map()){
   let restaged=0;
   const prefs=runInNewContext(html.slice(start,end)+
-    'lineVoiceStore=fakeStore;({full:lineReadPersona,parse:lineVoiceEntries,combine:lineVoiceCombine,read:linePersonaFor,save:lineSavePersona,payload:linePersonaPayload})',{
+    'lineVoiceStore=fakeStore;({full:lineReadPersona,parse:LineWorldBook.entries,read:linePersonaFor,save:lineSavePersona,payload:linePersonaPayload})',{
     StoryPhone:{},crypto:globalThis.crypto,LineWorldBook:globalThis.LineWorldBook,
     async fakeStore(phone,method,id,style){
       if(method==='put'&&books.blocked)throw Error('quota');
@@ -40,7 +40,6 @@ test('world book accepts standard entries, exported character books and plain te
     {data:{description:'其他人物資料',character_book:{entries}}},{worldbook:{entries}},{world_info:{entries}}]){
     const rows=d.parse(JSON.stringify(wrap),'語氣.JSON');
     assert.deepEqual(Array.from(rows,r=>r.text),['偶爾逗我','短句']);
-    assert.equal(d.combine(' 笑點低 ',rows.map(r=>r.text).join('\n')),'笑點低\n\n偶爾逗我\n短句');
   }
   assert.equal(d.parse('\uFEFF [生氣時]\r\n要講短句','短句.txt')[0].text,'[生氣時]\n要講短句');
   assert.equal(d.parse('# 語氣\n以短句接話','風格.md')[0].text,'# 語氣\n以短句接話');
@@ -184,6 +183,104 @@ function word97({encrypted=false,cycle=false,badPiece=false}={}){
   b.write(latin,w+2048,'latin1');b.write(zh,w+2048+latin.length,'utf16le');
   return b;
 }
+
+test('upload is independent of previous speech, including legacy inline and referenced text',async()=>{
+  const d=device(),key='player1/story1/persona-v1/ashin';
+  d.store.set(key,JSON.stringify({personality:'親切',style:'舊版存過的語氣'}));
+  const add=(books)=>d.save('chen',{booksOnly:true,books});
+  await add([{name:'這個檔名不要送給模型.docx',text:'世界書的說話方式'}]);
+  assert.equal(d.read('ashin').style,'舊版存過的語氣');
+  assert.equal(d.books.size,1);
+  assert.ok(!d.store.get(key).includes('世界書的說話方式'));
+  const reloaded=device(d.store,undefined,d.books);
+  const current=async()=> (await reloaded.payload(['chen'])).linePersonas.chen;
+  assert.deepEqual({...await current()},{style:'舊版存過的語氣',personality:'親切',worldbook:'世界書的說話方式'});
+  await d.save('ashin',{style:'',personality:''});
+  const bookOnly=await current();
+  assert.equal(bookOnly.style,'');
+  assert.equal(bookOnly.worldbook,'世界書的說話方式');
+  assert.doesNotMatch(JSON.stringify(bookOnly),/這個檔名/);
+  await add([]);
+  assert.equal((await reloaded.payload(['chen'])).linePersonas,undefined);
+  assert.equal(d.books.size,0);
+  const long='之前的手寫語氣'.repeat(2000);
+  d.books.set(key+'/legacy',long);
+  d.store.set(key,JSON.stringify({personality:'舊版個性',styleRef:'legacy'}));
+  await add([{name:'新檔.txt',text:'只給自己的新設定'}]);
+  assert.equal((await reloaded.full('ashin')).style,long);
+  assert.equal((await current()).worldbook,'只給自己的新設定');
+  await add([]);
+  assert.equal((await reloaded.full('ashin')).style,long);
+  assert.equal(d.books.size,1);
+  assert.doesNotMatch(html,/編輯世界書語氣預覽|data-voice-action="append"|data-voice-action="replace"/);
+});
+
+test('multiple books, topic recall, audience, account and story separation survive reloads',async()=>{
+  const d=device(),pad='這週天氣還不錯。'.repeat(2500);
+  const books=[{name:'設定.txt',text:'規則甲'+pad+'【綠光海岸】叫我小島船長'+pad},{name:'追加.txt',text:'規則乙'}];
+  for(const id of ['chen','sea'])await d.save(id,{booksOnly:true,books});
+  const transcript=[{speaker:'user',visibleTo:['chen'],text:'我們去綠光海岸吧'}];
+  const {linePersonas}=await d.payload(['chen','sea','sun'],transcript);
+  assert.match(linePersonas.chen.worldbook,/^規則甲.*小島船長.*規則乙$/s);
+  assert.ok(linePersonas.chen.worldbook.length<=8000);
+  assert.doesNotMatch(linePersonas.sea.worldbook,/小島船長/);
+  assert.equal(linePersonas.sun,undefined);
+  for(const scope of ['player1/story2','player2/story1']){
+    const other=device(d.store,scope,d.books);
+    assert.equal((await other.payload(['chen','sea'])).linePersonas,undefined);
+  }
+  const kept=d.read('chen').books[1];
+  await d.save('chen',{booksOnly:true,books:[kept]});
+  assert.equal((await d.payload(['chen'])).linePersonas.chen.worldbook,'規則乙');
+  assert.equal(d.books.size,3);
+});
+
+test('failed uploads and stale editors retain the last active books without dropping unsaved text',async()=>{
+  const d=device();
+  const update=(text,commit)=>d.save('sea',{booksOnly:true,books:[{name:'語氣.docx',text}]},commit);
+  await update('第一次上傳');
+  d.books.blocked=true;
+  await assert.rejects(update('空間不足'),/原設定已保留/);
+  d.books.blocked=false;
+  await assert.rejects(update('已切換角色',()=>{throw Error('換人')}),/換人/);
+  assert.equal(d.restaged,1);
+  assert.equal(d.books.size,1);
+  assert.equal((await d.payload(['sea'])).linePersonas.sea.worldbook,'第一次上傳');
+  await update('更新成功');
+  assert.equal(d.books.size,1);
+  assert.equal((await d.payload(['sea'])).linePersonas.sea.worldbook,'更新成功');
+  assert.equal(d.restaged,2);
+});
+
+test('each enabled book contributes to the prompt. Disabled content is never fetched from the live store',async()=>{
+  const d=device(),pad='回家記得帶傘。'.repeat(2500);
+  const books=['甲','乙','丙'].map(name=>({name,text:name+'開頭'+pad+'【桂花釀】'+name+'的祕密'+pad+name+'結尾'}));
+  await d.save('sea',{booksOnly:true,books});
+  const read=async()=> (await d.payload(['sea'],'桂花釀')).linePersonas?.sea.worldbook;
+  const all=await read();
+  assert.ok(all.length<=8000);
+  assert.match(all,/甲的祕密.*乙的祕密.*丙的祕密/s);
+  const saved=d.read('sea').books;
+  saved[1].enabled=false;
+  await d.save('sea',{booksOnly:true,books:saved});
+  const disabled=[...d.books.keys()].find(key=>key.endsWith('/'+saved[1].ref));
+  const get=d.books.get.bind(d.books);
+  d.books.get=key=>{assert.notEqual(key,disabled);return get(key)};
+  const active=await read();
+  assert.doesNotMatch(active,/乙/);
+  assert.match(active,/甲的祕密.*丙的祕密/s);
+  await d.save('sea',{booksOnly:true,books:saved.map(b=>({...b,enabled:false}))});
+  assert.equal(await read(),undefined);
+  assert.equal(d.books.size,3);
+});
+
+test('the common upload reader accepts plain text and enabled JSON entries without file labels',async()=>{
+  const {readFile}=globalThis.LineWorldBook;
+  assert.equal(await readFile({name:'甲.md',size:8,text:async()=>'  保留內容  '}),'保留內容');
+  const json=JSON.stringify({entries:[{name:'標題',content:'內文'},{enabled:false,content:'略過'},{content:'第二條'}]});
+  assert.equal(await readFile({name:'乙.json',size:json.length,text:async()=>json}),'內文\n\n第二條');
+  await assert.rejects(readFile({name:'甲.txt',size:2097153}),/2 MB/);
+});
 
 test('Word 97 preserves mixed single-byte and UTF-16 text in paragraph order',async()=>{
   assert.equal(await readWordBytes(word97()),'Hello\n妳到家了嗎？');
