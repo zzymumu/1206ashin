@@ -1771,6 +1771,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 /* LINE simulated transfer cards and wallet. */
 .line-transfer-bubble{padding:0!important;background:transparent!important;box-shadow:none!important;max-width:270px!important}
 .line-transfer-card{display:flex;flex-direction:column;gap:8px;width:100%;min-width:218px;max-width:260px;padding:14px 15px;border:1px solid #d7e9e0;border-radius:15px;background:linear-gradient(145deg,#f1fff7,#e4f6ed);color:#183c2c;text-align:left;font:inherit;box-sizing:border-box}
+.line-transfer-link{display:block;background:none;border:0;padding:8px 0 3px;font:inherit;color:#097246;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 button.line-transfer-card{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .line-transfer-card-top{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:750;color:#3a7054}
 .line-transfer-card-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:8px;background:#16a36a;color:#fff;font-size:17px}
@@ -5162,7 +5163,7 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
       }
       if(row.type==="transfer"&&row.transfer){lineTransferAlreadyHandled=true;break}
     }
-    const moneyTurn=lead&&(followUp.test(content)||
+    const moneyTurn=lead&&(followUp.test(content)||/打[錢钱款]|[匯汇]款/.test(content)||
       /[報报][銷销]|[給给]我.{0,12}[wW萬万]|[轉转匯汇](?:[錢钱給给款個个點点我]|NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])|[給给幫帮]我[轉转匯汇]|不[够夠]|太少|[紅红]包|借我|[缺沒没][錢钱]|^(?:NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])/i.test(content));
     return {hasPendingLineTransfer,lineTransferAlreadyHandled,moneyTurn,lineTransferTurn:enabled?crypto.randomUUID():""};
   }
@@ -9487,6 +9488,11 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       css+=" li-quoted";
       html=lineQuoteBlock(message,index,false)+html;
     }
+    // A reminder links to the original card, including when it is offscreen.
+    if(message.transferReminder&&message.role==="assistant"&&message===lineState.messages.at(-1)){
+      const found=lineOwnedRows(lineState.messages,lineActiveCharacterId).find(m=>m.type==="transfer"&&m.transfer?.id===message.transferReminder&&m.transfer.status==="pending");
+      if(found)html+='<button type="button" class="line-transfer-link" data-line-transfer-open="'+lineEscape(found.transfer.id)+'">查看轉帳卡 · NT$ '+lineFormatTWD(found.transfer.amount)+'</button>';
+    }
     return row(css,html)+more;
   }
   function lineQuotePreview(message){
@@ -10342,7 +10348,16 @@ function linePageHtml(){
       checkTurn();
       const now=Date.now();
       const voiceMessages=lineActiveCharacterId==="chen"&&Array.isArray(data.voiceMessages)?data.voiceMessages.slice(0,3).filter(item=>item&&typeof item.text==="string"&&!isLineVoiceScaffoldMessage({role:"assistant",content:item.text})&&typeof item.audioBase64==="string"&&/^[A-Za-z0-9+/=]+$/.test(item.audioBase64)):[];
-      if(voiceMessages.length){
+      // The game card arrives before the single playful line, never gated by it.
+      if(data.quickTransfer){
+        const card=createLineTransferMessage(data.transfer,lineTransferTurn,lineState.messages,now,now);
+        if(data.transfer&&!card)throw new Error("這筆轉帳狀態已更新，請查看聊天室裡的卡片");
+        const previous=!card&&hasPendingLineTransfer&&lineOwnedRows(lineState.messages,turnCharacterId)
+          .find(m=>m.type==="transfer"&&m.transfer?.status==="pending");
+        if(card)lineState.messages.push({...card,roleOwner});
+        lineState.messages.push({roleOwner,role:"assistant",content:chatText,time:now+1,storyMode,
+          ...(previous?{transferReminder:previous.transfer.id}:{})});
+      }else if(voiceMessages.length){
         voiceMessages.forEach((item,index)=>lineState.messages.push({roleOwner,role:"assistant",type:"voice",content:item.text,audioBase64:item.audioBase64,audioMime:item.audioMime==="audio/wav"?"audio/wav":"audio/mpeg",time:now+index}));
       }else if(isGameShopPayTurn){
         for(let index=0;index<replyParts.length;index++){
@@ -10359,9 +10374,9 @@ function linePageHtml(){
       const pictured=lineMoment && !voiceMessages.length && !data.transfer &&
         !parsedCommercePayment.payment && !parsedCommerceSearch.searches.length &&
         globalThis.LineMomentUI?.attach(turnCharacterId,lineMoment,lineState.messages,safeReplyText);
-      const autoSticker=voiceMessages.length||pictured?null:lineAutoStickerForReply(safeReplyText,lineState.messages,lineActiveCharacterId);
+      const autoSticker=data.quickTransfer||voiceMessages.length||pictured?null:lineAutoStickerForReply(safeReplyText,lineState.messages,lineActiveCharacterId);
       if(autoSticker)lineState.messages.push({roleOwner,role:"assistant",...autoSticker,time:now+Math.max(replyParts.length,voiceMessages.length)+0.5});
-      const transferMessage=createLineTransferMessage(data.transfer,lineTransferTurn,lineState.messages,now+Math.max(replyParts.length,voiceMessages.length)+1,now);
+      const transferMessage=data.quickTransfer?null:createLineTransferMessage(data.transfer,lineTransferTurn,lineState.messages,now+Math.max(replyParts.length,voiceMessages.length)+1,now);
       if(transferMessage)lineState.messages.push({...transferMessage,roleOwner});
       const commercePaymentMessage=lineCreateCommercePaymentMessage(parsedCommercePayment.payment,lineActiveCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+2,lineState.messages);
       if(commercePaymentMessage)lineState.messages.push({...commercePaymentMessage,roleOwner});

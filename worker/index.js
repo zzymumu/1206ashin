@@ -1,6 +1,6 @@
 import { linePreview } from "./line-moment-preview.js";
 import { bandIds, createRecentProfiles, storyYearLimit } from "./mayday-recent.js";
-import { lineTransferContext, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
+import { lineTransferContext, quickTransferReply, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
@@ -5924,6 +5924,8 @@ export default {
       ].join("\n") : "";
       const transferYear = hasUploadedSimulator ? null : inferStoryEconomyYear(body.storySettings);
       const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested,transferYear);
+      const instant = quickTransferReply(transferContext);
+      if (instant) return jsonResponse(request, { ...instant, storyMode });
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body)
         : body.channelMode==="date" && storyMode ? ""

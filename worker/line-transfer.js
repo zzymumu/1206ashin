@@ -1,7 +1,7 @@
 // LINE's simulated wallet accepts an action only on the current private turn.
 // Neither a sentence in a reply nor a line in stored history is an action.
 const traditional = {
-  报:"報",销:"銷",额:"額",单:"單",补:"補",说:"說",认:"認",场:"場",张:"張",兽:"獸",进:"進",
+  马:"馬",赶:"趕",庆:"慶",讲:"講",听:"聽",报:"報",销:"銷",额:"額",单:"單",补:"補",说:"說",认:"認",场:"場",张:"張",兽:"獸",进:"進",
   转:"轉",账:"帳",帐:"帳",賬:"帳",汇:"匯",钱:"錢",给:"給",帮:"幫",请:"請",块:"塊",
   万:"萬",两:"兩",还:"還",没:"沒",别:"別",费:"費",个:"個",笔:"筆",发:"發",红:"紅",
   点:"點",为:"為",吗:"嗎",过:"過",来:"來",够:"夠",买:"買",台:"臺",妳:"你",带:"帶",
@@ -215,12 +215,61 @@ function giftChoice(turnId,options){
   return options[parseInt(turnId.slice(-6),16)%options.length];
 }
 function giftFallback(turnId,text){
-  if(/生日|紀念日|新婚|買車|買房|頭期|首付|大筆|大紅包|多一點|大方一點/.test(text))
+  if(/生日|紀念日|新婚|慶祝|買車|買房|頭期|首付|大筆|大紅包|多一點|大方一點/.test(text))
     return giftChoice(turnId,[1000000,1200000,1314000,1680000]);
   if(/零用錢|一點錢|小紅包|飯錢|車費|餐費/.test(text))
     return giftChoice(turnId,[120000,160000,180000,200000]);
   return giftChoice(turnId,[200000,360000,520000,660000,880000,1000000]);
 }
+// A simple 2026 money command is complete. No generated dialogue, amount
+// negotiation or second player input is needed for this game-wallet turn.
+function cashCommand(text){
+  const words=text.replace(/^(?:寶寶?|寶貝|親愛的|老公|哥哥|阿信|怪獸)[,，!、~]*/,"")
+    .replace(/^(?:你|請|幫我|給我|現在|直接|快點?|趕快|馬上|可以|能不能|可不可以){0,6}/,"")
+    .replace(/[呀喔啦啊嘛唄呗欸耶囉吧哦嗎呢~!。,.?]+$/,"");
+  return /^(?:(?:轉錢|轉帳|匯款|匯錢|打錢|打款)[,!.。~]*){1,4}(?:給我|過來|一下|給我一下)?(?:好不好|可以|快點)?$/.test(words);
+}
+const coaxing=/(?:哄|撒[嬌娇]|求我|親我|親一下|抱我|說好聽|叫[聲声句]|看你表現|先叫|先親|先抱|先說愛|先疼|先誇)/;
+function cashGift(ctx,messages,recent,text){
+  const chen=ctx.gift==="chen";
+  // Only this private exchange supplies context. A previous price, model
+  // suggestion or quoted amount cannot set the value of a new gift.
+  const past=[];
+  const cooldown=12;
+  let turns=0;
+  for(let i=messages.length-2;i>=0&&turns<cooldown;i--){
+    const row=messages[i];
+    if(row?.role==="user")turns++;
+    if(typeof row?.content==="string")past.push(row.role==="user"?userText(row):plain(row.content.slice(-800)));
+  }
+  const situation=past.slice(0,4).join("\n");
+  const celebration=/生日|紀念日|新婚|慶祝/.test(situation);
+  const urgent=/急用|急需|救急|住院|生病|看病|醫藥|房租|學費|付不起|沒錢|缺錢|不夠|沒收到|快點|馬上|趕快/.test(situation+"\n"+text);
+  const card={...ctx,amount:giftFallback(ctx.turnId,situation)};
+  const seed=parseInt(ctx.turnId.slice(0,8),16);
+  // A playful line can only come AFTER the card. Never ask twice in a row,
+  // on a retry, during a practical emergency, or soon after either side mentioned it.
+  const quiet=recent||urgent||celebration||past.some(s=>coaxing.test(s)||/轉錢|轉帳|沒收到|別問|不要問/.test(s));
+  if(!quiet&&seed%6===0)
+    return {...card,quickReply:chen?"轉好囉，換妳哄我一下啦 🤭":"好了啦，今天也哄我一下嘛"};
+  const lines=urgent
+    ? (chen?["好，妳先拿去用，別急","轉好囉，妳安心一點喔"]:["好了，妳先用，其他的我來想","轉了啦，有我在，免煩惱"])
+    : celebration
+    ? (chen?["妳今天負責開心就好 🤭","這份給妳，挑個自己喜歡的喔"]:["這包我的，妳就開心收下啦","給妳，今天算我的"])
+    : (chen?["好呀，妳拿去用 🤭","給妳囉，偏心一下","好啦，都給妳","轉好囉，妳開心就好","好喔，幫妳把錢包餵飽了","給妳啦，今天也想寵妳一下"]
+           :["好了啦，拿去花","轉了，妳的錢留著","好啊，這筆算我的","拿去啦，喜歡就買","轉好啦，剩的也歸妳","給妳，跟我免客氣啦"]);
+  const fresh=lines.filter(line=>!past.some(s=>s.includes(plain(line))));
+  const pool=fresh.length?fresh:lines;
+  return {...card,quickReply:pool[(seed>>>8)%pool.length]};
+}
+
+export function quickTransferReply(ctx){
+  if(!ctx?.quickReply)return null;
+  const result={reply:ctx.quickReply,quickTransfer:true,voiceMessages:[],voiceRequested:false};
+  if(ctx.gift)result.transfer={turnId:ctx.turnId,amount:ctx.amount,note:"轉帳"};
+  return result;
+}
+
 function giftInstruction(ctx){
   return [
     "【2026 年 LINE 遊戲轉帳】她已開口，這一輪直接把卡片給她。百萬對現在的你也很輕鬆，不用她解釋原因。",
@@ -230,14 +279,15 @@ function giftInstruction(ctx){
     ctx.gift==="chen"
       ? "用阿信的口吻，輕輕接住她剛才說的話，溫柔一點，偶爾帶一點俏皮的偏心。"
       : "用怪獸的口吻，動作比嘴巴快，語氣爽快，有點笑意，讓她感覺你很疼她。",
-    "照你們現在的關係自然回一兩句就好。不要反問用途、金額或原因，不要等她答應條件、不拖延、不炫耀、不報數字，也不要叫她反覆確認。金額只放在卡片。",
+    "照你們現在的關係自然回一句就好。別要求她先哄你、親你或答應任何事。不要反問用途、金額或原因，不要等她答應條件、不拖延、不炫耀、不報數字，也不要叫她反覆確認。金額只放在卡片。",
     ctx.retry?"這次直接補發，別怪她沒看到。":"",
     "最後另起一行只放一個標記 [[LINE_TRANSFER:"+(ctx.chooseAmount?"金額":ctx.amount)+"|轉帳]]。金額填新臺幣正整數，不加逗號。"
   ].filter(Boolean).join("\n");
 }
 function offTone(value){
   const s=plain(value);
-  return declinedPayment(s)||
+  return declinedPayment(s)||coaxing.test(s)||
+    /等我|等下|等會|等一等|晚一點|晚些|待會|等你|急什|好不好|行不行|嗎|是不是|考慮|想想|想一下|先跟我|先讓我|先把|先要|看情況|看心情|看表現|提款機|才會|才肯|才幫|才行|再轉|先看|看一下|拿去幹|拿去干|做啥|什麼時候|說來聽/.test(s)||
     /[?？]|用途|理由|原因|怎麼|為什|為甚|[幹干做買]嘛|[幹干做買](?:什|啥)|用[在來於]|用哪|花在|哪裡|問|多少|怎樣/.test(s)||
     /先(?:說|講|交代|告訴|解釋|給)|告訴我|說清楚|交代|解釋|報備|報告|條件|利息|才給|才轉|答應我|還我/.test(s)||
     /太多|太大|[這那]麼多|只有|不夠|不行|不能|猶豫|等一下|等等|明天|晚點|再說|通知|重新整理|確認|[0-9百千萬億]|NT\$|TWD/i.test(s);
@@ -251,7 +301,7 @@ function giftReply(ctx,text,marker,convert){
   const note=convert((marker?.[2]||"").trim()).slice(0,20);
   const label=ctx.supplement?"補給妳":ctx.reimbursement?"報銷":"轉帳";
   return {
-    text:text.length<=110&&/[\p{L}]/u.test(text)&&!offTone(text)?text:fallback,
+    text:text.length<=38&&!/[\n\r。！？!?].*\S/.test(text)&&/[\p{L}]/u.test(text)&&!offTone(text)?text:fallback,
     transfer:{amount,turnId:ctx.turnId,note:note&&!offTone(note)?note:label}
   };
 }
@@ -263,7 +313,8 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
      body.gameMode||body.gameShopPay||body.requestSongRecommendation||body.proactiveMessage)return null;
   const messages=Array.isArray(body.messages)?body.messages:[];
   const text=userText(messages.at(-1));
-  const explicit=requested(text);
+  const quick=year===2026&&cashCommand(text);
+  const explicit=quick?{amount:0}:requested(text);
   const answer=explicit?0:replyAmount(messages,text);
   const complaint=missingFollowUp(text);
   const lastReply=messages.at(-2)?.role==="assistant"?plain(messages.at(-2).content):"";
@@ -275,7 +326,11 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
   const retry=complaint?priorExchange(messages,complaint):null;
   if(complaint&&(recent||pending&&(/轉|匯款|錢|到帳/.test(text)||retry)))
     return pending?{pending:true}:{handled:true};
-  if(!explicit&&!answer&&!retry&&!financialNeed(text))return null;
+  if(!explicit&&!answer&&!retry&&!financialNeed(text)){
+    if(year===2026&&(recent||pending)&&/換你哄我一下啦|今天也哄我一下嘛/.test(lastReply))return {afterTease:lead};
+    return null;
+  }
+  if(quick&&pending)return {pending:true,quickReply:"那張轉帳卡還在，妳直接收就好"};
   if(pending)return {pending:true};
   if(!explicit&&recent&&(retry||answer&&!/再補給你多少/.test(lastReply)))return {handled:true};
   const supplement=answer&&/再補給你多少|補轉多少/.test(plain(messages.at(-2)?.content));
@@ -290,6 +345,7 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
   if(!explicit&&!answer&&!retry)return ctx;
   if(year===2026){
     ctx.gift=lead;
+    if(quick)return cashGift(ctx,messages,recent,text);
     if(!amount){
       ctx.chooseAmount=true;
       ctx.amount=giftFallback(turnId,text);
@@ -303,6 +359,7 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
 
 export function transferInstruction(ctx,scale){
   if(!ctx)return "";
+  if(ctx.afterTease)return "轉帳卡已經送出，上一句撒嬌到此為止。她回應就開心收下，不哄也沒關係。順著她的新話題聊，不再討哄、追問或提出條件，不重發卡片。";
   if(ctx.gift)return giftInstruction(ctx);
   if(ctx.shortfall)return "玩家說上筆不夠，問還要補多少，不要再轉帳。";
   if(ctx.handled)return "這筆遊戲轉帳已處理過，請玩家查看原卡片，不要重複付款。";
@@ -322,6 +379,17 @@ export function parseLineTransferMarker(value,ctx,convert){
   const text=raw.replace(/\[\[\s*LINE_TRANSFER\b[^\]\r\n]*(?:\]\]?|$)/gim,"").replace(/\n{3,}/g,"\n\n").trim();
   const no={text,transfer:null};
   if(!ctx)return no;
+  if(ctx.afterTease){
+    const response=plain(text);
+    if(coaxing.test(response)||/再親|再[說講來]一次|才給|才轉|用途|拿去[幹干做]|用來[幹干做]/.test(response))
+      no.text=ctx.afterTease==="chen"?"好啦，換我疼妳了 🤭":"好啦好啦，換我疼妳";
+    return no;
+  }
+  if(ctx.quickReply){
+    if(raw.includes("[[")||/【系統背景資料|【系统背景资料/.test(raw))return no;
+    const result=quickTransferReply(ctx);
+    return {text:result.reply,transfer:result.transfer||null};
+  }
   if(ctx.shortfall)return {transfer:null,text:ctx.pending?"那還要再補給妳多少錢？先把上一張轉帳卡收下喔。":"那還要再補給妳多少錢？"};
   if(ctx.handled||ctx.pending){
     no.text=ctx.pending?"上一筆還等妳收，往上看一下那張轉帳卡。":"這筆已經處理過了，先看一下原本的轉帳卡好嗎？";
