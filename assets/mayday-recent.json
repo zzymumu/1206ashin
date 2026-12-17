@@ -44,6 +44,106 @@
       ]
     },
     {
+      "id": "monster-20261215-taipei-screening-live",
+      "member": "monster",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "怪獸、瑪莎、冠佑和阿信在台北大巨蛋《昨日重現》映後搭巴士登台唱〈第一天〉，從原先的40分鐘加唱到90分鐘，石頭未出席。",
+      "to": [
+        "masa",
+        "guanyou",
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "masa-20261215-taipei-reunion",
+      "member": "masa",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "瑪莎自嘲七月告別時哭得那麼慘，結果休息沒多久又見面了，談到能和歌迷重溫三年的巡演回憶也覺得很感動。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "monster-20261215-taipei-film-reaction",
+      "member": "monster",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "怪獸接著瑪莎與歌迷分享巡演回憶的感想，說大家聚在巨幕前回顧這三年的紀錄，對他來說是頭一遭。",
+      "to": [
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "guanyou-20261215-taipei-muscle-memory",
+      "member": "guanyou",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "冠佑說原本以為熟到不用想的歌，休息半年後竟然生疏了，怪獸笑他不是記憶是肌肉流失，還抖出瑪莎彩排忘了歌曲調性的糗事。",
+      "to": [
+        "monster",
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "ashin-20261215-taipei-first-live-collab",
+      "member": "ashin",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "阿信和怪獸、瑪莎、冠佑首次一起演出〈棠棣賦〉，還連唱〈將軍令〉與〈入陣曲〉，笑說自己寫歌痛快，現場唱起來可不輕鬆。",
+      "to": [
+        "monster",
+        "masa",
+        "guanyou"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "monster-20261215-taipei-screen-joke",
+      "member": "monster",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "怪獸跟阿信在演出時走下舞台和歌迷互動，阿信問大家銀幕上的怪獸和本人哪一個比較大，怪獸笑答兩個都大。",
+      "to": [
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "ashin-20261215-taipei-remember-fans",
+      "member": "ashin",
+      "date": "2026-12-15",
+      "published": "2026-12-17",
+      "text": "阿信在大巨蛋對歌迷說，想在接下來樂團休息的兩年裡，牢牢記住大家的模樣。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "masa-20261215-tizzy-bac-anniversary",
+      "member": "masa",
+      "date": "2026-12-15",
+      "published": "2026-12-15",
+      "text": "瑪莎參與 Tizzy Bac 專輯20週年企劃，分享自己很愛〈鞋貓夫人〉和〈Sideshow Bob〉，懷念野台開唱的樂器默契，還吐槽他們沒邀自己上北流舞台。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2593"
+      ]
+    },
+    {
       "id": "ashin-20261214-supper",
       "member": "ashin",
       "date": "2026-12-14",
@@ -161,6 +261,32 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5373295676885805.html"
+      ]
+    },
+    {
+      "id": "monster-20261207-shanghai-initial-announcement",
+      "member": "monster",
+      "date": "2026-12-07",
+      "published": "2026-12-07",
+      "text": "怪獸、阿信、瑪莎、冠佑預定12月20日17時、21日18時在上海體育場參與《昨日重現》巨幕盛典，石頭不出席，當時官方尚未公布售票時間。",
+      "to": [
+        "ashin",
+        "masa",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "absent": [
+          "stone"
+        ]
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5373556319584691.html"
       ]
     },
     {
@@ -295,6 +421,16 @@
       ]
     },
     {
+      "id": "ashin-20261206-solo-rehearsal-appreciation",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信說獨自彩排時更感受到平時熟悉的夥伴有多珍貴，也謝謝來給他打氣的兄弟，讓他心情放鬆不少。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
       "id": "ashin-20261205-credits",
       "member": "ashin",
       "date": "2026-12-05",
@@ -317,6 +453,31 @@
       "text": "阿信談演唱會電影怎麼拍，說攝影師得貼近舞台移動，連觀眾眼角餘光瞥見的燈海都想收進畫面",
       "sources": [
         "https://www.bin-music.com.tw/news/2579"
+      ]
+    },
+    {
+      "id": "monster-20261204-taipei-initial-announcement",
+      "member": "monster",
+      "date": "2026-12-04",
+      "published": "2026-12-04",
+      "text": "怪獸、阿信、瑪莎、冠佑預定12月15日19時於台北大巨蛋參加《昨日重現》巨幕盛典，官方公布映後原訂約40分鐘演出，石頭不出席。",
+      "to": [
+        "ashin",
+        "masa",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-15"
+        ],
+        "absent": [
+          "stone"
+        ]
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5372469059519043.html"
       ]
     },
     {
@@ -488,6 +649,31 @@
       ]
     },
     {
+      "id": "ashin-20261203-film-release-announcement",
+      "member": "ashin",
+      "date": "2026-12-03",
+      "published": "2026-12-03",
+      "text": "阿信、怪獸、瑪莎、石頭、冠佑共同演出的《五月天5525大電影》公布雙部曲上映日，《昨日重現》預定2026年12月31日，《飛向未來》預定2027年3月27日，並非現場演出。",
+      "to": [
+        "monster",
+        "masa",
+        "stone",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-31",
+          "2027-03-27"
+        ],
+        "absent": []
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5371980154405403.html"
+      ]
+    },
+    {
       "id": "ashin-20261202-clues",
       "member": "ashin",
       "date": "2026-12-02",
@@ -591,6 +777,26 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5369927829554225.html"
+      ]
+    },
+    {
+      "id": "ashin-20261127-forever-macau-finale",
+      "member": "ashin",
+      "date": "2026-11-27",
+      "published": "2026-11-27",
+      "text": "阿信與言承旭、吳建豪、周渝民的《恆星之城》經典四面台巡演最終站已公布，預定2027年1月15日、16日、17日在澳門銀河綜藝館舉行。",
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2027-01-15",
+          "2027-01-16",
+          "2027-01-17"
+        ],
+        "absent": []
+      },
+      "sources": [
+        "https://www.bin-music.com.tw/news/2573"
       ]
     },
     {
