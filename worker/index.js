@@ -2376,6 +2376,7 @@ async function callPlayerApi(config, messages, options = {}) {
     body: JSON.stringify(requestBody)
   };
   const send = () => fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  if (options.singleAttempt) return send();
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -6064,13 +6065,13 @@ const lineWorker = {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // A chapter and its optional expansion share the reader deadline.
+    // A failed optional expansion should return the original scene without transport retries.
     // The novel handler receives no LINE context.
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
-      return novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs) => callPlayerApi(apiConfig, messages, {
+      return novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {
         ...(body.novelSimulator?.task==="roles"&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
-        maxTokens, jsonMode:true, timeoutMs
+        maxTokens, jsonMode:true, singleAttempt:optionalExpansion, timeoutMs
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }
     if(Object.hasOwn(body,"xFandom")){

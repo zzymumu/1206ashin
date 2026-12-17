@@ -519,8 +519,8 @@
         const help=get("#nv-target-help");
         help.classList.toggle("nv-invalid",invalid);
         if(invalid)help.textContent="請輸入正整數，留空使用預設";
-        else help.textContent=(words?"每章正文 ":"預設每章正文 ")+chapterTarget(words).toLocaleString("en-US")+
-          " 字以上，多視角合計。一次寫完整章，字數不足才會自動補寫"+(words>3000?"。篇幅較長時可能超出模型的輸出上限":"");
+        else help.textContent=(words?"每章以 ":"預設每章以 ")+chapterTarget(words).toLocaleString("en-US")+
+          " 字以上為目標，多視角合計。達八成就直接收錄，未滿八成會嘗試補寫，沒補成也保留完整原稿"+(words>3000?"。篇幅較長時可能超出模型的輸出上限":"");
       }
       target.addEventListener("input",()=>{follow=false;showTarget();count()});
       target.addEventListener("keydown",e=>{
@@ -816,7 +816,7 @@
           ${local&&env.configured()?button("analyze-again","用 AI 分析完整劇本（可能計費）","nv-link"):""}
         </section>`+groups+
         `<label class="nv-field">其他角色設定或想扮演的身分（選填）<textarea data-player rows="2" maxlength="800" placeholder="只用於這一局，不會改動原稿">${esc(run.player)}</textarea></label>`+
-        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。字數不足會補寫，章節不完整會重試。每次生成最多兩次請求，都可能計費</p>'+configure(),
+        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。每次生成最多兩次請求，都可能計費</p>'+configure(),
         button("save","先儲存","nv-soft")+button("start-custom","開始第一章"+glyph("arrow",16),"nv-primary"));
     }
     function fillSheet(sheet,local,message=""){
@@ -873,7 +873,7 @@
         throw problem("請填寫「"+f.role+"」的「"+f.name+"」");
       }
     }
-    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。字數不足會補寫，章節不完整會重試。每次生成最多兩次請求，都可能計費</p>';
+    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。每次生成最多兩次請求，都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
@@ -1145,7 +1145,7 @@
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
         if(!plan&&!completeChapter(body.chapter,input.writing))
-          throw problem(label+"未達正文要求，進度已保留，請再試一次");
+          throw problem(label+"正文不完整或重複，進度已保留，請再試一次");
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
           requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
           writingAtTurn:run.writing||null};

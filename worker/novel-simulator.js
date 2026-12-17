@@ -199,8 +199,7 @@ function readChapter(row,input,convert,id,writing,issue,script) {
   };
   if (id && !storyResult(id,row,input,chapter,convert))return;
   // Check the text that will actually be shown, after book-specific edits.
-  const size=chapterSize(chapter);
-  if(size.unique<Math.min(50,chapterTarget(writing.words))||size.total-size.unique>Math.max(60,size.unique/3)){
+  if(!completeChapter(chapter,writing)){
     issue.reason="上一版只有片段或重複段落，請將事件和人物的反應寫完整。";
     return;
   }
@@ -223,8 +222,8 @@ function readChapter(row,input,convert,id,writing,issue,script) {
 // Only settings projected by writingPreference() are used here. Keep these
 // directions after the stable manuscript and prior scenes for prefix reuse.
 function lengthGuide(words){
-  const minimum=chapterTarget(words),aim=minimum+Math.ceil(minimum/10);
-  return "本次直接寫完一整章，正文必須 "+minimum+" 字以上，多視角合計。請按約 "+aim+" 字規劃完整場面，超過可以自然收尾。空白、重複句段及正文以外的欄位不計。先想好本章需要的行動、阻礙與後果，把篇幅分給不同的進展，交稿前核對是否達標。不要輸出規劃或字數，不可靠換句話重講、堆景物或反覆抒情湊字。";
+  const goal=chapterTarget(words),aim=goal+Math.ceil(goal/10);
+  return "本次直接寫完一整章，正文以 "+goal+" 字以上為目標，多視角合計。請按約 "+aim+" 字規劃完整場面，依情節自然收尾。空白、重複句段及正文以外的欄位不計。先想好本章需要的行動、阻礙與後果，把篇幅分給不同的進展。不要輸出規劃或字數，不要為了湊字數重講、堆景物或反覆抒情。";
 }
 function chapterGuide(writing){
   const emotion=emotions.find(e=>e.id===writing.emotion);
@@ -302,17 +301,16 @@ function missingRequirement(chapter,object,state,convert){
   return "";
 }
 
-function expansionFor(chapter,minimum){
+function expansionFor(chapter,goal,count){
   const sections=(chapter.views||[{key:"scene",text:chapter.scene}]).map(({key,label,date,time,place,text})=>({
     key,label,date,time,place,paragraphs:text.split(/[\r\n]+/).map(p=>p.trim()).filter(Boolean)
   }));
-  const count=chapterSize(chapter).unique;
-  return {sections,need:minimum-count,count,minimum};
+  return {sections,need:goal-count,count,goal};
 }
-function expansionGuide({need,count,minimum}){
+function expansionGuide({need,count,goal}){
   return [
     "本次只補寫同一章，以下輸出格式取代初稿格式。expansion.sections 是已經寫好的正文，保留原有段落和結尾。",
-    "正文目前 "+count+" 字，最低 "+minimum+" 字，還缺 "+need+" 字。請另寫 "+(need+Math.min(300,Math.ceil(need*0.15)+60))+" 字以上的新正文，不含空白、標記與原稿。",
+    "正文目前 "+count+" 字，目標 "+goal+" 字以上。可再寫約 "+need+" 字，內容完整優先。如果沒有新進展可寫，請回傳空的 insertions 陣列。",
     "選擇有因果空間的位置，每個插入段要有前文沒有的新動作、回應、阻礙或線索，讓讀者看到它造成的具體變化，再接回原文。去掉這段若沒有少掉任何新資訊，就改寫。不得重播前情、同義改寫、堆疊景物或反覆描寫相同的感官、神態與心情。",
     "只使用該視角當下能知道的事。第一章若有 woman 視角，其第 0 段是固定開場，只可插在後續段落前。依 requiredStyle 寫作，遵守原文對話次數和固定開頭，保持同一回合、關係、選項及停點。別新增跨章事件、代替玩家選擇、重算進度、揭露祕密或續寫下一章。",
     '只輸出 JSON {"insertions":[{"view":"scene","before":0,"text":"新寫的正文"}]}。view 使用對應 section 的 key。before 是要插入在哪一個原段落之前，第一段是 0。單段時用 0。不可重貼原文或回傳任何其他欄位。'
@@ -414,6 +412,9 @@ export async function novelTurn(raw, complete, convert, respond) {
     Object.assign(state,rules);
   }
   if(!preparing&&!writing)return respond({error:"請確認文筆、字數與情感設定，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
+  const deliver=(chapter,usage)=>respond(usage&&usage.hit+usage.miss>0?{chapter,cacheUsage:usage}:{chapter},200);
+  // A draft becomes a fallback only after it passes all non-length checks.
+  let draft=null;
   try {
     const deadline=Date.now()+320000;
     let budget=inspecting?4800:chapterBudget(manuscript.book,writing);
@@ -423,15 +424,16 @@ export async function novelTurn(raw, complete, convert, respond) {
       input()
     ];
     if(!preparing&&(state.requiredContent||state.requiredStyle))messages[0].content+="\n"+requirementsGuide;
-    let cacheUsage={hit:0,miss:0},draft=null;
+    let cacheUsage={hit:0,miss:0};
     // Spend the existing second call on either repair or expansion, never both.
     for(let attempt=0;attempt<2;attempt++){
       const remaining=deadline-Date.now();
       if(remaining<1000)break;
-      const upstream=await complete(messages,budget,Math.min(remaining,budget>6500?160000:125000));
+      const upstream=await complete(messages,budget,Math.min(remaining,budget>6500?160000:125000),!!draft);
       if (!upstream.ok) {
         const status = upstream.status;
         await upstream.body?.cancel().catch(()=>{});
+        if(draft)return deliver(draft.chapter);
         const error = status === 401 || status === 403 ? "請到設定確認 API Key 和模型權限" :
           status === 429 ? "模型目前忙碌或額度不足，請稍後再試" :
           status === 400 || status === 413 ? "模型無法接收這次內容，請檢查模型設定或縮短劇本" :
@@ -456,21 +458,23 @@ export async function novelTurn(raw, complete, convert, respond) {
       const first=data?.choices?.[0];
       const blocked=!first||first.finish_reason==="content_filter"||first.message?.refusal;
       const missing=chapter?missingRequirement(chapter,object,state,convert):"";
-      if(chapter&&!missing&&completeChapter(chapter,writing))
-        return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
+      if(draft){
+        const improved=!blocked&&chapter&&!missing&&chapterSize(chapter).unique>draft.expansion.count;
+        return deliver(improved?chapter:draft.chapter,cacheUsage);
+      }
       if(missing){
         if(attempt||blocked)return respond({error:"未能確認「"+missing+"」，進度已保留。請檢查設定或再試一次"},502);
         issue.reason="上一版未能確認"+missing+"。請落實所有必須出現的內容與寫法，在 evidence 按順序引用正文原句。";
-      }else if(chapter&&!attempt&&!blocked){
-        const expansion=expansionFor(chapter,chapterTarget(writing.words));
-        draft={row:object,expansion,script:manuscript.script};
+      }else if(chapter){
+        const goal=chapterTarget(writing.words),count=chapterSize(chapter).unique;
+        // Four fifths is the point to skip enrichment, never a rejection threshold.
+        if(attempt||blocked||count*5>=goal*4)return deliver(chapter,cacheUsage);
+        const expansion=expansionFor(chapter,goal,count);
+        draft={row:object,chapter,expansion,script:manuscript.script};
         const guide=expansionGuide(expansion);
         messages=[{...messages[0],content:messages[0].content+"\n"+guide},input("依照補寫格式，只交新的插入段落。",expansion)];
         budget=Math.min(8192,Math.max(1400,Math.ceil(expansion.need*2)+1050));
         continue;
-      }else if(draft||chapter){
-        const count=chapter?chapterSize(chapter).unique:draft.expansion.count;
-        return respond({error:"這一章有效正文 "+count+" 字，未達 "+chapterTarget(writing.words)+" 字。重複或無法接上的內容不計，進度已保留，請再試一次"},502);
       }
       if(attempt&&issue.motion)return respond({error:"這一章的動作仍然接不上，進度已保留。請再試一次。"},502);
       if(attempt||blocked)break;
@@ -481,8 +485,10 @@ export async function novelTurn(raw, complete, convert, respond) {
         "完整收尾。沿用 chapterGuide，只結算這一次行動，不接續失敗草稿。";
       messages=[messages[0],input(retryGuide)];
     }
+    if(draft)return deliver(draft.chapter);
     return respond({error:"這一章未寫完整或格式有誤，進度已保留。請再試一次。"},502);
   } catch {
+    if(draft)return deliver(draft.chapter);
     return respond({error:"暫時連不上 AI 服務，請稍後再試"},502);
   }
 }

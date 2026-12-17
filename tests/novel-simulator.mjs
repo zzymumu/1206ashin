@@ -42,6 +42,8 @@ globalThis.fetch=async(url,init)=>{
   assert.doesNotMatch(init.body,/DO-NOT-INCLUDE|offline-key/);
   if(status)return Response.json({error:{message:"offline-key"}},{status});
   const row=Array.isArray(next)?next.shift():next;
+  if(row instanceof Error)throw row;
+  if(row instanceof Response)return row;
   return Response.json({choices:[{finish_reason:row?.truncated?"length":"stop",message:{content:typeof row==="string"?row:JSON.stringify(row)}}]});
 };
 const send=async(input,row=base,expect=200,origin="https://zzymumu.github.io")=>{
@@ -105,7 +107,7 @@ try{
     assert(repair.messages[1].content.startsWith(first.messages[1].content.slice(0,-1)));
     assert.match(retryGuide,/重新完整寫出第 \d+ 章/);
   }
-  // Only the prose counts. The minimum applies equally to the UI and API.
+  // Count only prose. A writing goal never invalidates a usable scene.
   assert.match(last.messages[0].content,/一回合一章/);
   assert.doesNotMatch(last.messages[0].content,/250–450/);
   assert(last.max_tokens>=5000);
@@ -114,15 +116,18 @@ try{
   const exact=paragraphs.join("").slice(0,1000);
   assert.equal(exact.length,1000);
   assert(completeChapter({scene:exact},{words:1000}));
-  assert(!completeChapter({scene:exact.slice(1)+" \n\u200b",heading:"標題",recap:exact,choices:[exact]},{words:1000}));
-  assert(!completeChapter({scene:exact,views:[{text:exact.slice(1)}]},{words:1000}));
-  assert(!completeChapter({scene:exact}));
+  assert(completeChapter({scene:exact.slice(1)+" \n\u200b",heading:"標題",recap:exact,choices:[exact]},{words:1000}));
+  assert(completeChapter({scene:exact,views:[{text:exact.slice(1)}]},{words:1000}));
+  assert(!completeChapter({scene:exact,views:[{text:""}]},{words:1000}));
+  assert(!completeChapter(tiny,{words:1000}));
+  assert(completeChapter({scene:exact}));
   assert(!completeChapter({scene:exact.slice(0,900)+"\n"+exact.slice(0,900)},{words:1000}));
   for(const words of [-1,1.5,"1000",Number.MAX_SAFE_INTEGER+1]){
     assert.equal(globalThis.NovelBooks.writingPreference({words}),null);
   }
   const many=Array.from({length:340},(_,i)=>"碼頭名冊第"+i+"頁記的是第"+(i+10)+"班船的航向和第"+(i+21)+"個名字。").join("");
-  for(const [words,body] of [[0,paragraphs.join("")],[1000,base.scene],[1000,exact],[200,paragraphs.join("")],
+  for(const [words,body] of [[0,paragraphs.join("")],[0,exact.slice(0,880)],[1000,base.scene],
+    [1000,exact],[1000,exact.slice(0,999)],[1000,exact.slice(0,960)],[1000,exact.slice(0,800)],[200,paragraphs.join("")],
     [3600,many+"直到最後一盞燈也熄了。"]]){
     const count=requestCount;
     const received=await send({...own,writing:{words}},{...base,scene:body});
@@ -134,7 +139,7 @@ try{
     assert(!stateOf().expansion);
     assert.doesNotMatch(stateOf().chapterGuide,/控制在|非空白字元|個不同的自然段/);
   }
-  const short={...base,scene:exact.slice(0,960),stats:[m("體力",42)]};
+  const short={...base,scene:exact.slice(0,700),stats:[m("體力",42)]};
   const min={...own,writing:{words:1000}};
   const addition="站務員匆忙折了回來，攤開剛從售票機拆下來的紙卷。列印時間停在清晨四點，離第一班車發車還有整整兩個鐘頭。有人趁值班的空檔，替一位失蹤的乘客辦過退票。";
   const add=(text,view="scene",before=0)=>({insertions:[{view,before,text}]});
@@ -148,21 +153,34 @@ try{
   assert.equal(supplemented.ending,"");
   assert.deepEqual(supplemented.choices,base.choices);
   assert.equal(supplemented.recap,base.recap);
-  assert.equal(stateOf().expansion.need,40);
+  assert.equal(stateOf().expansion.need,300);
+  assert(chapterSize(supplemented).unique<1000);
+  assert(chapterSize(supplemented).unique>700);
   assert.equal(stateOf().number,1);
   assert.equal(stateOf().rewrite,stateOf(requests.at(-2)).rewrite);
   assert.match(last.messages[0].content,/同義改寫/);
+  const original=await send({...own,writing:{words:700}},short);
+  const callsBeforeRepair=requestCount;
+  const repaired=await send(min,["{",short]);
+  assert.deepEqual(repaired,original);
+  assert.equal(requestCount-callsBeforeRepair,2);
   for(const patch of [
+    new Response(null,{status:503}),new Response(null,{status:429}),new Error("offline"),new DOMException("abort","AbortError"),
+    "{",{truncated:true},null,
     add(paragraphs[0]),add(paragraphs[0].replace("纜車","列車").replace("山腰","山頂")),
-    add("門口的雨不停地下，".repeat(10)),add("鐘響了。"),add(addition,"bad"),add(addition,"scene",9),
+    add("門口的雨不停地下，".repeat(10)),add("  "),add(addition,"bad"),add(addition,"scene",9),
     add("第一章 禮物\n"+addition),{scene:base.scene,choices:base.choices},{insertions:[]}
   ]){
     const before=requestCount;
-    const error=await send(min,[short,patch],502);
+    const kept=await send(min,[short,patch]);
     assert.equal(requestCount,before+2);
-    assert.match(error.error,/進度已保留/);
+    assert.deepEqual(kept,original);
   }
-  await send({...dynamic,writing:{words:1000},recent:[{scene:addition}]},[short,add(addition)],502);
+  const kept=await send({...dynamic,writing:{words:1000},recent:[{scene:addition}]},[short,add(addition)]);
+  assert.equal(kept.scene,original.scene);
+  const edge=await send(min,[{...short,scene:exact.slice(0,799)},add(addition)]);
+  assert.equal(stateOf().expansion.need,201);
+  assert(edge.scene.includes("乘客辦過退票"));
   const mixed=await send(min,[short,{insertions:[
     {view:"scene",before:0,text:addition+"。"+paragraphs[0]},
     {view:"scene",before:0,text:addition}
@@ -186,7 +204,9 @@ try{
   await send({...required,requiredStyle:"禁止使用「纜車」"},checked,502);
   const styleOnly={...min,requiredStyle:"禁止出現「退票」"};
   const withProof={...short,evidence:{style:["纜車停在半空"]}};
-  await send(styleOnly,[withProof,add(addition)],502);
+  const unmodified=await send(styleOnly,[withProof,add(addition)]);
+  assert.deepEqual(unmodified,original);
+  assert.doesNotMatch(unmodified.scene,/退票/);
   await send({...required,requiredContent:"請說「窗外的風鈴」"}, {...checked,recap:"窗外的風鈴"},502);
   await send({...min,requiredContent:[]},checked,400);
   await send({...min,requiredStyle:"字".repeat(2001)},checked,400);
@@ -292,7 +312,13 @@ try{
   await send(raw,{...base,views:{...views,man:view,woman:view}},502);
   const sample={...base,views,facts:[{who:"女主",what:"晚餐",via:"親耳聽到"}]};
   const initialViews=await send({...raw,writing},sample);
-  const minViews=chapterSize(initialViews).unique+50;
+  const countBeforeViews=requestCount;
+  const almost=await send({...raw,writing:{words:chapterSize(initialViews).unique+50}},sample);
+  assert.deepEqual(almost,initialViews);
+  assert.equal(requestCount,countBeforeViews+1);
+  const minViews=chapterSize(initialViews).unique*2;
+  const savedViews=await send({...raw,writing:{words:minViews}},[sample,{insertions:[]}]);
+  assert.deepEqual(savedViews,initialViews);
   const expandedViews=await send({...raw,writing:{words:minViews}},[sample,add(addition,"man")]);
   assert(expandedViews.scene.includes("乘客辦過退票"));
   assert(expandedViews.views[1].text.includes("乘客辦過退票"));

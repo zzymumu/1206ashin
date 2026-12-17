@@ -129,7 +129,7 @@
     return words||wordRange.defaultWords;
   }
   // Count visible prose across views. Reprinting a paragraph or a long
-  // sentence with different spacing or punctuation cannot meet the floor.
+  // sentence with different spacing or punctuation does not add new prose.
   function chapterSize(chapter){
     const parts=Array.isArray(chapter?.views)?chapter.views.map(v=>v?.text):[chapter?.scene];
     if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return {total:0,unique:0,paragraphs:0};
@@ -152,7 +152,10 @@
   function completeChapter(chapter,writing){
     const options=writingPreference(writing);
     if(!options)return false;
-    return chapterSize(chapter).unique>=chapterTarget(options.words);
+    // A complete scene can be shorter than the writing goal. Keep the same
+    // fragment and repetition guards in the reader and the Worker.
+    const {unique,total}=chapterSize(chapter);
+    return unique>=Math.min(50,chapterTarget(options.words))&&total-unique<=Math.max(60,unique/3);
   }
   // The stored beat is the NEXT scene. Old saves and incomplete replies need
   // the same actions in the reader, rewrite preview and Worker, without a reroll.
