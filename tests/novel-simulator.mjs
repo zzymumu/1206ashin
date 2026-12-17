@@ -315,6 +315,64 @@ try{
       raw=resume(raw,out);
     }
   }
+  // Browse and analyze without generating a turn or sending a saved profile.
+  const {roles}=globalThis.NovelBooks;
+  for(const book of books){
+    assert.equal(book.synopsis.length,2);
+    assert.ok(book.synopsis.every(part=>part.length>20));
+    assert.ok(book.play.length>20);
+    assert.doesNotMatch(book.synopsis.join(""),/隊友也穿越|真兇是|結局為/);
+  }
+  const synopsis="離島車站的最後一班車要來了，妳收到一卷明天的錄音帶";
+  const script="【故事簡介】\n"+synopsis+"\n【玩家角色卡】\n代號（必填）：___\n前職：記者／畫家\n年齡：已固定\n【男主角色卡】\n個性：自填\n【主持人專用】\n動機：自填";
+  const form=roles.local(script);
+  assert.equal(form.synopsis,synopsis);
+  assert.deepEqual(roles.entries(form).map(f=>[f.name,f.required,f.options]),[
+    ["代號",true,[]],["前職",false,["記者","畫家"]],["個性",false,[]]]);
+  assert.equal(roles.preface('{"intro":"開往島上的船"}'),"開往島上的船");
+  assert.equal(roles.preface("劇情簡介：兇手是誰\n【主持人專用】"),"");
+  assert.equal(roles.entries(roles.local("故事簡介：一座小店\n姓名：___ / 年齡：___")).length,2);
+  assert.equal(roles.entries(roles.local("玩家可自訂姓名、職業、綽號。")).length,3);
+  assert.equal(roles.local("旅人住在城外").groups.length,0);
+  const inspect={turn:0,task:"roles",script,title:"離島",notes:"DO-NOT-INCLUDE",player:"DO-NOT-INCLUDE",
+    roleSettings:[{value:"DO-NOT-INCLUDE"}],recent:[{scene:"DO-NOT-INCLUDE"}],writing:{prompt:"DO-NOT-INCLUDE"}};
+  const beforeInspection=requestCount;
+  for(const bad of [{turn:1},{book:"years"},{script:" "},{script:"字".repeat(60001)},{rewrite:1}]){
+    await send({...inspect,...bad},base,400);
+  }
+  assert.equal(requestCount,beforeInspection);
+  const {roleSheet}=await send(inspect,{synopsis,groups:[{role:"旅人",fields:[
+    {name:"代號",required:true,default:"不可預填",value:"甲",hint:"兩字代號"},
+    {name:"前職",options:["記者","畫家","記者"]},{name:"前職"},{name:"年齡",fixed:true},
+    {name:"隱藏身分"},{name:"原型",hidden:true},{name:"住處",options:["車站"]}]},
+    {role:"主持人專用",fields:[{name:"線索"}]}]});
+  assert.equal(requestCount,beforeInspection+1);
+  assert.equal(last.messages.length,2);
+  assert.deepEqual(JSON.parse(last.messages[1].content),{title:inspect.title,script});
+  assert.deepEqual(roleSheet,{synopsis,groups:[{role:"旅人",fields:[
+    {name:"代號",hint:"兩字代號",required:true,options:[]},
+    {name:"前職",hint:"",required:false,options:["記者","畫家"]}]}]});
+  assert.deepEqual((await send(inspect,{synopsis,groups:[]})).roleSheet.groups,[]);
+  for(const bad of [base,{synopsis,groups:[],scene:"不能開局"},{synopsis:"真兇是甲",groups:[]}]){
+    const count=requestCount;
+    await send(inspect,bad,502);
+    assert.equal(requestCount,count+1);
+  }
+  const answers=roles.answers(roleSheet,{r0f0:" 海霧 ",r0f1:"記者",r0f2:"無關內容"});
+  assert.deepEqual(answers,[{role:"旅人",name:"代號",value:"海霧"},{role:"旅人",name:"前職",value:"記者"}]);
+  assert.deepEqual(roles.answers(roleSheet,{}),[]);
+  const chosen={...own,roleSettings:answers.map(v=>({...v,hint:"DO-NOT-INCLUDE"}))};
+  for(const step of [chosen,resume(chosen,base),{...chosen,rewrite:1}]){
+    await send(step);
+    const payload=last.messages.at(-1).content;
+    assert.deepEqual(JSON.parse(payload.split("\n")[1]).roleSettings,answers);
+    assert.doesNotMatch(payload,/兩字代號|無關內容|明天的錄音帶/);
+  }
+  const beforeInvalid=requestCount;
+  for(const invalid of ["bad",Array(65).fill(answers[0]),[{...answers[0],value:"字".repeat(801)}]]){
+    await send({...own,roleSettings:invalid},base,400);
+  }
+  assert.equal(requestCount,beforeInvalid);
   console.log(books.length,"books, complete chapters, bounded repair, isolation, imported scripts, progress, special rules and failure handling passed");
 }finally{globalThis.fetch=original}
 

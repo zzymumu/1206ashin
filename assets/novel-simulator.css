@@ -356,3 +356,36 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app .nv-writing.writing-typing .nv-scroll{overflow-anchor:none}
 .nv-app .nv-writing.writing-typing>footer{padding-block:4px}
 .nv-app .nv-writing.writing-typing textarea{min-height:0;height:clamp(60px,calc(var(--writing-height) - 155px),156px);font-size:16px}
+
+/* Book jackets and the pre-game, spoiler-free reading page. */
+.nv-app .nv-preview{max-width:31rem;margin:0 auto}
+.nv-app .nv-preview .nv-jacket{width:100%;height:clamp(115px,24cqh,225px);object-fit:cover}
+.nv-app .nv-edition{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font:500 12px/1.5 var(--sans);letter-spacing:.12em;color:var(--red)}
+.nv-app .nv-edition:before{content:"";width:23px;height:1px;background:currentColor}
+.nv-app .nv-preview h2{font-size:clamp(21px,6.1cqw,26px);letter-spacing:.035em;line-height:1.45;text-wrap:balance}
+.nv-app .nv-plot p{margin:12px 0 0;font:400 16px/1.83 var(--type);letter-spacing:.025em;color:var(--ink);text-align:justify}
+.nv-app .nv-play{margin-top:19px;padding-top:14px;border-top:1px solid var(--rule)}
+.nv-app .nv-play h3,.nv-app .nv-import-info h3{font:500 13px/1.65 var(--sans);letter-spacing:.1em;color:var(--red)}
+.nv-app .nv-play p,.nv-app .nv-import-info p{font-size:14px;line-height:1.8;margin-top:5px;color:#40433f}
+.nv-app .nv-preview .nv-credit{font-size:11px;color:var(--muted);letter-spacing:.03em;margin-top:15px}
+.nv-app[data-view=intro] .nv-scroll{padding-top:3px}
+.nv-app[data-view=intro] .nv-primary{gap:12px}
+.nv-app .nv-import-info{border-top:1px solid var(--ink);padding:14px 0 18px}
+.nv-app .nv-import-info h2{margin-bottom:10px;font-size:21px}
+.nv-app .nv-import-info .nv-note{margin:9px 0 0;color:var(--muted);font:400 12px/1.75 var(--sans)}
+.nv-app .nv-import-info .nv-link{color:var(--red);text-decoration:underline;text-underline-offset:4px}
+.nv-app .nv-raw{border-top:1px solid var(--fine);border-bottom:1px solid var(--fine)}
+.nv-app .nv-raw[open]{padding-bottom:10px}
+.nv-app .nv-analysis-note{margin:14px 0;color:#464945;font-size:13px;line-height:1.7}
+.nv-app .nv-role-hint{display:block;margin:3px 0 6px;letter-spacing:normal}
+.nv-app .nv-field .nv-required{margin-left:6px;color:var(--red);font-size:11px}
+.nv-app[data-view=roles]>header{grid-template-columns:88px minmax(0,1fr) 88px}
+.nv-app[data-view=roles] .nv-form{border-top:1px solid var(--fine)}
+.nv-app[data-view=roles] .nv-field textarea{min-height:46px}
+.nv-app .nv-role-footnote{font-size:12px;line-height:1.8;margin:16px 0 8px}
+@container novel (max-height:635px){
+  .nv-app .nv-preview .nv-jacket{height:clamp(85px,20cqh,128px)}
+  .nv-app .nv-edition{margin-top:12px}
+  .nv-app .nv-plot p{font-size:15px;line-height:1.74;margin-top:9px}
+  .nv-app .nv-play{margin-top:13px;padding-top:9px}
+}

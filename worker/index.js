@@ -5789,6 +5789,7 @@ export default {
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, (messages,maxTokens) => callPlayerApi(apiConfig, messages, {
+        ...(body.novelSimulator?.task==="roles"&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
         maxTokens, jsonMode:true, timeoutMs:maxTokens>6500?160000:125000
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }

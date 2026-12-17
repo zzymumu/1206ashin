@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const {books,fields,initial,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=window.NovelBooks;
+  const {roles}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
     <rect width="64" height="64" rx="14" fill="#f4ecda"/>
@@ -45,7 +46,7 @@
 
   // This database is scoped by project and by the current StoryPhone. It is not part of a game snapshot.
   function storage(env){
-    // Only source text is reusable. Shelf entries store lightweight metadata, never the body.
+    // Only source text and an empty template are reusable. Shelf entries store lightweight metadata, never the body.
     function addOriginal(originals,shelf,{title,script,updated},done){
       title=title.trim().slice(0,80)||"未命名劇本";
       script=script.trim().replace(/\r\n?/g,"\n");
@@ -143,7 +144,17 @@
         done(read.result);
       };
     },"originals");
-    return {get,save,collectOriginal,original};
+    const rememberSheet=(item,sheet)=>transact("readwrite",(store,shelf,done)=>{
+      const read=store.get(item.originalId);
+      read.onsuccess=()=>{
+        const source=read.result;
+        if(source&&source.title===item.title&&source.script===item.script){
+          store.put({...source,roleSheet:sheet});
+        }
+        done();
+      };
+    },"originals");
+    return {get,save,collectOriginal,original,rememberSheet};
   }
 
   function fresh(book="",script="",title=""){
@@ -188,7 +199,11 @@
     const input={task,book,mode:run.mode,turn:history.length,
       stats:(last?.stats||run.stats||[]).map(s=>select(s,["name","value","min","max"]))};
     if(book)input.cards=select(run.cards,fields(book).map(f=>f.key));
-    else Object.assign(input,select(run,["script","title","player"]));
+    else{
+      Object.assign(input,select(run,["script","title","player"]));
+      const settings=roles.answers(run.roleSheet,run.roleValues);
+      if(settings.length)input.roleSettings=settings;
+    }
     if(task==="plan")return input;
     input.writing=writingPreference(run.writing||shelfWriting())||writingPreference();
     input.pace=run.pace||"normal";
@@ -381,7 +396,7 @@
         if(selected===original)return exit();
         saving=true;apply.disabled=true;
         try{
-          if(reading)collect();
+          if(reading||view==="roles")collect();
           if(run.rev)await persist({...run,pace:selected});
           else run.pace=selected;
           if(!visible())return;
@@ -559,7 +574,7 @@
         try{
           if(global)env.preferences.setItem(writingKey,JSON.stringify(preference));
           else{
-            if(view==="reader")collect();
+            if(view==="reader"||view==="roles")collect();
             const writing=follow?null:preference;
             if(run.rev)await persist({...run,writing});
             else run.writing=writing;
@@ -610,6 +625,7 @@
     const openOriginal=item=>{
       run=fresh("",item.script,item.title);
       run.originalId=item.id;
+      run.roleSheet=roles.sheet(item.roleSheet);
       baseline=item;
       catalogTop=0;
       setup();
@@ -732,12 +748,14 @@
         const source=await db.collectOriginal(item);
         if(!visible()||run!==item)return;
         baseline=source;item.originalId=source.id;catalogTop=0;
+        item.roleSheet||=roles.sheet(source.roleSheet);
         find(".nv-collect")?.remove();
         find(".nv-manuscript")?.insertAdjacentHTML("beforebegin",originalInfo());
       }finally{busy=false}
     }
     function hasSetupChanges(){
       if(run.rev)return false;
+      if(roles.answers(run.roleSheet,run.roleValues).length)return true;
       if((run.pace&&run.pace!=="normal")||run.writing||run.player||Object.values(run.cards).some(Boolean))return true;
       if(run.book)return false;
       if(run.originalId&&run.originalId===baseline?.id){
@@ -745,23 +763,121 @@
       }
       return Boolean(run.script);
     }
+    function analysisNotice(cached){
+      if(cached)return "已整理好角色欄位，下一步可以直接填寫，不會再次分析";
+      return env.configured()?"按「下一步」會把本局劇本和名稱交給妳設定的 AI，分析一次簡介與角色欄位，可能計費。填好後再決定是否開局":
+        "下一步會先在本機整理劇本標出的角色欄位。連接模型後可再分析完整劇本";
+    }
     function customFields(){
-      return `${run.originalId&&!run.rev?originalInfo():""}<div class="nv-form nv-manuscript"><label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
-        <label class="nv-field">劇本內容<textarea data-script rows="7" placeholder="貼上世界觀、角色、開局情境或玩法規則"></textarea></label>
-        <small data-count>${run.script.length.toLocaleString()} / 60,000 字</small>
-        ${!run.originalId&&!run.rev?button("collect-original","只收錄原稿，不開局","nv-link nv-collect"):""}
-        <label class="nv-field">妳想扮演誰？<textarea data-player rows="2" maxlength="800" placeholder="姓名、身分或想補充的設定，選填"></textarea></label></div>${statSettings()}`;
+      const summary=run.roleSheet?.synopsis||roles.preface(run.script);
+      const info=run.script?'<div class="nv-import-info"><h3>劇情簡介</h3><p>'+esc(summary||"原稿沒有標出簡介。下一步可以一起整理故事背景和角色設定")+'</p></div>':"";
+      return info+(run.originalId&&!run.rev?originalInfo():"")+`
+        <div class="nv-form nv-manuscript">
+          <label class="nv-field">劇本名稱<input data-title maxlength="80" placeholder="替這個故事取個名字" value="${esc(run.title)}"></label>
+          <details class="nv-raw" ${run.script&&run.script.length<=60000?"":"open"}><summary>查看或修改劇本原文</summary>
+            <label class="nv-field">劇本內容<textarea data-script rows="7" placeholder="貼上世界觀、角色、開局情境或玩法規則"></textarea></label>
+            <small data-count>${run.script.length.toLocaleString()} / 60,000 字</small>
+          </details>
+          ${!run.originalId&&!run.rev?button("collect-original","只收錄原稿，不開局","nv-link nv-collect"):""}
+        </div>
+        <p class="nv-analysis-note" data-analysis-note>${esc(analysisNotice(run.roleSheet))}</p>
+        ${env.configured()?button("local-roles","只在本機整理","nv-link"):""}${statSettings()}`;
+    }
+    function roleField(f){
+      const value=run.roleValues?.[f.key]||"";
+      const attrs=`data-role-field="${f.key}" ${f.required?"required":""}`;
+      const control=f.options.length?
+        `<select ${attrs}><option value="">請選擇</option>${f.options.map(option=>`<option value="${esc(option)}" ${value===option?"selected":""}>${esc(option)}</option>`).join("")}</select>`:
+        `<textarea ${attrs} rows="${value.length>40?3:1}" maxlength="${roles.sizes.answer}" placeholder="${f.required?"請填寫":"選填，留白依劇本安排"}">${esc(value)}</textarea>`;
+      return `<label class="nv-field">${esc(f.name)}${f.required?'<span class="nv-required">必填</span>':""}
+        ${f.hint?'<small class="nv-role-hint">'+esc(f.hint)+'</small>':""}${control}</label>`;
+    }
+    function roleForm(message=""){
+      view="roles";run.atRoles=true;
+      const sheet=run.roleSheet;
+      const groups=sheet.groups.map((g,i)=>`<details class="nv-form" open>
+        <summary>${esc(g.role)}</summary>
+        ${g.fields.map((field,j)=>roleField({...field,key:"r"+i+"f"+j})).join("")}</details>`).join("");
+      const local=run.localSheet;
+      const info=local?(message||"已在本機整理原稿標出的欄位。敘述裡的設定可能需要再補充"):"";
+      page(nav("角色設定","manuscript",tempoButton()+writingButton()),
+        `<section class="nv-import-info">
+          <h2>${esc(run.title)}</h2>
+          ${sheet.synopsis?'<h3>劇情簡介</h3><p>'+esc(sheet.synopsis)+'</p>':""}
+          <p class="nv-note">${groups?"選填的部分可以留白，準備好再開始第一章":"沒有找到可自填的角色欄位。妳可以沿用原稿，也可以在下方補充設定"}</p>
+          ${info?'<div class="nv-tip">'+esc(info)+'</div>':""}
+          ${local&&env.configured()?button("analyze-again","用 AI 分析完整劇本（可能計費）","nv-link"):""}
+        </section>`+groups+
+        `<label class="nv-field">其他角色設定或想扮演的身分（選填）<textarea data-player rows="2" maxlength="800" placeholder="只用於這一局，不會改動原稿">${esc(run.player)}</textarea></label>`+
+        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。章節不完整會自動重試一次，兩次都可能計費</p>'+configure(),
+        button("save","先儲存","nv-soft")+button("start-custom","開始第一章"+glyph("arrow",16),"nv-primary"));
+    }
+    function fillSheet(sheet,local,message=""){
+      // On an explicit retry only keep matching answers in this same run.
+      const prior=new Map(roles.answers(run.roleSheet,run.roleValues).map(f=>[f.role+"\n"+f.name,f.value]));
+      const values={};
+      for(const f of roles.entries(sheet)){
+        const old=prior.get(f.role+"\n"+f.name);
+        if(old&&(!f.options.length||f.options.includes(old)))values[f.key]=old;
+      }
+      const missing=prior.size-Object.keys(values).length;
+      if(missing>0&&!confirm("新的角色卡有 "+missing+" 個答案無法沿用。要換成新卡嗎？取消會保留原來的填寫內容"))return false;
+      run.roleValues=values;run.roleSheet=sheet;run.localSheet=local;
+      roleForm(message);
+      return true;
+    }
+    async function analyzeRoles(force=false,local=false){
+      if(run.roleSheet&&!force)return roleForm();
+      if(local||!env.configured())return fillSheet(roles.local(run.script),true);
+      const ticket=++serial,item=run;
+      const valid=()=>visible()&&ticket===serial&&item===run;
+      setWait("正在整理劇情簡介和角色欄位");
+      const ctrl=controller=new AbortController();
+      const timeout=setTimeout(()=>ctrl.abort(),140000);
+      try{
+        // Omit mode so older Workers cannot mistake analysis for chapter one.
+        const res=await env.request({task:"roles",turn:0,title:item.title,script:item.script},ctrl.signal);
+        const body=await res.json().catch(()=>null);
+        if(!valid())return;
+        const sheet=res.ok&&roles.sheet(body?.roleSheet);
+        if(!sheet?.synopsis)throw problem(body?.error||"AI 沒有回傳完整的角色設定");
+        if(!fillSheet(sheet,false))return;
+        if(item.originalId){
+          // This optional cache never includes a player's answers or progress.
+          await db.rememberSheet(item,sheet).catch(()=>{});
+          if(!valid())return;
+        }
+      }catch(e){
+        if(!valid())return;
+        const notice=e.explain?e.message:"AI 分析暫時沒有完成";
+        if(force&&item.roleSheet)return roleForm(notice+"。已保留原本的角色設定，尚未開局");
+        fillSheet(roles.local(item.script),true,notice+"。已改用本機整理，尚未開局");
+      }finally{
+        clearTimeout(timeout);
+        if(valid())stop();
+      }
+    }
+    function checkAnswers(){
+      for(const f of roles.entries(run.roleSheet)){
+        const value=run.roleValues[f.key];
+        if((!f.required&&!value)||(value&&(!f.options.length||f.options.includes(value))))continue;
+        const input=find('[data-role-field="'+f.key+'"]');
+        input.closest("details").open=true;input.focus();
+        throw problem("請填寫「"+f.role+"」的「"+f.name+"」");
+      }
     }
     const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。若章節不完整，系統會自動重試一次，兩次請求都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
-      const label=run.book==="years"?"整理角色卡":run.book&&run.book!=="priest"?"確認設定":"開始第一章";
-      page(nav(run.book?"建立角色":"我的劇本","library",tempoButton()+writingButton()),(run.book?roleCards():customFields())+privacy+configure(),
+      if(!run.book)run.atRoles=false;
+      const label=!run.book?"下一步":run.book==="years"?"整理角色卡":run.book&&run.book!=="priest"?"確認設定":"開始第一章";
+      page(nav(run.book?"建立角色":"我的劇本","library",tempoButton()+writingButton()),(run.book?roleCards()+privacy:customFields())+configure(),
         button("save","先儲存","nv-soft")+button("prepare",label+glyph("next",16),"nv-primary"));
       if(!run.book){
         find("[data-script]").value=run.script;
-        find("[data-player]").value=run.player;
+        const local=find('[data-nv="local-roles"]');
+        if(local)local.hidden=!!run.roleSheet;
       }
     }
     function collect(){
@@ -778,15 +894,23 @@
             run.stats=initial(run.book,a||undefined);
           }
         }else{
+          const script=find("[data-script]").value.trim().replace(/\r\n?/g,"\n");
+          if(script!==run.script){
+            run.roleSheet=null;run.roleValues={};run.localSheet=false;
+          }
           run.title=find("[data-title]").value.trim()||"未命名劇本";
-          run.script=find("[data-script]").value.trim();
-          run.player=find("[data-player]").value.trim();
+          run.script=script;
         }
         if(find("[data-mode]")){
           run.mode=find("[data-mode]").value;
           run.stats=Array.from(root.querySelectorAll(".nv-rows .nv-number"),group=>Object.fromEntries(
             Array.from(group.querySelectorAll("input"),el=>[el.dataset.stat,el.value.trim()])));
         }
+      }else if(view==="roles"){
+        run.player=find("[data-player]").value.trim();
+        run.roleValues=Object.fromEntries(roles.entries(run.roleSheet).map(f=>[
+          f.key,find('[data-role-field="'+f.key+'"]').value.trim()
+        ]));
       }else if(view==="reader"&&find("[data-input]"))run.draft=find("[data-input]").value;
     }
     function validate(){
@@ -1023,21 +1147,36 @@
       run={...fresh(item.book,item.script,item.title),cards:{...item.cards},player:item.player,writing:item.writing||null,
         ...(["","years"].includes(item.book)?{stats:structuredClone(item.stats),mode:item.mode}:{})};
       if(run.book==="yellow")run.stats=initial("yellow",run.cards.g1f0);
+      if(!run.book&&item.roleSheet){
+        run.roleSheet=item.roleSheet;run.roleValues={...item.roleValues};run.localSheet=item.localSheet;
+        return roleForm();
+      }
       setup();
     }
     function beginBook(id){
-      run=fresh(id);
-      if(id!=="stage")return setup();
       const book=bookOf(id);
-      view="intro";
-      page(nav(book.title,"library"),`<div class="nv-empty">${cover(id)}<h2>${book.title}</h2><p>${book.intro}</p><small>五月天平行世界 · 純屬虛構</small></div>`,button("edit","開始遊戲","nv-primary"));
+      if(!book)return;
+      if(view==="library")catalogTop=find(".nv-scroll").scrollTop;
+      const index=books.indexOf(book),next=books[(index+1)%books.length];
+      run=fresh(id);view="intro";
+      const credit=[book.by,["stage","yellow"].includes(id)?"五月天平行世界 · 純屬虛構":""].filter(Boolean).join("　");
+      page(nav("劇情簡介","library"),
+        `<section class="nv-preview" aria-labelledby="nv-book-title">
+          ${cover(id,"nv-jacket")}
+          <div class="nv-edition">${String(index+1).padStart(2,"0")}　${esc(book.genre)}</div>
+          <h2 id="nv-book-title">${esc(book.title)}</h2>
+          <div class="nv-plot">${prose((book.synopsis||[book.intro]).join("\n"))}</div>
+          ${book.play?'<div class="nv-play"><h3>怎麼玩</h3><p>'+esc(book.play)+'</p></div>':""}
+          ${credit?'<p class="nv-credit">'+esc(credit)+'</p>':""}
+        </section>`,
+        button("book","看下一本","nv-soft",next.id,"看下一本《"+next.title+"》")+button("edit","建立角色"+glyph("arrow",16),"nv-primary"));
     }
     async function act(a,v,el){
       if(a==="stop"){stop();return}
       if(busy||!visible()||find(".nv-writing"))return;
       if(a==="writing")return writingEditor(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
-      if(a==="pace"&&["setup","review","reader"].includes(view))return pacePanel(el,false);
+      if(a==="pace"&&["setup","roles","review","reader"].includes(view))return pacePanel(el,false);
       if(a==="advance"&&view==="reader")return pacePanel(el,true);
       if(a==="rewrite"&&["reader","versions"].includes(view))return rewrite();
       if(view==="versions"){
@@ -1109,7 +1248,17 @@
         picks=[];if(a==="replay")return replay(item);
         run=item;
         if(run.history.length)return reader();
+        if(!run.book)return run.atRoles&&run.roleSheet?roleForm():setup();
         return run.plan?review():setup();
+      }
+      if(a==="manuscript"&&view==="roles"){collect();return setup()}
+      if(a==="analyze-again"&&view==="roles"){
+        collect();
+        return analyzeRoles(true);
+      }
+      if(a==="start-custom"&&view==="roles"&&!run.book&&run.roleSheet&&!run.history.length){
+        collect();validate();checkAnswers();
+        return generate("turn");
       }
       if(a==="edit"){run.plan="";return setup()}
       if(a==="delegate"){
@@ -1126,12 +1275,13 @@
         else throw problem("這一局最多 16 項指標");
         find(".nv-rows").innerHTML=statRows();return;
       }
-      if(["prepare","settings","save"].includes(a)){
+      if(["local-roles","prepare","settings","save"].includes(a)){
         collect();validate();
         if(!run.book&&!run.originalId&&!run.rev){
           await keepOriginal();
           if(!visible())return;
         }
+        if(!run.book&&view==="setup"&&(a==="prepare"||a==="local-roles"))return analyzeRoles(false,a==="local-roles");
         if(a==="prepare"){
           if(["stage","yellow"].includes(run.book)&&!run.cards.g1f0)throw problem("請先選一位成員");
           if(run.book==="priest"){
@@ -1145,7 +1295,6 @@
             return generate("turn");
           }
           if(["years","stage"].includes(run.book))return generate("plan");
-          if(!run.book)return generate("turn");
         }
         busy=true;
         try{
@@ -1156,7 +1305,7 @@
           return refresh("shelf");
         }finally{busy=false}
       }
-      if(a==="begin"){
+      if(a==="begin"&&run.book&&view==="review"){
         if(run.book==="yellow"&&!find(".nv-accept input").checked)throw problem("請先確認角色和規則，再進入劇情");
         return generate("turn");
       }
@@ -1206,7 +1355,15 @@
     });
     root.addEventListener("input",e=>{
       if(e.target.matches("[data-input]"))grow(e.target);
-      if(e.target.matches("[data-script]"))find("[data-count]").textContent=e.target.value.length.toLocaleString()+" / 60,000 字";
+      if(e.target.matches("[data-script]")){
+        const changed=e.target.value.trim()!==run.script;
+        find("[data-count]").textContent=e.target.value.length.toLocaleString()+" / 60,000 字";
+        const summary=find(".nv-import-info");
+        if(summary)summary.hidden=changed;
+        const local=find('[data-nv="local-roles"]');
+        if(local)local.hidden=!changed&&!!run.roleSheet;
+        find("[data-analysis-note]").textContent=(changed&&run.roleSheet?"修改原稿後，下一步會重新整理空白角色卡。":"")+analysisNotice(!changed&&run.roleSheet);
+      }
     });
     root.addEventListener("change",async e=>{
       const input=e.target;
