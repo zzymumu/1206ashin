@@ -1482,7 +1482,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-group-message-row.mine .line-group-message-bubble{border-radius:16px 16px 5px 16px;background:#a4e87a;color:#1d2b19}
 .line-group-message-row.mine .line-group-message-bubble.line-image-bubble{background:transparent;box-shadow:none;padding:0}
 .line-group-message-time{font-size:10px;line-height:1.25;color:#465762;font-weight:550;padding:0 4px}
-.line-group-message-time .line-band-retry{display:block;margin:0 0 2px auto;padding:4px 8px;min-height:30px;border:0;border-radius:15px;background:rgba(255,255,255,.92);color:#a52e24;font-family:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+/* Keep the retry glyph inside the timestamp column. Its transparent hit area covers the time too. */
+.line-group-message-time .line-band-retry{position:relative;display:flex;justify-content:flex-end;align-items:center;width:100%;height:18px;margin:0;padding:0 1px 0 0;border:0;background:transparent;box-shadow:none;color:#af3934;cursor:pointer;touch-action:manipulation;appearance:none}
+.line-group-message-time .line-band-retry::after{content:"";position:absolute;right:-3px;top:-4px;width:42px;height:38px}
+html[data-appearance=dark] .line-group-message-time .line-band-retry{color:#ff8580}
+.line-root .line-chat-messages[style*="url("] .line-group-message-time .line-band-retry{color:inherit;filter:drop-shadow(0 1px 1px #0006)}
+.line-group-message-time .line-band-retry:active{opacity:.55}
 .line-group-empty{margin:auto;text-align:center;color:#9aa1a9;font-size:12px;line-height:1.8;padding:24px}
 .line-group-typing{
   display:block;
@@ -6302,7 +6307,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }
     const bubble='<div class="line-group-message-bubble'+(bubbleClass||" line-text-bubble")+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
     const canRetry=mine&&index===lineGroupMessages.length-1&&!lineGroupSending&&lineRetryableBandText(message);
-    const status=canRetry?'<button type="button" class="line-band-retry" data-line-action="retry-group-reply" data-reply-id="'+lineEscape(message.id)+'" aria-label="重新取得群聊回覆">↻ 重試</button>'
+    const status=canRetry?'<button type="button" class="line-band-retry" data-line-action="retry-group-reply" data-reply-id="'+lineEscape(message.id)+'" aria-label="重試群聊回覆" title="重試"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 4.5v5h-5M20.1 9.2a8.3 8.3 0 1 0-.4 6.5"/></svg></button>'
       :mine&&message.deliveryStatus==="failed"?"未送達　":mine&&message.deliveryStatus==="reply-failed"?"回覆失敗　":"";
     return '<div class="line-group-message-row '+(mine?"mine":sameSender?"theirs line-following":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span>'+lineReactionBadge(message,index)+'</div>'+(mine?avatar:"")+'</div>';
   }
@@ -6573,7 +6578,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       lineRefreshBand();
       if(error?.groupReplyFailed&&pending===lineGroupMessages.at(-1)&&lineRetryableBandText(pending)){
-        showToast("這次沒收到完整回覆，點訊息旁的「重試」就好");
+        showToast("回覆失敗，點小箭頭重試");
       }else showToast(error.message||"群組暫時連線不穩定，請稍後再試");
     }
   }
