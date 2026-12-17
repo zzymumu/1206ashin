@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const {books,fields,initial,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=window.NovelBooks;
+  const {books,fields,initial,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterTarget,chapterSize,completeChapter}=window.NovelBooks;
   const {roles}=window.NovelBooks;
   const artRoot="assets/novel-scenes/";
   const icon=`<svg class="nv-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -441,7 +441,7 @@
         <div class="nv-tuning">
           <div class="nv-target-row">
             <label for="nv-target-words">每章字數</label>
-            <div><input type="text" inputmode="numeric" enterkeyhint="done" id="nv-target-words" aria-describedby="nv-target-help" autocomplete="off" placeholder="自訂"> 字</div>
+            <div><input type="text" inputmode="numeric" enterkeyhint="done" id="nv-target-words" aria-describedby="nv-target-help" autocomplete="off" placeholder="1,100"> 字以上</div>
           </div>
           <div class="nv-tuning-options nv-targets" role="group" aria-label="快速選擇字數">
             ${wordRange.presets.map(n=>`<button type="button" data-words="${n}">${n||"預設"}</button>`).join("")}
@@ -496,8 +496,8 @@
       function readWords(){
         const text=target.value.normalize("NFKC").trim();
         if(!text)return 0;
-        const value=/^(?:\d{3,4}|\d,\d{3})$/.test(text)?Number(text.replace(",","")):NaN;
-        return value>=wordRange.min&&value<=wordRange.max?value:NaN;
+        const value=/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(text)?Number(text.replace(/,/g,"")):NaN;
+        return Number.isSafeInteger(value)&&value>0?value:NaN;
       }
       function showTarget(){
         const words=readWords(),invalid=!Number.isFinite(words);
@@ -508,12 +508,9 @@
         }
         const help=get("#nv-target-help");
         help.classList.toggle("nv-invalid",invalid);
-        if(invalid)help.textContent="請輸入 300 到 3,000 的整數，或留空使用預設";
-        else if(!words)help.textContent="預設約 1,100～1,600 字，也能自訂 300～3,000 字";
-        else{
-          const {min,max}=chapterBounds(words);
-          help.textContent="每章正文 "+min.toLocaleString("en-US")+"～"+max.toLocaleString("en-US")+" 字，多視角合計。篇幅越長，等待和用量可能越多";
-        }
+        if(invalid)help.textContent="請輸入正整數，留空使用預設";
+        else help.textContent=(words?"每章以 ":"預設每章以 ")+chapterTarget(words).toLocaleString("en-US")+
+          " 字以上為目標，多視角合計。略短但完整的章節也會保留"+(words>3000?"。實際篇幅會受模型輸出上限影響":"");
       }
       target.addEventListener("input",()=>{follow=false;showTarget();count()});
       target.addEventListener("keydown",e=>{

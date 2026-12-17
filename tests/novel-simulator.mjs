@@ -102,15 +102,29 @@ try{
     assert(repair.messages[1].content.startsWith(first.messages[1].content.slice(0,-1)));
     assert.match(retryGuide,/重新完整寫出第 \d+ 章/);
   }
-  // Never count metadata, duplicated paragraphs, a second chapter, or an unbroken block.
+  // A target is a writing direction, never a range or a paragraph quota.
   assert.match(last.messages[0].content,/一回合一章/);
   assert.doesNotMatch(last.messages[0].content,/250–450/);
   assert(last.max_tokens>=5000);
   const tiny={...base,scene:"他輕輕地推開了門。",recap:base.scene,stats:[m("體力",1)]};
   const exact=Array.from({length:8},(_,i)=>String(i)+"字".repeat(99));
   assert(globalThis.NovelBooks.completeChapter({scene:exact.join("\n")}));
-  assert(!globalThis.NovelBooks.completeChapter({scene:exact.join("\n").slice(1)+"   "}));
-  const invalid=[tiny,{...base,scene:paragraphs.join("")},
+  assert(globalThis.NovelBooks.completeChapter({scene:exact.join("\n").slice(1)+"   "}));
+  for(const words of [-1,1.5,"1000",Number.MAX_SAFE_INTEGER+1]){
+    assert.equal(globalThis.NovelBooks.writingPreference({words}),null);
+  }
+  for(const [words,body] of [[0,paragraphs.join("")],[1000,base.scene+"\n"+paragraphs.join("")],
+    [1000,"屋內有聲音。"+paragraphs.slice(0,7).join("")],[200,paragraphs.join("")],
+    [3600,paragraphs.join("").repeat(11)+"直到最後一盞燈也熄了。"]]){
+    const count=requestCount;
+    const received=await send({...own,writing:{words}},{...base,scene:body});
+    assert.equal(requestCount-count,1);
+    assert.equal(received.scene.length,body.length);
+    assert(received.scene.endsWith(body.slice(-12)));
+    assert(stateOf().chapterGuide.includes((words||1100)+" 字以上"));
+    assert.doesNotMatch(stateOf().chapterGuide,/控制在|非空白字元|個不同的自然段/);
+  }
+  const invalid=[tiny,
     {...base,scene:Array(12).fill(paragraphs[0]).join("\n")},
     {...base,scene:"第一章 甲\n"+base.scene+"\n第二章 乙\n隔日"},
     {...base,scene:out.scene},{...tiny,ending:"終章"}];
@@ -214,6 +228,9 @@ try{
   assert.deepEqual(out.views.map(v=>v.key),["future","man","woman"]);
   assert(out.scene.includes("我感覺我追他追到平淡期了"));
   assert.equal(out.choices.length,3);
+  const extended=views.man.text.repeat(12)+"燈火還留在窗邊。";
+  const longView=await send({...raw,writing:{words:1000}},{...sample,views:{...views,man:{...views.man,text:extended}}});
+  assert(longView.views.find(v=>v.key==="man").text.endsWith("燈火還留在窗邊。"));
   raw=resume(raw,out);out=await send(raw,{...sample,signed:true});
   assert.equal(out.views.at(-1).key,"bonus");
   raw=resume(raw,out);out=await send(raw,{...sample,signed:true,phase:4,recognized:true});

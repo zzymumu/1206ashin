@@ -103,8 +103,8 @@
     {id:"script",label:"劇本原調",
       guide:"依劇本原有的文風、敘事距離和段落節奏寫作。若未指定，沿用本局已建立的語氣，不另套用固定文風。"}
   ];
-  // Zero keeps the original chapter policy for existing saves and older clients.
-  const wordRange={min:300,max:3000,presets:[0,500,1000,1500,2000,3000]};
+  // Zero still selects the default goal for existing saves and older clients.
+  const wordRange={defaultWords:1100,presets:[0,500,1000,1500,2000,3000]};
   const emotions=[
     {id:"low",label:"清淡",hint:"讓事情本身帶動故事，感情只留一點痕跡",guide:"以事件、對白中的資訊和具體動作為主。情感只留一個細微痕跡，不反覆放大心緒。"},
     {id:"subtle",label:"含蓄",hint:"把在意藏進停頓、習慣和沒說完的話",guide:"藉改口、短暫沉默、平日習慣的細微改變留下情緒，讓讀者自己察覺，不急著點明。"},
@@ -121,17 +121,15 @@
     if(value!=null&&(typeof value!=="object"||Array.isArray(value)))return null;
     const {style=writingStyles[0].id,prompt="",words=0,emotion="natural",balance="balanced"}=value??{};
     if(typeof prompt!=="string"||prompt.length>writingLimit||!writingStyles.some(s=>s.id===style))return null;
-    if(words!==0&&(!Number.isSafeInteger(words)||words<wordRange.min||words>wordRange.max))return null;
+    if(!Number.isSafeInteger(words)||words<0)return null;
     if(!emotions.some(s=>s.id===emotion)||!balances.some(s=>s.id===balance))return null;
     return {style,prompt:prompt.trim(),words,emotion,balance};
   }
-  function chapterBounds(words){
-    if(!words)return {min:800,max:Infinity,paragraphs:6};
-    return {min:Math.ceil(words*4/5),max:Math.floor(words*6/5),
-      paragraphs:words<=500?3:words<=900?4:words<=1800?6:8};
+  function chapterTarget(words){
+    return words||wordRange.defaultWords;
   }
   // Count the displayed prose once across all views. Labels, recap, options
-  // and clocks are excluded. Repeated paragraphs cannot pad the lower bound.
+  // and clocks are excluded. Repeated paragraphs count once for the fragment check.
   function chapterSize(chapter){
     const parts=Array.isArray(chapter?.views)?chapter.views.map(v=>v?.text):[chapter?.scene];
     if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return {total:0,unique:0,paragraphs:0};
@@ -142,9 +140,10 @@
   function completeChapter(chapter,writing){
     const options=writingPreference(writing);
     if(!options)return false;
-    const limits=chapterBounds(options.words);
     const size=chapterSize(chapter);
-    return size.paragraphs>=limits.paragraphs&&size.unique>=limits.min&&size.total<=limits.max;
+    // The goal guides the narrator. Only guard against empty stubs and loops.
+    return size.unique>=Math.min(50,chapterTarget(options.words)) &&
+      (size.paragraphs>1||size.total===size.unique);
   }
   // The stored beat is the NEXT scene. Old saves and incomplete replies need
   // the same actions in the reader, rewrite preview and Worker, without a reroll.
@@ -189,5 +188,5 @@
       scene:typeof row?.scene==="string"?row.scene.trim().slice(-3200):""
     }));
   }
-  globalThis.NovelBooks={recentChapters,priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter};
+  globalThis.NovelBooks={recentChapters,priestChoices,books,fields,initial,bands,phases,writingStyles,writingLimit,wordRange,emotions,balances,writingPreference,chapterTarget,chapterSize,completeChapter};
 })();

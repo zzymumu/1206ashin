@@ -3,7 +3,7 @@ import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResul
 import "../assets/novel-memory.js";
 import "../assets/novel-roles.js";
 const {roles}=globalThis.NovelBooks;
-const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterBounds,chapterSize,completeChapter}=globalThis.NovelBooks;
+const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterTarget,completeChapter}=globalThis.NovelBooks;
 const focusByBook={
   years:"兩個視角各有自己的感官和記憶。同一件小事可在兩段年月裡彼此照應，別用另一人的心聲補足眼前的未知。",
   stage:"讓舞台內外的工作節奏、同行人的在場與否，影響角色敢說什麼、在何時改口。",
@@ -185,8 +185,8 @@ function readChapter(row,input,convert,id,writing,issue,script) {
   if (!row) return;
   const years=id==="years"?yearsChapter(row,input,convert):null;
   if(id==="years"&&!years)return;
-  const scene = years?.scene||convert(text(row?.scene,8001));
-  if (!scene || scene.length > 8000) return;
+  const scene = years?.scene||convert(typeof row?.scene==="string"?row.scene.trim():"");
+  if (!scene) return;
   const ending = convert(text(row.ending,60));
   const options = Array.isArray(row.choices) ? row.choices.slice(0,8) : [];
   const choices = ending ? [] : [...new Set(options.map(s=>convert(text(s,180)).replace(/^[A-EＡ-Ｅ][.．、:：)）]\s*/i,"")).filter(Boolean))].slice(0,id==="years"||id==="marriage"?3:5);
@@ -200,17 +200,14 @@ function readChapter(row,input,convert,id,writing,issue,script) {
   if (id && !storyResult(id,row,input,chapter,convert))return;
   // Check the text that will actually be shown, after book-specific edits.
   if (!completeChapter(chapter,writing)){
-    const size=chapterSize(chapter),limits=chapterBounds(writing.words);
-    if(size.total>limits.max)issue.reason="上一版正文有 "+size.total+" 字，超過上限，請精簡重複的細節。";
-    else if(size.unique<limits.min)issue.reason="上一版扣除重複段落後只有 "+size.unique+" 字，篇幅不足，請補足事件與反應。";
-    else issue.reason="上一版只有 "+size.paragraphs+" 個不同的自然段，請按動作和對白分段。";
+    issue.reason="上一版只有片段或重複段落，請將事件和人物的反應寫完整。";
     return;
   }
   const prose=chapter.views?.map(v=>v.text).join("\n")||chapter.scene;
   const conflict=physicalConflict(prose,script);
   if(conflict){
     issue.motion=true;
-    issue.reason=conflict+"。維持原本的篇幅和玩家行動，正文至少 "+chapterSize(chapter).total+" 字。";
+    issue.reason=conflict+"。維持原本的玩家行動，修正動作銜接。";
     return;
   }
   const headings=prose.match(/^\s*(?:#+\s*)?第\s*[零〇一二三四五六七八九十百千兩0-9０-９]+\s*章(?:[\s：:、]|$)/gm);
@@ -225,10 +222,7 @@ function readChapter(row,input,convert,id,writing,issue,script) {
 // Only settings projected by writingPreference() are used here. Keep these
 // directions after the stable manuscript and prior scenes for prefix reuse.
 function lengthGuide(words){
-  const limits=chapterBounds(words);
-  const target=words?"正文目標約 "+words+" 字，控制在 "+limits.min+" 至 "+limits.max+" 個非空白字元":
-    "正文目標 1100 至 1600 字，至少 800 個非空白字元";
-  return target+"，至少 "+limits.paragraphs+" 個不同的自然段。多視角合計，不是每個視角各寫一份。";
+  return "正文以 "+chapterTarget(words)+" 字以上為目標，多視角合計。依情境自然分段，寫出事件的影響和人物的反應，寫到合適的停點再收尾。別為了湊字數重複情節。";
 }
 function chapterGuide(writing){
   const emotion=emotions.find(e=>e.id===writing.emotion);
@@ -324,14 +318,10 @@ export async function novelTurn(raw, complete, convert, respond) {
       if (chapter)return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
       const first=data?.choices?.[0];
       if(attempt&&issue.motion)return respond({error:"這一章的動作仍然接不上，進度已保留。請再試一次。"},502);
-      if(attempt&&issue.reason&&writing.words){
-        const {min,max}=chapterBounds(writing.words);
-        return respond({error:"這次已重試一次，正文仍未符合 "+min+"～"+max+" 字或分段要求。進度已保留，可以調整篇幅後再試。"},502);
-      }
       if(attempt||!first||first.finish_reason==="content_filter"||first.message?.refusal)break;
       const reason=first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
         !object?"上次 JSON 不完整。換段請用 \\n，勿輸出 JSON 以外的內容。":
-        issue.reason||"上次未通過章節檢查。確認正文有足夠篇幅、分段、實質新進展，並核對本冊必填欄位、選項數與進度規則。";
+        issue.reason||"上次未通過章節檢查。確認正文完整且有實質新進展，並核對本冊必填欄位、選項數與進度規則。";
       const retryGuide=reason+"請依原進度重新完整寫出第 "+state.number+" 章。"+lengthGuide(writing.words)+
         "完整收尾。沿用 chapterGuide，只結算這一次行動，不接續失敗草稿。";
       messages=[messages[0],input(retryGuide)];

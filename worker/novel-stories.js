@@ -171,7 +171,7 @@ export function yearsChapter(obj,state,convert) {
     if((key==="future"&&!first)||(key==="bonus"&&!signed))continue;
     const v=obj?.views?.[key];
     const c=clock(v);
-    let text=convert(cut(v?.text,4200)).replace(/\n\s*\n/g,"\n");
+    let text=convert(typeof v?.text==="string"?v.text.trim():"").replace(/\n\s*\n/g,"\n");
     if(!validClock(c)||!text)return;
     if(key==="woman"&&first&&!text.includes("我感覺我追他追到平淡期了"))text="你「我感覺我追他追到平淡期了。」\n"+text;
     views.push({...c,place:convert(c.place),key,label,text});
