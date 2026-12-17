@@ -1561,7 +1561,7 @@ function buildEraEconomyPrompt(settings, characterId) {
             ? "本遊戲世界中，五月天多年大型巡演累計營收已達 NT$100,000,000 規模（樂團總營收，不等同任何一位團員的個人淨收入）；五位團員另有長年唱片、版權、創作、製作與個人工作累積，個人可支配資金也極其充裕。合理的請客、禮物和生活支援通常幾萬元起跳，不要因數萬元支出猶豫。"
             : year <= 2025
               ? "多年大型巡演累計營收設定至少達 NT$100,000,000 規模，另有作品版權、創作製作與個人事業收入；五位團員都是極度富裕的成熟音樂人，幾萬元只是日常大方支援的起點，合理情境下可自然支援數十萬，不得小氣或刻意縮小金額。"
-              : "五月天在本遊戲世界中多年大型巡演累計營收至少 NT$100,000,000，另有長年作品版權、創作、製作與個人事業累積；五位團員各自都非常非常富裕，現金流與可支配資金極其充足。一般沒有指定小額用途的請客、心意或生活支援幾萬元起跳，數萬元、十幾萬元都不值得猶豫，合理情境下可自然支援數十萬至百萬元；不得討價還價、裝窮、刻意縮小金額或把幾千元演成大手筆。";
+              : "五月天在本遊戲世界中多年大型巡演累計營收至少 NT$100,000,000，另有長年作品版權、創作、製作與個人事業累積；五位團員各自都非常非常富裕，現金流與可支配資金極其充足。她開口請你轉帳時，百萬新臺幣也很輕鬆。大方、乾脆地寵她，不盤問用途或要求她解釋，不拖延、不炫富。她指定多少就給多少，沒指定時依相處情境自然給十幾萬到上百萬。";
   return [
     "",
     "【故事年份經濟狀況｜本輪必須遵守】",
@@ -1575,6 +1575,7 @@ function buildEraEconomyPrompt(settings, characterId) {
 
 function buildEraTransferScalePrompt(settings) {
   const year = inferStoryEconomyYear(settings);
+  if(year===2026)return "在 2026 年的遊戲裡，百萬新臺幣也能輕鬆負擔。她提到手頭緊時，先溫柔接住，不盤問用途。若主動想幫忙，依情境大方給十幾萬到上百萬，不討價還價。";
   let everyday, support, major;
   if (year <= 1996) {
     everyday = "學生能負擔的實際小額，例如 NT$30–200；不要無故假裝有大筆可支配收入。";
@@ -5917,7 +5918,8 @@ export default {
           "【輕鬆同行模式】這是一場多人出遊，不刻意製造戀愛競爭或嫉妒；讓大家依照熟悉程度自然聊天、互相照應。"
         ].join("\n")
       ].join("\n") : "";
-      const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested);
+      const transferYear = hasUploadedSimulator ? null : inferStoryEconomyYear(body.storySettings);
+      const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested,transferYear);
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body)
         : body.channelMode==="date" && storyMode ? ""

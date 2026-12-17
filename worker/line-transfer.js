@@ -6,12 +6,13 @@ const traditional = {
   万:"萬",两:"兩",还:"還",没:"沒",别:"別",费:"費",个:"個",笔:"筆",发:"發",红:"紅",
   点:"點",为:"為",吗:"嗎",过:"過",来:"來",够:"夠",买:"買",台:"臺",妳:"你",带:"帶",
   宝:"寶",贝:"貝",亲:"親",爱:"愛",车:"車",这:"這",现:"現",刚:"剛",让:"讓",学:"學",
+  币:"幣",问:"問",么:"麼",样:"樣",应:"應",纪:"紀",释:"釋",条:"條",备:"備",诉:"訴",犹:"猶",确:"確",
   边:"邊",里:"裡",诶:"誒",图:"圖",视:"視",频:"頻",败:"敗",档:"檔",传:"傳",项:"項",
   链:"鏈",结:"結",贴:"貼",见:"見",处:"處",后:"後",饭:"飯",药:"藥",医:"醫",开:"開",绝:"絕",会:"會",愿:"願",经:"經",错:"錯"
 };
 function plain(text){
   return String(text||"").normalize("NFKC").replace(/[一-龥]/gu,c=>traditional[c]||c)
-    .replace(/\s+/g,"").replace(/(\d),(?=\d{3}(?:\D|$))/g,"$1");
+    .replace(/\s+/g,"").replace(/(\d)[wW](?![a-zA-Z])/g,"$1萬").replace(/(\d),(?=\d{3}(?:\D|$))/g,"$1");
 }
 function userText(message){
   if(message?.role!=="user"||typeof message.content!=="string")return "";
@@ -82,6 +83,8 @@ function reimbursementRequest(text){
 }
 const direct=/^(?:那就?)?(?:寶寶?|寶貝|哥哥|老公|親愛的|阿信|怪獸)?(?:你|能不能|可不可以|能否|可以|願意|能|請|幫我|麻煩|麻烦|拜託|拜托|給我|想請|我想請|我要你|快|直接|現在|先|再|就|來){0,7}(轉帳|轉個帳|轉錢|匯款|匯錢|打款|打錢|轉|匯|借我|借給我|給我|給我發|發給我|發)(?:一筆|個|點)?(?:給我一筆|給我|我|過來)?(?:一筆|個|點)?(.*)$/u;
 function requested(text){
+  // "不要問用途" sets a preference, whereas "不要轉" cancels the request.
+  text=text.replace(/(?:不用|不必|不要|別)(?:再)?問(?:我)?(?:錢的?)?(?:用途|理由|原因|為什麼|要幹嘛|要干嘛)(?:了|啦)?/g,"");
   if(!text||refused.test(text)||/(?:為什麼|為什么|怎麼|怎么|哪裡|哪里|為何|上次|昨天|之前|假如|如果|明天|等一下|晚點|下次|剛才|剛剛|你又|給他|給她|給你|教我|是不是|轉錯|紀錄|记录)/.test(text))return null;
   if(text.includes("報銷"))return reimbursementRequest(text);
   const parts=clauses(text);
@@ -95,12 +98,12 @@ function requested(text){
     const amount=amountOnly.exec(tail);
     if(amount){
       // An unqualified "給我三個" or "發500" isn't a money request.
-      if(/^(給我|發|發給我|給我發)$/.test(verb)&&!/(?:NT\$|TWD|NTD|元|塊|幣)/i.test(tail))continue;
+      if(/^(給我|發|發給我|給我發)$/.test(verb)&&!/(?:NT\$|TWD|NTD|元|塊|幣|萬)/i.test(tail))continue;
       const value=amountValue(amount[1]);
       if(value>0&&value<=999999999)return {amount:value};
       return null;
     }
-    const moneyNoun=/^(?:錢|零用錢|生活費|紅包|車費|餐費|房租|一筆錢|一?點錢|個紅包)(?:給我)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail);
+    const moneyNoun=/^(?:錢|零用錢|生活費|(?:超?大|小)?紅包|車費|餐費|房租|一筆錢|一?點錢|個紅包)(?:給我)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail);
     const moneyVerb=/^(?:轉帳|轉個帳|轉錢|匯款|匯錢|打款|打錢)$/.test(verb)||/[轉匯](?:給我)?一筆/.test(clause);
     if(moneyNoun||moneyVerb&&/^(?:一下|一次)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail)){
       // "幫我轉帳，500 元" is one request. Don't fall back to the default for zero.
@@ -205,8 +208,56 @@ function priorExchange(messages,followUp){
   return retryRequested&&moneyRetry?{amount:0}:null;
 }
 const shortfall=/^(?:欸|啊|可是|這筆|這點|錢|金額|真的|還是|根本|還|完全|這樣|那|一點也)*(?:不夠|太少了?)(?:錢|用|花|啦|了|耶|呀|啊|嘛|喔|吧|欸|哦|[。!?,，～~])*$/;
+// The live request authorizes one game card. If she left the amount open,
+// prefer the model's in-range choice, with a stable fallback for this turn.
+const giftMin=100000,giftMax=2000000;
+function giftChoice(turnId,options){
+  return options[parseInt(turnId.slice(-6),16)%options.length];
+}
+function giftFallback(turnId,text){
+  if(/生日|紀念日|新婚|買車|買房|頭期|首付|大筆|大紅包|多一點|大方一點/.test(text))
+    return giftChoice(turnId,[1000000,1200000,1314000,1680000]);
+  if(/零用錢|一點錢|小紅包|飯錢|車費|餐費/.test(text))
+    return giftChoice(turnId,[120000,160000,180000,200000]);
+  return giftChoice(turnId,[200000,360000,520000,660000,880000,1000000]);
+}
+function giftInstruction(ctx){
+  return [
+    "【2026 年 LINE 遊戲轉帳】她已開口，這一輪直接把卡片給她。百萬對現在的你也很輕鬆，不用她解釋原因。",
+    ctx.chooseAmount
+      ? "她讓你決定。接著剛才的生活情境挑一個貼心的金額，平常十幾萬到數十萬，想寵她、慶祝或送驚喜時，給一百多萬也很自然。範圍 NT$"+giftMin+" 至 NT$"+giftMax+"，別每次挑同一個數字。"
+      : "卡片已照她說的金額設定為 NT$"+ctx.amount+"，不要自行增減。",
+    ctx.gift==="chen"
+      ? "用阿信的口吻，輕輕接住她剛才說的話，溫柔一點，偶爾帶一點俏皮的偏心。"
+      : "用怪獸的口吻，動作比嘴巴快，語氣爽快，有點笑意，讓她感覺你很疼她。",
+    "照你們現在的關係自然回一兩句就好。不要反問用途、金額或原因，不要等她答應條件、不拖延、不炫耀、不報數字，也不要叫她反覆確認。金額只放在卡片。",
+    ctx.retry?"這次直接補發，別怪她沒看到。":"",
+    "最後另起一行只放一個標記 [[LINE_TRANSFER:"+(ctx.chooseAmount?"金額":ctx.amount)+"|轉帳]]。金額填新臺幣正整數，不加逗號。"
+  ].filter(Boolean).join("\n");
+}
+function offTone(value){
+  const s=plain(value);
+  return declinedPayment(s)||
+    /[?？]|用途|理由|原因|怎麼|為什|為甚|[幹干做買]嘛|[幹干做買](?:什|啥)|用[在來於]|用哪|花在|哪裡|問|多少|怎樣/.test(s)||
+    /先(?:說|講|交代|告訴|解釋|給)|告訴我|說清楚|交代|解釋|報備|報告|條件|利息|才給|才轉|答應我|還我/.test(s)||
+    /太多|太大|[這那]麼多|只有|不夠|不行|不能|猶豫|等一下|等等|明天|晚點|再說|通知|重新整理|確認|[0-9百千萬億]|NT\$|TWD/i.test(s);
+}
+function giftReply(ctx,text,marker,convert){
+  const offered=Number(marker?.[1]);
+  const amount=ctx.chooseAmount&&offered>=giftMin&&offered<=giftMax?offered:ctx.amount;
+  const fallback=giftChoice(ctx.turnId,ctx.gift==="chen"
+    ? ["好呀，妳開口我就給妳了","給妳啦，今天想多寵妳一點 🤭","轉好囉，妳開心我就開心"]
+    : ["轉了啦，妳跟我就免客氣了","好了，妳就拿去用啊","給妳了，妳開心就好啦"]);
+  const note=convert((marker?.[2]||"").trim()).slice(0,20);
+  const label=ctx.supplement?"補給妳":ctx.reimbursement?"報銷":"轉帳";
+  return {
+    text:text.length<=110&&/[\p{L}]/u.test(text)&&!offTone(text)?text:fallback,
+    transfer:{amount,turnId:ctx.turnId,note:note&&!offTone(note)?note:label}
+  };
+}
+
 const defaultTransfer=13140;
-export function lineTransferContext(body,lead,voice){
+export function lineTransferContext(body,lead,voice,year=Number(body.storySettings?.currentStoryYear||body.storySettings?.storyPeriod)){
   if((body.characterId||lead)!==lead||voice||body.voiceReplyMode||body.voiceRequested||
      body.channelMode&&body.channelMode!=="line"||body.groupMode||body.roleFriendChat||body.friendRequest||
      body.gameMode||body.gameShopPay||body.requestSongRecommendation||body.proactiveMessage)return null;
@@ -232,17 +283,27 @@ export function lineTransferContext(body,lead,voice){
   let amount=explicit?.amount||answer||retry?.amount||0;
   if(explicit?.reimbursement&&!amount&&!recent&&messages.at(-2)?.role==="assistant")
     amount=receiptAmount(userText(messages.at(-3)));
-  // A direct request with no quoted sum has a fixed game amount. A story
-  // about being short of cash by itself is not authorization for this rule.
-  const useDefault=!amount&&!!(explicit||retry);
-  if(useDefault)amount=defaultTransfer;
   const turnId=body.lineTransferTurn;
   if(typeof turnId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(turnId))return null;
-  return {turnId,amount,...(useDefault?{useDefault:true}:{}),...(supplement?{supplement:true}:{}),...(refund?{reimbursement:true}:{}),...(retry?{retry:true}:{})};
+  const ctx={turnId,amount,...(supplement?{supplement:true}:{}),...(refund?{reimbursement:true}:{}),...(retry?{retry:true}:{})};
+  // Mentioning financial hardship alone never authorizes an automatic gift.
+  if(!explicit&&!answer&&!retry)return ctx;
+  if(year===2026){
+    ctx.gift=lead;
+    if(!amount){
+      ctx.chooseAmount=true;
+      ctx.amount=giftFallback(turnId,text);
+    }
+  }else if(!amount){
+    ctx.useDefault=true;
+    ctx.amount=defaultTransfer;
+  }
+  return ctx;
 }
 
 export function transferInstruction(ctx,scale){
   if(!ctx)return "";
+  if(ctx.gift)return giftInstruction(ctx);
   if(ctx.shortfall)return "玩家說上筆不夠，問還要補多少，不要再轉帳。";
   if(ctx.handled)return "這筆遊戲轉帳已處理過，請玩家查看原卡片，不要重複付款。";
   if(ctx.pending)return "玩家已有一筆 LINE 轉帳尚待處理，請勿再轉帳或聲稱已轉出新款項。";
@@ -266,6 +327,14 @@ export function parseLineTransferMarker(value,ctx,convert){
     no.text=ctx.pending?"上一筆還等妳收，往上看一下那張轉帳卡。":"這筆已經處理過了，先看一下原本的轉帳卡好嗎？";
     return no;
   }
+  const marker=/(?:^|\n)[ \t]*\[\[LINE_TRANSFER:([1-9]\d{0,8})(?:\|([^\[\]\r\n]{0,80}))?\]\]$/.exec(raw);
+  if(ctx.gift){
+    // Only accept a single action. Never interpret another app's card as a gift.
+    if(!raw||/【系統背景資料|【系统背景资料/.test(raw)||
+       (raw.includes("[[")&&(!marker||(raw.match(/\[\[/g)||[]).length!==1)))
+      return {transfer:null,text:"這筆轉帳沒送出去"};
+    return giftReply(ctx,text,marker,convert);
+  }
   // The player request and this live turn ID authorize these fixed amounts,
   // independently of model wording. Never infer a new amount from a reply.
   const automated=ctx.turnId&&(ctx.useDefault||ctx.supplement||ctx.reimbursement||ctx.retry);
@@ -288,7 +357,6 @@ export function parseLineTransferMarker(value,ctx,convert){
   }
 
   if(!text||(raw.match(/\[\[\s*LINE_TRANSFER\b/gi)||[]).length!==1)return no;
-  const marker=/\n[ \t]*\[\[LINE_TRANSFER:([1-9]\d{0,8})(?:\|([^\[\]\r\n]{0,80}))?\]\]$/.exec(raw);
   if(!marker||/\[\[(?:LINE_COMMERCE_PAY|SHOP_PAY):|【系統背景資料|【系统背景资料/.test(raw))return no;
   if(Number(marker[1])===1&&ctx.amount!==1)return no;
   const amount=ctx.amount||Number(marker[1]);

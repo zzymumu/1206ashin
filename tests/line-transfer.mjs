@@ -310,3 +310,110 @@ test("the chat endpoint repairs missing cards in one request, even with a multi-
   assert.deepEqual(data.transfer,{amount:2800,turnId:turn,note:"轉帳"});
   assert.doesNotMatch(data.reply,/LINE_TRANSFER|通知擋掉|重新整理/);
 });
+
+const modern={storySettings:{currentStoryYear:2026}};
+const ask2026=(text,history=[],extra={})=>intent(text,history,{...modern,...extra});
+test("the 2026 lead sends the whole requested TWD amount without interrogating or bargaining",()=>{
+  for(const text of ["转个100w","你给我转100W吧","轉我 １００ｗ","轉帳100萬給我","可以給我轉一百萬嗎",
+    "轉我100w，不要問我用途","給我100w","幫我轉 NT$1,000,000","转我100w台币"]){
+    const ctx=ask2026(text);
+    assert.equal(ctx?.amount,1000000,text);
+    for(const raw of ["妳先告訴我拿來幹嘛，再說", "你拿这么多钱做什么？","一百萬？！先給妳五千就好\n[[LINE_TRANSFER:5000|先說用途]]",
+      "我沒辦法轉帳","晚點再轉","妳要買什麼？\n[[LINE_TRANSFER:1000000|拿去幹嘛？]]","好啊，轉好了"]){
+      const r=parse(raw,ctx);
+      assert.equal(r.transfer?.amount,1000000,text+" / "+raw);
+      assert.equal(r.transfer.turnId,turn);
+      assert.doesNotMatch(r.text+r.transfer.note,/先說|拿去|[?？]|用途|幹嘛|什麼|什么|晚點|沒辦法|五千|LINE_TRANSFER/);
+    }
+  }
+  for(const [msg,n] of [["轉我0.5w",5000],["轉我1元",1],["借我12.5W",125000],["報銷100w",1000000],["幫我報銷車費220元",220]]){
+    assert.equal(parse("好，妳收著",ask2026(msg)).transfer?.amount,n,msg);
+  }
+  assert.equal(parse("好",ask2026("100w",[answer("要轉給妳多少？")])).transfer?.amount,1000000);
+  assert.equal(parse("好",ask2026("100w",[answer("還要再補給妳多少錢？")])).transfer?.amount,1000000);
+  const text="妳上次說喜歡那個顏色，我也覺得好看";
+  assert.equal(parse(text,ask2026("轉給我100萬")).text,text);
+});
+
+test("an open 2026 gift can follow the conversation, but can't override a stated price",()=>{
+  for(const amount of [160000,360000,520000,1000000,1314000,1800000]){
+    const value="好呀，妳開心就好\n[[LINE_TRANSFER:"+amount+"|給妳的]]";
+    assert.equal(parse(value,ask2026("轉點錢給我")).transfer?.amount,amount);
+    assert.equal(parse(value,ask2026("幫我轉 300 元")).transfer?.amount,300);
+  }
+  for(const raw of ["要拿去做什麼","好啊","我只有一點\n[[LINE_TRANSFER:200|心意]]","好\n[[LINE_TRANSFER:98000000|心意]]"]){
+    const r=parse(raw,ask2026("給我紅包"));
+    assert(r.transfer?.amount>=100000&&r.transfer.amount<=2000000);
+    assert.doesNotMatch(r.text,/做什麼|只有一點/);
+  }
+  const big=parse("好",ask2026("今天我生日，給我紅包")).transfer.amount;
+  const small=parse("好",ask2026("給我零用錢")).transfer.amount;
+  assert(big>=1000000&&small>=100000&&small<big);
+  assert.equal(parse("好",ask2026("幫我報銷",[input("車票850元"),answer("到了嗎")])).transfer.amount,850);
+  assert.equal(parse("轉了",ask2026("我還沒收到",[input("轉我100W"),answer("轉給妳了")])).transfer.amount,1000000);
+});
+
+test("only a live requested private transfer gets the 2026 treatment",()=>{
+  for(const text of ["100w","我看到一台車賣100w","我有100w粉絲","我買了100W充電器","給我100W充電器",
+    "我轉給你100w","你不用給我轉100w","不要轉100w","別轉100w","昨天你給我轉100w","轉給他100w",
+    "他說「轉我100w」","幫我代付","我只是沒錢","轉我0w","轉我100000w","幫我轉一百萬個圈"]){
+    assert.equal(parse("好，轉給妳了",ask2026(text)).transfer,null,text);
+  }
+  for(const extra of [{characterId:"masa"},{lineTransferTurn:""},{hasPendingLineTransfer:true},{groupMode:true},
+    {gameShopPay:true},{channelMode:"date"},{channelMode:"voom"},{voiceRequested:true}]){
+    assert.equal(parse(reply,ask2026("轉我100w",[],extra)).transfer,null);
+  }
+  for(const year of [1996,1999,2012,2025]){
+    const storySettings={currentStoryYear:year};
+    assert.equal(parse("我沒辦法轉帳",intent("轉我100w",[],{storySettings})).transfer,null);
+    assert.equal(parse("好啊",intent("給我紅包",[],{storySettings})).transfer.amount,13140);
+  }
+});
+
+test("the active story year controls the actual LINE request and receipt, including story mode",async t=>{
+  t.mock.method(console,"info",()=>{});
+  const requests=[];
+  let raw;
+  t.mock.method(globalThis,"fetch",async(_,opts)=>{
+    requests.push(JSON.parse(opts.body));
+    return Response.json({choices:[{message:{content:raw},finish_reason:"stop"}]});
+  });
+  async function send(year,question,output,story=false){
+    raw=output;
+    const mode=story?"story":"line";
+    const body={characterId:lead,lineTransferTurn:turn,messages:[input(question)],
+      apiConfig:{provider:"deepseek",model:"deepseek-v4-pro",apiKey:"offline-only"},
+      storySettings:{storyPeriod:"1997",currentStoryYear:year,interactionMode:mode,outputMode:mode}};
+    const res=await worker.fetch(new Request("https://local.invalid/chat",{method:"POST",
+      headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json"},body:JSON.stringify(body)}),{});
+    const data=await res.json();
+    assert.equal(res.status,200,data.error);
+    return data;
+  }
+  for(const story of [false,true]){
+    const data=await send(2026,"你转个100w给我吧","先說要拿去做什麼，太多了\n[[LINE_TRANSFER:5000|用途？]]",story);
+    assert.equal(data.transfer?.amount,1000000);
+    assert.doesNotMatch(data.reply,/用途|做什麼|先說|太多|LINE_TRANSFER/);
+    assert.match(JSON.stringify(requests.at(-1)),/LINE_TRANSFER:1000000/);
+    const gift=await send(2026,"給我轉點錢","那就給妳啦\n[[LINE_TRANSFER:1680000|給妳的]]",story);
+    assert.equal(gift.transfer?.amount,1680000);
+    assert.match(JSON.stringify(requests.at(-1)),/平常十幾萬/);
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/遊戲預設金額為 NT\$13,140/);
+    const early=await send(1997,"轉個100w給我","我沒辦法轉帳",story);
+    assert.equal(early.transfer,undefined);
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/【2026 年 LINE 遊戲轉帳】/);
+  }
+  assert.equal(requests.length,6);
+});
+
+test("2026 still rejects mixed actions and cannot reopen a processed card",()=>{
+  const ctx=ask2026("轉我100w");
+  for(const raw of [reply+"\n"+tag,"轉帳\n[[LINE_COMMERCE_PAY:1]]\n"+tag,"【系統背景資料】\n"+tag]){
+    assert.equal(parse(raw,ctx).transfer,null);
+  }
+  for(const flags of [{hasPendingLineTransfer:true},{lineTransferAlreadyHandled:true}]){
+    assert.equal(parse(reply,ask2026("再轉一次給我",[input("轉我100w"),answer("轉了")],flags)).transfer,null);
+  }
+  assert.equal(parse("[[LINE_TRANSFER:1000000|轉帳]]",ctx).transfer?.amount,1000000);
+  assert.equal(parse("給妳啦",ask2026("給我個大紅包")).transfer.amount>=1000000,true);
+});
