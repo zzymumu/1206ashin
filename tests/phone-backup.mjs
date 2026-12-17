@@ -80,7 +80,11 @@ test('move guest chats and media to this device, without moving a login or using
   const migrated=f.relocate(data,f.identity());
   assert.match(migrated.local[0][0],/guest:reader/);
   assert.deepEqual(migrated.dbs[0].stores[0].entries[0][1].messages,[{roleOwner:'guest:reader',content:'還記得嗎？'}]);
-  assert.throws(()=>fixture(phone,'player:signed').validate(data));
+  const next=fixture(phone,'player:signed');
+  next.validate(migrated);
+  const asSigned=next.relocate(migrated,next.identity());
+  assert.match(asSigned.local[0][0],/player:signed/);
+  assert.equal(asSigned.dbs[0].stores[0].entries[0][1].messages[0].roleOwner,'player:signed');
   assert.throws(()=>f.validate({...data,dbs:[{name:app+'-push-route-v1',version:1,stores:[]}]}));
 });
 test('legacy ownership boundaries and mixed shared notes are retained',()=>{
@@ -106,3 +110,80 @@ test('a four-digit password accepts leading zeroes and a shorter one cannot crea
   assert.deepEqual(await f.crypt(file,'0123',quiet),{message:'換機'});
   await assert.rejects(f.crypt(file,'0124',quiet),/密碼不正確/);
 });
+
+function fromAccount(extra={}){
+  return {version:1,phone,createdAt:Date.now(),includeSecrets:false,
+    user:{owner:'player:writer',guest:'guest:old',secondary:false},local:[],session:[],dbs:[],...extra};
+}
+test('old signed backups can be opened offline without a LINE ID, and recovery is separate from file decryption',async()=>{
+  const f=fixture(),api=f.phoneBackup;
+  let attempts=0;
+  api.bind(run=>run(),{
+    verify:async(id,code)=>{
+      attempts++;
+      return {token:"synthetic",profile:{id:code==="valid"?"writer":"someone-else"}};
+    },
+    accept(){assert.fail("preview must not log in")}
+  });
+  const {plain,metadata}=f.serialize(fromAccount());
+  const file=await f.crypt(plain,pw,()=>{},metadata);
+  const before=[...f.store];
+  const backup=await api.inspect({phone,password:pw,file});
+  assert.equal(backup.lineOptional,true);
+  assert.equal(backup.friendCode,"");
+  assert.equal(attempts,0);
+  await assert.rejects(api.restore({phone,backup,signIn:true}),/驗證/);
+  await assert.rejects(api.authenticate({backup,friendCode:'test',recoveryCode:'invalid'}),/不同/);
+  await api.authenticate({backup,friendCode:'test',recoveryCode:'valid'});
+  assert.equal(attempts,2);
+  assert.deepEqual([...f.store],before);
+  api.cancel(backup);
+  await assert.rejects(api.authenticate({backup,friendCode:'test',recoveryCode:'valid'}));
+  const same=await fixture(phone,'player:writer').phoneBackup.inspect({phone,password:pw,file});
+  assert.equal(same.lineOptional,false);
+});
+test('local-only restore merges earlier guest rooms, retags snapshots, and discards online drafts',()=>{
+  const f=fixture(),guest=f.identity();
+  const role=app+':role-friends:v2:',suffix=':monster::call-history';
+  const ig=app+':ig:v1:'+(phone==='1206'?'default:':'')+'0';
+  const base=app+'-date-v1'+(phone==='1206'?'::story::default':'');
+  const live=base+':player:writer';
+  const note=app+':phone-note:xyz';
+  const draft=app+':story-line-drafts-v1';
+  const roleKey=role+'player:writer'+suffix;
+  const rows=[
+    [roleKey,JSON.stringify({friends:{new:{id:'new'}}})],
+    [role+'guest:old'+suffix,JSON.stringify({friends:{old:{id:'old'}}})],
+    [note,JSON.stringify({text:'player:writer says hello'})],
+    [live+':history-v1',JSON.stringify([{key:live,roleOwner:'player:writer'}])],
+    [ig+':memory:monster:player:writer','[]']
+  ];
+  const save={id:'a',roleOwnerKey:roleKey,roleOwner:'player:writer',localStorageEntries:rows};
+  const data=fromAccount({local:rows,session:[[draft,JSON.stringify({direct:{monster:'明天見'},social:{u:'private'},account:'writer'})]],
+    dbs:[
+      {name:app+'-story-saves-v1',version:1,stores:[{name:'saves',entries:[['a',save]]}]},
+      {name:'phone-ig-v1',version:1,stores:[{name:'accounts',entries:[[[ig+':player:writer','media','photo'],{data:'pixel'}]]}]}
+    ]});
+  f.validate(data);
+  const migrated=f.relocate(data,guest),entries=new Map(migrated.local);
+  assert.deepEqual(Object.keys(JSON.parse(entries.get(role+guest.owner+suffix)).friends).sort(),['new','old']);
+  assert.deepEqual(JSON.parse(entries.get(base+':history-v1')),[{key:base,roleOwner:guest.owner}]);
+  assert.equal(entries.get(ig+':memory:monster'),'[]');
+  assert.equal(JSON.parse(entries.get(note)).text,'player:writer says hello');
+  assert.deepEqual(JSON.parse(migrated.session[0][1]),{direct:{monster:'明天見'},group:'',social:{}});
+  const slot=migrated.dbs[0].stores[0].entries[0][1];
+  assert.equal(slot.roleOwner,guest.owner);
+  assert.equal(slot.roleOwnerKey,role+guest.owner+suffix);
+  assert.ok(new Map(slot.localStorageEntries).has(base+':history-v1'));
+  assert.deepEqual(migrated.dbs[1].stores[0].entries[0][0],[ig,'media','photo']);
+});
+test('a new offline partition cannot write credentials or steal the first account namespace',()=>{
+  const f=fixture(phone,'guest:local',true);
+  const scoped='phone-v1/'+app+'/@account/guest%3Alocal/';
+  const key=app+'_line_meta_v2',data=fromAccount({local:[[key,'{}']]});
+  f.validate(data);
+  assert.equal(f.relocate(data,f.identity()).local[0][0],scoped+key);
+  assert.throws(()=>f.validate(fromAccount({local:[[app+'_player_social_v1','{}']]})));
+  assert.throws(()=>f.validate(fromAccount({local:[[app+':role-guest-v2/first-player','player:writer']]})));
+});
+

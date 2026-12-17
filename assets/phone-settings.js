@@ -130,9 +130,9 @@
     const action=(id,label,style="")=>'<button type="button" data-pb="'+id+'" class="pb-button '+style+'">'+label+'</button>';
     const choice=(id,label,d)=>'<button type="button" class="ps-row" data-pb="'+id+'">'+path(d,23)+'<span>'+label+'</span>'+chevron+'</button>';
     const detail=(label,v)=>'<div class="ps-row"><span>'+esc(label)+'</span><span class="ps-value">'+esc(v)+'</span></div>';
-    const field=(id,label,hint,isNew)=>'<label class="ps-row"><span>'+label+'</span><input type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="'+(isNew?'new-password':'off')+'" id="pb-'+id+'" placeholder="'+hint+'" enterkeyhint="'+(id==="password"&&isNew?"next":"go")+'"></label>';
+    const field=(id,label,hint,isNew=false)=>'<label class="ps-row"><span>'+label+'</span><input type="'+(id==="line-id"?"text":"password")+'" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="'+(isNew?'new-password':'off')+'" id="pb-'+id+'" placeholder="'+hint+'" enterkeyhint="'+(id==="line-id"||id==="password"&&isNew?"next":"go")+'"></label>';
     const size=bytes=>bytes<1024?bytes+" B":bytes<1048576?Math.ceil(bytes/1024)+" KB":(bytes/1048576).toFixed(1)+" MB";
-    let view="",file=null,output=null,ticket=null,shareFiles=null,busy=false,disposed=false;
+    let view="",file=null,output=null,ticket=null,shareFiles=null,busy=false,disposed=false,signIn=false;
     const modal=document.createElement("dialog");
     modal.className="pb-alert";
     modal.setAttribute("aria-labelledby","pb-alert-title");
@@ -149,6 +149,7 @@
     }
     function clear(){
       if(ticket)engine?.cancel?.(ticket);
+      signIn=false;
       ticket=output=shareFiles=file=null;
     }
     function main(){
@@ -162,7 +163,7 @@
         group(choice("export","建立備份","M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")+
           choice("import","從檔案還原","M3 17V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 18l2-8h17l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"))+
         note("換機時，在新裝置開啟 "+phone+"，點選「從檔案還原」，再選取備份檔並輸入密碼。")+
-        note("訪客可直接還原。若已登入遊戲內的 LINE，請先在新裝置登入同一個玩家帳號。角色私聊與群聊會從備份還原，玩家之間的訊息需連網讀取。"));
+        note("沒有 LINE 恢復碼也能還原角色聊天和遊戲進度。若要讀取與其他玩家的訊息，請連網登入原本的遊戲 LINE 帳號。"));
     }
     function create(){
       show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 4 位，可用純數字",true)+field("repeat","確認","再輸入一次",true))+
@@ -200,8 +201,19 @@
         action("download","下載備份檔","pb-primary")+(shareFiles?action("share","分享或儲存到「檔案」"):"")+
         note("離開前請確認檔案已儲存。換機時，可透過 AirDrop 或 iCloud 雲碟將檔案帶到新裝置。")+details(summary,blob.size));
     }
-    function preview(){
-      show("review","確認備份",details(ticket.summary,file.size)+
+    function lineChoice(){
+      show("line","LINE 帳號（選填）",'<h3>遊戲內的 LINE</h3>'+
+        group(field("line-id","LINE ID","輸入原帳號的 ID")+field("line-code","恢復碼","建立帳號時的安全碼"))+
+        note("帳號恢復碼與備份密碼不同。忘記恢復碼也能跳過，角色聊天、照片和遊戲進度都能還原。")+
+        action("login","驗證 LINE 帳號","pb-primary")+action("skip","跳過，僅還原本機資料")+
+        note("驗證成功後，等你確認還原才會登入原帳號，讀取與其他玩家的訊息。"));
+      find("#pb-line-id").value=ticket.friendCode||"";
+    }
+    function preview(login=false){
+      signIn=login;
+      const mode=signIn?"已驗證 LINE 帳號。確認還原後會登入原帳號。":ticket.currentPlayer?
+        "只還原本機資料，保留目前登入的 LINE 帳號。":"只還原本機資料，不登入 LINE。";
+      show("review","確認備份",(ticket.lineOptional?note(mode):"")+details(ticket.summary,file.size)+
         note("還原會以這份備份取代本機 "+phone+" 的遊戲資料。若要保留目前的進度，請先返回建立另一份備份。")+
         action("restore","還原此備份","pb-primary")+action("cancel","取消"));
     }
@@ -210,14 +222,17 @@
       if(!modal.open)modal.showModal();
     }
     function confirm(){
-      pop("取代目前的資料？",'<p>本機 '+phone+' 的進度與設定將被覆蓋。完成後會自動重新開啟遊戲。</p>'+
+      pop("取代目前的資料？",'<p>本機 '+phone+' 的進度與設定將被覆蓋。'+(signIn?"將登入原本的 LINE 帳號。":"")+'完成後會自動重新開啟遊戲。</p>'+
         action("dismiss","取消")+action("confirm","取代並還原","ps-danger"));
     }
     async function run(id){
-      const restoring=id==="confirm",exporting=id==="create";
+      const restoring=id==="confirm",exporting=id==="create",login=id==="login";
       const password=find("#pb-password")?.value;
       if(!engine)return warn("無法載入備份功能，請重新整理後再試。");
-      if(!restoring){
+      if(login){
+        if(!find("#pb-line-id").value.trim()||!find("#pb-line-code").value.trim())
+          return warn("請填寫 LINE ID 和恢復碼，或點選「跳過」。");
+      }else if(!restoring){
         if(!exporting&&!file)return warn("請先選擇備份檔。");
         if(!password)return warn("請輸入備份密碼。");
         if(exporting&&password.length<4)return warn("備份密碼至少需要 4 位，可使用純數字。");
@@ -228,9 +243,16 @@
       document.activeElement?.blur();
       const onProgress=message=>{if(!disposed&&busy)modal.querySelector("[role=status]").textContent=message};
       try{
-        pop(restoring?"正在還原":exporting?"正在建立備份":"正在檢查備份",'<progress aria-hidden="true"></progress><p role="status">請保持此頁面開啟。</p>');
+        pop(login?"正在驗證 LINE 帳號":restoring?"正在還原":exporting?"正在建立備份":"正在檢查備份",'<progress aria-hidden="true"></progress><p role="status">請保持此頁面開啟。</p>');
+        if(login){
+          const friendCode=find("#pb-line-id").value.trim(),recoveryCode=find("#pb-line-code").value.trim();
+          find("#pb-line-code").value="";
+          await engine.authenticate({backup:ticket,friendCode,recoveryCode});
+          if(!disposed)preview(true);
+          return;
+        }
         if(restoring){
-          await engine.restore({phone,backup:ticket,onProgress});
+          await engine.restore({phone,backup:ticket,onProgress,signIn});
           ticket=null;
           location.reload();
           return;
@@ -241,7 +263,7 @@
           if(!disposed)ready();
         }else{
           ticket=await engine.inspect({phone,password,file,onProgress});
-          if(!disposed)preview();
+          if(!disposed)ticket.lineOptional?lineChoice():preview();
         }
       }catch(e){
         if(!disposed){
@@ -268,7 +290,8 @@
         case "import":return select();
         case "choose":return find("#pb-file").click();
         case "secrets":return button.setAttribute("aria-checked",String(button.getAttribute("aria-checked")!=="true"));
-        case "create":case "inspect":case "confirm":return run(button.dataset.pb);
+        case "create":case "inspect":case "confirm":case "login":return run(button.dataset.pb);
+        case "skip":return preview();
         case "download":return download();
         case "share":return navigator.share(shareFiles).catch(e=>{if(e.name!=="AbortError"&&!disposed)warn("無法分享，請改用「下載備份檔」。")});
         case "restore":return confirm();
@@ -287,14 +310,17 @@
         event.stopImmediatePropagation();event.preventDefault();
         if(!back())page.querySelector('[data-ps="back"]').click();
       }
-      if(event.key!=="Enter"||event.isComposing||event.target.type!=="password"||busy)return;
+      if(event.key!=="Enter"||event.isComposing||busy||!box.contains(event.target)||!event.target.matches("input:not([type=file])"))return;
       event.preventDefault();
-      if(view==="create"&&event.target.id==="pb-password")find("#pb-repeat").focus();
+      if(view==="line"){
+        if(event.target.id==="pb-line-id")find("#pb-line-code").focus();
+        else run("login");
+      }else if(view==="create"&&event.target.id==="pb-password")find("#pb-repeat").focus();
       else run(view==="create"?"create":"inspect");
     }
     function keyboard(){
       const field=document.activeElement,v=window.visualViewport;
-      const gap=v&&field?.type==="password"&&box.contains(field)?Math.max(0,page.getBoundingClientRect().bottom-v.height-v.offsetTop):0;
+      const gap=v&&box.contains(field)&&field.matches("input:not([type=file])")?Math.max(0,page.getBoundingClientRect().bottom-v.height-v.offsetTop):0;
       box.style.paddingBottom=gap+"px";
       if(gap)field.scrollIntoView({block:"nearest"});
     }
@@ -310,7 +336,7 @@
     window.addEventListener("keydown",key,true);
     window.visualViewport?.addEventListener("resize",keyboard);
     box.addEventListener("click",clicked);
-    box.addEventListener("input",e=>{if(e.target.type==="password")find(".pb-error").hidden=true});
+    box.addEventListener("input",()=>{find(".pb-error").hidden=true});
     modal.addEventListener("click",clicked);
     modal.addEventListener("cancel",e=>{if(busy)e.preventDefault()});
     main();

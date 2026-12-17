@@ -157,12 +157,18 @@ function identity(){
   const original=window.localStorage.getItem(guestKey+"/original");
   return {owner:here,secondary:StoryPhone.secondary,guest:!StoryPhone.secondary&&original?.startsWith("guest:")?original:null};
 }
-function compatible(source,target){
+function validateSource(source){
   check(source&&typeof source.secondary==="boolean"&&typeof source.owner==="string"&&/^(guest|player):[^\s/]{1,320}$/.test(source.owner));
   check(source.guest===null||!source.secondary&&typeof source.guest==="string"&&/^guest:[\w-]{1,120}$/.test(source.guest));
-  const visitor=source.owner.startsWith("guest:");
-  check(visitor?target.owner.startsWith("guest:"):source.owner===target.owner,visitor?
-    "這是訪客的備份，請在訪客模式還原。":"這份備份屬於其他登入身分。請先在 LINE 登入備份時的玩家帳號。");
+  if(source.owner.startsWith("guest:"))check(!source.guest||source.guest===source.owner);
+}
+// Only a profile verified by the normal in-game LINE service reaches here.
+// Match the partition StoryPhone will select on the next cold launch.
+function accountAfterLogin(owner){
+  const first=window.localStorage.getItem(guestKey+"/first-player");
+  const secondary=!!first&&first!==owner;
+  const original=window.localStorage.getItem(guestKey+"/original");
+  return {owner,secondary,guest:!secondary&&original?.startsWith("guest:")?original:null};
 }
 const own=(who,s)=>who==null?!s.secondary:who===s.owner||who===s.guest;
 const accountIn=k=>k.match(/(?:^|:)((?:guest|player):[^:/]+)/)?.[1];
@@ -454,7 +460,7 @@ async function collect(includeSecrets,progress){
 function validate(data){
   check(data?.version===1&&data.phone===phone&&typeof data.includeSecrets==="boolean"&&Number.isFinite(new Date(data.createdAt).getTime()));
   const s=data.user;
-  compatible(s,identity());
+  validateSource(s);
   for(const list of [data.local,data.session]){
     check(Array.isArray(list));
     const seen=new Set();
@@ -517,7 +523,7 @@ function summary(data){
 
 
 // Keep device credentials and local account bindings on the receiving phone.
-// Re-home guest data, including story save snapshots and compound media IDs.
+// Re-home local data, including story save snapshots and compound media IDs.
 function relocate(data,target){
   const source=data.user;
   const routes=key=>key===marker+"@owner"||key.startsWith(marker+"@alias/");
@@ -531,59 +537,163 @@ function relocate(data,target){
         "這台裝置已有其他帳號使用不同的故事設定。請使用未玩過本版本的瀏覽器，以免影響其他玩家。");
     }
   }
-  const moves=new Map();
-  if(source.owner.startsWith("guest:"))moves.set(source.owner,target.owner);
-  if(source.guest)moves.set(source.guest,target.guest||target.owner);
-  function change(str){
-    for(const [from,to] of moves){
-      if(from!==to)str=str.replaceAll(from,to).replaceAll(encodeURIComponent(from),encodeURIComponent(to));
-    }
-    return str;
+  // A skipped LINE login moves the local player to the active device scope.
+  // Never change a social session, read a token from the file, or transplant
+  // another account's player-to-player drafts.
+  const moves=new Map([[source.owner,target.owner]]);
+  if(source.guest&&source.guest!==source.owner)moves.set(source.guest,target.guest||target.owner);
+  const refs=new Map();
+  for(const [from,to] of moves){
+    refs.set(from,to);
+    refs.set(encodeURIComponent(from),encodeURIComponent(to));
   }
-  function visit(v){
-    if(typeof v==="string")return change(v);
-    if(Array.isArray(v))return v.map(visit);
-    if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.entries(v).map(([k,val])=>[change(k),visit(val)]));
+  const ownerToken=/(?:guest|player)(?::|%3A)[\w.%!~*'()-]+/g;
+  const replaceIds=str=>str.replace(ownerToken,t=>refs.get(t)??t);
+  const isGuest=s=>s.owner.startsWith("guest:")&&!s.secondary;
+  const different=source.owner!==target.owner;
+  const signed=target.owner.startsWith("player:");
+  const dateBase=new RegExp("^"+app+"-date-v1(?:::story::[\\w-]+)?");
+  const igBase=app+":ig:v1:";
+  const roleBase=app+":role-friends:v2:";
+  const pinsBase=app+":line-pins:";
+  function active(name){
+    const key=name.replace(splitStory,"");
+    if(key.startsWith(pinsBase))return key.endsWith(":"+pinId(source));
+    const id=accountIn(key);
+    if(key.startsWith(igBase)||dateBase.test(key))return isGuest(source)?!id:id===source.owner;
+    return id===source.owner;
+  }
+  function pinId(s){return s.owner.startsWith("player:")?decodeURIComponent(s.owner.slice(7)):"local"}
+  function keyName(raw){
+    const prefix=raw.match(splitStory)?.[0]||"",k=raw.slice(prefix.length);
+    if(k.startsWith(igBase)){
+      const base=k.replace(/:(?:guest|player):[^:/]+$/,"");
+      const suffix=active(k)?(isGuest(target)?"":":"+target.owner):target.secondary?":"+target.owner:"";
+      return prefix+base+suffix;
+    }
+    const base=k.match(dateBase)?.[0];
+    if(base){
+      const id=accountIn(k);
+      const suffix=active(k)?(isGuest(target)?"":":"+target.owner):
+        !id&&!isGuest(target)&&!target.secondary?"":":"+(target.guest||target.owner);
+      return prefix+base+suffix+k.slice(base.length+(id?id.length+1:0));
+    }
+    if(k.startsWith(pinsBase)&&active(k))return prefix+k.slice(0,-pinId(source).length)+pinId(target);
+    return replaceIds(raw);
+  }
+  // Map ownership metadata and physical storage references, without editing
+  // the player's messages, note text, API settings or opaque media bytes.
+  function visit(v,field=""){
+    if(typeof v==="string"){
+      if(["text","content","message","caption","title","body","name","displayName","description","prompt","reply"].includes(field))return v;
+      if(refs.has(v))return refs.get(v);
+      if(v.startsWith(app)||v.startsWith(marker))return keyName(v);
+      return /(?:key|scope|owner|^id$|ref$)/i.test(field)?replaceIds(v):v;
+    }
+    if(Array.isArray(v))return v.map(x=>visit(x,field));
+    if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.entries(v).map(([k,val])=>[keyName(k),visit(val,k)]));
     return v;
   }
-  function igName(k){
-    if(target.owner===target.guest&&k.endsWith(":"+target.owner))return k.slice(0,-1-target.owner.length);
-    return target.secondary&&!accountIn(k)?k+":"+target.owner:k;
+  const tagLegacy=target.secondary&&!source.secondary;
+  function tag(rows,field="roleOwner"){
+    if(Array.isArray(rows))for(const row of rows)if(row&&typeof row==="object")row[field]??=target.owner;
   }
-  function toLocal([old,value]){
-    const p=path(old,source);
-    const prefix=p.bare.startsWith(marker+"@")||sharedName(p.key)?"":accountPrefix(target);
-    let name=change(p.bare);
-    if(p.key.startsWith(app+":ig:v1:"))name=igName(name);
-    if(p.key.startsWith(app+"-date-v1")&&source.owner.startsWith("guest:")){
-      const base=app+"-date-v1"+(p.key.match(/::story::[\w-]+/)?.[0]||"");
-      const previous=base+(source.secondary?":"+target.owner:"");
-      const current=base+(target.secondary?":"+target.owner:"");
-      return [name.replace(previous,current),change(value).replaceAll(previous,current)];
+  function localRecord(k,raw,name){
+    if(k===apiKey)return raw;
+    if(k===draftKey&&different){
+      const draft=readJSON(raw);
+      return JSON.stringify({direct:draft?.direct||{},group:draft?.group||"",social:{}});
     }
-    return [prefix+name,change(value)];
+    const meta=k.startsWith(app+"_line_meta")||k.startsWith(app+"_line_state");
+    if(!meta&&!tagLegacy&&!raw.includes("guest:")&&!raw.includes("player:")&&!raw.includes("guest%3A")&&!raw.includes("player%3A")&&!raw.includes(app+"-date-v1"))return raw;
+    const decoded=readJSON(raw);
+    if(!decoded||typeof decoded!=="object")return visit(raw);
+    const value=visit(decoded);
+    if(meta&&signed&&different){
+      const current=readJSON(window.localStorage.getItem(name));
+      value.avatar=current?.avatar||"";
+      value.displayName=current?.displayName||"";
+    }
+    if(tagLegacy){
+      if(k.startsWith(app+"-shared-journal-v1::story::"))tag(value.folders,"owner");
+      if(meta||k.startsWith(app+"_line_")||k.startsWith(app+"_mayday_group_history")){
+        tag(value);tag(value.messages);tag(value.memories);tag(value.records);
+        for(const room of Object.values(value.chats||{}))tag(room?.messages);
+      }
+      if(k.startsWith(app+"_shared_playlist_v1"))tag(value.songs);
+      if(k.startsWith(app+"_shared_timeline_v1"))tag(value.events);
+    }
+    return JSON.stringify(value);
   }
-  data.local=data.local.map(toLocal);
-  data.session=data.session.map(toLocal);
-  check(new Set(data.local.map(([key])=>key)).size===data.local.length,
-    "舊訪客和玩家資料重疊，請在新裝置使用相同的登入方式還原。");
+  function joined(older,current,id){
+    const seen=new Set();
+    return [...current,...older].filter(row=>{
+      const k=row?.[id];
+      if(!k)return true;
+      if(seen.has(k))return false;
+      seen.add(k);return true;
+    });
+  }
+  // A first login may have inherited older guest rooms. On a guest-only
+  // target these share one key, mirroring LINE's active-room precedence.
+  function mergeLocal(k,earlier,later){
+    const a=readJSON(earlier),b=readJSON(later);
+    if(k.startsWith(roleBase)&&k.endsWith("::call-history")&&a&&b&&!b.skipOlderRooms)
+      return JSON.stringify({...a,...b,friends:{...a.friends,...b.friends},groups:{...a.groups,...b.groups}});
+    if(dateBase.test(k)&&k.endsWith(":history-v1")&&Array.isArray(a)&&Array.isArray(b))
+      return JSON.stringify(joined(a,b,"archiveId"));
+    if(dateBase.test(k)&&k.endsWith(":relationship-memory-v1")&&a&&b)return JSON.stringify({...a,...b});
+    check(k.startsWith(roleBase)||dateBase.test(k)||k.startsWith(igBase)||k.startsWith(pinsBase)||earlier===later,
+      "備份內有重複的資料，尚未更動本機內容。");
+    return later;
+  }
+  function localEntries(list,logical=false){
+    const results=new Map();
+    const records=list.map(([key,raw])=>{
+      const p=logical?{key,bare:key}:path(key,source);
+      const bare=keyName(p.bare),k=bare.replace(splitStory,"");
+      const prefix=logical||bare.startsWith(marker+"@")||sharedName(k)?"":accountPrefix(target);
+      return {name:prefix+bare,k,raw,primary:active(p.bare)};
+    });
+    records.sort((a,b)=>Number(a.primary)-Number(b.primary));
+    for(const {name,k,raw} of records){
+      let value=localRecord(k,raw,name);
+      if(results.has(name))value=mergeLocal(k,results.get(name),value);
+      results.set(name,value);
+    }
+    return [...results];
+  }
+  data.local=localEntries(data.local);
+  data.session=localEntries(data.session);
   for(const db of data.dbs){
     const p=dbPath(db.name,source);
-    db.name=(sharedDb(p.k)?"":accountPrefix(target))+change(p.bare);
+    db.name=(sharedDb(p.k)?"":accountPrefix(target))+p.bare;
     for(const tab of db.stores){
-      tab.entries=tab.entries.map(([id,value])=>{
-        let key=visit(id),entry=visit(value);
-        if(tab.name==="accounts"){
-          if(Array.isArray(key))key[0]=igName(key[0]);else key=igName(key);
-        }
-        if(target.secondary&&!source.secondary){
-          if(tab.name==="saves")entry.roleOwner??=target.owner;
+      const ig=tab.name==="accounts",rows=new Map();
+      const primary=id=>active(Array.isArray(id)?id[0]:id);
+      if(ig||tab.name==="voices"||tab.name==="shots")
+        tab.entries.sort(([a],[b])=>Number(primary(b))-Number(primary(a)));
+      for(const [id,value] of tab.entries){
+        const key=Array.isArray(id)?id.map((x,i)=>i===0&&ig?keyName(x):x):typeof id==="string"?keyName(id):id;
+        const entry=visit(value);
+        if(tab.name==="saves"&&Array.isArray(value.localStorageEntries))
+          entry.localStorageEntries=localEntries(value.localStorageEntries,true);
+        if(tagLegacy){
+          if(tab.name==="saves"||tab.name==="posts")entry.roleOwner??=target.owner;
           const field=shareField(tab.name);
-          if(field&&Array.isArray(entry?.[field]))for(const row of entry[field])row.roleOwner??=target.owner;
-          if(tab.name==="posts")entry.roleOwner??=target.owner;
+          if(field)tag(entry[field]);
         }
-        return [key,entry];
-      }).sort(([a],[b])=>window.indexedDB.cmp(a,b));
+        const token=JSON.stringify(key);
+        if(rows.has(token)){
+          check(ig||tab.name==="shots"||tab.name==="voices");
+          const current=rows.get(token)[1];
+          if(ig&&!Array.isArray(key)&&current&&entry){
+            for(const field of ["own","events"])if(Array.isArray(entry[field]))current[field]=joined(entry[field],current[field]||[],"id");
+            for(const field of ["chats","comments"])if(entry[field])current[field]={...entry[field],...current[field]};
+          }
+        }else rows.set(token,[key,entry]);
+      }
+      tab.entries=[...rows.values()].sort(([a],[b])=>window.indexedDB.cmp(a,b));
     }
   }
   data.user=target;
@@ -670,7 +780,7 @@ async function apply(next,previous,progress){
 
 const journalName="phone-transfer-"+phone,flag="phone-restore/"+phone;
 const quiet=()=>{};
-let bindGame, recovering=false;
+let bindGame, lineAccount, recovering=false;
 try{recovering=!!window.localStorage.getItem(flag)}catch{}
 // Never let two IndexedDB databases share a file-backed Blob. On WebKit,
 // removing one database's entry may remove the other one's backing file.
@@ -744,6 +854,12 @@ async function create({phone:id,password,includeSecrets=false,onProgress=quiet})
   return bindGame(()=>guarded(async()=>{
     const data=await collect(includeSecrets===true,onProgress);
     validate(data);
+    // Optional public ID for the login form. Never serialize a LINE session.
+    if(data.user.owner.startsWith("player:")){
+      const profile=readJSON(window.localStorage.getItem(login))?.profile;
+      if(profile?.friendCode&&"player:"+encodeURIComponent(profile.id)===data.user.owner)
+        data.friendCode=String(profile.friendCode);
+    }
     const {plain,metadata}=serialize(data);
     const blob=await crypt(plain,password,onProgress,metadata);
     check(identity().owner===data.user.owner);
@@ -756,27 +872,64 @@ async function inspect({phone:id,file,password,onProgress=quiet}){
     requirePhone(id);
     const data=await crypt(file,password,onProgress);
     validate(data);
-    const ticket=Object.freeze({summary:summary(data)});
-    tickets.set(ticket,relocate(data,identity()));
+    const here=identity();
+    const lineOptional=data.user.owner.startsWith("player:")&&data.user.owner!==here.owner;
+    const friendCode=typeof data.friendCode==="string"&&new RegExp("^"+phone+"-[A-Z0-9]{8}$").test(data.friendCode)?data.friendCode:"";
+    const ticket=Object.freeze({summary:summary(data),lineOptional,friendCode,currentPlayer:here.owner.startsWith("player:")});
+    tickets.set(ticket,{data,here,session:null});
     return ticket;
   });
 }
-// Only a locally verified, explicitly confirmed preview can start a restore.
-// Do not write the live stores in a running game: pagehide handlers could
-// otherwise overwrite the newly restored chats with their stale copies.
-async function restore({phone:id,backup,onProgress=quiet}){
+function pending(ticket){
+  const state=tickets.get(ticket);
+  check(state,"請先重新檢查備份檔。");
+  check(identity().owner===state.here.owner,"玩家已變更，請重新開啟備份。");
+  return state;
+}
+// The backup password unlocks local files only. A separate, explicit request
+// can verify the original online account; its token stays in this ticket until
+// confirmation. The offline route never calls this function.
+async function authenticate({backup,friendCode,recoveryCode}){
+  const state=pending(backup);
+  check(backup.lineOptional&&lineAccount?.verify,"無法登入，仍可跳過並還原本機資料。");
+  state.session=null;
+  check(typeof friendCode==="string"&&friendCode.trim()&&typeof recoveryCode==="string"&&recoveryCode.trim(),
+    "請輸入 LINE ID 和帳號恢復碼，也可以跳過。");
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+  let result;
+  try{
+    result=await lineAccount.verify(friendCode.trim(),recoveryCode.trim(),controller.signal);
+  }catch(error){
+    throw new Notice(error?.name==="Error"&&error.message?error.message:"無法連線至 LINE，請稍後再試或跳過。");
+  }finally{clearTimeout(timer)}
+  const id=String(result?.profile?.id??"").trim();
+  check(id&&typeof result?.token==="string"&&result.token&&"player:"+encodeURIComponent(id)===state.data.user.owner,
+    "這個 LINE 帳號與備份不同。請改用原帳號或跳過登入。");
+  pending(backup).session={profile:result.profile,token:result.token};
+}
+async function restore({phone:id,backup,signIn=false,onProgress=quiet}){
   requirePhone(id);
-  const data=tickets.get(backup);
-  check(bindGame&&data,"請先重新檢查備份檔。");
+  const state=pending(backup);
+  check(bindGame&&(!signIn||state.session&&lineAccount?.accept),"請先驗證 LINE 帳號，或跳過登入。");
   return bindGame(()=>guarded(()=>exclusive(async()=>{
     await singleTab(1);
     check(!window.localStorage.getItem(flag),"請重新開啟遊戲，完成先前的還原。");
-    check(identity().owner===data.user.owner,"玩家已變更，請重新開啟備份。");
+    pending(backup);
+    const target=signIn?accountAfterLogin(state.data.user.owner):state.here;
+    const data=relocate(state.data,target);
     const token=crypto.randomUUID();
     onProgress("正在準備還原，請保持頁面開啟。");
     await journal("put",{stage:"ready",token,data});
-    try{window.localStorage.setItem(flag,token)}
-    catch(e){await journal("delete").catch(quiet);throw e}
+    try{
+      pending(backup);
+      window.localStorage.setItem(flag,token);
+      if(signIn)lineAccount.accept(state.session.profile,state.session.token);
+    }catch(e){
+      if(window.localStorage.getItem(flag)===token)window.localStorage.removeItem(flag);
+      await journal("delete").catch(quiet);
+      throw e;
+    }
     tickets.delete(backup);
   })));
 }
@@ -849,7 +1002,7 @@ async function resume(){
     stop("還原暫停",explain(err).message+" 請勿清除網站資料。",true);
   }
 }
-window.PhoneBackup=Object.freeze({create,inspect,restore,cancel:ticket=>tickets.delete(ticket),
+window.PhoneBackup=Object.freeze({create,inspect,authenticate,restore,cancel:ticket=>tickets.delete(ticket),
   restored(){
     try{
       const key="phone-restored/"+phone,done=window.sessionStorage.getItem(key);
@@ -857,5 +1010,5 @@ window.PhoneBackup=Object.freeze({create,inspect,restore,cancel:ticket=>tickets.
       return !!done;
     }catch{return false}
   },
-  bind(fn){if(!bindGame)bindGame=fn},recovering,resume});
+  bind(fn,account){if(!bindGame){bindGame=fn;lineAccount=account}},recovering,resume});
 })();
