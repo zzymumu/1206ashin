@@ -6064,13 +6064,13 @@ const lineWorker = {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // Story continuity, prose and choices use one isolated novel request.
-    // Retries reuse only the accepted chapters before this turn, never LINE data.
+    // A chapter and its optional expansion share the reader deadline.
+    // The novel handler receives no LINE context.
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
-      return novelTurn(body.novelSimulator, (messages,maxTokens) => callPlayerApi(apiConfig, messages, {
+      return novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs) => callPlayerApi(apiConfig, messages, {
         ...(body.novelSimulator?.task==="roles"&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
-        maxTokens, jsonMode:true, timeoutMs:maxTokens>6500?160000:125000
+        maxTokens, jsonMode:true, timeoutMs
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }
     if(Object.hasOwn(body,"xFandom")){

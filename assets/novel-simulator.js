@@ -208,6 +208,8 @@
     input.writing=writingPreference(run.writing||shelfWriting())||writingPreference();
     input.pace=run.pace||"normal";
     input.notes=run.notes;
+    input.requiredContent=run.requiredContent||"";
+    input.requiredStyle=run.requiredStyle||"";
     input.action=run.draft;
     input.recap=last?.recap;
     input.recent=window.NovelBooks.recentChapters(history,input.turn);
@@ -234,11 +236,19 @@
     }
     return input;
   }
+  // A one-time event stays with the accepted chapter for rewrites. Failed
+  // requests and unadopted versions must never consume the next event.
+  function afterChapter(chapter){
+    const content=chapter.requiredContentAtTurn||"";
+    const repeatContent=chapter.repeatContentAtTurn===true;
+    return {requiredContent:repeatContent?content:"",rewriteContent:repeatContent?"":content,
+      repeatContent,requiredStyle:chapter.requiredStyleAtTurn||""};
+  }
   function chapterUsage(usage){
     const {hit,miss}=usage||{};
     const total=hit+miss;
     if(![hit,miss,total].every(n=>Number.isSafeInteger(n)&&n>=0)||!total)return "";
-    return `<details class="nv-form"><summary>這一章的快取</summary><p>輸入未命中率 ${(miss/total*100).toFixed(1)}% · 命中 ${hit}，未命中 ${miss} 個 token</p><p>只計算模型服務回報的這一版正文請求，含自動重試。與 LINE 私聊分開計算</p></details>`;
+    return `<details class="nv-form"><summary>這一章的快取</summary><p>輸入未命中率 ${(miss/total*100).toFixed(1)}% · 命中 ${hit}，未命中 ${miss} 個 token</p><p>只計算模型服務回報的這一版正文請求，含補寫或重試。與 LINE 私聊分開計算</p></details>`;
   }
   function meters(now,before=[],expanded=false) {
     if(!now?.length)return "";
@@ -509,8 +519,8 @@
         const help=get("#nv-target-help");
         help.classList.toggle("nv-invalid",invalid);
         if(invalid)help.textContent="請輸入正整數，留空使用預設";
-        else help.textContent=(words?"每章以 ":"預設每章以 ")+chapterTarget(words).toLocaleString("en-US")+
-          " 字以上為目標，多視角合計。略短但完整的章節也會保留"+(words>3000?"。實際篇幅會受模型輸出上限影響":"");
+        else help.textContent=(words?"每章正文 ":"預設每章正文 ")+chapterTarget(words).toLocaleString("en-US")+
+          " 字以上，多視角合計。一次寫完整章，字數不足才會自動補寫"+(words>3000?"。篇幅較長時可能超出模型的輸出上限":"");
       }
       target.addEventListener("input",()=>{follow=false;showTarget();count()});
       target.addEventListener("keydown",e=>{
@@ -806,7 +816,7 @@
           ${local&&env.configured()?button("analyze-again","用 AI 分析完整劇本（可能計費）","nv-link"):""}
         </section>`+groups+
         `<label class="nv-field">其他角色設定或想扮演的身分（選填）<textarea data-player rows="2" maxlength="800" placeholder="只用於這一局，不會改動原稿">${esc(run.player)}</textarea></label>`+
-        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。章節不完整會自動重試一次，兩次都可能計費</p>'+configure(),
+        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。字數不足會補寫，章節不完整會重試。每次生成最多兩次請求，都可能計費</p>'+configure(),
         button("save","先儲存","nv-soft")+button("start-custom","開始第一章"+glyph("arrow",16),"nv-primary"));
     }
     function fillSheet(sheet,local,message=""){
@@ -863,7 +873,7 @@
         throw problem("請填寫「"+f.role+"」的「"+f.name+"」");
       }
     }
-    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。若章節不完整，系統會自動重試一次，兩次請求都可能計費</p>';
+    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。字數不足會補寫，章節不完整會重試。每次生成最多兩次請求，都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
@@ -996,16 +1006,39 @@
       if(reply){reply.value=run.draft||"";grow(reply)}
 
     }
+    function journalSettings(){
+      const content=find("[data-required-content]").value.trim();
+      const repeatContent=find("[data-repeat-content]").checked;
+      const rewriteOnly=!repeatContent&&content===run.rewriteContent;
+      return {notes:find("[data-notes]").value.trim(),requiredStyle:find("[data-required-style]").value.trim(),
+        repeatContent,requiredContent:rewriteOnly?"":content,rewriteContent:rewriteOnly?content:""};
+    }
     function journal(){
       view="journal";
       const h=run.history,p=current().progress;
       page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
         ${run.book?`<details class="nv-form"><summary>查看角色與設定</summary>${summaryCards()}</details>`:`<details class="nv-form"><summary>原始劇本</summary><div class="nv-prose">${esc(run.script)}</div></details>`}
-        <details class="nv-form"><summary>暫停與補充設定</summary><p>在這裡改規則、補充設定或寫下想避開的內容，會在下一章生效</p><textarea maxlength="2000" rows="4" aria-label="本局設定" data-notes>${esc(run.notes)}</textarea>${button("notes","儲存設定","nv-link")}</details>
+        <details class="nv-form"><summary>暫停與補充設定</summary>
+          <label class="nv-field">本局設定<textarea maxlength="2000" rows="3" data-notes placeholder="補充背景、規則或想避開的內容">${esc(run.notes)}</textarea></label>
+          <label class="nv-field">必須出現的內容<textarea maxlength="2000" rows="3" data-required-content placeholder="例如，信封裡有一張「單程車票」">${esc(run.requiredContent||run.rewriteContent)}</textarea></label>
+          <p>每行一項。想要逐字出現的台詞或詞語用「」標出</p>
+          <label class="nv-accept"><input type="checkbox" data-repeat-content${run.repeatContent?" checked":""}>每章都要出現</label>
+          <p data-required-scope></p>
+          <label class="nv-field">必須遵循的寫作手法<textarea maxlength="2000" rows="3" data-required-style placeholder="例如，用動作表現緊張，讓對話留白">${esc(run.requiredStyle)}</textarea></label>
+          <p>每行一項。寫作手法會沿用到妳修改或清空，返回時一併儲存</p>
+          ${button("notes","儲存全部設定","nv-link")}</details>
         ${run.book==="years"?`<details class="nv-form"><summary>時間線與事件</summary><p>本週自 ${p.week} 起 · ${p.weekDone?"已發生":"待發生"}<br>${p.month} 月度意外 · ${p.monthDone?"已發生":"待發生"}</p>${h.flatMap(t=>t.events).map(e=>`<p>${esc([e.date,e.place,e.people,e.cause,e.result].join(" · "))}</p>`).join("")}</details>
         <details class="nv-form"><summary>每十章摘要</summary>${h.map((t,i)=>t.summary?`<h3>${chapterLabel(i+1)}</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十章後會在這裡看到第一份摘要</p>"}</details>`:""}
         ${chapterUsage(current().cacheUsage)}
         <h3>章節目錄</h3>${h.map((t,i)=>button("read",`<small>${chapterLabel(i+1)}</small><span>${esc(t.ending||t.heading||t.scene.slice(0,22))}</span>`+glyph("next",16),"nv-history",i)).join("")}`);
+      const scope=()=>{
+        const settings=journalSettings();
+        find("[data-required-scope]").textContent=settings.repeatContent?"續寫和重寫都會套用，直到妳修改或清空":
+          settings.rewriteContent?"已寫入本章，只在重寫本章時沿用。可直接修改或清空":"用於下一章或這次重寫。採用後只會在重寫同一章時沿用";
+      };
+      find("[data-required-content]").addEventListener("input",scope);
+      find("[data-repeat-content]").addEventListener("change",scope);
+      scope();
     }
     function readChapter(i){
       if(!run.history[i])return;
@@ -1074,7 +1107,7 @@
       if(!choice||!edition)return;
       busy=true;
       try{
-        await persist({...run,history:[...run.history.slice(0,-1),choice]});
+        await persist({...run,...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
         if(!visible())return;
         picks=[];reader();env.toast?.("已採用這一版");
       }finally{busy=false}
@@ -1103,6 +1136,7 @@
         const input=submission(source,redraft?"turn":task,shelfWriting,jumpTo);
         if(redraft){
           input.rewrite=++attempt;
+          input.requiredContent||=run.rewriteContent||"";
           if(run.book==="marriage"&&!source.history.length)input.secret=current().secret;
         }
         const response=await env.request(input,ctrl.signal);
@@ -1111,8 +1145,10 @@
         if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
         if(!plan&&!completeChapter(body.chapter,input.writing))
-          throw problem(label+"未寫完整，進度已保留，請再試一次");
-        const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,writingAtTurn:run.writing||null};
+          throw problem(label+"未達正文要求，進度已保留，請再試一次");
+        const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
+          requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
+          writingAtTurn:run.writing||null};
         if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
@@ -1122,7 +1158,7 @@
           return compare(editions.length-1);
         }
         const item=plan?{...run,cards:body.setup.cards,plan:body.setup.plan}:
-          {...run,draft:"",history:run.history.concat(chapter)};
+          {...run,...afterChapter(chapter),draft:"",history:run.history.concat(chapter)};
         find(".nv-wait button")?.remove();
         await persist(item);
         if(valid()){picks=[];plan?review():reader()}
@@ -1186,6 +1222,15 @@
           return compare(Number(v));
         }
         if(a!=="font")return;
+      }
+      if(view==="journal"&&["reader","notes","read","restart"].includes(a)){
+        const settings=journalSettings();
+        if(Object.entries(settings).some(([key,value])=>value!==(run[key]??(key==="repeatContent"?false:"")))){
+          busy=true;
+          try{await persist({...run,...settings})}finally{busy=false}
+          if(!visible())return;
+        }
+        if(a==="notes")env.toast?.("本局設定已儲存");
       }
       if(a==="home")return home();
       if(a==="layout"){
@@ -1310,7 +1355,6 @@
         if(view==="reader"){readerTop=find(".nv-scroll").scrollTop;collect()}
         return a==="phone"?phone(v):journal();
       }
-      if(a==="notes")await persist({...run,notes:find("[data-notes]").value.trim()});
       if(a==="reader"||a==="notes"){
         if(visible()){reader();find(".nv-scroll").scrollTop=readerTop}
         return;
@@ -1318,7 +1362,7 @@
       if(a==="read")return readChapter(Number(v));
       if(a==="fork"){
         const h=run.history.slice(0,Number(v)+1);
-        const next=await db.save({...run,id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
+        const next=await db.save({...run,...afterChapter(h.at(-1)),id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
         if(visible()){run=next;picks=[];reader()}return;
       }
       if(a==="restart")return replay(run);

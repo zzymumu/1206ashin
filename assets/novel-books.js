@@ -128,22 +128,31 @@
   function chapterTarget(words){
     return words||wordRange.defaultWords;
   }
-  // Count the displayed prose once across all views. Labels, recap, options
-  // and clocks are excluded. Repeated paragraphs count once for the fragment check.
+  // Count visible prose across views. Reprinting a paragraph or a long
+  // sentence with different spacing or punctuation cannot meet the floor.
   function chapterSize(chapter){
     const parts=Array.isArray(chapter?.views)?chapter.views.map(v=>v?.text):[chapter?.scene];
     if(!parts.length||parts.some(t=>typeof t!=="string"||!t.trim()))return {total:0,unique:0,paragraphs:0};
-    const lines=parts.join("\n").split(/[\r\n]+/).map(s=>s.replace(/[\s\u200b-\u200d\ufeff]/gu,"")).filter(Boolean);
-    const paragraphs=new Set(lines);
-    return {total:Array.from(lines.join("")).length,unique:Array.from([...paragraphs].join("")).length,paragraphs:paragraphs.size};
+    const lines=new Set(),sentences=new Set();
+    let total=0,unique=0;
+    for(const raw of parts.join("\n").split(/[\r\n]+/)){
+      const line=raw.replace(/[\s\p{Cf}]/gu,"");
+      total+=Array.from(line).length;
+      if(!line||lines.has(line))continue;
+      lines.add(line);
+      for(const part of line.match(/[^。！？!?]*[。！？!?]+[」』”）]*|[^。！？!?]+$/gu)||[]){
+        const key=part.replace(/[\p{P}\p{S}]/gu,"");
+        if(!key||key.length>=12&&sentences.has(key))continue;
+        if(key.length>=12)sentences.add(key);
+        unique+=Array.from(part).length;
+      }
+    }
+    return {total,unique,paragraphs:lines.size};
   }
   function completeChapter(chapter,writing){
     const options=writingPreference(writing);
     if(!options)return false;
-    const size=chapterSize(chapter);
-    // The goal guides the narrator. Only guard against empty stubs and loops.
-    return size.unique>=Math.min(50,chapterTarget(options.words)) &&
-      (size.paragraphs>1||size.total===size.unique);
+    return chapterSize(chapter).unique>=chapterTarget(options.words);
   }
   // The stored beat is the NEXT scene. Old saves and incomplete replies need
   // the same actions in the reader, rewrite preview and Worker, without a reroll.

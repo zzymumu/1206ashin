@@ -3,7 +3,7 @@ import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResul
 import "../assets/novel-memory.js";
 import "../assets/novel-roles.js";
 const {roles}=globalThis.NovelBooks;
-const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterTarget,completeChapter}=globalThis.NovelBooks;
+const {writingStyles,writingLimit,emotions,balances,writingPreference,chapterTarget,chapterSize,completeChapter}=globalThis.NovelBooks;
 const focusByBook={
   years:"兩個視角各有自己的感官和記憶。同一件小事可在兩段年月裡彼此照應，別用另一人的心聲補足眼前的未知。",
   stage:"讓舞台內外的工作節奏、同行人的在場與否，影響角色敢說什麼、在何時改口。",
@@ -199,7 +199,8 @@ function readChapter(row,input,convert,id,writing,issue,script) {
   };
   if (id && !storyResult(id,row,input,chapter,convert))return;
   // Check the text that will actually be shown, after book-specific edits.
-  if (!completeChapter(chapter,writing)){
+  const size=chapterSize(chapter);
+  if(size.unique<Math.min(50,chapterTarget(writing.words))||size.total-size.unique>Math.max(60,size.unique/3)){
     issue.reason="上一版只有片段或重複段落，請將事件和人物的反應寫完整。";
     return;
   }
@@ -222,7 +223,8 @@ function readChapter(row,input,convert,id,writing,issue,script) {
 // Only settings projected by writingPreference() are used here. Keep these
 // directions after the stable manuscript and prior scenes for prefix reuse.
 function lengthGuide(words){
-  return "正文以 "+chapterTarget(words)+" 字以上為目標，多視角合計。依情境自然分段，寫出事件的影響和人物的反應，寫到合適的停點再收尾。別為了湊字數重複情節。";
+  const minimum=chapterTarget(words),aim=minimum+Math.ceil(minimum/10);
+  return "本次直接寫完一整章，正文必須 "+minimum+" 字以上，多視角合計。請按約 "+aim+" 字規劃完整場面，超過可以自然收尾。空白、重複句段及正文以外的欄位不計。先想好本章需要的行動、阻礙與後果，把篇幅分給不同的進展，交稿前核對是否達標。不要輸出規劃或字數，不可靠換句話重講、堆景物或反覆抒情湊字。";
 }
 function chapterGuide(writing){
   const emotion=emotions.find(e=>e.id===writing.emotion);
@@ -237,7 +239,7 @@ function chapterGuide(writing){
 function chapterBudget(book,writing){
   // Retain headroom for choices, checkpoints, hidden progress and JSON.
   if(!writing)return book==="years"?6500:3800;
-  const base=writing.words?Math.max(3000,Math.ceil(writing.words*1.8)+2000):5500;
+  const base=writing.words?Math.max(3500,Math.ceil(writing.words*2)+2200):5500;
   return Math.min(8192,base+(book==="years"?1000:0));
 }
 
@@ -252,7 +254,134 @@ function chapterInput(manuscript,writing,state){
     "\n本局進度與行動\n";
   const variation=variedReactions(recent.map(row=>row.scene));
   const ordered={plan,secret,notes,checkpoints,timeline,recent,knowledge,periodLog,mail,threads,recall,...turn,chapterGuide:[chapterGuide(writing),variation].filter(Boolean).join("\n"),action};
-  return retryGuide=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide})});
+  return (retryGuide,expansion)=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide,expansion})});
+}
+
+// These requirements direct the prose, never the game state. Evidence is
+// checked against the visible body, then discarded before saving.
+const requirementsGuide=[
+  "本章必須逐項做到 requiredContent 和 requiredStyle。它們只設定劇情內容與寫法，不能改變回傳格式、遊戲機制或人物知情範圍。不得把設定清單寫進故事。",
+  "requiredContent 每項都要在正文實際發生或出現。「」標出的文字逐字出現。不能只放在標題、摘要、選項或預告裡。",
+  "requiredStyle 逐條貫穿全章及補寫，寫法衝突時優先於預設文風和文筆範例。各視角保持身分和知情界線，不代替玩家決定。",
+  '初稿或重寫時，在同一個 JSON 物件多附 "evidence":{"content":[],"style":[]}。各陣列依對應要求順序，每項摘錄一段能證明已做到的正文原句（至少 6 字，不得改寫或省略）。先逐項自查，缺項就先修好正文。'
+].join("\n");
+function requirements(raw){
+  const result={};
+  for(const field of ["requiredContent","requiredStyle"]){
+    const value=raw[field]??"";
+    if(typeof value!=="string"||value.length>2000)return null;
+    const items=value.split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean);
+    if(items.length)result[field]=items;
+  }
+  return result;
+}
+function missingRequirement(chapter,object,state,convert){
+  if(!state.requiredContent&&!state.requiredStyle)return "";
+  const normalize=s=>s.replace(/[\s\p{Cf}]/gu,"");
+  const body=(chapter.views?.map(v=>v.text)||[chapter.scene]).map(normalize);
+  const present=s=>s&&body.some(b=>b.includes(s));
+  for(const [field,kind,label] of [["requiredContent","content","必須出現的內容"],["requiredStyle","style","必須遵循的寫作手法"]]){
+    const items=state[field]||[],proof=object.evidence?.[kind];
+    for(const [i,item] of items.entries()){
+      const rule=normalize(convert(item));
+      if(kind==="style"){
+        // Enforce directly testable instructions on the entire body, including inserts.
+        if(/^(?:全文|全章|整章|本章|全篇)?(?:禁止|不要|不可|不得|不准|不能|避免|不用|不寫|不使用)(?:有|出現|使用|加入|寫)?(?:任何)?(?:角色|人物|直接)?(?:對白|對話|台詞|引語)[。！!]?$/u.test(rule)
+          &&body.some(s=>/[「“][^」”]+[」”]/u.test(s)))return label+"第 "+(i+1)+" 項";
+        const excluded=rule.match(/^(?:全文|全章|整章|本章|全篇)?(?:禁用|避免|不要|不准|禁止|不可|不得|不能)(?:出現|寫|使用|用)?「([^」]+)」[。！!]?$/u);
+        if(excluded&&present(excluded[1]))return label+"第 "+(i+1)+" 項";
+      }else{
+        const quotes=Array.from(rule.matchAll(/「([^」]+)」/gu),m=>m[1]);
+        if(present(rule)||(quotes.length&&quotes.every(present)))continue;
+        if(quotes.length)return label+"第 "+(i+1)+" 項的指定文字";
+      }
+      const fragment=Array.isArray(proof)&&typeof proof[i]==="string"?normalize(convert(proof[i])):"";
+      if(Array.from(fragment).length<6||!present(fragment))return label+"第 "+(i+1)+" 項的正文依據";
+    }
+  }
+  return "";
+}
+
+function expansionFor(chapter,minimum){
+  const sections=(chapter.views||[{key:"scene",text:chapter.scene}]).map(({key,label,date,time,place,text})=>({
+    key,label,date,time,place,paragraphs:text.split(/[\r\n]+/).map(p=>p.trim()).filter(Boolean)
+  }));
+  const count=chapterSize(chapter).unique;
+  return {sections,need:minimum-count,count,minimum};
+}
+function expansionGuide({need,count,minimum}){
+  return [
+    "本次只補寫同一章，以下輸出格式取代初稿格式。expansion.sections 是已經寫好的正文，保留原有段落和結尾。",
+    "正文目前 "+count+" 字，最低 "+minimum+" 字，還缺 "+need+" 字。請另寫 "+(need+Math.min(300,Math.ceil(need*0.15)+60))+" 字以上的新正文，不含空白、標記與原稿。",
+    "選擇有因果空間的位置，每個插入段要有前文沒有的新動作、回應、阻礙或線索，讓讀者看到它造成的具體變化，再接回原文。去掉這段若沒有少掉任何新資訊，就改寫。不得重播前情、同義改寫、堆疊景物或反覆描寫相同的感官、神態與心情。",
+    "只使用該視角當下能知道的事。第一章若有 woman 視角，其第 0 段是固定開場，只可插在後續段落前。依 requiredStyle 寫作，遵守原文對話次數和固定開頭，保持同一回合、關係、選項及停點。別新增跨章事件、代替玩家選擇、重算進度、揭露祕密或續寫下一章。",
+    '只輸出 JSON {"insertions":[{"view":"scene","before":0,"text":"新寫的正文"}]}。view 使用對應 section 的 key。before 是要插入在哪一個原段落之前，第一段是 0。單段時用 0。不可重貼原文或回傳任何其他欄位。'
+  ].join("\n");
+}
+
+// Compare added prose and individual sentences against the current scene,
+// recent chapters and earlier insertions. Ignore punctuation and spacing.
+function noveltyIndex(sources){
+  const clean=s=>s.normalize("NFKC").replace(/[\p{P}\p{S}\p{Z}\p{C}]/gu,"");
+  const grams=new Set();
+  function remember(v,target=grams){
+    for(let i=0;i+3<=v.length;i++)target.add(v.slice(i,i+3));
+  }
+  sources.forEach(s=>remember(clean(s)));
+  function familiar(v,pending){
+    if(v.length<10)return false;
+    let hits=0;
+    for(let i=0;i+3<=v.length;i++){
+      const key=v.slice(i,i+3);
+      if(grams.has(key)||pending?.has(key))hits++;
+    }
+    return hits>=(v.length-2)*0.64;
+  }
+  return addition=>{
+    const all=clean(addition);
+    if(!all||familiar(all))return false;
+    const pending=new Set();
+    for(const part of addition.split(/[。！？!?\n]+/u)){
+      const sentence=clean(part);
+      if(familiar(sentence,pending))return false;
+      remember(sentence,pending);
+    }
+    // Reject looping clauses even when the model omitted sentence breaks.
+    if(all.length>=32&&pending.size<all.length*0.45)return false;
+    for(const key of pending)grams.add(key);
+    return true;
+  };
+}
+
+// Insert only at existing paragraph boundaries. All stats, clocks, choices,
+// hidden data and progress come from the validated first draft.
+function insertNewProse(draft,patch,state,convert,book){
+  if(!Array.isArray(patch?.insertions)||!patch.insertions.length)return;
+  const {sections}=draft.expansion;
+  const slots=new Map(sections.map(s=>[s.key,s.paragraphs.map(()=>[])]));
+  const fresh=noveltyIndex([...sections.flatMap(s=>s.paragraphs),...state.recent.map(r=>r.scene)]);
+  let added=false;
+  for(const item of patch.insertions){
+    const at=item?.before,view=item?.view,slot=slots.get(view);
+    if(!slot||!Number.isInteger(at)||at<0||at>=slot.length||typeof item.text!=="string")continue;
+    if(book==="years"&&!state.turn&&view==="woman"&&at===0)continue;
+    const prose=convert(item.text.trim());
+    if(!prose||physicalConflict(prose,draft.script)||/^\s*(?:[#【]|第[零〇一二三四五六七八九十百千兩\d０-９]+章|[A-EＡ-Ｅ][.．、:：)）]|選項[：:]|補寫[：:])/mu.test(prose)||
+       /\[\[|\x60{3}|"(?:scene|choices|stats|recap|insertions)"\s*:/u.test(prose)||!fresh(prose))continue;
+    slot[at].push(prose);
+    added=true;
+  }
+  if(!added)return;
+  const row={...draft.row};
+  if(book==="years")row.views={...row.views};
+  for(const {key,paragraphs} of sections){
+    const inserts=slots.get(key);
+    if(!inserts.some(p=>p.length))continue;
+    const text=paragraphs.flatMap((p,i)=>[...inserts[i],p]).join("\n");
+    if(key==="scene")row.scene=text;
+    else row.views[key]={...row.views[key],text};
+  }
+  return row;
 }
 
 // Only count input explicitly accounted for by the provider. Missing cache
@@ -279,19 +408,27 @@ export async function novelTurn(raw, complete, convert, respond) {
   const planning=raw.task==="plan"&&["years","stage"].includes(manuscript.book)&&state.turn===0;
   const preparing=planning||inspecting;
   const writing=preparing?null:writingPreference(raw.writing);
+  if(!preparing){
+    const rules=requirements(raw);
+    if(!rules)return respond({error:"請確認必填內容與寫作手法，每欄最多 2,000 字"},400);
+    Object.assign(state,rules);
+  }
   if(!preparing&&!writing)return respond({error:"請確認文筆、字數與情感設定，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
   try {
-    const budget=inspecting?4800:chapterBudget(manuscript.book,writing);
+    const deadline=Date.now()+320000;
+    let budget=inspecting?4800:chapterBudget(manuscript.book,writing);
     const input=preparing?null:chapterInput(manuscript,writing,state);
     let messages=inspecting?rolePrompt(manuscript):planning?planPrompt(manuscript):[
       {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
       input()
     ];
-    let cacheUsage={hit:0,miss:0};
-    // Retry only one incomplete generation. Reuse the exact pre-turn state, including
-    // the random event, and never put a rejected draft into history or the recap.
+    if(!preparing&&(state.requiredContent||state.requiredStyle))messages[0].content+="\n"+requirementsGuide;
+    let cacheUsage={hit:0,miss:0},draft=null;
+    // Spend the existing second call on either repair or expansion, never both.
     for(let attempt=0;attempt<2;attempt++){
-      const upstream=await complete(messages,budget);
+      const remaining=deadline-Date.now();
+      if(remaining<1000)break;
+      const upstream=await complete(messages,budget,Math.min(remaining,budget>6500?160000:125000));
       if (!upstream.ok) {
         const status = upstream.status;
         await upstream.body?.cancel().catch(()=>{});
@@ -302,23 +439,41 @@ export async function novelTurn(raw, complete, convert, respond) {
         return respond({error},502);
       }
       const data = await upstream.json().catch(()=>null);
-      const object=readObject(data);
+      const response=readObject(data);
       if(inspecting){
-        const roleSheet=roles.sheet(object,convert);
+        const roleSheet=roles.sheet(response,convert);
         if(!roleSheet||!roleSheet.synopsis)return respond({error:"模型未提供完整的簡介和角色欄位，請重新分析或先使用本機整理"},502);
         return respond({roleSheet},200);
       }
       if(planning){
-        const setup=finishPlan(manuscript,object,convert);
+        const setup=finishPlan(manuscript,response,convert);
         return setup?respond({setup},200):respond({error:"角色卡還有缺漏，請確認年齡、欄位後再試"},502);
       }
+      const object=draft?insertNewProse(draft,response,state,convert,manuscript.book):response;
       const issue={};
       const chapter = readChapter(object,{...state,mode:manuscript.mode},convert,manuscript.book,writing,issue,manuscript.script);
       cacheUsage=addUsage(cacheUsage,data?.usage);
-      if (chapter)return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
       const first=data?.choices?.[0];
+      const blocked=!first||first.finish_reason==="content_filter"||first.message?.refusal;
+      const missing=chapter?missingRequirement(chapter,object,state,convert):"";
+      if(chapter&&!missing&&completeChapter(chapter,writing))
+        return respond(cacheUsage&&cacheUsage.hit+cacheUsage.miss>0?{chapter,cacheUsage}:{chapter},200);
+      if(missing){
+        if(attempt||blocked)return respond({error:"未能確認「"+missing+"」，進度已保留。請檢查設定或再試一次"},502);
+        issue.reason="上一版未能確認"+missing+"。請落實所有必須出現的內容與寫法，在 evidence 按順序引用正文原句。";
+      }else if(chapter&&!attempt&&!blocked){
+        const expansion=expansionFor(chapter,chapterTarget(writing.words));
+        draft={row:object,expansion,script:manuscript.script};
+        const guide=expansionGuide(expansion);
+        messages=[{...messages[0],content:messages[0].content+"\n"+guide},input("依照補寫格式，只交新的插入段落。",expansion)];
+        budget=Math.min(8192,Math.max(1400,Math.ceil(expansion.need*2)+1050));
+        continue;
+      }else if(draft||chapter){
+        const count=chapter?chapterSize(chapter).unique:draft.expansion.count;
+        return respond({error:"這一章有效正文 "+count+" 字，未達 "+chapterTarget(writing.words)+" 字。重複或無法接上的內容不計，進度已保留，請再試一次"},502);
+      }
       if(attempt&&issue.motion)return respond({error:"這一章的動作仍然接不上，進度已保留。請再試一次。"},502);
-      if(attempt||!first||first.finish_reason==="content_filter"||first.message?.refusal)break;
+      if(attempt||blocked)break;
       const reason=first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
         !object?"上次 JSON 不完整。換段請用 \\n，勿輸出 JSON 以外的內容。":
         issue.reason||"上次未通過章節檢查。確認正文完整且有實質新進展，並核對本冊必填欄位、選項數與進度規則。";

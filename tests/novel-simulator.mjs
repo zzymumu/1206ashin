@@ -23,6 +23,9 @@ const paragraphs=[
  "冷風沿著腳踝一路吹上來。我蹲在地上，找到座位下那片細小的裂縫，拉開一個不起眼的金屬扣環，竟然發現有人將一整排信封藏進了夾層。每封信上都有同一個地址，寄給不同年份裡的同一個人。最上面那封還未封口，墨跡很新，指尖沾上了藍。",
  "裡面只有三句話。第一句問山上的梅子開了沒有。第二句囑咐他別忘記把帶來的茶收好。最後一句彷彿有人在旁邊打斷了寫信的人，字跡一路往下滑，越過紙張的邊緣，在背面留下一個小小的鉤子。女孩湊過來，說是媽媽的字。",
  "無線電第二次響起，聽起來像一個很遠的女人在唱歌。女孩一下抓住了我的袖子。售票員把臉別了過去，伸手想把音量調小，卻在碰到按鈕的前一刻停住。那旋律我依稀記得，是每個星期天早上，山腳的麵包店總會放給孩子們聽的那首歌。",
+ "女孩把手上的雨衣墊在膝蓋上，從口袋裡摸出一枚銀色的硬幣。她把硬幣推進無線電背面細長的凹槽，機殼應聲彈開。裡頭根本沒有電池，取而代之的是一小截磁帶，繞著兩個微微生鏽的轉軸，現在仍然慢慢地轉著。",
+ "「妳怎麼會開這個？」售票員總算肯轉過頭來了。小女孩伸手拉了他一下。她指著窗戶說，剛剛就是那個人教她的。玻璃上的霧被她的指腹抹去一半，露出一道反過來的字跡，筆畫恰好跟信封上那串地址重合。",
+ "角落的老人忽然合上報紙，朝售票員攤開手。售票員從衣領底下解出一條紅繩，遞過去的時候，兩人都很小心地避開了那張照片。繩上只掛著半張塑膠名牌，缺口參差，剛好可以扣上我掌心那把鑰匙的柄。",
  "纜車突然動了一下。霧氣讓開一條縫，窗外露出一座按地圖早該拆掉的小站。售票員看著我手心那把鑰匙，說只剩這一次機會。車門還沒有開，站台上已經有兩個人分別朝我們揮起了手。一個是唱歌的女人，另一個，穿著和售票員一模一樣的舊制服。"
 ];
 const scene=opening=>opening+paragraphs.join("\n\n");
@@ -102,28 +105,94 @@ try{
     assert(repair.messages[1].content.startsWith(first.messages[1].content.slice(0,-1)));
     assert.match(retryGuide,/重新完整寫出第 \d+ 章/);
   }
-  // A target is a writing direction, never a range or a paragraph quota.
+  // Only the prose counts. The minimum applies equally to the UI and API.
   assert.match(last.messages[0].content,/一回合一章/);
   assert.doesNotMatch(last.messages[0].content,/250–450/);
   assert(last.max_tokens>=5000);
   const tiny={...base,scene:"他輕輕地推開了門。",recap:base.scene,stats:[m("體力",1)]};
-  const exact=Array.from({length:8},(_,i)=>String(i)+"字".repeat(99));
-  assert(globalThis.NovelBooks.completeChapter({scene:exact.join("\n")}));
-  assert(globalThis.NovelBooks.completeChapter({scene:exact.join("\n").slice(1)+"   "}));
+  const {completeChapter,chapterSize}=globalThis.NovelBooks;
+  const exact=paragraphs.join("").slice(0,1000);
+  assert.equal(exact.length,1000);
+  assert(completeChapter({scene:exact},{words:1000}));
+  assert(!completeChapter({scene:exact.slice(1)+" \n\u200b",heading:"標題",recap:exact,choices:[exact]},{words:1000}));
+  assert(!completeChapter({scene:exact,views:[{text:exact.slice(1)}]},{words:1000}));
+  assert(!completeChapter({scene:exact}));
+  assert(!completeChapter({scene:exact.slice(0,900)+"\n"+exact.slice(0,900)},{words:1000}));
   for(const words of [-1,1.5,"1000",Number.MAX_SAFE_INTEGER+1]){
     assert.equal(globalThis.NovelBooks.writingPreference({words}),null);
   }
-  for(const [words,body] of [[0,paragraphs.join("")],[1000,base.scene+"\n"+paragraphs.join("")],
-    [1000,"屋內有聲音。"+paragraphs.slice(0,7).join("")],[200,paragraphs.join("")],
-    [3600,paragraphs.join("").repeat(11)+"直到最後一盞燈也熄了。"]]){
+  const many=Array.from({length:340},(_,i)=>"碼頭名冊第"+i+"頁記的是第"+(i+10)+"班船的航向和第"+(i+21)+"個名字。").join("");
+  for(const [words,body] of [[0,paragraphs.join("")],[1000,base.scene],[1000,exact],[200,paragraphs.join("")],
+    [3600,many+"直到最後一盞燈也熄了。"]]){
     const count=requestCount;
     const received=await send({...own,writing:{words}},{...base,scene:body});
     assert.equal(requestCount-count,1);
     assert.equal(received.scene.length,body.length);
     assert(received.scene.endsWith(body.slice(-12)));
     assert(stateOf().chapterGuide.includes((words||1100)+" 字以上"));
+    if(words===1000)assert.match(stateOf().chapterGuide,/直接寫完一整章.*1000 字以上.*約 1100 字/);
+    assert(!stateOf().expansion);
     assert.doesNotMatch(stateOf().chapterGuide,/控制在|非空白字元|個不同的自然段/);
   }
+  const short={...base,scene:exact.slice(0,960),stats:[m("體力",42)]};
+  const min={...own,writing:{words:1000}};
+  const addition="站務員匆忙折了回來，攤開剛從售票機拆下來的紙卷。列印時間停在清晨四點，離第一班車發車還有整整兩個鐘頭。有人趁值班的空檔，替一位失蹤的乘客辦過退票。";
+  const add=(text,view="scene",before=0)=>({insertions:[{view,before,text}]});
+  const startCount=requestCount;
+  const supplemented=await send({...min,rewrite:1},[short,{...add(addition),ending:"覆寫結局",stats:[m("體力",99)],choices:["改選項"]}]);
+  assert.equal(requestCount-startCount,2);
+  assert.match(supplemented.scene,/乘客辦過退票/);
+  assert(supplemented.scene.endsWith(short.scene.slice(-8)));
+  assert(completeChapter(supplemented,min.writing));
+  assert.equal(supplemented.stats[0].value,42);
+  assert.equal(supplemented.ending,"");
+  assert.deepEqual(supplemented.choices,base.choices);
+  assert.equal(supplemented.recap,base.recap);
+  assert.equal(stateOf().expansion.need,40);
+  assert.equal(stateOf().number,1);
+  assert.equal(stateOf().rewrite,stateOf(requests.at(-2)).rewrite);
+  assert.match(last.messages[0].content,/同義改寫/);
+  for(const patch of [
+    add(paragraphs[0]),add(paragraphs[0].replace("纜車","列車").replace("山腰","山頂")),
+    add("門口的雨不停地下，".repeat(10)),add("鐘響了。"),add(addition,"bad"),add(addition,"scene",9),
+    add("第一章 禮物\n"+addition),{scene:base.scene,choices:base.choices},{insertions:[]}
+  ]){
+    const before=requestCount;
+    const error=await send(min,[short,patch],502);
+    assert.equal(requestCount,before+2);
+    assert.match(error.error,/進度已保留/);
+  }
+  await send({...dynamic,writing:{words:1000},recent:[{scene:addition}]},[short,add(addition)],502);
+  const mixed=await send(min,[short,{insertions:[
+    {view:"scene",before:0,text:addition+"。"+paragraphs[0]},
+    {view:"scene",before:0,text:addition}
+  ]}]);
+  assert.equal((mixed.scene.match(/乘客辦過退票/g)||[]).length,1);
+  // Prose directions do not leak into the story or into an unrelated turn.
+  const required={...min,notes:"這裡不能出現船",requiredContent:"讓她找到「鑰匙」\n她發現一張票",requiredStyle:"從聲音切入"};
+  const checked={...base,evidence:{content:["","一張有些褪色的老車票"],style:["窗邊的雨聲忽然停了"]}};
+  const selected=await send(required,checked);
+  assert(!("evidence" in selected));
+  assert.deepEqual(stateOf().requiredContent,required.requiredContent.split("\n"));
+  assert.deepEqual(stateOf().requiredStyle,[required.requiredStyle]);
+  assert.equal(stateOf().notes,required.notes);
+  assert.match(last.messages[0].content,/逐字出現/);
+  const wrong={...checked,evidence:{...checked.evidence,style:["這一句並沒有寫進正文"]}};
+  const restored=await send({...required,rewrite:1},[wrong,checked]);
+  assert.equal(restored.scene,selected.scene);
+  assert.match(stateOf().retryGuide,/寫作手法/);
+  await send(required,wrong,502);
+  await send({...required,requiredStyle:"全章不要有對白"},checked,502);
+  await send({...required,requiredStyle:"禁止使用「纜車」"},checked,502);
+  const styleOnly={...min,requiredStyle:"禁止出現「退票」"};
+  const withProof={...short,evidence:{style:["纜車停在半空"]}};
+  await send(styleOnly,[withProof,add(addition)],502);
+  await send({...required,requiredContent:"請說「窗外的風鈴」"}, {...checked,recap:"窗外的風鈴"},502);
+  await send({...min,requiredContent:[]},checked,400);
+  await send({...min,requiredStyle:"字".repeat(2001)},checked,400);
+  await send(own,base);
+  assert.equal(stateOf().requiredContent,undefined);
+  assert.equal(stateOf().requiredStyle,undefined);
   const invalid=[tiny,
     {...base,scene:Array(12).fill(paragraphs[0]).join("\n")},
     {...base,scene:"第一章 甲\n"+base.scene+"\n第二章 乙\n隔日"},
@@ -222,13 +291,22 @@ try{
     woman:{...view,text:paragraphs.slice(4).join("\n")},bonus:view};
   await send(raw,{...base,views:{...views,man:view,woman:view}},502);
   const sample={...base,views,facts:[{who:"女主",what:"晚餐",via:"親耳聽到"}]};
+  const initialViews=await send({...raw,writing},sample);
+  const minViews=chapterSize(initialViews).unique+50;
+  const expandedViews=await send({...raw,writing:{words:minViews}},[sample,add(addition,"man")]);
+  assert(expandedViews.scene.includes("乘客辦過退票"));
+  assert(expandedViews.views[1].text.includes("乘客辦過退票"));
+  assert.deepEqual(expandedViews.views[2],initialViews.views[2]);
+  assert.deepEqual(expandedViews.progress,initialViews.progress);
+  assert.deepEqual(expandedViews.facts,initialViews.facts);
+  assert(completeChapter(expandedViews,{words:minViews}));
   out=await send({...raw,writing},sample);
   assert.match(JSON.stringify(last),/文風測試/);
   assert.match(JSON.stringify(last),/兩個視角/);
   assert.deepEqual(out.views.map(v=>v.key),["future","man","woman"]);
   assert(out.scene.includes("我感覺我追他追到平淡期了"));
   assert.equal(out.choices.length,3);
-  const extended=views.man.text.repeat(12)+"燈火還留在窗邊。";
+  const extended=many+"燈火還留在窗邊。";
   const longView=await send({...raw,writing:{words:1000}},{...sample,views:{...views,man:{...views.man,text:extended}}});
   assert(longView.views.find(v=>v.key==="man").text.endsWith("燈火還留在窗邊。"));
   raw=resume(raw,out);out=await send(raw,{...sample,signed:true});
