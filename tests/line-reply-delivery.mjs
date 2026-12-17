@@ -26,7 +26,7 @@ function fixture(){
     }}};
     queueMicrotask(()=>r.onsuccess());return r;
   }};
-  const ctx={indexedDB,TextEncoder,TextDecoder,crypto,AbortSignal,atob,Uint8Array,URL,
+  const ctx={indexedDB,TextEncoder,TextDecoder,crypto,AbortSignal,TypeError,atob,Uint8Array,URL,
     Date:{now:()=>now},setTimeout:fn=>queueMicrotask(fn),
     fetch:async(url,init)=>{calls.push(JSON.parse(init.body));return Response.json({state:"missing"})}};
   runInNewContext(source,ctx);
@@ -136,5 +136,25 @@ test("returning mid-series transfers only the unseen bubbles and never repeats t
     assert.deepEqual([...d.lib.previews(resumed.data,d.row)].slice(resumed.notifiedCount),parts.slice(first));
     assert.equal(await d.box.take(d.row,false),null);
     assert.equal(d.calls.length,0);
+  }
+});
+
+test("retry a dropped connection once with the original key and skip a superseded turn",async()=>{
+  for(const cancelled of [false,true]){
+    const d=fixture();await d.setup();
+    const body={replyKey:d.row.replyKey,deviceId:d.row.device.deviceId,due:d.row.due+10000};
+    d.row.due=body.due;
+    d.stored.get("reply-v1/"+d.row.replyKey).due=body.due;
+    const keys=[];
+    d.ctx.fetch=async(url,init)=>{
+      keys.push(JSON.parse(init.body).replyKey);
+      if(keys.length===1){
+        if(cancelled)await d.box.drop(d.row);
+        throw new TypeError("offline");
+      }
+      return Response.json({state:"waiting"});
+    };
+    await d.box.start("https://example.test",body);
+    assert.deepEqual(keys,cancelled?[body.replyKey]:[body.replyKey,body.replyKey]);
   }
 });

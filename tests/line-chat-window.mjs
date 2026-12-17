@@ -86,3 +86,57 @@ test('a reload restores only this player and story, and two live copies cannot b
   reopened.save('chen',{personality:'',style:''});
   assert.equal(a.prefs('ashin').style,'');
 });
+
+test('register before pagehide, preserve the timer across app switches and replace the snapshot on each edit',async()=>{
+  const sent=[],cancelled=[];
+  const d=device();
+  const {env}=d;
+  const page='https://example.test/game/';
+  Object.assign(env,{
+    URL,crypto,location:{href:page},document:{hidden:false},
+    navigator:{serviceWorker:{controller:{scriptURL:page+'sw.js',postMessage:m=>sent.push(m.payload)}}},
+    rolePlayerScope:()=>'player',linePushStoryId:()=>'story',lineReplyRoomTitle:r=>r,
+    linePushApi:async(path,payload)=>cancelled.push(payload.replyKey),
+    linePushHasDevice:()=>true,linePushLoadDevice:()=>({deviceId:'phone',token:'mock-only'}),
+    linePushRandomToken:()=>'test-only-key',lineReplySnapshot:async job=>({text:d.rows.at(-1),style:d.prefs('lead').style}),
+    lineReplyMailbox:{prepare:async()=>true,drop:async()=>{}}
+  });
+  const a=html.indexOf('  const lineReplyToken='),b=html.indexOf('  async function lineTakeBackground(',a);
+  assert(a>0&&b>a);
+  // Reuse the window registry from device(). No visibility signal is needed.
+  const app=runInNewContext(html.slice(a,b)+'({hide:lineLeaveReplyPage,show:lineReturnReplyPage})',env);
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  await d.send('dm:lead','我到囉');await settle();
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].early,true);
+  assert.equal(sent[0].due,30000);
+  env.document.hidden=true;app.hide();env.document.hidden=false;app.show();await settle();
+  assert.equal(sent.length,1);assert.deepEqual(cancelled,[]);
+  await d.advance(10000);await d.send('dm:lead','妳呢');await settle();
+  await d.advance(22000);d.save('lead',{personality:'',style:'講話慢一點'});await settle();
+  assert.equal(sent.length,3);
+  assert.deepEqual(cancelled,sent.slice(0,2).map(m=>m.replyKey));
+  assert.deepEqual(sent.map(m=>m.due),[30000,30000,30000]);
+  assert.equal(new Set(sent.map(m=>m.replyKey.slice(0,26))).size,1);
+  assert.ok(sent[0].replyKey<sent[1].replyKey&&sent[1].replyKey<sent[2].replyKey);
+  assert.equal(sent[2].chat.style,'講話慢一點');
+  assert.equal(sent[2].chat.text,'妳呢');
+  assert.doesNotMatch(JSON.stringify([...d.data].filter(([k])=>k.includes('windows'))),/mock-only|妳呢|test-only-key|講話慢一點/);
+  env.linePushHasDevice=()=>false;
+  await d.send('dm:other','沒有開推播');await settle();
+  assert.equal(sent.length,3);
+});
+
+test('notification permission and a live subscription are separate checks',()=>{
+  const from=html.indexOf('  function linePushStatusText('),end=html.indexOf('  function lineRefreshPushStatus(',from);
+  assert(from>0&&end>from);
+  const env={window:{Notification:{permission:'granted'}},linePushReady:false,linePushRestorePromise:null,
+    linePushSubscriptionMissing:true,lineNeedsHomeScreenForPush:()=>false,linePushHasDevice:()=>true,
+    linePushLoadDevice:()=>({deviceId:'cached-id'})};
+  const status=runInNewContext(html.slice(from,end)+'linePushStatusText',env);
+  assert.match(status(),/完成設定/);
+  env.linePushSubscriptionMissing=false;env.linePushReady=true;
+  assert.match(status(),/已開啟/);
+  env.window.Notification.permission='denied';
+  assert.match(status(),/已關閉/);
+});

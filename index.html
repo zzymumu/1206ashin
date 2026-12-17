@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/story-phone.js?v=4"></script>
-<script src="assets/line-reply.js?v=20261217b"></script>
+<script src="assets/line-reply.js?v=20261217c"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -2238,6 +2238,35 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
 .role-save{min-height:46px;border:0;border-radius:13px;background:#00864f;color:white;font-size:16px;font-weight:650;cursor:pointer}
 
 
+
+.line-persona-fields{--voice-accent:#087e43;grid-template-columns:minmax(0,1fr)}
+html[data-appearance="dark"] .line-persona-fields{--voice-accent:#64d997}
+.line-persona-fields .role-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+.line-persona-fields .role-field textarea[name=personaStyle]{min-height:116px}
+.line-persona-fields [hidden],.line-voice-preview:not([hidden])+.line-persona-tools,
+form:has(>.line-persona-fields>.line-voice-preview:not([hidden]))>:is(.role-save,.line-remark-save){display:none}
+.line-voice-import,.line-voice-buttons{display:flex;align-items:center;gap:10px}
+.line-voice-import{margin-top:-6px;justify-content:space-between}
+.line-voice-import button,.line-voice-buttons button,.line-voice-choices button{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:7px 11px;
+  border:0;border-radius:10px;background:transparent;color:var(--voice-accent);font-size:14px;font-weight:600;cursor:pointer
+}
+.line-voice-import button{background:#08aa5915}
+.line-voice-import svg{width:18px;height:18px}
+.line-voice-preview:not([hidden]){display:grid;gap:9px;min-width:0;grid-template-columns:minmax(0,1fr);padding:12px;border:1px solid #08aa5945;border-radius:14px}
+.line-voice-preview .role-field textarea{min-height:140px}
+.line-persona-fields [data-voice-notice]{overflow-wrap:anywhere}
+.line-persona-fields [data-voice-notice]:empty{display:none}
+.line-voice-buttons button{flex:auto;padding-inline:5px}
+.line-voice-buttons [data-voice-action=cancel]{color:var(--line-sub)}
+.line-voice-buttons [data-voice-action=replace]{background:#00864f;color:#fff}
+.line-voice-buttons :disabled{opacity:.44}
+.line-voice-choices{font-size:14px}
+.line-voice-choices summary{cursor:pointer;color:var(--voice-accent);padding:6px 0}
+.line-voice-choices>div{overflow:auto;max-height:165px;overscroll-behavior:contain}
+.line-voice-choices label{display:flex;align-items:center;gap:8px;min-height:40px;border-top:.5px solid var(--line-hairline)}
+.line-voice-choices input{accent-color:#00864f;width:18px;height:18px;flex:none}
+.line-voice-choices label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .line-persona-panel{margin-top:9px;padding:0;border-bottom:.5px solid var(--line-hairline)}
 .line-persona-panel>summary.line-memory-open{list-style:none;cursor:pointer;width:100%;margin:0;padding:13px var(--line-gutter);color:var(--line-ink);background:transparent;text-align:left}
 .line-persona-panel>summary::-webkit-details-marker{display:none}
@@ -6750,7 +6779,20 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     return data;
   }
   async function linePushRegisterDevice(subscription){let device=linePushLoadDevice();if(!device)device={deviceId:crypto.randomUUID().replace(/-/g,""),token:linePushRandomToken()};const response=await fetch(LINE_PUSH_API_BASE+"/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:device.deviceId,token:device.token,subscription:subscription.toJSON?subscription.toJSON():JSON.parse(JSON.stringify(subscription))})});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(data.error||"無法註冊 LINE 鎖屏推播");try{localStorage.setItem(LINE_PUSH_DEVICE_STORAGE_KEY,JSON.stringify(device))}catch(_){}lineDailyFingerprint="";linePushRetryAt=0;return data}
-  let linePushRestoreTimer=null;
+  let linePushRestoreTimer=null,linePushSubscriptionMissing=false;
+  function linePushStatusText(){
+    if(lineNeedsHomeScreenForPush())return "請從主畫面圖示開啟遊戲，再設定通知";
+    if(window.Notification?.permission==="denied")return "系統通知已關閉，請到裝置的通知設定允許這款遊戲傳送通知";
+    if(window.Notification?.permission!=="granted")return "鎖屏推播尚未開啟";
+    if(linePushReady&&linePushHasDevice())return "這台裝置的鎖屏推播已開啟，角色回覆後才會通知妳";
+    if(linePushRestorePromise)return "正在確認這台裝置的推播設定";
+    if(linePushSubscriptionMissing||!linePushLoadDevice())return "系統已允許通知，請點下方「開啟鎖屏通知」完成設定";
+    return "還沒連上推播服務，請確認網路後重新開啟鎖屏通知";
+  }
+  function lineRefreshPushStatus(){
+    const status=document.querySelector("[data-line-push-status]");
+    if(status)status.textContent=linePushStatusText();
+  }
   async function linePushRestoreSubscription(){
     if(linePushRestorePromise)return linePushRestorePromise;
     if(typeof window.Notification!=="function"||window.Notification.permission!=="granted")return false;
@@ -6758,11 +6800,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     linePushRestorePromise=(async()=>{
       try{
         const registration=await lineSocialRegisterServiceWorker();
-        const subscription=await registration?.pushManager?.getSubscription();
-        if(!subscription)return false;
+        if(!registration?.pushManager)return false;
+        const subscription=await registration.pushManager.getSubscription();
+        linePushSubscriptionMissing=!subscription;
+        if(!subscription){linePushReady=false;return false}
         const data=await linePushRegisterDevice(subscription);
         linePushReady=data.configured===true;
-        if(linePushReady)window.lineEventWake?.();
+        if(linePushReady){window.lineEventWake?.();lineStageUnarmedWindows()}
         return linePushReady;
       }catch(error){
         console.warn("LINE Web Push restore skipped:",error);
@@ -6773,6 +6817,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         return false;
       }finally{
         linePushRestoreAttempted=true;linePushRestorePromise=null;
+        lineRefreshPushStatus();
       }
     })();
     return linePushRestorePromise;
@@ -6840,7 +6885,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(parts.length)lineQueueBanners("dm:"+id,parts.map(m=>lineMessagePreview(m)));
     }
   }
-  function linePushHasDevice(){return !!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
+  function linePushHasDevice(){return !linePushSubscriptionMissing&&!!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
   lineSocialRegisterServiceWorker().then(()=>linePushRestoreSubscription()).then(()=>scheduleLineProactiveMessages()).catch(()=>{});
   window.addEventListener("online",()=>{
     linePushRetryAt=0;lineDailyFingerprint="";
@@ -7845,6 +7890,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   const lineReplyMailbox=window.LineReplyDelivery?.storage("1206ashin");
   const lineCachedReplies=new Map(),lineAlreadyNotified=new Map();
   const lineReplyToken=()=>crypto.randomUUID().replace(/-/g,"");
+  // The random prefix identifies one room's 30-second turn. The suffix
+  // orders its snapshots even if registrations arrive out of order.
+  function lineNextReplyKey(previous){
+    const next=previous?parseInt(previous.slice(26),16)+1:1;
+    if(!previous||!(next<=0xffffff))return lineReplyToken().slice(0,26)+"000001";
+    return previous.slice(0,26)+next.toString(16).padStart(6,"0");
+  }
   function lineReplyStamp(room){
     return {room,storyId:linePushStoryId(),owner:rolePlayerScope(),reset:lineStoryMemoryResetAt()};
   }
@@ -7865,7 +7917,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     // A service worker can continue the HTTP request after this window
     // closes. The request is never queued in browser or server storage.
     const dispatch=()=>{
-      if(!job.armed||job.replyKey!==replyKey||job.key!==lineWindowKey()||StoryPhone.leaving)return;
+      if(!job.armed||job.replyKey!==replyKey||job.key!==lineWindowKey()||StoryPhone.leaving||
+        lineWindows.get(job.room)!==job||!lineStillOwnsWindow(job))return;
       roleCheckScope(job.scope);
       const payload=job.prepared;
       if(!payload)return;
@@ -7873,7 +7926,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(target?.scriptURL===new URL("./sw.js",location.href).href){
         try{target.postMessage({type:"LINE_BACKGROUND_CHAT",payload});return}catch{}
       }
-      LineReplyDelivery.post(LINE_PUSH_API_BASE,"reply",payload).catch(()=>{});
+      lineReplyMailbox.start(LINE_PUSH_API_BASE,payload).catch(()=>{});
     };
     if(job.prepared)dispatch();
     else job.packet?.then(dispatch).catch(()=>{});
@@ -7887,7 +7940,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   function lineForgetBackground(job){
     if(!job?.replyKey||!lineReplyMailbox)return;
-    if(job.armed)lineSendClock(job,true);
+    if(job.armed){
+      job.replaces=job.replyKey;
+      lineSendClock(job,true);
+    }
     const prev=job.envelope||{...lineReplyStamp(job.room),replyKey:job.replyKey,id:job.id};
     job.replyKey="";job.envelope=null;job.armed=false;job.prepared=null;
     lineReplyMailbox.drop(prev).catch(()=>{});
@@ -7903,16 +7959,28 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const names=Object.fromEntries(ids.map(id=>[id,roster[id]?roleLabel(roster[id]):lineGroupMemberDisplayName(id)]));
     const {deviceId,token}=linePushLoadDevice();
     const row={...lineReplyStamp(job.room),title:lineReplyRoomTitle(job.room).slice(0,64),group,names,
-      device:{deviceId,token},replyKey:lineReplyToken(),id:job.id,due:job.due};
+      device:{deviceId,token},replyKey:lineNextReplyKey(job.replaces),id:job.id,due:job.due};
     const boxKey=linePushRandomToken();
-    job.envelope=row;job.replyKey=row.replyKey;job.armed=false;job.prepared=null;
+    job.envelope=row;job.replyKey=row.replyKey;job.armed=false;job.prepared=null;job.pollAfter=0;
     const valid=()=>lineWindows.get(job.room)===job&&job.key===lineWindowKey()&&job.envelope===row;
     job.packet=(async()=>{
       const [chat,stored]=await Promise.all([lineReplySnapshot(job),lineReplyMailbox.prepare(row,boxKey)]);
       if(!valid()||!stored){if(stored)await lineReplyMailbox.drop(row);return}
-      job.prepared={deviceId,token,replyKey:row.replyKey,due:row.due,boxKey,chat};
+      job.prepared={deviceId,token,replyKey:row.replyKey,due:row.due,boxKey,chat,early:true};
     })().catch(()=>{/* A normal in-page reply remains available. */});
-    if(document.hidden)lineSendClock(job);
+    // iOS can terminate the page without a final visibility or pagehide
+    // event. Dispatch as soon as the local snapshot and reply key are ready.
+    lineSendClock(job);
+  }
+  function lineStageUnarmedWindows(){
+    if(!lineReplyMailbox||StoryPhone.leaving||!linePushHasDevice())return;
+    for(const job of lineWindows.values()){
+      if(job.writing||job.armed||!job.id||job.key!==lineWindowKey()||!lineStillOwnsWindow(job)||job.due<=Date.now())continue;
+      if(!job.replyKey)lineStageWindow(job);
+      else if(job.packet)lineSendClock(job);
+      else{lineForgetBackground(job);lineStageWindow(job)}
+      lineStoreWindow(job);
+    }
   }
   function lineRestageWindows(){
     if(!lineReplyMailbox||StoryPhone.leaving)return;
@@ -7923,29 +7991,14 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineStoreWindow(job);
     }
   }
-  function lineLeaveReplyPage(){
-    if(StoryPhone.leaving||!lineReplyMailbox)return;
-    for(const job of lineWindows.values()){
-      if(!job.id||job.key!==lineWindowKey()||job.armed||!lineStillOwnsWindow(job))continue;
-      try{
-        roleCheckScope(job.scope);
-        if(!job.replyKey)lineStageWindow(job);
-        lineSendClock(job);
-        lineStoreWindow(job);
-      }catch{}
-    }
-  }
+  function lineLeaveReplyPage(){lineStageUnarmedWindows()}
   function lineReturnReplyPage(){
     if(StoryPhone.leaving||document.hidden||!lineReplyMailbox)return;
     lineResumeWindows();
+    // An app switch is not a new turn. Keep the original deadline and key.
+    lineStageUnarmedWindows();
     for(const job of lineWindows.values()){
-      if(job.key!==lineWindowKey()||job.writing||!lineStillOwnsWindow(job))continue;
-      if(job.due<=Date.now())lineArmWindow(job,0);
-      else if(job.armed&&job.due-Date.now()>1500||!job.armed&&!job.packet&&linePushHasDevice()){
-        lineForgetBackground(job);
-        lineStageWindow(job);
-        lineStoreWindow(job);
-      }
+      if(job.key===lineWindowKey()&&!job.writing&&lineStillOwnsWindow(job)&&job.due<=Date.now())lineArmWindow(job,0);
     }
   }
   async function lineTakeBackground(job){
@@ -8005,18 +8058,44 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function linePersonaKey(id){
     return roleKey()+"/persona-v1/"+encodeURIComponent(roleCanonicalId(id));
   }
+  const lineVoiceLimit=8000;
+  // Read text only. Entry labels are local picker captions, never model input.
+  function lineVoiceEntries(source,fileName=""){
+    const text=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim();
+    if(!text||text.includes("\0"))throw Error("請選擇有文字內容的世界書");
+    if(!/\.json$/i.test(fileName)&&!/^\{\s*"|^\[\s*[{"\]]/.test(text))return [{text}];
+    let data;
+    try{data=JSON.parse(text)}catch{throw Error("世界書 JSON 格式有誤，請檢查檔案")}
+    const rows=Array.isArray(data)?data:data?.entries??data?.character_book?.entries??
+      data?.data?.character_book?.entries??data?.world_info?.entries??data?.worldbook?.entries;
+    if(!rows||typeof rows!=="object")throw Error("找不到世界書條目，請匯入含 entries 的 JSON 或純文字檔");
+    const entries=[];
+    for(const item of Object.values(rows)){
+      if(!item||item.enabled===false||item.enable===false||item.disable||item.disabled)continue;
+      const value=typeof item==="string"?item:item.content??item.text;
+      if(typeof value!=="string"||!value.trim())continue;
+      const label=[item.comment,item.name,item.title].find(v=>typeof v==="string"&&v.trim());
+      entries.push({text:value.trim(),label:(label||value).trim().slice(0,80)});
+    }
+    if(!entries.length)throw Error("沒有可匯入的文字，請確認世界書條目已啟用");
+    return entries;
+  }
+  function lineVoiceCombine(current,next){
+    return [current.trim(),next.trim()].filter(Boolean).join("\n\n");
+  }
   function linePersonaFor(id){
     let value;
     try{value=JSON.parse(localStorage.getItem(linePersonaKey(id))||"{}")}catch{}
-    const clean=t=>typeof t==="string"?t.trim().slice(0,800):"";
-    return {personality:clean(value?.personality),style:clean(value?.style)};
+    const clean=(t,max)=>typeof t==="string"?t.trim().slice(0,max):"";
+    return {personality:clean(value?.personality,800),style:clean(value?.style,lineVoiceLimit)};
   }
   function lineSavePersona(id,{personality,style}){
     roleCheckScope(roleKey());
     if(!id)throw Error("找不到這位角色");
     const key=linePersonaKey(id);
     personality=String(personality||"").trim().slice(0,800);
-    style=String(style||"").trim().slice(0,800);
+    style=String(style||"").trim();
+    if(style.length>lineVoiceLimit)throw Error("說話語氣最多可輸入 8,000 字，請先精簡內容");
     if(personality||style)localStorage.setItem(key,JSON.stringify({personality,style}));
     else localStorage.removeItem(key);
     if(typeof lineRestageWindows==="function")lineRestageWindows();
@@ -8242,39 +8321,160 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   function linePersonaFields(id,values){
     const prefs=values||(id?linePersonaFor(id):{})||{};
-    const field=(name,label,value,hint)=>`<label class="role-field"><span>${label}<small aria-hidden="true">${value.length} / 800</small></span><textarea name="${name}" rows="3" maxlength="800" aria-label="${label}" placeholder="${hint}">${lineEscape(value)}</textarea></label>`;
+    const field=(name,label,value,hint,max)=>`<label class="role-field"><span>${label}<small aria-hidden="true">${value.length} / ${max}</small></span><textarea name="${name}" rows="3" maxlength="${max}" aria-label="${label}" placeholder="${hint}">${lineEscape(value)}</textarea></label>`;
     return `<div class="line-persona-fields" data-persona-scope="${lineEscape(linePersonaEditorScope(id))}">
-      ${field("personaPersonality","個性",prefs.personality||"","例如，嘴硬心軟，習慣用行動照顧人。")}
-      ${field("personaStyle","說話方式",prefs.style||"","例如，愛用短句，偶爾吐槽，撒嬌時會拉長尾音。")}
-      <div class="line-persona-tools"><p>只套用到這位角色，儲存後立即生效。留白會沿用原本設定，台灣口吻與繁體中文會保留。</p><button type="button" data-persona-clear>清空兩欄</button></div>
+      ${field("personaPersonality","個性",prefs.personality||"","例如，嘴硬心軟，習慣用行動照顧人",800)}
+      ${field("personaStyle","說話語氣",prefs.style||"","自己寫，或匯入世界書。例：回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音",lineVoiceLimit)}
+      <div class="line-voice-import">
+        <input type="file" data-voice-file accept=".json,.txt,.md,.markdown,application/json,text/plain,text/markdown" hidden>
+        <button type="button" data-voice-action="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.8-10-1.8v14c4-1 7-.2 10 1.8 3-2 6-2.8 10-1.8v-14c-4-1-7-.2-10 1.8zM12 6v14"/></svg>匯入世界書</button>
+        <small>JSON、TXT、MD</small>
+      </div>
+      <p role="status" data-voice-notice></p>
+      <div class="line-voice-preview" hidden>
+        <details class="line-voice-choices" hidden><summary></summary><div></div></details>
+        <label class="role-field"><span>語氣預覽<small></small></span><textarea rows="5" aria-label="編輯世界書語氣預覽"></textarea></label>
+        <p aria-live="polite"></p>
+        <div class="line-voice-buttons">
+          <button type="button" data-voice-action="cancel">取消</button>
+          <button type="button" data-voice-action="append">接在後面</button>
+          <button type="button" data-voice-action="replace">套用語氣</button>
+        </div>
+      </div>
+      <div class="line-persona-tools"><p>儲存後，私聊和群聊會優先用妳寫的語氣，保留台灣口吻與繁體字。留白就沿用原本設定</p><button type="button" data-persona-clear>清空兩欄</button></div>
     </div>`;
   }
   function linePersonaProfile(id){
     const prefs=linePersonaFor(id)||{};
     return `<details class="line-persona-panel line-profile-settings">
-      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話方式</strong><small>${prefs.personality||prefs.style?"已自訂":"沿用原本設定"}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
+      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話語氣</strong><small>${prefs.personality||prefs.style?"已自訂":"自己寫或匯入世界書"}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
       <form id="linePersonaForm">${linePersonaFields(id,prefs)}<button class="line-remark-save" type="submit">儲存角色設定</button></form>
     </details>`;
   }
   function linePersonaEditorValues(form,id){
     roleCheckScope(roleKey());
-    if(!form.isConnected||form.querySelector(".line-persona-fields")?.dataset.personaScope!==linePersonaEditorScope(id))
+    const fields=form.querySelector(".line-persona-fields");
+    if(!form.isConnected||fields?.dataset.personaScope!==linePersonaEditorScope(id))
       throw Error("故事或角色已變更，請重新開啟角色設定");
-    const read=name=>form.elements.namedItem(name).value.trim().slice(0,800);
-    return {personality:read("personaPersonality"),style:read("personaStyle")};
+    if(fields.dataset.reading||!fields.querySelector(".line-voice-preview").hidden)
+      throw Error("請先套用或取消世界書預覽");
+    return {personality:form.elements.namedItem("personaPersonality").value.trim(),style:form.elements.namedItem("personaStyle").value.trim()};
   }
   function linePersonaCounter(field){
-    field.closest("label").querySelector("small").textContent=field.value.length+" / 800";
+    const max=field.maxLength>0?field.maxLength:lineVoiceLimit;
+    field.closest("label").querySelector("small").textContent=field.value.length+" / "+max;
   }
+  function lineVoiceReview(fields){
+    const panel=fields.querySelector(".line-voice-preview");
+    if(panel.hidden)return;
+    const preview=panel.querySelector("textarea"),next=preview.value.trim();
+    const current=fields.querySelector("[name=personaStyle]").value.trim();
+    const over=next.length-lineVoiceLimit,appendOver=lineVoiceCombine(current,next).length-lineVoiceLimit;
+    linePersonaCounter(preview);
+    const append=panel.querySelector("[data-voice-action=append]"),replace=panel.querySelector("[data-voice-action=replace]");
+    append.hidden=!current;
+    append.disabled=!next||appendOver>0;
+    replace.textContent=current?"取代語氣":"套用語氣";
+    replace.disabled=!next||over>0;
+    panel.querySelector("p").textContent=over>0?"超出 "+over+" 字，請減少條目或精簡預覽":
+      current&&appendOver>0?"合併後超出 "+appendOver+" 字，可取代原語氣或精簡預覽":"只留下說話方式與對話範例。套用後再儲存，才會取代角色卡的原始語氣";
+  }
+  function lineVoiceClose(fields){
+    const panel=fields.querySelector(".line-voice-preview");
+    panel.hidden=true;
+    panel.querySelector("textarea").value="";
+    const list=panel.querySelector(".line-voice-choices>div");
+    list.onchange=null;
+    list.replaceChildren();
+    fields.querySelector("[data-voice-notice]").textContent="";
+  }
+  async function lineVoiceImport(fields,file,pasted=""){
+    if(fields.dataset.reading)return;
+    const panel=fields.querySelector(".line-voice-preview"),notice=fields.querySelector("[data-voice-notice]");
+    if(!panel.hidden){showToast("請先套用或取消這次預覽");return}
+    fields.dataset.reading="1";
+    notice.textContent="正在讀取世界書";
+    try{
+      if((file?.size||pasted.length)>2*1024*1024)throw Error("世界書超過 2 MB，請先取出語氣相關的條目");
+      if(file&&!/\.(json|txt|md|markdown)$/i.test(file.name))throw Error("請選擇 JSON、TXT 或 MD 檔案");
+      const entries=lineVoiceEntries(file?await file.text():pasted,file?.name);
+      if(!fields.isConnected)return;
+      const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
+      if(fields.dataset.personaScope!==linePersonaEditorScope(id))throw Error("角色已變更，請重新匯入");
+      const preview=panel.querySelector("textarea"),choices=panel.querySelector(".line-voice-choices");
+      const list=choices.querySelector("div");
+      notice.textContent=(file?.name||"貼上的世界書")+" · "+entries.length+" 筆";
+      // For exceptionally large books keep the complete text editable
+      // without mounting thousands of checkboxes on a mobile screen.
+      choices.hidden=entries.length<2||entries.length>1000;
+      choices.open=false;
+      if(!choices.hidden){
+        list.innerHTML='<button type="button">取消全選</button>'+entries.map(e=>'<label><input type="checkbox" checked><span>'+lineEscape(e.label||e.text.slice(0,80))+'</span></label>').join("");
+        const checks=[...list.querySelectorAll("input")],toggle=list.querySelector("button");
+        const refresh=()=>{
+          const selected=entries.filter((_,i)=>checks[i].checked);
+          choices.querySelector("summary").textContent="選擇條目（"+selected.length+" / "+entries.length+"）";
+          toggle.textContent=selected.length?"取消全選":"全部選取";
+          preview.value=selected.map(e=>e.text).join("\n\n");
+          lineVoiceReview(fields);
+        };
+        toggle.onclick=()=>{const all=!checks.some(c=>c.checked);checks.forEach(c=>c.checked=all);refresh()};
+        list.onchange=refresh;
+        refresh();
+      }else preview.value=entries.map(e=>e.text).join("\n\n");
+      panel.hidden=false;
+      lineVoiceReview(fields);
+      panel.scrollIntoView({block:"nearest"});
+    }catch(error){notice.textContent=error.message||"讀取失敗，請重新選取檔案"}
+    finally{delete fields.dataset.reading}
+  }
+  appWindow.addEventListener("change",e=>{
+    const input=e.target;
+    if(!input.matches?.("[data-voice-file]")||!input.files.length)return;
+    const file=input.files[0];input.value="";
+    lineVoiceImport(input.closest(".line-persona-fields"),file);
+  });
+  for(const event of ["dragover","drop"])appWindow.addEventListener(event,e=>{
+    const fields=e.target.closest?.(".line-persona-fields");
+    if(!fields||!e.dataTransfer?.types.includes("Files"))return;
+    e.preventDefault();
+    if(event==="drop"&&e.dataTransfer.files[0])lineVoiceImport(fields,e.dataTransfer.files[0]);
+  });
+  appWindow.addEventListener("paste",e=>{
+    const field=e.target;
+    if(!field.matches?.(".line-persona-fields [name=personaStyle]"))return;
+    const text=e.clipboardData?.getData("text/plain");
+    const remaining=lineVoiceLimit-field.value.length+field.selectionEnd-field.selectionStart;
+    if(!text||text.length<=remaining&&!/^\s*(?:\{\s*"|\[\s*[{"\]])/.test(text))return;
+    e.preventDefault();
+    lineVoiceImport(field.closest(".line-persona-fields"),null,text);
+  });
   appWindow.addEventListener("input",e=>{
-    if(e.target.matches?.(".line-persona-fields textarea"))linePersonaCounter(e.target);
+    if(!e.target.matches?.(".line-persona-fields textarea"))return;
+    const fields=e.target.closest(".line-persona-fields");
+    // Once edited by hand, don't let a selection reset the draft.
+    if(e.target.closest(".line-voice-preview"))fields.querySelector(".line-voice-choices").hidden=true;
+    else linePersonaCounter(e.target);
+    lineVoiceReview(fields);
   });
   appWindow.addEventListener("click",e=>{
-    const clear=e.target.closest?.("[data-persona-clear]");
-    if(!clear)return;
-    for(const field of clear.closest(".line-persona-fields").querySelectorAll("textarea")){
-      field.value="";linePersonaCounter(field);
+    const button=e.target.closest?.("[data-persona-clear],[data-voice-action]");
+    if(!button)return;
+    const fields=button.closest(".line-persona-fields"),act=button.dataset.voiceAction;
+    if(fields.dataset.reading)return;
+    if(act==="pick"){fields.querySelector("[data-voice-file]").click();return}
+    if(act==="replace"||act==="append"){
+      const field=fields.querySelector("[name=personaStyle]");
+      const next=fields.querySelector(".line-voice-preview textarea").value.trim();
+      const value=act==="append"?lineVoiceCombine(field.value,next):next;
+      if(!next||value.length>lineVoiceLimit)return;
+      field.value=value;linePersonaCounter(field);
+      field.scrollTop=act==="append"?field.scrollHeight:0;
+    }else if(button.hasAttribute("data-persona-clear")){
+      for(const field of fields.querySelectorAll("textarea[name]")){field.value="";linePersonaCounter(field)}
     }
+    lineVoiceClose(fields);
+    if(act==="replace"||act==="append")fields.querySelector("[name=personaStyle]").scrollIntoView({block:"nearest"});
   });
   appWindow.addEventListener("submit",e=>{
     const form=e.target;
@@ -8284,8 +8484,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const id=lineActiveCharacterId,prefs=linePersonaEditorValues(form,id);
       lineSavePersona(id,prefs);
       const custom=!!(prefs.personality||prefs.style);
-      form.closest("details").querySelector("summary small").textContent=custom?"已自訂":"沿用原本設定";
-      for(const field of form.querySelectorAll("textarea")){
+      form.closest("details").querySelector("summary small").textContent=custom?"已自訂":"自己寫或匯入世界書";
+      for(const field of form.querySelectorAll("textarea[name]")){
         field.value=field.defaultValue=field.value.trim();linePersonaCounter(field);
       }
       showToast(custom?"角色設定已儲存":"已恢復原本的個性與說話方式");
@@ -8799,11 +8999,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       let subscription=await registration.pushManager.getSubscription();
       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:linePushApplicationServerKey(pushConfig.publicKey)});
       const result=await linePushRegisterDevice(subscription);
+      linePushSubscriptionMissing=false;
       linePushRestoreAttempted=true;linePushReady=result.configured===true;
-      if(linePushReady){window.lineEventWake?.();showToast("LINE 鎖屏推播已開啟 ♡");scheduleLineProactiveMessages()}
+      if(linePushReady){window.lineEventWake?.();lineStageUnarmedWindows();showToast("LINE 鎖屏推播已開啟 ♡");scheduleLineProactiveMessages()}
       else showToast("通知權限已開啟，還差伺服器推播密鑰設定，完成後就能鎖屏收訊息");
       if(activeApp==="line")renderLine();
     }catch(error){showToast(error.message||"目前無法完成鎖屏通知設定")}
+    finally{lineRefreshPushStatus()}
   }
   function lineSocialAccountPage(){
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">玩家 LINE 帳號</span></div>'+
@@ -10466,7 +10668,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       '<form class="line-proactive-settings-form" id="lineProactiveSettingsForm">'+
       '<label class="line-proactive-settings-toggle" for="lineProactiveEnabled"><span><strong>允許'+name+'主動私訊</strong></span>'+
       '<input id="lineProactiveEnabled" type="checkbox" '+(entry.enabled?'checked':'')+'></label>'+
-      '<p class="line-proactive-settings-note">開啟鎖屏通知後，離開遊戲也能收到訊息。</p>'+
+      '<p class="line-proactive-settings-note" data-line-push-status role="status">'+linePushStatusText()+'</p>'+
       '<button class="line-proactive-settings-save" type="submit">儲存設定</button>'+
       '<button class="line-proactive-settings-notifications" type="button" data-social-action="enable-notifications">開啟鎖屏通知</button>'+
       (lineNeedsHomeScreenForPush()?'<p class="line-proactive-settings-note">iOS 16.4 以上請在 Safari 點「分享」→「加入主畫面」，再從主畫面圖示開啟遊戲並允許通知。</p>':'')+'</form></div>';

@@ -80,9 +80,12 @@ async function openBox(box,replyKey=key) {
   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:Buffer.from(replyKey)},secret,bytes.subarray(12));
   return JSON.parse(Buffer.from(data).toString());
 }
-async function registered(f) {
-  for (let i=0;i<200&&!f.tasks.length;i++) await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(f.tasks.length,1);
+async function registered(f,count=1) {
+  // WebCrypto hashing runs off the JS thread. Wait for the actual registration,
+  // irrespective of how many event-loop ticks run while other suites are busy.
+  const stop=performance.now()+3000;
+  while(f.tasks.length<count&&performance.now()<stop)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.tasks.length,count);
 }
 
 test("only authenticated LINE text is accepted, other device cannot read a response",async t=>{
@@ -195,4 +198,51 @@ test("discard tardy provider output after the phone recovers a stale running req
   assert.equal((await pending).state,'failed');
   assert.equal(f.pushes.length,0);
   assert.equal(f.rows()[0].box,null);
+});
+
+test("early registration keeps the first deadline and only the newest short-text revision fires, even with packet loss",async t=>{
+  const f=await fixture(t);
+  const next=(i,text)=>({...job,early:true,due:start+30000,replyKey:'f'.repeat(26)+String(i).padStart(6,'0'),
+    chat:{...chat,messages:[{role:'user',content:text}]}});
+  const a=next(1,'一起'),b=next(2,'一起去吃'),c=next(3,'一起去吃冰');
+  const first=f.post(a);await registered(f);
+  f.tick(18000);
+  // The second revision and both separate cancellations never arrive.
+  const latest=f.post(c);await registered(f,2);
+  assert.equal((await f.read(a.replyKey)).state,'cancelled');
+  assert.equal((await f.post(b)).state,'cancelled');
+  assert.equal((await f.post(c)).state,'waiting');
+  assert.equal(f.tasks.length,2);
+  assert.equal(f.timers[0].due,f.timers[1].due);
+  assert.ok(f.timers[0].due>=start+30000&&f.timers[0].due<=start+31000);
+  f.tick(29999);
+  assert.equal(f.calls.length,0);
+  assert.equal(f.pushes.length,0);
+  await f.flush(31000);
+  assert.equal((await first).state,'cancelled');
+  assert.equal((await latest).state,'ready');
+  assert.equal(f.calls.length,1);
+  assert.match(JSON.stringify(f.calls[0].messages),/一起去吃冰/);
+  assert.equal(f.pushes.length,1);
+  assert.equal(f.encoded[0].replyKey,c.replyKey);
+  assert.ok(!JSON.stringify(f.rows()).includes("一起去吃冰"));
+});
+
+test("a foreground claim at 30 seconds cancels its backup without touching another room or device",async t=>{
+  const f=await fixture(t);
+  const backup={...job,early:true,due:start+30000};
+  const first=f.post(backup);await registered(f);
+  const concurrent=f.post({...backup,replyKey:other});await registered(f,2);
+  const anotherDevice=f.request('reply',backup,second);await registered(f,3);
+  f.tick(30000);
+  assert.equal((await f.post({cancel:true,replyKey:key})).state,'cancelled');
+  assert.equal(f.calls.length,0);
+  assert.equal((await f.read(other)).state,'waiting');
+  assert.equal((await f.read(key,second)).state,'waiting');
+  await f.flush(31000);
+  assert.equal((await first).state,'cancelled');
+  assert.equal((await concurrent).state,'ready');
+  assert.equal((await anotherDevice).state,'ready');
+  assert.equal(f.pushes.length,2);
+  assert.equal(f.calls.length,2);
 });

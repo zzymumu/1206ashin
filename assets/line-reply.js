@@ -258,9 +258,17 @@
       });
     }
     async function start(base,payload){
-      const row=await waiting(payload.replyKey);
-      if(!row||row.due!==payload.due||row.device.deviceId!==payload.deviceId)return;
-      return post(base,"reply",payload);
+      // A transient disconnect before registration can be retried with the
+      // same idempotency key. Never revive a replaced or already claimed turn.
+      for(let attempt=0;attempt<2;attempt++){
+        const row=await waiting(payload.replyKey);
+        if(!row||row.due!==payload.due||row.device.deviceId!==payload.deviceId)return;
+        try{return await post(base,"reply",payload)}
+        catch(error){
+          if(attempt||Date.now()>=payload.due||!(error instanceof TypeError))throw error;
+          await pause(350);
+        }
+      }
     }
     async function receive(payload,base,sw){
       const {replyKey,expires}=payload;
