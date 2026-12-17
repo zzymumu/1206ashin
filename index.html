@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/story-phone.js?v=4"></script>
-<script src="assets/line-reply.js?v=20261217a"></script>
+<script src="assets/line-reply.js?v=20261217b"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -1681,19 +1681,55 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-social-notification-prompt span{flex:1;font-size:11px;line-height:1.5;color:#66736b}
 .line-social-notification-prompt button{border:0;border-radius:8px;padding:7px 11px;background:#06c755;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
 
-.line-message-notification{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:120;display:flex;align-items:center;gap:11px;box-sizing:border-box;width:auto;min-height:72px;padding:11px 13px;border:1px solid rgba(255,255,255,.78);border-radius:18px;background:rgba(255,255,255,.96);color:#202329;text-align:left;box-shadow:0 9px 28px rgba(20,28,36,.2);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);cursor:pointer;animation:lineMessageNotificationIn .22s ease both}
-.line-message-notification:active{transform:scale(.985)}
-.line-message-notification-avatar-wrap{width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#edf0f3}
-.line-message-notification-avatar{display:block;width:44px;height:44px;object-fit:cover;border-radius:50%}
-.line-message-notification-avatar-wrap>span:not(.line-group-avatar-stack){display:grid;place-items:center}
-.line-message-notification-avatar-wrap>span:not(.line-group-avatar-stack)>img{width:44px;height:44px;object-fit:cover}
-.line-message-notification-copy strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.line-message-notification-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
-.line-message-notification-copy strong{font-size:13px;font-weight:750;line-height:1.25;color:#202329}
-.line-message-notification-copy>span{overflow:hidden;color:#4b535b;font-size:12px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
-.line-message-notification-copy small{color:#8b939b;font-size:9px;line-height:1.2}
-.line-message-notification-chevron{flex:0 0 auto;color:#a3abb2;font-size:22px;font-weight:400}
-@keyframes lineMessageNotificationIn{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* One foreground communication banner. The phone shell already accounts
+   for the Dynamic Island, Safari toolbar and standalone safe area. */
+#screen>.line-message-notification{
+  position:absolute;top:calc(var(--phone-top,52px) + 4px);left:max(9px,env(safe-area-inset-left,0px));
+  right:max(9px,env(safe-area-inset-right,0px));z-index:120;
+  display:flex;align-items:center;gap:11px;box-sizing:border-box;width:auto;min-height:72px;
+  padding:12px 15px 12px 13px;overflow:hidden;border:0;border-radius:23px;
+  color:#111113;background:rgba(248,248,250,.95);
+  box-shadow:inset 0 0 0 .5px #ffffffbc,0 3px 12px #00000015,0 10px 32px #1a1b291a;
+  -webkit-backdrop-filter:saturate(175%) blur(32px);backdrop-filter:saturate(175%) blur(32px);
+  font:400 15px/1.24 var(--phone-font,-apple-system,BlinkMacSystemFont,sans-serif);
+  text-align:left;letter-spacing:-.015em;cursor:pointer;appearance:none;-webkit-appearance:none;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  transform:translate3d(0,var(--line-banner-drag,0px),0);
+  transition:transform .19s ease-out;animation:lineMessageNotificationIn .38s cubic-bezier(.21,.82,.25,1);
+}
+#screen>.line-message-notification[data-dragging]{transition:none;animation:none}
+.line-message-notification-portrait{position:relative;width:45px;height:45px;flex:none;isolation:isolate}
+.line-message-notification-avatar-wrap,.line-message-notification-avatar{
+  display:grid;place-items:center;width:45px;height:45px;overflow:hidden;object-fit:cover;
+  border-radius:50%;background:#e2e5eb;color:#546274;font-size:19px;font-weight:600;
+}
+.line-message-notification-avatar-wrap img{object-fit:cover;-webkit-user-drag:none}
+.line-message-notification-avatar-wrap>span:not(.line-group-avatar-stack)>img{width:100%;height:100%}
+.line-message-notification-avatar-wrap>.line-group-avatar-stack{transform:scale(.92);transform-origin:top left}
+.line-message-notification-badge{position:absolute;z-index:10;right:-2px;bottom:-1px;width:18px;height:18px;
+  border-radius:29%;box-shadow:0 0 0 1px #f9f9fb,0 1px 2px #0002}
+.line-message-notification-badge svg{display:block;width:100%;height:100%}
+.line-message-notification-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.line-message-notification-heading{display:flex;align-items:baseline;gap:10px}
+.line-message-notification-heading strong{flex:1;min-width:0;font-weight:650;font-size:15px;line-height:19px;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.line-message-notification-heading small{flex:none;color:currentColor;opacity:.58;font-size:12.5px;letter-spacing:0;font-weight:400}
+.line-message-notification-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+  max-height:39px;overflow:hidden;overflow-wrap:anywhere;white-space:normal;line-height:19px}
+@keyframes lineMessageNotificationIn{
+  from{transform:translate3d(0,calc(-110% - var(--phone-top,52px)),0);opacity:.3}
+  80%{transform:translate3d(0,1px,0);opacity:1}
+  to{transform:translate3d(0,0,0)}
+}
+html[data-appearance="dark"] #screen>.line-message-notification{background:rgba(45,45,49,.94);color:#fff;box-shadow:inset 0 0 0 .5px #ffffff36,0 4px 22px #0003}
+html[data-appearance="dark"] .line-message-notification-badge{box-shadow:0 0 0 1px #404042}
+@media(prefers-color-scheme:dark){
+  html:not([data-appearance]) #screen>.line-message-notification{background:rgba(45,45,49,.94);color:#fff;box-shadow:inset 0 0 0 .5px #ffffff36,0 4px 22px #0003}
+  html:not([data-appearance]) .line-message-notification-badge{box-shadow:0 0 0 1px #404042}
+}
+@media(prefers-reduced-motion:reduce){
+  #screen>.line-message-notification{animation:none;transition:none}
+}
 .line-social-add-menu-backdrop{position:absolute;inset:0;z-index:70;background:rgba(20,25,30,.22);display:flex;align-items:flex-start;justify-content:flex-end;padding:58px 12px 0}
 .line-social-add-menu{max-height:calc(100% - 20px);overflow-y:auto;width:min(270px,calc(100% - 24px));padding:9px;border:1px solid rgba(0,0,0,.06);border-radius:15px;background:#fff;box-shadow:0 12px 34px rgba(0,0,0,.18)}
 .line-social-add-menu-title{padding:7px 9px 9px;font-size:12px;font-weight:750;color:#858d94}
@@ -6778,15 +6814,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(Array.isArray(stored.messages)){
       // A timed greeting can arrive while an outgoing bubble is waiting for a reply.
       // Preserve its object so the normal read/sent transition still reaches the displayed chat.
-      if((lineSending||lineCallSending)&&String(data.pushId).startsWith("daily-")){
-        const messageId="push-"+data.pushId+"-0";
-        const incoming=stored.messages.find(m=>m&&m.id===messageId&&m.pushMessage);
-        if(incoming&&!chat.messages.some(m=>m.id===messageId))chat.messages.push(incoming);
+      if(lineSending||lineCallSending){
+        for(const index of [0,1]){
+          const messageId="push-"+data.pushId+"-"+index;
+          const incoming=stored.messages.find(m=>m&&m.id===messageId&&m.pushMessage);
+          if(incoming&&!chat.messages.some(m=>m.id===messageId))chat.messages.push(incoming);
+        }
       }else chat.messages=normalizeLineMessages(stored.messages);
     }
     linePushApplyStoredRecord(id,stored,true);
     if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id){
-      lineMarkCharacterChatRead(id);
+      if(!document.hidden)lineMarkCharacterChatRead(id);
       if(fresh&&!lineSending){
         const list=$("#lineChatMessages");
         lineForceScrollBottom=!!list&&list.scrollHeight-list.scrollTop-list.clientHeight<60;
@@ -6795,10 +6833,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       return;
     }
     if(activeApp==="line"&&lineView==="tabs"&&(activeLineTab==="home"||activeLineTab==="chat"))renderLine();
-    if(fresh&&!document.hidden){
-      const message=chat.messages.find(m=>m.id==="push-"+data.pushId+"-0");
-      // The service worker already counted this message as unread.
-      if(message)lineShowCharacterMessageNotification(id,message.content,true);
+    if(fresh&&!document.hidden&&!data.systemShown){
+      // The service worker has already counted all bubbles in this push.
+      const parts=lineOwnedRows(chat.messages,id).filter(m=>m.pushMessage&&
+        (m.id==="push-"+data.pushId+"-0"||m.id==="push-"+data.pushId+"-1"));
+      if(parts.length)lineQueueBanners("dm:"+id,parts.map(m=>lineMessagePreview(m)));
     }
   }
   function linePushHasDevice(){return !!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
@@ -6866,6 +6905,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(lineView==="chat")return "dm:"+lineActiveCharacterId;
     if(lineView==="group-chat")return "band";
     if(lineView==="role-chat")return "role:"+roleRoomId;
+    if(lineView==="social-chat")return "social:"+lineSocialActiveConversationId;
     return "";
   }
   function lineViewingReplyRoom(room){return !!room&&room===lineCurrentReplyRoom()}
@@ -6915,7 +6955,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineMarkReplyRead(room){
     if(!lineViewingReplyRoom(room))return;
     if(room.startsWith("dm:"))lineMarkCharacterChatRead(room.slice(3));
-    else lineChangeReplyCount(room,0);
+    else if(!room.startsWith("social:"))lineChangeReplyCount(room,0);
     lineDropRoomBanners(room);
   }
   function lineReadCurrentReplyRoom(){
@@ -6946,17 +6986,25 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(!count)return;
     if(room.startsWith("dm:"))lineAddCharacterUnread(room.slice(3),count);
     else lineChangeReplyCount(room,count);
-    if(typeof lineAlreadyNotified!=="undefined"&&lineAlreadyNotified.has(room))return;
+    // On a switch back into the game, continue after the last system alert.
+    const shown=typeof lineAlreadyNotified!=="undefined"?lineAlreadyNotified.get(room)||0:0;
+    if(shown>=count)return;
+    if(shown)previews.splice(0,shown);
     if(document.hidden){
       // Background delivery owns these bubbles. Do not replay them as
       // in-game banners when this phone returns to the foreground.
       Promise.resolve(lineNotifyReplyHidden(room,title,previews)).catch(()=>{});
       return;
     }
+    lineQueueBanners(room,previews);
+  }
+  // All messages share a single display slot. Reading is tied to opening
+  // the chat, never to a banner timing out or being swiped away.
+  function lineQueueBanners(room,previews){
     const scope=lineReplyCountsKey(),storyId=linePushStoryId();
     for(const preview of previews)linePendingMessageNotifications.push({room,preview,scope,storyId});
-    const visible=phoneScreen?.querySelector(".line-message-notification");
-    if(visible?.dataset.replyRoom)lineScheduleReplyBanner(visible);
+    const current=phoneScreen?.querySelector(".line-message-notification");
+    if(current)lineScheduleReplyBanner(current);
     else lineFlushPendingMessageNotifications();
   }
   function lineDismissMessageNotification(){
@@ -6970,7 +7018,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if((storyId||"default")!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
     const custom=Object.hasOwn(roleCatalog().friends,id);
     if(!custom&&!LINE_CHARACTERS.some(character=>character.id===id))return;
-    lineDismissMessageNotification();
+    lineDropRoomBanners((custom?"role:":"dm:")+id);
     if(!lineHistoryLoaded)await hydrateLineHistories();
     if(activeApp!=="line")launchApp("line");
     if(custom){roleCheckScope(roleKey());roleRoomId=id;lineView="role-chat";renderLine()}
@@ -6987,58 +7035,95 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const preview=String(messageText||"有新訊息").replace(/\s+/g," ").trim().slice(0,110);
     const data={type:"LINE_OPEN_CHARACTER_CHAT",characterId:id,storyId:lineActiveStoryId,icon:lineCharacterAvatarSrc(id)};
     if(document.hidden){
-      linePendingMessageNotifications.push({characterId:id,messageText:preview});
-      if(linePendingMessageNotifications.length>20)linePendingMessageNotifications=linePendingMessageNotifications.slice(-20);
+      // The system notification owns the background delivery.
       lineSocialNotify(name,preview,"line-character-"+id,data);
       return;
     }
-    return lineRenderMessageBanner(name,preview,lineCharacterAvatarHtml(id,"line-message-notification-avatar"),
-      ()=>lineOpenCharacterChatFromNotification(id,data.storyId||""));
+    lineQueueBanners("dm:"+id,[preview]);
   }
-  function lineRenderMessageBanner(name,preview,avatar,open,room=""){
+  function lineBindBannerSwipe(banner){
+    let start=null,swiped=false;
+    const finish=event=>{
+      if(!start||event.pointerId!==start.id)return;
+      const dismiss=event.type==="pointerup"&&start.y-event.clientY>17;
+      start=null;
+      banner.removeAttribute("data-dragging");
+      banner.style.removeProperty("--line-banner-drag");
+      if(banner!==phoneScreen.querySelector(".line-message-notification"))return;
+      if(dismiss){
+        swiped=true;
+        lineDismissMessageNotification();
+        lineFlushPendingMessageNotifications();
+      }else lineScheduleReplyBanner(banner);
+    };
+    banner.addEventListener("pointerdown",event=>{
+      if(event.button!==0||event.isPrimary===false)return;
+      start={id:event.pointerId,y:event.clientY};
+      try{banner.setPointerCapture(event.pointerId)}catch{}
+    });
+    banner.addEventListener("pointermove",event=>{
+      if(!start||event.pointerId!==start.id)return;
+      const dy=Math.min(0,event.clientY-start.y);
+      if(dy<-4||banner.hasAttribute("data-dragging")){
+        banner.setAttribute("data-dragging","");
+        banner.style.setProperty("--line-banner-drag",dy+"px");
+      }
+    });
+    for(const type of ["pointerup","pointercancel","lostpointercapture"])banner.addEventListener(type,finish);
+    return ()=>swiped;
+  }
+  function lineRenderMessageBanner(name,preview,avatar,open,room){
     if(!phoneScreen){showToast(name+" · "+preview);return}
-    lineDismissMessageNotification();
     const banner=document.createElement("button");
     banner.type="button";
     banner.className="line-message-notification";
-    if(room)banner.dataset.replyRoom=room;
-    banner.setAttribute("aria-label",name+"傳來新訊息，點擊開啟聊天");
-    banner.innerHTML='<span class="line-message-notification-avatar-wrap">'+avatar+'</span><span class="line-message-notification-copy"><strong>'+lineEscape(name)+'</strong><span>'+lineEscape(preview)+'</span><small>LINE · 現在</small></span><span class="line-message-notification-chevron">›</span>';
+    banner.dataset.replyRoom=room;
+    banner.dataset.shownAt=String(Date.now());
+    banner.setAttribute("aria-label","LINE，"+name+"，"+preview+"，點一下開啟聊天室");
+    const badge=iconSvg.line.replaceAll("lineBgNew","lineAlertBg").replaceAll("lineBubbleNew","lineAlertBubble");
+    banner.innerHTML='<span class="line-message-notification-portrait" aria-hidden="true"><span class="line-message-notification-avatar-wrap">'+avatar+'</span><span class="line-message-notification-badge">'+badge+'</span></span>'+
+      '<span class="line-message-notification-copy"><span class="line-message-notification-heading"><strong>'+lineEscape(name)+'</strong><small>現在</small></span>'+
+      '<span class="line-message-notification-text" dir="auto">'+lineEscape(preview)+'</span></span>';
+    for(const image of banner.querySelectorAll("img")){
+      image.draggable=false;
+      image.addEventListener("error",()=>{
+        if(image.closest(".line-group-avatar-stack")){image.hidden=true;return}
+        const face=banner.querySelector(".line-message-notification-avatar-wrap");
+        if(face)face.textContent=Array.from(name)[0]||"";
+      },{once:true});
+    }
+    const dismissed=lineBindBannerSwipe(banner);
     banner.addEventListener("click",()=>{
-      lineDismissMessageNotification();
-      if(room)lineDropRoomBanners(room);
+      if(dismissed()||phoneScreen.querySelector(".line-message-notification")!==banner)return;
+      lineDropRoomBanners(room);
       Promise.resolve().then(open).catch(error=>showToast(error.message||"無法開啟聊天")).finally(lineFlushPendingMessageNotifications);
     });
     phoneScreen.appendChild(banner);
-    if(room){
-      banner.dataset.shownAt=String(Date.now());
-      lineScheduleReplyBanner(banner);
-      return banner;
-    }
-    lineMessageNotificationTimer=setTimeout(()=>{
-      lineDismissMessageNotification();
-      lineFlushPendingMessageNotifications();
-    },6500);
+    lineScheduleReplyBanner(banner);
     return banner;
   }
   function lineFlushPendingMessageNotifications(){
-    if(document.hidden||lineMessageNotificationTimer||!linePendingMessageNotifications.length)return;
+    if(document.hidden||lineMessageNotificationTimer!==null||!linePendingMessageNotifications.length)return;
     while(linePendingMessageNotifications.length){
-      const next=linePendingMessageNotifications.shift();
-      if(next.room){
-        const {room,preview,scope,storyId}=next;
-        if(StoryPhone.leaving||scope!==lineReplyCountsKey()||lineViewingReplyRoom(room))continue;
-        const unread=room.startsWith("dm:")?lineCharacterUnreadCount(room.slice(3)):lineReplyCounts()[room];
-        const title=lineReplyRoomTitle(room);
-        if(!unread||!title)continue;
-        lineRenderMessageBanner(title,preview,lineReplyAvatar(room),()=>{
-          roleCheckScope(roleKey());
-          return scope===lineReplyCountsKey()?lineOpenReplyRoom(room,storyId):Promise.resolve();
-        },room);
-        return;
-      }
-      if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===next.characterId)continue;
-      lineShowCharacterMessageNotification(next.characterId,next.messageText,true);
+      const {room,preview,scope,storyId}=linePendingMessageNotifications.shift();
+      if(StoryPhone.leaving||scope!==lineReplyCountsKey()||storyId!==linePushStoryId()||lineViewingReplyRoom(room))continue;
+      const peer=room.startsWith("social:")?lineSocialConversations.find(c=>c.id===room.slice(7)):null;
+      const unread=room.startsWith("social:")?peer?.unreadCount:
+        room.startsWith("dm:")?lineCharacterUnreadCount(room.slice(3)):lineReplyCounts()[room];
+      if(!unread)continue;
+      const title=peer?(peer.title||"LINE 好友"):lineReplyRoomTitle(room);
+      if(!title)continue;
+      const avatar=peer?lineSocialAvatarHtml({displayName:title,avatar:peer.avatar||(peer.type==="group"?"👥":"")},"line-message-notification-avatar"):lineReplyAvatar(room);
+      lineRenderMessageBanner(title,preview,avatar,()=>{
+        roleCheckScope(roleKey());
+        if(scope!==lineReplyCountsKey()||storyId!==linePushStoryId())return;
+        if(peer){
+          if(!lineSocialConversations.some(c=>c.id===peer.id))return;
+          if(activeApp!=="line")launchApp("line");
+          return lineSocialOpenConversation(peer.id);
+        }
+        return lineOpenReplyRoom(room,storyId);
+      },room);
       return;
     }
   }
@@ -7099,7 +7184,16 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         if(activeApp==="line"&&!document.hidden&&lineView==="social-chat"&&lineSocialActiveConversationId===item.id)continue;
         const title=item.title||(item.type==="group"?"玩家群組":"LINE 好友");
         const body=item.lastSenderId===lineSocialProfile?.id?"有新訊息尚未讀取":(item.lastMessage||"傳來一則新訊息");
-        lineSocialNotify("LINE · "+title,body,"line-message-"+item.id);
+        if(document.hidden)lineSocialNotify("LINE · "+title,body,"line-message-"+item.id);
+        else{
+          const sender=item.type==="group"&&item.members?.find(p=>p.id===item.lastSenderId)?.displayName;
+          const scope=lineReplyCountsKey(),preview=(sender?sender+"：":"")+body;
+          // The inbox snapshot is assigned synchronously below. Avoid fetching
+          // /social/messages here because that endpoint also marks the room read.
+          queueMicrotask(()=>{
+            if(!StoryPhone.leaving&&scope===lineReplyCountsKey())lineQueueBanners("social:"+item.id,[preview]);
+          });
+        }
       }
       for(const request of nextIncoming){
         if(!request.requestId||lineSocialLastIncomingRequestIds.has(request.requestId))continue;
@@ -7749,7 +7843,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   // Prepare the turn in page memory. Only a non-exportable response key,
   // routing and device metadata are staged locally for background delivery.
   const lineReplyMailbox=window.LineReplyDelivery?.storage("1206ashin");
-  const lineCachedReplies=new Map(),lineAlreadyNotified=new Set();
+  const lineCachedReplies=new Map(),lineAlreadyNotified=new Map();
   const lineReplyToken=()=>crypto.randomUUID().replace(/-/g,"");
   function lineReplyStamp(room){
     return {room,storyId:linePushStoryId(),owner:rolePlayerScope(),reset:lineStoryMemoryResetAt()};
@@ -7875,9 +7969,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }else if((status?.state==="running"||status?.state==="waiting")&&Date.now()<job.due+150000)return false;
       result=await lineReplyMailbox.take(row,false);
     }
+    if(result?.delivering)return false;
     if(result?.data){
       lineCachedReplies.set(job.id,result.data);
-      if(result.notified)lineAlreadyNotified.add(job.room);
+      if(result.notified||result.notifiedCount)lineAlreadyNotified.set(job.room,result.notified?Infinity:result.notifiedCount);
     }
     return true;
   }
@@ -7886,7 +7981,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const replyKey=lineReplyToken(),row={...lineReplyStamp(room),replyKey};
     const registration=await lineSocialRegisterServiceWorker();
     if(!registration||!await lineReplyMailbox.note(row))return;
-    await lineReplyMailbox.series(replyKey,title,previews,registration,()=>!document.hidden);
+    const sent=await lineReplyMailbox.series(replyKey,title,previews,registration,()=>!document.hidden);
+    if(sent<previews.length&&!document.hidden){
+      const route=await lineReplyMailbox.route(replyKey);
+      if(route&&!route.stop&&!StoryPhone.leaving&&route.owner===rolePlayerScope()&&route.storyId===linePushStoryId()&&
+         route.reset===lineStoryMemoryResetAt()&&!lineViewingReplyRoom(room))lineQueueBanners(room,previews.slice(sent));
+    }
   }
   async function lineOpenReplyPush(replyKey){
     if(!lineReplyMailbox||!LineReplyDelivery.valid(replyKey))return;
@@ -8130,7 +8230,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     try{
       await sendLinePayload(last,queued);
       roleCheckScope(scope);
-      const replies=chat.messages.filter(r=>r.role==="assistant"&&!before.has(r));
+      // A push can append a greeting while the provider is answering.
+      // It owns its own preview and unread count.
+      const replies=chat.messages.filter(r=>r.role==="assistant"&&!r.proactiveMessage&&!r.pushMessage&&!before.has(r));
       if(replies.length)lineNotifyReply("dm:"+id,replies.map(lineMessagePreview));
     }finally{lineQueuedSender=""}
   }

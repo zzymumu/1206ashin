@@ -215,8 +215,11 @@
       return change(row.replyKey,(prev,put,active)=>{
         if(!same(row,prev)||!active(prev))return null;
         if(prev.state==="ready"){
+          // The page can resume between two notifications. Let the sender
+          // finish its current step before claiming the remaining previews.
+          if(prev.deliveringUntil>Date.now()&&!prev.stop)return {delivering:true};
           put({...prev,state:"opened",data:null});
-          return {data:prev.data,notified:prev.notified};
+          return {data:prev.data,notified:!!(prev.notified||prev.stop),notifiedCount:prev.notifiedCount||0};
         }
         if(armed&&prev.state==="waiting"&&prev.until>Date.now())return {pending:true};
         if(prev.state!=="opened")put(null);
@@ -238,12 +241,16 @@
       });
     }
     async function series(replyKey,title,parts,registration,visible){
+      let sent=0;
       for(const [i,body] of parts.entries()){
         if(i)await pause(1550);
         const target=await route(replyKey);
         if(!target||target.stop||await visible())break;
-        await registration.showNotification(title||"LINE",options(replyKey,body,i));
+        try{await registration.showNotification(title||"LINE",options(replyKey,body,i))}
+        catch{break}
+        sent++;
       }
+      return sent;
     }
     function waiting(replyKey){
       return change(replyKey,(row,put,active)=>{
@@ -271,13 +278,21 @@
       const notify=!!sw&&!await visible();
       const ready=await change(replyKey,(prev,put,active)=>{
         if(!same(row,prev)||!active(prev)||prev.state!=="waiting")return false;
-        put({...prev,key:null,device:null,state:"ready",data,notified:notify,until:Date.now()+86400000});
+        // Bound the wait if a browser terminates the worker during delivery.
+        put({...prev,key:null,device:null,state:"ready",data,notified:false,
+          deliveringUntil:notify?Date.now()+5000+1550*parts.length:0,until:Date.now()+86400000});
         return true;
       });
       if(!ready)return;
       if(sw){
+        if(notify){
+          const sent=await series(replyKey,row.title,parts,sw.registration,visible);
+          await change(replyKey,(prev,put)=>{
+            if(same(row,prev)&&prev.state==="ready")
+              put({...prev,deliveringUntil:0,notified:sent===parts.length,notifiedCount:sent});
+          });
+        }
         for(const w of await windows())w.postMessage({type:"LINE_REPLY_READY",replyKey});
-        if(notify)await series(replyKey,row.title,parts,sw.registration,visible);
       }
     }
     return {prune,prepare,drop,take,route,note,receive,series,start};

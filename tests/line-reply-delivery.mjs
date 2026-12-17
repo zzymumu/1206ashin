@@ -112,3 +112,29 @@ test("long encrypted results can be retrieved on this device without a second mo
   await d.push({box:undefined});
   assert.equal(d.notices[0].body,"妳等我一下喔");
 });
+
+test("returning mid-series transfers only the unseen bubbles and never repeats the provider call",async()=>{
+  for(const first of [1,2]){
+    const d=fixture();
+    const parts=["等妳喔","在轉角","妳慢慢來"];
+    await d.setup({reply:parts.join("\n")});
+    let during;
+    d.sw.registration.showNotification=async(title,opts)=>{
+      d.notices.push(opts.body);
+      if(d.notices.length===first){
+        d.tabs.push({url:d.sw.registration.scope,visibilityState:"visible",postMessage:m=>d.messages.push(m)});
+        during=await d.box.take(d.row,true);
+      }
+    };
+    await d.push();
+    assert.equal(during?.delivering,true);
+    assert.deepEqual(d.notices,parts.slice(0,first));
+    assert.equal(d.messages.length,1);
+    const resumed=await d.box.take(d.row,false);
+    assert.equal(resumed.notified,false);
+    assert.equal(resumed.notifiedCount,first);
+    assert.deepEqual([...d.lib.previews(resumed.data,d.row)].slice(resumed.notifiedCount),parts.slice(first));
+    assert.equal(await d.box.take(d.row,false),null);
+    assert.equal(d.calls.length,0);
+  }
+});

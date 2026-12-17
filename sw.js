@@ -1,5 +1,5 @@
 
-if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c2","./assets/line-reply.js?v=20261217a");
+if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c2","./assets/line-reply.js?v=20261217b");
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 const LINE_PUSH_HISTORY_DB = "1206ashin-line-history";
 const LINE_PUSH_APP_PREFIX = "1206ashin";
@@ -193,7 +193,13 @@ self.addEventListener("push", event => {
     if (!await linePushIsActive(data.storyId).catch(() => true)) return;
     if(player&&player!==await linePushRoute("player").catch(()=>null))return;
     if (follow && !await linePushFollowRoute(data).catch(()=>null)) return;
-    await self.registration.showNotification(title, options);
+    // This scheduled Web Push owns its preview. Tell the page to update
+    // history and badges without announcing the same message a second time.
+    let systemShown=false;
+    try{
+      await self.registration.showNotification(title, options);
+      systemShown=true;
+    }catch{}
     try {
       if (totalUnread !== undefined && self.navigator && typeof self.navigator.setAppBadge === "function") {
         if (totalUnread > 0) await self.navigator.setAppBadge(totalUnread);
@@ -203,7 +209,7 @@ self.addEventListener("push", event => {
     const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of clientsList) {
       if (client.url?.startsWith(self.registration.scope) && typeof client.postMessage === "function") {
-        client.postMessage({ type: "LINE_PUSH_RECEIVED", characterId, storyId: String(data.storyId || ""), pushId: String(data.id || "") });
+        client.postMessage({ type: "LINE_PUSH_RECEIVED", systemShown, characterId, storyId: String(data.storyId || ""), pushId: String(data.id || "") });
       }
     }
   })());

@@ -12,7 +12,10 @@ function part(start,end){
 const code=[
   part('lineRoleDisplay','lineRoomAvatar'), part('roleLabel','roleAvatar'),
   part('lineAppUnreadCount','lineUpdateAppUnreadBadge'),
-  part('lineReplyCountsKey','lineSocialHandleServiceWorkerMessage')
+  part('lineReplyCountsKey','lineSocialHandleServiceWorkerMessage'),
+  part('lineSocialApplyInboxSnapshot','lineSocialStartInboxPolling'),
+  html.slice(html.indexOf('  async function lineFlushDirectText('),html.indexOf('  function linePersonaEditorScope(')),
+  html.slice(html.indexOf('  async function linePushHandleIncoming('),html.indexOf('  function linePushHasDevice('))
 ].join('\n');
 
 function phone(scope='one/A',store=new Map()){
@@ -20,9 +23,20 @@ function phone(scope='one/A',store=new Map()){
   const hidden=[],direct=new Map();
   const env={
     window:{addEventListener(){}},document:{hidden:false,addEventListener(){},createElement(){
-      return {dataset:{},setAttribute(){},addEventListener(type,fn){this[type]=fn},remove(){banner=null}};
+      const attrs=new Map();
+      return {dataset:{},querySelectorAll:()=>[],style:{setProperty(){},removeProperty(){}},
+        setAttribute:(k,v)=>attrs.set(k,v),hasAttribute:k=>attrs.has(k),removeAttribute:k=>attrs.delete(k),
+        addEventListener(type,fn){this[type]=fn},remove(){if(this===banner)banner=null}};
     }},
-    StoryPhone:{leaving:false},phoneScreen:{querySelector:()=>banner,appendChild:el=>banner=el},
+    iconSvg:{line:'<svg id="lineBgNew"></svg>'},lineCharacterAvatarSrc:()=>'',
+    lineActiveStoryId:scope,StoryPhone:{leaving:false,device:scope},phoneScreen:{querySelector:()=>banner,appendChild(el){
+      assert.equal(banner,null,'the previous banner must be gone before the next one arrives');
+      banner=el;
+    }},
+    lineSocialFriends:[],lineSocialIncoming:[],lineSocialOutgoing:[],lineSocialConversations:[],
+    lineSocialInboxSnapshotReady:true,lineSocialLastUnreadMessageIds:new Map(),lineSocialProfile:{id:'me'},
+    lineSocialAvatarHtml:()=>'',lineSocialNotify:assert.fail,
+    lineSocialOpenConversation(id){env.lineSocialActiveConversationId=id;env.lineView='social-chat';env.renderLine()},
     localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
     Date:{now:()=>now},setTimeout(fn,delay){timer={fn,at:now+delay};return 1},clearTimeout(){timer=null},queueMicrotask,
     activeApp:'notes',activeLineTab:'chat',lineView:'tabs',roleRoomId:'',lineActiveCharacterId:'',
@@ -138,4 +152,114 @@ test('tapping or entering a room cancels its remaining previews without clearing
     assert.equal(p.banner,null);
     assert.equal(p.env.lineCurrentReplyRoom(),'role:team');
   }
+});
+
+test('one LINE banner per bubble across scheduled and ordinary messages, with no premature replacement',()=>{
+  const p=phone();
+  p.post('band',['群聊']);
+  p.advance(300);
+  p.env.lineShowCharacterMessageNotification('lead','私訊一',false,1);
+  p.env.lineShowCharacterMessageNotification('lead','私訊二',false,1);
+  p.advance(1299);
+  assert.match(p.banner.innerHTML,/群聊/);
+  assert.match(p.banner.innerHTML,/lineAlertBg/);
+  assert.match(p.banner.innerHTML,/<small>現在<\/small>/);
+  assert.doesNotMatch(p.banner.innerHTML,/chevron|私訊/);
+  p.advance(1);assert.match(p.banner.innerHTML,/私訊一/);
+  p.advance(1600);assert.match(p.banner.innerHTML,/私訊二/);
+  p.advance(5000);assert.equal(p.banner,null);
+  assert.equal(p.badge(),3);
+});
+
+test('swiping up dismisses only the current preview and cannot navigate or mark it read',async()=>{
+  const p=phone();
+  p.post('role:team',['第一句','第二句']);
+  const first=p.banner;
+  for(const [type,clientY] of [['pointerdown',90],['pointermove',75],['pointerup',55]]){
+    first[type]({type,pointerId:7,button:0,clientY});
+  }
+  first.click();
+  await new Promise(r=>setImmediate(r));
+  assert.equal(p.env.activeApp,'notes');
+  assert.match(p.banner.innerHTML,/第二句/);
+  assert.equal(p.badge(),2);
+  p.advance(5000);assert.equal(p.banner,null);
+  assert.equal(p.badge(),2);
+});
+
+test('foreground social inbox snapshots share the slot without firing native notifications or reading the room',async()=>{
+  const p=phone();
+  p.post('band',['還在這裡']);
+  const row={type:'group',id:'friends',title:'朋友<群>',lastSenderId:'b',members:[{id:'b',displayName:'貓'}],
+    lastMessage:'宵夜',unreadCount:1,latestUnreadMessageId:'m1'};
+  const update=()=>p.env.lineSocialApplyInboxSnapshot({},{conversations:[row]},{notifyIncoming:true});
+  update();update();
+  await new Promise(r=>setImmediate(r));
+  assert.equal(p.banner.dataset.replyRoom,'band');
+  p.advance(1600);
+  assert.equal(p.banner.dataset.replyRoom,'social:friends');
+  assert.match(p.banner.innerHTML,/朋友&lt;群>/);
+  assert.match(p.banner.innerHTML,/貓：宵夜/);
+  p.advance(1600);assert.equal(p.banner.dataset.shownAt,'1600');
+  await p.tap();
+  assert.equal(p.env.lineCurrentReplyRoom(),'social:friends');
+  assert.equal(p.banner,null);
+  assert.equal(p.badge(),1);
+});
+
+test('receive both bubbles from one service worker greeting while sending, without double counting or replay',async()=>{
+  const p=phone(),chat={messages:[{content:'待傳送'}]};
+  const data={pushId:'daily-1',characterId:'lead',storyId:'one/A'};
+  const messages=['晚安','好夢'].map((content,i)=>({content,pushMessage:true,id:'push-daily-1-'+i}));
+  Object.assign(p.env,{
+    lineStore:{chats:{lead:chat}},lineFixedOwner:'one',rolePlayerScope:()=>'one',lineSending:true,
+    linePushHistoryStorageId:()=>'lead',readLineHistory:async()=>({lastPushId:data.pushId,messages}),
+    linePushApplyStoredRecord:(id,stored)=>chat.lastPushId=stored.lastPushId,
+    lineOwnedRows:rows=>rows,lineMessagePreview:m=>m.content
+  });
+  p.env.lineAddCharacterUnread('lead',2);
+  await p.env.linePushHandleIncoming(data);
+  await p.env.linePushHandleIncoming(data);
+  assert.equal(chat.messages.length,3);
+  assert.match(p.banner.innerHTML,/晚安/);
+  p.advance(1600);assert.match(p.banner.innerHTML,/好夢/);
+  p.advance(1600);assert.equal(p.banner.dataset.shownAt,'1600');
+  p.advance(3400);assert.equal(p.banner,null);
+  assert.equal(p.badge(),2);
+});
+
+test('a scheduled push that interrupts an API call keeps one unread per message and no duplicate banner',async()=>{
+  for(const systemShown of [true,false]){
+    const p=phone(),chat={messages:[{role:'user',lineQueued:true,type:'text',id:'mine',content:'哈囉'}]};
+    const data={pushId:'daily-2',characterId:'lead',storyId:'one/A',systemShown};
+    const greeting={role:'assistant',pushMessage:true,proactiveMessage:true,id:'push-daily-2-0',content:'早安'};
+    Object.assign(p.env,{
+      lineStore:{chats:{lead:chat}},lineFixedOwner:'one',rolePlayerScope:()=>'one',lineSending:true,
+      linePushHistoryStorageId:()=>'lead',readLineHistory:async()=>({lastPushId:data.pushId,messages:[greeting]}),
+      linePushApplyStoredRecord:()=>p.env.lineAddCharacterUnread('lead',1),
+      lineOwnedRows:rows=>rows,lineMessagePreview:m=>m.content,lineApiContent:m=>m.content,
+      async sendLinePayload(){
+        await p.env.linePushHandleIncoming(data);
+        chat.messages.push({role:'assistant',content:'哈囉呀'});
+      }
+    });
+    await p.env.lineFlushDirectText('lead','mine');
+    assert.equal(p.badge(),2);
+    if(!systemShown){
+      assert.match(p.banner.innerHTML,/早安/);
+      p.advance(1600);
+    }
+    assert.match(p.banner.innerHTML,/哈囉呀/);
+    p.advance(5000);assert.equal(p.banner,null);
+  }
+});
+
+test('a reply resumed after one system preview starts with bubble two, counts the whole reply once',()=>{
+  const p=phone();
+  p.env.lineAlreadyNotified=new Map([['dm:lead',1]]);
+  p.post('dm:lead',['手機已顯示','遊戲第二句','遊戲第三句']);
+  assert.match(p.banner.innerHTML,/遊戲第二句/);
+  p.advance(1600);assert.match(p.banner.innerHTML,/遊戲第三句/);
+  p.advance(5000);assert.equal(p.banner,null);
+  assert.equal(p.badge(),3);
 });
