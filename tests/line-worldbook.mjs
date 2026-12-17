@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
+import '../assets/line-worldbook.js';
+
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const start=html.indexOf('  function linePersonaKey(');
 const end=html.indexOf('  // Each room owns',start);
@@ -71,4 +73,82 @@ test('all 8000 characters reach the correct contact and reload. Overflow cannot 
   d.save('chen',{style:'',personality:''});
   assert.equal(d.payload(['chen']).linePersonas,undefined);
   assert.equal(d.restaged,4);
+});
+
+function readWordBytes(bytes,name='語氣.doc'){
+  return globalThis.LineWorldBook.readWord({name,size:bytes.length,
+    arrayBuffer:async()=>Uint8Array.from(bytes).buffer});
+}
+
+// CFB v3 with a directory, FAT and two 4096-byte streams. Word 97's
+// piece table points to one compressed and one UTF-16LE run.
+function word97({encrypted=false,cycle=false,badPiece=false}={}){
+  const b=Buffer.alloc(19*512),end=0xfffffffe,none=0xffffffff;
+  const u16=(at,n)=>b.writeUInt16LE(n,at),u32=(at,n)=>b.writeUInt32LE(n,at);
+  b.write('d0cf11e0a1b11ae1',0,'hex');
+  u16(24,0x3e);u16(26,3);u16(28,0xfffe);u16(30,9);u16(32,6);
+  u32(44,1);u32(48,1);u32(56,4096);u32(60,end);u32(68,end);
+  b.fill(0xff,80,1024); // first DIFAT entry is sector 0
+  u32(512,0xfffffffd);u32(516,end);
+  for(let i=2;i<18;i++)u32(512+4*i,i===9||i===17?end:i+1);
+  if(cycle)u32(520,2);
+  function entry(id,name,sector,left=none){
+    const at=1024+128*id;
+    b.write(name,at,'utf16le');u16(at+64,2*(name.length+1));
+    b[at+66]=id?2:5;b[at+67]=id===2?0:1;
+    u32(at+68,left);u32(at+72,none);u32(at+76,id?none:1);
+    u32(at+116,sector);u32(at+120,id?4096:0);
+  }
+  entry(0,'Root Entry',end);entry(1,'WordDocument',2,2);entry(2,'1Table',10);
+  const w=3*512,t=11*512+64,latin='Hello\r',zh='妳到家了嗎？\r',count=latin.length+zh.length;
+  u16(w,0xa5ec);u16(w+2,0xc1);u16(w+6,0x409);u16(w+10,encrypted?0x13f4:0x12f4);
+  u16(w+12,0xbf);u32(w+24,2048);u32(w+28,2048+latin.length+2*zh.length);
+  u16(w+32,14);u16(w+62,22);u32(w+64,4096);u32(w+76,count);u16(w+152,93);
+  u32(w+418,64);u32(w+422,33); // fcClx, lcbClx
+  b[t]=2;u32(t+1,28);u32(t+9,latin.length);u32(t+13,count);
+  u32(t+19,0x40000000+2*2048);u32(t+27,badPiece?4094:2048+latin.length);
+  b.write(latin,w+2048,'latin1');b.write(zh,w+2048+latin.length,'utf16le');
+  return b;
+}
+
+test('Word 97 preserves mixed single-byte and UTF-16 text in paragraph order',async()=>{
+  assert.equal(await readWordBytes(word97()),'Hello\n妳到家了嗎？');
+});
+
+test('Word import rejects encrypted files, corrupt streams and invalid archives',async()=>{
+  await assert.rejects(readWordBytes(word97({encrypted:true})),/密碼/);
+  for(const b of [Buffer.from('renamed text'),word97({cycle:true}),word97({badPiece:true})]){
+    await assert.rejects(readWordBytes(b),/Word/);
+  }
+  await assert.rejects(readWordBytes(Buffer.from('PK\x03\x04truncated'),'語氣.docx'),/Word/);
+});
+
+test('Word 97 reads a short 0Table from the root mini stream',async()=>{
+  const b=word97(),end=0xfffffffe;
+  function put(at,value){b.writeUInt32LE(value,at)}
+  put(60,11);put(64,1); // one mini-FAT sector
+  put(512+4*10,end);put(512+4*11,end);
+  put(1024+116,10);put(1024+120,128);
+  b.write('0Table',1024+256,'utf16le');
+  put(1024+256+116,0);put(1024+256+120,97);
+  put(12*512,1);put(12*512+4,end);
+  b.writeUInt16LE(0x10f4,3*512+10);
+  assert.equal(await readWordBytes(b),'Hello\n妳到家了嗎？');
+});
+
+test('Word picker keeps text formats and rejects excessive XML before inflating a DOCX',async()=>{
+  const types=html.match(/data-voice-file accept="([^"]+)"/)[1].split(',');
+  for(const ext of ['.doc','.docx','.json','.txt','.md'])assert.ok(types.includes(ext));
+  assert.match(html,/assets\/line-worldbook\.js/);
+  const name='word/document.xml',dir=30+name.length,end=dir+46+name.length;
+  const zip=Buffer.alloc(end+22);
+  zip.writeUInt32LE(0x04034b50,0);zip.writeUInt16LE(8,8);
+  zip.writeUInt16LE(name.length,26);zip.write(name,30);
+  zip.writeUInt32LE(0x02014b50,dir);zip.writeUInt16LE(8,dir+10);
+  zip.writeUInt32LE(0x7fffffff,dir+24);
+  zip.writeUInt16LE(name.length,dir+28);zip.write(name,dir+46);
+  zip.writeUInt32LE(0x06054b50,end);
+  zip.writeUInt16LE(1,end+8);zip.writeUInt16LE(1,end+10);
+  zip.writeUInt32LE(end-dir,end+12);zip.writeUInt32LE(dir,end+16);
+  await assert.rejects(readWordBytes(zip,'語氣.docx'),/正文太大/);
 });

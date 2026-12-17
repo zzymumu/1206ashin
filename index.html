@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/story-phone.js?v=4"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
+<script src="assets/line-worldbook.js?v=20261217word"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -2257,7 +2258,8 @@ form:has(>.line-persona-fields>.line-voice-preview:not([hidden]))>:is(.role-save
   display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:7px 11px;
   border:0;border-radius:10px;background:transparent;color:var(--voice-accent);font-size:14px;font-weight:600;cursor:pointer
 }
-.line-voice-import button{background:#08aa5915}
+.line-voice-import button{background:#08aa5915;flex:none;white-space:nowrap}
+.line-voice-import small{text-align:right;text-wrap:balance}
 .line-voice-import svg{width:18px;height:18px}
 .line-voice-preview:not([hidden]){display:grid;gap:9px;min-width:0;grid-template-columns:minmax(0,1fr);padding:12px;border:1px solid #08aa5945;border-radius:14px}
 .line-voice-preview .role-field textarea{min-height:140px}
@@ -8369,9 +8371,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       ${field("personaPersonality","個性",prefs.personality||"","例如，嘴硬心軟，習慣用行動照顧人",800)}
       ${field("personaStyle","說話語氣",prefs.style||"","自己寫，或匯入世界書。例：回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音",lineVoiceLimit)}
       <div class="line-voice-import">
-        <input type="file" data-voice-file accept=".json,.txt,.md,.markdown,application/json,text/plain,text/markdown" hidden>
+        <input type="file" data-voice-file accept=".doc,.docx,.json,.txt,.md,.markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json,text/plain,text/markdown" hidden>
         <button type="button" data-voice-action="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.8-10-1.8v14c4-1 7-.2 10 1.8 3-2 6-2.8 10-1.8v-14c-4-1-7-.2-10 1.8zM12 6v14"/></svg>匯入世界書</button>
-        <small>JSON、TXT、MD</small>
+        <small>DOC、DOCX、JSON、TXT、MD</small>
       </div>
       <p role="status" data-voice-notice></p>
       <div class="line-voice-preview" hidden>
@@ -8439,8 +8441,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     notice.textContent="正在讀取世界書";
     try{
       if((file?.size||pasted.length)>2*1024*1024)throw Error("世界書超過 2 MB，請先取出語氣相關的條目");
-      if(file&&!/\.(json|txt|md|markdown)$/i.test(file.name))throw Error("請選擇 JSON、TXT 或 MD 檔案");
-      const entries=lineVoiceEntries(file?await file.text():pasted,file?.name);
+      if(file&&!/\.(json|txt|md|markdown|docx?)$/i.test(file.name))throw Error("請選擇 DOC、DOCX、JSON、TXT 或 MD 檔案");
+      const word=file&&/\.docx?$/i.test(file.name);
+      if(word&&!globalThis.LineWorldBook)throw Error("Word 讀取功能尚未載入，請重新整理後再試一次");
+      const source=word?await globalThis.LineWorldBook.readWord(file):file?await file.text():pasted;
+      const entries=lineVoiceEntries(source,file?.name);
       if(!fields.isConnected)return;
       const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
       if(fields.dataset.personaScope!==linePersonaEditorScope(id))throw Error("角色已變更，請重新匯入");
