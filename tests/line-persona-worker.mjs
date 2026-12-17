@@ -175,3 +175,78 @@ test('group defaults are suppressed only for the speaker with the edited speakin
     }
   }
 });
+
+test('LINE localizes only outgoing speech, keeping player text, worldbook style and negative statements intact',async t=>{
+  const send=capture(t);
+  const messages=[{role:'user',content:'吃饱了没？我打车去拿外卖和充电宝'}];
+  const style='【稱呼】叫我小海豹。例句「小海豹，妳到家了沒呀？」';
+  const dm=await send({messages,linePersonas:{[lead]:{style}}},()=>'小海豹，妳到家了沒呀？吃飽了沒？');
+  assert.equal(dm.data.reply,'小海豹，妳到家了嗎？吃飽了嗎？');
+  assert.deepEqual(dm.calls[0].at(-1),messages[0]);
+  assert.ok(dm.system[0].includes(style));
+  const plain=await send({linePersonas:{}},()=>'還沒，我回來了沒多久');
+  assert.equal(plain.data.reply,'還沒，我回來了沒多久');
+  const words=await send({linePersonas:{}},()=>'我先打車，記得拿外賣跟充電寶');
+  assert.equal(words.data.reply,'我先叫車，記得拿外送跟行動電源');
+});
+
+test('LINE built-in and custom groups retain speaker IDs when localizing each bubble',async t=>{
+  const send=capture(t);
+  const group=await send({characterId:'group',groupMode:true},()=>JSON.stringify({messages:[
+    {speaker:'ashin',text:'吃飽了沒？'},{speaker:'stone',text:'妳到家了沒呀？'}
+  ]}));
+  assert.deepEqual(group.data.groupMessages,[
+    {speaker:'ashin',text:'吃飽了嗎？'},{speaker:'stone',text:'妳到家了嗎？'}
+  ]);
+  for(const ids of [['extra'],['extra','other']]){
+    const input={roleFriendChat:true,roleGroup:ids.length>1,members:ids.map(id=>({id,name:id})),
+      transcript:[{speaker:'user',text:'我在等外賣',visibleTo:ids}]};
+    const result=await send(input,messages=>{
+      const speaker=messages[0].content.match(/本次發言角色 ID：([\w-]+)/)[1];
+      const text=speaker==='extra'?'吃飽了沒？':'妳到家了沒呀？';
+      return JSON.stringify({replies:[{speaker,text}]});
+    });
+    const replies=Object.fromEntries(result.data.roleReplies.map(row=>[row.speaker,row.text]));
+    assert.equal(replies.extra,'吃飽了嗎？');
+    if(ids.length>1)assert.equal(replies.other,'妳到家了嗎？');
+  }
+});
+
+test('LINE sends the same localized wording to speech synthesis and to the chat',async t=>{
+  const send=capture(t);
+  const chat=globalThis.fetch,spoken=[];
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const body=JSON.parse(init.body);
+    if(body.messages)return chat(url,init);
+    spoken.push(body.text);
+    return new Response(Uint8Array.of(1,2,3),{headers:{'Content-Type':'audio/mpeg'}});
+  });
+  const apiConfig={provider:'deepseek',model:'deepseek-v4-pro',apiKey:'test-only',ttsApiKey:'test-only',ttsVoiceId:'test-voice'};
+  const {data}=await send({voiceReplyMode:true,apiConfig},()=>'妳到家了沒呀？吃飽了沒？');
+  assert.equal(data.voiceRequested,true);
+  assert.equal(data.reply,'妳到家了嗎？吃飽了嗎？');
+  assert.equal(spoken.join(''),data.reply);
+  assert.equal(data.voiceMessages.map(row=>row.text).join(''),data.reply);
+});
+
+test('LINE calendar and speech distinguish direct and embedded questions, titles and ordinary negatives',async t=>{
+  const send=capture(t);
+  const calendar=await send({lineCalendar:true},()=>'好啊，等一下見\n[[CALENDAR_ASK:妳準備好了沒？]]');
+  assert.equal(calendar.data.calendarAsk,'妳準備好了嗎？');
+  assert.doesNotMatch(calendar.data.reply,/CALENDAR_ASK/);
+  const {taiwanSpeech}=await import('../worker/taiwan-voice.js');
+  for(const [before,after] of [
+    ['吃了沒？我來看看妳回了沒','吃了嗎？我來看看妳有沒有回我'],
+    ['妳有吃東西了沒呀？忙完沒？','妳有吃東西嗎？忙完了嗎？'],
+    ['妳到了沒🥺','妳到了嗎🥺'],
+    ['我剛剛給妳發訊息，啥時候能視頻聊天？','我剛剛傳訊息給妳，什麼時候能視訊通話？'],
+    ['台北地鐵跟上海地鐵','台北捷運跟上海地鐵']
+  ]){
+    assert.equal(taiwanSpeech(before),after);
+    assert.equal(taiwanSpeech(after),after);
+  }
+  for(const original of ['我到了沒看到妳','等了沒幾分鐘','妳有沒有吃飯？','我還沒，沒事啦',
+    '收到好消息，研究開發資訊','美團外賣','妳說「吃飯了沒？」','《妳到家了沒》','https://example.test/打車']){
+    assert.equal(taiwanSpeech(original),original);
+  }
+});

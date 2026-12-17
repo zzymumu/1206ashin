@@ -1,5 +1,5 @@
 
-if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261216c2","./assets/line-reply.js?v=20261217c");
+if(typeof importScripts==="function")importScripts("./assets/line-calendar.js?v=20261217tw","./assets/line-reply.js?v=20261217c");
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 const LINE_PUSH_HISTORY_DB = "1206ashin-line-history";
 const LINE_PUSH_APP_PREFIX = "1206ashin";

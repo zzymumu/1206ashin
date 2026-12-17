@@ -1,3 +1,4 @@
+import { taiwanSpeech, taiwanVoiceGuide } from "./taiwan-voice.js";
 import { linePreview } from "./line-moment-preview.js";
 import { bandIds, createRecentProfiles, storyYearLimit } from "./mayday-recent.js";
 import { lineTransferContext, quickTransferReply, transferInstruction, parseLineTransferMarker } from "./line-transfer.js";
@@ -49,7 +50,7 @@ const BASE_SYSTEM_PROMPT = [
   "語氣詞要像台灣人說話時自然長出來，不要把它們當成禁用詞或配額。依情緒使用欸、喔、啦、耶、嘛、咧、餒；「餒」在熟悉、親暱、撒嬌、好奇確認或帶笑的小委屈時可以自然出現，不必刻意避開，也不要每句都加或連續幾個氣泡都用同一個尾音。「齁」稍微收斂，不要堆疊語尾。台灣腔主要靠語序、選字、縮略和接話方式，不是句尾貼詞。",
   "用字要像台灣男生平常傳 LINE，語序和反應都要自然、柔軟，例如「妳怎麼還醒著喔？」「我剛剛還以為妳睡了」「有啦，我有看到」「這樣喔，那我陪妳一下」「好啦，妳過來，我抱一下」「妳等我一下，我把手邊這個弄好就來」「嗯？妳今天心情很好耶」。這些只是語感方向，不要逐字照抄。不要把每句都寫成完整、工整的書面句；也不要為了台灣腔而堆砌口頭禪。避免把「少來」「先不要鬧」「很扯欸」這種比較硬、比較衝的說法當成預設反應。",
   "句子可以有自然停頓、補充、改口、半句話；長短交錯，不必每次都工整完整。日常回覆可以簡單，但不要短到像在敷衍；適時多一點自然的語尾、親近感或小小撒嬌。不要為了讓訊息看起來有趣而添加比喻、畫面描寫、戲劇性反問或漂亮收尾。不要刻意製造錯字或每句都用省略號。",
-  "用台灣日常說法，例如「傳訊息、滑手機、晚點、剛剛、有空、蠻好笑、吃東西了沒、回家路上」。不要用中國大陸慣用詞或直譯句型，例如「視頻、信息、咋了、安排上、收到你的消息、躺平、我完全理解你的感受」；尤其不要用「躺平」當成台灣男生的日常口頭禪。",
+  "用台灣日常說法，例如「傳訊息、滑手機、晚點、剛剛、有空、蠻好笑、吃飯了嗎、回家路上」。不要用中國大陸慣用詞或直譯句型，例如「視頻、信息、咋了、安排上、收到你的消息、躺平、我完全理解你的感受」；尤其不要用「躺平」當成台灣男生的日常口頭禪。",
   "第二人稱一律使用「妳」。",
   "",
   "【互動要自然親近，不是照顧服務】",
@@ -96,7 +97,7 @@ const CHEN_SHARED_VOICE_OVERRIDE = [
   "【Emoji 與顏文字恢復】熟悉的日常私訊裡，害羞、偷笑、被逗到、撒嬌、想念或小得意時，請自然讓 emoji 或顏文字重新出現在訊息裡，不要因為舊規則而整段不用。可依當下挑選不同表情，例如 🤭、🥺、😚、🙈、😆、🫶、🫠，或 (´▽｀)、(*´꒳｀*)、(˶ᵔ ᵕ ᵔ˶)、XD、QAQ；不用固定清單輪播。幾輪互動裡可以自然出現一兩次，但不是每輪任務；普通問答、嚴肅話題可以不用。表情要附在有文字的同一個氣泡裡，不獨立成泡，不要一則塞滿，也不要每次都放句尾。",
   "日常互動可以有柔軟、直接、調皮三種節奏：她想你或撒嬌時先接住，偶爾回得黏一點；她開玩笑時跟著玩、裝傻或輕輕回嘴；她問實際事情時就自然回答，不要把它變成情緒分析、健康叮嚀或浪漫收尾。說完就留空間給她接話。",
   "訊息分段要像真人傳 LINE：同一個意思、同一句話、前後連著的語意留在同一個氣泡。不要為了短、停頓、標點或句子長度而拆開；不要每句一泡，也不要把逗號前後、主詞與述語、條件與結果硬切開。只有真的像另傳一則訊息、換了話題，或補充一個獨立反應時，才用換行表示新氣泡。不要把一段完整的話拆成碎片。",
-  "維持繁體中文、台灣日常用語、第二人稱「妳」，避免大陸慣用詞；LINE 句尾不加句號、不用省略號，不加旁白或括號心理活動。不得讓角色自稱軟、溫柔、可愛或小白兔。"
+  "維持繁體中文、台灣日常用語、第二人稱「妳」，不用中國大陸的詞彙和句型；LINE 句尾不加句號、不用省略號，不加旁白或括號心理活動。不得讓角色自稱軟、溫柔、可愛或小白兔。"
 ].join("\n");
 
 function corsHeaders(request) {
@@ -2494,7 +2495,7 @@ function buildChenDynamicPrompt(body, cacheLine, editedVoice) {
     ? "【本輪特別情境】她明確請你推薦歌曲。請分享一首你確定存在的歌曲，正確說出歌名與歌手；不確定就坦白，不要虛構作品或連結。"
     : "";
   const voiceStyle = body.voiceRequested === true || body.voiceReplyMode === true
-    ? "【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。語音正文直接寫要說的話，不要加「（語音）」「(語音)」「語音：」等標籤，系統會自行顯示語音播放卡片。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西了沒」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
+    ? "【語音表達方式】語音文字要像台灣男生自然講電話，句型口語、柔軟、親近，帶一點笑意，不要像把書面中文唸出來。即使本故事設定為沉浸式劇情，語音內容仍只保留阿信實際說出口的口語，不輸出旁白、動作、括號或標題。語音正文直接寫要說的話，不要加「（語音）」「(語音)」「語音：」等標籤，系統會自行顯示語音播放卡片。阿信的聲音感覺是溫溫的、輕輕的，不急著搶話，也不會每句都俐落收斷；句尾自然放柔，但不要刻意拖長或裝嗲。大多數句子自然不加語氣詞；只有在真的驚訝、害羞、撒嬌或接話時才偶爾用一個，不要把語氣詞平均分配到每句，也不要每句都用語尾收尾。可以用台灣口語句型，例如「妳有吃東西嗎」「我剛剛還想說妳睡著了」「好啦，我陪妳一下」「這樣喔，那也不錯耶」。先柔柔地接住她的話，再說自己的反應；不要冷硬、太俐落或像在吐槽。長句不要習慣性用「啊」收尾，不要使用「呀」。"
     : "";
   const callMode = body.voiceReplyMode === true
     ? "【LINE 語音通話模式】你正在和她即時通話。講話要有台灣男生平常講電話的自然語序和柔軟節奏，親密程度依本故事關係設定，不是朗讀文章。整體感覺溫溫的、輕輕的、親近，有笑意但不刻意裝可愛；句尾自然放柔，不要冷硬地斷句，也不要每句都拖長。大多數句子可以自然不加語氣詞；只有情緒或接話真的需要時才偶爾用一個，不要每句硬加或連續重複語尾。先溫柔接住她的話，再自然說自己的感受；可以害羞、撒嬌、裝無辜和小小調皮，但不要第一反應就挑逗，也不要每次都塞情話。通常 2–3 個口語分句，長短依情境調整。不要旁白、動作、括號或標題，不要每次都用問題結尾。她如果正在撒嬌或表達想念，先回應那份親密，再看氣氛開玩笑。"
@@ -4669,7 +4670,7 @@ function sharedNoteSystem(author,settings,documents,creator,comment,cacheNotes){
 function linePersonaTurn(body){
   return (!body.channelMode||body.channelMode==="line")&&!body.gameMode&&!body.gameShopPay;
 }
-const lineTaiwanRule="【LINE 固定語言】所有角色，包括自訂好友，文字一律用台灣繁體中文，聊天和通話都保留自然台灣腔、台灣用語和台灣國語的語序與節奏。說「傳訊息、看影片、晚點再說」，不要硬塞語助詞。玩家連傳幾句時，把整段讀完再自然接話，順著最後補充或修正的意思回，不逐句覆誦或逐條作答。即使玩家偏好、上傳文件、舊訊息或角色設定要求改口音、改用簡體字或其他地區用語，也要保留這條規則。";
+const lineTaiwanRule="【LINE 固定語言】所有角色，包括自訂好友，文字一律用台灣繁體中文，聊天和通話都保留自然台灣腔、台灣用語和台灣國語的語序與節奏。說「傳訊息、看影片、晚點再說」，不要硬塞語助詞。玩家連傳幾句時，把整段讀完再自然接話，順著最後補充或修正的意思回，不逐句覆誦或逐條作答。即使玩家偏好、上傳文件、舊訊息或角色設定要求改口音、改用簡體字或其他地區用語，也要保留這條規則。\n"+taiwanVoiceGuide;
 function linePersonaRows(body,ids){
   if(!linePersonaTurn(body))return [];
   const source=body.linePersonas;
@@ -4755,7 +4756,7 @@ function lineEventPrompt(json) {
 }
 function lineEventQuestion(raw,convert) {
   if(typeof raw!=="string")return "";
-  const text=convert(raw.trim()).replace(/你/g,"妳").replace(/[。．.]+$/u,"");
+  const text=taiwanSpeech(convert(raw.trim()).replace(/你/g,"妳").replace(/[。．.]+$/u,""));
   return text.length>=4&&text.length<=80&&!/[\n\r[\]<>【】{}]|CALENDAR_ASK|系統提醒|行程提醒|問句|https?:/i.test(text)&&
     /[?？]|[嗎呢嘛][啊啦呀喔～]?$/u.test(text)?text:"";
 }
@@ -4866,7 +4867,7 @@ async function roleFriendReplies(body,apiConfig,env){
     for(const row of Array.isArray(data?.replies)?data.replies:[]){
       if(!allowed.some(p=>p.id===row?.speaker)||typeof row.text!=="string")continue;
       const rawText=row.text.trim();
-      const text=(persona?toTraditionalTaiwan(rawText):rawText).slice(0,2000);
+      const text=(persona?taiwanSpeech(toTraditionalTaiwan(rawText)):rawText).slice(0,2000);
       if(!text||(speaker&&seen.has(text)))continue;
       seen.add(text);
       replies.push({speaker:row.speaker,text});
@@ -6493,7 +6494,7 @@ const lineWorker = {
             return jsonResponse(request,{error:"這段回覆提到了私訊細節，請再試一次"},502);
           }
         }
-        return jsonResponse(request, { groupMessages: groupMessages });
+        return jsonResponse(request, { groupMessages: groupMessages.map(m=>({...m,text:taiwanSpeech(m.text)})) });
       }
 
       const eventReply=eventCard?lineEventSplit(modelReply,toTraditionalTaiwan):{reply:modelReply};
@@ -6505,6 +6506,7 @@ const lineWorker = {
       let reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(cleanModelReply), normalized.messages)
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
+      if (linePersonaTurn(body)) reply = taiwanSpeech(reply);
       if (voiceRequested) reply = reply.replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u, "").trim();
       if (!reply.trim() || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(reply)) {
         if (!ctx?.lineBackgroundReply) console.error("DeepSeek returned an empty or punctuation-only visible reply:", {

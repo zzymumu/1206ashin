@@ -20,9 +20,9 @@
     const meeting=/面試|報告|考試|開會|會議|上課|簡報/.test(name);
     const meal=/早餐|午餐|晚餐|吃飯|聚餐|火鍋|約飯/.test(name);
     const topic=trip?"妳的票在手邊嗎？":check?"該帶的都有帶嗎？":meeting?"要用的東西都在手邊嗎？":
-      meal?"妳想好要吃什麼了沒？":place?"妳到"+place+"附近了嗎？":"妳那邊還順利嗎？";
+      meal?"妳想好要吃什麼了嗎？":place?"妳到"+place+"附近了嗎？":"妳那邊還順利嗎？";
     switch(id){
-      case "monster":return trip?"欸，"+title+"快到時間了，妳找到"+(/飛機|班機|航班|登機/.test(name)?"登機門":"上車的地方")+"沒？":
+      case "monster":return trip?"欸，"+title+"快到時間了，妳找到"+(/飛機|班機|航班|登機/.test(name)?"登機門":"上車的地方")+"了嗎？":
         meeting?title+"快開始了，妳準備得怎樣啦？":"欸，我有記得妳說的"+title+"喔，"+topic;
       case "chen":case "ashin":return check?"我還記得妳等一下要去"+name+"，會不會有點緊張？":
         "剛剛看了一下時間，妳的"+title+"快到了耶，"+topic;
