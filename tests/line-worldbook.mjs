@@ -10,16 +10,22 @@ const start=html.indexOf('  function linePersonaKey(');
 const end=html.indexOf('  // Each room owns',start);
 assert(start>0&&end>start);
 
-function device(store=new Map(),scope='player1/story1'){
+function device(store=new Map(),scope='player1/story1',books=new Map()){
   let restaged=0;
   const prefs=runInNewContext(html.slice(start,end)+
-    '({parse:lineVoiceEntries,combine:lineVoiceCombine,read:linePersonaFor,save:lineSavePersona,payload:linePersonaPayload})',{
+    'lineVoiceStore=fakeStore;({full:lineReadPersona,parse:lineVoiceEntries,combine:lineVoiceCombine,read:linePersonaFor,save:lineSavePersona,payload:linePersonaPayload})',{
+    StoryPhone:{},crypto:globalThis.crypto,LineWorldBook:globalThis.LineWorldBook,
+    async fakeStore(phone,method,id,style){
+      if(method==='put'&&books.blocked)throw Error('quota');
+      if(method==='put')books.set(id,style);
+      else return books[method](id);
+    },
     roleKey:()=>scope,roleCheckScope:k=>assert.equal(k,scope),
     roleCanonicalId:id=>id==='chen'?'ashin':id,
     localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
     lineRestageWindows(){restaged++}
   });
-  return {...prefs,store,get restaged(){return restaged}};
+  return {...prefs,store,books,get restaged(){return restaged}};
 }
 
 test('world book accepts standard entries, exported character books and plain text, ignoring metadata and disabled rows',()=>{
@@ -53,26 +59,94 @@ test('invalid or empty books do not change the current saved setting',()=>{
   assert.equal(d.restaged,1);
 });
 
-test('all 8000 characters reach the correct contact and reload. Overflow cannot truncate or overwrite an earlier save',()=>{
+test('short settings reach the correct contact unchanged and are still editable across reloads',async()=>{
   const d=device(),style='講短句，'.repeat(1999)+'尾端保留';
   assert.equal(style.length,8000);
-  d.save('chen',{style,personality:'親切'});
-  d.save('sun',{style:'朋友'});
+  await d.save('ashin',{style,personality:'親切'});
+  await d.save('sun',{style:'朋友'});
   assert.equal(d.read('ashin').style,style);
   assert.equal(device(d.store).read('chen').style,style);
-  assert.deepEqual(Object.keys(d.payload(['chen','chen','sea']).linePersonas),['chen']);
-  assert.equal(d.payload(['chen']).linePersonas.chen.style,style);
+  const {linePersonas}=await d.payload(['chen','chen','sea']);
+  assert.deepEqual(Object.keys(linePersonas),['chen']);
+  assert.equal(linePersonas.chen.style,style);
   assert.equal(d.read('sun').style,'朋友');
   for(const scope of ['player1/story2','player2/story1'])assert.equal(device(d.store,scope).read('chen').style,'');
-  assert.throws(()=>d.save('chen',{style:style+'！'}));
-  assert.equal(d.read('chen').style,style);
   assert.equal(d.read('chen').personality,'親切');
   assert.equal(d.restaged,2);
-  d.save('chen',{style:'改成愛撒嬌',personality:'親切'});
-  assert.equal(d.payload(['chen']).linePersonas.chen.style,'改成愛撒嬌');
-  d.save('chen',{style:'',personality:''});
-  assert.equal(d.payload(['chen']).linePersonas,undefined);
+  await d.save('chen',{style:'改成愛撒嬌',personality:'親切'});
+  assert.equal((await d.payload(['chen'])).linePersonas.chen.style,'改成愛撒嬌');
+  await d.save('chen',{style:'',personality:''});
+  assert.equal((await d.payload(['chen'])).linePersonas,undefined);
   assert.equal(d.restaged,4);
+});
+
+test('full world books persist, select only visible conversation cues and follow edits and clears',async()=>{
+  const d=device(),pad='今天也要好好說話。'.repeat(7400);
+  const style='開頭'+pad+'【日光碼頭】叫我海豹船長。'+pad+'最後一段';
+  await d.save('chen',{style,personality:'親切'});
+  await d.save('sun',{style:'慢慢講'+style});
+  const other=device(d.store,'player1/story2',d.books);
+  assert.equal((await other.full('chen')).style,'');
+  assert.equal((await device(d.store,'player2/story1',d.books).full('chen')).style,'');
+  const reopened=device(d.store,undefined,d.books);
+  assert.equal((await reopened.full('ashin')).style,style);
+  assert.ok([...d.store.values()].every(v=>v.length<300));
+  const transcript=[{speaker:'user',visibleTo:['chen'],text:'去日光碼頭散步好嗎'}];
+  const {linePersonas:group}=await reopened.payload(['chen','sun'],transcript);
+  assert.equal(group.chen.personality,'親切');
+  assert.ok(group.chen.style.length<=8000);
+  assert.match(group.chen.style,/^開頭.*海豹船長.*最後一段$/s);
+  assert.doesNotMatch(group.sun.style,/海豹船長/);
+  const revised=style.replace('海豹船長','船長大人');
+  await d.save('chen',{style:revised});
+  assert.match((await reopened.payload(['chen'],'日光碼頭')).linePersonas.chen.style,/船長大人/);
+  assert.equal(d.books.size,2);
+  await d.save('ashin',{style:''});
+  assert.equal((await reopened.payload(['chen'])).linePersonas,undefined);
+  assert.equal(d.books.size,1);
+  assert.equal((await reopened.full('sun')).style,'慢慢講'+style);
+});
+
+test('failed or stale long writes keep the earlier revision and never restage a partial book',async()=>{
+  const d=device(),style='溫柔'.repeat(5000);
+  await d.save('chen',{style});
+  d.books.blocked=true;
+  await assert.rejects(d.save('chen',{style:style+'新'}),/原設定已保留/);
+  d.books.blocked=false;
+  await assert.rejects(d.save('chen',{style:style+'改'},()=>{throw Error('stale')}),/stale/);
+  assert.equal(d.books.size,1);
+  assert.equal((await d.full('chen')).style,style);
+  assert.equal(d.restaged,1);
+  d.books.clear();
+  await assert.rejects(d.full('chen'),/無法讀取完整世界書/);
+});
+
+test('LINE world book preserves short styles and keeps both ends without breaking emoji', () => {
+  const pick = globalThis.LineWorldBook.selectStyle;
+  const exact = '🪐'.repeat(4000);
+  assert.equal(pick(exact, '晚安'), exact);
+  const book = '開頭！' + '👩‍🎤'.repeat(3200) + '最新修改';
+  const text = pick(book, '');
+  assert.ok(text.length <= 8000);
+  assert.match(text, /^開頭！(?:👩‍🎤)+\n\n(?:👩‍🎤)+最新修改$/u);
+});
+
+test('LINE world book finds specific Chinese and English cues in long prose in book order', () => {
+  const filler = '今天好嗎，你今天在做什麼？'.repeat(4000);
+  const book = ['基本規則', filler, '【暮色碼頭】提到暮色碼頭就喊船長', filler,
+    '【NorthWind】說一句風起了', filler, '新設定優先'].join('');
+  const text = globalThis.LineWorldBook.selectStyle(book, '今天好嗎？NORTHWIND，你還記得暮色碼頭嗎？');
+  assert.ok(text.length <= 8000);
+  assert.match(text, /^基本規則.*喊船長.*風起了.*新設定優先$/s);
+});
+
+test('lengthy messages can retrieve a setting far from both ends',()=>{
+  const words=Array.from({length:320},(_,i)=>String.fromCharCode(0x4e00+i)).join('');
+  const padding='冷冷的天，還是帶一件外套。'.repeat(1500);
+  const style=padding+'【山頂星光】用小狐狸當暱稱。'+padding;
+  const part=globalThis.LineWorldBook.selectStyle(style,words+'我又看到山頂星光了');
+  assert.match(part,/用小狐狸當暱稱/);
+  assert.ok(part.length<=8000);
 });
 
 function readWordBytes(bytes,name='語氣.doc'){

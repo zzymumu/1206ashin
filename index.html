@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/story-phone.js?v=4"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
-<script src="assets/line-worldbook.js?v=20261217word"></script>
+<script src="assets/line-worldbook.js?v=20261217long"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
@@ -6536,7 +6536,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       roleCheckScope(turnOwnerKey);
       const response=queued&&!queued.retry&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({...requestContext,...linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id)),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
+        body:JSON.stringify({...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
       });
       let data={};try{data=await response.json()}catch(_){}
       roleCheckScope(turnOwnerKey);
@@ -7855,7 +7855,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const transfer=lineTransferContext(last,prior,id);
     const affection=lineAffectionStart(id,{...last});
 
-    return {...requestContext,...linePersonaPayload([id]),characterId:id,messages,
+    return {...requestContext,...await linePersonaPayload([id],content),characterId:id,messages,
       currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply(id),memories:id==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
       historyRecallContext,voomContext,groupContext:buildLineGroupSharedContext(content,id),
       lineAffection:affection?.intent||undefined,lineTransferTurn:transfer.lineTransferTurn?lastId:"",
@@ -7888,7 +7888,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }
     }
     const voomContext=await lineBandVoom(content,mentionedMembers,bandRecall);
-    return {...requestContext,...linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id)),characterId:"group",
+    return {...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",
       messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,
       currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),historyRecallContext,voomContext,groupMode:true,memories:lineGroupMemoriesForPrompt()};
   }
@@ -7919,7 +7919,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }).filter(([,memory])=>!!memory));
     const context=await lineApiRequestContext(undefined,"role");
     roleCheckScope(key,room.id);
-    return {...context,...linePersonaPayload(members.map(m=>m.id)),roleFriendChat:true,
+    return {...context,...await linePersonaPayload(members.map(m=>m.id),transcript),roleFriendChat:true,
       roleGroup:Array.isArray(room.members),roomTitle:room.name,memberMemories,storySettings:lineStoryForReply("role"),
       recallSpeakerIds:[...matches].sort((a,b)=>b[1]-a[1]).map(([id])=>id),
       members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),
@@ -8103,7 +8103,6 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function linePersonaKey(id){
     return roleKey()+"/persona-v1/"+encodeURIComponent(roleCanonicalId(id));
   }
-  const lineVoiceLimit=8000;
   // Read text only. Entry labels are local picker captions, never model input.
   function lineVoiceEntries(source,fileName=""){
     const text=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim();
@@ -8128,29 +8127,86 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineVoiceCombine(current,next){
     return [current.trim(),next.trim()].filter(Boolean).join("\n\n");
   }
-  function linePersonaFor(id){
+  function linePersonaValue(raw){
     let value;
-    try{value=JSON.parse(localStorage.getItem(linePersonaKey(id))||"{}")}catch{}
-    const clean=(t,max)=>typeof t==="string"?t.trim().slice(0,max):"";
-    return {personality:clean(value?.personality,800),style:clean(value?.style,lineVoiceLimit)};
+    try{value=JSON.parse(raw||"{}")}catch{}
+    return {personality:typeof value?.personality==="string"?value.personality.trim().slice(0,800):"",
+      style:typeof value?.style==="string"?value.style.trim():"",
+      styleRef:typeof value?.styleRef==="string"?value.styleRef:""};
   }
-  function lineSavePersona(id,{personality,style}){
-    roleCheckScope(roleKey());
+  function linePersonaFor(id){
+    return linePersonaValue(localStorage.getItem(linePersonaKey(id)));
+  }
+  // The small preference remains the commit point. Store large texts in the
+  // current story's database under an immutable owner/contact/revision key.
+  function lineVoiceStore(phone,method,id,style){
+    return StoryPhone.withStore(phone,LINE_STORY_SAVE_APP+"-line-personas-v1","voices",db=>new Promise((resolve,reject)=>{
+      const tx=db.transaction("voices",method==="get"?"readonly":"readwrite");
+      const store=tx.objectStore("voices");
+      const request=method==="put"?store.add({id,style}):store[method](id);
+      tx.oncomplete=()=>resolve(request.result?.style);
+      tx.onabort=()=>reject(tx.error||Error("無法存取世界書"));
+    }));
+  }
+  function lineDropVoice(phone,key,ref){
+    if(ref)lineVoiceStore(phone,"delete",key+"/"+ref).catch(()=>{});
+  }
+  async function lineLoadVoice(phone,key,ref){
+    const style=await lineVoiceStore(phone,"get",key+"/"+ref);
+    if(typeof style!=="string"||!style)throw Error("無法讀取完整世界書，已保留原設定，請重新開啟");
+    return style;
+  }
+  async function lineStageVoice(phone,key,personality,style){
+    const styleRef=crypto.randomUUID();
+    try{await lineVoiceStore(phone,"put",key+"/"+styleRef,style)}
+    catch{throw Error("無法儲存完整世界書，請確認裝置儲存空間後重試。原設定已保留")}
+    return {personality,styleRef};
+  }
+  async function lineReadPersona(id){
+    const owner=roleKey(),key=linePersonaKey(id);
+    const {personality,style,styleRef}=linePersonaFor(id);
+    if(!styleRef)return {personality,style};
+    const full=await lineLoadVoice(StoryPhone,key,styleRef);
+    roleCheckScope(owner);
+    if(linePersonaFor(id).styleRef!==styleRef)throw Error("角色設定已更新，請重新開啟");
+    return {personality,style:full};
+  }
+  async function lineSavePersona(id,{personality,style},commit){
+    const owner=roleKey();
+    roleCheckScope(owner);
     if(!id)throw Error("找不到這位角色");
-    const key=linePersonaKey(id);
+    const key=linePersonaKey(id),old=localStorage.getItem(key);
     personality=String(personality||"").trim().slice(0,800);
     style=String(style||"").trim();
-    if(style.length>lineVoiceLimit)throw Error("說話語氣最多可輸入 8,000 字，請先精簡內容");
-    if(personality||style)localStorage.setItem(key,JSON.stringify({personality,style}));
-    else localStorage.removeItem(key);
+    const value=style.length>8000?await lineStageVoice(StoryPhone,key,personality,style):{personality,style};
+    let rollback;
+    try{
+      roleCheckScope(owner);
+      if(localStorage.getItem(key)!==old)throw Error("角色設定已更新，請重新開啟");
+      rollback=commit?.();
+      if(personality||style)localStorage.setItem(key,JSON.stringify(value));
+      else localStorage.removeItem(key);
+    }catch(error){
+      if(value.styleRef)lineDropVoice(StoryPhone,key,value.styleRef);
+      rollback?.();
+      throw error;
+    }
+    const previous=linePersonaValue(old);
+    if(previous.styleRef)lineDropVoice(StoryPhone,key,previous.styleRef);
     if(typeof lineRestageWindows==="function")lineRestageWindows();
   }
-  function linePersonaPayload(ids){
-    const entries=[];
+  async function linePersonaPayload(ids,query=""){
+    const owner=roleKey(),entries=[];
     for(const id of new Set(ids)){
-      const value=linePersonaFor(id);
+      const value=await lineReadPersona(id);
+      if(value.style.length>8000){
+        const text=Array.isArray(query)?query.filter(m=>m.speaker==="user"&&m.visibleTo?.includes(id))
+          .slice(-4).map(m=>m.text).join("\n"):query;
+        value.style=globalThis.LineWorldBook.selectStyle(value.style,typeof text==="string"?text:"");
+      }
       if(value.personality||value.style)entries.push([id,value]);
     }
+    roleCheckScope(owner);
     return entries.length?{linePersonas:Object.fromEntries(entries)}:{};
   }
 
@@ -8366,10 +8422,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   function linePersonaFields(id,values){
     const prefs=values||(id?linePersonaFor(id):{})||{};
-    const field=(name,label,value,hint,max)=>`<label class="role-field"><span>${label}<small aria-hidden="true">${value.length} / ${max}</small></span><textarea name="${name}" rows="3" maxlength="${max}" aria-label="${label}" placeholder="${hint}">${lineEscape(value)}</textarea></label>`;
-    return `<div class="line-persona-fields" data-persona-scope="${lineEscape(linePersonaEditorScope(id))}">
+    const field=(name,label,value,hint,max)=>`<label class="role-field"><span>${label}<small aria-hidden="true">${lineVoiceCount(value,max)}</small></span><textarea name="${name}" rows="3"${max?' maxlength="'+max+'"':prefs.styleRef?" disabled":""} aria-label="${label}" placeholder="${hint}">${lineEscape(value)}</textarea></label>`;
+    return `<div class="line-persona-fields" data-persona-scope="${lineEscape(linePersonaEditorScope(id))}"${prefs.styleRef?' data-voice-ref="'+lineEscape(prefs.styleRef)+'"':""}>
       ${field("personaPersonality","個性",prefs.personality||"","例如，嘴硬心軟，習慣用行動照顧人",800)}
-      ${field("personaStyle","說話語氣",prefs.style||"","自己寫，或匯入世界書。例：回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音",lineVoiceLimit)}
+      ${field("personaStyle","說話語氣",prefs.style||"","自己寫，或匯入世界書。例：回訊息愛用短句，偶爾吐槽，撒嬌時會拉長尾音")}
       <div class="line-voice-import">
         <input type="file" data-voice-file accept=".doc,.docx,.json,.txt,.md,.markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json,text/plain,text/markdown" hidden>
         <button type="button" data-voice-action="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.8-10-1.8v14c4-1 7-.2 10 1.8 3-2 6-2.8 10-1.8v-14c-4-1-7-.2-10 1.8zM12 6v14"/></svg>匯入世界書</button>
@@ -8392,7 +8448,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function linePersonaProfile(id){
     const prefs=linePersonaFor(id)||{};
     return `<details class="line-persona-panel line-profile-settings">
-      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話語氣</strong><small>${prefs.personality||prefs.style?"已自訂":"自己寫或匯入世界書"}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
+      <summary class="line-memory-open"><span class="line-memory-open-icon">${lineIcons.member}</span><span class="line-memory-open-copy"><strong>個性與說話語氣</strong><small>${prefs.personality||prefs.style||prefs.styleRef?"已自訂":"自己寫或匯入世界書"}</small></span><span class="line-memory-open-arrow" aria-hidden="true">›</span></summary>
       <form id="linePersonaForm">${linePersonaFields(id,prefs)}<button class="line-remark-save" type="submit">儲存角色設定</button></form>
     </details>`;
   }
@@ -8401,28 +8457,49 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const fields=form.querySelector(".line-persona-fields");
     if(!form.isConnected||fields?.dataset.personaScope!==linePersonaEditorScope(id))
       throw Error("故事或角色已變更，請重新開啟角色設定");
+    if(fields.dataset.voiceRef)throw Error("請等完整世界書讀取完畢");
     if(fields.dataset.reading||!fields.querySelector(".line-voice-preview").hidden)
       throw Error("請先套用或取消世界書預覽");
     return {personality:form.elements.namedItem("personaPersonality").value.trim(),style:form.elements.namedItem("personaStyle").value.trim()};
   }
+  async function lineHydrateVoice(){
+    const fields=appWindow.querySelector(".line-persona-fields[data-voice-ref]");
+    if(!fields||fields.dataset.reading)return;
+    const id=fields.closest("#roleEditor")?roleEditId:lineActiveCharacterId;
+    const field=fields.querySelector("[name=personaStyle]"),notice=fields.querySelector("[data-voice-notice]");
+    fields.dataset.reading="1";
+    notice.textContent="正在讀取完整世界書";
+    try{
+      const prefs=await lineReadPersona(id);
+      if(!fields.isConnected)return;
+      if(fields.dataset.personaScope!==linePersonaEditorScope(id)||fields.dataset.voiceRef!==linePersonaFor(id).styleRef)
+        throw Error("角色設定已變更，請重新開啟");
+      field.value=field.defaultValue=prefs.style;
+      field.disabled=false;
+      linePersonaCounter(field);
+      notice.textContent="";
+      delete fields.dataset.voiceRef;
+    }catch{notice.textContent="世界書尚未讀取完成，原設定已保留，請重新開啟角色設定"}
+    finally{delete fields.dataset.reading}
+  }
+  function lineVoiceCount(text,max){
+    return max>0?text.length+" / "+max:text.length.toLocaleString("zh-TW")+" 字";
+  }
   function linePersonaCounter(field){
-    const max=field.maxLength>0?field.maxLength:lineVoiceLimit;
-    field.closest("label").querySelector("small").textContent=field.value.length+" / "+max;
+    field.closest("label").querySelector("small").textContent=lineVoiceCount(field.value,field.maxLength);
   }
   function lineVoiceReview(fields){
     const panel=fields.querySelector(".line-voice-preview");
     if(panel.hidden)return;
     const preview=panel.querySelector("textarea"),next=preview.value.trim();
     const current=fields.querySelector("[name=personaStyle]").value.trim();
-    const over=next.length-lineVoiceLimit,appendOver=lineVoiceCombine(current,next).length-lineVoiceLimit;
     linePersonaCounter(preview);
     const append=panel.querySelector("[data-voice-action=append]"),replace=panel.querySelector("[data-voice-action=replace]");
     append.hidden=!current;
-    append.disabled=!next||appendOver>0;
+    append.disabled=!next;
     replace.textContent=current?"取代語氣":"套用語氣";
-    replace.disabled=!next||over>0;
-    panel.querySelector("p").textContent=over>0?"超出 "+over+" 字，請減少條目或精簡預覽":
-      current&&appendOver>0?"合併後超出 "+appendOver+" 字，可取代原語氣或精簡預覽":"只留下說話方式與對話範例。套用後再儲存，才會取代角色卡的原始語氣";
+    replace.disabled=!next;
+    panel.querySelector("p").textContent="套用後記得儲存。長篇世界書會保留全文，聊天時依話題選取相關段落。";
   }
   function lineVoiceClose(fields){
     const panel=fields.querySelector(".line-voice-preview");
@@ -8434,13 +8511,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     fields.querySelector("[data-voice-notice]").textContent="";
   }
   async function lineVoiceImport(fields,file,pasted=""){
-    if(fields.dataset.reading)return;
+    if(fields.dataset.reading||fields.dataset.voiceRef||fields.closest("form")?.dataset.saving)return;
     const panel=fields.querySelector(".line-voice-preview"),notice=fields.querySelector("[data-voice-notice]");
     if(!panel.hidden){showToast("請先套用或取消這次預覽");return}
     fields.dataset.reading="1";
     notice.textContent="正在讀取世界書";
     try{
-      if((file?.size||pasted.length)>2*1024*1024)throw Error("世界書超過 2 MB，請先取出語氣相關的條目");
+      if(file&&file.size>2*1024*1024)throw Error("世界書超過 2 MB，請先取出語氣相關的條目");
       if(file&&!/\.(json|txt|md|markdown|docx?)$/i.test(file.name))throw Error("請選擇 DOC、DOCX、JSON、TXT 或 MD 檔案");
       const word=file&&/\.docx?$/i.test(file.name);
       if(word&&!globalThis.LineWorldBook)throw Error("Word 讀取功能尚未載入，請重新整理後再試一次");
@@ -8492,8 +8569,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const field=e.target;
     if(!field.matches?.(".line-persona-fields [name=personaStyle]"))return;
     const text=e.clipboardData?.getData("text/plain");
-    const remaining=lineVoiceLimit-field.value.length+field.selectionEnd-field.selectionStart;
-    if(!text||text.length<=remaining&&!/^\s*(?:\{\s*"|\[\s*[{"\]])/.test(text))return;
+    if(!text||!/^\s*(?:\{\s*"|\[\s*[{"\]])/.test(text))return;
     e.preventDefault();
     lineVoiceImport(field.closest(".line-persona-fields"),null,text);
   });
@@ -8509,13 +8585,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const button=e.target.closest?.("[data-persona-clear],[data-voice-action]");
     if(!button)return;
     const fields=button.closest(".line-persona-fields"),act=button.dataset.voiceAction;
-    if(fields.dataset.reading)return;
+    if(fields.dataset.reading||fields.dataset.voiceRef||fields.closest("form")?.dataset.saving)return;
     if(act==="pick"){fields.querySelector("[data-voice-file]").click();return}
     if(act==="replace"||act==="append"){
       const field=fields.querySelector("[name=personaStyle]");
       const next=fields.querySelector(".line-voice-preview textarea").value.trim();
       const value=act==="append"?lineVoiceCombine(field.value,next):next;
-      if(!next||value.length>lineVoiceLimit)return;
+      if(!next)return;
       field.value=value;linePersonaCounter(field);
       field.scrollTop=act==="append"?field.scrollHeight:0;
     }else if(button.hasAttribute("data-persona-clear")){
@@ -8524,13 +8600,19 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     lineVoiceClose(fields);
     if(act==="replace"||act==="append")fields.querySelector("[name=personaStyle]").scrollIntoView({block:"nearest"});
   });
-  appWindow.addEventListener("submit",e=>{
+  appWindow.addEventListener("submit",async e=>{
     const form=e.target;
     if(form.id!=="linePersonaForm")return;
     e.preventDefault();
+    if(form.dataset.saving)return;
+    form.dataset.saving="1";
     try{
       const id=lineActiveCharacterId,prefs=linePersonaEditorValues(form,id);
-      lineSavePersona(id,prefs);
+      await lineSavePersona(id,prefs,()=>{
+        const current=linePersonaEditorValues(form,lineActiveCharacterId);
+        if(current.style!==prefs.style||current.personality!==prefs.personality)throw Error("內容已變更，請重新儲存");
+      });
+      if(!form.isConnected)return;
       const custom=!!(prefs.personality||prefs.style);
       form.closest("details").querySelector("summary small").textContent=custom?"已自訂":"自己寫或匯入世界書";
       for(const field of form.querySelectorAll("textarea[name]")){
@@ -8538,6 +8620,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }
       showToast(custom?"角色設定已儲存":"已恢復原本的個性與說話方式");
     }catch(error){showToast(error.message)}
+    finally{delete form.dataset.saving}
   });
   // Refreshes can arrive during editing. Keep the draft, selected portrait,
   // keyboard position and scroll offset only for the same character and owner.
@@ -8794,7 +8877,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const transcript=roleTranscript(room,history);
       if(latest.share&&transcript.at(-1)?.speaker==="user")transcript.at(-1).text=LineShare.prompt(latest.share);
       if(!disband&&!invitation&&!kick&&transcript.at(-1)?.speaker!=="user")throw Error("這則訊息缺少有效的可見成員");
-      const body={...context,...(typeof linePersonaPayload==="function"?linePersonaPayload(members.map(m=>m.id)):{}),roleFriendChat:true,roleGroup:Array.isArray(room.members),lineCalendar:latest.calendarPending||undefined,
+      const body={...context,...(typeof linePersonaPayload==="function"?await linePersonaPayload(members.map(m=>m.id),transcript):{}),roleFriendChat:true,roleGroup:Array.isArray(room.members),lineCalendar:latest.calendarPending||undefined,
         disband,image,invitation,kickTarget:kick,roomTitle:room.name,memberMemories,storySettings,
         recallSpeakerIds:[...matches].sort((a,b)=>b[1]-a[1]).map(([id])=>id),
         members:members.map(p=>({id:p.id,name:p.builtin?lineGroupMember(p.id).nickname:p.name,persona:p.persona})),
@@ -8992,14 +9075,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const prefs=type==="friends"?linePersonaEditorValues(form,editId):null;
       const previous=prefs?localStorage.getItem(key):null;
       catalog[type][entry.id]=entry;
-      localStorage.setItem(key,JSON.stringify(catalog));
       if(prefs&&(editId||prefs.personality||prefs.style)){
-        try{lineSavePersona(entry.id,prefs)}
-        catch(error){
-          if(previous==null)localStorage.removeItem(key);else localStorage.setItem(key,previous);
-          throw error;
-        }
-      }
+        await lineSavePersona(entry.id,prefs,()=>{
+          const current=linePersonaEditorValues(form,editId);
+          if(localStorage.getItem(key)!==previous||current.style!==prefs.style||current.personality!==prefs.personality)
+            throw Error("內容已變更，請重新儲存");
+          localStorage.setItem(key,JSON.stringify(catalog));
+          return ()=>{if(previous==null)localStorage.removeItem(key);else localStorage.setItem(key,previous)};
+        });
+      }else localStorage.setItem(key,JSON.stringify(catalog));
       roleRoomId=entry.id;lineView="role-chat";renderLine();
       if(type==="groups")await roleReply("",entry.members);
     }catch(error){if(form.isConnected)form.querySelector(".role-save,button:not([type=button])").disabled=false;showToast(error.message)}
@@ -11224,6 +11308,7 @@ function linePageHtml(){
     revokePhotoUrls(lineCustomStickerUrls);
     appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root">'+linePageHtml()+'</div><div class="app-homebar"></div>';
     restorePersonaEditor?.();
+    lineHydrateVoice();
     lineReadCurrentReplyRoom();
     if(remarkDraft){
       const field=$("#lineRemarkInput");
@@ -11735,7 +11820,7 @@ function linePageHtml(){
       const storySettings=lineStoryForReply(turnCharacterId);
       const lineMoment=await globalThis.LineMomentUI?.prepare(turnCharacterId,pending,lineOwnedRows(targetChat.messages,turnCharacterId),storySettings,requestContext);
       checkTurn();
-      const response=queued&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,...linePersonaPayload([turnCharacterId]),lineMoment:lineMoment||undefined,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,lineTransferAlreadyHandled,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:turnCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
+      const response=queued&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,...await linePersonaPayload([turnCharacterId],queued?.content??pending.content),lineMoment:lineMoment||undefined,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,lineTransferAlreadyHandled,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:turnCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
           storySettings,memories:turnCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(queued?.content??pending.content,turnCharacterId),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:turnCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:!lineMoment&&shouldRequestOccasionalLineVoice(payload,moneyTurn)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
@@ -12375,7 +12460,7 @@ function linePageHtml(){
     const controller=new AbortController();
     const timeoutId=setTimeout(()=>controller.abort(),timeoutMs||25000);
     try{
-      const requestPayload=url===LINE_API_URL?{...payload,...linePersonaPayload([payload.characterId||LINE_CALL_CHARACTER_ID]),...await lineApiRequestContext(lineActiveStoryId)}:payload;
+      const requestPayload=url===LINE_API_URL?{...payload,...await linePersonaPayload([payload.characterId||LINE_CALL_CHARACTER_ID],payload.messages?.at(-1)?.content),...await lineApiRequestContext(lineActiveStoryId)}:payload;
       const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload),signal:controller.signal});
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||fallbackMessage||"連線暫時不穩定，請再試一次");
@@ -20221,6 +20306,16 @@ function bshopProductCard(id,item){
     for(const key of localStorage.keys()){
       if(lineStorySaveLocalKeyAllowed(key,storyId))localStorageEntries.push([key,localStorage.getItem(key)]);
     }
+    // Backups own their text, never a pointer to a mutable live phone.
+    for(const entry of localStorageEntries){
+      if(!entry[0].startsWith(roleOwnerKey+"/persona-v1/"))continue;
+      const {personality,styleRef}=linePersonaValue(entry[1]);
+      if(styleRef){
+        const style=await lineLoadVoice(StoryPhone,entry[0],styleRef);
+        entry[1]=JSON.stringify({personality,style});
+      }
+    }
+    roleCheckScope(roleOwnerKey);
 
     const historyDb=await openLineHistoryDB();
     const allHistory=await lineStorySaveReadAllFromDb(historyDb,"chats");
@@ -20298,7 +20393,21 @@ function bshopProductCard(id,item){
     }
     const callId=LINE_CALL_CHARACTER_ID+(multi&&!original?suffix:"")+"::call-history";
     const voom=LINE_VOOM_DB_NAME+(multi&&!original?"::"+targetId:"");
+    const staged=[],personaPrefix=roleKeyForStory(targetId)+"/persona-v1/";
+    let applying=false;
     try{
+      for(const [key,raw] of changes){
+        if(!key.startsWith(personaPrefix))continue;
+        const {personality,style,styleRef}=linePersonaValue(raw);
+        if(styleRef)throw Error("存檔缺少完整世界書，已保留原設定");
+        if(style.length<=8000)continue;
+        const value=await lineStageVoice(phone,key,personality,style);
+        staged.push([key,value.styleRef]);
+        changes.set(key,JSON.stringify(value));
+      }
+      StoryPhone.assertCurrent();
+      if(!lineOwnsSave(record))throw Error("玩家帳號已變更，請重新開啟存檔");
+      applying=true;
       for(const [key] of previous)if(!changes.has(key))storage.removeItem(key);
       for(const [key,value] of changes)storage.setItem(key,value);
       await replace(LINE_HISTORY_DB_NAME,"chats",(record.historyRecords||[]).filter(belongs),belongs);
@@ -20309,9 +20418,15 @@ function bshopProductCard(id,item){
       await replace(WALLPAPER_DB_NAME,"photos",(record.sharedPhotos||[]).map(item=>multi?{...item,storyId:targetId}:item),
         item=>item.album==="shared"&&(!multi||(item.storyId||"default")===targetId));
     }catch(error){
-      for(const key of changes.keys())storage.removeItem(key);
-      for(const [key,value] of previous)storage.setItem(key,value);
+      if(applying){
+        for(const key of changes.keys())storage.removeItem(key);
+        for(const [key,value] of previous)storage.setItem(key,value);
+      }
+      for(const [key,ref] of staged)lineDropVoice(phone,key,ref);
       throw error;
+    }
+    for(const [key,raw] of previous){
+      if(key.startsWith(personaPrefix))lineDropVoice(phone,key,linePersonaValue(raw).styleRef);
     }
   }
   // The desktop app owns navigation. Keep LINE's open chat independent of this controller.

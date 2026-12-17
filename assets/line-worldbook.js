@@ -264,5 +264,86 @@
       throw new WordError(invalid);
     }
   }
-  globalThis.LineWorldBook = {readWord};
+  // Only the request is budgeted. Keep the core, recent edits and up to seven
+  // distinct topical excerpts in book order, without changing the saved text.
+  function selectStyle(style, query) {
+    const n = style.length;
+    if (n <= 8000) return style;
+    const freq = new Map(), blocks = [], ranges = [], phrases = new Set(), words = new Set();
+    const recent = String(query || "").slice(-320).toLowerCase();
+    for (const word of recent.match(/[a-z0-9]+|[\u3400-\u9fff]{2,}/g) || []) {
+      if (/^[a-z0-9]/.test(word)) words.add(word);
+      else for (const size of [2, 3, 4, 8]) {
+        for (let i = 0; i + size <= word.length; i++) phrases.add(word.slice(i, i + size));
+      }
+    }
+    // A long player message can contain over a thousand phrases. Index its
+    // first pairs once so a long book does not need one full scan per phrase.
+    const pairs = new Set();
+    const pair = (s,i) => s.charCodeAt(i)*65536 + s.charCodeAt(i+1);
+    if (phrases.size > 64) {
+      for (const term of phrases) if (term.length === 2) pairs.add(pair(term,0));
+    }
+    // Overlap protects matches on block boundaries even in unbroken prose.
+    for (let i = 0; (phrases.size || words.size) && i < n; i += 480) {
+      const text = style.slice(i, i + 540), hits = new Set();
+      if (pairs.size) {
+        for (let j = 0; j + 1 < text.length; j++) {
+          if (!pairs.has(pair(text,j))) continue;
+          hits.add(text.slice(j,j+2));
+          for (const size of [3,4,8]) {
+            if (j + size > text.length) break;
+            const term = text.slice(j,j+size);
+            if (!phrases.has(term)) break;
+            hits.add(term);
+          }
+        }
+      } else {
+        for (const term of phrases) if (text.includes(term)) hits.add(term);
+      }
+      if (words.size) {
+        for (const word of text.toLowerCase().match(/[a-z0-9]+/g) || []) {
+          if (words.has(word)) hits.add(word);
+        }
+      }
+      if (!hits.size) continue;
+      blocks.push({i, hits});
+      for (const term of hits) freq.set(term, (freq.get(term) || 0) + 1);
+    }
+    // Rare phrases beat generic chatter. Count a shared cue only once so
+    // repeated boilerplate cannot fill every slot.
+    while (freq.size && ranges.length < 7) {
+      let best, top = 0;
+      for (const block of blocks) {
+        let score = 0;
+        for (const term of block.hits) {
+          if (freq.has(term)) score += Math.min(8, term.length) ** 2 / freq.get(term);
+        }
+        if (score > 0 && score >= top) { top = score; best = block; }
+      }
+      if (!best) break;
+      ranges.push([Math.max(0, best.i - 30), Math.min(n, best.i + 570)]);
+      for (const term of best.hits) freq.delete(term);
+    }
+    const edge = 3992 - ranges.length * 300; // reserve up to 8 separators
+    ranges.push([0, edge], [n - edge, n]);
+    const merged = [];
+    for (const range of ranges.sort((a, b) => a[0] - b[0])) {
+      const prev = merged.at(-1);
+      if (prev && prev[1] >= range[0]) prev[1] = Math.max(prev[1], range[1]);
+      else merged.push(range);
+    }
+    const segmenter = typeof Intl.Segmenter === "function" && new Intl.Segmenter();
+    function cut(pos, start) {
+      if (!pos || pos === n) return pos;
+      if (!segmenter) return /[\uDC00-\uDFFF]/.test(style[pos]) ? pos + (start ? 1 : -1) : pos;
+      const offset = Math.max(0, pos - 64);
+      const part = segmenter.segment(style.slice(offset, pos + 64)).containing(pos - offset);
+      const left = offset + part.index;
+      return start && left < pos ? left + part.segment.length : left;
+    }
+    return merged.map(([a, b]) => style.slice(cut(a, true), cut(b, false))).join("\n\n");
+  }
+
+  globalThis.LineWorldBook = {readWord, selectStyle};
 })();
