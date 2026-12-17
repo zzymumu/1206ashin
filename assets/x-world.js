@@ -6,13 +6,15 @@
     pick:fan("第六根弦","sixthstring_28","pickart","怪獸推，專長是看器材看到忘記練琴"),
     pen:fan("主唱的橡皮擦","eraser_1206","paperart","喜歡阿信寫的字也喜歡他畫的線"),
     wood:fan("石拔插電中","stoneamp_31","groveart","有人也在等石頭那一軌嗎"),
-    wine:fan("成年人的腦內劇場","horny_after_10","ruby","已成年｜滿腦子都是舞台跟一些不適合白天講的事"),
+    wine:fan("酒後不刪文","horny_after_10","ruby","成年淫追｜我想睡我的推，這不需要寫八百字解釋"),
+    silk:fan("第二顆釦子","unbutton_2","slate","成人夢文｜白天改稿，晚上想些不該想的"),
+    razor:fan("服裝組接電話","style_police5","coffee","辱追，造型爛就罵，五個我都罵"),
     redpen:fan("你們褲子穿好","redline_pm","pink","嘴上嫌，手指先按了書籤"),
     punch:fan("懶得婉轉","no_filter_17","mono","不服就回，限本人，別扯旁人"),
     thorn:fan("笑死我先不信","justsay_03","jade","沒有前後文我一律當釣魚"),
     match:fan("不用跟我裝熟","zero_patience5","red","看不爽會講，脾氣很差"),
     dream:fan("不想醒的安安","tomorrow_zzz","peach","夢女｜我就夢一下，別叫我起床"),
-    salt:fan("退坑第八百次","brokenpick_5","mono","嘴比錢包硬，嫌完照買，謝謝"),
+    salt:fan("退坑第八百次","brokenpick_5","mono","辱追｜我花自己的錢追星還要看你臉色喔"),
     ship:fan("慢速播放 0.25×","two_frames","lilac","剪輯存放區，信獸為主。嗑的是舞台，文都是自己編的"),
     side:fan("冷圈自助餐","stageleft_b","lemon","石莎｜雙吉他｜沒人剪就自己剪"),
     reverse:fan("我坐逆向列車","otherway_29","lime","獸信和信莎，偶爾畫圖。你嗑你的我嗑我的"),
@@ -57,7 +59,11 @@
     }
     const skipPublic=s.historyMode===false||s.storyWorld&& !["modern","entertainment"].includes(s.storyWorld)||
       /古代|奇幻|架空|未出道|不是歌手|不曾出道|不是藝人|未成團|魔法/.test(world);
-    return {chen,year,bound,skipPublic:!!skipPublic,project:chen?"1206ashin":"1128hbd",hero:chen?"阿信":"怪獸",modern,stage:modern&&year>=2006&&typeof stage==="string"?stage:""};
+    // Default adult and entertainment settings also have a fan feed. Do
+    // not unlock any relationship clues outside the existing story rules.
+    const adultFeed=year>=2006&&!/校園|校园|高中|國中|初中|中學|中学|未成年/.test(world)&&
+      (modern||(!skipPublic&&(chen?!world||/^(?:現代|现代|娛樂圈|娱乐圈|演藝圈|演艺圈|20\d\d)/.test(world):s.storyWorld==="entertainment")));
+    return {chen,year,bound,adultFeed,skipPublic:!!skipPublic,project:chen?"1206ashin":"1128hbd",hero:chen?"阿信":"怪獸",modern,stage:modern&&year>=2006&&typeof stage==="string"?stage:""};
   }
   const minute=60000;
   function create(){
@@ -344,6 +350,14 @@
   // Fan reactions are specific to the verified entry. An edit invalidates the old
   // reaction. New facts without a matching comment stand on their own.
   const reactions=[
+    [/上海體育場.*映後.*石頭不出席/,"上海兩天時間不一樣欸 20 號五點 21 號六點\n我那個買了 20 號票的朋友剛剛還跟我說她五點下班","wood","先不說她了 我到現在還在跟人解釋石頭不去"],
+    [/《為愛而生》是五月天/,"我爸聽我放《為愛而生》說這張他也有\n靠 那是我找了八年的那片嗎","archive","先翻歌詞本 我以前每片都會在裡面簽名"],
+    [/推出《離開地球表面》/,"洗碗洗到《離開地球表面》 手上還拿著菜瓜布就跳了一下\n好滑","uni","地球表面有洗碗精"],
+    [/《後青春期的詩》在/,"國中同學丟《後青春期的詩》來 我們兩個各講各的那一段 講到現在誰都沒按播放"],
+    [/小巨蛋 DNA/,"聽 DNA 現場那張戴耳機回家 走到樓下我還在找手機\n被掌聲嚇到以為有人跟我一起進電梯"],
+    [/追夢 3DNA.*原聲/,"誰手上還有《追夢 3DNA》的票根 我夾在原聲帶裡那張現在只剩一片白"],
+    [/《步步》的曲目/,"我媽在播《步步》廚房突然安靜 我跑去看 她在按上一首\n跟我一樣連按了四次"],
+    [/〈將軍令〉在/,"我把〈將軍令〉設成鬧鐘那陣子 每天醒來都很像要出門打仗","soda","還真的是要上班"],
     [/手機調成靜音/,"我票都還沒拿出來，朋友先把阿信那篇傳來，問我進電影院到底要不要帶喉糖","uni","妳那排的人可能比較需要耳塞"],
     [/怪獸.*Spark 2/,"看怪獸聯名音箱之前我在看漂亮的顏色，現在蹲在桌子底下找插座。到底哪步走錯","pick","先把捲尺拿出來 你上次也是買完才量"],
     [/瑪莎.*一首詩/,"瑪莎寫給阿信的花卡居然是一首詩。我連同事離職卡片都要偷看前一個人寫什麼","pen","我每次只寫一個加一"],
@@ -515,7 +529,9 @@
   function evolve(s,c,now){
     const changed=s.day!==byDay(now)||s.stage!==c.stage;
     const upgrade=!s.rotation;
-    if(!changed&&!upgrade&&s.nextTick>now&&s.nextTick-now<=period)return false;
+    const intro=!!s.nextTick&&!s.rotation?.voices;
+    const adultIntro=!!s.nextTick&&adultFeed(c)&&!s.rotation?.adultVoices;
+    if(!changed&&!upgrade&&!intro&&!adultIntro&&s.nextTick>now&&s.nextTick-now<=period)return false;
     const journal=historyFor(s);
     if(changed){
       const start=s.posts.length;
@@ -529,6 +545,13 @@
     }
     if(upgrade&&s.nextTick>now)s.nextTick=now;
     tick(s,c,now,journal);
+    // Give a pre-existing save new conversations immediately, without
+    // advancing its clock, replacing old posts or re-sending notifications.
+    const member=bands.indexOf(s.rotation.first);
+    if(intro)riff(s,bands[(member+1)%5],now-153000,"drag",journal);
+    if(adultIntro)riff(s,s.rotation.first,now-97000,"want",journal);
+    s.rotation.voices=true;
+    if(adultFeed(c))s.rotation.adultVoices=true;
     journal.save();
     return true;
   }
@@ -612,13 +635,200 @@
       ["kick","第一次跟老師說想練到可以打完五月天一首歌，今天真的沒停下來過。終於敢把冠佑的照片貼回譜架上了"]
     ]
   };
-  const afterHours={
-    monster:["怪獸咬著撥片那幾秒我有一些非常不適合跟我媽共用平板的想法","怪獸把袖子往上捲的時候，我的道德觀跟著捲到手肘那裡去了","別問我怪獸那段用什麼效果器，我現在連自己姓什麼都要想一下"],
-    ashin:["阿信唱低音我耳機戴得好好的，怎麼會有種需要先把門鎖起來的感覺","對阿信的腰有意見，意見很多，打了四次都沒敢發","我把阿信握著麥架的照片裁到只剩一隻手。好消息，不怕被認出來。壞消息，看起來更色了"],
-    masa:["剛剛我朋友說想看瑪莎彈貝斯的指法，我倆沉默了十秒，原來我們講的學術研究是兩回事","瑪莎把頭髮往耳後撥，我腦袋裡那部片就很難繼續維持普遍級了","誰准瑪莎用那種聲音講話的，我只是進來看個訪談欸？"],
-    stone:["石頭抱木吉他的那張，我今天第一次認真思考如果下輩子是一塊木頭","我對石頭手臂的注意力已經遠遠超過音樂課的教學範圍","石頭低頭笑一下，我傳給朋友的語音就只剩一段很丟臉的吸氣聲"],
-    guanyou:["我以前嘴很硬說我喜歡冠佑是因為節奏感，後來朋友把那段消音，幹，還是很想看他的肩膀","冠佑推眼鏡前我還在講鼓，推完眼鏡我只想講一些成年人才可以聽的東西","原本要數冠佑那段敲幾下小鼓，結果我視線死死黏在手腕上，數到二就沒了"]
+  // The private side of a storyline is never used to write fan posts. These
+  // are little public exchanges, with their own punchlines and reply targets.
+  const adultFeed=c=>c.year>=2006&&(c.adultFeed??c.modern);
+  const sharp={
+    monster:[
+      ["怪獸你那件黑Ｔ到底是洗到領口爛掉還是他媽本來就長這樣\n我爸拿去擦車的那件都比你挺","pick","妳上個月買同款多少錢","不要在公開場合討論我腦子有病的事"],
+      ["幹 怪獸最欠揍的就是彈完一大串那個臉\n一副『啊你不會喔』\n對啦我他媽不會","pick","妳還在第一小節喔","第二小節了 請道歉"],
+      ["怪獸你再把自拍角度壓低一點就可以順便照胃鏡了","lens","他有拍到眼睛我已經很感恩","那是眼鏡反光 大姐"],
+      ["怪獸的衣櫃打開是不是有五十個存檔 全部都是同一關 幹","guard","黑的也有分啊","對 水洗黑 炭黑 死不肯丟的那件黑"]
+    ],
+    ashin:[
+      ["阿信這個瀏海我真的幹你娘\n剪到一半設計師收到防災警報是不是","guard","我覺得吹開就好了","妳吹 我去拔插頭"],
+      ["阿信到底哪來的自信把這種爛諧音講完還停下來等人笑","uni","那個笑最大聲的是誰","我啊幹 有衝突嗎"],
+      ["阿信自拍那個濾鏡開成這樣到底要幹嘛 眉毛快他媽辦離職了","pen","痣還在嗎","我把亮度拉到最低才把它救回來"],
+      ["我喜歡阿信跟我覺得那頂帽子醜到靠北是可以同時成立的 不用再私訊我","dream","帽子拿掉呢","可以結婚"]
+    ],
+    masa:[
+      ["瑪莎那張嘴真的很賤 欠人家拔麥克風\n誰有沒消音的版本","bass","妳要哪一段","他嘴巴有動的全部"],
+      ["幹瑪莎頭髮再甩大力一點 我辛苦對焦三分鐘就拍到一張海苔","cut","海苔可以發嗎","我正在幫海苔調色"],
+      ["瑪莎那篇文看到一半有夠想罵髒話 蔡昇晏你他媽鍵盤的逗號到底在哪","uni","要捐他幾個嗎","不要 他會拿去排一張臉"],
+      ["誰跟我說聽瑪莎彈貝斯能靜下心來的 出來 我練到現在很想砸琴","bass","妳速度開多少","原速啊\n好啦幹 0.6"]
+    ],
+    stone:[
+      ["石頭你他媽幹嘛把吉他背那麼低 我學你照鏡子才發現我只剩半截腿","wood","你們兩個的問題可能不在背帶","謝謝 可以閉嘴了"],
+      ["石頭一笑我就知道完了 又要聽他一本正經講一些超級沒營養的屁話","guard","妳耳機戴反了","幹難怪一直在聽另一邊笑"],
+      ["我求石頭那張近照是想看臉 拜託不要再給我一張比我前途還糊的圖了","lens","那張是我拍的","寶妳還有別張嗎"],
+      ["石頭把袖子剪成這個鬼樣子真的有夠靠北 一件好好的衣服是欠你多少","redpen","那妳把手臂那張刪掉","幹 衣服有罪 手臂無罪"]
+    ],
+    guanyou:[
+      ["冠佑他媽的到底是鼓手還是威力在哪裡 找到他的時候片尾名單都跑完了","kick","妳看左上角","那是鈸 幹"],
+      ["冠佑你那個笑話真的爛到我想下車\n最賭爛的是我剛剛在公車上想起來又笑了一次","soda","在哪站下的","過兩站了 操"],
+      ["冠佑到底怎麼有辦法把一件襯衫穿得這麼像要來跟我收管理費","redpen","妳家幾樓","我去樓下等他就好"],
+      ["每次都有人問我到底看上冠佑哪一點 幹 我也想知道 你讓導播先拍到人啊","kick","我有一張正臉","開價"]
+    ]
   };
+  const afterHours={
+    monster:[
+      ["怪獸把 pick 含在嘴裡那張\n我想用嘴拿走\n對 我知道用手比較快 我沒在趕時間","redpen","他有一整盒可以送妳","那盒妳拿走 我只要他嘴上那片"],
+      ["幹好想跟怪獸接吻 想勾著那條銀鍊把他拉低一點 親到冰冰的鍊子貼在我鎖骨上","silk","銀鍊那句我看了三次","我打完才發現我手在摸自己的脖子"],
+      ["我對怪獸彈琴那雙手的幻想很單純\n想讓他單手扣著我兩隻手腕試試看","pick","我點進來之前真的以為妳要討論和弦","我也沒說要鬆開啊"],
+      ["想坐怪獸腿上聽他調弦 他調他的 我親我的耳朵後面那一小塊","redpen","妳怎麼親自己的耳朵","幹 他的啦 我字都打不好了"]
+    ],
+    ashin:[
+      ["我想睡阿信。打了三行在分析他的低音 覺得還是第一句最準","redpen","那三行呢","大意是想他貼在我耳朵旁邊再低一點"],
+      ["阿信那件白襯衫到底誰扣到最上面一顆的\n我想坐他腿上一顆一顆解回來","silk","從哪顆開始","下面 我有我的理由"],
+      ["我腦內的阿信還戴著眼鏡 低頭跟我接吻的時候鏡框碰到鼻子 我伸手要摘又捨不得\n靠北我在捷運上笑出來","redpen","妳先刷卡出站","我坐過頭了"],
+      ["阿信扶麥架那一下我暫停了\n想把他的手拉過來放我腰上 給他試試看我有多好摟","dream","我剛還在幻想他牽我去買早餐","妳那個是隔天早上"]
+    ],
+    masa:[
+      ["瑪莎長頭髮真的很要命 我想親他的時候幫他把頭髮撥到耳後 親一半又掉下來 再親一次好了","silk","髮圈借妳","不要 多管閒事"],
+      ["很想跟瑪莎吵到一半扯著他衣領親下去\n沒別的 我想知道那張嘴到底能安靜幾秒","redpen","三秒吧","那我再親"],
+      ["瑪莎的手指按在貝斯弦上那個特寫 我承認我腦子裡已經把貝斯換成我了","bass","四條弦妳要當哪一條","我要當他抱著的那塊"],
+      ["聽瑪莎笑到聲音沙沙的 我腦內已經在他耳邊講髒話了 想聽他笑得更低一點","uni","妳麥克風沒開吧","幹我真的去看了一眼"]
+    ],
+    stone:[
+      ["看石頭那個手臂我只想知道一件事 他能不能把我抱上流理臺接吻","redpen","瓦斯先關","我連廚房都還沒買"],
+      ["想穿石頭那件大到能蓋過大腿的襯衫\n只穿那件\n我哪個字打得不清楚嗎","silk","說清楚了 我還想聽","我想拿他的手量下襬"],
+      ["石頭彈木吉他那張 我想從後面抱著他 把下巴擱他肩膀上 然後咬一口","wood","妳這樣他怎麼彈","我付錢買的專輯會自己播"],
+      ["腦補了一下跟石頭接吻的時候手抓他哪裡比較好\n我選後頸 有人要換答案嗎","redpen","我選手臂","好 那我另一隻手有地方放了"]
+    ],
+    guanyou:[
+      ["我想幫冠佑摘眼鏡 摘到一半就親下去 最好那隻鏡腳還勾著我頭髮","redpen","妳這樣會扯到頭皮","值得"],
+      ["冠佑打鼓那雙手臂 我好想被他從背後整個圈住 然後故意往後蹭一下","silk","最後那句有必要嗎","整篇只有那句有必要"],
+      ["對不起我又在幻想跟冠佑親到眼鏡起霧了 這次我有進步 我有隨身帶拭鏡布","kick","妳準備得比我去看演唱會還齊","我還挑了口紅"],
+      ["冠佑捲袖子那幾秒我就一個想法\n想伸手拉他領帶讓他彎腰 然後我就不用踮腳親了","dream","身高差好可愛喔","對 就是妳想的那種純愛 嗯"]
+    ]
+  };
+  // A post can pick up a second conversation long after the original exchange.
+  // Keep the whole chain together for visibility, blocking, pruning and replay.
+  function riff(s,member,time,kind,journal){
+    const n=digest(seedNumber(s)+"|riff|"+member+"|"+kind+"|"+time);
+    const spicy=kind==="want",lead=spicy?"wine":"salt";
+    const row=shuffled((spicy?afterHours:sharp)[member],n).find(x=>journal.take(x[0]));
+    if(!row)return false;
+    const [text,b,answer,retort]=row;
+    const opts={cycle:true,fan:true,fresh:true,focus:member,spicy,riff:kind};
+    const root=add(s,lead,text,time,{...opts,v:84+n%7999});
+    s.rotation.author=lead;
+    if(journal.take(answer)){
+      const reply=add(s,b,answer,time+13000+n%53000,{...opts,p:root.id,v:27+n%524});
+      if(journal.take(retort)){
+        const quote=n%4===0;
+        add(s,lead,retort,reply.at+(quote?period+n%period:18000+(n>>>4)%87000),
+          {...opts,[quote?"q":"p"]:reply.id,v:35+n%301});
+      }
+    }
+    return true;
+  }
+
+  // Keep the writers active once the member-specific anecdotes have run out.
+  // Each response belongs to a particular ending, not a random comment bank.
+  const banter={
+    drag:[
+      ["razor","lens",["看完~那張仰拍我真的一肚子火","哪個天才教~把鏡頭放那麼低","放大~那張自拍我以為我螢幕壞了","~是有多恨前鏡頭","我不想再替~的拍照技術講話了","每次~自己拿起手機我都先罵一句幹"],
+        [["媽的 這角度只有手機掉進馬桶才拍得出來吧","防水功能業配嗎"],["我家樓下的監視器都還會幫忙對焦","妳家樓下拍到過最清楚的是妳的安全帽"],["我爸辦護照被退的照片差不多就長這樣","所以妳要不要那張無字的"],["背景那盆植物的臉都比他清楚","植物有臉？"],["閉著眼睛按快門也不會慘成這樣吧","等一下 我去試"],["這種死亡角度還能讓我存圖 我真他媽的沒救","已經在妳首頁看到了"]]],
+      ["salt","guard",["~這件外套是有什麼把柄在他手上","完了 ~又穿到我最討厭的那件","~的衣服有些真的很難替他圓","到底誰敢跟~說那件很好看","看~那件衣服我就知道今天留言區又要關了","幹為什麼每次我推坑剛好都挑到~穿這件"],
+        [["說像我家窗簾都是在侮辱我家窗簾","昨天說想換窗簾的人是妳吧"],["脫了啦拜託 我是認真的","妳這個訴求有點可疑"],["我媽看完問我那是團服還是懲罰","阿姨嘴比妳毒"],["標價少兩個零我都嫌貴 靠北","妳購物車先打開"],["美術課打翻顏料都沒這麼髒","有沒有一種可能 那是我調的色"],["粉絲濾鏡開到最大我也只能誇他有穿","這已經算進步了"]]],
+      ["razor","uni",["重聽~講那個笑話我還是想罵人","~一副要講重點的樣子把我騙進去聽幹話","我上輩子造什麼孽要聽~講這種爛梗","~怎麼可以對自己講的屁話這麼滿意","~講完自己先笑這點真他媽討厭","又有人把~講幹話那段推給我"],
+        [["我朋友問這段要錢嗎 我說對 她說我是問有沒有倒貼妳","妳朋友要不要開帳號"],["我連個哈都懶得打 我的嘴角給我放下來","管不住的還有妳的轉發鍵"],["這種程度我在家聽我爸講就好了 我爸還會幫我切水果","叔叔缺聽眾嗎"],["我戴耳機都替隔壁的人尷尬","耳機有連上嗎"],["哪天他正常講完一句話我一定放鞭炮","省下來的錢夠再買一張票"],["到底誰在下面喊好可愛 他都幾歲了\n算了我也有喊","現場收音有妳 不用自首"]]]
+    ],
+    want:[
+      ["silk","redpen",["我有個關於~襯衫的下流念頭","每次看到~的領口開著就想伸手","~穿襯衫根本就犯規吧","我夢裡的~還穿著那件白襯衫","救命 我又在想~鬆領口那個動作","~襯衫那張圖我拿來配了半篇夢文"],
+        [["想揪著領子把他拉到我嘴邊","妳先放開妳自己的衣領"],["我只想親鎖骨 一下就好\n騙人的","打到第二行才想起來要誠實喔"],["想把口紅蹭在他領子裡面 只有我看得到的地方","哪支色號 這很重要"],["領口那裡要是有我咬的印子就好了","妳先去咬個麵包墊一下"],["我在想如果我穿著那件坐他腿上 他會先看我哪裡","妳上一條還在問洗衣精的事"],["我想伸手從第二顆釦子的縫鑽進去 摸一下心跳有多快","是妳的比較快吧"]]],
+      ["wine","silk",["~的手我真的可以看一整晚","我承認我對~有一些手控才懂的妄想","只截了~的手 怎麼還是這麼色","我對著~手背上那條筋放空了快十分鐘","~的手到底怎麼長的 好煩","我朋友問為什麼我畫~只畫到手就停筆"],
+        [["我想被他用拇指把剛親花的口紅抹掉","抹完還要補嗎"],["想跟他十指交扣 手背貼在床單上的那種","床單兩個字好得很"],["腦內那隻手正托著我的後頸 我只差一公分就親得到了","那一公分我幫妳推"],["我想拉著那雙手環上自己的腰 再往裡收緊一點","怎麼有人連力道都想好了"],["好想含一下他的指尖 靠 我真的送出了","別刪 我已經看完了"],["我腦補他捏著我下巴讓我抬頭 還沒親到就臉紅了","妳現在知道為什麼要關鏡頭了吧"]]],
+      ["wine","redpen",["~笑出氣音的時候我真的滿腦子黃色廢料","重播~那句晚安重播到我開始想歪","耳機裡~的聲音也太近了吧","~那個尾音是想逼我寫什麼","剛聽完一小段~的聲音 我開始想入非非了","~講話聲音一低我就開始做夢"],
+        [["想聽他用這個聲音在我耳邊叫我的名字 然後我轉頭親他","妳名字三個字夠用嗎"],["我想把他推回沙發裡跨坐上去 聽他還能不能講這麼穩","妳上禮拜買沙發就在想這個喔"],["腦內已經親到他開不了口了 有事請晚點再說","我就想問妳要不要一起訂便當"],["我想躺在他懷裡聽他講話 感覺他的喉結在我嘴唇底下動","連觸感都有 妳耳機哪一牌"],["夢裡我蒙住他的眼睛讓他猜我下一口要親哪裡","看不出來妳這麼會玩"],["今晚想跟他睡 覺可以明天再補","妳明早八點要打卡"]]]
+    ]
+  };
+  // More topics for long-running saves. The person pushing back can also
+  // riff on the subject when the punchline's own reply has already been used.
+  const lateTopics={
+    drag:[
+      ["razor","guard",["~今天那撮頭髮是怎樣","欸 ~的瀏海可以先借我看一下嗎","看完~的頭我把剪刀收起來了","每次我覺得~的頭髮有救了","~這顆頭到底有沒有人要負責","~頭上那一小撮我真的看不下去"],
+        [["幹 是安全帽拿下來又騎了三公里嗎","逆風吧"],["那個弧度跟我掀開泡麵蓋一模一樣","妳連宵夜都要看他喔"],["風吹成這樣叫天災 花錢剪成這樣我叫警察","拜託先讓他洗頭"],["造型師可以來領獎了 最佳破壞獎","頒獎的時候妳又搶第一排"],["我拿我家狗剪壞那次給我媽看 她說狗贏","狗的部分可以發一下嗎"],["到底誰每次都說好可愛 害他以為自己剪對了","我啊 怎樣"]]],
+      ["salt","trade",["~周邊誰在設計的 滾出來","我對著~的周邊罵了十分鐘","~這批東西是在考驗誰的信仰","看到~那張周邊開箱我笑到快往生","出~周邊前有沒有人先問過正常人","我朋友剛傳~的周邊給我 還附一個問號"],
+        [["幹 把臉印那麼大是怕我走丟不會認主人嗎","我看也沒認錯啊"],["我就問 這配色連夜市射氣球的都不好意思送吧","妳上次還為了它多排一圈"],["我媽看完默默把她買菜送的那個收起來 怕我搞混","阿姨那個有幫我留嗎"],["三小啦 醜的那款還比較貴","還好妳買的是整組"],["不准傳連結給我 我真的會買 幹","不用傳 妳填單了"],["上面那行英文字是要逼死哪個美編","我是美編 已請假"]]],
+      ["salt","cut",["~那段直拍誰剪的","幫~剪片的人跟我出來單挑","我跟~的飯拍大概八字不合","開開心心點進~的特寫","求一個~的正常版本 拜託","我今天一定要罵一下~那段影片"],
+        [["好不容易拍到臉了 幹 轉場是一顆會旋轉的愛心","愛心裡還有一張臉 妳看仔細"],["前面二十秒比我的論文還長 重點他媽半秒就過去了","妳的論文先寫完"],["慢動作慢到我樓下等紅燈的人都回家洗完澡了","好處是很好截圖"],["水印放鼻孔上面 妳怕他偷吸走是不是","我幫妳問一下字體"],["幹 音樂換掉就算了 怎麼還有罐頭笑聲","我以為那是妳的聲音"],["拉近一點會死喔 我在看哪一粒米","穿黑色那粒"]]]
+    ],
+    want:[
+      ["silk","redpen",["我現在對~的眼鏡有點想法","我夢到~沒把眼鏡拿下來","~戴眼鏡那張我重看了不知道幾次","有人跟我一樣看~推眼鏡會想歪嗎","聽我說 ~那個鏡框真的有差","第三次為了~戴眼鏡開一篇新草稿"],
+        [["想試試接吻時扶住鏡框會不會比扶他的臉難","兩隻手分開用啊"],["我希望他低頭看我 慢慢的 從鏡片上面看 然後我就要親他了","妳打到後面突然很急"],["想伸手勾掉他的眼鏡 再湊近問他 這樣呢 看得清楚嗎","近視的我先說 看不清楚 再近一點"],["我就喜歡隔著鏡片跟他對看 手已經在解他釦子那種","給妳十秒 這段不准刪"],["想把他眼鏡摘下來放床頭 然後讓他自己來拿","妳床頭櫃不是堆滿娃娃嗎"],["他都不用親我 我自己會過去 只要別把眼鏡拿掉","好 今天少一個步驟"]]],
+      ["wine","silk",["夢到跟~睡到下午才醒","鬧鐘響之前我正好夢到~","啊 又做了一個很不想醒的夢 對 又是~","我剛起床就把~寫進草稿了","夢裡我跟~只蓋一條被子","好想跟~賴在床上 什麼事都不做"],
+        [["我想拿他的手臂當枕頭 抬頭就親得到下巴","親完換我幫他手臂復健"],["想鑽進他懷裡把腳塞到他兩腿中間 冬天欸","妳最好真的只是怕冷"],["我的部分是只露出一顆頭 等他靠近再把他一起拉進被子","這個畫面可以畫嗎"],["我會故意跟他搶被子 直到他連人帶被一起抱回去","我剛拿棉被試了一次"],["希望我的鬧鐘是貼著他胸口聽到的心跳 然後賴床 再親一下","妳這種鬧鐘永遠不會準時"],["我想試試把他吻醒 再閉眼裝睡讓他吻回來","等一下 我枕頭要換個面"]]],
+      ["silk","redpen",["~那個腰真的有夠過分","我朋友問為什麼我剪~都只剪到腰","我盯著~的皮帶看了整首","~一抬手露出腰那裡我就沒在聽歌了","~的腰我從昨天想到今天","誰拿那張~的腰當桌布 我也要"],
+        [["很想兩隻手去圈一下 量完順便把自己貼上去","量完麻煩回報尺寸"],["想從後面摟著他的腰 摸到他怕癢 再看他轉頭讓我親","妳的手是還打算往哪走"],["我想把手勾在他褲耳上 直接拉過來 不想等了","我還在想褲耳是什麼妳就親上了"],["腦子裡已經在想我的手從哪裡伸進他衣服比較順了","沒想到妳還講究動線"],["想把臉埋進他腰側 衣角掀起來一點就可以親到那一小塊","我剛剛跟著低頭了"],["我覺得我兩手抱得住 想試試 還想留個口紅印當記號","妳昨天新買那支不是不沾杯嗎"]]]
+    ]
+  };
+  const margins={
+    drag:[
+      ["妳拍一張示範一下啊","這時候我就會想起妳那顆摔過的鏡頭","同一張我盯著看了五分鐘","誰有原圖 我需要自己判斷","下次見面我換這個角度拍妳","相機前面那層膜有撕掉嗎"],
+      ["先問一下 有妳的尺寸嗎","我比較好奇背面長怎樣","上次撞衫那個人先不要說話","我幫他穿搭的模擬圖畫好了","妳穿去上班讓大家投票","不要讓我在二手社團看到妳求同款"],
+      ["妳打成文字怎麼更難笑了","下面已經有人幫他解釋了 好慘","上次在車上學他講話的是誰","我笑出來的事還有誰知道","沒辦法 我跟他笑點同一個高度","妳真的可以去台上幫他接話"],
+      ["我有找到另外一邊的照片 那撮還在","妳那個設計師也沒好到哪去","長出來就好了吧 大概","請問我現在可以笑了嗎","拿帽子試一下","好啦他至少髮量還有贏妳"],
+      ["先說我是不會幫妳扛回來的","我怎麼覺得妳家裡已經有了","妳跟我媽看到帳單講一樣的話","那我的份也麻煩妳了","可以不要邊排隊邊罵嗎","發票要存好欸"],
+      ["我有一個沒有剪過的版本","妳到底在哪個角落挖到的","剪片的人剛剛好像按讚了","我剛剛點進去才知道妳在罵什麼","很好 我也看完了 氣兩次","有沒有人能救這個檔"]
+    ],
+    want:[
+      ["釦子現在還有幾顆","那件衣服的工作量好大","領口那邊幫我留個位置","這段我可以拿去寫嗎","在找類似的襯衫了 等我","妳有考慮過布料的心情嗎"],
+      ["我只想問換成左手有差嗎","手控集合 這邊有人交作業了","可以借我看一下那張手嗎","手指的地方寫詳細一點","我到現在都還沒看到他的臉","掌心那邊也講一下嘛"],
+      ["這段用耳機聽真的差很多","同一段我只聽到我媽叫我吃飯","這個音量隔壁聽得到嗎","原來這就是妳一直單曲循環的原因","那個停頓可以再說一下嗎","好 從今天開始只戴一邊耳機"],
+      ["我第一次這麼在意鏡腳","我幫妳拿拭鏡布來了","所以金屬框還是膠框","在眼鏡行打工看到這篇真的很難忍","戴眼鏡的我現在有點不知所措","鏡片的視角可以寫一篇嗎"],
+      ["妳明天不用上班嗎","下次睡前記得開勿擾","床的另一邊還缺人嗎","是誰說要調作息的","來不及了 我已經躺好了","我夢裡怎麼只有主管"],
+      ["腰那邊真的不能怪妳","哪個機位 這關係到我今晚睡不睡得著","原來妳存的照片有上半身喔","我這裡有一張側面的","整串講到現在都沒人記得他的臉","我去找一下原圖支援"]
+    ]
+  };
+  // After a busy week, let the second fan bring a related image or personal
+  // anecdote of her own. Tie both halves to the topic under discussion.
+  const sideStories={
+    drag:[
+      ["我爸也很愛那個角度|我昨天開到前鏡頭也差不多|我妹換了新手機也拍成這樣|借我手機的同事好像也有這個毛病","我相簿現在一打開整排都是鼻孔|反而有人來問是不是新濾鏡|拍立得才慘 還要花錢洗出來|我開始懷疑是不是有什麼我沒跟上的流行"],
+      ["我朋友真的有那一件|我同事去年尾牙穿過很像的|我哥衣櫃裡有個差不多的東西|我剛剛去翻了一下我爸的舊照片 真的有欸","人家還會燙平喔|搭牛仔褲好像就沒有這麼慘|我還是覺得要看誰穿|遠一點看是還行啦 再遠一點"],
+      ["我剛學給我男友聽|我講給同事聽了|我爸剛剛也聽了一遍|我拿去群組試了一下","現在只剩我在笑|對不起 真的有人笑|收穫一句辛苦你了|幹 我也被罵了"],
+      ["我上個月也剪成這樣|我以前拿照片去剪結果就長這樣|我剛睡醒頭也是這樣|我自己拿剪刀修過一次 真的差不多","我是戴了兩個星期帽子|我媽看到沒說話 直接給我錢再去剪|妳罵他就算了怎麼連我一起罵|不過我沒這張臉"],
+      ["我跟我妹一人買了一個|我去年買了類似的|我室友也有一個|我朋友送過我差不多的東西","拆開那天開始就沒再見過它|到現在吊牌都沒剪|上次搬家差點被我媽當垃圾丟了|最喜歡的部分是外面的袋子"],
+      ["我剛在捷運上打開看|我給同事看過了|我在客廳放給我媽看了|剛剛一桌人輪流看了一次","人家問我為什麼要花錢看這個|旁邊的人問我要不要快轉|我差點被趕走|我還是很想要原檔"]
+    ],
+    want:[
+      ["我選白襯衫|我喜歡黑的 那種有一點透的|領口鬆掉的那件可以嗎|那我要袖子捲起來那件","我想穿著他的衣服給他開門|比較想靠在他胸口咬釦子|我光想到布料貼在身上的樣子就不太行|幫我留一顆不要解 我自己來"],
+      ["我選右手|左手有沒有人要|那我喜歡小指|我最喜歡他指節那塊","剛剛照著自己的手試了一下|我剛去找之前那張近照了|我可以親一下再還妳嗎|我畫過那裡 畫完比妳還誇張"],
+      ["我那副耳機開到最大|我剛又聽了三次|上次聽他講話聽到睡著|我特地去找耳機回來聽","腦袋裡的他已經靠在我肩膀上了|閉上眼睛我連他的呼吸都想像得出來|我的夢文忽然有聲音了|這個聲音好適合在被窩裡講悄悄話"],
+      ["我比較愛細框|那我要有點滑下來的那副|我偏心黑框|我選以前那副","靠近的時候先碰到鏡框也好可愛|想坐他腿上幫他擦眼鏡|我可以親到他不得不把眼鏡拿下來|想看他摘眼鏡的時候盯著我"],
+      ["我夢裡的進度比妳慢一點|我早上的夢也差不多|我上次睡回籠覺有接到下一集|我夢裡比較慘","還在跟他搶枕頭|想親的時候被我家貓踩醒|他把我抱得好緊我一轉身就醒了|鬧鐘叫了兩次還沒親到"],
+      ["我要站他後面|那我從旁邊來|我想坐在他旁邊|我腦內已經把吉他挪開了","剛好手可以搭他腰上|想試試看手指勾著他皮帶他還走不走得掉|衣襬掀一點點就好|讓我抱一下看是不是想像中那麼好抱"]
+    ]
+  };
+  function aside(kind,index,k,journal){
+    const [starts,ends]=sideStories[kind][index].map(part=>part.split("|"));
+    for(let n=k;n<k+starts.length*ends.length;n++){
+      const reply=starts[n%starts.length]+"\n"+ends[(n+Math.floor(n/starts.length))%ends.length];
+      if(journal.take(reply))return reply;
+    }
+  }
+  function extraRiff(s,member,time,kind,journal){
+    const r=s.rotation,round=r[kind]||0,seed=digest(seedNumber(s)+"|"+kind);
+    const list=banter[kind].concat(lateTopics[kind]);
+    for(let tries=0;tries<list.length*36;tries++){
+      const k=round+tries,[a,b,opens,ends]=list[k%list.length],i=Math.floor(k/list.length);
+      const start=shuffled(opens,seed)[i%opens.length].replace("~",names[member]);
+      const [close,answer]=shuffled(ends,seed^0x51ae)[(i+Math.floor(i/opens.length))%ends.length];
+      const text=start+"\n"+close;
+      if(!journal.take(text))continue;
+      r[kind]=k+1;r.author=a;
+      const opts={cycle:true,fan:true,fresh:true,focus:member,spicy:kind==="want",riff:kind};
+      const root=add(s,a,text,time,{...opts,v:103+(seed+k)%6211});
+      const response=[answer,...shuffled(margins[kind][k%list.length],seed+k)].find(t=>journal.take(t))||
+        aside(kind,k%list.length,i,journal);
+      if(response)add(s,b,response,time+10000+digest(text)%231000,{...opts,p:root.id,v:67+k%311});
+      return true;
+    }
+    r[kind]=round+1;
+    return false;
+  }
   // Each pool pairs a concrete situation with compatible developments.
   // Slots rotate independently, with per-fragment cooldowns across app restarts.
   // ~ is the focus of the discussion. ^ is a fictional pairing. Neither makes a new variant.
@@ -841,10 +1051,21 @@
   }
   function conversation(s,c,member,time,wave,initial,journal){
     const r=s.rotation,n=digest(seedNumber(s)+"|"+member+"|"+wave);
-    const mature=c.year>=2006&&c.modern;
-    const late=mature&&(initial?member===r.first:wave%11===5);
+    const mature=adultFeed(c);
+    // Deal by the number of posts actually seen, not the minute of the
+    // hour. Opening X at the same time each day used to skip entire topics.
+    const turn=r.served||0;
+    if(!initial)r.served=turn+1;
+    const offset=(turn+seedNumber(s))%(turn<32?10:11);
+    const want=mature&&(initial?member===r.first:offset===1||turn<32&&offset===7);
+    const drag=initial?member===bands[(bands.indexOf(r.first)+1)%5]:offset===6||turn<32&&offset===3;
+    if(want||drag){
+      const kind=want?"want":"drag";
+      const lead=initial||turn%3?riff:extraRiff;
+      if(lead(s,member,time,kind,journal)||(lead===riff?extraRiff:riff)(s,member,time,kind,journal))return;
+    }
     const draw=lines=>shuffled(lines,n).find(line=>journal.take(line[1]));
-    let scene=late&&draw(afterHours[member].map(t=>["wine",t]));
+    let scene;
     if(!scene&&(initial||wave%3===1)){
       const pool=scenesByMember[member];
       scene=draw(pool.filter(([a])=>a!==r.author&&(!initial||a==="pick"||a==="pen"||a==="bass"||a==="wood"||a==="kick")));
@@ -1002,7 +1223,7 @@
     const a=me(s),publicMap=new Map(publicRows(s,c,now).map(r=>[r.id,r]));
     return s.posts.filter(p=>{
       if(p.at>now||hidden(a,p.a)||(p.arc&&(!c.stage||c.stage==="maybe"&&!p.early)))return false;
-      if(p.spicy&&(!c.modern||c.year<2006))return false;
+      if(p.spicy&&!adultFeed(c))return false;
       if(p.news){
         const r=publicMap.get(p.news);
         if(!r||r.text!==p.fact||r.published!==p.published)return false;
@@ -1027,6 +1248,115 @@
       p=p.p&&posts.find(r=>r.id===p.p);
     }
     return items;
+  }
+  // Read the current line first. "Same", "keep going" and other short answers
+  // can lean on the current public branch, never on another handle's inbox.
+  const lust=/淫追|淫粉|意淫|性幻想|性張力|性张力|想睡(?:他|你|阿信|怪[獸兽]|[瑪玛]莎|石[頭头]|冠佑|陳|陈|溫|温)|想(?:跟|和).{0,8}(?:睡|做[愛爱]|上床|接吻|舌吻)|想(?:[親亲](?!自|眼|手|身|[筆笔]|[臨临])|舔|咬|摸|撲|扑)|親(?:他|上去|下去)|亲(?:他|上去|下去)|好色|好欲|好澀|好涩|想跟他親|想跟他亲|太欲|太色|好騷|好骚|色死|饞他|馋他|想被.{0,8}(?:親|亲|吻|咬|摟|搂|抱|壓|压|睡|摸)|黃腔|黄腔|想上(?:他|阿信|怪[獸兽]|[瑪玛]莎|石[頭头]|冠佑)|想把.{0,6}(?:[撲扑]倒|按在|推倒|壓在|压在)|睡不到|腿軟|腿软|發情|发情|好辣|性感|🥵/u;
+  const roast=/辱追|毒舌|嘴[他賤贱毒]|穿的什[麼么]|什[麼么]鬼造型|[髮发型衣著着海服帽]真?的?[醜丑]|[醜丑](?:哭|瘋|疯|透|啦|啊|欸|$)|欠[嘴罵骂揍]|欠吐槽|吐槽|笑死我了.{0,6}醜|[醜丑]死|好[醜丑]|[醜丑]爆|有[夠够][醜丑]|[醜丑]到|好[難难]看|穿[這这]什[麼么]|[爛烂]梗|狗男人|[幹干]話|干话|白[癡痴]|死老[頭头]|油[膩腻]|太[醜丑]|[醜丑]得|退坑|嫌完|嘴完|罵完|骂完/;
+  const cool=/(?:[別别]|不要|不[準准]|不想|不喜[歡欢]|[討讨][厭厌]|停止|拒[絕绝]).{0,8}(?:淫追|意淫|[黃黄]腔|性幻想|辱追|嘴他|[罵骂]他|[說说]了|[講讲]了|[繼继][續续])|^(?:先停|停一下|不要再[講讲說说]|到此[為为]止|不想聊|打住|[別别]再[說说講讲]了|不要[說说聊講讲][這这][個个]了?)[！!喔啦 ]*$/;
+  const young=/未成年|國中生|国中生|高中生|小學生|小学生|還沒成年|还没成年/;
+  function fanTone(c,text,target,who,hasMember){
+    if(cool.test(text)||young.test(text+" "+(target?.t||"")))return "";
+    const about=hasMember||target?.riff||who==="wine"||who==="silk"||who==="salt"||who==="razor";
+    if(adultFeed(c)&&(/淫追|淫粉|意淫/.test(text)||about&&lust.test(text)))return "want";
+    if(/辱追|退坑/.test(text)||about&&roast.test(text))return "drag";
+    if(ordinary.some(([re])=>re.test(text))||/想睡[覺觉]|想睡了|想[親亲]自|翻牌|好想下班/.test(text))return "";
+    if(!target&&!/^(?:淫追|辱追|[來来]點|[來来]点|多[說说講讲]|想[聽听]|[繼继][續续])/.test(text))return "";
+    if(adultFeed(c)&&(who==="wine"||who==="silk"||target?.spicy))return "want";
+    return who==="salt"||who==="razor"||target?.riff==="drag"?"drag":"";
+  }
+  // The second line is a response to the first fan. Keep the pair together
+  // when the local version is shown, including on timeouts and reloads.
+  const reactionsByTopic={
+    drag:[
+      [/髮|发型|头发|瀏海|刘海|剪頭|剪头|造型|理髮|理发/,
+       ["~這瀏海他媽是拿發票的鋸齒撕出來的吧","妳昨天還說露眉毛很好看"],
+       ["誰剪的 出來 我不罵人\n幹我忍不了 這三小","妳先把新桌布換掉再罵"],
+       ["~你把設計師的錢結清好不好 我看他怨氣很重","被妳講完我現在只看得到那一撮"]],
+      [/穿|衣服|搭配|褲|裤|襯衫|衬衫|外套|帽|鞋|黑[tＴ踢]/i,
+       ["幹 ~這身連我媽曬在陽台嚇鳥都嫌丟臉","原來妳媽也是造型組的"],
+       ["~出門前有照鏡子嗎 有的話問題他媽更大","妳等一下最好不要又來問尺寸"],
+       ["靠北 那件醜到我按愛心都想先把帳號鎖起來","啊妳還是按了"]],
+      [/自拍|拍照|角度|濾鏡|滤镜|照片|拍成/,
+       ["~你他媽把手機倒過來拍都比現在強","妳幫他拍會更糊 手在抖"],
+       ["這個角度只有我的手機被我屁股坐到才拍得出來","好 我現在知道妳相簿裡有什麼了"],
+       ["我他媽才跟同事說~很帥 他就拿這張害我被笑到下班","換個同事推坑吧"]],
+      [/諧音|谐音|[爛烂]梗|笑[話话]|講話|讲话|幹話|干话|[廢废]話/,
+       ["~笑點這麼低是要挖到地底幾樓 幹 旁邊四個人不要再寵了","妳笑得比四個人加起來還大聲"],
+       ["我他媽連公車到站的廣播都聽過比這個好笑的","那妳搭哪一路 我明天改搭"],
+       ["他講一半我就知道結尾了 最賭爛的是我還笑了 操","妳最好不要明天就拿去講給同事聽"]],
+      [/嘴硬|求圖|求图|嫌完|罵完|骂完|還不是|还不是|退坑|喜歡他|喜欢他/,
+       ["對我就賤啊 我花錢看~還要被他醜到 我罵兩句怎樣","訂單先給我看 妳是不是也加購了"],
+       ["我哪次退坑沒提前通知 這次退到禮拜五 有問題嗎","禮拜四開賣欸"],
+       ["愛他愛到連這個都要誇的話 我寧願當他媽的黑粉","妳這個黑粉連他襪子都認得"]],
+      [/.*/,
+       ["幹 我可以喜歡~ 也可以覺得他有時候欠嘴到不行吧","妳剛才那個愛心按得倒是很快"],
+       ["~到底哪來的本事每次都讓我一邊翻白眼一邊掏錢 媽的","信用卡才是妳的本命吧"],
+       ["我在朋友面前替~講的那些屁話 他最好一輩子都別聽到 我自己都不信","截圖我還留著喔"],
+       ["笑死 連我這種被~迷到腦子有洞的人都護不下去","妳至少還知道自己有洞"]]
+    ],
+    want:[
+      [/撥片|拨片|pick/i,
+       ["想趁~咬著撥片的時候湊上去親他一口 然後假裝我只是來拿撥片的","妳拿撥片需要摟人家的腰喔"],
+       ["我腦補拿走那片以後先不退開 就這麼盯著~的嘴等他低頭","妳手上那片要捏碎了"],
+       ["幹好羨慕那片塑膠 我也想被~咬一下","換妳上台卡在弦上面囉"]],
+      [/手(?!臂|機|机)|指(?!定)/,
+       ["我想把~那隻手拉到我腰後面 然後再靠近一點點","妳這個一點點是直接貼上去吧"],
+       ["好想被~一隻手抓住兩邊手腕 壓在枕頭上那種","剛才誰說只想牽手"],
+       ["我的幻想是親~的指節 一根一根來 很忙 先不要吵我","妳上班都沒這麼認真"]],
+      [/腰|背|腿|腹|肩|手臂|胸/,
+       ["我想把手從~的衣襬底下伸進去 摸摸看腰是不是跟我想的一樣燙","妳先把妳發燙的臉冰一下"],
+       ["想坐~腿上 兩隻手掛他脖子上 賴到他先受不了","剛剛夢女那桌還在為牽手尖叫"],
+       ["我想從背後抱住~ 臉貼他肩上然後故意親一下脖子","到底是故意還是不小心 妳想好再說"]],
+      [/低音|聲音|声音|耳|喘|唱|嗓|氣音|气音|喉結|喉结/,
+       ["~那個聲音我想貼著耳朵聽 最好中間停一下 讓我親他","妳耳機先還我"],
+       ["我腦內已經在~懷裡了 他一講話我就想咬他喉結","要不要幫妳叫個宵夜"],
+       ["好想聽~用剛睡醒的聲音叫我回床上 外面愛幾點幾點","妳主管剛好也在問妳幾點到"]],
+      [/衣|外套|領帶|领带|扣子|釦子|眼鏡|眼镜/,
+       ["想拉著~的領口親他 親完順手再解兩顆釦子","兩顆？我看妳算數不太行"],
+       ["我想穿~的襯衫坐他腿上問他 好看嗎\n靠打完我自己先臉紅","妳真的很會問廢話欸"],
+       ["我想親到~衣領上全是我的口紅 再裝好心說我幫你脫下來洗","誰家洗衣服務這麼周到"]],
+      [/親|亲|吻|嘴|唇|咬/,
+       ["我想捧著~的臉親到我自己喘不過氣 還要怪他沒提醒我換氣","先吸氣 拜託"],
+       ["想咬一下~的下唇 看他還笑不笑得出來","妳倒是先別笑了"],
+       ["腦補~彎腰讓我親 我本來只敢碰一下 結果手摟著他脖子根本沒放","誰要妳放了"]],
+      [/.*/,
+       ["我也想睡~ 而且我連隔天要怎麼請假都想好了","建議直接請兩天"],
+       ["我的部分是把~推進沙發裡 坐上去按住他肩膀親到口紅全沒","好 妳終於把草稿發出來了"],
+       ["剛在想要是跟~一起睡 我大概會裝睡翻身把腿纏上去","妳裝睡還能把路線規劃得這麼好"],
+       ["我很貪心 想讓~抱著我親 一路從玄關親到房間 先把鑰匙拔了再說","整串最有生活經驗的是鑰匙那句"]]
+    ]
+  };
+  const ordinary=[
+    [/搶票|抢票|沒票|没票|售完|售罄|驗證碼|验证码|拓元/,["我驗證碼都打完了才發現我打在群組裡","我卡在選位 那個圈轉到我想吐","我朋友買到了 我先去跟她恢復邦交"]],
+    [/加班|下班|上班|好累|累死/,["我剛下班 捷運上還掛著識別證 看到妳這篇才拔","我下午躲去樓梯間聽完一整首才肯回座位","借我在這串一起癱一下"]],
+    [/剪輯|剪辑|飯拍|饭拍|原檔|原档|原圖|原图/,["先卡一個沒配樂的 我想聽現場笑成什麼樣","拜託留一點前面 我每次都找不到怎麼開始的","我這邊只有糊的 妳要先看嗎"]],
+    [/安可|散場|散场|末班車|末班车/,["我上次人都到出口了還倒退回去聽","想起來就好氣 我那天邊跑邊唱朋友還幫我錄了音","我從散場餓到現在 大家體力到底哪來的"]],
+    [/歌詞|歌词|寫歌|写歌|哪首|這首|这首/,["我第一次聽沒事 後來有天在公車上突然聽懂就完了","有一陣子我連前奏都不敢點開","我還在找那個只有一把吉他的版本"]]
+  ];
+  function banterTurn(tone,text,target,member,source,seed){
+    const topics=reactionsByTopic[tone];
+    const prior=target?.t||"";
+    const hit=t=>{
+      const detail=t.replace(/鼓手|吉他手|[貝贝]斯手|歌手|[選选]手|主唱/g,"");
+      return topics.slice(0,-1).find(([re])=>re.test(detail));
+    };
+    const talkingBack=target&&Object.hasOwn(people,target.a);
+    const heckle=talkingBack&&/好意思|嘴硬|好賤|好贱|有病|過分|过分|變態|变态|收斂|收敛|褲子|裤子|閉嘴|闭嘴|滾|滚|還不是|还不是|又來|又来|妳很|你很/.test(text);
+    const short=talkingBack&&/哈哈|笑死|真的|繼續|继续|然後|然后|我也|懂我|同意|沒錯|没错|太懂|^對|^对|[🤣😂😳]/u.test(text);
+    const comeback=tone==="want"?
+      (heckle?[null,["妳點進我主頁之前沒看到我簡介第一行嗎","有啊 她特地按了跟隨"],["嫌我寫太短的跟嫌我變態的可以先打一架嗎","不行 我兩邊都報名了"],["我連手要放哪裡都還沒開始講欸","給妳一個機會 現在講"]]:
+        [null,["我以為只有我在想這種事 妳坐近一點","妳倆離我遠一點 謝謝"],["對吧 還有親完分開一點點又想湊回去那一下","那一下才是重點"],["我草稿後半段比這個還糟糕 妳確定欸","她確定 我也確定"]]):
+      (heckle?[null,["幹妳不要講得好像妳剛才沒按愛心","有人偷偷收回了 我有看到"],["我就是好意思啊 不然這個帳號開來幹嘛","給大家截圖用"],["對啦我最賤 我的卡刷得過就好","剛剛還在問能不能分期欸"]]:
+        [null,["笑屁 妳也沒好到哪裡去","妳們兩個的頭貼先換掉再吵"],["靠北總算有人聽懂我在罵什麼了","妳平常罵得還不夠清楚嗎"],["等一下我笑到打錯字 先不要截圖","太晚了"]]);
+    const group=(heckle||short&&!hit(text))?comeback:hit(text)||hit(prior)||topics.at(-1);
+    const variants=shuffled(group.slice(1),seed).map(pair=>pair.map(t=>t.replace("~",names[member]||"他")));
+    const recent=new Set(source.slice(-38).map(p=>plain(p.t)));
+    const available=variants.find(pair=>pair.every(t=>!recent.has(plain(t))));
+    // Prefer the least recently used line when every response has been seen.
+    const rank=pair=>source.findLastIndex(p=>plain(p.t)===plain(pair[0]));
+    const pair=available||variants.sort((a,b)=>rank(a)-rank(b))[0];
+    return pair;
   }
   function localReply(id,text,debate,n,photo,clue,side,subtle,pairs){
     const pick=lines=>lines[n%lines.length];
@@ -1056,8 +1386,8 @@
       if(id==="pick")return pick(["怪獸一換音色我耳機就又開大兩格，真的好煩","看團長之前我根本不知道自己會逛樂器行逛到打烊"]);
       if(id==="pen")return pick(["阿信那個停頓，我每次都跟著憋氣","同一段，阿信唱跟我自己唸完全是兩回事"]);
       if(id==="wood")return pick(["石頭那軌一聽出來就回不去，真的","我先承認，我看石頭彈琴常常忘記唱"]);
-      if(id==="wine")return pick(["我先把剛打的刪掉，怕明天清醒會後悔","妳不要再講了，我的腦袋已經要付費解鎖了","怎樣，清心寡慾才能買票喔"]);
-      if(id==="redpen")return "拜託這邊還有人在吃早餐欸，等一下再發，我先存";
+      if(id==="wine"||id==="silk")return pick(["我在 被標到才發現剛才回錯串了","欸還有我 妳往上滑","剛喝一口水差點噴在手機上"]);
+      if(id==="redpen")return pick(["現在才看到 謝謝大家都沒等我","妳這句我截了喔","等我把早餐吞下去再講"]);
       if(id==="dream")return pick(["先說好，我知道我在做夢，今天讓我多睡五分鐘","所以你夢裡也有他喔？我們先核對一下班表","我現在嘴角真的壓不下來，你要負責"]);
       if(id==="salt")return pick(["你有看到我罵的那一行，怎麼沒看到我在底下求圖","對啊我超難搞，還是有人有原圖嗎","你先不要講得太好笑，我還在生氣"]);
       if(id==="guard")return "你講這個我可以聽，剛才那個一上來就踩別人的才讓人火大";
@@ -1108,13 +1438,23 @@
     // A cryptic post can echo today's public clue. Never connect two of the player's handles.
     const pairs=/冠獸|信冠|冠兽|信獸|兽信|信兽|獸信|信莎|信石|石莎|冠莎|獸石|兽石|[cC][pP]|[嗑磕]糖|逆家/.test(text+(target?.t||""));
     const ids=members(text+" "+(target?.t||""));
-    const type=pairs?["ship","side","reverse","mei"]:/(老公|嫁|夢女|梦女|夢到|梦到)/.test(text)?["dream","salt"]:
-      ids.length?[...ids.map(k=>specialists[bands.indexOf(k)]),"ray"]:[];
     const tags=[...text.matchAll(/(?:^|\s)@([a-zA-Z0-9_]{1,15})\b/g)].map(m=>m[1].toLowerCase());
     const tagged=Object.keys(people).filter(k=>tags.includes(people[k].tag));
+    const npc=target&&Object.hasOwn(people,target.a)?target.a:"";
+    const prior=mail?s.mail.findLast(m=>m.a===mail&&m.to===a.id&&m.at<=now):target;
+    const focus=members(text)[0]||prior?.focus||ids[0]||members(prior?.t||"")[0];
+    const seed=digest(seedNumber(s)+"|"+a.id+"|"+(s.posts.length+s.mail.length)+"|"+text);
+    const stop=cool.test(text);
+    const tone=pairs||target?.arc?"":fanTone(c,text,prior,mail||npc||tagged[0],!!focus);
+    const leads=tone==="drag"?(seed%3?["salt","razor"]:["razor","salt"]):tone==="want"?(seed%4?["wine","silk"]:["silk","wine"]):[];
+    const foils=tone==="drag"?(seed%2?["guard","uni"]:["uni","guard"]):["redpen","uni"];
+    const opener=[npc,...tagged,...leads].find(id=>id&&!hidden(a,id));
+    const troupe=leads.includes(opener)?[opener,...foils,...leads]:leads;
+    const type=tone?troupe:pairs?["ship","side","reverse","mei"]:/(老公|嫁|夢女|梦女|夢到|梦到)/.test(text)?["dream","salt"]:
+      ids.length?[...ids.map(k=>specialists[bands.indexOf(k)]),...shuffled(["ray","rain","soda","lens","uni"],seed)]:[];
     const root=c.stage&&!mail&&!parent&&posts.find(p=>p.clue);
     // Keep ordinary fan activity going even in an ongoing romance.
-    const fanTalk=pairs||/小卡|應援|应援|票根|歌單|歌单|安可|吉他|歌詞|歌词|手燈|手灯|舞台|飯拍|饭拍|團粉|团粉|編曲|编曲|剪輯|剪辑|夢女|梦女|音箱|專輯|专辑|貝斯|贝斯/.test(text);
+    const fanTalk=stop||!!tone||pairs||/小卡|應援|应援|票根|歌單|歌单|安可|吉他|歌詞|歌词|手燈|手灯|舞台|飯拍|饭拍|團粉|团粉|編曲|编曲|剪輯|剪辑|夢女|梦女|音箱|專輯|专辑|貝斯|贝斯/.test(text);
     const cue=/兩份|两份|雙人|双人|一人一|兩人份|两人份|他說|他说|某人|那個人|那个人|陪我|約會|约会|暗示|另一半|懂的都懂|不方便說|不方便说|男友|牽手|牵手|戀愛|恋爱|他送|他的外套|有人.{0,4}(送|等|接)|我們.{0,6}(一起|吃|晚餐|秘密)|我们.{0,6}(一起|吃|晚餐|秘密)|兩個(碗|杯|人)|两个(碗|杯|人)|兩雙筷|两双筷|💕/.test(text);
     const tease=/還好有外套|还好有外套|一起回|猜猜|手稿|紙條|纸条|🙊|🤫|👀/.test(text);
     const hint=!!(root&&!fanTalk&&(cue||tease&&(photo||target?.arc||/散場|散场|他|我們|我们/.test(text))));
@@ -1126,27 +1466,40 @@
     if(mail){mailAction(s,mail,"accept",now);s.mail.push(entry)}
     else inviteReaction(s,c,entry,a,now,hint,photo);
     const incoming=mail?s.mail.filter(m=>m.to===a.id&&m.a===mail&&m.at<=now&&m.hostile).at(-1):null;
-    const ended=!!incoming&&endFight(text);
+    const ended=!!mail&&(endFight(text)||stop);
     const fight=!!incoming&&!ended&&!incoming.closed&&now-incoming.at<86400000;
     if(ended){
-      incoming.closed=true;
+      if(incoming)incoming.closed=true;
       s.mail=s.mail.filter(m=>m.at<=now||m.to!==a.id||m.a!==mail);
     }
     const rounds=fight?s.mail.filter(m=>m.a===a.id&&m.to===mail&&m.at>=incoming.at).length:0;
-    const npc=target&&Object.hasOwn(people,target.a)?target.a:"";
     const count=(mail?s.mail:s.posts).filter(r=>r.a===a.id).length;
     const pool=flag?["mei","blue","soda","hot","loop","note","uni","salt","dream","guard","ship"]:["rain","tape","soda","ray","lens","dusk","dream","guard","salt","cut","bass","ship","trade","archive","side","reverse"];
     const rotate=count%pool.length;
     const all=[...new Set([mail||npc,...pool.slice(rotate),...pool.slice(0,rotate)])].filter(id=>id&&!hidden(a,id));
     const cast=mail?[mail]:subtle?[npc,...tagged,"blue","mei",...all]:hint?[...tagged,count%2?"mei":"loop",count%2?"blue":"uni",...all]:[npc,...tagged,...type,...all];
-    const size=mail||subtle?1:flag?3:type.length||target?.fan||tagged.length>1?2:1;
+    const size=mail||subtle||stop?1:flag?3:type.length||target?.fan||tagged.length>1?2:1;
     const speakers=ended?[]:[...new Set(cast)].filter(k=>k&&!hidden(a,k)).slice(0,size);
+    const lead=speakers[0];
+    const voiced=tone&&!fight&&!flag&&!subtle;
+    const thread=voiced&&leads.includes(lead)&&foils.includes(speakers[1])&&!mail&&!quote;
+    const source=mail?s.mail.filter(m=>m.a===mail&&m.to===a.id):s.posts.filter(p=>(!p.to||p.to===a.id)&&speakers.includes(p.a));
+    const lines=voiced?banterTurn(tone,text,prior,focus,source,seed):null;
+    const topic=!tone&&!flag&&!subtle&&!pairs&&!fight&&ordinary.find(([re])=>re.test(text));
+    const fanContext=voiced?{riff:tone,spicy:tone==="want",focus}:{};
     const plans=speakers.map((id,i)=>{
-      const at=now+(online?35000:2800)+i*6400;
+      const at=now+(online?35000:2600+seed%1100)+i*(5200+(seed>>>8)%1500);
       const viaQuote=i===1&&(quote||hint);
-      const previous=i===2?s.posts.at(-1):entry;
-      const row=mail?{id:uid(),a:id,to:a.id,t:fight?snapBack(id,text,rounds):privateReply(id,text,count,pairs),at,source:entry.id}:
-        add(s,id,localReply(id,text,flag,count+i,photo,clue,i,subtle,pairs),at,{p:viaQuote?"":previous.id,q:viaQuote?entry.id:"",to:a.id,arc,early:subtle||!!target?.early,fan:!!target?.fan,topic:target?.topic||clue,source:entry.id});
+      const previous=i===2||i===1&&thread?s.posts.at(-1):entry;
+      const local=stop?"好 這個先打住":
+        lines&&thread?lines[i]:
+        lines&&leads.includes(id)?(i&&leads.includes(lead)?lines[1]:lines[0]):
+        lines&&foils.includes(id)?(tone==="want"?["好好好 我出去把門帶上","這裡有人敢唸出來嗎","我開始覺得我才是最單純的那個","妳打這些字的時候臉有沒有紅"]:["妳還是很愛他啊","嘴這麼狠 誰敢跟妳搶本命","我笑了 對不起","我猜妳等一下就要護航了"])[(count+i)%4]:
+        lines?(tone==="want"?["我是不敢把妳這句唸給旁邊的人聽","還好我剛才沒把這串轉給我媽","妳們繼續 我耳機還沒摘"]:["我剛要打字替他講話 看了一眼又刪掉了","欸我還在努力找優點","妳有種帶這句去做手幅"])[(count+i)%3]:
+        topic&&i===0?topic[1][count%topic[1].length]:"";
+      const row=mail?{id:uid(),a:id,to:a.id,t:fight?snapBack(id,text,rounds):local||privateReply(id,text,count,pairs),at,source:entry.id,...fanContext}:
+        add(s,id,local||localReply(id,text,flag,count+i,photo,clue,i,subtle,pairs),at,{p:viaQuote?"":previous.id,q:viaQuote?entry.id:"",to:a.id,arc,early:subtle||!!target?.early,fan:!!target?.fan,topic:target?.topic||clue,source:entry.id,
+          ...fanContext});
       if(mail)s.mail.push(row);
       return row.id;
     });
@@ -1173,19 +1526,34 @@
     const fact=ref&&itemFor(s,c,ref,now);
     const context=branch.slice(-5).map(m=>({speaker:people[m.a]?m.a:m.a===a.id?"author":"reader",text:m.t}));
     if(fact)context.unshift({speaker:"public",text:fact.date+" "+fact.text});
-    const payload={speakers,context,heated:fight||!!(flag&&swearing(text)&&speakers.some(k=>acid.includes(k))),text,photo:!!photo,mode:mail?"mail":quote?"quote":parent?"reply":"post",debate:flag,subtle};
+    const payload={speakers,context,...(voiced?{tone,thread:!!thread,focus}:{}),heated:fight||!!(flag&&swearing(text)&&speakers.some(k=>acid.includes(k))),text,photo:!!photo,mode:mail?"mail":quote?"quote":parent?"reply":"post",debate:flag,subtle};
     return {entry,mail,plans,payload};
   }
   function settle(s,job,replies,now){
     const rows=job.mail?s.mail:s.posts;
     if(!rows.some(r=>r.id===job.entry.id&&r.a===job.entry.a))return false;
+    // A response that refers to another fan must travel with that line.
+    // Retain the local exchange if a model is late or recycles a recent joke.
+    const batch=job.plans.map(id=>rows.find(m=>m.id===id&&m.source===job.entry.id));
+    if(job.payload?.thread&&batch.some(p=>!p||p.at<=now))return false;
+    const recent=rows.filter(p=>p.to===job.entry.a&&p.source&&p.source!==job.entry.id&&
+      (!job.mail||p.a===job.mail)).slice(-16);
+    const seen=new Set(recent.map(p=>plain(p.t)));
+    if(!Array.isArray(replies)||replies.length!==batch.length||replies.some(t=>{
+      if(typeof t!=="string"||!t.trim()||t.length>180)return true;
+      const key=plain(t);
+      if(!key||seen.has(key))return true;
+      seen.add(key);
+      return false;
+    }))replies=null;
     let changed=false;
     job.plans.forEach((id,i)=>{
-      const r=rows.find(m=>m.id===id&&m.source===job.entry.id);
+      const r=batch[i];
       if(!r||r.at<=now)return;
       const text=replies?.[i];
       if(typeof text==="string"&&text.trim()&&text.length<=180)r.t=text.trim();
-      r.at=Math.min(r.at,now+1100+i*4900);changed=true;
+      const jitter=digest(id);
+      r.at=Math.min(r.at,now+900+jitter%880+i*(3400+(jitter>>>8)%1700));changed=true;
     });
     return changed;
   }

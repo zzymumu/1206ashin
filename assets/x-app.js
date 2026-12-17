@@ -206,7 +206,7 @@
       if(!starter||Date.now()-starter.at>W.period*2)return [...new Set([...freshRT,...top])];
       const image=top.find(p=>p.a==="lens"&&p.art);
       const reactions=top.filter(p=>p.q&&p.arc===starter.arc);
-      const order=[...freshRT,...top.filter(p=>p.at>(starter?.at||0)&&(!W.people[p.a]||p.to===a.id||state.turn>0&&p.cycle&&Date.now()-p.at<W.period)),starter,reactions.find(p=>p.a==="dream"),reactions.find(p=>p.a==="salt"),image,...top];
+      const order=[...freshRT,...top.filter(p=>p.at>(starter?.at||0)&&(!W.people[p.a]||p.to===a.id||(state.turn>0||p.riff)&&p.cycle&&Date.now()-p.at<W.period)),starter,reactions.find(p=>p.a==="dream"),reactions.find(p=>p.a==="salt"),image,...top];
       return [...new Set(order.filter(Boolean))];
     }
     function homePosts(){
@@ -228,7 +228,8 @@
         const credit=rt?`<div class="xx-credit" ${cmd("profile",rt.id)}>${ico("repost",15)}${esc(rt.name)} 已轉發</div>`:"";
         if(a.latest||a.tab==="following"||!p.fan||p.p||p.q)return credit+post(p,false,false,compact);
         const reply=inline.get(p.id);
-        return credit+(reply?'<div class="xx-inline">'+post(p,false,true)+post(reply)+'</div>':post(p));
+        const comeback=reply&&p.riff&&inline.get(reply.id);
+        return credit+(reply?'<div class="xx-inline">'+post(p,false,true)+post(reply,false,!!comeback)+(comeback?post(comeback):"")+'</div>':post(p));
       }).join("");
       return content+(rows.length>limit?btn("older","顯示更多貼文","顯示更多貼文","","xx-morelink xx-link"):"");
     }
@@ -252,7 +253,7 @@
     function search(text){
       const all=items(),term=text.trim().toLowerCase();
       if(term){
-        const people=[...fanIds(),...state.accounts.map(a=>a.id)].filter(id=>(by(id).name+" @"+by(id).tag).toLowerCase().includes(term));
+        const people=[...fanIds(),...state.accounts.map(a=>a.id)].filter(id=>(by(id).name+" @"+by(id).tag+" "+(by(id).bio||"")).toLowerCase().includes(term));
         const topic=term.length<=9?W.members(term):[];
         const hits=all.filter(r=>topic.some(id=>focus(r,id))||(r.t+" @"+by(r.a).tag+" "+by(r.a).name+" "+(r.topic?"#"+r.topic:"")).toLowerCase().includes(term));
         return fanList(people)+(hits.length?list(hits):people.length?"":empty("找不到相關結果","試試其他關鍵字或帳號"));

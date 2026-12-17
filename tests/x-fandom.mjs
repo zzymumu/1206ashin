@@ -460,3 +460,140 @@ test("Upgrading a saved timeline keeps the next wave and prevents a pruned news 
   assert.equal(s.posts.some(post=>post.news===p.news),false);
   assert.ok(s.posts.some(post=>post.fresh&&post.cycle));
 });
+
+test("A fresh adult feed opens with two distinct fan conversations, anchored replies and a comeback",()=>{
+  const subjects={drag:new Set(),want:new Set()};
+  for(let seed=1;seed<=40;seed++){
+    const s=W.create();s.seed=seed;
+    W.evolve(s,normal,now);
+    const leads=W.visible(s,normal,now).filter(p=>p.riff&&!p.p&&!p.q);
+    assert.equal(leads.length,2);
+    for(const kind of ["drag","want"]){
+      const root=leads.find(p=>p.riff===kind),reply=s.posts.find(p=>p.p===root.id);
+      const back=s.posts.find(p=>p.p===reply.id||p.q===reply.id);
+      subjects[kind].add(root.focus);
+      assert.ok(root.t.includes(W.names[root.focus]));
+      assert.equal(root.a,kind==="want"?"wine":"salt");
+      assert.equal(root.spicy,kind==="want");
+      assert.ok(root.at<reply.at&&reply.at<back.at);
+      assert.notEqual(reply.a,root.a);assert.equal(back.a,root.a);
+      assert.equal(root.focus,back.focus);
+      assert.ok(!back.source&&!reply.to);
+    }
+  }
+  for(const values of Object.values(subjects))assert.equal(values.size,5);
+});
+test("An existing save gets the new voices once, without resetting its clock or its bookmarks",()=>{
+  const s=start(normal);
+  s.posts=s.posts.filter(p=>!p.riff);
+  delete s.rotation.voices;delete s.rotation.adultVoices;
+  const root=s.posts.find(p=>p.fan&&!p.p&&!p.q);
+  W.me(s).marks.push(root.id);
+  const tick=s.nextTick,old=JSON.stringify(s.posts),length=s.posts.length;
+  assert.ok(W.evolve(s,normal,now+1000));
+  assert.equal(s.nextTick,tick);
+  assert.equal(JSON.stringify(s.posts.slice(0,length)),old);
+  assert.ok(W.me(s).marks.includes(root.id));
+  assert.deepEqual(s.posts.filter(p=>p.riff&&!p.p&&!p.q).map(p=>p.riff),["drag","want"]);
+  const saved=JSON.parse(JSON.stringify(s));
+  assert.equal(W.evolve(saved,normal,now+2000),false);
+  assert.deepEqual(saved,JSON.parse(JSON.stringify(s)));
+});
+test("The topic of the player's post selects two different voices and the second answers the first",()=>{
+  const s=start();
+  for(const [text,kind,focus,detail] of [
+    ["阿信这刘海丑死了","drag","ashin",/瀏海|剪的|設計師/],
+    ["怪兽咬着pick我好想亲他","want","monster",/撥片|塑膠|那片/],
+    ["瑪莎的聲音好性感","want","masa",/聲音|喉結/],
+    ["石頭這身衣服醜死了","drag","stone",/這身|照鏡子|那件/],
+    ["想睡冠佑","want","guanyou",/睡|親/]
+  ]){
+    const job=W.publish(s,couple,now,{text});
+    const [first,next]=job.plans.map(id=>find(s,id));
+    assert.equal(job.payload.tone,kind);assert.equal(job.payload.focus,focus);
+    assert.equal(job.payload.thread,true);assert.equal(job.payload.debate,false);
+    assert.ok((kind==="want"?["wine","silk"]:["salt","razor"]).includes(first.a));
+    assert.match(first.t,detail);assert.notEqual(first.t,next.t);
+    assert.notEqual(first.a,next.a);assert.equal(first.p,job.entry.id);assert.equal(next.p,first.id);
+    assert.ok(first.at>now&&next.at>first.at);
+    assert.equal(next.to,job.entry.a);
+    assert.ok(W.notices(s,couple,next.at).includes(next));
+  }
+  assert.equal(s.mail.length,0);
+});
+test("Short replies keep their speaker and branch, respect mute and stop, and do not pull in another handle's mail",()=>{
+  const s=start();
+  const root=s.posts.find(p=>p.riff==="want"&&!p.p&&!p.q);
+  const answers=new Set();
+  for(const text of ["哈哈哈哈","我也是","繼續啊"]){
+    const job=W.publish(s,couple,now,{text,parent:root.id});
+    assert.equal(job.payload.speakers[0],root.a);
+    assert.equal(job.payload.context.at(-1).text,root.t);
+    assert.equal(job.payload.tone,"want");
+    answers.add(find(s,job.plans[0]).t);
+  }
+  assert.equal(answers.size,3);
+  const first=W.publish(s,couple,now,{text:"只限這串的怪獸撥片 我想親他",mail:"wine"});
+  assert.equal(first.payload.tone,"want");assert.equal(first.plans.length,1);
+  const again=W.publish(s,couple,now+9000,{text:"繼續",mail:"wine"});
+  assert.ok(again.payload.context.some(p=>p.text===first.entry.t));
+  assert.equal(again.payload.focus,"monster");
+  const stop=W.publish(s,couple,now+9100,{text:"不要再開黃腔",mail:"wine"});
+  assert.deepEqual(stop.plans,[]);
+  assert.ok(!s.mail.some(m=>m.source===again.entry.id));
+  alternate(s);
+  const other=W.publish(s,couple,now+10000,{text:"我想睡阿信",mail:"wine"});
+  assert.deepEqual(other.payload.context,[]);
+  W.me(s).muted.push("wine","salt");
+  assert.equal(W.publish(s,couple,now,{text:"想睡阿信"}).payload.speakers[0],"silk");
+  assert.equal(W.publish(s,couple,now,{text:"辱追集合"}).payload.speakers[0],"razor");
+});
+test("Fan talk stays separate from relationship clues, daily life, CP, refusals and early timelines",()=>{
+  const c=W.setting({currentStoryYear:2026,worldline:"",relationship:{status:"交往中"}},true);
+  assert.equal(c.adultFeed,true);assert.equal(c.stage,"");
+  const s=start();
+  for(const text of ["怪獸我好想被翻牌","阿信今天好累想睡覺","不喜欢淫追","別再開黃腔了","我不要再加班","今天嗑信獸"]){
+    const job=W.publish(s,couple,now,{text});
+    assert.equal(job.payload.tone,undefined,text);
+    if(text.includes("加班"))assert.doesNotMatch(find(s,job.plans[0]).t,/打住/);
+  }
+  for(const overrides of [{currentStoryYear:1997},chen?{worldline:"校園"}:{storyWorld:"campus"}]){
+    const early=settings(chen?"朋友":"friends",overrides);
+    const fresh=start(early);
+    assert.ok(!W.visible(s,early,now+day).some(p=>p.spicy));
+    assert.ok(!fresh.posts.some(p=>p.spicy));
+    assert.equal(W.publish(fresh,early,now,{text:"淫追阿信",mail:"wine"}).payload.tone,undefined);
+  }
+});
+test("A stale, repeated or partial model result cannot break up an exchange",()=>{
+  const s=start(normal),post=()=>W.publish(s,normal,now,{text:"我想睡阿信"},true);
+  const texts=job=>job.plans.map(k=>find(s,k).t);
+  const first=post(),replies=["我想拉著他衣領親一下","領子要皺了啦"];
+  assert.ok(W.settle(s,first,replies,now+500));
+  assert.deepEqual(texts(first),replies);
+  for(const stale of [[replies[0]+"！","沒有人在乎領子"],["我也想","我也想！"],["一樓有話說"]]){
+    const job=post(),saved=texts(job);
+    assert.ok(W.settle(s,job,stale,now+800));
+    assert.deepEqual(texts(job),saved);
+  }
+  const late=post(),saved=texts(late);
+  assert.equal(W.settle(s,late,["來晚了","剛到"],now+36000),false);
+  assert.deepEqual(texts(late),saved);
+});
+test("The X worker gets the focus and exact reply order, and leaves evasive or cloned outputs to the local exchange",async()=>{
+  const s=start(normal);
+  const {payload}=W.publish(s,normal,now,{text:"怪兽拿着pick太色了"},true);
+  let prompt="";
+  const run=(input,replies)=>xFanTurn(input,async messages=>{
+    prompt=messages[0].content;
+    return Response.json({choices:[{message:{content:JSON.stringify({replies})}}]});
+  },v=>v,(body,status)=>({body,status}));
+  assert.equal((await run(payload,["我想用嘴把那片拿走","妳是沒手嗎"])).status,200);
+  assert.match(prompt,/這串在聊怪獸/);assert.match(prompt,/第二個帳號是回第一個/);
+  assert.equal((await run(payload,["不敢講","妳說啊"])).status,502);
+  assert.equal((await run(payload,["好色","好色！"])).status,502);
+  assert.equal((await run(payload,["感謝您的分享","很好"])).status,502);
+  const daily=W.publish(s,normal,now,{mail:"wine",text:"今天加班好累"});
+  assert.equal((await run(daily.payload,["我剛打卡"])).status,200);
+  assert.doesNotMatch(prompt,/成年淫追|成年夢文/);
+});
