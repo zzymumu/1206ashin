@@ -465,3 +465,14 @@ test('a recent generic acknowledgement cannot displace the named object or expos
     assert.doesNotMatch(recall.privateRecall.text,/那次約會|我記得啊/);
   }
 });
+
+test('pinyin does not restrict the band to contacts whose VOOM contains an unrelated word',async()=>{
+  const {api,ctx,roleOwner}=setup();
+  ctx.lineVoomPosts=[{id:'post',author:'you',roleOwner,createdAt:120,text:'Ashin今天在吃sushi，shining star',comments:[]}];
+  const all={};
+  assert.equal(await api.bandVoom('wo mei shi a',[],all),'');
+  assert.equal(all.groupRecallSpeakers,undefined);
+  const matched={};
+  assert.match(await api.bandVoom('上次的SUSHI',[],matched),/sushi/);
+  assert.deepEqual([...matched.groupRecallSpeakers],['monster','ashin']);
+});

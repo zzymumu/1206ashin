@@ -33,7 +33,8 @@ globalThis.fetch = async (url,init) => {
   const req = JSON.parse(init.body);
   runs.push(req);
   if (failure && runs.length===1) return Response.json({error:{message:failure}}, {status:400});
-  const content = req.response_format ? '{"messages":[{"speaker":"masa","text":"走啊"}]}' : '好啊，走';
+  const content = req.response_format ? '{"messages":[{"speaker":"masa","text":"走啊"}]}'
+    : system(req).includes('【群聊訊息格式】') ? '瑪莎：走啊' : '好啊，走';
   return Response.json({choices:[{message:{content},finish_reason:'stop'}],usage});
 };
 async function send(body={},error='') {
@@ -77,6 +78,8 @@ try {
   assert.ok(files.messages[0].content.includes('獨立宇宙測試'));
   assert.doesNotMatch(system(files),/咖啡無糖/);
   const group=await send({characterId:'group',groupMode:true,groupContext:'',memories:[],historyRecallContext:''});
+  assert.equal(group.response_format, undefined);
+  assert.equal(group.messages.filter(m=>m.role==="system").length,2);
   assert.doesNotMatch(system(group),/昨天約好去看海|咖啡無糖/);
   const fallback=await send({},'System messages must come first');
   assert.equal(system(fallback),system(runs[0]));

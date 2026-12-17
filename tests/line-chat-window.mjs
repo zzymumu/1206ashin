@@ -184,3 +184,22 @@ test('a failed band reply survives reload and retries its original text batch on
   assert.equal(calls[1].text,'这么凶！！！！');
   assert.equal(calls[1].prior.length,2);
 });
+
+test('only an exhausted background band generation suppresses another foreground generation',async()=>{
+  const cache=new Map();
+  let status;
+  const env={lineCachedReplies:cache,lineReplyStamp:()=>({}),linePushApi:async()=>status,
+    document:{hidden:false},lineReplyMailbox:{take:async(_,armed)=>armed?{pending:true}:null}};
+  const a=html.indexOf('  async function lineTakeBackground('),b=html.indexOf('  async function lineNotifyReplyHidden(',a);
+  const take=runInNewContext(html.slice(a,b)+'lineTakeBackground',env);
+  for(const [state,room,exhausted,skip] of [
+    ['failed','band',true,true],['failed','band',false,false],['failed','dm:chen',true,false],
+    ['missing','band',false,false],['cancelled','band',false,false]
+  ]){
+    cache.clear();
+    status={state,groupExhausted:exhausted};
+    assert.equal(await take({room,replyKey:'k',id:'m',armed:true,due:0}),true);
+    assert.equal(cache.has('m'),skip);
+    if(skip)assert.equal(cache.get('m').groupMessages.length,0);
+  }
+});

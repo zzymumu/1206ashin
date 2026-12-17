@@ -6538,7 +6538,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       });
       let data={};try{data=await response.json()}catch(_){}
       roleCheckScope(turnOwnerKey);
-      if(!response.ok){const requestError=new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");if(data.finishReason)requestError.groupReplyFailed=true;throw requestError}
+      if(!response.ok){
+        const requestError=new Error(data.error||"群組訊息暫時沒有送達，請稍後再試");
+        if(data.finishReason){requestError.groupReplyFailed=true;requestError.groupFailure=data.groupFailure}
+        throw requestError;
+      }
       const allowed=new Set(bandRecall.groupRecallSpeakers||LINE_GROUP_MEMBERS.map(item=>item.id));
       const replies=(Array.isArray(data.groupMessages)?data.groupMessages:[]).filter(item=>item&&allowed.has(item.speaker)&&typeof item.text==="string"&&item.text.trim()).slice(0,4);
       if(!replies.length)throw Object.assign(new Error("這次沒收到完整的群聊回覆，請再試一次"),{groupReplyFailed:true});
@@ -6578,7 +6582,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       lineRefreshBand();
       if(error?.groupReplyFailed&&pending===lineGroupMessages.at(-1)&&lineRetryableBandText(pending)){
-        showToast("回覆失敗，點小箭頭重試");
+        const reason={empty:"回覆空白",format:"無法辨識群聊回覆",length:"回覆太長",interrupted:"連線中斷",blocked:"未取得回覆"};
+        showToast((Object.hasOwn(reason,error.groupFailure)?reason[error.groupFailure]:"回覆失敗")+"，點小箭頭重試");
       }else showToast(error.message||"群組暫時連線不穩定，請稍後再試");
     }
   }
@@ -8054,6 +8059,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         await lineReplyMailbox.receive({...row,box:status.box,expires:Date.now()+60000},LINE_PUSH_API_BASE,null);
       }else if((status?.state==="running"||status?.state==="waiting")&&Date.now()<job.due+150000)return false;
       result=await lineReplyMailbox.take(row,false);
+      // The background group turn already exhausted its repair. Only a manual
+      // retry may start another request. A missing or cancelled job still falls back.
+      if(job.room==="band"&&status?.state==="failed"&&status.groupExhausted&&!result?.data&&!result?.delivering){
+        lineCachedReplies.set(job.id,{groupMessages:[],groupExhausted:true});
+      }
     }
     if(result?.delivering)return false;
     if(result?.data){
@@ -9891,7 +9901,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const viewers=(Array.isArray(viewer)?viewer:[viewer]).map(roleCanonicalId);
     const id=viewers.length===1?viewers[0]:"group";
     if(!contacts.length||!viewers.length||viewer!=="group"&&!viewers.every(v=>contacts.includes(v)))return "";
-    const topic=String(query||"").slice(-360),matchTopic=lineRecallMatcher(topic),baseline=matchTopic("");
+    const topic=String(query||"").slice(-360),matchTopic=lineRecallMatcher(topic,requireTopic),baseline=matchTopic("");
     const score=text=>matchTopic(text)-baseline;
     const explicit=lineMentionsVoom(topic);
     const candidates=[];
@@ -9938,7 +9948,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const best=candidates.slice().sort((a,b)=>b.match-a.match||b.activity-a.activity);
     // Date labels and common phrases must not silently narrow a general group turn.
     if(requireTopic&&!explicit){
-      const specific=lineRecallMatcher(topic.replace(/今天|昨天|剛剛|刚刚|大家|我們|我们|記得|记得|什麼|什么|怎麼|怎么|現在|现在/g," "));
+      const specific=lineRecallMatcher(topic.replace(/今天|昨天|剛剛|刚刚|大家|我們|我们|記得|记得|什麼|什么|怎麼|怎么|現在|现在/g," "),true);
       const {post,parent,anchor,child}=best[0];
       if(specific([post,parent,anchor,child].map(c=>c?.text||"").join(" "))<specific("")+2)return "";
     }
@@ -16863,9 +16873,12 @@ function bshopProductCard(id,item){
   function lineRecallSubject(target){
     return target.replace(/記不記得|還記得|記得|還記|上次|之前|那天|那次|剛才|剛剛|刚才|刚刚|我們|我们|你們|你们|大家|什麼|什么|怎麼|怎么|是不是|有沒有|有沒|還有|可以|私聊|私訊|私信|群聊|說過|說好|提過|約好|的嗎|了嗎|嗎[?？]?/g," ").trim();
   }
-  function lineRecallMatcher(query){
+  function lineRecallMatcher(query,wholeLatin=false){
     const target=lineRecallFold(query),subject=lineRecallSubject(target);
+    // When a VOOM match would narrow the band roster, "shi" in pinyin
+    // must not select an unrelated post about "Ashin" or "sushi".
     const terms=new Set(subject.match(/[a-z0-9]{3,}/g)||[]);
+    const checkWords=wholeLatin&&terms.size>0;
     for(const run of subject.match(/[\u3400-\u9fff]{2,}/g)||[]){
       for(let i=0;i<run.length-1;i++)terms.add(run.slice(i,i+2));
     }
@@ -16874,7 +16887,11 @@ function bshopProductCard(id,item){
     return value=>{
       const source=lineRecallFold(value);
       let score=base;
-      for(const term of terms)if(source.includes(term))score+=term.length>=3?3:1;
+      const words=checkWords?new Set(source.match(/[a-z0-9]+/g)||[]):null;
+      for(const term of terms){
+        if(words&&term.length>=3?!words.has(term):!source.includes(term))continue;
+        score+=term.length>=3?3:1;
+      }
       return score;
     };
   }

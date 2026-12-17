@@ -246,3 +246,21 @@ test("a foreground claim at 30 seconds cancels its backup without touching anoth
   assert.equal(f.pushes.length,2);
   assert.equal(f.calls.length,2);
 });
+
+test("a blank DeepSeek group turn exhausts one repair, never sends a push or restarts on return",async t=>{
+  const f=await fixture(t);
+  const group={...job,chat:{...chat,characterId:"group",groupMode:true,messages:[{role:"user",content:"wo mei shi a"}]}};
+  f.answers.push("   ","\n ");
+  const first=await f.post(group);
+  assert.equal(first.state,"failed");
+  assert.equal(first.groupExhausted,true);
+  assert.equal(first.box,undefined);
+  assert.equal((await f.read()).groupExhausted,true);
+  assert.equal((await f.post({replyKey:key,cancel:true})).groupExhausted,true);
+  assert.equal((await f.post(group)).groupExhausted,true);
+  assert.equal((await f.read(key,second)).state,"missing");
+  assert.deepEqual(f.calls.map(c=>c.thinking.type),["enabled","disabled"]);
+  assert.ok(f.calls.every(c=>!c.response_format));
+  assert.doesNotMatch(JSON.stringify(f.rows()),/wo mei shi a|temporary-api-key/);
+  assert.equal(f.pushes.length,0);
+});

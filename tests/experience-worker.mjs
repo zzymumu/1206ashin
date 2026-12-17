@@ -15,10 +15,10 @@ function provider(t, {rawMessage = false} = {}) {
   t.mock.method(console, 'info', () => {});
   t.mock.method(console, 'warn', () => {});
   t.mock.method(globalThis, 'fetch', async (_, init) => {
-    calls.push(JSON.parse(init.body).messages);
+    calls.push(JSON.parse(init.body));
     const reply = answer(calls.length);
-    const message = rawMessage ? reply : {content:JSON.stringify(reply)};
-    return Response.json({choices:[{message, finish_reason:'stop'}]});
+    const {finish_reason = 'stop', ...message} = rawMessage ? reply : {content:JSON.stringify(reply)};
+    return Response.json({choices:[{message, finish_reason}]});
   });
   return async (body, respond, expectedStatus = 200) => {
     calls.length = 0;
@@ -33,7 +33,7 @@ function provider(t, {rawMessage = false} = {}) {
     const response = await worker.fetch(request, {});
     const data = await response.json();
     assert.equal(response.status, expectedStatus, data.error);
-    return {data, count:calls.length, prompt:JSON.stringify(calls)};
+    return {data, count:calls.length, requests:calls.slice(), prompt:JSON.stringify(calls.map(r => r.messages))};
   };
 }
 
@@ -66,6 +66,53 @@ test('targeted group never falls back to a different speaker', async t => {
   } else {
     const {count} = await send({...group, groupRecallSpeakers:['monster']}, () => ({}), 502);
     assert.equal(count, 1);
+  }
+});
+
+test('DeepSeek group requests named lines for short messages with or without uploaded cards', async t => {
+  const send = provider(t, {rawMessage:true});
+  const chat = {characterId:'group', groupMode:true, messages:[{role:'user', content:'wo mei shi a'}]};
+  for (const settings of [{}, {uploadedSimulatorMode:true, uploadedDocuments:[{text:'自訂角色卡'}]}]) {
+    const {data, requests, prompt} = await send({...chat, ...settings}, () => ({content:'陳信宏：妳沒事就好\n瑪莎：有看到啦'}));
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].thinking?.type, 'enabled');
+    assert.equal(requests[0].response_format, undefined);
+    assert.doesNotMatch(prompt, /只輸出一個(?:合法)?\s*JSON|JSON 物件/);
+    assert.deepEqual(data.groupMessages, [{speaker:'ashin',text:'妳沒事就好'}, {speaker:'masa',text:'有看到啦'}]);
+  }
+});
+
+test('DeepSeek group retries blank output without thinking and keeps speaker and privacy restrictions', async t => {
+  const send = provider(t, {rawMessage:true});
+  const scoped = {...group, groupPrivateRecall:{id:'ashin', text:'妳：藏在咖啡店二樓角落的藍色信封'}};
+  const blank = {content:' \n\t', reasoning_content:'阿信：機密推理'};
+  for (const content of ['瑪莎：我也在\n陳信宏：我在這裡', JSON.stringify({messages:[outsider, allowed]})]) {
+    const {data, requests, prompt} = await send(scoped, n => n === 1 ? blank : {content});
+    assert.deepEqual(requests.map(r => r.thinking?.type), ['enabled','disabled']);
+    assert.ok(requests.every(r => !('response_format' in r)));
+    assert.doesNotMatch(prompt, /機密推理|只輸出一個(?:合法)?\s*JSON/);
+    assert.deepEqual(data.groupMessages, [{speaker:'ashin',text:'我在這裡'}]);
+  }
+  const blocked = await send(scoped, n => n === 1 ? blank : {content:'阿信：二樓角落的藍色信封'}, 502);
+  assert.equal(blocked.count, 2);
+  assert.match(blocked.data.error, /私訊/);
+  const empty = await send(group, () => blank, 502);
+  assert.equal(empty.count, 2);
+  assert.equal(empty.data.groupFailure, 'empty');
+  assert.equal(empty.data.groupMessages, undefined);
+  assert.doesNotMatch(JSON.stringify(empty.data), /機密推理|reasoning_content/);
+  const filtered = await send(group, () => ({content:'阿信：不可顯示', finish_reason:'content_filter'}), 502);
+  assert.equal(filtered.count, 1);
+  assert.doesNotMatch(JSON.stringify(filtered.data), /不可顯示/);
+});
+
+test('OpenAI and custom relays retain their group JSON settings', async t => {
+  const send = provider(t);
+  for (const name of ['openai', 'custom']) {
+    const apiConfig = {provider:name, baseUrl:'https://example.org/v1', model:'offline', apiKey:'offline-only'};
+    const {requests} = await send({...group, apiConfig}, () => ({messages:[allowed]}));
+    assert.equal(requests[0].response_format?.type, name === 'openai' ? 'json_object' : undefined);
+    assert.equal(requests[0].thinking, undefined);
   }
 });
 
