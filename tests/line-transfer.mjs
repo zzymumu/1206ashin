@@ -194,3 +194,119 @@ test("card reminders keep complaints and shortfalls scoped to the previous card"
     assert.match(parse(reply,intent("不够",[answer(prompt)])).text,/補給妳多少/);
   }
 });
+test("a missing card stays with the original private request through consecutive retries",()=>{
+  const asked="可以给我转3000块钱吗";
+  const first="哪有喔！我这边没有收到诶";
+  const again="真的没有！你再给我转一次！";
+  const start=[input(asked),answer("好，已經轉給妳了，妳看一下")];
+  const previous=answer("好，我重新轉一次，這次我看著它跳出去，妳再去看有沒有一筆\n\n要是還是沒有，妳跟我說，我換方法轉給妳");
+  const history=[...start,input(first),previous];
+  const sent="好啦，轉過去了，這次再不行的話，我們換別的辦法";
+  for(const [message,historyRows] of [[first,start],[again,history],["你再轉一次給我",history],["我沒有收到你再給我轉一次",history],
+    ["真的沒有！你再給我轉一次！",history],["沒收到轉帳卡耶",start],["我還沒到帳",start],
+    ["幫我重轉一次",start],["錢沒收到欸",start],["再幫我轉一次吧",start]]){
+    const ctx=intent(message,historyRows);
+    assert.equal(ctx?.retry,true,message);
+    assert.equal(ctx?.amount,3000,message);
+    for(const raw of [sent,"好，我再轉一次",reply]){
+      const result=parse(raw,ctx);
+      assert.equal(result.transfer?.amount,3000,message);
+      assert.equal(result.transfer.turnId,turn);
+      assert.doesNotMatch(result.text,/LINE_TRANSFER/);
+    }
+    for(const flags of [{hasPendingLineTransfer:true,lineTransferTurn:""},{lineTransferAlreadyHandled:true}]){
+      const result=parse(sent,intent(message,historyRows,flags));
+      assert.equal(result.transfer,null);
+      assert.match(result.text,/轉帳卡/);
+    }
+  }
+  // If only the retry exchange remains, the model cannot choose the amount.
+  assert.equal(intent(first,[input(asked),answer("看到有了再跟我說一聲")])?.amount,3000);
+  const tail=[input(first),previous];
+  assert.equal(parse(sent,intent(again,tail)).transfer?.amount,13140);
+  assert.equal(parse(sent,intent(again,[input("給我轉帳"),answer("轉過去了")])).transfer?.amount,13140);
+  assert.equal(parse(sent,intent(again,[input("给我转1999元"),answer("這筆轉帳沒有送出去，等一下再試試")])).transfer?.amount,1999);
+  assert.equal(parse(sent,intent(again,[input("幫我報銷車費850元"),answer("轉給妳了")])).transfer?.amount,850);
+  assert.equal(parse(sent,intent(again,[input("你要轉多少"),answer("要轉給妳多少？"),input("2,500元"),answer("轉過去了")])).transfer?.amount,2500);
+  assert.equal(parse(sent,intent(again,[input("你幫我轉120元"),answer("轉好了"),input(first),answer("轉過去了"),input(again),answer("轉給妳了")])).transfer?.amount,120);
+});
+
+test("conversational TWD requests and delivery confirmations work without a hidden marker",()=>{
+  for(const [s,amount] of [["給我轉帳呀",13140],["你转钱给我呀",13140],["可以給我轉一點錢嗎",13140],
+    ["寶寶，把钱转给我吧",13140],["帮我转账嘛🥺",13140],["你能给我转520元嘛",520],["幫我轉帳，500元",500],["给我转一笔",13140],
+    ["轉 1,200 塊給我啦",1200],["你可以轉給我三千塊嗎",3000],["帮我转 888",888]]){
+    const ctx=intent(s);
+    assert.equal(ctx?.amount,amount,s);
+    for(const claim of ["好啦，轉過去了","我轉給妳了，收一下","好，已经转给你了","好，匯給妳囉","轉過去了，妳收到了嗎？","我幫妳轉好了"]){
+      assert.equal(parse(claim,ctx).transfer?.amount,amount,s+" "+claim);
+    }
+  }
+  for(const denied of ["我不想轉給妳","晚點再轉給妳","我現在沒辦法轉帳","我沒轉給妳","我沒有要轉給妳","先不轉，等明天","我不能答應妳","這次不行啦","轉帳失敗了","轉不出去","我晚點處理"]){
+    for(const ctx of [intent("給我轉帳呀"),intent("再轉一次給我",[input("轉帳給我300元"),answer("轉給妳了")])])
+      assert.equal(parse(denied,ctx).transfer,null,denied);
+  }
+});
+
+test("a resend is not a standalone payment instruction or a way to revive unrelated history",()=>{
+  const money=[input("轉帳給我800元"),answer("轉給妳了")];
+  const resend="真的没有！你再给我转一次！";
+  const sent="好啦，轉過去了";
+  for(const message of ["再給我轉一次","哪有喔！我这边没有收到诶",resend,"你再轉一次給我","幫我轉一次","沒收到"]){
+    for(const rows of [[],[input("把照片轉給我"),answer("好啦，轉過去了")],
+        [...money,input("你有看到影片嗎"),answer("剛把影片轉給妳了")],
+        [input("你轉兩圈"),answer("好，我再轉一次")],
+        [input("他說「給我轉帳800」"),answer("好啦，轉過去了")],
+        [...money,{...answer("卡片"),type:"transfer",transfer:{status:"accepted"}}]]){
+      assert.equal(parse(sent,intent(message,rows)).transfer,null,message);
+    }
+  }
+  for(const message of ["沒收到照片","影片沒收到！你再給我轉一次！","你再給我轉一次影片","你再轉一次給他","再轉一次頭",
+    "轉一次車","轉一圈給我","轉個身給我呀","我沒收到，算了不用轉","你明天再給我轉一次","不用再轉了","我收到錢了",
+    "「真的沒有！你再給我轉一次！」","沒收到機票","我沒收到貨","我給你轉一次","再給我轉一次，開玩笑的"]){
+    assert.equal(parse(sent,intent(message,money)).transfer,null,message);
+  }
+  for(const extra of [{lineTransferTurn:undefined},{lineTransferTurn:""},{lineTransferTurn:"stale"},{groupMode:true},{characterId:"masa"},{voiceRequested:true},
+    {gameShopPay:true},{channelMode:"date"},{channelMode:"voom"},{roleFriendChat:true}]){
+    assert.equal(parse(sent,intent(resend,money,extra)).transfer,null);
+  }
+  assert.equal(parse(sent,intent("我最近缺錢")).transfer,null);
+});
+
+test("live clients suppress random voice and keep the resolved card through the same retry",()=>{
+  const start=html.indexOf("  function lineTransferContext(");
+  const end=html.indexOf("  function createLineTransferMessage(",start);
+  const prepare=vm.runInNewContext(html.slice(start,end)+"\nlineTransferContext",{
+    crypto:{randomUUID:()=>turn},lineOwnedRows:list=>list.filter(m=>m.roleOwner==="a")
+  });
+  const rows=[{roleOwner:"a",type:"transfer",transfer:{id:"original",status:"returned"}}];
+  for(const content of ["哪有喔！我这边没有收到诶","真的没有！你再给我转一次！","再轉一次給我"]){
+    const pending={type:"text",roleOwner:"a",...input(content)};
+    const flags=prepare(pending,[...rows,pending],lead);
+    assert(flags.moneyTurn&&flags.lineTransferAlreadyHandled);
+    assert.equal(parse(reply,intent(content,[],flags)).transfer,null);
+    rows.push(pending,{roleOwner:"a",...answer("我再確認一下")});
+  }
+  const other={type:"text",roleOwner:"a",...input("把照片轉給我")};
+  const current={type:"text",roleOwner:"a",...input("再給我轉一次")};
+  assert.equal(prepare(current,[rows[0],other],lead).lineTransferAlreadyHandled,false);
+});
+
+test("the chat endpoint repairs missing cards in one request, even with a multi-bubble response",async t=>{
+  t.mock.method(console,"info",()=>{});
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async()=>{
+    calls++;
+    return Response.json({choices:[{message:{content:"我再轉一次\n妳也看一下是不是被通知擋掉\n好啦，轉過去了，這次再不行的話，我們換別的辦法"},finish_reason:"stop"}]});
+  });
+  const body={characterId:lead,apiConfig:{provider:"deepseek",model:"deepseek-v4-pro",apiKey:"offline-only"},
+    lineTransferTurn:turn,messages:[input("帮我转账，2800元"),answer("看到了跟我說一聲"),
+    input("哪有喔！我这边没有收到诶"),answer("好，我重新轉一次，妳再去看有沒有一筆"),
+    input("真的没有！你再给我转一次！")]};
+  const res=await worker.fetch(new Request("https://local.invalid/chat",{method:"POST",
+    headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json"},body:JSON.stringify(body)}),{});
+  const data=await res.json();
+  assert.equal(res.status,200,data.error);
+  assert.equal(calls,1);
+  assert.deepEqual(data.transfer,{amount:2800,turnId:turn,note:"轉帳"});
+  assert.doesNotMatch(data.reply,/LINE_TRANSFER|通知擋掉|重新整理/);
+});

@@ -5917,7 +5917,7 @@ export default {
           "【輕鬆同行模式】這是一場多人出遊，不刻意製造戀愛競爭或嫉妒；讓大家依照熟悉程度自然聊天、互相照應。"
         ].join("\n")
       ].join("\n") : "";
-      const transferContext = lineTransferContext(body,"chen",voiceRequested);
+      const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested);
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body)
         : body.channelMode==="date" && storyMode ? ""

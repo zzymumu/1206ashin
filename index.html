@@ -5143,21 +5143,26 @@ html.home-launch,html.home-launch body{width:100%;height:100%;min-height:0;margi
   // Keep this turn's transfer separate from old chat text, quotes and other players.
   function lineTransferContext(pending,messages,characterId){
     const lead=characterId==="chen";
-    const hasPendingLineTransfer=lead&&lineOwnedRows(messages,characterId).some(m=>
+    const recent=lead?lineOwnedRows(messages,characterId):[];
+    const hasPendingLineTransfer=recent.some(m=>
       m.type==="transfer"&&m.transfer&&(m.transfer.status||"pending")==="pending");
     const enabled=lead&&!hasPendingLineTransfer&&pending.type==="text"&&!pending.requestSongRecommendation;
-    const recent=lead?lineOwnedRows(messages,characterId):[];
+    // Suppress random voice replies and retain the last card across retries.
+    // Only the Worker can authorize an actual transfer on this turn.
+    const followUp=/(?:哪有[轉转匯汇]|[沒没]有?(?:收到|看到|看[見见]|[轉转]|到[帳账帐賬])|[轉转][帳账帐賬]卡?|[錢钱]呢|(?:再|重).{0,8}[轉转匯汇])/;
+    const content=String(pending.content||"").replace(/\s+/g,"");
     let lineTransferAlreadyHandled=false,complaints=0;
     for(let i=recent.length-1;i>=0;i--){
       const row=recent[i];
       if(row===pending)continue;
       if(row.role==="user"){
-        if(complaints++<2&&/(?:哪有[轉转]|[沒没]有?(?:收到|看到|[轉转]|到[帳账])|[轉转][帳账]卡|[錢钱]呢)/.test(String(row.content||"")))continue;
+        if(complaints++<2&&followUp.test(String(row.content||"").replace(/\s+/g,"")))continue;
         break;
       }
       if(row.type==="transfer"&&row.transfer){lineTransferAlreadyHandled=true;break}
     }
-    const moneyTurn=lead&&/(?:[報报][銷销]|[轉转匯汇][帳账帐賬錢钱給给]|[給给]我[轉转]|[幫帮]我[轉转]|哪有[轉转]|不[够夠]|太少|[沒没]收到|[紅红]包|借我|[缺沒没]錢|^[\s0-9零〇一二兩两三四五六七八九十百千萬万.，,]+(?:元|[塊块])?)/.test(String(pending.content||""));
+    const moneyTurn=lead&&(followUp.test(content)||
+      /[報报][銷销]|[轉转匯汇](?:[錢钱給给款個个點点]|NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])|[給给幫帮]我[轉转匯汇]|不[够夠]|太少|[紅红]包|借我|[缺沒没][錢钱]|^(?:NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])/i.test(content));
     return {hasPendingLineTransfer,lineTransferAlreadyHandled,moneyTurn,lineTransferTurn:enabled?crypto.randomUUID():""};
   }
   function createLineTransferMessage(raw,turnId,messages,time,sourceMessageTime){

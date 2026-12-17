@@ -6,7 +6,8 @@ const traditional = {
   万:"萬",两:"兩",还:"還",没:"沒",别:"別",费:"費",个:"個",笔:"筆",发:"發",红:"紅",
   点:"點",为:"為",吗:"嗎",过:"過",来:"來",够:"夠",买:"買",台:"臺",妳:"你",带:"帶",
   宝:"寶",贝:"貝",亲:"親",爱:"愛",车:"車",这:"這",现:"現",刚:"剛",让:"讓",学:"學",
-  后:"後",饭:"飯",药:"藥",医:"醫",开:"開",绝:"絕",会:"會",愿:"願",经:"經",错:"錯"
+  边:"邊",里:"裡",诶:"誒",图:"圖",视:"視",频:"頻",败:"敗",档:"檔",传:"傳",项:"項",
+  链:"鏈",结:"結",贴:"貼",见:"見",处:"處",后:"後",饭:"飯",药:"藥",医:"醫",开:"開",绝:"絕",会:"會",愿:"願",经:"經",错:"錯"
 };
 function plain(text){
   return String(text||"").normalize("NFKC").replace(/[一-龥]/gu,c=>traditional[c]||c)
@@ -18,7 +19,7 @@ function userText(message){
   // user bubbles. Do not take an instruction from quoted or earlier text.
   const text=message.content.trim().split(/\n{2,}/).at(-1).split("\n（她正在引用")[0];
   if(!text||/\[\[|【系統|【系统|^\[(?:投票|位置資訊|行事曆|聯絡資訊)\]|https?:\/\//i.test(text))return "";
-  return plain(text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"|《[^》]*》/g,""));
+  return plain(text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"|《[^》]*》/g,"")).replace(/[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]+$/gu,"");
 }
 const numberSource="(?:[0-9]+(?:\\.[0-9]+)?[千萬]?|[零〇一二兩三四五六七八九十百千萬]+)";
 const currency="(?:NT\\$|NTD|TWD|新臺幣|臺幣)";
@@ -79,11 +80,15 @@ function reimbursementRequest(text){
   }
   return null;
 }
-const direct=/^(?:那就?)?(?:寶寶?|寶貝|哥哥|老公|親愛的|阿信|怪獸)?(?:你|能不能|可不可以|能否|可以|願意|能|請|幫我|麻煩|麻烦|拜託|拜托|給我|想請|我想請|我要你|快|直接|現在|先|再|就|來){0,7}(轉帳|轉個帳|轉錢|匯款|打款|打錢|轉|匯|借我|借給我|給我|給我發|發給我|發)(?:一筆|個|點)?(?:給我一筆|給我|我|過來)?(?:一筆|個|點)?(.*)$/u;
+const direct=/^(?:那就?)?(?:寶寶?|寶貝|哥哥|老公|親愛的|阿信|怪獸)?(?:你|能不能|可不可以|能否|可以|願意|能|請|幫我|麻煩|麻烦|拜託|拜托|給我|想請|我想請|我要你|快|直接|現在|先|再|就|來){0,7}(轉帳|轉個帳|轉錢|匯款|匯錢|打款|打錢|轉|匯|借我|借給我|給我|給我發|發給我|發)(?:一筆|個|點)?(?:給我一筆|給我|我|過來)?(?:一筆|個|點)?(.*)$/u;
 function requested(text){
   if(!text||refused.test(text)||/(?:為什麼|為什么|怎麼|怎么|哪裡|哪里|為何|上次|昨天|之前|假如|如果|明天|等一下|晚點|下次|剛才|剛剛|你又|給他|給她|給你|教我|是不是|轉錯|紀錄|记录)/.test(text))return null;
   if(text.includes("報銷"))return reimbursementRequest(text);
-  for(const clause of text.split(/[，,。！？!?；;]/)){
+  const parts=clauses(text);
+  for(const [i,part] of parts.entries()){
+    const clause=part.replace(/[呀喔啦啊嘛唄呗欸耶囉]+$/,"")
+      .replace(/把錢([轉匯])給我/,"$1錢給我")
+      .replace(/轉一次([錢帳])/,"轉$1");
     const m=direct.exec(clause);
     if(!m)continue;
     const [_,verb,tail]=m;
@@ -95,8 +100,15 @@ function requested(text){
       if(value>0&&value<=999999999)return {amount:value};
       return null;
     }
-    if(/^(?:錢|零用錢|生活費|紅包|車費|餐費|房租|一筆錢|點錢|個紅包)(?:給我)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail))return {amount:0};
-    if(/^(?:轉帳|轉個帳|轉錢|匯款|打款|打錢)$/.test(verb)&&/^(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail))return {amount:0};
+    const moneyNoun=/^(?:錢|零用錢|生活費|紅包|車費|餐費|房租|一筆錢|一?點錢|個紅包)(?:給我)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail);
+    const moneyVerb=/^(?:轉帳|轉個帳|轉錢|匯款|匯錢|打款|打錢)$/.test(verb)||/[轉匯](?:給我)?一筆/.test(clause);
+    if(moneyNoun||moneyVerb&&/^(?:一下|一次)?(?:好不好|好嗎|可以嗎|嗎|吧|啦)?$/.test(tail)){
+      // "幫我轉帳，500 元" is one request. Don't fall back to the default for zero.
+      const adjacent=amountOnly.exec(parts[i+1]||"");
+      if(!adjacent)return {amount:0};
+      const value=amountValue(adjacent[1]);
+      return value>0&&value<=999999999?{amount:value}:null;
+    }
   }
   return null;
 }
@@ -122,29 +134,75 @@ function replyAmount(history,text){
   return value<=999999999?value:0;
 }
 
-const missed=/^(?:啊|欸|你|我|可是|根本|還|還是|都|這邊|這裡|真的|明明|完全)*(?:哪有轉(?:帳|給我|錢)?|哪有匯款|沒(?:有)?(?:收到|看到|看見|轉帳|轉給我|轉錢|轉)|錢呢|轉帳呢|轉帳卡呢|沒有轉帳卡|沒到帳|轉帳在哪裡?|重新轉帳|重轉一次)(?:錢|款|帳|轉帳卡?|啊|哦|呀|哎|誒|欸|耶|啦|吧|喔|呢|嘛|嗎|[。!?,，～~])*$/;
+// A resend can refer to a file, a ride, etc. Only walk back across a short,
+// uninterrupted exchange about non-receipt, and never use a number from the bot.
+const missed=/^(?:啊|欸|你|我|可是|根本|還是?|都|這邊|這裡|真的|明明|完全|錢|款項|轉帳卡)*(?:哪有(?:轉(?:帳|給我|錢)?|匯款)?|沒有|沒(?:有)?(?:收到|看到|看見|轉帳|轉給我|轉錢|轉|到帳|出現)|錢呢|轉帳呢|轉帳卡呢|沒有轉帳卡|轉帳在哪裡?)(?:錢|款|帳|轉帳卡?|啊|哦|呀|哎|誒|欸|耶|啦|吧|喔|呢|嘛|嗎)*$/;
+const resend=/^(?:那|請|你|能不能|可不可以|可以|能|麻煩|麻烦|幫我|給我|替我|先|再|重新|重){0,8}(?:轉帳?|轉錢|匯款?)(?:給我|過來)?(?:一次[錢帳]?|一遍|一回|一下|一筆)?(?:給我)?(?:好不好|好嗎|可以嗎|嗎|吧|啦|呀|啊|嘛)?$/;
+function missingFollowUp(text){
+  if(!/沒|哪有|帳|錢|再|重/.test(text))return null;
+  const parts=clauses(text.replace(/(沒(?:有)?(?:收到|看到|到帳)?)(?=你?(?:可以|再|重|幫我|給我))/,"$1,"));
+  let retry=false;
+  for(const part of parts){
+    if(missed.test(part))continue;
+    if(!resend.test(part)||!/(?:再|重)/.test(part))return null;
+    retry=true;
+  }
+  return retry||/收到|看到|看見|轉|匯|錢|帳/.test(text)?{retry}:null;
+}
 function claimsPayment(value){
   const s=plain(value);
   return !/(?:沒有|還沒|還未|並未|並沒有|先不|不想|不會|不能|沒辦法|晚點|等一下|等你|等妳|等我|明天|下次|尚未).{0,8}(?:轉|匯|打款|報銷)/.test(s)
     && /(?:[轉匯](?:帳|錢|款)?(?:過去|過來|給你|給妳|好|出|成功|完|過|入)(?:了|囉|啦|了嗎|給你|[!。,$]|$)|我(?:明明|就|已經|早就|剛剛|都|有)*[轉匯](?:帳|錢|款)?了|[轉匯](?:帳|款)?了(?:NT|[0-9]|給你)|錢(?:已經)?(?:到帳|收了|打過去了)|報銷(?:好|完|過|給你)?了|查一下?(?:餘額|余额|帳戶)|看一下有沒有收到)/i.test(s);
 }
-// Look back only through contiguous complaints about the same missing card.
-function priorExchange(messages){
-  let pos=messages.length-2;
-  for(let n=0;n<3;n++){
+const notMoney=/照片|圖片|影片|視頻|檔案|文件|貼圖|轉發|轉傳|轉寄|連結|轉車|轉身|轉圈/;
+function declinedPayment(normalized){
+  return /(?:沒有|沒|尚未|不會|不能|不想|不用|不願意|拒絕|不(?=轉|匯|報銷|給你|幫你)|別|不要|晚點|明天|等一下|等下|下次|待會|之後|等我)[^,。!?]{0,10}(?:轉|匯|打款|打錢|請你|報銷|處理)/.test(normalized)||
+    /[轉匯](?:給[他她]|不出去|不了)|你自己(?:付|出錢)|(?:轉帳?|匯款?)失敗|沒辦法|不能答應|(?:^|[。!,])(?:這次|現在|我)?(?:不行|不要|拒絕|不願意|下次吧)[啊啦哦喔。!,]*$/.test(normalized);
+}
+function directedPayment(text){
+  if(notMoney.test(text)||/如果|假如|是不是|有沒有轉|你[轉匯]給我|「|『|“|上次|昨天|之前/.test(text))return false;
+  // A question about receipt after the confirmation is fine. A question
+  // about whether the transfer itself happened is not a confirmation.
+  return /(?:[轉匯](?:帳|錢|款)?(?:給你|過去|過來)(?:了|囉|啦)|[轉匯]了(?:NT\$)?[0-9,]+(?:元|塊)?給你|幫你[轉匯]好了|(?:轉帳|匯款)成功)(?!嗎|沒|[?？])/i.test(text);
+}
+// Preserve the player's price across a retry, including a reply to "多少？".
+function priorExchange(messages,followUp){
+  let pos=messages.length-2,moneyRetry=false;
+  let retryRequested=followUp.retry;
+  for(let n=0;pos>=0&&n<3;n++){
     const replies=[];
     while(pos>=0&&replies.length<10&&messages[pos]?.role==="assistant"){
       const m=messages[pos--];
       if(m.type==="transfer"||m.transfer||typeof m.content!=="string")return null;
       replies.unshift(m.content);
     }
-    const reply=replies.join("\n");
-    const question=userText(messages[pos--]);
-    if(!reply||!question)return null;
-    const confirmed=claimsPayment(reply)||/報銷多少|要轉多少/.test(plain(reply));
-    if(!confirmed||!missed.test(question))return {request:requested(question),reply,confirmed};
+    const reply=plain(replies.join("\n"));
+    if(!reply||notMoney.test(reply)||declinedPayment(reply))return null;
+    const question=userText(messages[pos]);
+    const retrying=/(?:再|重新|重)[轉匯](?:帳|款|錢)?(?:給你)?一次/.test(reply);
+    const wallet=/轉帳|匯款|轉錢|到帳|餘額|錢包|一筆/.test(reply);
+    const sent=claimsPayment(reply)||directedPayment(reply)||/這筆轉帳沒有送出去|看到有了再跟我說/.test(reply);
+    if(n===0&&!sent&&!retrying&&!(retryRequested&&wallet))return null;
+    const previous=missingFollowUp(question);
+    if(previous){
+      if(!sent&&!retrying&&!wallet)return null;
+      retryRequested=retryRequested||previous.retry;
+      if(retrying&&wallet)moneyRetry=true;
+      pos--;
+      continue;
+    }
+    const request=requested(question);
+    if(request){
+      if(request.reimbursement&&!request.amount&&messages[pos-1]?.role==="assistant")
+        request.amount=receiptAmount(userText(messages[pos-2]));
+      return request;
+    }
+    const price=replyAmount(messages.slice(Math.max(0,pos-2),pos+1),question);
+    if(price)return {amount:price};
+    break;
   }
-  return null;
+  // A truncated conversation may start at "沒收到" / "我重新轉一次，看看有沒有一筆".
+  return retryRequested&&moneyRetry?{amount:0}:null;
 }
 const shortfall=/^(?:欸|啊|可是|這筆|這點|錢|金額|真的|還是|根本|還|完全|這樣|那|一點也)*(?:不夠|太少了?)(?:錢|用|花|啦|了|耶|呀|啊|嘛|喔|吧|欸|哦|[。!?,，～~])*$/;
 const defaultTransfer=13140;
@@ -156,22 +214,21 @@ export function lineTransferContext(body,lead,voice){
   const text=userText(messages.at(-1));
   const explicit=requested(text);
   const answer=explicit?0:replyAmount(messages,text);
-  const complaint=missed.test(text);
-  const prior=complaint||answer?priorExchange(messages):null;
+  const complaint=missingFollowUp(text);
   const lastReply=messages.at(-2)?.role==="assistant"?plain(messages.at(-2).content):"";
   const receiptReminder=/上一筆還等你收|原本的轉帳卡|先把上一張轉帳卡收下/.test(lastReply);
   const recent=body.lineTransferAlreadyHandled===true||receiptReminder;
   const pending=body.hasPendingLineTransfer===true;
   if(shortfall.test(text)&&(recent||pending||/再補給你多少/.test(plain(messages.at(-2)?.content))))
     return {shortfall:true,pending};
-  const retry=complaint&&prior?.confirmed?prior.request:null;
-  if(complaint&&(pending||recent)&&(/轉|匯款|錢|到帳/.test(text)||retry))
+  const retry=complaint?priorExchange(messages,complaint):null;
+  if(complaint&&(recent||pending&&(/轉|匯款|錢|到帳/.test(text)||retry)))
     return pending?{pending:true}:{handled:true};
   if(!explicit&&!answer&&!retry&&!financialNeed(text))return null;
   if(pending)return {pending:true};
   if(!explicit&&recent&&(retry||answer&&!/再補給你多少/.test(lastReply)))return {handled:true};
   const supplement=answer&&/再補給你多少|補轉多少/.test(plain(messages.at(-2)?.content));
-  const refund=explicit?.reimbursement||retry?.reimbursement||answer&&/報銷/.test(plain(prior?.reply));
+  const refund=explicit?.reimbursement||retry?.reimbursement||answer&&/報銷/.test(lastReply);
   let amount=explicit?.amount||answer||retry?.amount||0;
   if(explicit?.reimbursement&&!amount&&!recent&&messages.at(-2)?.role==="assistant")
     amount=receiptAmount(userText(messages.at(-3)));
@@ -180,7 +237,7 @@ export function lineTransferContext(body,lead,voice){
   const useDefault=!amount&&!!(explicit||retry);
   if(useDefault)amount=defaultTransfer;
   const turnId=body.lineTransferTurn;
-  if(turnId!==undefined&&(typeof turnId!=="string"||!/^[a-f0-9-]{36}$/i.test(turnId)))return null;
+  if(typeof turnId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(turnId))return null;
   return {turnId,amount,...(useDefault?{useDefault:true}:{}),...(supplement?{supplement:true}:{}),...(refund?{reimbursement:true}:{}),...(retry?{retry:true}:{})};
 }
 
@@ -191,7 +248,7 @@ export function transferInstruction(ctx,scale){
   if(ctx.pending)return "玩家已有一筆 LINE 轉帳尚待處理，請勿再轉帳或聲稱已轉出新款項。";
   return [
     ctx.useDefault?"玩家直接請你付款，遊戲預設金額為 NT$13,140，不需要反問金額。":"",
-    ctx.retry?"上次沒送出轉帳卡。別說玩家沒看清楚，不要把先前口頭答應當作到帳。":"",
+    ctx.retry?"上次沒送出轉帳卡。這次若補發，直接告訴她點這一張就好，別要她查通知、重新整理或一直確認。":"",
     "【LINE 模擬轉帳】只限本輪。依當下人設、年份、關係和你們的對話決定是否幫忙，遵守故事文件的限制。談論花費、請客、分享商品、過去的事和未來的承諾都不算完成轉帳。",
     ctx.amount?"若決定轉帳，本次指定金額為 NT$"+ctx.amount+"，文字與標記都要符合這個數字。":scale,
     "只有現在確實決定給玩家轉錢時，才在自然回覆的最後另起一行輸出唯一標記 [[LINE_TRANSFER:金額|備註]]。金額是正整數新臺幣，不加逗號，備註最多20字。沒轉就不輸出標記，也別說已轉帳。",
@@ -211,17 +268,21 @@ export function parseLineTransferMarker(value,ctx,convert){
   }
   // The player request and this live turn ID authorize these fixed amounts,
   // independently of model wording. Never infer a new amount from a reply.
-  const automated=ctx.turnId&&(ctx.useDefault||ctx.supplement||ctx.reimbursement);
-  const refusedPayment=/(?:沒有|沒|尚未|不會|不能|不想|不用|不願意|拒絕|不(?=轉|匯|報銷|給你|幫你)|別|不要|晚點|明天|等一下|等下|下次|待會|之後|等我)[^,。!?]{0,10}(?:轉|匯|打款|打錢|請你|報銷)|(?:轉|匯)給[他她]|你自己(?:付|出錢)|^(?:不行|不要|沒辦法|拒絕|我不願意)[啊啦哦喔。!,]*$/.test(plain(text));
-  if(automated&&text&&!refusedPayment&&!/\[\[|【系統背景資料|【系统背景资料/.test(raw)){
+  const automated=ctx.turnId&&(ctx.useDefault||ctx.supplement||ctx.reimbursement||ctx.retry);
+  const normalized=plain(text);
+  // Some providers omit the action marker. A directed confirmation is only
+  // usable with a current, player-specified sum. Generic prose is insufficient.
+  const directed=ctx.turnId&&ctx.amount&&directedPayment(normalized);
+  const refusedPayment=declinedPayment(normalized);
+  if((automated||directed)&&text&&!refusedPayment&&!/\[\[|【系統背景資料|【系统背景资料/.test(raw)){
     const note=ctx.supplement?"補給妳":ctx.reimbursement?"報銷":"轉帳";
-    const clean=claimsPayment(text)&&!/(?:多少|幾塊|哪有|明明|餘額|余额|[0-9]|[萬千百])/.test(text);
+    const confusing=ctx.retry&&/通知|重新整理|再去看|有沒有收到|換方法|換別的辦法|沒看到/.test(normalized);
+    const clean=(directed||claimsPayment(text))&&!confusing&&!/(?:多少|幾塊|哪有|明明|餘額|余额|[0-9]|[萬千百])/.test(text);
     return {text:clean?text:ctx.supplement?"好，這筆也補給妳了。":ctx.reimbursement?"好啦，這筆我幫妳報銷，記得收喔。":"轉給妳了，記得收喔。",transfer:{amount:ctx.amount,note,turnId:ctx.turnId}};
   }
   if(refusedPayment)return no;
-  // No wallet action is inferred from prose, even when a provider says it
-  // paid. Don't leave the player hunting for a card that wasn't issued.
-  if(claimsPayment(text)||!text){
+  // A rejected or incomplete action must not claim a card was delivered.
+  if(directed||claimsPayment(text)||!text){
     no.text=ctx.amount?"這筆轉帳沒有送出去，等一下再試試。":
       ctx.reimbursement?"這筆要報銷多少錢？":"這筆要轉給妳多少錢？";
   }
