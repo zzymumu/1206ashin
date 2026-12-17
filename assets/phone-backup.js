@@ -410,17 +410,22 @@ async function readDatabase(name,s){
 // Fallback for older WebKit builds with no IDBFactory.databases(). Probing an
 // absent database aborts its upgrade instead of creating an empty database.
 async function listDatabases(s,local){
-  if(window.indexedDB.databases){
-    const list=await window.indexedDB.databases();
-    return list.map(x=>x.name).filter(k=>dbPath(k,s));
-  }
-  const prefixes=new Set([""]),ids=new Set(["default","main"]);
+  const scope=accountPrefix(s),album="shared-photos:"+app;
+  const prefixes=new Set(["",StoryPhone.prefix]),ids=new Set([phone==="1206"?"default":"main",StoryPhone.id]);
   const scan=id=>{if(/^[\w-]{1,80}$/.test(id||"")){ids.add(id);prefixes.add(marker+id+"/")}};
   for(const [k,v] of local){
     const bare=path(k,s)?.bare||"";
     if(splitStory.test(bare))scan(bare.split("/")[2]);
     if(bare===marker+"@owner"||bare.startsWith(marker+"@alias/")||bare.startsWith(app+"_active_story"))scan(v);
     if(bare===app+"_story_profiles_v1")for(const p of readJSON(v)?.profiles||[])scan(p.id);
+  }
+  if(window.indexedDB.databases){
+    const list=await window.indexedDB.databases();
+    const dbs=new Set(list.map(x=>x.name).filter(k=>dbPath(k,s)));
+    // Probe each known local album even if WebKit omitted it from the list.
+    if(phone==="1206")for(const id of ids)dbs.add(scope+album+":"+id);
+    else for(const prefix of prefixes)dbs.add(scope+prefix+album);
+    return dbs;
   }
   const saves=await readDatabase(accountPrefix(s)+app+"-story-saves-v1",s);
   for(const [,record] of saves?.stores[0]?.entries||[]){scan(record.id);scan(record.branchId);scan(record.branchOf)}
@@ -432,9 +437,18 @@ async function listDatabases(s,local){
   if(phone==="1206")for(const id of ids){
     dbs.add(app+"-line-voom::"+id);dbs.add(accountPrefix(s)+"shared-photos:"+app+":"+id);
   }
-  return [...dbs];
+  return dbs;
 }
-async function collect(includeSecrets,progress){
+const notePrefix=app+":phone-note:",journalPrefix=app+"-shared-journal-v1::story::";
+function addPendingNotes(lookup,user){
+  // Notes uses the active StoryPhone. Overlay the draft on the export copy
+  // only, without trying a second write to a full device.
+  for(const [key,value] of window.PhoneNotes?.pendingForBackup?.()||[]){
+    check(key.startsWith(notePrefix)&&typeof readJSON(value)?.text==="string","有一則備忘錄尚未儲存，請回到備忘錄確認。");
+    lookup.set(accountPrefix(user)+StoryPhone.prefix+key,value);
+  }
+}
+async function collect(includeSecrets,progress,exporting=false){
   const user=identity();
   function capture(store,session){
     const items=[];
@@ -446,11 +460,20 @@ async function collect(includeSecrets,progress){
     }
     return items;
   }
-  const local=capture(window.localStorage,false),lookup=new Map(local);
+  const lookup=new Map(capture(window.localStorage,false));
+  if(exporting)addPendingNotes(lookup,user);
+  const local=[...lookup];
   const session=capture(window.sessionStorage,true).filter(([key])=>!key.includes("-shared-journal-v1::story::")||journalDraftAllowed(key,lookup));
-  const dbs=[],names=await listDatabases(user,local);
-  for(const [i,name] of names.entries()){
-    progress("正在整理資料 "+(i+1)+" / "+names.length);
+  const names=await listDatabases(user,local);
+  // Also probe the exact attachment database for any stored media reference.
+  for(const [name,value] of local){
+    const k=path(name,user).key;
+    if(k.startsWith(notePrefix)&&value.includes('"media"'))
+      names.add(name.slice(0,-k.length)+notePrefix+"attachments");
+  }
+  const dbs=[];
+  for(const [i,name] of [...names].entries()){
+    progress("正在整理資料 "+(i+1)+" / "+names.size);
     const db=await readDatabase(name,user);
     if(db)dbs.push(db);
   }
@@ -495,11 +518,60 @@ function validate(data){
   }
 }
 function summary(data){
-  const count={};
-  const add=(k,n=1)=>{if(n)count[k]=(count[k]||0)+n};
+  const count={},notes={"個人備忘錄":0,"共享備忘錄":0},albums={"本機共享相簿":0,"相簿內照片":0};
+  const bump=(group,k,n=1)=>{if(n)group[k]=(group[k]||0)+n};
+  const add=(k,n)=>bump(count,k,n);
+  const attachments=new Map(),pictures=new Set();
+  let missing=0,missingThumbs=0;
+  for(const db of data.dbs){
+    const k=dbPath(db.name,data.user).k;
+    if(k!==notePrefix+"attachments"&&k!=="shared-photos:"+app)continue;
+    const rows=name=>db.stores.find(st=>st.name===name)?.entries||[];
+    // A photo can appear in different stories. Resolve the reference in
+    // its own physical database, never against an unrelated image store.
+    const files=new Map(rows("images"));
+    if(k===notePrefix+"attachments"){
+      attachments.set(db.name,files);
+      continue;
+    }
+    for(const [,record] of rows("albums")){
+      albums["本機共享相簿"]++;
+      for(const photo of record.photos||[]){
+        const file=files.get(photo.id);
+        if(file?.data){
+          albums["相簿內照片"]++;
+          if(!file.thumb)missingThumbs++;
+        }else missing++;
+        for(const item of photo.notes||[])bump(albums,item.comment===null?"相簿按讚":"相簿留言");
+      }
+    }
+  }
   for(const [name,value] of data.local){
     const k=path(name,data.user).key;
-    if(k.startsWith(app+":phone-note:")&&k!==app+":phone-note:attachments")add("備忘錄");
+    if(k.startsWith(notePrefix)){
+      const note=readJSON(value);
+      if(typeof note?.text!=="string"||note.hidden||note.dynamic)continue;
+      bump(notes,note.trash?"最近刪除":"個人備忘錄");
+      const db=name.slice(0,-k.length)+notePrefix+"attachments";
+      if(Array.isArray(note.rows))for(const row of note.rows){
+        if(!row?.media)continue;
+        const ref=JSON.stringify([db,row.media]);
+        if(pictures.has(ref))continue;
+        pictures.add(ref);
+        if(attachments.get(db)?.get(row.media)?.bytes)bump(notes,"備忘錄附件");
+        else missing++;
+      }
+    }
+    if(k===app+":phone-notes-settings")bump(notes,"自訂檔案夾",readJSON(value)?.folders?.length||0);
+    if(k.startsWith(journalPrefix)&&!k.includes("/")){
+      const state=readJSON(value);
+      for(const folder of state?.folders||[]){
+        if(!own(folder.owner??state.legacyGuest,data.user))continue;
+        bump(notes,"共享檔案夾");
+        bump(notes,"共享備忘錄",folder.notes?.length||0);
+        for(const entry of folder.notes||[])bump(notes,"共享留言",entry.comments?.length||0);
+      }
+    }
     if(/^(seaside-kitchen|seabreeze-town|little-companion)/.test(k)&&!k.includes(":chat:"))add("遊戲存檔");
     if(k.startsWith(app+":role-friends:v2:")&&k.includes("::call-history/")){
       const room=readJSON(value);
@@ -507,18 +579,25 @@ function summary(data){
     }
     if(k.startsWith(app+"_line_meta"))for(const chat of Object.values(readJSON(value)?.chats||{}))add("本機備用訊息",chat?.messages?.length||0);
   }
+  for(const [name] of data.session)if(path(name,data.user).key.startsWith(journalPrefix))bump(notes,"共享草稿");
   for(const db of data.dbs)for(const store of db.stores){
     const rows=store.entries;
     switch(store.name){
       case "chats":for(const [,v] of rows)add("LINE 訊息",v.messages?.length||0);break;
-      case "photos":add("照片與影片",rows.filter(([,r])=>!r.deleted).length);break;
+      case "photos":{
+        const active=rows.filter(([,r])=>!r.deleted);
+        add("照片與影片",active.length);
+        bump(albums,"舊相簿照片",active.filter(([,r])=>r.album==="shared"&&(r.data||r.blob)&&
+          !r.ph?.deletedAt&&!r.ph?.hidden&&!r.type?.startsWith("video/")).length);
+        break;
+      }
       case "documents":add("故事文件",rows.length);break;
       case "saves":add("劇情存檔",rows.length);break;
       case "runs":add("劇本殺存檔",rows.length);break;
     }
   }
   add("本機資料項目",data.local.length+data.session.length+data.dbs.reduce((n,db)=>n+db.stores.reduce((a,t)=>a+t.entries.length,0),0));
-  return {phone,createdAt:data.createdAt,includeSecrets:data.includeSecrets,counts:count};
+  return {phone,createdAt:data.createdAt,includeSecrets:data.includeSecrets,counts:count,notes,albums,missing,missingThumbs};
 }
 
 
@@ -599,7 +678,21 @@ function relocate(data,target){
     if(Array.isArray(rows))for(const row of rows)if(row&&typeof row==="object")row[field]??=target.owner;
   }
   function localRecord(k,raw,name){
-    if(k===apiKey)return raw;
+    if(k===apiKey||k.startsWith(notePrefix)||k===app+":phone-notes-settings")return raw;
+    if(k.startsWith(journalPrefix)){
+      // Only the folder carries account ownership. Keep text, comment
+      // threads, member IDs, checklist state and quoted drafts verbatim.
+      if(k.includes("/"))return raw;
+      const state=readJSON(raw);
+      check(state?.v===1&&Array.isArray(state.folders),"無法讀取共享備忘錄。");
+      for(const folder of state.folders){
+        const owner=folder.owner??state.legacyGuest;
+        check(own(owner,source),"共享檔案夾與備份帳號不符。");
+        folder.owner=moves.get(owner)??target.owner;
+      }
+      delete state.legacyGuest;
+      return JSON.stringify(state);
+    }
     if(k===draftKey&&different){
       const draft=readJSON(raw);
       return JSON.stringify({direct:draft?.direct||{},group:draft?.group||"",social:{}});
@@ -615,7 +708,6 @@ function relocate(data,target){
       value.displayName=current?.displayName||"";
     }
     if(tagLegacy){
-      if(k.startsWith(app+"-shared-journal-v1::story::"))tag(value.folders,"owner");
       if(meta||k.startsWith(app+"_line_")||k.startsWith(app+"_mayday_group_history")){
         tag(value);tag(value.messages);tag(value.memories);tag(value.records);
         for(const room of Object.values(value.chats||{}))tag(room?.messages);
@@ -675,7 +767,9 @@ function relocate(data,target){
         tab.entries.sort(([a],[b])=>Number(primary(b))-Number(primary(a)));
       for(const [id,value] of tab.entries){
         const key=Array.isArray(id)?id.map((x,i)=>i===0&&ig?keyName(x):x):typeof id==="string"?keyName(id):id;
-        const entry=visit(value);
+        // These account-local stores move with the whole phone. Album
+        // titles, captions, reactions and image bytes contain no login IDs.
+        const entry=p.k==="shared-photos:"+app||p.k===notePrefix+"attachments"?value:visit(value);
         if(tab.name==="saves"&&Array.isArray(value.localStorageEntries))
           entry.localStorageEntries=localEntries(value.localStorageEntries,true);
         if(tagLegacy){
@@ -852,7 +946,7 @@ async function create({phone:id,password,includeSecrets=false,onProgress=quiet})
   requirePhone(id);
   check(bindGame,"遊戲尚未準備好，請稍後再試。");
   return bindGame(()=>guarded(async()=>{
-    const data=await collect(includeSecrets===true,onProgress);
+    const data=await collect(includeSecrets===true,onProgress,true);
     validate(data);
     // Optional public ID for the login form. Never serialize a LINE session.
     if(data.user.owner.startsWith("player:")){

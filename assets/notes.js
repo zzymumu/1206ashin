@@ -595,5 +595,9 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
     root.remove();
   };
 }
-window.PhoneNotes={mount};
+// A quota error can leave the newest edit only in this page's memory.
+function pendingForBackup(){
+  return Array.from(pendingDrafts,([key,draft])=>[key,JSON.stringify(draft)]);
+}
+window.PhoneNotes={mount,pendingForBackup};
 })();

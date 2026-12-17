@@ -159,11 +159,11 @@
         '<rect x="56" y="4" width="34" height="62" rx="8" fill="currentColor" fill-opacity=".07"/><path d="M69 10h8m-6 50h5"/>'+
         '<rect x="25" y="22" width="43" height="26" rx="13" fill="var(--ps-card)" stroke="none"/><path d="M24 35h36m-9-9 9 9-9 9" stroke-width="4"/></svg>';
       show("main",labels.backup,group('<div class="pb-intro">'+graphic+'<strong>移轉 '+phone+' 的遊戲資料</strong>'+
-        '<p>將這位玩家在本機的聊天紀錄、照片、備忘錄、劇情、小遊戲進度和設定存成一個加密檔案。</p></div>')+
+        '<p>將這位玩家在本機的聊天紀錄、個人與共享備忘錄、照片、本機共享相簿、劇情、遊戲進度和設定存成一個加密檔案。</p></div>')+
         group(choice("export","建立備份","M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")+
           choice("import","從檔案還原","M3 17V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 18l2-8h17l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"))+
         note("換機時，在新裝置開啟 "+phone+"，點選「從檔案還原」，再選取備份檔並輸入密碼。")+
-        note("沒有 LINE 恢復碼也能還原角色聊天和遊戲進度。若要讀取與其他玩家的訊息，請連網登入原本的遊戲 LINE 帳號。"));
+        note("沒有 LINE 恢復碼也能還原角色聊天和遊戲進度。與真人玩家的訊息和線上共享相簿，請連網登入原本的遊戲 LINE 帳號查看。"));
     }
     function create(){
       show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 4 位，可用純數字",true)+field("repeat","確認","再輸入一次",true))+
@@ -187,9 +187,16 @@
     }
     function details(summary,bytes){
       const date=new Date(summary.createdAt).toLocaleString("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-      const rows=Object.entries(summary.counts||{}).map(([name,count])=>detail(name,count.toLocaleString("zh-TW"))).join("");
+      const section=(title,counts)=>counts&&Object.keys(counts).length?
+        '<h3>'+title+'</h3>'+group(Object.entries(counts).map(([name,count])=>detail(name,count.toLocaleString("zh-TW"))).join("")):"";
       return group(detail("遊戲版本",summary.phone)+detail("建立時間",date)+detail("檔案大小",size(bytes))+
-        detail("模型 API 設定與金鑰",summary.includeSecrets?"已包含":"未包含"))+(rows?'<h3>備份內容</h3>'+group(rows):"");
+        detail("模型 API 設定與金鑰",summary.includeSecrets?"已包含":"未包含"))+(summary.missing?note("有 "+summary.missing+" 個附件或相簿照片缺少原檔，這份備份無法還原這些檔案。"):"")+
+        section("備忘錄",summary.notes)+
+        note("合計所有故事線。生日提醒由系統產生，不列入筆數。還原後，可在「備忘錄」的「共享」查看各故事線的共享內容。")+
+        section("共享相簿",summary.albums)+
+        (summary.missingThumbs?note("有 "+summary.missingThumbs+" 張相簿照片缺少縮圖，原圖已備份。"):"")+
+        note("與角色建立的本機相簿會一起還原。與真人玩家的線上相簿需登入原帳號查看。")+
+        section("其他備份內容",summary.counts);
     }
     function ready(){
       const {blob,filename,summary}=output;

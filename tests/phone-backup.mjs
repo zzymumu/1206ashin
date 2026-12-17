@@ -18,11 +18,11 @@ function fixture(edition=phone,owner='guest:reader',secondary=false){
   };
   const win={addEventListener(){},crypto:webcrypto,localStorage,indexedDB:{cmp:(a,b)=>a<b?-1:a>b?1:0}};
   // Expose the private storage adapters only inside the test instance.
-  const source=script.replace('window.PhoneBackup=Object.freeze','window.test={identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,relocate,validate};window.PhoneBackup=Object.freeze');
+  const source=script.replace('window.PhoneBackup=Object.freeze','window.test={identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,relocate,validate,summary,addPendingNotes,listDatabases};window.PhoneBackup=Object.freeze');
   Function('window','document','StoryPhone','navigator','crypto','File',source)(
-    win,{documentElement:{dataset:{phone:edition}}},{accountAtLaunch:()=>owner,secondary},{},webcrypto,File
+    win,{documentElement:{dataset:{phone:edition}}},{accountAtLaunch:()=>owner,secondary,id:edition==="1206"?"default":"main",prefix:""},{},webcrypto,File
   );
-  return {...win.test,store,phoneBackup:win.PhoneBackup};
+  return {...win.test,win,store,phoneBackup:win.PhoneBackup};
 }
 test('both directions live together in Settings and maintenance precedes game hydration',()=>{
   const settings=readFileSync(new URL('../assets/phone-settings.js',import.meta.url),'utf8');
@@ -185,5 +185,75 @@ test('a new offline partition cannot write credentials or steal the first accoun
   assert.equal(f.relocate(data,f.identity()).local[0][0],scoped+key);
   assert.throws(()=>f.validate(fromAccount({local:[[app+'_player_social_v1','{}']]})));
   assert.throws(()=>f.validate(fromAccount({local:[[app+':role-guest-v2/first-player','player:writer']]})));
+});
+
+
+test('back up the most recent draft without touching storage, including on a secondary phone',async()=>{
+  const f=fixture(phone,'player:next',true),user=f.identity();
+  const partition='phone-v1/'+app+'/@account/player%3Anext/';
+  const noteKey=app+':phone-note:pending';
+  const entry=JSON.stringify({text:'有修改',rows:[{runs:'player:next'}]});
+  f.win.PhoneNotes={pendingForBackup:()=>[[noteKey,entry]]};
+  const copy=new Map([[partition+noteKey,'older']]);
+  f.addPendingNotes(copy,user);
+  assert.deepEqual([...copy],[[partition+noteKey,entry]]);
+  assert.equal(f.store.has(partition+noteKey),false);
+  f.win.indexedDB.databases=async()=>[{name:'shared-photos:another-game'}];
+  const branches=[['phone-v1/'+app+'/@account/player%3Anext/phone-v1/'+app+'/encore/'+noteKey,entry]];
+  const names=await f.listDatabases(user,branches);
+  assert.ok(names.has(partition+(phone==='1206'?'shared-photos:'+app+':encore':'phone-v1/'+app+'/encore/shared-photos:'+app)));
+  assert.ok(!names.has('shared-photos:another-game'));
+});
+
+test('the encrypted preview and restored phone agree on private notes, shared threads, photos and reactions',async()=>{
+  const f=fixture(),data=fromAccount(),target=f.identity(),story='encore';
+  const branch='phone-v1/'+app+'/'+story+'/',prefix=branch+app+':phone-note:';
+  const albumName=(phone==='1128'?branch:'')+'shared-photos:'+app+(phone==='1206'?':'+story:'');
+  const key=(phone==='1128'?branch:'')+app+'-shared-journal-v1::story::'+story;
+  const comments=[{id:'m',text:'謝謝',by:'user'},{id:'n',text:'早安',by:'ashin',replyTo:'m'}];
+  const folder={id:'f',rev:1,name:'一起寫',members:[{id:'ashin'}],last:{},owner:data.user.guest,
+    notes:[{text:'一起去海邊',checked:[1],comments,outbox:[]},{text:'player:writer'}]};
+  const rawJournal=JSON.stringify({v:1,folders:[folder,{...folder,id:'foreign',owner:'player:another'}]});
+  const note={id:'a',text:'早安',rows:[{runs:'player:writer'},{media:'shot'},{media:'shot'}],pinned:true};
+  data.local=[
+    [prefix+'a',JSON.stringify(note)],
+    [prefix+'hidden',JSON.stringify({text:'',hidden:true})],
+    [prefix+'gone',JSON.stringify({text:'留存',trash:Date.now()})],
+    [branch+app+':phone-notes-settings',JSON.stringify({folders:[{id:'school',name:'學校'}]})],
+    [key,f.localValue(f.localPath(key,data.user,false).key,rawJournal,data.user,null,key)]
+  ];
+  data.session=[[key+'/comment/f/1/n',JSON.stringify({text:'player:writer',replyTo:'m'})]];
+  const pic={id:'phone:one',caption:'player:writer',notes:[{comment:null},{comment:'太好了'}]};
+  const album={id:'phone:sea',album:{title:'夏天',owner:'self'},cast:[{id:'monster'}],photos:[pic]};
+  const file={id:pic.id,thumb:'small',data:'full'};
+  const bytes=Uint8Array.from([7,1,9]).buffer;
+  data.dbs=[
+    {name:prefix+'attachments',version:1,stores:[{name:'images',entries:[['shot',{bytes,type:'image/png'}]]}]},
+    {name:albumName,version:1,stores:[{name:'albums',entries:[[album.id,album]]},{name:'images',entries:[[pic.id,file]]}]},
+    {name:app+'-phone-wallpapers',version:2,stores:[{name:'wallpapers',entries:[]},{name:'photos',entries:[
+      ['a',{id:'a',album:'shared',blob:new Blob(['old'])}],['b',{id:'b',album:'shared',deleted:true}]
+    ]}]}
+  ];
+  f.validate(data);
+  const {plain,metadata}=f.serialize(data),archive=await f.crypt(plain,'0001',()=>{},metadata);
+  const {summary}=await f.phoneBackup.inspect({phone,password:'0001',file:archive});
+  assert.deepEqual(summary.notes,{個人備忘錄:1,共享備忘錄:2,共享檔案夾:1,共享留言:2,共享草稿:1,備忘錄附件:1,自訂檔案夾:1,最近刪除:1});
+  assert.deepEqual(summary.albums,{本機共享相簿:1,相簿內照片:1,相簿按讚:1,相簿留言:1,舊相簿照片:1});
+  assert.equal(summary.missing,0);
+  assert.equal(summary.missingThumbs,0);
+  const restored=f.relocate(await f.crypt(archive,'0001',()=>{}),target);
+  assert.deepEqual(f.summary(restored),summary);
+  const items=new Map(restored.local);
+  assert.deepEqual(JSON.parse(items.get(key)).folders,[{...folder,owner:target.owner}]);
+  assert.deepEqual(JSON.parse(items.get(prefix+'a')),note);
+  assert.deepEqual(restored.session,data.session);
+  assert.deepEqual(restored.dbs.slice(0,2),data.dbs.slice(0,2));
+  restored.dbs[1].stores[1].entries[0][1].thumb='';
+  assert.equal(f.summary(restored).missingThumbs,1);
+  restored.dbs[0].stores[0].entries=[];
+  restored.dbs[1].stores[1].entries=[];
+  assert.equal(f.summary(restored).missing,2);
+  assert.deepEqual(f.summary(fromAccount()).notes,{個人備忘錄:0,共享備忘錄:0});
+  assert.deepEqual(f.summary(fromAccount()).albums,{本機共享相簿:0,相簿內照片:0});
 });
 
