@@ -3,6 +3,31 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261217-holiday-film-screenings",
+      "member": "ashin",
+      "date": "2026-12-17",
+      "published": "2026-12-17",
+      "text": "阿信、怪獸、瑪莎、石頭、冠佑演出的《昨日重現》官方公布12月31日跨年及2027年1月1日元旦儀式場，安排電影院合唱跨年，未公告團員現場出席。",
+      "to": [
+        "monster",
+        "masa",
+        "stone",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-31",
+          "2027-01-01"
+        ],
+        "absent": []
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5377061041996110.html"
+      ]
+    },
+    {
       "id": "monster-20261216-shanghai-screenings",
       "member": "monster",
       "date": "2026-12-16",
@@ -141,6 +166,32 @@
       "text": "瑪莎參與 Tizzy Bac 專輯20週年企劃，分享自己很愛〈鞋貓夫人〉和〈Sideshow Bob〉，懷念野台開唱的樂器默契，還吐槽他們沒邀自己上北流舞台。",
       "sources": [
         "https://www.bin-music.com.tw/news/2593"
+      ]
+    },
+    {
+      "id": "monster-20261215-shanghai-ticket-announcement",
+      "member": "monster",
+      "date": "2026-12-15",
+      "published": "2026-12-15",
+      "text": "怪獸、阿信、瑪莎、冠佑預定12月20日、21日在上海參與《昨日重現》巨幕盛典，石頭不出席，當日官方公布12月16日12時25分開始售票。",
+      "to": [
+        "ashin",
+        "masa",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "absent": [
+          "stone"
+        ]
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5376508165882409.html"
       ]
     },
     {
@@ -294,7 +345,7 @@
       "member": "ashin",
       "date": "2026-12-06",
       "published": "2026-12-07",
-      "text": "阿信在生日個唱上說和歌迷很快又能在大巨蛋或電影院碰面，還拿「見」字玩起諧音梗",
+      "text": "阿信在生日個唱上表明會繼續唱歌但不會單飛，說很快又能和歌迷在大巨蛋或電影院碰面，還拿「見」字玩起諧音梗",
       "sources": [
         "https://www.bin-music.com.tw/news/2585"
       ]
@@ -425,9 +476,16 @@
       "member": "ashin",
       "date": "2026-12-06",
       "published": "2026-12-07",
-      "text": "阿信說獨自彩排時更感受到平時熟悉的夥伴有多珍貴，也謝謝來給他打氣的兄弟，讓他心情放鬆不少。",
+      "text": "阿信說獨自彩排才知道平時熟悉的夥伴有多珍貴，怪獸、冠佑特地到場觀看他的生日個唱，阿信也謝謝兩位兄弟讓自己心情放鬆。",
       "sources": [
-        "https://www.bin-music.com.tw/news/2585"
+        "https://www.bin-music.com.tw/news/2585",
+        "https://www.mirrormedia.mg/story/20261206-90ent-203007",
+        "https://news.nextapple.com/entertainment/20261206/FF4BDA8610214121161C80F24959C11B",
+        "https://stars.udn.com/star/story/10092/9923710"
+      ],
+      "to": [
+        "monster",
+        "guanyou"
       ]
     },
     {
@@ -762,6 +820,17 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5370289068443804.html"
+      ]
+    },
+    {
+      "id": "ashin-20261128-forever-stage-banter",
+      "member": "ashin",
+      "date": "2026-11-28",
+      "published": "2026-11-28",
+      "text": "阿信在《恆星之城》台北場和言承旭、吳建豪、周渝民以〈放手一搏〉開場，周渝民笑談去年當五月天嘉賓時搞砸也沒關係，阿信說三人沒搞砸，感嘆沒想到能一起巡演這麼多場。",
+      "sources": [
+        "https://www.mirrormedia.mg/story/20261128-90ent-201840",
+        "https://stars.udn.com/star/story/10092/9908129"
       ]
     },
     {
