@@ -74,6 +74,7 @@ function bindWriting(view,root){
       '<label class="dt-prompt-label" for="dateWritingPrompt">我的文筆提示詞 <small></small></label>'+
       '<textarea id="dateWritingPrompt" rows="3" maxlength="'+limit+'" placeholder="例如，多寫手上的小動作，把心事藏在對白裡，少用比喻"></textarea>'+
       '<p class="dt-writing-note">只套用在這條故事線的約會，從下一次寫作開始。字數不足時會自動補寫一次，可能增加等待時間和 API 用量</p>'+
+      (view.usage?'<p class="dt-writing-note">'+escape(view.usage)+'</p>':'')+
       '<p role="alert" hidden></p><button type="button" data-reset>恢復預設</button></div></form>';
     const form=layer.querySelector('form'),field=layer.querySelector('textarea');
     const style=form.elements.namedItem('style'),length=form.elements.namedItem('length');

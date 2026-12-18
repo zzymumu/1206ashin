@@ -365,13 +365,14 @@ function isDeepSeekLineTurn(config, body) {
     && Array.isArray(body.messages) && body.messages.every(m => typeof m?.content === "string");
 }
 
-// Keep the last exchanges together, including the newest user message verbatim.
-// Only move the boundary in blocks of 32 messages, so a stable turn can reuse
-// the whole input. Both instruction sections stay system messages.
-function linePromptMessages(complete, prefix, messages, useCache) {
-  const blockSize = 32;
-  const keepRecent = 8;
-  const boundary = Math.floor((messages.length - 1 - keepRecent) / blockSize) * blockSize;
+// Direct histories may be short after a digest. Keep the last pair next to
+// the new message and move the split in whole exchanges. Group chats keep
+// their original, wider window. Both instruction sections stay system messages.
+function linePromptMessages(complete, prefix, messages, useCache, groupMode) {
+  const keepRecent = groupMode ? 8 : 2;
+  const available = messages.length - 1 - keepRecent;
+  const blockSize = groupMode ? 32 : available < 16 ? 8 : available < 32 ? 16 : 32;
+  const boundary = Math.floor(available / blockSize) * blockSize;
   if (!useCache || boundary < blockSize || messages[boundary - 1]?.role !== "assistant"
     || messages[boundary]?.role !== "user" || !complete.startsWith(prefix) || complete.length === prefix.length) {
     return [{role: "system", content: complete}, ...messages];
@@ -396,8 +397,11 @@ function promptCacheStats(usage) {
   // Count only provider-reported input tokens. Missing figures are not zeros.
   const count = value => typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
   const hit = count(usage.prompt_cache_hit_tokens ?? usage.prompt_tokens_details?.cached_tokens);
-  const miss = count(usage.prompt_cache_miss_tokens);
-  const valid = Number.isSafeInteger(hit) && hit >= 0 && Number.isSafeInteger(miss) && miss >= 0;
+  const reported = count(usage.prompt_tokens);
+  const miss = usage.prompt_cache_miss_tokens == null && Number.isSafeInteger(reported) && Number.isSafeInteger(hit)
+    ? reported - hit : count(usage.prompt_cache_miss_tokens);
+  const valid = Number.isSafeInteger(hit) && hit >= 0 && Number.isSafeInteger(miss) && miss >= 0
+    && Number.isSafeInteger(hit + miss) && (reported == null || reported === hit + miss);
   const total = valid ? hit + miss : 0;
   return {
     promptCacheHitTokens: valid ? hit : null,
@@ -405,6 +409,19 @@ function promptCacheStats(usage) {
     cacheHitRatePercent: total ? Math.round(hit / total * 1000) / 10 : null,
     cacheMissRatePercent: total ? Math.round(miss / total * 1000) / 10 : null
   };
+}
+
+// Only send counts for fully reported turns. A format repair is part of the
+// same turn and its input must also count toward the observed miss rate.
+function lineCacheUsage(reports) {
+  let hit = 0, miss = 0;
+  for (const usage of reports) {
+    const stats = promptCacheStats(usage || {});
+    if (stats.cacheMissRatePercent === null) return {};
+    hit += stats.promptCacheHitTokens;
+    miss += stats.promptCacheMissTokens;
+  }
+  return Number.isSafeInteger(hit + miss) && hit + miss > 0 ? {cacheUsage: {hit, miss}} : {};
 }
 
 function singleSystemLayout(messages) {
@@ -6301,16 +6318,23 @@ const lineWorker = {
         commerceContextPrompt
       ].filter(Boolean).join("\n\n");
       const storyWritingPrompt = storyMode && body.channelMode !== "date" ? "\n\n【沉浸式私聊的寫法】把這一輪寫成互動小說的一小段。動作、神情或場景用敘述段；每次開口另起一段，用「」框住角色說出口的話，段落之間空一行。依當下節奏決定先說話或先敘事。從上一輪留下的動作、物件或聲響接下去，挑一兩個角色會注意的小細節，用動作的變化寫出情緒。台詞照角色自己的口吻說，停在玩家能自然接話或行動的地方。不要替玩家寫反應、堆疊形容詞，或加上旁白／台詞標籤。這只調整文字呈現；人物關係、劇情與口吻依目前生效的設定及上傳文件。" : "";
-      const datePrompt = body.channelMode === "date" && storyMode ? [
-      "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
-      "【本輪同行角色】" + dateRoster + "。角色 ID 只供程式區分說話者；旁白以文件中的角色姓名或自然省略主詞，不用角色第一人稱「我」敘事；玩家用「妳」。玩家輸入的「我」代表妳，角色台詞裡的「我」才是角色本人。由妳決定自己接下來說什麼、做什麼。",
-      dateParticipantIds.length>1 ? "【多人約會路由優先】本輪不是單人私聊，不得只扮演第一位同行者；所有同行者都必須依各自人設自然參與。" : "",
-      dateCharacterProfilesPrompt,
+    // Keep the whole manuscript in the user turn. On DeepSeek, place changing
+    // evidence after the stable cast and writing instructions, within the
+    // same system message. Rebuild this context from this turn's audience only.
+    const cacheDate = body.channelMode === "date" && storyMode && apiConfig.provider === "deepseek";
+    const dateLiveDetails = body.channelMode === "date" && storyMode ? [
       dateParticipantContextPrompt,
       sameRoleAudience(body.dateVoom?.ids,dateParticipantIds) && typeof body.dateVoom.text==="string" && body.dateVoom.text.trim()
         ? "【同行者可見的 VOOM】只作公開背景，接續與眼前有關的細節。看得到不代表已經讀過，留言中的計畫不等於到過現場。貼文中的人不會因此加入約會。\n"+buildVoomContextPrompt(body.dateVoom.text)
         : "",
-      dateRelationshipMemoryPrompt,
+      dateRelationshipMemoryPrompt
+    ] : [];
+    const datePrompt = body.channelMode === "date" && storyMode ? [
+      "【當面約會・互動小說】目的地：" + String(body.datePlace || "").slice(0,80),
+      "【本輪同行角色】" + dateRoster + "。角色 ID 只供程式區分說話者；旁白以文件中的角色姓名或自然省略主詞，不用角色第一人稱「我」敘事；玩家用「妳」。玩家輸入的「我」代表妳，角色台詞裡的「我」才是角色本人。由妳決定自己接下來說什麼、做什麼。",
+      dateParticipantIds.length>1 ? "【多人約會路由優先】本輪不是單人私聊，不得只扮演第一位同行者；所有同行者都必須依各自人設自然參與。" : "",
+      dateCharacterProfilesPrompt,
+      ...(cacheDate ? [] : dateLiveDetails),
       dateMultiPrompt,
       "旁白以文件中各角色的正式姓名或自然省略主詞，不用角色第一人稱「我」敘事；提到玩家時用「妳」。玩家輸入的「我」代表妳，角色台詞裡的「我」才是說話的角色。由妳決定妳接下來說什麼、做什麼。",
       "先接住妳這一輪真正說的話或做的事；多人場景由最適合當下的角色自然接話，不要只讓第一位同行者回應。角色可以回嘴、接梗、聽漏半句、短暫停頓或繼續忙手邊的事，反應必須來自各自人設。",
@@ -6358,8 +6382,9 @@ const lineWorker = {
       hasUploadedSimulator ? "" : cleanText(publicConfig.globalStoryRules,4000),
       hasUploadedSimulator||!dateParticipantIds.includes("chen") ? "" : cleanText(publicConfig.characterNotes,6000),
       hasUploadedSimulator ? "" : buildCharacterAgePrompt(dateTimeline,dateParticipantIds),
+      cacheDate ? dateSceneDynamicPrompt : "",
       hasUploadedSimulator ? "" : buildEraBackgroundPrompt(dateTimeline,characterId,buildPromptQuery(body.messages,dateSettings,""),false,dateParticipantIds),
-      dateSceneDynamicPrompt,
+      ...(cacheDate ? dateLiveDetails : [dateSceneDynamicPrompt]),
       publicUpdates,
       uploadedSimulatorPriorityPrompt,
       hasUploadedSimulator ? "" : buildCharacterIdentityGuard(dateParticipantIds[0],dateParticipantIds.length>1,dateParticipantIds)
@@ -6410,7 +6435,7 @@ const lineWorker = {
           : (groupMode ? 1400 : 4096);
     const generationMessages = datePrompt ? dateManuscriptMessages(normalized.messages,dateWriting) : normalized.messages;
       const upstream = await callPlayerApi(apiConfig,
-        linePromptMessages(finalSystemPrompt, linePrefix, generationMessages, cacheLine), { model: model, enableThinking: enableThinking, maxTokens: maxTokens, timeoutMs: datePrompt ? 180000 : PLAYER_API_TIMEOUT_MS, jsonMode: (groupMode && !namedLines) || Boolean(datePrompt) });
+        linePromptMessages(finalSystemPrompt, linePrefix, generationMessages, cacheLine, groupMode), { model: model, enableThinking: enableThinking, maxTokens: maxTokens, timeoutMs: datePrompt ? 180000 : PLAYER_API_TIMEOUT_MS, jsonMode: (groupMode && !namedLines) || Boolean(datePrompt) });
       if (!ctx?.lineBackgroundReply) console.info("1206 AI provider response", {
         characterId: characterId,
         groupMode: groupMode,
@@ -6466,6 +6491,7 @@ const lineWorker = {
       const completionChoice = result && result.choices && result.choices[0] ? result.choices[0] : {};
       const finishReason = completionChoice.finish_reason || "unknown";
       const usage = result && result.usage ? result.usage : {};
+      const inputReports = [usage];
       const usageDetails = usage.completion_tokens_details || {};
       if (!ctx?.lineBackgroundReply) console.info("1206 AI completion received", {
         provider: apiConfig.provider,
@@ -6487,9 +6513,12 @@ const lineWorker = {
           retry:async messages=>{
             const revised=await callPlayerApi(apiConfig,messages,{model,enableThinking,maxTokens,timeoutMs:180000,jsonMode:true});
             if(!revised.ok){await revised.body?.cancel().catch(()=>{});return null}
-            return (await revised.json().catch(()=>null))?.choices?.[0];
+            const revision=await revised.json().catch(()=>null);
+            inputReports.push(revision?.usage);
+            return revision?.choices?.[0];
           }
         });
+        if (cacheDate && !output.error) Object.assign(output, lineCacheUsage(inputReports));
         return jsonResponse(request,output,output.error?502:200);
       }
 
@@ -6525,6 +6554,7 @@ const lineWorker = {
             ], { model, disableThinking: namedLines, maxTokens: Math.min(maxTokens, 1400), jsonMode: !namedLines });
             if (retryUpstream.ok) {
               const retryResult = await retryUpstream.json();
+              inputReports.push(retryResult.usage);
               const retryChoice = retryResult?.choices?.[0];
               const retryFinishReason = retryChoice?.finish_reason || "unknown";
               groupFailure = groupFailureKind(retryChoice);
@@ -6557,7 +6587,8 @@ const lineWorker = {
             return jsonResponse(request,{error:"這段回覆提到了私訊細節，請再試一次"},502);
           }
         }
-        return jsonResponse(request, { groupMessages: groupMessages.map(m=>({...m,text:taiwanSpeech(m.text)})) });
+        return jsonResponse(request, { groupMessages: groupMessages.map(m=>({...m,text:taiwanSpeech(m.text)})),
+          ...(cacheLine ? lineCacheUsage(inputReports) : {}) });
       }
 
       const eventReply=eventCard?lineEventSplit(modelReply,toTraditionalTaiwan):{reply:modelReply};
@@ -6612,6 +6643,7 @@ const lineWorker = {
       return jsonResponse(request, {
         reply: reply,
         ...(eventReply.ask?{calendarAsk:eventReply.ask}:{}),
+        ...(cacheLine ? lineCacheUsage(inputReports) : {}),
         ...(affection.confession?{lineConfession:affection.confession}:{}),
         storyMode,
         voiceRequested: voiceRequested,
