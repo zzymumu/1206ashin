@@ -53,18 +53,35 @@
   // Older saves predate changes. Prefer a concrete consequence from the actual
   // scene; a rolling recap alone can omit it or describe much earlier chapters.
   const durable=/答應|答应|承諾|承诺|約好|约好|約定|约定|說好|说好|保管|保密|交給|交给|歸還|归还|拒絕|拒绝|取消|分手|交往|結婚|结婚|和好|告白|坦白|發現|发现|得知|只有.{0,10}知道|再也不|從今以後|从今以后/;
+  const consequence=/履行|完成|兌現|兑现|解開|解开|取消|告一段落|放棄|放弃|拒絕|拒绝|歸還|归还|交還|交还|分手|和好|澄清|真相|證實|证实|揭穿|揭曉|揭晓|失效|作廢|作废/;
+  const evidence=/暗號|暗号|線索|线索|目擊|目击|鑰匙|钥匙|藏在|下落|證物|证物|口供|監視器|监视器|失蹤|失踪|遺書|遗书/;
+  const important=s=>consequence.test(s)?3:durable.test(s)?2:evidence.test(s)?1:0;
+  const actionOf=t=>/^(繼續|继续|開始第一章|开始第一章)$/.test(line(t.action))?"":line(t.action);
+  function passage(value){
+    const sentences=clean(value,16000).match(/[^\n\r。！？!?]+[。！？!?]*[」』”]*/g)||[];
+    let best="",score=0;
+    for(const sentence of sentences){
+      const weight=important(sentence);
+      if(weight&&weight>=score){best=line(sentence);score=weight}
+    }
+    return best;
+  }
   function moment(t,updates,width){
-    const action=compact(line(t.action),Math.min(36,Math.floor(width/3)));
-    const choice=action&&!/^(繼續|继续)$/.test(action)?"行動「"+action+"」 ":"";
+    const action=compact(actionOf(t),Math.min(36,Math.floor(width/3)));
+    const choice=action?"行動「"+action+"」 ":"";
     if(updates.length){
-      const facts=updates.map(c=>c.fact+"（"+c.knownBy+"）").join("、");
+      // Put a resolution first so it survives a tight timeline budget.
+      const status={open:"待續",closed:"已結",fact:"紀錄"};
+      const ordered=updates.slice().sort((a,b)=>Number(b.status==="closed")-Number(a.status==="closed"));
+      const facts=ordered.map(c=>status[c.status]+"・"+c.fact+"（"+c.knownBy+"）").join("、");
       return compact(choice+facts,width);
     }
-    const scene=clean(t.scene,16000);
-    const keyLine=scene.split(/(?:[。！？!?]\s*|[\r\n]+)/).find(s=>durable.test(s));
-    const summary=line(t.summary)||line(t.recap);
-    const outcome=[...new Set([line(keyLine),summary.slice(-96),line(scene).slice(-60)].filter(Boolean))].join("　");
-    return compact(choice+outcome,width);
+    // A rolling recap can describe the same promise for twenty chapters.
+    // Prefer that chapter's own outcome. Leave ambiguous passages as quotes.
+    const scene=line(t.scene);
+    const detail=passage(t.scene)||scene.slice(-96);
+    const outcome=[...new Set([detail,line(t.summary)].filter(Boolean))].join("　");
+    return compact(choice+(outcome||line(t.recap).slice(-96)),width);
   }
 
   // Compact OpenCC STCharacters / TWVariants search keys, derived from this
@@ -144,21 +161,33 @@
       }
       return rows;
     }
-    return {index,best};
+    function affinity(c){
+      const seen=new Set();
+      let score=0;
+      terms(c.key+" "+c.fact,word=>{
+        if(!query.has(word)||seen.has(word))return;
+        seen.add(word);
+        score+=query.get(word)/Math.sqrt(frequency.get(word)||1);
+      });
+      return score;
+    }
+    return {index,best,affinity};
   }
-  function build(history,recent,action,jumpTo,book){
+  function build(history,recent,action,jumpTo,book,required=""){
     const end=history.length-recent.length;
     const timeline=[],latest=new Map();
     const width=Math.min(maxLine,Math.floor(timelineBudget/Math.max(1,Math.min(end,maxPast))));
-    const query=search([clean(action,1200),clean(jumpTo,120)].join(" "),recent.at(-1)?.scene.slice(-180)||"");
+    const query=search([clean(action,1200),clean(jumpTo,120),clean(required,2000)].join(" "),recent.at(-1)?.scene.slice(-180)||"");
     // Keep the chronological prefix constant while the recent block grows.
     // With very long histories choose a landmark in each interval, favouring
     // old promises and discoveries. All chapters are still searched below.
     const anchors=new Map();
+    const weight=t=>t.changes?.some?.(c=>c?.status==="closed")?5:
+      t.changes?.length?4:important(t.scene);
     for(let i=0;i<end;i++){
       const slot=Math.floor(i*(maxPast-1)/Math.max(1,end-1));
       const prior=anchors.get(slot);
-      if(prior===undefined||(prior>0&&!durable.test(history[prior].scene)&&durable.test(history[i].scene)))anchors.set(slot,i);
+      if(prior===undefined||(prior>0&&weight(history[i])>weight(history[prior])))anchors.set(slot,i);
     }
     for(const i of anchors.values())timeline.push({n:i+1,text:moment(history[i],changes(history[i].changes),width)});
     for(const [i,t] of history.entries()){
@@ -202,9 +231,67 @@
     for(const {n} of recall){
       for(const c of changes(history[n-1].changes))relevant.add(topic(c.key));
     }
-    const rank=([key,t])=>(relevant.has(key)?4:0)+(t.status==="open"?2:t.status==="fact"?1:0);
-    const threads=[...latest].sort((a,b)=>rank(b)-rank(a)||b[1].n-a[1].n).map(([,t])=>t);
+    // Returning only the newest open threads drops every resolved
+    // mystery from a busy book. Pick a few matches first, then
+    // interleave open, settled and lasting facts.
+    const ranked=[...latest].map(([key,t])=>({t,score:query.affinity(t)+(relevant.has(key)?6:0)}));
+    ranked.sort((a,b)=>b.score-a.score||b.t.n-a.t.n);
+    const threads=ranked.filter(x=>x.score>=1).slice(0,8).map(x=>x.t);
+    const rest={open:[],closed:[],fact:[]};
+    for(const {t} of ranked)if(!threads.includes(t))rest[t.status].push(t);
+    for(let i=0;threads.length<Math.min(48,ranked.length);i++){
+      for(const rows of Object.values(rest))if(rows[i])threads.push(rows[i]);
+    }
     return read({timeline,threads,recall},history.length,recent.length);
   }
-  globalThis.NovelBooks.memory={changes,build,read};
+
+  // Readers can revisit actual prose, never the narrator's private ledger,
+  // a hidden culprit, unselected choices or future chapters on another fork.
+  function excerpts(history,searchText=""){
+    const needle=fold(clean(searchText,80));
+    const rows=[],seen=new Set();
+    for(let i=history.length-1;i>=0&&rows.length<12;i--){
+      const t=history[i];
+      const body=Array.isArray(t.views)?t.views.map(v=>line(v.text)).join(" "):line(t.scene);
+      const action=actionOf(t);
+      let text;
+      if(needle){
+        const index=fold(body).indexOf(needle);
+        if(index>=0){
+          const from=Math.max(0,index-30);
+          text=(from?"…":"")+compact(body.slice(from),120);
+        }else if(fold(action).includes(needle))text="行動「"+compact(action,120)+"」";
+      }else{
+        const visible=passage(body);
+        text=visible||action&&"行動「"+action+"」"||body;
+        if(i<history.length-3&&!visible&&!action)continue;
+        text=compact(text,96);
+      }
+      if(!text||seen.has(text))continue;
+      seen.add(text);
+      rows.push({n:i+1,text});
+    }
+    return rows;
+  }
+
+  // The live endpoint already guards the immediately preceding chapter.
+  // Check the rest of this branch too. A recurring phrase or a quoted
+  // paragraph is fine; only reject almost wholesale copies of a chapter.
+  function repeated(history,candidate){
+    const body=t=>line(t?.scene).normalize("NFKC").replace(/[\p{P}\s\p{Cf}]/gu,"");
+    const next=body(candidate);
+    if(!next)return 0;
+    const samples=new Set();
+    for(let i=0;i+16<=next.length;i+=16)samples.add(next.slice(i,i+16));
+    for(let i=history.length-1;i>=0;i--){
+      const old=body(history[i]);
+      if(old===next)return i+1;
+      if(samples.size<16||Math.abs(old.length-next.length)>next.length*.10)continue;
+      let misses=0;
+      for(const sample of samples)if(!old.includes(sample)&&++misses>samples.size*.09)break;
+      if(misses<=samples.size*.09)return i+1;
+    }
+    return 0;
+  }
+  globalThis.NovelBooks.memory={changes,build,read,excerpts,repeated};
 })();

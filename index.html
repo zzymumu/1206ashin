@@ -13,6 +13,8 @@
 <script src="assets/story-phone.js?v=4"></script>
 <script src="assets/phone-backup.js?v=20261217move4"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
+<script src="assets/line-memory.js?v=20261218memory1"></script>
+<script src="assets/line-memory-view.js?v=20261218memory1"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
@@ -2804,14 +2806,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script defer src="assets/delivery-menu.js?v=20261213a"></script>
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261216aff1">
+  <link rel="stylesheet" href="assets/line-memory.css?v=20261218memory1">
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=20261217shelf">
   <script src="assets/novel-books.js?v=20261217flex"></script>
   <script src="assets/novel-roles.js?v=20261217brief"></script>
-  <script src="assets/novel-memory.js?v=1"></script>
-  <script src="assets/novel-simulator.js?v=20261217shelf"></script>
+  <script src="assets/novel-memory.js?v=20261218memory1"></script>
+  <script src="assets/novel-simulator.js?v=20261218memory1"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -4294,9 +4297,112 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(preview)return LineMomentUI.imageTag(preview);
     return '<img alt="聊天室照片" '+(m.photoId&&!m.imageData?'data-role-photo="'+lineEscape(m.photoId)+'"':'src="'+lineEscape(m.imageData)+'"')+'>';
   }
+  // Scope memory just like room history, so saves, branches, resets and
+  // device transfers use the same owner checks. Real-player LINE is excluded.
+  function lineRecallRoom(channel,id,source){
+    const ownerKey=roleKey(),reset=lineStoryMemoryResetAt();
+    const key=ownerKey+"/recall-v1/"+channel+"/"+encodeURIComponent(id);
+    let title,kind,rows,nameOf;
+    const groupName=who=>LINE_GROUP_MEMBERS.find(p=>p.id===roleCanonicalId(who))?.nickname;
+    if(channel==="role"){
+      const catalog=roleCatalog(),room=catalog.groups[id]||catalog.friends[id];
+      if(!room||room.id!==id)return;
+      const members=room.members||[room.id];
+      if(!members.length)return;
+      title=roleLabel(room);kind="role";
+      nameOf=who=>groupName(who)||catalog.friends[who]?.name||"角色";
+      // Use only the intersection of witnesses, not private lines from
+      // before someone joined or after a member was removed.
+      rows=roleUniqueMessages(source??roleRead(roleHistoryKey(id),[]))
+        .filter(m=>(!reset||Number(m.time)>reset)&&members.every(who=>roleVisible(room,who,m)));
+    }else if(channel==="band"){
+      title="五月天";kind="group";
+      nameOf=groupName;
+      rows=lineOwnedRows(source??lineGroupMessages,"mayday")
+        .filter(m=>!m.visibleTo||LINE_GROUP_MEMBERS.every(p=>roleVisible(null,roleCanonicalId(p.id),m)));
+    }else{
+      if(channel!=="dm"||!LINE_CHARACTERS.some(p=>p.id===id))return;
+      title=lineDisplayNameFor(id);
+      kind=lineSettingsForChat(lineCurrentStorySettings(),id)?.interactionMode==="story"?"story":"direct";
+      nameOf=()=>lineCanonicalCharacterNameFor(id);
+      rows=lineOwnedRows(source??lineStore.chats[id]?.messages,id);
+    }
+    return {key,title,kind,rows,nameOf,reset,fold:lineRecallFold,storage:localStorage,
+      check(){roleCheckScope(ownerKey)},
+      refresh(){roleCheckScope(ownerKey);return lineRecallRoom(channel,id)},
+      async request(payload,signal){
+        const {provider,apiKey,model,baseUrl}=loadPlayerApiSettings();
+        if(!apiKey||!model)throw Object.assign(Error(),{name:"SettingsError"});
+        const response=await fetch(LINE_API_URL.replace(/\/chat$/,"/memory"),{
+          method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal,
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({...payload,apiConfig:{provider,apiKey,model,baseUrl}})
+        });
+        if(!response.ok)throw Error();
+        return response.json();
+      }};
+  }
+  function lineClearRecall(){
+    try{
+      const prefix=roleKey()+"/recall-v1/";
+      for(let i=localStorage.length-1;i>=0;i--){
+        const key=localStorage.key(i);
+        if(key?.startsWith(prefix))localStorage.removeItem(key);
+      }
+    }catch{} // The reset timestamp also invalidates any previous copies.
+  }
+  function lineRecallCurrent(r=lineRoomData()){
+    if(!r||r.social)return;
+    if(r.direct)return lineRecallRoom("dm",lineActiveCharacterId);
+    if(r.mayday)return lineRecallRoom("band","mayday");
+    if(r.role&&r.custom)return lineRecallRoom("role",r.custom.id);
+  }
+  function lineRecallForPrompt(channel,id,source,query){
+    try{
+      const room=lineRecallRoom(channel,id,source);
+      if(room)return window.LineMemory.context(room,query,source);
+    }catch{}
+    return {rows:source,text:""};
+  }
+  function lineRecallRender(key){
+    if(activeApp==="line"&&lineRoomPane==="memory"&&lineRecallCurrent()?.key===key)renderLine();
+  }
+  async function lineRecallAfterTurn(channel,id){
+    try{
+      if(!window.LineMemory||!localStorage.getItem(roleKey()+"/recall-v1/"+channel+"/"+encodeURIComponent(id)))return;
+      const room=lineRecallRoom(channel,id);
+      if(!room)return;
+      await window.LineMemory.digest(room,true);
+      lineRecallRender(room.key);
+    }catch{} // An unavailable summary must never mark a delivered turn as failed.
+  }
+  async function lineRecallClick(button){
+    if(lineRoomPane!=="memory"||button.disabled)return;
+    const room=lineRecallCurrent(),action=button.dataset.recall;
+    if(!room)return;
+    try{
+      const engine=window.LineMemory;
+      if(action==="digest"){
+        const pending=engine.digest(room);
+        lineRecallRender(room.key);
+        const count=await pending;
+        if(count===0)showToast("這批對話沒有新的重要事項");
+      }else{
+        if(action==="toggle"&&!engine.view(room).auto&&!window.confirm("每累積 20 則新訊息，自動將本聊天室的文字交給你設定的 AI 整理一次。模型供應商可能收費。要開啟嗎？"))return;
+        if(action==="clear"&&!window.confirm("清除這間聊天室的全部 AI 記憶？原本的聊天訊息會保留。"))return;
+        engine.edit(room,action,button.dataset.key);
+      }
+      lineRecallRender(room.key);
+    }catch{showToast("無法更新聊天記憶，請重新開啟聊天室再試。")}
+  }
+
   function lineRoomPage(){
     const r=lineRoomData(),pane=lineRoomPane;
     const invite=lineRoomInvite(r);
+    if(pane==="memory"&&!r.social&&window.LineMemoryView&&window.LineMemory){
+      const room=lineRecallCurrent(r);
+      if(room)return linePanelHeader("聊天記憶")+LineMemoryView.render(LineMemory.view(room));
+    }
     if(pane==="settings")return lineRoomSettings(r);
     if(pane==="rename"&&r.admin&&!r.closed){
       const form=r.social?"lineSocialRenameGroupForm":r.local?"lineRoomRenameForm":"lineGroupRenameForm";
@@ -4332,6 +4438,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const shared=r.direct&&lineActiveCharacterId==="chen";
     return linePanelHeader(heading)+'<div class="lr-body"><div class="lr-tools">'+tools+'</div><div class="lr-list">'+
       (shared?lineRoomNav("人設與故事設定","stories",'data-line-action="open-story-settings"'):"")+
+      (!r.social&&window.LineMemoryView&&window.LineMemory?lineRoomNav("聊天記憶","album",'data-room-page="memory"'):"")+
       (shared?lineRoomNav("共同歌單","notes",'data-line-action="open-shared-playlist"'):"")+
       lineRoomNav("照片","photo",'data-room-page="photos"')+(photos.length?'<div class="lr-thumbs">'+photos.slice(0,4).map(tile).join("")+'</div>':"")+
       lineRoomNav("連結","link",'data-room-page="links"')+lineRoomNav("設定","settings",'data-room-page="settings"')+'</div></div>';
@@ -5624,6 +5731,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         throw new Error("故事設定無法儲存，請檢查手機儲存空間");
       }
       markLineStoryMemoryReset();
+      if(globalThis.LineMemory)lineClearRecall();
       phoneJournals?.invalidate();
       getPhoneJournals()?.edit(list=>{list.length=0});
       await clearLineVoomPosts();
@@ -6514,12 +6622,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     pending=lineGroupMessages.find(message=>message&&message.id===pending.id)||pending;
     lineGroupPendingMessage=pending;
     lineRefreshBand();
-    const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",turnRows);
+    const groupRecall=globalThis.LineMemory&&lineRecallForPrompt("band","mayday",prior,content);
+    const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",groupRecall?groupRecall.rows.concat(turnRows.at(-1)):turnRows);
 
     const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const bandRecall=lineBandRecall(content,mentionedMembers);
-    const historyRecallContext=[buildLineHistoryRecallContext(lineOwnedRows(turnRows,"mayday"),content,"五月天群聊","五月天團員",1500),bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
+    const historyRecallContext=[buildLineHistoryRecallContext(lineOwnedRows(turnRows,"mayday"),content,"五月天群聊","五月天團員",1500),groupRecall?.text,bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
     const apiMessages=messages.slice();
     const replyContext=(queued?"":lineQuotedGroupContext(pending));
@@ -6569,6 +6678,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineGroupPendingMessage=null;lineGroupScrollPosition=Infinity;
       const delivered=lineGroupMessages.slice(replyStart).filter(m=>m.role==="assistant");
       await saveLineGroupHistory();
+      if(globalThis.LineMemory&&delivered.length)lineRecallAfterTurn("band","mayday");
       lineGroupSending=false;lineGroupSetComposerBusy(false);
       if(linePushReady)scheduleLineProactiveMessages();
       if(queued&&delivered.length&&turnOwnerKey===roleKey()){
@@ -7845,11 +7955,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const content=batch.map(m=>lineApiContent(m)).join("\n").slice(-18000);
     const requestContext=await lineApiRequestContext(lineActiveStoryId,id);
     const current=requestContext.apiConfig.provider==="deepseek"?content:undefined;
-    const messages=buildLineApiHistory(prior,600,90000,current);
+    const personalRecall=globalThis.LineMemory&&lineRecallForPrompt("dm",id,prior,content);
+    const messages=buildLineApiHistory(personalRecall?.rows??prior,600,90000,current);
     const tail=messages.at(-1);
     if(tail?.role==="user")tail.content=mergeLineApiContent(tail.content,content);
     else messages.push({role:"user",content});
     const historyRecallContext=lineMemoryParts([
+      personalRecall?.text,
       buildLineHistoryRecallContext(prior,content,"一對一私訊",lineCanonicalCharacterNameFor(id)),
       buildLineHistoryRecallContext(lineGroupRowsForMember(id),content,"五月天群聊","五月天團員"),
       buildLineCrossSurfaceMemoryContext(id,false,content)
@@ -7875,12 +7987,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const messagePrompt=batch.map(m=>lineQuotedGroupContext(m)+m.content).join("\n").slice(-14000);
     const turnRows=prior.concat({...last,content:messagePrompt});
     const requestContext=await lineApiRequestContext(lineActiveStoryId,"group");
-    const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",turnRows);
+    const groupRecall=globalThis.LineMemory&&lineRecallForPrompt("band","mayday",prior,content);
+    const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",groupRecall?groupRecall.rows.concat(turnRows.at(-1)):turnRows);
 
     const mentionText=content;
     const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
     const bandRecall=lineBandRecall(content,mentionedMembers);
-    const historyRecallContext=[buildLineHistoryRecallContext(lineOwnedRows(turnRows,"mayday"),content,"五月天群聊","五月天團員",1500),bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
+    const historyRecallContext=[buildLineHistoryRecallContext(lineOwnedRows(turnRows,"mayday"),content,"五月天群聊","五月天團員",1500),groupRecall?.text,bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
     const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
     const apiMessages=messages.slice();
     if(mentionInstruction){
@@ -7906,7 +8019,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const history=roleRead(key,[]).filter(m=>m&&(!reset||Number(m.time)>reset));
     const latest=history.at(-1);
     if(!latest||latest.id!==lastId||!roleManualText(latest))return;
-    const transcript=roleTranscript(room,history);
+    const roomRecall=globalThis.LineMemory&&lineRecallForPrompt("role",room.id,history,latest.text);
+    const transcript=roleTranscript(room,roomRecall?.rows??history);
     if(transcript.at(-1)?.speaker!=="user"||transcript.at(-1).text!==latest.text)return;
     const cache=new Map([[null,catalog]]),matches=new Map();
     const memoryBudget=Math.max(900,Math.min(2400,Math.floor(12000/Math.max(1,members.length))));
@@ -7918,7 +8032,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const budget=thread?memoryBudget-thread.length-2:memoryBudget;
       const history=lineExperience([p.id],latest.text,{room:room.id,direct:true,active:true,limit:budget,cache,matches});
       if(thread)matches.set(p.id,Math.max(matches.get(p.id)||0,1));
-      return [p.id,[history,thread].filter(Boolean).join("\n\n")];
+      return [p.id,[roomRecall?.text&&(room.members||[room.id]).includes(p.id)?lineMemoryParts([roomRecall.text,history],budget):history,thread].filter(Boolean).join("\n\n")];
     }).filter(([,memory])=>!!memory));
     const context=await lineApiRequestContext(undefined,"role");
     roleCheckScope(key,room.id);
@@ -8862,12 +8976,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const contacts=lineVoomAcceptedMemberIds();
       const posts=members.some(p=>p.builtin&&contacts.includes(p.id))?await lineVoomRecallPosts():[];
       roleCheckScope(key,room.id);
+      const roomRecall=globalThis.LineMemory&&lineRecallForPrompt("role",room.id,history,latest.text);
       const memberMemories=Object.fromEntries(members.map(p=>{
         const thread=p.builtin&&posts?.length?lineVoomRecall(posts,latest.text,p.id,false,"",Math.min(900,memoryBudget-500),true):"";
         const budget=thread?memoryBudget-thread.length-2:memoryBudget;
         const history=lineExperience([p.id],latest.text,{room:room.id,direct:true,active:true,limit:budget,cache,matches});
         if(thread)matches.set(p.id,Math.max(matches.get(p.id)||0,1));
-        return [p.id,[history,thread].filter(Boolean).join("\n\n")];
+        return [p.id,[roomRecall?.text&&(room.members||[room.id]).includes(p.id)?lineMemoryParts([roomRecall.text,history],budget):history,thread].filter(Boolean).join("\n\n")];
       }).filter(([,memory])=>!!memory));
       const context=await lineApiRequestContext(undefined,"role");
       let image="";
@@ -8877,7 +8992,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         image=await blobToDataUrl(new Blob([photo.data],{type:photo.type}));
       }
       roleCheckScope(key,room.id);
-      const transcript=roleTranscript(room,history);
+      const transcript=roleTranscript(room,roomRecall?.rows??history);
       if(latest.share&&transcript.at(-1)?.speaker==="user")transcript.at(-1).text=LineShare.prompt(latest.share);
       if(!disband&&!invitation&&!kick&&transcript.at(-1)?.speaker!=="user")throw Error("這則訊息缺少有效的可見成員");
       const body={...context,...(typeof linePersonaPayload==="function"?await linePersonaPayload(members.map(m=>m.id),transcript):{}),roleFriendChat:true,roleGroup:Array.isArray(room.members),lineCalendar:latest.calendarPending||undefined,
@@ -8930,6 +9045,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         // Keep later user text intact and after the turn that just completed.
         current.splice(turnIndex+1,0,...updates);
         localStorage.setItem(key,JSON.stringify(current));
+        if(globalThis.LineMemory&&updates.length)lineRecallAfterTurn("role",roomId);
         if(queued&&updates.length){
           lineNotifyReply("role:"+roomId,updates.map(m=>{
             const who=room.members?roleLabel(roster[m.speaker]||{name:m.name})+"：":"";
@@ -11792,11 +11908,13 @@ function linePageHtml(){
       affectionTurn=lineAffectionStart(turnCharacterId,pending);
       const currentUserContent=queued?.content??lineApiContent(pending);
       const cacheText=requestContext.apiConfig.provider==="deepseek"&&!pending.requestSongRecommendation&&!pending.commerce?.gameShop?.ask;
-      messages=buildLineApiHistory(lineOwnedRows(queued?.prior??targetChat.messages,turnCharacterId),600,90000,cacheText?currentUserContent:undefined);
+      const personalRecall=globalThis.LineMemory&&lineRecallForPrompt("dm",turnCharacterId,lineOwnedRows(queued?.prior??targetChat.messages,turnCharacterId),queued?.content??pending.content);
+      messages=buildLineApiHistory(personalRecall?.rows??lineOwnedRows(queued?.prior??targetChat.messages,turnCharacterId),600,90000,cacheText?currentUserContent:undefined);
       const lastHistoryMessage=messages[messages.length-1];
       if(lastHistoryMessage&&lastHistoryMessage.role==="user")lastHistoryMessage.content=mergeLineApiContent(lastHistoryMessage.content,currentUserContent);
       else messages.push({role:"user",content:currentUserContent});
       historyRecallContext=lineMemoryParts([
+        personalRecall?.text,
         buildLineHistoryRecallContext(lineOwnedRows(queued?.prior??targetChat.messages,turnCharacterId),queued?.content??pending.content,"一對一私訊",lineCanonicalCharacterNameFor(turnCharacterId)),
         buildLineHistoryRecallContext(lineGroupRowsForMember(turnCharacterId),queued?.content??pending.content,"五月天群聊","五月天團員"),
         buildLineCrossSurfaceMemoryContext(turnCharacterId,false,queued?.content??pending.content)
@@ -11912,6 +12030,7 @@ function linePageHtml(){
       }
       await lineAffectionFinish(affectionTurn,pending,data);
       await lineSaveTurn(turnCharacterId,targetChat);
+      if(globalThis.LineMemory)lineRecallAfterTurn("dm",turnCharacterId);
       if(pending.calendarKey)window.lineEventWake?.();
       if(!queued){lineReplyTarget=null;lineReactionPickerIndex=-1}
       linePendingMessage=null;lineSending=false;if(!queued)lineForceScrollBottom=true;
@@ -19660,6 +19779,8 @@ function bshopProductCard(id,item){
       if(mentionTrigger){lineMentionTrigger(mentionTrigger.dataset.mentionTrigger);return}
       const inboxButton=e.target.closest("[data-inbox]");
       if(inboxButton){lineInboxAction(inboxButton);return}
+      const memoryButton=e.target.closest("[data-recall]");
+      if(memoryButton){lineRecallClick(memoryButton);return}
       const roomButton=e.target.closest("[data-room-page]");
       if(roomButton){lineRoomNavigate(roomButton);return}
       const bgButton=e.target.closest("[data-bg-act]");

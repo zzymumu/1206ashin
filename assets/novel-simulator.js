@@ -229,7 +229,7 @@
     if(history.length){
       const memory=window.NovelBooks.memory;
       if(!memory)throw problem("本局記憶尚未載入，請重新整理後從書架繼續");
-      input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book);
+      input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book,input.requiredContent);
     }
     if(!book)return input;
     if(last?.progress)input.progress=select(last.progress,progressKeys[book]||[]);
@@ -1139,6 +1139,10 @@
       view="journal";
       const h=run.history,p=current().progress;
       page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
+        <details class="nv-form" data-memory><summary>本局記憶</summary>
+          <p>續寫時會參考這一局的約定、線索和已經有結果的事。這裡只摘錄已讀正文與妳的行動，點選可回到原章。</p>
+          <label class="nv-field">搜尋本局<input type="search" maxlength="80" data-memory-query placeholder="輸入人名、物品或一句話"></label>
+          <div data-memory-items></div></details>
         ${run.book?`<details class="nv-form"><summary>查看角色與設定</summary>${summaryCards()}</details>`:`<details class="nv-form"><summary>原始劇本</summary><div class="nv-prose">${esc(run.script)}</div></details>`}
         <details class="nv-form"><summary>暫停與補充設定</summary>
           <label class="nv-field">本局設定<textarea maxlength="2000" rows="3" data-notes placeholder="補充背景、規則或想避開的內容">${esc(run.notes)}</textarea></label>
@@ -1153,6 +1157,16 @@
         <details class="nv-form"><summary>每十章摘要</summary>${h.map((t,i)=>t.summary?`<h3>${chapterLabel(i+1)}</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十章後會在這裡看到第一份摘要</p>"}</details>`:""}
         ${chapterUsage(current().cacheUsage)}
         <h3>章節目錄</h3>${h.map((t,i)=>button("read",`<small>${chapterLabel(i+1)}</small><span>${esc(t.ending||t.heading||t.scene.slice(0,22))}</span>`+glyph("next",16),"nv-history",i)).join("")}`);
+      const diary=find("[data-memory]"),query=find("[data-memory-query]"),items=find("[data-memory-items]");
+      const showMemories=()=>{
+        if(!diary.open||!diary.isConnected)return;
+        const rows=window.NovelBooks.memory.excerpts(h,query.value);
+        items.innerHTML=rows.map(row=>button("read",'<small>'+chapterLabel(row.n)+'</small><span>'+esc(row.text)+'</span>'+glyph("next",15),"nv-history",row.n-1)).join("")||
+          '<p>這一局還沒有符合的段落</p>';
+      };
+      let searchTimer;
+      diary.addEventListener("toggle",showMemories);
+      query.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(showMemories,180)});
       const scope=()=>{
         const settings=journalSettings();
         find("[data-required-scope]").textContent=settings.repeatContent?"續寫和重寫都會套用，直到妳修改或清空":
@@ -1268,6 +1282,10 @@
           throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
         if(!plan&&!completeChapter(body.chapter,input.writing))
           throw problem(label+"正文不完整或重複，進度已保留，請再試一次");
+        if(!plan){
+          const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter);
+          if(duplicate)throw problem("新正文和"+chapterLabel(duplicate)+"幾乎相同，已保留原進度。可補充下一步再試");
+        }
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
           requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
           writingAtTurn:run.writing||null};

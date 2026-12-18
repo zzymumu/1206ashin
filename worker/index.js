@@ -6,6 +6,7 @@ import { characterBallots, socialPollRequest, socialPollStates } from "./line-po
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
 import { novelTurn } from "./novel-simulator.js";
+import { lineMemory } from "./line-memory.js";
 import { voomAction, voomResponse, privateEcho } from "./voom.js";
 import { xFanTurn } from "./x-fans.js";
 import { relayEndpoints, validRelayKey } from "../assets/relay-url.js";
@@ -5959,7 +5960,7 @@ const lineWorker = {
 
     // TEMPORARY MAINTENANCE: public chat and public API testing stay closed.
     // The separate owner-test routes above require a valid signed creator session.
-    if (["/chat","/test-api","/models"].includes(url.pathname) && PLAYER_AI_MAINTENANCE) {
+    if (["/chat","/test-api","/models","/memory"].includes(url.pathname) && PLAYER_AI_MAINTENANCE) {
       return jsonResponse(request, {
         ok: false,
         maintenance: true,
@@ -5975,6 +5976,7 @@ const lineWorker = {
       return jsonResponse(request, {
         ok: true,
         service: "1206ashin-line-ai",
+        lineMemory: PLAYER_AI_MAINTENANCE ? 0 : 1,
         playerApiRequired: true,
         maintenance: PLAYER_AI_MAINTENANCE,
         defaultTextModel: TEXT_MODEL,
@@ -6017,6 +6019,15 @@ const lineWorker = {
       config.updatedAt = Date.now();
       await env.STORY_KV.put("public:creator-config", JSON.stringify(config));
       return jsonResponse(request, { ok: true, config: config });
+    }
+
+    if (url.pathname === "/memory" && request.method === "POST") {
+      if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"])
+        return jsonResponse(request, {error:"Forbidden"}, 403);
+      return lineMemory(request, normalizePlayerApiConfig, (config,messages) =>
+        callPlayerApi(config,messages,{
+          maxTokens:1800, temperature:0.2, jsonMode:true, disableThinking:true, singleAttempt:true, timeoutMs:30000
+        }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }
 
     if ((url.pathname === "/models" || isOwnerModels) && request.method === "POST") {

@@ -70,6 +70,8 @@ function phone(id,stored=settings){
     lineAiEndpoint:noop,lineAiHeaders:noop,hasPlayerApiSettings:()=>true,lineApiRequestContext:()=>({apiConfig}),
     hydrateLineCallHistory:noop,hydrateLineGroupHistory:noop,linePrepareCommercePayload:identity,
     lineView:'chat',lineVoiceRecording:false,lineCallHistoryStorageId:()=>id,lineMessageStamp:m=>m.time,
+    lineCancelQueued:noop,lineSaveTurn:noop,linePersonaPayload:()=>({}),
+    lineGroupRowsForMember:()=>[],lineMemoryParts:()=>'',
     lineComposerDrafts:{},lineHistoryList:noop,$:noop,
     lineAffectionStart:noop,lineAffectionFinish:noop,renderLine:noop,saveLineState:noop,
     lineOwnedRows:identity,lineApiContent:m=>m.content,buildLineApiHistory:()=>[],getLineDeviceDateTime:noop,

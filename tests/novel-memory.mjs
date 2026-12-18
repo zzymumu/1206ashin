@@ -27,7 +27,7 @@ const runOf=(n,book="")=>{
 };
 const pledge={key:"阿原保管木盒",fact:"阿原答應生日那天把木盒還給妳",knownBy:"阿原與妳當面約好",status:"open"};
 const settled={...pledge,fact:"生日當天已如約歸還",status:"closed"};
-const verse=Array.from({length:8},(_,i)=>"第"+i+"盞路燈下，"+"木盒上的雨珠順著指尖滑進袖口。".repeat(8)).join("\n");
+const verse=Array.from({length:8},(_,i)=>"第"+i+"盞路燈下，"+Array.from({length:8},(_,j)=>"第"+(i*8+j+1)+"滴雨珠順著木盒滑進袖口。").join("")).join("\n");
 const answer={scene:verse,recap:"雨勢漸小",choices:["收起傘","開門","下樓"]};
 async function capture(input,answers=[],expected=answers.length?200:502){
   const states=[],instructions=[];
@@ -157,4 +157,50 @@ test("fresh starts, unselected options, stale or forged fields, and malformed op
   delete packet.storyMemory;
   const legacy=await capture(packet);
   assert.equal(legacy.state.number,20);
+});
+
+test("settled leads remain visible even when the player simply continues after a flood of unresolved leads",async()=>{
+  const run=runOf(240);
+  run.history[0].changes=[pledge];
+  run.history[30].changes=[settled];
+  run.history[15].scene="她答應替我找鑰匙。海風把報紙吹到腳邊。她把鑰匙交還給我。";
+  run.history[15].recap="答應找鑰匙";
+  for(let i=40;i<run.history.length;i++)run.history[i].changes=[{key:"站牌"+i,fact:"正在等車",knownBy:"他",status:"open"}];
+  const {state}=await capture(pack(run));
+  assert.deepEqual(state.threads.filter(t=>t.key===pledge.key),[{n:31,...settled}]);
+  assert.ok(state.threads.some(t=>t.status==="open"));
+  assert.ok(state.timeline.some(t=>t.n===16&&t.text.includes("交還給我")));
+  assert.ok(state.timeline.some(t=>t.n===31&&t.text.includes("已結")));
+  assert.ok(state.threads.length<=48);
+  run.requiredContent="讓阿原拿出当年的木盒";
+  const packet=pack(run);
+  assert.ok(packet.storyMemory.recall.some(t=>t.n===1&&t.text.includes("木盒")));
+});
+
+test("memory browsing searches accepted prose, hiding private notes, clues, choices and discarded branches",()=>{
+  const history=runOf(20).history;
+  const {excerpts}=phone.NovelBooks.memory;
+  const entry=history[1];
+  const hidden="隱藏的謎底";
+  Object.assign(entry,{scene:"舊信封裡藏著一把銀鑰匙。",choices:[hidden],recap:hidden,secret:hidden,
+    changes:[{...pledge,fact:hidden}],progress:{privateRecord:hidden}});
+  assert.equal(excerpts(history,"银钥匙")[0].n,2);
+  assert.equal(excerpts(history,hidden).length,0);
+  assert.equal(excerpts(history.slice(0,1),"银钥匙").length,0);
+  assert.ok(!JSON.stringify(excerpts(history)).includes(hidden));
+  assert.ok(excerpts(history).some(e=>e.n===2));
+  const views=[{scene:hidden,views:[{text:"已經看過的場景"}]}];
+  assert.equal(excerpts(views,hidden).length,0);
+});
+
+test("only substantial chapter copies are blocked, even beyond the recent window",()=>{
+  const {repeated}=phone.NovelBooks.memory;
+  const run=runOf(80);
+  const scene=Array.from({length:55},(_,i)=>"順著第"+i+"張車票上的地址，按響第"+i+"號門鈴。").join("\n");
+  run.history[11].scene=scene;
+  assert.equal(repeated(run.history,{scene:scene.replaceAll("，","、")}),12);
+  assert.equal(repeated(run.history,{scene:scene.slice(0,-20)+"最後一間沒有人。"}),12);
+  assert.equal(repeated(run.history,{scene:scene.slice(0,260)+verse}),0);
+  assert.equal(repeated(run.history.slice(0,11),{scene}),0);
+  assert.match(source("assets/novel-simulator.js"),/memory\.repeated\(source\.history,body\.chapter\)/);
 });
