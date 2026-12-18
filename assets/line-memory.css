@@ -68,3 +68,6 @@
   .line-root .lm-room [aria-busy="true"] svg {animation:none}
   .line-root .lm-room [role="switch"] i::after {transition:none}
 }
+.line-root .lm-recaps {border-bottom:.5px solid var(--line-hairline);margin-bottom:6px}
+.line-root .lm-recaps summary {padding:12px 0;cursor:pointer;color:var(--lm-green);font-size:15px;font-weight:600}
+.line-root .lm-recaps[open] summary {padding-bottom:2px}

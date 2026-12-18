@@ -13,8 +13,8 @@
 <script src="assets/story-phone.js?v=4"></script>
 <script src="assets/phone-backup.js?v=20261217move4"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
-<script src="assets/line-memory.js?v=20261218memory1"></script>
-<script src="assets/line-memory-view.js?v=20261218memory1"></script>
+<script src="assets/line-memory.js?v=20261218chapter2"></script>
+<script src="assets/line-memory-view.js?v=20261218chapter2"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=1">
 <script type="module" src="assets/relay-settings.js?v=1"></script>
@@ -2806,15 +2806,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script defer src="assets/delivery-menu.js?v=20261213a"></script>
   <script defer src="assets/delivery.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/line-ui.css?v=20261216aff1">
-  <link rel="stylesheet" href="assets/line-memory.css?v=20261218memory1">
+  <link rel="stylesheet" href="assets/line-memory.css?v=20261218chapter2">
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=20261217shelf">
   <script src="assets/novel-books.js?v=20261217flex"></script>
   <script src="assets/novel-roles.js?v=20261217brief"></script>
-  <script src="assets/novel-memory.js?v=20261218memory1"></script>
-  <script src="assets/novel-simulator.js?v=20261218memory1"></script>
+  <script src="assets/novel-memory.js?v=20261218chapter2"></script>
+  <script src="assets/novel-simulator.js?v=20261218chapter2"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -2849,7 +2849,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script defer src="assets/phone-ui.js?v=20261216c1"></script>
   <link rel="stylesheet" href="assets/date-ui.css?v=20261215k1">
   <script defer src="assets/date-writing.js?v=20261215w1"></script>
-  <script defer src="assets/date-story.js?v=2"></script>
+  <script defer src="assets/date-story.js?v=20261218chapter2"></script>
   <script defer src="assets/date-ui.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/shop-ui.css?v=20261213-1">
   <script defer src="assets/shop-catalog.js?v=20261213-1"></script>
@@ -17072,7 +17072,7 @@ function bshopProductCard(id,item){
     return lineRecallMatcher(query)(value);
   }
   const lineRecallVariants={
-    约:"約",会:"會",动:"動",态:"態",贴:"貼",评:"評",论:"論",复:"覆",说:"說",过:"過",见:"見",记:"記",应:"應",还:"還",么:"麼",
+    钥:"鑰",银:"銀",转:"轉",换:"換",开:"開",关:"關",约:"約",会:"會",动:"動",态:"態",贴:"貼",评:"評",论:"論",复:"覆",说:"說",过:"過",见:"見",记:"記",应:"應",还:"還",么:"麼",
     时:"時",点:"點",间:"間",带:"帶",买:"買",车:"車",场:"場",风:"風",边:"邊",颜:"顏",蓝:"藍",红:"紅",绿:"綠",黄:"黃",
     头:"頭",莲:"蓮",岛:"島",门:"門",电:"電",台:"臺",饭:"飯",馆:"館",书:"書",给:"給",对:"對",丝:"絲",猫:"貓",礼:"禮",
     乐:"樂",团:"團",练:"練",习:"習",张:"張",话:"話",讯:"訊",纸:"紙",机:"機",伞:"傘",铁:"鐵",湾:"灣",里:"裡",吗:"嗎"
@@ -17155,10 +17155,16 @@ function bshopProductCard(id,item){
     const personal=record.linePersonal?.[owner];
     const facts=[];
     if(record.linePersonal||dateRecordParticipantIds(record).length===1){
+      const scenes=new Set();
+      for(const turn of Array.isArray(record.turns)?record.turns:[]){
+        const text=turn?.role==="assistant"?dateMemoryClean(turn.summary):"";
+        if(text)scenes.add(text);
+      }
       for(const item of Array.isArray(record.memoryNotes)?record.memoryNotes:[]){
         const text=dateMemoryClean(item);
-        if(text)facts.push("當時的事："+text);
+        if(text)scenes.add(text);
       }
+      for(const text of scenes)facts.push("當時的事："+text);
     }
     if(owner&&personal){
       for(const item of Array.isArray(personal.notes)?personal.notes:[]){
@@ -17319,8 +17325,14 @@ function bshopProductCard(id,item){
     const rows=lineOwnedRows(lineStore.chats[speaker.id]?.messages,speaker.id)
       .filter(m=>(!m.type||m.type==="text")&&["user","assistant"].includes(m.role)&&roleVisible(null,roleCanonicalId(id),m)&&!["failed","pending","sending","reply-failed"].includes(m.deliveryStatus));
     const match=lineRecallMatcher(query);
-    return lineRecallDialogue(rows.map(m=>(m.role==="user"?"妳":speaker.name)+"："+
-      lineRecallSnippet(String(m.content||"").replace(/\s+/g," "),360,match)),query,limit,recent,oneExchange);
+    // Full private recall is confined to a date with this one character.
+    // A targeted quote for a group must never acquire an unrelated digest.
+    const recall=!oneExchange&&globalThis.LineMemory&&lineRecallForPrompt("dm",speaker.id,rows,query);
+    const digest=recall&&recall.rows!==rows&&recall.text.length<limit/2?recall.text:"";
+    const history=digest?recall.rows:rows;
+    const dialogue=lineRecallDialogue(history.map(m=>(m.role==="user"?"妳":speaker.name)+"："+
+      lineRecallSnippet(String(m.content||"").replace(/\s+/g," "),360,match)),query,limit-(digest?digest.length+2:0),recent,oneExchange);
+    return digest?[digest,dialogue].filter(Boolean).join("\n\n"):dialogue;
   }
   function buildLineCrossSurfaceMemoryContext(characterId,groupMode,query,includeCurrentDate,band=false){
     if(groupMode)return lineExperience(LINE_GROUP_MEMBERS.map(m=>m.id),query,{room:"mayday",band:false});
@@ -17339,7 +17351,8 @@ function bshopProductCard(id,item){
       archiveId:archiveId,roleOwner:scene.roleOwner,createdAt:Number(scene.createdAt)||now,endedAt:now,key:scene.key,
       id:scene.id,ids:dateRecordParticipantIds(scene),mode:scene.mode==="outing"?"outing":scene.mode==="rivalry"?"rivalry":"solo",
       place:String(scene.place||"").slice(0,80),storyRoute:scene.storyRoute,
-      turns:scene.turns.map(turn=>({role:turn&&turn.role==="user"?"user":"assistant",content:String(turn&&turn.content||"")})),
+      turns:scene.turns.map(turn=>({role:turn&&turn.role==="user"?"user":"assistant",content:String(turn&&turn.content||""),
+        ...(turn?.role==="assistant"&&turn.summary&&(scene.linePersonal||dateRecordParticipantIds(scene).length===1)?{summary:String(turn.summary).slice(0,180)}:{})})),
       memoryNotes:Array.isArray(scene.memoryNotes)&&(scene.linePersonal||dateRecordParticipantIds(scene).length===1)?scene.memoryNotes.slice(-16):[],
       linePersonal:Object.fromEntries(dateRecordParticipantIds(scene).map(id=>[id,scene.linePersonal?.[id]||{}]))
     };
@@ -17617,7 +17630,7 @@ function bshopProductCard(id,item){
       }
       const sharedDateContext=participantIds.length>1?lineExperience(participantIds,topic,{limit:6000}):"";
       const dateParticipantContext=lineMemoryParts(participantContext,9000);
-      const recent=scene.turns.slice(-12).map(turn=>({role:turn.role,content:turn.content.slice(-6000)}));
+      const recent=globalThis.DateStory?.recent?.(scene.turns)??scene.turns.slice(-12).map(turn=>({role:turn.role,content:turn.content.slice(-6000)}));
       if(recent[0]?.role==="assistant")recent.unshift({role:"user",content:"接續這段約會。"});
       const roster=participantIds.map(pid=>context.uploadedSimulatorMode?pid:lineCanonicalCharacterNameFor(pid)+"（"+pid+"）").join("、");
       const staging="【本次約會】地點："+scene.place+"；同行者只有妳和"+roster+"。上傳文件決定角色設定，過往行程與群聊只作背景。";
@@ -17672,9 +17685,10 @@ function bshopProductCard(id,item){
       delete scene.unfinished;
       if(story.route)scene.storyRoute=story.route;
       if(entry)scene.turns.push({role:"user",content:entry});
-      const summary=typeof data.relationshipUpdates?.sceneSummary==="string"?data.relationshipUpdates.sceneSummary.trim().slice(0,180):"";
+      const supplied=data.relationshipUpdates?.sceneSummary;
+      const summary=globalThis.DateStory.summary?.(data.reply,supplied)??(typeof supplied==="string"?supplied.trim().slice(0,180):"");
       scene.turns.push({role:"assistant",content:data.reply.trim(),...(summary?{summary}:{})});
-      saveDateRelationshipUpdates(scene,data.relationshipUpdates);
+      saveDateRelationshipUpdates(scene,{...data.relationshipUpdates,sceneSummary:summary});
       scene.draft="";persistDate(scene);
     }catch(error){if(dateScene===scene){const message=error.message||"約會暫時無法續寫，妳剛剛的輸入已保留，請再試一次";if(activeApp==="date")dateNavState.error=message;else showToast(message)}}
     finally{if(datePending===scene)datePending=null;if(dateScene===scene)renderDateApp()}

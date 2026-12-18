@@ -2,30 +2,33 @@
 (()=>{
   "use strict";
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-  const labels={fact:"重要資訊",preference:"喜好與習慣",promise:"約定",event:"共同經歷",open:"待續",closed:"已完成"};
+  const labels={summary:"對話摘要",fact:"重要資訊",preference:"喜好與習慣",promise:"約定",event:"共同經歷",open:"待續",closed:"完成或變更"};
   const paths={
     book:'<path d="M6 20.5a2.5 2.5 0 0 1 0-5h13V4a1 1 0 0 0-1-1H6a2.5 2.5 0 0 0-2.5 2.5V18m2.5 2.5h13m-1-5v5"/><path d="M9 3v8l2.5-1.8L14 11V3"/>',
     sparkle:'<path d="M10 4c.7 5.6 2.3 7.3 7.5 8-5.2.7-6.8 2.4-7.5 8-.7-5.6-2.3-7.3-7.5-8C7.7 11.3 9.3 9.6 10 4ZM19 2v5m-2.5-2.5h5M19.5 17v4m-2-2h4"/>',
     remove:'<path d="M3.5 6h17M9 6V3h6v3m-9.5 0 .8 13.3A1.8 1.8 0 0 0 8.1 21h7.8a1.8 1.8 0 0 0 1.8-1.7L18.5 6M10 10v7m4-7v7"/>'
   };
   const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+paths[name]+'</svg>';
-  const date=stamp=>{
+  const date=(stamp,clock)=>{
     const d=new Date(Number(stamp));
     if(!(stamp>0)||!Number.isFinite(d.getTime()))return "";
     const year=d.getFullYear()===new Date().getFullYear()?"":d.getFullYear()+"/";
-    return "<time>"+year+(d.getMonth()+1)+"/"+d.getDate()+"</time>";
+    return "<time>"+year+(d.getMonth()+1)+"/"+d.getDate()+(clock?" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"")+"</time>";
   };
   function item(m,busy){
-    const label=Object.hasOwn(labels,m.kind)?labels[m.kind]:labels.fact;
+    const label=m.kind==="summary"?"":Object.hasOwn(labels,m.kind)?labels[m.kind]:labels.fact;
     const who=m.speaker?'<bdi>'+esc(m.speaker)+'</bdi>':"";
     const remove=m.ai?'<button type="button" data-recall="forget" data-key="'+esc(m.id)+'" aria-label="刪除這則記憶"'+(busy?' disabled':'')+'>'+icon("remove")+'</button>':"";
-    return '<li><div class="lm-meta"><strong>'+label+'</strong>'+who+date(m.at)+'</div><p dir="auto">'+esc(m.text)+'</p>'+remove+'</li>';
+    return '<li><div class="lm-meta">'+(label?'<strong>'+label+'</strong>':"")+who+date(m.at,!label)+'</div><p dir="auto">'+esc(m.text)+'</p>'+remove+'</li>';
   }
   function render({title,kind,auto,busy,error,eligible,memories=[]}){
     const saved=memories.filter(m=>m.ai),local=memories.filter(m=>!m.ai).slice(0,4);
+    const summaries=saved.filter(m=>m.kind==="summary");
+    const facts=saved.filter(m=>m.kind!=="summary");
+    const list=items=>items.length?"<ul>"+items.map(m=>item(m,busy)).join("")+"</ul>":"";
     const count=Math.max(0,Math.floor(Number(eligible)||0));
     const action=busy?"正在整理…":count?"用 AI 整理 "+count+" 則訊息":"目前沒有新訊息可整理";
-    const intro=kind==="story"?"接續上次的情節，記住還沒完成的事。":"記下聊過的事，下次聊到時就能接著說。";
+    const intro=kind==="story"?"按段整理劇情，接續上次的行動與結果。":"分段整理對話，記住重要的約定和變化。";
     return '<div class="lr-body lm-room">'+
       '<section class="lm-main"><div class="lm-title"><span>'+icon("book")+'</span><div><h3 dir="auto">'+esc(title||"這間聊天室")+'</h3><p>'+intro+'</p></div></div>'+
       '<button type="button" data-recall="digest" aria-busy="'+!!busy+'"'+(busy||!count?' disabled':'')+'>'+icon("sparkle")+action+'</button>'+
@@ -34,7 +37,9 @@
       '<p>每次手動或自動整理都會呼叫你設定的 AI 模型一次，可能產生費用。只傳送這間聊天室的文字，記憶保存在本機。</p></section>'+
       '<section><div class="lm-heading"><h3>AI 記憶<span>'+saved.length+'</span></h3>'+
       (saved.length?'<button type="button" data-recall="clear"'+(busy?' disabled':'')+'>全部清除</button>':'')+'</div>'+
-      (saved.length?'<ul>'+saved.map(m=>item(m,busy)).join("")+'</ul><p>刪除記憶會保留原本的聊天訊息。</p>':
+      (saved.length?(summaries.length?'<details class="lm-recaps"'+(summaries.length<=3||!facts.length?' open':'')+'><summary>'+
+          (kind==="story"?"劇情摘要":"對話摘要")+' · '+summaries.length+'</summary>'+list(summaries)+'</details>':"")+
+          list(facts)+'<p>刪除記憶會保留原本的聊天訊息。</p>':
         '<p>還沒有儲存的記憶。整理後，重要的約定和經歷會出現在這裡。</p>')+'</section>'+
       (local.length?'<section><div class="lm-heading"><h3>即時摘錄</h3></div><p>從本機聊天紀錄選出的片段，不會額外呼叫 AI。</p><ul>'+
         local.map(m=>item(m,false)).join("")+'</ul></section>':'')+'</div>';

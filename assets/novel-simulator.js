@@ -229,6 +229,7 @@
     if(history.length){
       const memory=window.NovelBooks.memory;
       if(!memory)throw problem("本局記憶尚未載入，請重新整理後從書架繼續");
+      if(memory.recentWindow)input.recent=memory.recentWindow(history,input.recent);
       input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book,input.requiredContent);
     }
     if(!book)return input;
@@ -1140,7 +1141,7 @@
       const h=run.history,p=current().progress;
       page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
         <details class="nv-form" data-memory><summary>本局記憶</summary>
-          <p>續寫時會參考這一局的約定、線索和已經有結果的事。這裡只摘錄已讀正文與妳的行動，點選可回到原章。</p>
+          <p>每章都會留下摘要。續寫時會參考約定、線索和已經有結果的事。這裡只顯示已讀正文與妳的行動，點選可回到原章。</p>
           <label class="nv-field">搜尋本局<input type="search" maxlength="80" data-memory-query placeholder="輸入人名、物品或一句話"></label>
           <div data-memory-items></div></details>
         ${run.book?`<details class="nv-form"><summary>查看角色與設定</summary>${summaryCards()}</details>`:`<details class="nv-form"><summary>原始劇本</summary><div class="nv-prose">${esc(run.script)}</div></details>`}
@@ -1289,6 +1290,8 @@
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
           requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
           writingAtTurn:run.writing||null};
+        const summarize=window.NovelBooks.memory?.chapterSummary;
+        if(chapter&&summarize)chapter.chapterSummary=summarize(chapter);
         if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){

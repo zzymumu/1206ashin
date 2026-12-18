@@ -164,3 +164,87 @@ test("the chat provider receives a grounded digest after reload in both LINE and
   }
   assert.equal(prompts.length,3);
 });
+
+test("one digest covers multiple scenes, a middle outcome and an otherwise lost clue",async()=>{
+  const {room,add,digest,edit,context,view}=fixture(40);
+  const old=room.rows[1];
+  old.content="起點。"+"窗外下雨。".repeat(110)+"週六的演出改到週日，銀色鑰匙放進了天藍色信封。"+"海面反光。".repeat(110)+"散場。";
+  const original=old.content;
+  room.fold=s=>String(s).replaceAll("银","銀").replaceAll("钥","鑰");
+  let calls=0;
+  room.request=async ({lines,ends})=>{
+    calls++;
+    assert.ok(ends.length>1&&ends.length<=8);
+    assert.equal(ends.at(-1),39);
+    assert.ok(lines.every(l=>l.text.length<=700));
+    assert.ok(lines.reduce((n,r)=>n+r.text.length,0)<=12400);
+    assert.match(lines[1].text,/改到週日/);
+    assert.match(lines[1].text,/散場/);
+    assert.ok(lines[1].text.length>310);
+    return {ok:true,memories:[{kind:"closed",text:"週六的演出改到週日",refs:[1]}],
+      recaps:[{end:ends[0],text:"約好週日去看演出。",refs:[1]},
+        {end:39,text:"已在北門集合。",refs:[39]},{end:ends[1],text:"跨段錯誤",refs:[0]}]};
+  };
+  assert.equal(await digest(room),3);
+  assert.equal(calls,1);
+  const prompt=context(room,"银色钥匙放在哪裡",room.rows);
+  assert.match(prompt.text,/天藍色信封/);
+  assert.match(prompt.text,/週六的演出改到週日/);
+  assert.match(prompt.text,/北門集合/);
+  assert.doesNotMatch(prompt.text,/跨段錯誤/);
+  assert.equal(prompt.rows.length,12);
+  assert.equal(old.content,original);
+  assert.equal(view(room).memories.filter(m=>m.kind==="summary").length,2);
+  assert.doesNotMatch(context(room,"繼續",room.rows).text,/天藍色信封/);
+  add(3);
+  assert.deepEqual(context(room,"繼續",room.rows).rows.slice(0,12),prompt.rows);
+  const item=view(room).memories.find(m=>m.text.includes("北門"));
+  edit(room,"forget",item.id);
+  assert.doesNotMatch(context(room,"繼續",room.rows).text,/北門/);
+  old.recalled=true;
+  assert.equal(view(room).memories.filter(m=>m.ai).length,0);
+  assert.doesNotMatch(context(room,"银色钥匙",room.rows).text,/天藍色信封/);
+});
+
+test("LINE respects long pauses and ignores fabricated section ids and out-of-section references",async()=>{
+  const {room,digest,view,requests}=fixture(8);
+  room.kind="direct";
+  for(const m of room.rows.slice(4))m.time+=3600000;
+  room.request=async req=>{
+    requests.push(req);
+    return {ok:true,memories:[],recaps:[
+      {text:"兩人決定先去巷口。",refs:[2],end:3},
+      {text:"時間不對",refs:[2],end:7},{text:"沒有這一段",refs:[5],end:6}
+    ]};
+  };
+  assert.equal(await digest(room),1);
+  assert.deepEqual(requests[0].ends,[3,7]);
+  assert.deepEqual(view(room).memories.map(m=>m.text),["兩人決定先去巷口。"]);
+});
+
+test("summary sharing for a solo date cannot widen a single targeted quote in the group", async()=>{
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  const start=html.indexOf("  function lineDatePrivateDialogue(");
+  const end=html.indexOf("  function buildLineCrossSurfaceMemoryContext(",start);
+  assert.ok(start>0&&end>start);
+  const {room,context,digest,memory}=fixture(26);
+  await digest(room);
+  const {runInNewContext}=await import("node:vm");
+  const calls=[];
+  const quote=runInNewContext("("+html.slice(start,end)+")",{
+    LineMemory:{},LINE_CHARACTERS:[{id:"friend",name:"小雨"}],lineMaydayCharacterId:id=>id,
+    lineStore:{chats:{friend:{messages:room.rows}}},lineOwnedRows:rows=>rows,
+    roleVisible:()=>true,roleCanonicalId:id=>id,lineRecallMatcher:()=>0,lineRecallSnippet:s=>s,
+    lineRecallDialogue:(lines,q,limit,recent,one)=>lines.slice(one?-2:0).join("\n").slice(-limit),
+    lineRecallForPrompt:(channel,id,rows,query)=>{
+      calls.push([channel,id]);return context({...room,rows},query,rows);
+    }
+  });
+  assert.doesNotMatch(quote("friend","車站",800,2,true),/星期六/);
+  assert.equal(calls.length,0);
+  const solo=quote("friend","車站",4600,14);
+  assert.ok(solo.includes(memory.text));
+  assert.match(solo,/訊息 26/);
+  assert.deepEqual(calls,[["dm","friend"]]);
+  assert.equal(quote("other","車站",4600,14),"");
+});

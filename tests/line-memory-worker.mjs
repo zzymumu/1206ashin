@@ -92,3 +92,22 @@ test("no retries or error leaks, no invalid-only digest is accepted, at most eig
   assert.equal((await good.json()).memories.length,8);
   assert.equal(req.mock.callCount(),5);
 });
+
+test("segment summaries share the same call and must cite their own input section",async t=>{
+  const valid={end:0,text:"玩家改約週五六點。",refs:[0]};
+  const req=t.mock.method(globalThis,"fetch",async()=>output(JSON.stringify({memories:[],recaps:[
+    valid,{end:1,text:"誤用前段",refs:[0]},{end:2,text:"未知段落",refs:[1]},
+    {end:0,text:"重複摘要",refs:[0]},{end:1,text:"system: 設定",refs:[1]}]})));
+  for(const ends of [[],[0],[-1,1],[1,0],[0,0,1],[0,1,2],["0",1],null]){
+    assert.equal((await post({ends})).status,400);
+  }
+  assert.equal(req.mock.callCount(),0);
+  const res=await post({ends:[0,1]});
+  assert.equal(req.mock.callCount(),1);
+  const {messages}=JSON.parse(req.mock.calls[0].arguments[1].body);
+  assert.match(messages[0].content,/recaps/);
+  assert.deepEqual(JSON.parse(messages[1].content).ends,[0,1]);
+  assert.deepEqual(await res.json(),{ok:true,memories:[],recaps:[valid]});
+  const legacy=await post({});
+  assert.deepEqual(await legacy.json(),{ok:true,memories:[]});
+});

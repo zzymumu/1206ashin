@@ -204,3 +204,69 @@ test("only substantial chapter copies are blocked, even beyond the recent window
   assert.equal(repeated(run.history.slice(0,11),{scene}),0);
   assert.match(source("assets/novel-simulator.js"),/memory\.repeated\(source\.history,body\.chapter\)/);
 });
+
+test("each accepted chapter gets its own outcome in the original request, with a local fallback",async()=>{
+  const packet=pack(runOf(0));
+  const result="雨停了，阿原在站門口把木盒歸還給妳，盒內那張車票還沒驗過。";
+  const first=await capture(packet,[{...answer,chapterSummary:result,changes:[settled]}]);
+  assert.equal(first.states.length,1);
+  assert.match(first.instructions[0],/chapterSummary/);
+  assert.equal(first.chapter.chapterSummary,result);
+  assert.equal(first.chapter.recap,answer.recap);
+  for(const chapterSummary of [undefined,{text:"不應出現"}, "本章結果與待續"]){
+    const fallback=await capture(packet,[{...answer,chapterSummary,recap:"",changes:[settled]}]);
+    assert.equal(fallback.states.length,1);
+    assert.match(fallback.chapter.chapterSummary,/已如約歸還/);
+    assert.doesNotMatch(fallback.chapter.recap,/不應出現|本章結果與待續/);
+    assert.ok(fallback.chapter.chapterSummary.length<=120);
+  }
+  const prose=await capture(packet,[{...answer,scene:verse+"\n她向站長歸還了鑰匙。"}]);
+  assert.match(prose.chapter.chapterSummary,/歸還了鑰匙/);
+  const long=await capture(packet,[{...answer,chapterSummary:"阿原在門口等她，"+"先檢查車票，".repeat(24)+"最後歸還木盒。"}]);
+  assert.ok(long.chapter.chapterSummary.length<=120);
+  assert.match(long.chapter.chapterSummary,/^阿原.*歸還木盒。$/);
+});
+
+test("the last two chapters keep full recent text and old prose remains searchable after compression",async()=>{
+  const run=runOf(10);
+  for(const [i,t] of run.history.entries()){
+    t.scene="她在站口拿到第"+i+"張票。"+verse;
+    t.chapterSummary="第"+(i+1)+"站的車票已經收好。";
+  }
+  run.history[3].scene="那張鍍金票根背面寫著藍色車廂。"+verse;
+  run.history[3].chapterSummary="票面印字模糊，站員約好等列車到站再核對。";
+  run.history[3].recap="過期的滾動前情";
+  const baseline=clone(run);
+  const packet=pack(run);
+  const {state}=await capture(packet);
+  assert.deepEqual(clone(run),baseline);
+  assert.equal(state.recent.length,2);
+  assert.deepEqual(state.recent.map(t=>t.scene),run.history.slice(-2).map(t=>t.scene));
+  assert.equal(state.timeline.length,8);
+  assert.match(state.timeline[3].text,/站員約好/);
+  assert.doesNotMatch(JSON.stringify(state),/過期的滾動前情/);
+  const saved=clone(packet);
+  const legacy=clone(run);
+  for(const row of legacy.history)delete row.chapterSummary;
+  assert.ok(JSON.stringify(saved).length<JSON.stringify(pack(legacy)).length*.55);
+  run.draft="看一眼镀金票根";
+  assert.match(JSON.stringify(pack(run).storyMemory.recall),/藍色車廂/);
+  run.history=run.history.slice(0,3);
+  assert.doesNotMatch(JSON.stringify(pack(run)),/藍色車廂|站員約好/);
+});
+
+test("explicit chapter lookup survives long archives and does not expose narrator-only summaries",async()=>{
+  const run=runOf(510);
+  for(const [i,t] of run.history.entries())t.chapterSummary="一行人抵達第"+(i+1)+"站，等候下一班車。";
+  run.history[1].chapterSummary="只有站長知道為何有人更改月台編號。";
+  run.history[1].scene="清晨六點的鐘聲。".repeat(280);
+  run.draft="再看看第二章";
+  const {state}=await capture(pack(run));
+  assert.match(JSON.stringify(state.recall),/更改月台編號/);
+  assert.equal(state.timeline.at(-1).n,508);
+  assert.ok(state.timeline.length<=180);
+  assert.ok(state.timeline.reduce((sum,row)=>sum+row.text.length,0)<=8400);
+  const {excerpts}=phone.NovelBooks.memory;
+  assert.equal(excerpts(run.history,"月台編號").length,0);
+  assert.doesNotMatch(JSON.stringify(excerpts(run.history)),/更改月台編號/);
+});

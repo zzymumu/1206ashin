@@ -181,7 +181,9 @@ test("preferences survive reopening, are scoped by story and player, and never e
     section("  async function sendDateTurn(","  const DRAW_GAME_STORAGE_KEY");
   const storage=new Map();
   let player="player:a",story="one",view,body;
-  const ctx={activeApp:"date",dateScene:null,datePending:null,dateNavState:{},dateHistoryView:"plan",
+  const ctx={dateReplayRecord:null,dateAfterReset:()=>true,hydrateLineGroupHistory:async()=>{},voomAuthorScope:()=>player,
+    lineVoomContextForPrompt:async()=>"",lineDatePrivateDialogue:()=>"",lineMemoryParts:()=>"",
+    activeApp:"date",dateScene:null,datePending:null,dateNavState:{},dateHistoryView:"plan",
     window:{DateBook:{plan:v=>{view=v},reader:v=>{view=v}}},rolePlayerScope:()=>player,
     lineStoryStorageKey:k=>k+"::story::"+story,localStorage:{getItem:k=>storage.get(story+k)??null,setItem:(k,v)=>storage.set(story+k,v)},
     appWindow:{},datePlaces:[],LINE_CHARACTERS:[{id:lead}],dateRecordParticipantIds(){},dateRecordSummary(){},dateRecordTimeLabel(){},

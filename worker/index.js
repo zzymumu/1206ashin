@@ -5977,6 +5977,7 @@ const lineWorker = {
         ok: true,
         service: "1206ashin-line-ai",
         lineMemory: PLAYER_AI_MAINTENANCE ? 0 : 1,
+        chapterMemory: PLAYER_AI_MAINTENANCE ? 0 : 1,
         playerApiRequired: true,
         maintenance: PLAYER_AI_MAINTENANCE,
         defaultTextModel: TEXT_MODEL,

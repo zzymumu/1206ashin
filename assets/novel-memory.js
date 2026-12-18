@@ -7,7 +7,7 @@
   const compact=(s,n)=>s.length<=n?s:clean(s,n-1)+"…";
   const topic=value=>fold(line(value)).replace(/\s/g,"");
 
-  // Only the narrator's *changes this chapter* are stored on a new chapter.
+  // Each accepted chapter owns its outcome and the facts that changed.
   // A missing/malformed optional field must not invalidate a playable response.
   function change(row,convert){
     const key=convert(clean(row?.key,36)),fact=convert(clean(row?.fact,150));
@@ -66,9 +66,41 @@
     }
     return best;
   }
+  // Keep each result on its own chapter, independently of the rolling recap.
+  // A draft without this optional field is still playable, including when
+  // the phone and the writing service update in a different order.
+  // Keep the lead subject and the closing consequence on an unusually
+  // long response or a tighter timeline window in an older save.
+  function outcome(value,width){
+    if(value.length<=width)return value;
+    const begin=Math.floor(width*.38);
+    return clean(value,begin)+"…"+value.slice(begin+1-width).replace(/^[\uDC00-\uDFFF]/,"");
+  }
+  function stored(t){
+    const value=line(t?.chapterSummary);
+    if(value.length<4||value==="本章結果與待續"||value==="截至目前的故事摘要"||
+       /^(?:system|assistant|developer|user)\s*[:：]|^(?:\x60{3}|[\[{])|^data:/i.test(value))return "";
+    return outcome(value,120);
+  }
+  function chapterSummary(t){
+    return stored(t)||moment({...t,action:""},changes(t.changes),120);
+  }
+  function recentWindow(history,recent){
+    // The old 4–10 chapter window is kept for rows without a saved digest.
+    // Move summarized prose into the chronological prefix, not out of search.
+    let first=0;
+    const offset=history.length-recent.length;
+    while(first<recent.length-2&&stored(history[offset+first]))first++;
+    return recent.slice(first);
+  }
   function moment(t,updates,width){
     const action=compact(actionOf(t),Math.min(36,Math.floor(width/3)));
     const choice=action?"行動「"+action+"」 ":"";
+    const summary=stored(t);
+    if(summary){
+      const result=!summary.startsWith("已結・")&&updates.some(c=>c.status==="closed")?"已結・":"";
+      return choice+result+outcome(summary,width-choice.length-result.length);
+    }
     if(updates.length){
       // Put a resolution first so it survives a tight timeline budget.
       const status={open:"待續",closed:"已結",fact:"紀錄"};
@@ -80,8 +112,8 @@
     // Prefer that chapter's own outcome. Leave ambiguous passages as quotes.
     const scene=line(t.scene);
     const detail=passage(t.scene)||scene.slice(-96);
-    const outcome=[...new Set([detail,line(t.summary)].filter(Boolean))].join("　");
-    return compact(choice+(outcome||line(t.recap).slice(-96)),width);
+    const excerpt=[...new Set([detail,line(t.summary)].filter(Boolean))].join("　");
+    return choice+outcome(excerpt||line(t.recap).slice(-96),width-choice.length);
   }
 
   // Compact OpenCC STCharacters / TWVariants search keys, derived from this
@@ -127,7 +159,7 @@
     terms(tail,add(1));
     terms(action,add(6));
     for(const word of ["繼續","接著","然後","一下","他說","她說","看著","自己","我們","那個","這個","記得","怎麼","什麼"])query.delete(word);
-    function index(n,label,value){
+    function index(n,label,value,digest=false){
       const s=line(value);
       if(!s)return;
       for(let start=0;start<s.length;start+=260){
@@ -137,13 +169,13 @@
         const direct=asked.has(n);
         if(!matches.size&&!direct)continue;
         for(const word of matches)frequency.set(word,(frequency.get(word)||0)+1);
-        hits.push({n,text:label+text,matches,direct});
+        hits.push({n,text:label+text,matches,direct,digest});
         if(start+330>=s.length)break;
       }
     }
     function best(){
       for(const hit of hits){
-        hit.score=hit.direct?10000:0;
+        hit.score=hit.direct?(hit.digest?10100:10000):0;
         for(const word of hit.matches){
           const weight=query.get(word);
           const score=weight/Math.sqrt(frequency.get(word));
@@ -171,31 +203,44 @@
       });
       return score;
     }
-    return {index,best,affinity};
+    return {index,best,affinity,asked};
   }
   function build(history,recent,action,jumpTo,book,required=""){
     const end=history.length-recent.length;
     const timeline=[],latest=new Map();
-    const width=Math.min(maxLine,Math.floor(timelineBudget/Math.max(1,Math.min(end,maxPast))));
+    // Recent results stay complete even after hundreds of chapters. Width
+    // steps avoid changing the cached prefix with every newly accepted turn.
+    const tail=Math.min(end,8),past=end-tail,limit=maxPast-8;
+    const width=[144,112,88,70,56,46,42].find(w=>Math.min(past,limit)*w+tail*maxLine<=timelineBudget);
     const query=search([clean(action,1200),clean(jumpTo,120),clean(required,2000)].join(" "),recent.at(-1)?.scene.slice(-180)||"");
-    // Keep the chronological prefix constant while the recent block grows.
     // With very long histories choose a landmark in each interval, favouring
     // old promises and discoveries. All chapters are still searched below.
     const anchors=new Map();
     const weight=t=>t.changes?.some?.(c=>c?.status==="closed")?5:
       t.changes?.length?4:important(t.scene);
-    for(let i=0;i<end;i++){
-      const slot=Math.floor(i*(maxPast-1)/Math.max(1,end-1));
+    for(let i=0;i<past;i++){
+      const slot=Math.floor(i*(limit-1)/Math.max(1,past-1));
       const prior=anchors.get(slot);
       if(prior===undefined||(prior>0&&weight(history[i])>weight(history[prior])))anchors.set(slot,i);
     }
-    for(const i of anchors.values())timeline.push({n:i+1,text:moment(history[i],changes(history[i].changes),width)});
+    for(let i=past;i<end;i++)anchors.set(limit+i-past,i);
+    for(const i of anchors.values()){
+      timeline.push({n:i+1,text:moment(history[i],changes(history[i].changes),i<past?width:maxLine)});
+    }
+    const sent=new Map(timeline.map(row=>[row.n,row.text]));
     for(const [i,t] of history.entries()){
       const n=i+1,updates=changes(t.changes);
       for(const c of updates)latest.set(topic(c.key),{n,...c});
       const index=(label,s)=>query.index(n,label,s);
       const old=i<end;
-      if(old)index("玩家行動　",t.action);
+      const summary=stored(t);
+      if(old){
+        // Exact chapter references and details omitted from the bounded
+        // timeline can still retrieve the complete, chapter-specific result.
+        if(summary&&(query.asked.has(n)||!sent.get(n)?.includes(summary)))
+          query.index(n,"本章摘要　",summary,true);
+        index("玩家行動　",t.action);
+      }
       // Recent scenes already arrive verbatim except for the front of long
       // chapters. Also search side records that can overflow their own windows.
       if(old||t.scene?.trim().length>3200){
@@ -221,7 +266,7 @@
       }
       if(i<history.length-1){
         if(book==="priest")index("當章內部紀錄　",t.progress?.privateRecord);
-        index("當時摘要　",t.recap);
+        if(!summary)index("當時摘要　",t.recap);
       }
     }
     const recall=query.best();
@@ -293,5 +338,5 @@
     }
     return 0;
   }
-  globalThis.NovelBooks.memory={changes,build,read,excerpts,repeated};
+  globalThis.NovelBooks.memory={changes,chapterSummary,recentWindow,build,read,excerpts,repeated};
 })();

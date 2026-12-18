@@ -33,7 +33,7 @@ export function dateOptions(value,ids,player,fill,uploaded=false,convert=text=>t
     "用繁體中文、台灣用語。旁白稱玩家為「妳」，不直呼玩家姓名，角色台詞可依關係自然稱呼。至少一項具體動作和一個不同的可見神態，直接寫進旁白，不必另外摘錄。",
     multi?"至少兩位同行者透過各自的動作、表情或台詞參與，不必輪流說話。只讓同行者發言，每個 dialogue 都要有 speaker（同行角色 ID）和 speakerName（設定中的正式姓名）。":"只讓同行角色開口。",
     "只輸出一個 JSON 物件。paragraphs 陣列依閱讀順序，每段含 kind（narration 或 dialogue）和 text。旁白與台詞分段，text 不加引號。",
-    "relationshipUpdates 物件的 sceneSummary 只記本輪正文發生的事。優先保留妳做的選擇、拒絕或約定，必要時寫清結尾時站位、物品在誰手上、尚未做完什麼。不要把設想或下一步當成已發生。characters 陣列每位同行者一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。沒有變化的欄位留空，不推測秘密或永久改寫關係，不記錄寫作設定。",
+    "relationshipUpdates.sceneSummary 每章寫一則 120 字以內的獨立摘要，只記本輪在場者都能看見或聽見的事。用具體人名和物件，先寫妳的選擇引起的結果，再寫結尾時誰拿著什麼、還有哪件事未完。若有改約、拒絕、兌現或取消，明說是哪件事和最新結果。沒有的就略過，別重述前章，不寫秘密、猜想、內心話或未採用的選項。characters 陣列每位同行者一筆 characterId、bond、feeling、jealousy、notableMemory、unresolved、nextTime。沒有變化的欄位留空，不推測秘密或永久改寫關係，不記錄寫作設定。",
     multi?"relationshipUpdates.dynamics 陣列只記現場可見的互動，每筆含 between（兩名同行者 ID）、summary、event。":""
   ].filter(Boolean).join("\n");
   const addendum=draft?"\n〔本輪僅補寫〕只輸出新增的旁白段落。以最後的插入規則為準，不重寫原文、不演下一回合、不做關係更新。":"";

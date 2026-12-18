@@ -10,17 +10,20 @@ const source=[
   read("assets/date-story.js"),read("assets/date-writing.js"),
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
   part("  function dateBaseKey()","  function crossSurfaceRecallScore("),
+  part("  function dateMemoryClean(","  function dateLineTurns("),
   part("  function archiveDateScene(","  function dateRelationshipMemoryKey("),
   part("  function dateWritingPreference(","  function renderDateApp("),
   part("  function dateOpeningMismatch(","  async function requestDateCompletion("),
   part("  async function sendDateTurn(","  const DRAW_GAME_STORAGE_KEY"),
-  "({key:dateStorageKey,send:sendDateTurn,archive:archiveDateScene,finish:finishDateScene,open:openDateApp,history:readDateHistoryRecords,prepare:DateStory.prepare})"
+  "({key:dateStorageKey,send:sendDateTurn,archive:archiveDateScene,finish:finishDateScene,open:openDateApp,history:readDateHistoryRecords,prepare:DateStory.prepare,facts:dateLineFacts})"
 ].join("\n");
 function phone(){
   const local=new Map(),calls=[],responses=[],updates=[];
   const ctx={scope:"player:a",story:"one",rolePlayerScope:()=>ctx.scope,lineOwnedScopes:()=>[ctx.scope],
     lineOwnsExperience:owner=>owner===ctx.scope,lineStoryStorageKey:k=>k+ctx.story,lineStoryMemoryResetAt:()=>0,
     localStorage:{getItem:key=>local.get(ctx.story+key)??null,setItem:(key,value)=>local.set(ctx.story+key,value),removeItem:key=>local.delete(ctx.story+key)},
+    hydrateLineGroupHistory:async()=>{},voomAuthorScope:()=>ctx.scope,lineVoomContextForPrompt:async()=>"",lineDatePrivateDialogue:()=>"",
+    lineMemoryParts:parts=>parts.filter(Boolean).join("\n"),
     activeApp:"date",dateScene:null,dateHistoryView:"scene",datePending:null,dateNavState:{},dateReplayRecord:null,
     LINE_CHARACTERS:[{id:lead},{id:"masa"}],lineHistoryLoaded:true,lineStore:{chats:{}},lineOwnedRows:()=>[],
     lineApiRequestContext:async()=>({}),lineExperience:()=>"",hydrateLineCallHistory:async()=>{},
@@ -253,4 +256,82 @@ test("changing the active year, character settings or uploaded story invalidates
     assert.equal(scene.turns[0].content,"觀景台上的兩個人");
     assert.equal(scene.turns.length,3);assert.deepEqual(updates,["打開了顏料"]);
   }
+});
+
+test("each accepted chapter keeps an outcome on reload and archive, without an extra model call",async()=>{
+  const {start,api,ctx,calls,updates}=phone();
+  const scene=start("花蓮");
+  const choice="把鑰匙還給你";
+  const recap="他接回鑰匙，保管的約定已兌現。";
+  const long="遠方的潮聲一步步逼近。".repeat(21)+"他們取消了週末的渡輪行程。"+"碼頭亮起黃色的燈。".repeat(16);
+  const queue=[{reply:"花蓮的木門旁，他朝妳伸出手。",relationshipUpdates:{sceneSummary:"他停在木門前。"}},
+    {reply:"他將鑰匙收進了上衣口袋。",relationshipUpdates:{sceneSummary:recap}},
+    {reply:long}];
+  ctx.requestDateCompletion=async body=>{calls.push(structuredClone(body));return queue.shift()};
+  for(const line of ["",choice,"那船票怎麼辦？"])await api.send(scene,line);
+  assert.equal(calls.length,3);assert.equal(updates.length,3);
+  assert.equal(updates[1],recap);assert.match(updates[2],/取消了週末的渡輪行程/);
+  assert.ok(updates[2].length<=180);
+  ctx.dateScene=null;api.open();
+  const current=ctx.dateScene;
+  assert.equal(current.turns.at(-1).content,long);
+  const saved=api.archive(current);assert(saved);
+  const restored=api.history()[0];
+  const memories=restored.turns.filter(t=>t.role==="assistant").map(t=>t.summary);
+  assert.deepEqual(Array.from(memories),updates);
+  assert.equal(restored.turns[1].content,choice);
+  assert.equal(restored.turns.at(-1).content,long);
+  assert.deepEqual(Array.from(api.facts(restored,lead)),updates.map(s=>"當時的事："+s));
+});
+
+test("long dates retain relevant early corrections, closed promises and recent full text within a fixed budget",async()=>{
+  const {api,ctx,start,calls}=phone();
+  const scene=start("美術館");
+  scene.turns.push({role:"assistant",content:"門票背後有個章。"});
+  for(let i=1;i<=120;i++){
+    const action="我走到展櫃"+i;
+    const content=("從窗外望出去，街上有一把把雨傘。".repeat(54))+"這是第"+i+"幅畫。";
+    scene.turns.push({role:"user",content:action},{role:"assistant",content,summary:"到了第"+i+"幅畫前。"});
+  }
+  scene.turns[4].summary="妳約好星期六在藍色車站碰面。";
+  scene.turns[10].summary="藍色車站之約已取消，兩人改約週日到圖書館。";
+  scene.turns[18].summary="還欠一張明信片。";
+  scene.turns[24].summary="妳把明信片交還給他，他已經收好。";
+  scene.turns[56].content="車窗".repeat(200)+"銀色鑰匙藏在盆栽下"+"睡蓮".repeat(230);
+  const before=JSON.stringify(scene.turns);
+  const query="蓝色车站和银色钥匙的事呢？";
+  const prompt=api.prepare(scene,scene.ids,[],r=>r.ids).direction(query);
+  assert.match(prompt,/週日到圖書館/);assert.match(prompt,/銀色鑰匙藏在盆栽下/);
+  assert.ok(prompt.indexOf("約好星期六")>=0&&prompt.indexOf("約好星期六")<prompt.indexOf("之約已取消"));
+  assert.match(api.prepare(scene,scene.ids,[],r=>r.ids).direction("繼續"),/明信片交還/);
+  assert.ok(prompt.length<4000);assert.equal(JSON.stringify(scene.turns),before);
+  ctx.requestDateCompletion=async body=>{calls.push(structuredClone(body));return {reply:"他在燈前拆開了一本小冊子。"}};
+  await api.send(scene,query);
+  const packet=calls.at(-1).messages;
+  assert.equal(packet.length,5);
+  assert.equal(packet.at(-2).content,scene.turns.at(-3).content);
+  assert.equal(packet.at(-4).content,scene.turns.at(-5).content);
+  assert.match(packet.at(-1).content,/週日到圖書館/);
+  assert.doesNotMatch(JSON.stringify(packet),/這是第118幅畫/);
+});
+
+test("shared chapter recall excludes private fields, unaired drafts, mixed legacy annotations and unaccepted branches",()=>{
+  const {api,start}=phone();
+  const scene=start("花園",[lead,"masa"]);
+  scene.turns.push({role:"assistant",content:"樹下有一條長椅。",summary:"OLD_PRIVATE"});
+  for(let i=0;i<5;i++)scene.turns.push({role:"user",content:"散步"+i},{role:"assistant",content:"樹影"+i});
+  scene.memoryNotes=["MIXED_PRIVATE"];
+  scene.unfinished={updates:{sceneSummary:"HIDDEN_DRAFT"}};
+  const recall=()=>api.prepare(scene,scene.ids,[],r=>r.ids).direction("長椅");
+  assert.doesNotMatch(recall(),/PRIVATE|HIDDEN_DRAFT/);
+  assert.doesNotMatch(JSON.stringify(api.archive(scene)),/PRIVATE|HIDDEN_DRAFT/);
+  scene.turns[0].summary="一起在長椅下找到了錢包。";
+  scene.linePersonal={[lead]:{notes:["ONLY_ONE"]}};
+  scene.memoryNotes=[scene.turns[0].summary];
+  assert.match(recall(),/長椅下找到了錢包/);
+  assert.doesNotMatch(recall(),/ONLY_ONE|HIDDEN_DRAFT/);
+  const record=api.archive(scene),shared=api.facts(record,"");
+  assert.deepEqual(Array.from(shared),["當時的事："+scene.turns[0].summary]);
+  assert.doesNotMatch(JSON.stringify(api.facts(record,"masa")),/ONLY_ONE/);
+  assert.match(JSON.stringify(api.facts(record,lead)),/ONLY_ONE/);
 });
