@@ -194,11 +194,21 @@
     return Object.fromEntries(keys.filter(k=>row?.[k]!==undefined).map(k=>[k,row[k]]));
   }
   const activeBooks=run=>(run.worldbooks||[]).filter(b=>b.enabled===true);
+  // Eligibility follows the history before the requested chapter, including
+  // on a rewrite or fork. Legacy on/off settings have no recorded start.
+  function setWorldBook(book,enabled,turn){
+    return enabled?{...book,enabled:true,fromChapter:turn+1}:{...book,enabled:false};
+  }
   function worldInput(run,query){
-    const active=activeBooks(run);
+    const nextChapter=run.history.length+1;
+    const active=activeBooks(run).filter(b=>!Number.isSafeInteger(b.fromChapter)||b.fromChapter<=nextChapter);
     if(!active.length)return {};
     if(!globalThis.LineWorldBook?.selectBooks)throw problem("世界書尚未載入，請重新整理後再試");
-    return {worldbook:globalThis.LineWorldBook.selectBooks(active.map(b=>b.text),query)};
+    const texts=active.map(b=>b.text);
+    const worldbook=globalThis.LineWorldBook.selectBooks(texts,query);
+    // Only complete books stay fixed. Never freeze a cue-dependent excerpt.
+    return texts.reduce((size,s)=>size+s.length+2,-2)===worldbook.length
+      ? {worldbook,worldbookFixed:true} : {worldbook};
   }
   function submission(run,task,shelfWriting,jumpTo){
     const {book,history}=run;
@@ -340,7 +350,7 @@
       dialog.setAttribute("aria-label","本局世界書");
       dialog.innerHTML=`<header><span></span><h1>本局世界書</h1><button type="button" data-world-done>完成</button></header>
         <div class="nv-scroll">
-          <p class="nv-world-help">只將開啟的世界書交給本局 AI。長文會依情境選讀，關閉後下次就不再讀取，已寫出的劇情會保留。</p>
+          <p class="nv-world-help">開啟後從下一章生效，重寫更早的章節也不會套用。長文會依情境選讀。關閉後不再讀取，已發生的劇情會保留。</p>
           <div class="nv-section"><h2>世界書</h2><small data-world-count></small></div>
           <div data-world-list></div>
           <input hidden multiple type="file" data-world-files aria-label="選擇世界書" accept=".json,.txt,.md,.markdown,.doc,.docx,application/json,text/plain,text/markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
@@ -357,7 +367,7 @@
       function paint(){
         opener.querySelector("small").textContent=get("[data-world-count]").textContent=worldLabel();
         list.innerHTML=(run.worldbooks||[]).map((b,i)=>`<div class="nv-world-row">
-          <div><strong>${esc(b.name)}</strong><small>${b.enabled?"已開啟":"已關閉"}</small></div>
+          <div><strong>${esc(b.name)}</strong><small>${b.enabled?(Number.isSafeInteger(b.fromChapter)?"從"+chapterLabel(b.fromChapter)+"生效":"已開啟"):"已關閉"}</small></div>
           <button type="button" data-world-toggle="${i}" role="switch" aria-checked="${!!b.enabled}" aria-label="${esc(b.name)}"><span></span></button>
           <button type="button" data-world-remove="${i}" aria-label="移除 ${esc(b.name)}">${glyph("bin",18)}</button>
         </div>`).join("");
@@ -408,7 +418,7 @@
         const files=run.worldbooks||[],item=files[index];
         if(!item)return;
         if(!toggle&&!confirm("要從這一局移除「"+item.name+"」嗎？"))return;
-        apply(()=>toggle?files.map(b=>b===item?{...b,enabled:!b.enabled}:b):files.filter(b=>b!==item),index);
+        apply(()=>toggle?files.map(b=>b===item?setWorldBook(b,!b.enabled,run.history.length):b):files.filter(b=>b!==item),index);
       });
       input.addEventListener("change",e=>{
         e.stopPropagation();
@@ -425,7 +435,7 @@
             catch(err){throw problem(file.name+" · "+(err.message||"讀取失敗"))}
             const enabled=files.find(b=>b.name===file.name)?.enabled??true;
             files=files.filter(b=>b.name!==file.name);
-            files.push({name:file.name,text,enabled});
+            files.push(setWorldBook({name:file.name,text},enabled,run.history.length));
           }
           return files;
         });

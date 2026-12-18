@@ -4,14 +4,15 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import worker from "../worker/index.js";
+import "../assets/line-worldbook.js";
 
 const file=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8");
 const {NovelBooks}=globalThis;
 const window={NovelBooks};
 vm.runInNewContext(file("assets/novel-simulator.js").replace(
-  "window.NovelSimulator={open,close,icon}","window.NovelSimulator={fresh,submission,chapterUsage}"
-),{window,crypto});
-const {fresh,submission,chapterUsage}=window.NovelSimulator;
+  "window.NovelSimulator={open,close,icon}","window.NovelSimulator={fresh,submission,chapterUsage,setWorldBook}"
+),{window,crypto,LineWorldBook:globalThis.LineWorldBook});
+const {fresh,submission,chapterUsage,setWorldBook}=window.NovelSimulator;
 const input=(run,task="turn")=>JSON.parse(JSON.stringify(submission(run,task,()=>NovelBooks.writingPreference())));
 const entry=id=>{
   const run=fresh(id,id?"":"查明雨夜裡消失的車票","老車站");
@@ -176,4 +177,125 @@ test("chapter usage reports only complete provider counts including format repai
     assert.equal(await result(bad),undefined);
     assert.equal(await result(bad,a),undefined);
   }
+});
+
+// Use the same provider path as the dashboard, with a mocked HTTP response.
+// A matching string prefix measures reuse potential, never actual token hits.
+const deepConfig={provider:"deepseek",model:"deepseek-v4-pro",apiKey:"test-key"};
+async function deepPrompt(packet){
+  const count=sent.length;
+  await send(packet,{apiConfig:deepConfig});
+  assert.equal(sent.length,count+1);
+  const body=sent.at(-1);
+  assert.equal(body.model,deepConfig.model);
+  assert.doesNotMatch(JSON.stringify(body),/OUTSIDE_THIS_RUN|15434892|test-key|worldbookFixed|fromChapter/);
+  return body.messages;
+}
+const digested=n=>({...saved(n),progress:{...saved(n).progress,week:2,event:1,total:3},chapterSummary:"已在第"+n+"站查驗車票，接下來探訪站長。",
+  changes:[{key:"套票",fact:"第"+n+"站已查驗",knownBy:"小禾當面看見",status:n%2?"open":"closed"}]});
+
+test("DeepSeek: summarized chapters retain prior prose between rollovers, updates and rewrites remain live",async()=>{
+  for(const id of ["",...NovelBooks.books.map(b=>b.id)]){
+    const run=entry(id);
+    if(id==="marriage")run.cards.g0f5="約好保密";
+    let previous,shared=0;
+    for(let n=0;n<35;n++){
+      run.draft="查驗車票 "+n;
+      run.requiredContent=n%2?"讓站長查看票根":"";
+      run.pace=n%3?"fast":"normal";
+      const packet=input(run);
+      const messages=await deepPrompt(packet),s=state(messages);
+      assert.equal(s.action,n?run.draft:"開始第一章");
+      assert.equal(s.recent.length+(s.timeline?.length||0),n);
+      assert.deepEqual(s.recent,packet.recent);
+      assert(s.recent.length>=Math.min(2,n)&&s.recent.length<=5);
+      if(n){
+        assert.equal(s.threads.length,1);
+        assert.equal(s.threads[0].n,n);
+        assert.equal(s.threads[0].status,n%2?"open":"closed");
+        assert.equal(s.recent.at(-1).scene,scene(n));
+        assert.equal(s.timeline?.at(-1)?.n||0,n-s.recent.length);
+        assert.deepEqual(messages[0],previous[0]);
+        const old=state(previous);
+        if(old.recent.length&&old.recent.length<s.recent.length){
+          const end=previous[1].content.indexOf('"recent":')+'"recent":'.length+JSON.stringify(old.recent).length-1;
+          assert(messages[1].content.startsWith(previous[1].content.slice(0,end)),id+" chapter "+n);
+          shared++;
+        }
+      }
+      if(n===25){
+        assert.equal(s.recent.length,4); // older Workers also enforce this cap
+        assert.deepEqual(await deepPrompt(input(JSON.parse(JSON.stringify(run)))),messages);
+        const rewritten=state(await deepPrompt({...packet,rewrite:2}));
+        assert.deepEqual(rewritten.recent,s.recent);
+        assert.deepEqual(rewritten.timeline,s.timeline);
+      }
+      previous=messages;
+      run.history.push({...digested(n+1),stats:run.stats});
+    }
+    assert(shared>=24,id+" shared through "+shared+" previous chapter blocks");
+  }
+});
+
+test("book toggles apply forward only. Fixed text precedes history and selected excerpts stay live",async()=>{
+  const run=entry("");
+  run.draft="我看向窗外";
+  run.history=Array.from({length:7},(_,i)=>digested(i+1));
+  const chapters=JSON.stringify(run.history);
+  const original=await deepPrompt(input(run));
+  const first=setWorldBook({name:"一",text:"煙火只在港邊出現。"},true,run.history.length);
+  run.worldbooks=[first,{name:"過期",enabled:false,text:foreign}];
+  const on=await deepPrompt(input(run)),s=state(on);
+  assert.equal(s.worldbook,first.text);
+  assert.equal(on[1].content.split(first.text).length,2);
+  assert(on[1].content.indexOf('"worldbook":')<on[1].content.indexOf('"timeline":'));
+  assert.deepEqual(on[0],original[0]);
+  assert.deepEqual(s.recent,state(original).recent);
+  assert.deepEqual(s.timeline,state(original).timeline);
+  assert(!JSON.stringify(on[0]).includes(first.text));
+  const before={...run,history:run.history.slice(0,-1)};
+  assert.equal(state(await deepPrompt({...input(before),rewrite:1})).worldbook,undefined);
+  assert.equal(state(await deepPrompt({...input(run),rewrite:1})).worldbook,first.text);
+  run.worldbooks=[setWorldBook(first,false,7)];
+  assert.deepEqual(await deepPrompt(input(run)),original);
+  assert.equal(JSON.stringify(run.history),chapters);
+  run.history.push(digested(8));
+  run.worldbooks=[setWorldBook(first,true,8)];
+  assert.equal(input({...run,history:run.history.slice(0,7)}).worldbook,undefined);
+  assert.equal(input(run).worldbook,first.text);
+  run.worldbooks=[{enabled:true,text:"原有的舊設定"}];
+  assert.equal(input(run).worldbook,"原有的舊設定");
+  const pad="遠".repeat(5400);
+  run.worldbooks=[{enabled:true,text:pad+"紅色風箏"+pad+"碧綠海灣"+pad}];
+  const a=await deepPrompt(input({...run,draft:"紅色風箏"}));
+  const b=await deepPrompt(input({...run,draft:"碧綠海灣"}));
+  assert.match(state(a).worldbook,/紅色風箏/);
+  assert.match(state(b).worldbook,/碧綠海灣/);
+  assert.notEqual(state(a).worldbook,state(b).worldbook);
+  assert(a[1].content.indexOf('"worldbook":')>a[1].content.indexOf('"recent":'));
+  assert.deepEqual(a[0],b[0]);
+  run.worldbooks=[];
+  assert.equal(state(await deepPrompt(input(run))).worldbook,undefined);
+});
+
+test("recurring background cues do not crowd out a specific action, chapter or branch",async()=>{
+  const run=entry("");
+  run.history=Array.from({length:13},(_,i)=>({...digested(i+1),scene:"薄荷綠雨傘。第"+(i+1)+"站。",action:"繼續"}));
+  run.history.at(-1).scene="薄荷綠雨傘。";
+  run.history[8].chapterSummary="藏在站長口袋的暗號";
+  run.draft="繼續";
+  const ambient=state(await deepPrompt(input(run)));
+  assert.equal(ambient.recall.filter(t=>t.text.startsWith("正文")).length,2);
+  run.draft="薄荷綠雨傘在哪裡？";
+  const specific=state(await deepPrompt(input(run)));
+  assert(specific.recall.filter(t=>t.text.startsWith("正文")).length>2);
+  run.draft="再看看第九章";
+  const named=state(await deepPrompt(input(run)));
+  assert.match(JSON.stringify(named.recall),/藏在站長口袋的暗號/);
+  const branch={...run,history:run.history.slice(0,8)};
+  assert.doesNotMatch(JSON.stringify(await deepPrompt(input(branch))),/藏在站長口袋的暗號/);
+  delete run.history[7].chapterSummary;
+  run.history.length=10;
+  const mixed=state(await deepPrompt(input(run)));
+  assert(mixed.recent.some(t=>t.scene==="薄荷綠雨傘。第8站。"));
 });

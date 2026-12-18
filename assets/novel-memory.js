@@ -86,11 +86,13 @@
     return stored(t)||moment({...t,action:""},changes(t.changes),120);
   }
   function recentWindow(history,recent){
-    // The old 4–10 chapter window is kept for rows without a saved digest.
-    // Move summarized prose into the chronological prefix, not out of search.
+    // Keep two chapters across a rollover, then append for three turns.
+    // Start from the same 4–10 cap the Worker enforces (occasionally only
+    // four fit). Never skip an undigested legacy chapter to fill a block.
+    const keep=2+Math.max(0,history.length-2)%4;
     let first=0;
     const offset=history.length-recent.length;
-    while(first<recent.length-2&&stored(history[offset+first]))first++;
+    while(first<recent.length-keep&&stored(history[offset+first]))first++;
     return recent.slice(first);
   }
   function moment(t,updates,width){
@@ -184,9 +186,19 @@
       }
       hits.sort((a,b)=>b.score-a.score||b.n-a.n);
       const counts=new Map(),seen=new Set(),rows=[];
+      // Repeated words in the last scene alone can fill the entire recall
+      // budget with similar paragraphs. Keep the two best such passages,
+      // then require a new cue. Explicit player matches never use this filter.
+      const covered=new Set();
+      let incidental=0;
       for(const hit of hits){
         const used=counts.get(hit.n)||0;
         if(hit.score<1||used>=(hit.direct?4:2)||seen.has(hit.text))continue;
+        if(!hit.direct&&![...hit.matches].some(word=>query.get(word)>1)){
+          if(incidental>=2&&[...hit.matches].every(word=>covered.has(word)))continue;
+          for(const word of hit.matches)covered.add(word);
+          incidental++;
+        }
         seen.add(hit.text);counts.set(hit.n,used+1);
         rows.push(hit);
         if(rows.length===8)break;
@@ -234,13 +246,11 @@
       const index=(label,s)=>query.index(n,label,s);
       const old=i<end;
       const summary=stored(t);
-      if(old){
-        // Exact chapter references and details omitted from the bounded
-        // timeline can still retrieve the complete, chapter-specific result.
-        if(summary&&(query.asked.has(n)||!sent.get(n)?.includes(summary)))
-          query.index(n,"本章摘要　",summary,true);
-        index("玩家行動　",t.action);
-      }
+      // A named chapter can still supply its outcome while its prose
+      // remains in the current block, including a clipped opening.
+      if(summary&&(query.asked.has(n)||(old&&!sent.get(n)?.includes(summary))))
+        query.index(n,"本章摘要　",summary,true);
+      if(old)index("玩家行動　",t.action);
       // Recent scenes already arrive verbatim except for the front of long
       // chapters. Also search side records that can overflow their own windows.
       if(old||t.scene?.trim().length>3200){
