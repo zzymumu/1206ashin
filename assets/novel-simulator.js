@@ -221,9 +221,10 @@
       const settings=roles.answers(run.roleSheet,run.roleValues);
       if(settings.length)input.roleSettings=settings;
     }
+    const prior=window.NovelBooks.memory?.overviews?.(history,book).at(-1);
     if(run.worldbooks?.length){
       const cue=[run.script?.slice(0,240),run.title,run.player,...Object.values(run.cards||{}),
-        ...(input.roleSettings||[]).map(field=>field.value),last?.recap,run.notes,run.requiredContent,run.draft,jumpTo];
+        ...(input.roleSettings||[]).map(field=>field.value),prior?.text,last?.scene?.slice(-320),last?.recap,run.notes,run.requiredContent,run.draft,jumpTo];
       Object.assign(input,worldInput(run,cue.filter(Boolean).join("\n")));
     }
     if(task==="plan")return input;
@@ -233,14 +234,32 @@
     input.requiredContent=run.requiredContent||"";
     input.requiredStyle=run.requiredStyle||"";
     input.action=run.draft;
-    input.recap=last?.recap;
-    input.recent=window.NovelBooks.recentChapters(history,input.turn);
+    input.memoryInterval=10;
+    input.recent=window.NovelBooks.recentChapters(history,input.turn,10);
     if(jumpTo)input.jumpTo=jumpTo;
     if(history.length){
       const memory=window.NovelBooks.memory;
-      if(!memory)throw problem("本局記憶尚未載入，請重新整理後從書架繼續");
-      if(memory.recentWindow)input.recent=memory.recentWindow(history,input.recent);
-      input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book,input.requiredContent);
+      if(!memory?.overviews)throw problem("本局記憶尚未載入，請重新整理後從書架繼續");
+      // The first turn after an upgrade may still have the old digest.
+      // A checkpoint always reads the full nine preceding scenes.
+      if(!prior&&(last.recap||last.chapterSummary)&&history.length%10!==9){
+        input.legacyWindow=true;
+        input.recent=memory.recentWindow(history,window.NovelBooks.recentChapters(history,input.turn));
+      }
+      // Keep the usual cached scene tails in place. On a checkpoint only,
+      // include earlier paragraphs of long chapters after the shared prefix.
+      if(history.length%10===9){
+        const openings=history.slice(-9).flatMap((t,i)=>{
+          const scene=t.scene.trim();
+          if(scene.length<=3200)return [];
+          const beginning=scene.slice(0,-3200);
+          return [{n:history.length-8+i,text:beginning.slice(0,5000)}];
+        });
+        if(openings.length)input.openings=openings;
+      }
+      if(prior)input.overview=prior;
+      else if(last.recap)input.recap=last.recap;
+      input.storyMemory=memory.build(history,input.recent,input.action,jumpTo,book,input.requiredContent,prior?.through);
     }
     if(!book)return input;
     if(last?.progress)input.progress=select(last.progress,progressKeys[book]||[]);
@@ -255,7 +274,6 @@
         .map(e=>select(e,["kind","period","cause","result"]));
       input.knowledge=history.flatMap(t=>t.facts||[]).slice(-80)
         .map(f=>select(f,["who","what","when","via","certainty"]));
-      input.checkpoints=history.map(t=>t.summary).filter(Boolean).slice(-4);
     }
     return input;
   }
@@ -266,6 +284,19 @@
     const repeatContent=chapter.repeatContentAtTurn===true;
     return {requiredContent:repeatContent?content:"",rewriteContent:repeatContent?"":content,
       repeatContent,requiredStyle:chapter.requiredStyleAtTurn||""};
+  }
+  function withOverview(chapter,through,response){
+    const summary=window.NovelBooks.memory.overviewText(response?.summary);
+    if(!summary)return;
+    const summaryUsage=response.cacheUsage?select(response.cacheUsage,["hit","miss"]):{};
+    return {...chapter,summary,summaryThrough:through,summaryUsage};
+  }
+  function summaryUsage(usage){
+    if(!usage)return "";
+    const {hit,miss}=usage;
+    const detail=[hit,miss].every(n=>Number.isSafeInteger(n)&&n>=0)&&hit+miss?
+      "命中 "+hit+"，未命中 "+miss+" 個 token":"服務未回報快取用量";
+    return "<p>另一次補概要請求 · "+detail+"</p>";
   }
   function chapterUsage(usage){
     const {hit,miss}=usage||{};
@@ -752,6 +783,7 @@
     }
     function stop(){
       serial++;controller?.abort();controller=null;busy=false;find(".nv-wait")?.remove();
+      if(view==="journal")find("[data-memory]")?.dispatchEvent(new Event("memories-updated"));
     }
     let catalogTop=0, listView=false;
     // Older marriage saves recorded a story cycle (several chapters) on the shelf.
@@ -947,7 +979,7 @@
           ${local&&env.configured()?button("analyze-again","用 AI 分析完整劇本（可能計費）","nv-link"):""}
         </section>`+groups+
         `<label class="nv-field">其他角色設定或想扮演的身分（選填）<textarea data-player rows="2" maxlength="800" placeholder="只用於這一局，不會改動原稿">${esc(run.player)}</textarea></label>`+
-        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。每次生成最多兩次請求，都可能計費</p>'+configure(),
+        '<p class="nv-role-footnote">開始後，本局劇本、妳填的設定與進度會送到妳選用的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。正文最多請求兩次。每十章一起整理前文概要，若缺漏會另送這十章與上一份概要補一次。每次請求都可能計費</p>'+configure(),
         button("save","先儲存","nv-soft")+button("start-custom","開始第一章"+glyph("arrow",16),"nv-primary"));
     }
     function fillSheet(sheet,local,message=""){
@@ -1006,7 +1038,7 @@
         throw problem("請填寫「"+f.role+"」的「"+f.name+"」");
       }
     }
-    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。每次生成最多兩次請求，都可能計費</p>';
+    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。正文最多請求兩次。每十章一起整理前文概要，若缺漏會另送這十章與上一份概要補一次。每次請求都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
@@ -1098,6 +1130,7 @@
     }
     function article(t,i,preview=false){
       const msg=t.mail||[];
+      const showOverview=(i+1)%10===0&&t.summary&&(t.summaryThrough===i+1||run.book==="years"&&t.summaryThrough==null);
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
         `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"||preview?messages(msg):""}`;
@@ -1109,7 +1142,7 @@
         ${t.action?`<div class="nv-action">${esc(t.action)}</div>`:""}
         ${parts}
         ${t.events?.map(e=>`<div class="nv-tip">${e.kind==="week"?"本週事件":"本月意外"} · ${esc(e.date)}<p>${esc(e.cause)}　${esc(e.result)}</p></div>`).join("")||""}
-        ${t.summary?`<div class="nv-form"><h3>${chapterLabel(i+1)} · 階段摘要</h3><div class="nv-prose">${esc(t.summary)}</div></div>`:""}
+        ${showOverview?`<details class="nv-form" ${run.book==="years"?"open":""}><summary>前文概要 · 截至${chapterLabel(i+1)}</summary><div class="nv-prose">${prose(t.summary)}</div>${summaryUsage(t.summaryUsage)}</details>`:""}
         ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
     function reader(){
@@ -1151,8 +1184,9 @@
       const h=run.history,p=current().progress;
       page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
         <details class="nv-form" data-memory><summary>本局記憶</summary>
-          <p>每章都會留下摘要。續寫時會參考約定、線索和已經有結果的事。這裡只顯示已讀正文與妳的行動，點選可回到原章。</p>
-          <label class="nv-field">搜尋本局<input type="search" maxlength="80" data-memory-query placeholder="輸入人名、物品或一句話"></label>
+          <p>每 10 章，AI 會把新進展與先前的故事整理成一份前文概要${current().ending?"":"。下一份會在"+chapterLabel((Math.floor(h.length/10)+1)*10)+"完成後出現"}</p>
+          <div data-memory-missing></div>
+          <label class="nv-field">搜尋本局<input type="search" maxlength="80" data-memory-query placeholder="搜尋前文概要、正文或妳的行動"></label>
           <div data-memory-items></div></details>
         ${run.book?`<details class="nv-form"><summary>查看角色與設定</summary>${summaryCards()}</details>`:`<details class="nv-form"><summary>原始劇本</summary><div class="nv-prose">${esc(run.script)}</div></details>`}
         <details class="nv-form"><summary>暫停與補充設定</summary>
@@ -1165,18 +1199,33 @@
           <p>每行一項。寫作手法會沿用到妳修改或清空，返回時一併儲存</p>
           ${button("notes","儲存全部設定","nv-link")}</details>
         ${run.book==="years"?`<details class="nv-form"><summary>時間線與事件</summary><p>本週自 ${p.week} 起 · ${p.weekDone?"已發生":"待發生"}<br>${p.month} 月度意外 · ${p.monthDone?"已發生":"待發生"}</p>${h.flatMap(t=>t.events).map(e=>`<p>${esc([e.date,e.place,e.people,e.cause,e.result].join(" · "))}</p>`).join("")}</details>
-        <details class="nv-form"><summary>每十章摘要</summary>${h.map((t,i)=>t.summary?`<h3>${chapterLabel(i+1)}</h3><p>${esc(t.summary)}</p>`:"").join("")||"<p>第十章後會在這裡看到第一份摘要</p>"}</details>`:""}
+        `:""}
         ${chapterUsage(current().cacheUsage)}
         <h3>章節目錄</h3>${h.map((t,i)=>button("read",`<small>${chapterLabel(i+1)}</small><span>${esc(t.ending||t.heading||t.scene.slice(0,22))}</span>`+glyph("next",16),"nv-history",i)).join("")}`);
       const diary=find("[data-memory]"),query=find("[data-memory-query]"),items=find("[data-memory-items]");
       const showMemories=()=>{
         if(!diary.open||!diary.isConnected)return;
-        const rows=window.NovelBooks.memory.excerpts(h,query.value);
-        items.innerHTML=rows.map(row=>button("read",'<small>'+chapterLabel(row.n)+'</small><span>'+esc(row.text)+'</span>'+glyph("next",15),"nv-history",row.n-1)).join("")||
-          '<p>這一局還沒有符合的段落</p>';
+        const memory=window.NovelBooks.memory;
+        const history=run.history,needle=query.value.trim();
+        const rows=memory.searchOverviews(history,run.book,needle);
+        const done=new Set(memory.overviews(history,run.book).map(r=>r.through));
+        const missing=[];
+        for(let n=10;n<=history.length;n+=10)if(!done.has(n))missing.push(n);
+        find("[data-memory-missing]").innerHTML=missing.length?
+          `<p>有 ${missing.length} 份概要待補。每份會將對應的十章正文與前一份概要送給 AI 一次，可能計費</p>`+
+          button("summarize","補到"+chapterLabel(missing[0]),"nv-link",missing[0])+
+          (missing.length>1?button("summarize","補齊全部 "+missing.length+" 份","nv-soft","all"):""):"";
+        const matches=needle?memory.excerpts(history,needle):[];
+        items.innerHTML=rows.map(row=>
+          `<div class="nv-memory-entry"><h3>前文概要 · 截至${chapterLabel(row.through)}</h3><div class="nv-prose">${prose(row.text)}</div>`+
+          button("read","回到"+chapterLabel(row.through)+glyph("next",15),"nv-link",row.through-1)+'</div>'
+        ).join("")+(matches.length?'<h3>符合的正文與行動</h3>'+matches.map(row=>
+          button("read",'<small>'+chapterLabel(row.n)+'</small><span>'+esc(row.text)+'</span>'+glyph("next",15),"nv-history",row.n-1)
+        ).join(""):"")|| (needle?'<p>找不到符合的內容</p>':"");
       };
       let searchTimer;
       diary.addEventListener("toggle",showMemories);
+      diary.addEventListener("memories-updated",showMemories);
       query.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(showMemories,180)});
       const scope=()=>{
         const settings=journalSettings();
@@ -1186,6 +1235,59 @@
       find("[data-required-content]").addEventListener("input",scope);
       find("[data-repeat-content]").addEventListener("change",scope);
       scope();
+    }
+    // Save an accepted chapter even if its ten-chapter overview is missing.
+    // Each backfill commits separately so a
+    // cancellation or network failure preserves all completed work.
+    async function fillSummaries(which,automatic=false){
+      const {overviews,overviewInput}=window.NovelBooks.memory;
+      const done=new Set(overviews(run.history,run.book).map(r=>r.through));
+      const pending=[];
+      for(let n=10;n<=run.history.length;n+=10)
+        if(!done.has(n)&&(which==="all"||n===Number(which)))pending.push(n);
+      if(!pending.length)return;
+      if(!env.configured())return report("請先在設定連接 AI 模型，再補上概要");
+      if(which==="all"&&!confirm("要補齊 "+pending.length+" 份前文概要嗎？每份會送出該段十章正文與上一份概要，依模型計費。中途取消會保留已完成的概要"))return;
+      const ticket=++serial,id=run.id;
+      const valid=()=>visible()&&ticket===serial&&run?.id===id;
+      setWait("正在整理前文概要");
+      const status=find(".nv-wait strong");
+      let error="";
+      try{
+        for(const [j,through] of pending.entries()){
+          const i=through-1,item=run,chapter=item.history[i];
+          const packet=overviewInput(item.history,item.book,through);
+          if(!packet)throw problem("需要先補齊前一份概要，正文已保留");
+          status.textContent=(automatic?"正文已存，":"")+"正在整理截至"+chapterLabel(through)+"的前文概要"+
+            (pending.length>1?"（"+(j+1)+" / "+pending.length+"）":"");
+          const ctrl=controller=new AbortController();
+          const timeout=setTimeout(()=>ctrl.abort(),92000);
+          let result;
+          try{
+            const response=await env.request(packet,ctrl.signal);
+            const body=await response.json().catch(()=>null);
+            if(!valid())return;
+            if(response.ok)result=withOverview(chapter,through,body);
+            if(!result)throw problem(body?.error||"AI 沒有提供可用的前文概要，正文已保留");
+          }finally{clearTimeout(timeout)}
+          if(!valid()||run!==item)return;
+          const history=item.history.slice();
+          history[i]=result;
+          const cancel=find(".nv-wait button");
+          if(cancel)cancel.disabled=true;
+          try{await persist({...item,history})}finally{if(cancel)cancel.disabled=false}
+          if(!valid())return;
+        }
+      }catch(e){
+        error=e?.explain?e.message:"前文概要暫時無法完成，正文已保留";
+      }finally{
+        if(valid()){
+          stop();
+          if(automatic&&view==="reader"&&!error)reader();
+          if(error)report(error+(automatic?"，可到「本局記憶」再補":""));
+          else if(!automatic)env.toast?.("已補上前文概要");
+        }
+      }
     }
     function readChapter(i){
       if(!run.history[i])return;
@@ -1257,7 +1359,8 @@
         await persist({...run,...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
         if(!visible())return;
         picks=[];reader();env.toast?.("已採用這一版");
-      }finally{busy=false}
+        if(run.history.length%10===0&&!choice.summary)await fillSummaries(run.history.length,true);
+      }finally{if(!controller)busy=false}
     }
     async function persist(item){
       const next=await db.save(item);
@@ -1300,8 +1403,15 @@
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
           requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
           writingAtTurn:run.writing||null};
-        const summarize=window.NovelBooks.memory?.chapterSummary;
-        if(chapter&&summarize)chapter.chapterSummary=summarize(chapter);
+        if(chapter){
+          const through=source.history.length+1;
+          delete chapter.chapterSummary;
+          delete chapter.recap;
+          if(through%10||chapter.summaryThrough!==through||!window.NovelBooks.memory.overviewText(chapter.summary)){
+            delete chapter.summary;
+            delete chapter.summaryThrough;
+          }
+        }
         if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
         if(redraft){
           if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
@@ -1314,7 +1424,14 @@
           {...run,...afterChapter(chapter),draft:"",history:run.history.concat(chapter)};
         find(".nv-wait button")?.remove();
         await persist(item);
-        if(valid()){picks=[];plan?review():reader()}
+        if(valid()){
+          picks=[];plan?review():reader();
+          if(chapter&&run.history.length%10===0&&!chapter.summary){
+            clearTimeout(timeout);
+            stop();
+            await fillSummaries(run.history.length,true);
+          }
+        }
       }catch(error){
         if(valid()){
           if(!redraft&&!jumpTo&&view==="reader"&&find("[data-input]")){
@@ -1363,6 +1480,7 @@
       if(a==="writing")return writingEditor(el);
       if(a==="worldbooks"&&run)return worldPanel(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
+      if(a==="summarize"&&view==="journal")return fillSummaries(v);
       if(a==="pace"&&["setup","roles","review","reader"].includes(view))return pacePanel(el,false);
       if(a==="advance"&&view==="reader")return pacePanel(el,true);
       if(a==="rewrite"&&["reader","versions"].includes(view))return rewrite();

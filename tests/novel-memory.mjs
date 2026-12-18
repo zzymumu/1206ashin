@@ -205,26 +205,18 @@ test("only substantial chapter copies are blocked, even beyond the recent window
   assert.match(source("assets/novel-simulator.js"),/memory\.repeated\(source\.history,body\.chapter\)/);
 });
 
-test("each accepted chapter gets its own outcome in the original request, with a local fallback",async()=>{
+test("ordinary chapters keep changes without asking for a per-turn recap or synthesizing a summary",async()=>{
   const packet=pack(runOf(0));
   const result="雨停了，阿原在站門口把木盒歸還給妳，盒內那張車票還沒驗過。";
-  const first=await capture(packet,[{...answer,chapterSummary:result,changes:[settled]}]);
-  assert.equal(first.states.length,1);
-  assert.match(first.instructions[0],/chapterSummary/);
-  assert.equal(first.chapter.chapterSummary,result);
-  assert.equal(first.chapter.recap,answer.recap);
-  for(const chapterSummary of [undefined,{text:"不應出現"}, "本章結果與待續"]){
-    const fallback=await capture(packet,[{...answer,chapterSummary,recap:"",changes:[settled]}]);
-    assert.equal(fallback.states.length,1);
-    assert.match(fallback.chapter.chapterSummary,/已如約歸還/);
-    assert.doesNotMatch(fallback.chapter.recap,/不應出現|本章結果與待續/);
-    assert.ok(fallback.chapter.chapterSummary.length<=120);
+  for(const chapterSummary of [undefined,{text:"不應出現"},"本章結果與待續",result]){
+    const first=await capture(packet,[{...answer,chapterSummary,summary:result,changes:[settled]}]);
+    assert.equal(first.states.length,1);
+    assert.equal(first.state.checkpoint,false);
+    assert.doesNotMatch(first.instructions[0],/每一章都要寫 chapterSummary|本局滾動摘要/);
+    assert.deepEqual(first.chapter.changes,[settled]);
+    for(const key of ["chapterSummary","recap","summary","summaryThrough"])assert.equal(first.chapter[key],undefined);
+    assert.equal(first.chapter.scene,verse);
   }
-  const prose=await capture(packet,[{...answer,scene:verse+"\n她向站長歸還了鑰匙。"}]);
-  assert.match(prose.chapter.chapterSummary,/歸還了鑰匙/);
-  const long=await capture(packet,[{...answer,chapterSummary:"阿原在門口等她，"+"先檢查車票，".repeat(24)+"最後歸還木盒。"}]);
-  assert.ok(long.chapter.chapterSummary.length<=120);
-  assert.match(long.chapter.chapterSummary,/^阿原.*歸還木盒。$/);
 });
 
 test("the last two chapters keep full recent text and old prose remains searchable after compression",async()=>{

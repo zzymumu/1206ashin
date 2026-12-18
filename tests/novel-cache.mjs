@@ -118,7 +118,7 @@ test("every book and uploaded scripts use only selected fields, even across save
   }
 });
 
-test("turns append after the same prefix, even across priest beats, rewinds and window boundaries",async()=>{
+test("legacy saves keep their window except at a complete ten-chapter checkpoint",async()=>{
   for(const id of ["","priest"]){
     const run=entry(id);
     let preceding;
@@ -127,14 +127,18 @@ test("turns append after the same prefix, even across priest beats, rewinds and 
       run.pace=n%2?"fast":"normal";
       const messages=await prompt(input(run)),now=state(messages);
       assert.equal(now.number,n+1);
-      assert.equal(now.recent.length,n<4?n:4+(n-4)%7);
+      const expected=n%10===9?Math.min(n,10):n<4?n:4+(n-4)%7;
+      assert.equal(now.recent.length,expected);
+      assert.equal(now.checkpoint,n%10===9);
       assert.equal(now.recent.at(-1)?.scene,run.history.at(-1)?.scene);
       assert.equal(now.recap,run.history.at(-1)?.recap||"");
       if(id==="priest")assert(now.sceneGuide);
       if(preceding){
         assert.deepEqual(messages[0],preceding[0]);
         const before=state(preceding);
-        if(before.recent.length<10){
+        if(n>=19&&(n%10===9||n%10===0)){
+          assert.deepEqual(now.recent.map(t=>t.scene),Array.from(run.history.slice(-expected),t=>t.scene));
+        }else if(before.recent.length<10){
           const boundary=preceding[1].content.indexOf(',"recent":')+',"recent":'.length+JSON.stringify(before.recent).length-1;
           assert(boundary>0&&messages[1].content.startsWith(preceding[1].content.slice(0,boundary)));
         }else assert.equal(now.recent[0].scene,before.recent.at(-3).scene);
@@ -194,7 +198,7 @@ async function deepPrompt(packet){
 const digested=n=>({...saved(n),progress:{...saved(n).progress,week:2,event:1,total:3},chapterSummary:"已在第"+n+"站查驗車票，接下來探訪站長。",
   changes:[{key:"套票",fact:"第"+n+"站已查驗",knownBy:"小禾當面看見",status:n%2?"open":"closed"}]});
 
-test("DeepSeek: summarized chapters retain prior prose between rollovers, updates and rewrites remain live",async()=>{
+test("DeepSeek: a stable prefix for ten chapters with a single cumulative overview per block, including rewrites",async()=>{
   for(const id of ["",...NovelBooks.books.map(b=>b.id)]){
     const run=entry(id);
     if(id==="marriage")run.cards.g0f5="約好保密";
@@ -206,15 +210,20 @@ test("DeepSeek: summarized chapters retain prior prose between rollovers, update
       const packet=input(run);
       const messages=await deepPrompt(packet),s=state(messages);
       assert.equal(s.action,n?run.draft:"開始第一章");
-      assert.equal(s.recent.length+(s.timeline?.length||0),n);
+      const through=n-n%10;
+      assert.equal(s.checkpoint,n%10===9);
+      assert.equal(s.overview?.through,through||undefined);
+      assert.equal(s.timeline,undefined);
+      assert.equal(s.recent.length,Math.min(n,1+n%10));
+      if(through)assert.equal(s.overview.text,run.history[through-1].summary);
       assert.deepEqual(s.recent,packet.recent);
-      assert(s.recent.length>=Math.min(2,n)&&s.recent.length<=5);
+      assert.deepEqual(s.recent.map(r=>r.scene),Array.from(run.history.slice(-s.recent.length),r=>r.scene));
       if(n){
         assert.equal(s.threads.length,1);
         assert.equal(s.threads[0].n,n);
         assert.equal(s.threads[0].status,n%2?"open":"closed");
         assert.equal(s.recent.at(-1).scene,scene(n));
-        assert.equal(s.timeline?.at(-1)?.n||0,n-s.recent.length);
+        assert.equal(s.recap,"");
         assert.deepEqual(messages[0],previous[0]);
         const old=state(previous);
         if(old.recent.length&&old.recent.length<s.recent.length){
@@ -224,16 +233,21 @@ test("DeepSeek: summarized chapters retain prior prose between rollovers, update
         }
       }
       if(n===25){
-        assert.equal(s.recent.length,4); // older Workers also enforce this cap
+        assert.equal(s.recent.length,6); // previous stopping point plus five new scenes
         assert.deepEqual(await deepPrompt(input(JSON.parse(JSON.stringify(run)))),messages);
         const rewritten=state(await deepPrompt({...packet,rewrite:2}));
         assert.deepEqual(rewritten.recent,s.recent);
         assert.deepEqual(rewritten.timeline,s.timeline);
       }
       previous=messages;
-      run.history.push({...digested(n+1),stats:run.stats});
+      const {chapterSummary,recap,...accepted}=digested(n+1);
+      if((n+1)%10===0){
+        accepted.summaryThrough=n+1;
+        accepted.summary="截至第"+(n+1)+"章，小禾與站長已經在車站逐一查驗手上的車票，兩人約定隔天早上回到車站。";
+      }
+      run.history.push({...accepted,stats:run.stats});
     }
-    assert(shared>=24,id+" shared through "+shared+" previous chapter blocks");
+    assert.equal(shared,30,id+" prior scenes are reusable except at the three block boundaries");
   }
 });
 

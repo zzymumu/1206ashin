@@ -6132,7 +6132,7 @@ const lineWorker = {
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       return novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {
-        ...(body.novelSimulator?.task==="roles"&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
+        ...(["roles","summarize"].includes(body.novelSimulator?.task)&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
         maxTokens, jsonMode:true, singleAttempt:optionalExpansion, timeoutMs
       }), toTraditionalTaiwan, (data,status)=>jsonResponse(request,data,status));
     }

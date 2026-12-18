@@ -66,9 +66,6 @@
     }
     return best;
   }
-  // Keep each result on its own chapter, independently of the rolling recap.
-  // A draft without this optional field is still playable, including when
-  // the phone and the writing service update in a different order.
   // Keep the lead subject and the closing consequence on an unusually
   // long response or a tighter timeline window in an older save.
   function outcome(value,width){
@@ -76,15 +73,48 @@
     const begin=Math.floor(width*.38);
     return clean(value,begin)+"…"+value.slice(begin+1-width).replace(/^[\uDC00-\uDFFF]/,"");
   }
+  // Only accepted, visible material may enter an overview repair.
+  function visibleChapter(t){
+    if(!Array.isArray(t?.views))return typeof t?.scene==="string"?t.scene.trim():"";
+    return t.views.filter(v=>typeof v?.text==="string"&&v.text.trim()).map(v=>
+      [clean(v.label,40),clean(v.date,12),clean(v.time,10),clean(v.place,80),v.text.trim()].filter(Boolean).join(" ")
+    ).join("\n\n");
+  }
+  function overviewText(raw){
+    if(typeof raw!=="string")return "";
+    const value=raw.trim();
+    if(value.length<30||value.length>3000||
+      /^(?:system|assistant|developer|user)\s*[:：]|^(?:\x60{3}|[\[{])|^data:|(?:privateRecord|chapterSummary|readerSummary|retryGuide)/i.test(value))return "";
+    return value;
+  }
+  function overviews(history,book){
+    const rows=[];
+    for(let through=10;through<=history.length;through+=10){
+      const t=history[through-1];
+      // Only the old dual-view book had player-visible ten-turn summaries.
+      const legacy=book==="years"&&t?.summaryThrough==null;
+      const text=legacy?clean(t?.summary,3000):t?.summaryThrough===through?overviewText(t.summary):"";
+      if(text)rows.push({through,text});
+    }
+    return rows;
+  }
+  function overviewInput(history,book,through){
+    if(!Number.isSafeInteger(through)||through<10||through%10||through>history.length)return;
+    const rows=overviews(history,book);
+    if(rows.some(row=>row.through===through))return;
+    const previous=rows.find(row=>row.through===through-10)?.text||"";
+    if(through>10&&!previous)return;
+    const chapters=history.slice(through-10,through).map(visibleChapter);
+    if(chapters.some(s=>!s))return;
+    return {task:"summarize",through,previous,chapters};
+  }
   function stored(t){
     const value=line(t?.chapterSummary);
     if(value.length<4||value==="本章結果與待續"||value==="截至目前的故事摘要"||
        /^(?:system|assistant|developer|user)\s*[:：]|^(?:\x60{3}|[\[{])|^data:/i.test(value))return "";
     return outcome(value,120);
   }
-  function chapterSummary(t){
-    return stored(t)||moment({...t,action:""},changes(t.changes),120);
-  }
+  // The old short window is only used when reopening a pre-overview save.
   function recentWindow(history,recent){
     // Keep two chapters across a rollover, then append for three turns.
     // Start from the same 4–10 cap the Worker enforces (occasionally only
@@ -114,8 +144,7 @@
     // Prefer that chapter's own outcome. Leave ambiguous passages as quotes.
     const scene=line(t.scene);
     const detail=passage(t.scene)||scene.slice(-96);
-    const excerpt=[...new Set([detail,line(t.summary)].filter(Boolean))].join("　");
-    return choice+outcome(excerpt||line(t.recap).slice(-96),width-choice.length);
+    return choice+outcome(detail||line(t.recap).slice(-96),width-choice.length);
   }
 
   // Compact OpenCC STCharacters / TWVariants search keys, derived from this
@@ -217,7 +246,7 @@
     }
     return {index,best,affinity,asked};
   }
-  function build(history,recent,action,jumpTo,book,required=""){
+  function build(history,recent,action,jumpTo,book,required="",covered=0){
     const end=history.length-recent.length;
     const timeline=[],latest=new Map();
     // Recent results stay complete even after hundreds of chapters. Width
@@ -237,6 +266,7 @@
     }
     for(let i=past;i<end;i++)anchors.set(limit+i-past,i);
     for(const i of anchors.values()){
+      if(i<covered)continue;
       timeline.push({n:i+1,text:moment(history[i],changes(history[i].changes),i<past?width:maxLine)});
     }
     const sent=new Map(timeline.map(row=>[row.n,row.text]));
@@ -251,6 +281,7 @@
       if(summary&&(query.asked.has(n)||(old&&!sent.get(n)?.includes(summary))))
         query.index(n,"本章摘要　",summary,true);
       if(old)index("玩家行動　",t.action);
+      if(n<covered&&n%10===0&&query.asked.has(n)&&(book==="years"||t.summaryThrough===n))index("前文概要　",t.summary);
       // Recent scenes already arrive verbatim except for the front of long
       // chapters. Also search side records that can overflow their own windows.
       if(old||t.scene?.trim().length>3200){
@@ -265,7 +296,6 @@
           index("知情 "+compact(source,45)+"　",[f.what,f.via].map(line).join("｜"));
         }
         for(const e of t.events||[])index("事件　",[e.date,e.place,e.people,e.cause,e.result].map(line).join("｜"));
-        index("階段摘要　",t.summary);
       }
       if(book==="marriage")for(const post of t.posts||[])index("動態　",post);
       if(["years","marriage","yellow","stage"].includes(book)){
@@ -300,6 +330,10 @@
     return read({timeline,threads,recall},history.length,recent.length);
   }
 
+  function searchOverviews(history,book,query){
+    const needle=fold(clean(query,80));
+    return overviews(history,book).filter(row=>!needle||fold(row.text).includes(needle)).reverse();
+  }
   // Readers can revisit actual prose, never the narrator's private ledger,
   // a hidden culprit, unselected choices or future chapters on another fork.
   function excerpts(history,searchText=""){
@@ -348,5 +382,5 @@
     }
     return 0;
   }
-  globalThis.NovelBooks.memory={changes,chapterSummary,recentWindow,build,read,excerpts,repeated};
+  globalThis.NovelBooks.memory={changes,recentWindow,visibleChapter,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
 })();

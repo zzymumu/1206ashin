@@ -181,6 +181,12 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app .nv-history{width:100%;padding:15px 1px;text-align:left;font:400 15px/1.6 var(--type);border-bottom:1px solid var(--fine);gap:12px}
 .nv-app .nv-history small{color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nv-app .nv-history span{flex:1}
+.nv-app .nv-memory-entry{border-bottom:1px solid var(--fine);padding:17px 0 10px}
+.nv-app .nv-memory-entry h3{color:var(--red);font-size:15px}
+.nv-app .nv-memory-entry .nv-link{margin-top:6px}
+.nv-app [data-memory-missing] .nv-link{margin-right:13px;color:var(--red)}
+.nv-app [data-memory-missing] p{margin:10px 0}
+.nv-app [data-memory-missing] .nv-soft{margin-bottom:8px}
 .nv-app .nv-browse{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--fine);margin-top:18px;padding-top:6px}
 .nv-app .nv-browse:empty{display:none}
 .nv-app .nv-browse .nv-later{margin-left:auto}

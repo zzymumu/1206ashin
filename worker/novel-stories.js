@@ -68,7 +68,7 @@ const yearsFormat=[
   "phase 只能按 1、2、3、4 循序推進。signed 僅在現場已拍隊友且男主親見的當回合為 true，此回合才輸出 bonus 隊友彩蛋。絕不提前透露隊友也穿越。下一回合才進入階段二。兩人經驗證已相認才設定 recognized。允許玩家主動要求收束。",
   "facts 只列本輪新增或修正的重要知情紀錄，每一人分開。每輪檢查 knowledge、先前摘要與目前時空。answers、私訊和旁觀視角不可跨人物洩漏。選項只用女主能知道的內容，必須剛好三項。",
   "events 只列本輪實際發生的週事件與月意外，不提前劇透。每週一至週日和每自然月分開，依 periodLog 檢查。週日、月末或跨期時補齊未完成者，不得與固定行程合併。時間跳得太遠分段推進。每期各一件，衝突和解法不能重複。random 為本輪隨機數，幫助選擇合理時機。",
-  "當 checkpoint 為 true，務必在 summary 依第十七條寫完整階段摘要，寫給玩家看的摘要不提前揭開彩蛋。不影響 recap 的內部記憶。其他回合 summary 留空。"
+  "當 checkpoint 為 true，務必在 summary 依第十七條寫完整階段摘要，寫給玩家看的摘要不提前揭開彩蛋。其他回合不寫 summary。"
 ].join("\n");
 
 export function storyContext(raw,state,book) {
@@ -90,7 +90,7 @@ export function storyContext(raw,state,book) {
     state.recognized=old.recognized===true;
     state.clock=clock(old);
     state.checkpoint=now%10===0;
-    state.checkpoints=lines(state.turn&&raw.checkpoints,4).map(v=>cut(v,3000));
+    if(raw.memoryInterval!==10)state.checkpoints=lines(state.turn&&raw.checkpoints,4).map(v=>cut(v,3000));
     state.knowledge=lines(state.turn&&raw.knowledge,80).map(f=>({who:cut(f?.who,50),what:cut(f?.what),when:cut(f?.when,60),via:cut(f?.via,150),certainty:cut(f?.certainty,15)}));
     state.periodLog=lines(state.turn&&raw.periodLog,80).map(e=>({kind:e?.kind==="month"?"month":"week",period:cut(e?.period,10),cause:cut(e?.cause,100),result:cut(e?.result,180)}));
     return yearsFormat+"\n"+privateMail;
@@ -186,7 +186,7 @@ export function yearsChapter(obj,state,convert) {
     when:cut(f?.when,60)||woman.date,certainty:convert(cut(f?.certainty,15))||"待確認"
   })).filter(f=>f.who&&f.what&&f.via);
   const summary=state.checkpoint?convert(cut(obj.summary,3000)):"";
-  if(state.checkpoint&&!summary)return;
+  if(state.checkpoint&&!summary&&!state.overviewMode)return;
   const {events,...counters}=calendar;
   const progress={phase,stage:phases[phase],signed:state.signed||signed,recognized,...clock(woman),...counters};
   const scene=views.map(v=>[v.label,v.date,v.time,v.place,"\n"+v.text].join(" ")).join("\n");
