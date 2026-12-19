@@ -4,8 +4,8 @@ import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
 const source=readFileSync(new URL("../assets/pay-notices.js",import.meta.url),"utf8");
-function device(receipt){
-  const banners=[],window={addEventListener(){}};
+function device(receipt,hero="monster"){
+  const banners=[],replies=[],window={addEventListener(){}};
   const host={querySelector(){return {querySelector(){return {querySelector:()=>null}}}}};
   const document={readyState:"loading",addEventListener(){},createElement(){
     return {setAttribute(name,value){this[name]=value},remove(){}};
@@ -14,8 +14,8 @@ function device(receipt){
   const {bind,notify,open}=window.PayNotices;
   bind({screen:{appendChild:b=>banners.push(b)},scope:()=>"test",ledger:()=>[receipt],
     storage:{getItem:()=>null,setItem(){}},host,home:{querySelector:()=>null},
-    reply:async()=>true,launch:id=>{assert.equal(id,"messages");open()}});
-  return {notify,host,banners};
+    hero,reply:async(...args)=>{replies.push(args);return true},launch:id=>{assert.equal(id,"messages");open()}});
+  return {notify,host,banners,replies};
 }
 const purchase={id:"receipt-1",at:+new Date(2026,11,19,9,5,4),merchant:"ÉCRIN",amount:848000};
 test("purchase banners, spoken previews and SMS use the card from the transaction",async()=>{
@@ -67,5 +67,23 @@ test("LINE Pay and pay on delivery do not generate bank SMS",async()=>{
     const {notify,banners}=device(r);
     assert.equal(await notify(r),false);
     assert.equal(banners.length,0);
+  }
+});
+
+test("purchase notices reveal only the merchant, never item, recipient or gift intent",async()=>{
+  const r={...purchase,cardId:"partner",partner:true,recipientId:"chen",merchant:"ÉCRIN",
+    summary:"Hermès 絲巾",items:[{name:"Hermès 絲巾",brand:"Hermès",color:"海軍藍",size:"45 cm",qty:1,price:3600}]};
+  for(const [hero,expected] of [
+    ["monster","欸，剛跳了一筆 ÉCRIN，妳買了什麼啊？"],
+    ["chen","剛看到 ÉCRIN，今天是什麼讓妳心動了？"]
+  ]){
+    const {notify,replies}=device(r,hero);
+    assert.equal(await notify(r),true);
+    const notice=replies[0][1];
+    assert.equal(notice.content,expected);
+    assert.equal(notice.purchaseNotice,true);
+    assert.equal(notice.purchaseMerchant,"ÉCRIN");
+    assert.match(notice.purchaseContext,/尚未告訴你商品、用途或收件人/);
+    assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|送人|收件人是/);
   }
 });
