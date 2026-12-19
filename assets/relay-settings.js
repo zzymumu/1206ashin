@@ -70,6 +70,7 @@ function mount(form, saved, normalize, requestList) {
   const drafts = new Map([[saved.provider, initial]]);
   let active, target, pending, boundOrigin;
   let models = [];
+  choices.forEach(button => button.disabled = true);
 
   function notice(text, error = false) {
     status.textContent = text;
@@ -94,7 +95,7 @@ function mount(form, saved, normalize, requestList) {
     host.querySelector('[data-ai-api-action="toggle-key"]').textContent = "顯示";
   }
   function switchProvider(value) {
-    if (active) drafts.set(active, {apiKey:key.value, baseUrl:base.value, model:chat.value, visionModel:vision.value});
+    if (active) drafts.set(active, {apiKey:key.value, baseUrl:base.value, model:chat.value, visionModel:vision.value, temperature:temperature.value});
     resetList();
     const draft = drafts.get(value) || normalize({provider:value});
     provider.value = active = value;
