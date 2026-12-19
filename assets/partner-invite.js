@@ -13,7 +13,10 @@
     const request=/(?:想要|想拿|我要|[給给發发傳传送借辦办]我|[給给發发傳传送借辦办]一?[張张個个]|[給给]人家|[讓让]我|[幫帮]我|可不可以|能不能|可以[把借給给用辦办]|[討讨]一?|求求|再[發发傳传]|請求|申请|申請)/;
     if(extra.test(text)){
       if(/^(?:[副附]卡|[親亲][密情]卡)[呢嘛嗎吗啦呀啊!！?？🥺💕❤️]*$/u.test(text))return true;
-      return request.test(text)||/[綁绑]|[發发傳传送借辦办開开]一?[張张個个]?(?:[副附]卡|[給给]我)|[副附]卡(?:呢|可以[嗎吗]|好[嗎吗])/.test(text);
+      if(request.test(text))return true;
+      // A bare binding phrase is valid only when it is the whole request.
+      // Do not interpret complaints such as「綁副卡就是不好」as a new order.
+      return /^(?:(?:我想|我要|可以|能不能|可不可以)?(?:綁|绑)(?:定)?(?:你的?|妳的?)?(?:[副附]卡|卡)(?:嗎|吗|好嗎|好吗|嘛|呢)?[呀啦啊🥺💕❤️!！?？]*|(?:[副附]卡|卡)(?:呢|可以嗎|可以吗|好嗎|好吗))$/u.test(text);
     }
     if(bind.test(text) && !/(?:怎[麼么樣样]|[為为]什[麼么]|[無无]法|失[敗败]|[綁绑]不了|[綁绑]卡[後后])/.test(text))return true;
     return /[你妳]的?(?:[銀银]行|信用|金融)?卡|卡[號号]/.test(text)&&request.test(text);
