@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 
 const source=readFileSync(new URL("../assets/pay-notices.js",import.meta.url),"utf8");
-function device(receipt,hero="monster"){
+function device(receipt,hero="monster",orders=[receipt]){
   const banners=[],replies=[],window={addEventListener(){}};
   const host={querySelector(){return {querySelector(){return {querySelector:()=>null}}}}};
   const document={readyState:"loading",addEventListener(){},createElement(){
@@ -12,7 +12,7 @@ function device(receipt,hero="monster"){
   }};
   runInNewContext(source,{window,document,queueMicrotask,setTimeout(){}});
   const {bind,notify,open}=window.PayNotices;
-  bind({screen:{appendChild:b=>banners.push(b)},scope:()=>"test",ledger:()=>[receipt],
+  bind({screen:{appendChild:b=>banners.push(b)},scope:()=>"test",ledger:()=>orders,orders:()=>orders,
     storage:{getItem:()=>null,setItem(){}},host,home:{querySelector:()=>null},
     hero,reply:async(...args)=>{replies.push(args);return true},launch:id=>{assert.equal(id,"messages");open()}});
   return {notify,host,banners,replies};
@@ -85,5 +85,26 @@ test("purchase notices reveal only the merchant, never item, recipient or gift i
     assert.equal(notice.purchaseMerchant,"ÉCRIN");
     assert.match(notice.purchaseContext,/尚未告訴你商品、用途或收件人/);
     assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|這是送人|送給/);
+  }
+});
+
+test("successive card purchases use varied character-specific wording without revealing items",async()=>{
+  for(const [hero,expectedCount] of [["monster",8],["chen",8]]){
+    const notices=[];
+    const receipts=[];
+    for(let i=0;i<expectedCount;i++){
+      const receipt={...purchase,id:"receipt-"+hero+"-"+i,at:purchase.at+i*1000,cardId:"partner",partner:true,
+        merchant:"ÉCRIN",summary:"Hermès 絲巾",items:[{name:"Hermès 絲巾",brand:"Hermès",color:"海軍藍",size:"45 cm",qty:1,price:3600}]};
+      receipts.push(receipt);
+      const {notify,replies}=device(receipt,hero,receipts);
+      assert.equal(await notify(receipt),true);
+      notices.push(replies[0][1]);
+    }
+    const lines=notices.map(x=>x.content);
+    assert.equal(new Set(lines).size,expectedCount,"consecutive notices should not repeat");
+    for(const notice of notices){
+      assert.match(notice.purchaseContext,/尚未告訴你商品、用途或收件人/);
+      assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|收件人/);
+    }
   }
 });
