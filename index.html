@@ -18693,7 +18693,7 @@ function bshopProductCard(id,item){
     screen:phoneScreen,host:appWindow,home:homeScreen,storage:StoryPhone.localStorage,
     hero:LINE_CALL_CHARACTER_ID,launch:launchApp,toast:showToast,
     scope:()=>getGameCardScope(),ledger:()=>getGameCardLedger(),orders:gameCards.ledger,
-    async reply(receipt,{id,content,purchaseContext,arrival}){
+    async reply(receipt,{id,content,purchaseContext,arrival,purchaseMerchant}){
       const scope=roleKey(),reset=lineStoryMemoryResetAt(),story=linePushStoryId();
       const room="dm:"+id,mid=(arrival?"gift-arrived-":"card-purchase-")+receipt.id;
       if(!LINE_CHARACTERS.some(c=>c.id===id)||lineStorySaveBusy)return false;
