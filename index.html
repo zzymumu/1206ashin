@@ -8633,7 +8633,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const prior=chat.messages.findLast(row=>row.partnerReply)?.content;
     const answer=stamp({type:"text",partnerReply:true,content:PartnerInvite.reply(id,m,prior)});
     await persist(answer);
-    if(!m.eligible)return;
+    if(!m.eligible||m.cards.some(card=>card.partner)||m.partnerInvited)return;
     check();
     lineRefreshDirect(id,true);
     await new Promise(resolve=>setTimeout(resolve,720));
