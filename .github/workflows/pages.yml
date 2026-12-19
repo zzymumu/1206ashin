@@ -37,7 +37,7 @@ jobs:
           node --check /tmp/phone-app.js
           node --check assets/voice-memos.js
           node --check assets/line-proactive-corpus.js
-          node --test tests/pay-notices.mjs tests/line-purchase-privacy.mjs
+          node --test tests/pay-notices.mjs tests/line-purchase-privacy.mjs tests/partner-invite.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
