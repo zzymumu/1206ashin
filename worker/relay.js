@@ -31,15 +31,21 @@ export async function listRelayModels(request, respond) {
   } catch {
     return fail("請確認中轉站設定", 400);
   }
-  const urls = config?.provider === "custom" && relayEndpoints(config.baseUrl, true);
-  if (!urls) return fail("請填入中轉站的公開 HTTPS 網址", 400);
-  const key = config.apiKey;
-  if (!validRelayKey(key)) return fail("請填入中轉站的 API Key", 400);
+  const key = typeof config?.apiKey === "string" ? config.apiKey.trim() : "";
+  if (!validRelayKey(key)) return fail("請填入有效的 API Key", 400);
+  let modelsUrl = "";
+  if (config.provider === "custom") {
+    const urls = relayEndpoints(config.baseUrl, true);
+    if (!urls) return fail("請填入中轉站的公開 HTTPS 網址", 400);
+    modelsUrl = urls.models;
+  } else if (config.provider === "deepseek") modelsUrl = "https://api.deepseek.com/models";
+  else if (config.provider === "openai") modelsUrl = "https://api.openai.com/v1/models";
+  else return fail("不支援的 API 服務商", 400);
 
   const signal = AbortSignal.timeout(15000);
   try {
     // Never forward player history, voice settings or the owner's authorization.
-    const response = await fetch(urls.models, {
+    const response = await fetch(modelsUrl, {
       method: "GET", redirect: "manual", signal,
       headers: {Authorization: "Bearer " + key, Accept: "application/json", "Cache-Control":"no-store"}
     });
@@ -49,7 +55,7 @@ export async function listRelayModels(request, respond) {
       if (status === 401 || status === 403) return fail("中轉站拒絕讀取，請確認 API Key 和模型權限");
       if (status === 429) return fail("讀取次數過多，請稍後再試");
       if (status >= 300 && status < 400) return fail("中轉站要求重新導向，請填入最終的 API 網址");
-      if (status === 404 || status === 405) return fail("找不到模型清單，請確認 Base URL 或手動填寫模型 ID");
+      if (status === 404 || status === 405) return fail("服務商沒有提供模型清單接口，請確認 API 地址與 Key 權限");
       return fail("中轉站無法提供清單（HTTP " + status + "）");
     }
     const payload = await readJson(response, 4 * 1024 * 1024);
