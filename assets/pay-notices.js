@@ -21,16 +21,20 @@
     const today=d.toDateString()===now.toDateString();
     return {date,time,short:today?time:date,long:(today?'今天':d.getFullYear()+' 年 '+date)+'　'+time};
   }
-  const suffix=r=>clean(r.last4).replace(/\D/g,'').slice(-4);
+  // Use the purchase snapshot, even after a card is replaced or removed.
+  function cardLabel(r){
+    const kind=partner(r)?'附卡':'信用卡';
+    const digits=clean(r.last4).replace(/\D/g,'').slice(-4);
+    return digits.length===4?kind+' ****'+digits:kind;
+  }
   function sms(r){
     const {date,time}=stamp(r);
-    return '您的'+(partner(r)?'附卡':'信用卡')+'末四碼 '+suffix(r)+' 於 '+date+' '+time+' 在 '+merchant(r)+' 消費 '+amount(r)+'，已扣款。詳情請至「錢包」查詢。';
+    return '您的'+cardLabel(r)+' 於 '+date+' '+time+' 在 '+merchant(r)+' 消費 '+amount(r)+'，交易成功。';
   }
   const paths={
     bank:'M3 9h18L12 3 3 9Zm3 3v6m4-6v6m4-6v6m4-6v6M3 21h18',
     back:'M15 4 7 12l8 8',next:'M9 5l7 7-7 7',
     search:'M17 17l4 4M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
-    wallet:'M20 8V5a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2M21 12h-5a2 2 0 0 0 0 4h5'
   };
   const icon=(key,size=22)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
   const bubble='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a10.5 8.65 0 1 1-2.85 16.97Q7.4 21.32 4 21.75q1.5-1.5 1.84-3.22A10.5 8.65 0 0 1 12 3"/></svg>';
@@ -111,9 +115,8 @@
       avatar(group.name)+'<b>'+esc(group.name)+'</b></header><div class="pn-stream">'+
       '<div class="pn-note">文字訊息 · SMS</div>'+
       [...group.rows].reverse().map(r=>'<article'+(focus===r.id?' class="pn-focus"':'')+'><time>'+stamp(r).long+'</time><p>【'+esc(group.name)+'】'+esc(sms(r))+'</p></article>').join('')+
-      '</div><footer class="pn-actions"><button type="button">'+icon('wallet',19)+'前往錢包'+icon('next',16)+'</button></footer>');
+      '</div>');
     root.querySelector('.pn-thread button').onclick=()=>inbox(query);
-    root.querySelector('.pn-actions button').onclick=()=>api.launch('wallet');
     const stream=root.querySelector('.pn-stream'),match=stream.querySelector('.pn-focus');
     if(match)stream.scrollTop=match.offsetTop-12;
     else stream.scrollTop=stream.scrollHeight;
@@ -135,9 +138,9 @@
     activeBanner?.remove();
     const button=document.createElement('button'),bank=sender(r),{date,time}=stamp(r);
     button.type='button';button.className='pn-banner';
-    button.setAttribute('aria-label',bank+'，消費通知。'+sms(r)+' 點一下開啟訊息');
+    button.setAttribute('aria-label',bank+'，'+sms(r));
     button.innerHTML=avatar(bank,true)+'<span class="pn-copy"><span class="pn-heading"><b>'+esc(bank)+'</b><span>簡訊</span><time>現在</time></span>'+
-      '<span class="pn-sum">'+(partner(r)?'附卡':'信用卡')+'末四碼 '+suffix(r)+' 已扣款 '+amount(r)+'</span>'+
+      '<span class="pn-sum">'+cardLabel(r)+' 已扣款 '+amount(r)+'</span>'+
       '<span class="pn-where">'+date+' '+time+'　'+esc(merchant(r))+'</span></span>';
     activeBanner=button;
     let start;

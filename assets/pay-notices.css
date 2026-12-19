@@ -20,6 +20,7 @@
 .pn-heading b{font-weight:650;overflow:hidden;text-overflow:ellipsis}
 .pn-heading :is(time,span){flex:none;font-size:12px;opacity:.62}
 .pn-heading time{margin-left:auto}
+.pn-copy>.pn-sum{font-variant-numeric:tabular-nums;letter-spacing:-.15px}
 .pn-where{opacity:.82;font-size:.93em}
 .pn-face{
   display:grid;place-items:center;width:46px;height:46px;border-radius:50%;position:relative;flex:none;
@@ -98,8 +99,6 @@ html[data-appearance=dark] #appWindow:has(>.pn-inbox){
 .pn-stream p:after{left:-15px;width:15px;background:var(--pn-bg);border-bottom-right-radius:12px}
 .pn-stream p{border-bottom-left-radius:9px}
 .pn-focus p{outline:1px solid var(--pn-link);outline-offset:2px}
-.pn-actions{flex:none;display:flex;justify-content:center;padding:6px 12px 2px}
-.pn-actions button{gap:7px;background:var(--pn-fill);border-radius:22px;padding:0 16px;font-weight:500;font-size:15px}
 @container(max-height:500px){
   .pn-thread .pn-face{display:none}
   .pn-thread{padding:14px 0}
