@@ -41,5 +41,5 @@ test("new purchase notice marker keeps only merchant context even if the visible
 test("LINE memory recall source sanitizes legacy purchase rows without changing visible history",()=>{
   assert.match(html,/delete safe\.purchaseContext/);
   assert.match(html,/content:linePurchaseNoticeForModel\(message\)/);
-  assert.ok(html.includes('message.purchaseNotice===true||String(message.id||" ").startsWith("card-purchase-")'.replace('||" "','||""')));
+  assert.ok(html.includes("message.purchaseNotice===true||String(message.id||\"\").startsWith(\"card-purchase-\")"));
 });
