@@ -3,6 +3,21 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261218-bubu-space",
+      "member": "ashin",
+      "date": "2026-12-18",
+      "published": "2026-12-18",
+      "text": "阿信為 STAYREAL 的卜卜分享太空主題貼文，說距離太空雖然還遠，夢想卻近了一點，覺得天馬行空的想像也值得認真對待。",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5377608511656011.html"
+      ]
+    },
+    {
       "id": "ashin-20261217-holiday-film-screenings",
       "member": "ashin",
       "date": "2026-12-17",
@@ -924,6 +939,24 @@
       ]
     },
     {
+      "id": "ashin-20261124-solo-concert-announcement",
+      "member": "ashin",
+      "date": "2026-11-24",
+      "published": "2026-11-24",
+      "text": "阿信首場個人創作現場《不見不散》公布預定12月6日在台北小巨蛋開唱，11月25日12時06分正式開賣。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2569"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-06"
+        ],
+        "absent": []
+      }
+    },
+    {
       "id": "ashin-20261123-younger-self",
       "member": "ashin",
       "date": "2026-11-23",
@@ -1029,6 +1062,36 @@
       ]
     },
     {
+      "id": "ashin-20261120-hanren-cover-thanks",
+      "member": "ashin",
+      "date": "2026-11-20",
+      "published": "2026-11-20",
+      "text": "阿信在上海恆星之城演出時發文謝謝任賢齊、劉耀文在《聲生不息》演繹憨人的鹹魚精神，說自己也受到鼓勵，還自嘲當天吃得太鹹。",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367449749032194.html"
+      ]
+    },
+    {
+      "id": "ashin-20261120-immersive-video-post",
+      "member": "ashin",
+      "date": "2026-11-20",
+      "published": "2026-11-20",
+      "text": "阿信發文介紹五月天與 Apple Vision Pro 合作的沉浸式演唱會影片，公布12月3日上線25分鐘版本，指定門市另有5分25秒體驗版。",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5367307450978014.html"
+      ]
+    },
+    {
       "id": "ashin-20261119-small-things",
       "member": "ashin",
       "date": "2026-11-19",
@@ -1056,6 +1119,41 @@
       },
       "sources": [
         "https://sina.cn/news/detail/5366745004510352.html"
+      ]
+    },
+    {
+      "id": "ashin-20261118-tangdi-release",
+      "member": "ashin",
+      "date": "2026-11-18",
+      "published": "2026-11-18",
+      "text": "阿信推出睽違五年的個人創作單曲〈棠棣賦〉，替《兩京十五日》寫片頭曲，笑說棠棣是花而不是堂弟，歌曲也寫給女性間的堅定友誼。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2567"
+      ]
+    },
+    {
+      "id": "ashin-20261118-tangdi-video-band",
+      "member": "ashin",
+      "date": "2026-11-18",
+      "published": "2026-11-18",
+      "text": "阿信的〈棠棣賦〉MV在音樂廳用布幕打造古風場景，邀請貝斯手方Q、吉他手阿蘭和王士榛、鼓手 AJ 一起演出。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2567"
+      ]
+    },
+    {
+      "id": "ashin-20261118-tangdi-band-reflection",
+      "member": "ashin",
+      "date": "2026-11-18",
+      "published": "2026-11-18",
+      "text": "阿信在休團半年後才發覺平日並肩工作的難得，把〈棠棣賦〉也寫給一路同行的團員，期待再次相聚時大家還是照樣鬥嘴。",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5366546434361078.html"
       ]
     },
     {
@@ -1135,6 +1233,107 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5325815770516222.html"
+      ]
+    },
+    {
+      "id": "guanyou-20260713-last-show-tears",
+      "member": "guanyou",
+      "date": "2026-07-13",
+      "published": "2026-07-15",
+      "text": "冠佑在巡演尾場捨不得暫別而哽咽，怪獸用帳戶還會進帳的玩笑替他打氣，阿信、石頭和瑪莎也一起圍過來鼓勵他。",
+      "to": [
+        "monster",
+        "ashin",
+        "stone",
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2468"
+      ]
+    },
+    {
+      "id": "monster-20260713-director-joke",
+      "member": "monster",
+      "date": "2026-07-13",
+      "published": "2026-07-15",
+      "text": "怪獸聽阿信向嚴藝文自薦下次配樂工作，笑虧他當眾搶宇宙人的工作，還請導演把這句玩笑記在心裡。",
+      "to": [
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2468"
+      ]
+    },
+    {
+      "id": "masa-20260713-tiny-stage-memory",
+      "member": "masa",
+      "date": "2026-07-13",
+      "published": "2026-07-15",
+      "text": "瑪莎在巡演尾場回憶2005年台北101的舞台小到大家擠在一起，怪獸接著想起當時只有一台攝影機，畫面只能拍到石頭轉圈圈。",
+      "to": [
+        "monster",
+        "stone"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2468"
+      ]
+    },
+    {
+      "id": "stone-20260712-wind-power",
+      "member": "stone",
+      "date": "2026-07-12",
+      "published": "2026-07-12",
+      "text": "石頭在大巨蛋午場說工作人員提醒省電，冠佑吐槽他根本沒電，他自稱靠風力續航，怪獸作勢吹氣幫他充電，阿信笑問前兩天的風是不是已經吹夠了。",
+      "to": [
+        "guanyou",
+        "monster",
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2465"
+      ]
+    },
+    {
+      "id": "monster-20260712-first-band-name",
+      "member": "monster",
+      "date": "2026-07-12",
+      "published": "2026-07-12",
+      "text": "怪獸在大巨蛋午場想起1997年七號公園的第一次正式以五月天為名的演出，還記得當天是白天表演，剛取好團名讓他很興奮。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2465"
+      ]
+    },
+    {
+      "id": "stone-20260712-fusion-joke",
+      "member": "stone",
+      "date": "2026-07-12",
+      "published": "2026-07-13",
+      "text": "石頭在大巨蛋晚場把午場自稱的風力發電改口為核融合，怪獸立刻追問他要跟誰融合，逗笑觀眾。",
+      "to": [
+        "monster"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2466"
+      ]
+    },
+    {
+      "id": "masa-20260712-opening-music-deja-vu",
+      "member": "masa",
+      "date": "2026-07-12",
+      "published": "2026-07-13",
+      "text": "瑪莎在一天兩場演唱會的晚場聽到片頭音樂，就想起幾個小時前才聽過，還代替颱風向被延期打亂行程的歌迷道歉。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2466"
+      ]
+    },
+    {
+      "id": "guanyou-20260712-double-show-nap",
+      "member": "guanyou",
+      "date": "2026-07-12",
+      "published": "2026-07-13",
+      "text": "冠佑在大巨蛋一日雙場的晚場透露自己趁空檔在後台瞇了一下，笑稱台上有五尾活龍，想陪歌迷一路唱到底。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2466"
       ]
     },
     {
@@ -1299,6 +1498,20 @@
       "text": "阿信在台中尾場想起以前還沒有高鐵，得搭客運到台中，覺得日子過得相似，寫出的歌才容易讓人有共鳴",
       "sources": [
         "https://www.bin-music.com.tw/news/2337"
+      ]
+    },
+    {
+      "id": "stone-20260101-warm-hug",
+      "member": "stone",
+      "date": "2026-01-01",
+      "published": "2026-01-03",
+      "text": "石頭在台中的元旦演唱會聽怪獸喊冷，立刻抱住他取暖，瑪莎笑說怪獸其實是在跟觀眾說話，怪獸又要大家用歡呼提高十度。",
+      "to": [
+        "monster",
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2333"
       ]
     },
     {
@@ -1583,6 +1796,66 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5164175584137329.html"
+      ]
+    },
+    {
+      "id": "masa-20240916-holiday-bass-cover",
+      "member": "masa",
+      "date": "2024-09-16",
+      "published": "2024-09-16",
+      "text": "瑪莎替洪佩瑜的〈不在一起就不會分開〉重編電貝斯，還指出間奏後一小節彈錯和弦，打趣說編曲老師居然沒告訴他，不接受點歌。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5079025447863514.html"
+      ]
+    },
+    {
+      "id": "masa-20240907-rehearsal-blocks",
+      "member": "masa",
+      "date": "2024-09-07",
+      "published": "2024-09-07",
+      "text": "瑪莎為 HUSH 的巡演打氣，形容演唱會前練團像大家一起玩積木，笑說看別人練團時自己不用彈，好像還更開心一點。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5075762111055042.html"
+      ]
+    },
+    {
+      "id": "masa-20230720-shenyang-cable-joke",
+      "member": "masa",
+      "date": "2023-07-20",
+      "published": "2023-07-20",
+      "text": "瑪莎分享瀋陽演唱會安可時走向小舞台的背影，覺得走在前面的團員逆光很帥，結果自己拍到來不及插上樂器導線。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/4925707153579558.html"
+      ]
+    },
+    {
+      "id": "masa-20230626-wuhan-bass-joke",
+      "member": "masa",
+      "date": "2023-06-26",
+      "published": "2023-06-26",
+      "text": "瑪莎分享武漢演出時忙著拍漂亮的畫面，笑說不是在摸魚，差點來不及彈下一句，還自嘲漏彈貝斯可能也沒人發現。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/4916703240651225.html"
       ]
     }
   ]
