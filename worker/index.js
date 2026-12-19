@@ -2416,7 +2416,7 @@ async function callPlayerApi(config, messages, options = {}) {
     messages,
     stream: false
   };
-  const chosenTemperature = Number.isFinite(options.temperature) ? options.temperature : config.temperature;
+  const chosenTemperature = Number.isFinite(config.temperature) ? config.temperature : options.temperature;
   if (Number.isFinite(chosenTemperature)) requestBody.temperature = chosenTemperature;
   if (config.provider === "openai") requestBody.max_completion_tokens = tokenLimit;
   else requestBody.max_tokens = tokenLimit;
