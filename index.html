@@ -14500,7 +14500,7 @@ function linePageHtml(){
 
   let disposePhotos=null;
   let pendingPhotoFiles=[],pendingPhotoIndex=0,pendingPhotoPreviewUrl=null,pendingPhotoAlbum="library";
-  let pendingLinePhotoData=null,pendingLinePhotoUrl=null,pendingLinePhotoName="",pendingLinePhotoId=null,pendingLinePhotoShared=false;
+  let pendingLinePhotoData=null,pendingLinePhotoOriginalBlob=null,pendingLinePhotoUrl=null,pendingLinePhotoName="",pendingLinePhotoId=null,pendingLinePhotoShared=false;
   let linePhotoPickerTarget="direct",pendingLinePhotoTarget="direct";
   let linePhotoPickerOpen=false,linePhotoPickerRecords=[],linePhotoPickerUrls=[],lineStickerPanelOpen=false;
   let lineCustomStickerRecords=[],lineCustomStickerUrls=[],lineReplyTarget=null,lineReactionPickerIndex=-1;
@@ -15274,17 +15274,17 @@ function mergeLineApiContent(first,next){
     const target=linePhotoPickerTarget;
     try{
       const record=await getPhotoRecord(id);if(!record)throw new Error("找不到這張照片");
-      const blob=await compressPhotoFile(record.blob,640,0.68);
+      // Preview the saved original. Compression happens only after the user confirms.
       linePhotoPickerOpen=false;revokePhotoUrls(linePhotoPickerUrls);renderLine();
-      await openLinePhotoPreview(blob,record.name||"相簿照片",record.id,false,record.caption||"",target);
+      await openLinePhotoPreview(record.blob,record.name||"相簿照片",record.id,false,record.caption||"",target);
     }catch(error){linePhotoPickerOpen=false;renderLine();showToast(error.message||"照片傳送失敗")}
   }
   async function openLinePhotoPreview(blob,name,photoId,isShared,initialCaption,target){
     if(pendingLinePhotoUrl)URL.revokeObjectURL(pendingLinePhotoUrl);
     pendingLinePhotoTarget=target==="group"?"group":(target==="direct"?"direct":linePhotoPickerTarget);
     pendingLinePhotoName=name||"照片";pendingLinePhotoId=photoId||null;pendingLinePhotoShared=isShared===true;
-    pendingLinePhotoData=await blobToDataUrl(blob);
-    if(pendingLinePhotoData.length>1800000)throw new Error("圖片檔案太大，請換一張較小的圖片");
+    pendingLinePhotoOriginalBlob=blob;
+    pendingLinePhotoData="preview-ready";
     pendingLinePhotoUrl=URL.createObjectURL(blob);
     const caption=String(initialCaption||"").slice(0,300);
     const recipient=pendingLinePhotoTarget==="group"?"五月天群組":lineDisplayName();
@@ -15297,14 +15297,19 @@ function mergeLineApiContent(first,next){
   function closeLinePhotoPreview(){
     $("#linePhotoPreview")?.remove();
     linePhotoPickerOpen=false;
-    pendingLinePhotoData=null;pendingLinePhotoName="";pendingLinePhotoId=null;pendingLinePhotoShared=false;pendingLinePhotoTarget="direct";
+    pendingLinePhotoData=null;pendingLinePhotoOriginalBlob=null;pendingLinePhotoName="";pendingLinePhotoId=null;pendingLinePhotoShared=false;pendingLinePhotoTarget="direct";
     if(pendingLinePhotoUrl){URL.revokeObjectURL(pendingLinePhotoUrl);pendingLinePhotoUrl=null}
   }
   async function confirmLinePhotoSend(){
-    if(!pendingLinePhotoData)return;
-    const imageData=pendingLinePhotoData;
+    if(!pendingLinePhotoOriginalBlob)return;
     const content=($("#linePhotoCaption")?.value||"").trim();
     const photoId=pendingLinePhotoId,isShared=pendingLinePhotoShared,photoName=pendingLinePhotoName,target=pendingLinePhotoTarget;
+    let imageData;
+    try{
+      const sendBlob=await linePhotoBlobForSend(pendingLinePhotoOriginalBlob);
+      imageData=await blobToDataUrl(sendBlob);
+      if(imageData.length>1800000)throw new Error("圖片檔案太大，請換一張較小的圖片");
+    }catch(error){showToast(error.message||"圖片處理失敗");return}
     closeLinePhotoPreview();
     if(target==="group"){
       const imageContext="玩家在五月天群組分享了一張照片"+(isShared?"（來自模擬器相簿："+photoName+"）":"")+"。請看圖片中實際可見的細節，再讓團員自然回應。";
@@ -15329,11 +15334,11 @@ function mergeLineApiContent(first,next){
     if(!file)return;
     const target=linePhotoPickerTarget;
     try{
-      const blob=await linePhotoBlobForSend(file);
+      // Keep the original file for the preview; compress only after confirmation.
       linePhotoPickerOpen=false;
       revokePhotoUrls(linePhotoPickerUrls);
       if(activeApp==="line")renderLine();
-      await openLinePhotoPreview(blob,file.name||"手機照片",null,false,"",target);
+      await openLinePhotoPreview(file,file.name||"手機照片",null,false,"",target);
     }catch(error){
       linePhotoPickerOpen=false;
       revokePhotoUrls(linePhotoPickerUrls);
