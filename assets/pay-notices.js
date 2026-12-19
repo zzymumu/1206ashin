@@ -423,10 +423,18 @@
     // Keep Roman brand names and model numbers legible in a Chinese sentence.
     const insert=(sentence,value)=>sentence.replace('Ｘ',()=>value).replace(/([一-龥])([A-Za-zÀ-ž0-9])/g,'$1 $2').replace(/([A-Za-zÀ-ž0-9])([一-龥])/g,'$1 $2');
     const list=rows.length?rows.map(i=>label(i,r,true)).join('、'):what;
+    if(!arrival){
+      content=singer
+        ? '剛看到 '+merchant(r)+'，今天是什麼讓妳心動了？'
+        : '欸，剛跳了一筆 '+merchant(r)+'，妳買了什麼啊？';
+    }
     const event=arrival
       ? food(r)?(r.pickup?'你剛取到她為你點的餐':'她為你點的外送剛送到，你已經收到了'):'你已收到她寄給你的禮物'
-      : '她剛用你的附卡在'+merchant(r)+'下單'+(gift?(food(r)?'，餐點尚未收到':'，禮物還沒送到'):'');
-    return {id,arrival,content:insert(content,what),purchaseContext:clean(event+'，品項為'+list+'。',460)};
+      : '她剛用你的附卡在'+merchant(r)+'消費';
+    const purchaseContext=arrival
+      ? clean(event+'，品項為'+list+'。',460)
+      : clean(event+'。她尚未告訴你商品、用途或收件人；不要猜測商品，也不要推斷是否送人。',460);
+    return {id,arrival,content:arrival?insert(content,what):content,purchaseContext,purchaseNotice:!arrival,purchaseMerchant:arrival?'':merchant(r)};
   }
   // Record only the IDs currently in flight. On a reload, retry from the current wallet,
   // never from another story or from old purchases whose chat was deliberately erased.
