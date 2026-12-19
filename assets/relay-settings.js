@@ -111,6 +111,8 @@ function mount(form, saved, normalize, requestList) {
     hideKey();
     chat.value = draft.model;
     vision.value = draft.visionModel;
+    temperature.value = String(draft.temperature ?? saved.temperature ?? 0.85);
+    updateTemperatureLabel();
   }
   switchProvider(saved.provider);
   provider.addEventListener("change", () => switchProvider(provider.value));
