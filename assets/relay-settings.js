@@ -20,24 +20,25 @@ function mount(form, saved, normalize, requestList) {
         spellcheck="false" required>
       <button type="button" data-ai-api-action="toggle-key">顯示</button>
     </div>
-    <div data-relay>
-      <p class="relay-note">請使用信任的中轉站和專用 Key。儲存後，聊天內容和傳給角色的圖片會送到該站</p>
-      <button type="button" id="relayLoad">讀取模型清單</button>
-      <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
-    </div>
+    <p class="relay-note" data-relay>請使用信任的中轉站和專用 Key。儲存後，聊天內容和傳給角色的圖片會送到該站</p>
+    <button type="button" id="relayLoad">讀取可用模型</button>
+    <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
     <label class="line-story-label" for="playerApiModel">聊天模型</label>
     <div class="relay-row">
       <input class="line-story-input" id="playerApiModel" maxlength="120" autocapitalize="none" autocomplete="off"
-        spellcheck="false" placeholder="填寫模型 ID" required>
-      <button type="button" data-pick="playerApiModel" aria-label="選擇聊天模型" aria-haspopup="dialog" hidden>選擇</button>
+        spellcheck="false" placeholder="請讀取模型清單後選擇" readonly required>
+      <button type="button" data-pick="playerApiModel" aria-label="選擇聊天模型" aria-haspopup="dialog">選擇</button>
     </div>
     <label class="line-story-label" for="playerApiVisionModel">圖片理解模型（選填）</label>
     <div class="relay-row">
       <input class="line-story-input" id="playerApiVisionModel" maxlength="120" autocapitalize="none" autocomplete="off"
-        spellcheck="false" placeholder="留空沿用聊天模型">
-      <button type="button" data-pick="playerApiVisionModel" aria-label="選擇圖片理解模型" aria-haspopup="dialog" hidden>選擇</button>
+        spellcheck="false" placeholder="留空沿用聊天模型" readonly>
+      <button type="button" data-pick="playerApiVisionModel" aria-label="選擇圖片理解模型" aria-haspopup="dialog">選擇</button>
     </div>
-    <p class="relay-note" data-relay>也可以直接填模型 ID。請選支援聊天的模型，傳照片時需支援圖片輸入</p>
+    <p class="relay-note">模型清單依妳的 API Key 即時讀取；圖片模型可留空沿用聊天模型</p>
+    <label class="line-story-label" for="playerApiTemperature">Temperature（創意程度） <span id="playerApiTemperatureValue"></span></label>
+    <input class="line-story-input" id="playerApiTemperature" type="range" min="0" max="2" step="0.05" value="0.9">
+    <p class="relay-note">0 較穩定，數值越高變化越多；不支援此參數的模型會自動省略</p>
     <dialog id="relayPicker" aria-labelledby="relayTitle">
       <div class="relay-header">
         <strong id="relayTitle"></strong>
@@ -51,7 +52,10 @@ function mount(form, saved, normalize, requestList) {
 
   const get = id => host.querySelector("#" + id);
   const provider = get("playerApiProvider"), base = get("playerApiBaseUrl"), key = get("playerApiKey");
-  const chat = get("playerApiModel"), vision = get("playerApiVisionModel");
+  const chat = get("playerApiModel"), vision = get("playerApiVisionModel"), temperature = get("playerApiTemperature"), temperatureValue = get("playerApiTemperatureValue");
+  temperature.value = String(saved.temperature ?? 0.9);
+  const updateTemperatureLabel = () => temperatureValue.textContent = Number(temperature.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+  updateTemperatureLabel(); temperature.addEventListener("input",updateTemperatureLabel);
   const load = get("relayLoad"), status = get("relayStatus"), picker = get("relayPicker");
   const search = get("relaySearch"), results = get("relayResults");
   const choices = host.querySelectorAll("[data-pick]");
@@ -76,10 +80,10 @@ function mount(form, saved, normalize, requestList) {
     pending = null;
     if (picker.open) picker.close();
     results.replaceChildren();
-    choices.forEach(button => button.hidden = true);
+    choices.forEach(button => button.disabled = true);
     models = [];
     load.disabled = false;
-    load.textContent = "讀取模型清單";
+    load.textContent = "讀取可用模型";
     notice("");
   }
   function origin() {
@@ -193,7 +197,9 @@ function mount(form, saved, normalize, requestList) {
   search.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
 
   load.addEventListener("click", async () => {
-    if (active !== "custom" || pending || !prepare(msg => notice(msg, true))) return;
+    if (pending || !prepare(msg => notice(msg, true))) return;
+    if (!key.value.trim()) { notice("請先填入 API Key", true); return; }
+    if (active === "custom" && !base.value.trim()) { notice("請先填入中轉站網址", true); return; }
     const controller = pending = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
     const apiConfig = {provider:active, baseUrl:base.value, apiKey:key.value};
@@ -205,21 +211,21 @@ function mount(form, saved, normalize, requestList) {
       const data = await response.json().catch(() => null);
       if (controller !== pending || !form.isConnected) return;
       if (!response.ok || !Array.isArray(data?.models) || !data.models.length) {
-        notice(data?.error || "這個站沒有提供模型清單，可手動填寫模型 ID", true);
+        notice(data?.error || "目前無法取得模型清單，請確認 API Key 與服務商支援情況", true);
         return;
       }
       models = data.models;
-      choices.forEach(button => button.hidden = false);
+      choices.forEach(button => button.disabled = false);
       notice((data.truncated ? "顯示前 " : "已讀取 ") + models.length + " 個模型，點「選擇」可搜尋");
       if (form.getClientRects().length && form.closest("#appWindow")?.classList.contains("visible")) choose(chat);
     } catch {
-      if (controller === pending) notice("無法讀取清單，請稍後再試或手動填寫模型 ID", true);
+      if (controller === pending) notice("無法讀取模型清單，請稍後再試", true);
     } finally {
       clearTimeout(timer);
       if (controller === pending) {
         pending = null;
         load.disabled = false;
-        load.textContent = models.length ? "更新模型清單" : "讀取模型清單";
+        load.textContent = models.length ? "更新模型清單" : "讀取可用模型";
       }
     }
   });
