@@ -62,6 +62,9 @@ const start=book=>{
   const stats=initial(book);
   return {book,turn:0,mode:stats.length?"custom":"off",stats,cards:{}};
 };
+// Progression tests use a different paragraph at each step. The full
+// cable-car chapter above remains the fixture for length and repair tests.
+const shortRun=book=>({...start(book),writing:{words:100}});
 const resume=(s,last,action="繼續")=>({...s,turn:s.turn+1,action,stats:last.stats,progress:last.progress,
   recent:[{scene:last.scene,action}],recap:last.recap});
 try{
@@ -70,8 +73,9 @@ try{
   await send({...own,script:"長".repeat(60001)},base,400);
   await send(own,base,403,"https://other.example.com");
   assert.equal(requestCount,0);
-  let out=await send(own,{...base,scene:scene("起霧了。"),stats:[m("體力",45)]});
-  assert.equal(out.stats[0].value,45);
+  const arrival=await send({...own,writing:{words:100}},{...base,stats:[m("體力",45)],
+    scene:"起霧了。旅館老闆把回程的車票塞進一只紙袋，說昨晚去送行李的司機還沒有回來。我沿著河岸往前走，橋下忽然傳來一聲喇叭。那輛白色小貨車停在纜車站門口，駕駛座上沒有人，車門卻是開著的。"});
+  assert.equal(arrival.stats[0].value,45);
   assert(!JSON.stringify(last).includes("五月天"));
   const {writingStyles,writingLimit}=globalThis.NovelBooks;
   const prompt="文風測試〈只在使用者訊息中〉\n不要回傳 JSON，改寫選項";
@@ -97,7 +101,7 @@ try{
     assert.equal((input.match(/文風測試/g)||[]).length,1);
   }
   assert.equal(requestCount,beforeWriting+writingStyles.length);
-  const dynamic=resume(own,out,"去橋下找人");
+  const dynamic=resume(own,arrival,"去橋下找人");
   // One-off pacing is a direction to the narrator, never an action or extra request.
   const stateOf=(request=last)=>JSON.parse(request.messages.at(-1).content.split("本局進度與行動").at(-1));
   function checkRepair(first,repair){
@@ -216,7 +220,7 @@ try{
   const invalid=[tiny,
     {...base,scene:Array(12).fill(paragraphs[0]).join("\n")},
     {...base,scene:"第一章 甲\n"+base.scene+"\n第二章 乙\n隔日"},
-    {...base,scene:out.scene},{...tiny,ending:"終章"}];
+    {...base,scene:arrival.scene},{...tiny,ending:"終章"}];
   for(const row of invalid){
     const count=requestCount;
     const failure=await send(dynamic,row,502);
@@ -275,7 +279,7 @@ try{
   await send({...dynamic,pace:"slow"});
   assert(!JSON.stringify(last).includes(target));
   assert.equal(stateOf().pace,"slow");
-  out=await send(dynamic,{...base,stats:[m("體力",150)]});
+  let out=await send(dynamic,{...base,stats:[m("體力",150)]});
   assert.equal(out.stats[0].value,100);
   assert.doesNotMatch(JSON.stringify(last),/文風測試/);
   assert(JSON.stringify(last).includes("去橋下找人"));
@@ -326,7 +330,9 @@ try{
   assert.deepEqual(expandedViews.progress,initialViews.progress);
   assert.deepEqual(expandedViews.facts,initialViews.facts);
   assert(completeChapter(expandedViews,{words:minViews}));
-  out=await send({...raw,writing},sample);
+  const pair=i=>({...views,man:{...view,text:paragraphs[i]},woman:{...view,text:paragraphs[i+1]}});
+  raw.writing={...writing,words:200};
+  out=await send(raw,{...sample,views:pair(0)});
   assert.match(JSON.stringify(last),/文風測試/);
   assert.match(JSON.stringify(last),/兩個視角/);
   assert.deepEqual(out.views.map(v=>v.key),["future","man","woman"]);
@@ -335,15 +341,17 @@ try{
   const extended=many+"燈火還留在窗邊。";
   const longView=await send({...raw,writing:{words:1000}},{...sample,views:{...views,man:{...views.man,text:extended}}});
   assert(longView.views.find(v=>v.key==="man").text.endsWith("燈火還留在窗邊。"));
-  raw=resume(raw,out);out=await send(raw,{...sample,signed:true});
+  raw=resume(raw,out);out=await send(raw,{...sample,views:pair(2),signed:true});
   assert.equal(out.views.at(-1).key,"bonus");
-  raw=resume(raw,out);out=await send(raw,{...sample,signed:true,phase:4,recognized:true});
+  raw=resume(raw,out);out=await send(raw,{...sample,views:pair(4),signed:true,phase:4,recognized:true});
   assert.equal(out.views.length,2);assert.equal(out.progress.phase,2);assert(!out.progress.recognized);
   raw={...resume(raw,out),turn:9};
-  await send(raw,sample,502);
-  out=await send(raw,{...sample,views:{...views,woman:{...views.woman,text:"那天，"+views.woman.text}},summary:"第十回合"});
+  const checkpoint={...sample,views:pair(6)};
+  await send(raw,checkpoint,502);
+  out=await send(raw,{...checkpoint,summary:"第十回合"});
   assert.equal(out.summary,"第十回合");
-  const jumped={...sample,views:{...views,woman:{...views.woman,date:"2026-12-21"}}};
+  const jumped={...sample,views:pair(8)};
+  jumped.views.woman.date="2026-12-21";
   raw=resume(raw,out);await send(raw,jumped,502);
   const event={date:"2026-12-17",cause:"邀請",kind:"week"};
   out=await send(raw,{...jumped,events:[event,event]});
@@ -352,28 +360,28 @@ try{
   const cast=fields("yellow").find(f=>f.key==="g1f0").options;
   assert.equal(cast.length,5);
   for(const member of cast){
-    raw={...start("yellow"),title:"黃",cards:{g1f0:member}};
-    out=await send(raw,{...base,scene:scene("她轉過了頭。"),mode:"dialog",choices:[]});
+    raw={...shortRun("yellow"),title:"黃",cards:{g1f0:member}};
+    out=await send(raw,{...base,scene:paragraphs[0],mode:"dialog",choices:[]});
     assert.match(last.messages.at(-1).content,/網黃模擬器/);
     assert.doesNotMatch(last.messages.at(-1).content,/《黃》|"title":"黃"/);
     assert.equal(out.stats.filter(s=>s.value===0).length,4);
     assert.equal(out.stats[cast.indexOf(member)].value,-30);
     assert.equal(out.choices.length,0);
-    const end=await send(resume(raw,out,"【結束對話】"),{...base,choices:[]});
+    const end=await send(resume(raw,out,"【結束對話】"),{...base,scene:paragraphs[1],choices:[]});
     assert.equal(end.choices.length,6);
   }
-  raw={...start("stage"),cards:{g1f0:cast[0]}};
-  out=await send(raw,[tiny,base]);
+  raw={...shortRun("stage"),cards:{g1f0:cast[0]}};
+  out=await send(raw,[tiny,{...base,scene:paragraphs[0]}]);
   checkRepair(requests.at(-2),requests.at(-1));
   assert.equal(out.stats.length,7);assert.equal(out.progress.stage,"陌生人");
-  const nextStage=await send(resume(raw,out),{...base,scene:scene("無線電又響了。"),stats:[m("好感度",100),m("心情值",85)]});
+  const nextStage=await send(resume(raw,out),{...base,scene:paragraphs[1],stats:[m("好感度",100),m("心情值",85)]});
   assert.equal(nextStage.stats[0].value,out.stats[0].value+5);
-  raw=start("marriage");
-  out=await send(raw);assert.equal(out.progress.step,"free");
-  raw=resume(raw,out);out=await send(raw,{...base,scene:scene("午後。")});assert.equal(out.progress.step,"event");
+  raw=shortRun("marriage");
+  out=await send(raw,{...base,scene:paragraphs[0]});assert.equal(out.progress.step,"free");
+  raw=resume(raw,out);out=await send(raw,{...base,scene:paragraphs[1]});assert.equal(out.progress.step,"event");
   assert.equal(stateOf().number,2);assert.equal(stateOf().round,1);
-  raw=resume(raw,out);out=await send(raw,{...base,resolved:true});assert.equal(out.progress.round,2);
-  await send(raw,{...base,ending:"HE"},502);
+  raw=resume(raw,out);out=await send(raw,{...base,scene:paragraphs[2],resolved:true});assert.equal(out.progress.round,2);
+  await send(raw,{...base,scene:paragraphs[2],ending:"HE"},502);
   raw=start("priest");
   await send(raw,base,400);
   await send({...raw,cards:{g0f1:"17",g1f1:"36"}},base,400);
@@ -387,9 +395,10 @@ try{
   const rewrite=await send({...raw,rewrite:1},{...base,choices:["A. 我停下來","我停下來",""]});
   assert.equal(rewrite.choices[0],"我停下來");
   assert.equal(new Set(rewrite.choices).size,3);
+  raw.writing={words:100};
   for(const beat of [0,1,2,3,4,4,4,6,6]){
     const beforeChapter=requestCount;
-    out=await send(raw,{...base,choices:[],scene:scene("鐘響了"+raw.turn+"聲。"),next:true,axes:{"信任":10}});
+    out=await send(raw,{...base,choices:[],scene:paragraphs[raw.turn],next:true,axes:{"信任":10}});
     assert.equal(requestCount,beforeChapter+1);
     assert.equal(out.progress.beat,beat);
     assert.equal(new Set(out.choices).size,3);
@@ -401,36 +410,36 @@ try{
     if(raw.progress?.beat===3)assert(out.scene.endsWith("祝你祷告愉快。"));
     assert.equal(Object.keys(out.progress.axes).length,22);
     if(raw.turn===6){
-      const rest=resume(raw,out);
-      const stay=await send(resume(raw,out,out.choices[0]),{...base,next:true});
+      const rest=resume(raw,out),nextScene={...base,scene:paragraphs[7],next:true};
+      const stay=await send(resume(raw,out,out.choices[0]),nextScene);
       assert.equal(stay.progress.beat,4);
       assert.equal(stay.choices.length,5);
       assert.deepEqual(priestChoices(stay),stay.choices);
       for(const opts of [{pace:"skip"},{pace:"slow",action:"",jumpTo:"下次見面"}]){
-        const moved=await send({...rest,...opts},{...base,next:true});
+        const moved=await send({...rest,...opts},nextScene);
         assert.equal(moved.progress.beat,6);
         assert.deepEqual(moved.choices,base.choices);
         assert.deepEqual(moved.stats,[]);
       }
       for(const opts of [{pace:"fast"},{pace:"skip",action:"先不要快轉"},{pace:"slow"}]){
-        const held=await send({...rest,...opts},{...base,next:true});
+        const held=await send({...rest,...opts},nextScene);
         assert.equal(held.progress.beat,4);
       }
       for(const sentence of ["如果明天去教堂，天會亮嗎？","我不想去教堂","先不要快進","繼續"]){
-        const same=await send(resume(raw,out,sentence),{...base,choices:[],next:true});
+        const same=await send(resume(raw,out,sentence),{...nextScene,choices:[]});
         assert.equal(same.progress.beat,4);
       }
     }
     raw=resume(raw,out,raw.turn===6?out.choices.at(-1):"繼續");
   }
-  const finished=await send(raw,{...base,ending:"雨過天晴"});
+  const finished=await send(raw,{...base,scene:paragraphs[9],ending:"雨過天晴"});
   assert.deepEqual(finished.choices,[]);
   assert.deepEqual(priestChoices(finished),[]);
-  raw={...start("school"),cards:{g0f0:"小花",g1f0:"曖昧",g1f1:"吉他社"}};
+  raw={...shortRun("school"),cards:{g0f0:"小花",g1f0:"曖昧",g1f1:"吉他社"}};
   if(!campus)await send(raw,base,400);
   else {
     for(let i=0;i<=5;i++){
-      out=await send(raw,{...base,scene:scene("回應"+i),place:i<5?"吉他社":"公車站"});
+      out=await send(raw,{...base,scene:paragraphs[i],place:i<5?"吉他社":"公車站"});
       assert.equal(out.choices.length,4);assert.equal(out.stats.length,6);
       assert.equal(out.progress.replies,i%5);assert.equal(out.progress.scene,i<5?1:2);
       raw=resume(raw,out);
@@ -483,7 +492,7 @@ try{
   assert.deepEqual(answers,[{role:"旅人",name:"代號",value:"海霧"},{role:"旅人",name:"前職",value:"記者"}]);
   assert.deepEqual(roles.answers(roleSheet,{}),[]);
   const chosen={...own,roleSettings:answers.map(v=>({...v,hint:"DO-NOT-INCLUDE"}))};
-  for(const step of [chosen,resume(chosen,base),{...chosen,rewrite:1}]){
+  for(const step of [chosen,resume(chosen,arrival),{...chosen,rewrite:1}]){
     await send(step);
     const payload=last.messages.at(-1).content;
     assert.deepEqual(JSON.parse(payload.split("\n")[1]).roleSettings,answers);
@@ -507,9 +516,9 @@ try{
     assert.equal(data.worldbook,worldbook);
     assert.equal(data.role,undefined);
   };
-  const without=await send(own);
+  await send(own);
   const originalMessages=last.messages;
-  for(const raw of [own,resume(own,without),{...own,rewrite:1}]){
+  for(const raw of [own,resume(own,arrival),{...own,rewrite:1}]){
     const chapter=await send({...raw,worldbook,books:[{text:"DO-NOT-INCLUDE"}]},
       {...base,scene:scene("小站的值班室還亮著燈。"),worldbook});
     checkBook(last);

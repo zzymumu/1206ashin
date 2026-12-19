@@ -127,7 +127,8 @@ function paper(api){
     else if(cr.top<min)page.scrollTop-=min-cr.top;
   }
   function layout(){
-    if(!here())return;
+    // Keep the current marks while the keyboard owns a provisional DOM.
+    if(!here()||composing||commitFrame)return;
     let fold=0,number=0,html='',heads=[];
     for(const [i,line] of lines().entries()){
       const k=line.dataset.kind,rank=k==='heading'?1:k==='sub'?2:0;
@@ -180,40 +181,56 @@ function paper(api){
   // article-level offsets between siblings. Leave normal input untouched.
   function normalize(target){
     const nodes=Array.from(target.childNodes);
+    // WebKit can discard the paragraph itself when replacing marked text.
+    // Reuse only the block formatting of the corresponding model row.
+    // A multi-line deletion has no such 1:1 mapping.
+    function restoreBlock(line,i){
+      const row=target.childElementCount===rows.length?rows[i]:null;
+      line.dataset.kind=keys.has(row?.kind)?row.kind:i?'body':'title';
+      if(row?.kind==='todo'&&row.done)line.dataset.done='1';
+      if(row?.level)line.dataset.level=Math.min(+row.level,5);
+      if(row?.fold)line.dataset.fold='1';
+    }
     if(!nodes.length||nodes.length===1&&nodes[0].nodeName==='BR'){
-      target.innerHTML=html({kind:'title',runs:''});
+      target.innerHTML='<div><br></div>';
+      restoreBlock(target.firstElementChild,0);
       if(target===body&&active&&body.contains(getSelection()?.focusNode))jump(0);
       return;
     }
     const sel=target===body&&getSelection();
     const keep=sel&&body.contains(sel.anchorNode)&&body.contains(sel.focusNode);
+    const unformatted=el=>!el.dataset?.kind&&!el.dataset?.grid&&!el.dataset?.media;
     const endpoint=(node,offset)=>{
       if(node!==target)return ()=>[node,offset];
-      const adjacent=nodes[offset]||nodes[offset-1],after=offset===nodes.length;
+      const after=offset===nodes.length||offset>0&&unformatted(nodes[offset-1])&&!unformatted(nodes[offset]);
+      const adjacent=nodes[after?offset-1:offset];
       return ()=>{
         const parent=adjacent.parentNode;
+        if(parent===target&&adjacent.dataset.kind)return [adjacent,after?adjacent.childNodes.length:0];
         return [parent,Array.prototype.indexOf.call(parent.childNodes,adjacent)+(after?1:0)];
       };
     };
     const anchor=keep&&endpoint(sel.anchorNode,sel.anchorOffset);
     const focus=keep&&endpoint(sel.focusNode,sel.focusOffset);
-    let wrap=null,moved=false;
+    let wrap=null,index=0;
+    const missing=[];
     for(const child of nodes){
       if(child.nodeName==='DIV'){
         wrap=null;
-        if(!child.dataset.kind&&!child.dataset.grid&&!child.dataset.media)child.dataset.kind='body';
+        if(unformatted(child))missing.push([child,index]);
+        index++;
         continue;
       }
       if(!wrap){
         wrap=document.createElement('div');
-        wrap.dataset.kind=child===target.firstChild?'title':'body';
+        missing.push([wrap,index++]);
         target.insertBefore(wrap,child);
       }
       wrap.append(child);
-      moved=true;
       if(child.nodeName==='BR')wrap=null;
     }
-    if(keep&&moved){
+    for(const [line,i] of missing)restoreBlock(line,i);
+    if(keep&&missing.length){
       sel.setBaseAndExtent(...anchor(),...focus());
       remember();
     }
@@ -225,7 +242,7 @@ function paper(api){
     const source=composing||commitFrame?body.cloneNode(true):body;
     normalize(source);
     const list=Array.from(source.children,extract),serialized=JSON.stringify(list);
-    if(serialized===last&&!unwritten){dirty=false;return true}
+    if(serialized===last&&!unwritten){rows=list;dirty=false;return true}
     const text=list.map(textOf).join('\n');
     if(fresh&&!text.trim()&&!list.some(r=>r.media||r.cells)&&!unwritten&&!note.saved){rows=list;dirty=false;return true}
     const updated=Date.now(),next={...note,rows:list,updated,text,dynamic:false,saved:true};

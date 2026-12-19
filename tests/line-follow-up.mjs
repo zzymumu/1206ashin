@@ -322,5 +322,9 @@ test("the phone and scheduler keep a busy cue when the next sync stops listing t
   await s.tick(job.at);
   assert.equal(p.rows[1].content,s.sent[1].body);
   assert.doesNotMatch(p.rows[1].content,wakeWords);
-  assert.match(p.rows[1].content,/忙|方便|抽不開身|時間/);
+  // A valid gentle line may say "慢慢來喔" without naming the busy slot.
+  // Check the retained cue itself, regardless of which line the device draws.
+  assert.equal(job.cue,"gentle");
+  assert.equal(p.rows[1].content,daily.followText({...plan,stage:"dating",followScope:job.scope,focus:[]},"local-device",job));
+  assert.match(p.rows[1].content,/忙|方便|抽不開身|時間|妳那邊還順利嗎？慢慢來喔/);
 });

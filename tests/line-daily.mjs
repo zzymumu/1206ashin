@@ -52,7 +52,8 @@ for (const stage of ['new','friends','close','romantic','dating','conflict','reu
 // Only the proactive message preference is exposed in the phone UI.
 const phone=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.doesNotMatch(phone,/open-note-settings|lineNoteSettingsForm|scheduleLineDailyNote|sendLineDailyNote|lineNoteTimer/);
-const render=phone.slice(phone.indexOf('  function lineProactiveSettingsPage('), phone.indexOf('  function openLineProactiveSettings('));
+const status=phone.slice(phone.indexOf('  function linePushStatusText('),phone.indexOf('  function lineRefreshPushStatus('));
+const render=status+phone.slice(phone.indexOf('  function lineProactiveSettingsPage('), phone.indexOf('  function openLineProactiveSettings('));
 for (const enabled of [true,false]) {
   const characters={[daily.hero]:{enabled}};
   const page=runInNewContext(render+'\nlineProactiveSettingsPage()',{

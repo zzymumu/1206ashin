@@ -193,7 +193,7 @@ test("memory browsing searches accepted prose, hiding private notes, clues, choi
   assert.equal(excerpts(views,hidden).length,0);
 });
 
-test("only substantial chapter copies are blocked, even beyond the recent window",()=>{
+test("older chapters outside the recent window still block wholesale copies",()=>{
   const {repeated}=phone.NovelBooks.memory;
   const run=runOf(80);
   const scene=Array.from({length:55},(_,i)=>"順著第"+i+"張車票上的地址，按響第"+i+"號門鈴。").join("\n");
@@ -202,7 +202,66 @@ test("only substantial chapter copies are blocked, even beyond the recent window
   assert.equal(repeated(run.history,{scene:scene.slice(0,-20)+"最後一間沒有人。"}),12);
   assert.equal(repeated(run.history,{scene:scene.slice(0,260)+verse}),0);
   assert.equal(repeated(run.history.slice(0,11),{scene}),0);
-  assert.match(source("assets/novel-simulator.js"),/memory\.repeated\(source\.history,body\.chapter\)/);
+  assert.match(source("assets/novel-simulator.js"),/memory\.repeated\(source\.history,body\.chapter,input\.requiredContent\)/);
+});
+
+test("the reader catches pasted or lightly edited passages across a checkpoint, keeping short references",()=>{
+  const {repeated}=phone.NovelBooks.memory;
+  const old="阿原蹲在三號櫃旁邊，從工具箱裡挑出一把尖嘴鉗。他把那截斷掉的鑰匙夾出來，慢慢擱在妳攤開的掌心。齒尖還沾著半乾的藍色油漆。";
+  const ending="站長掏出一把備用鑰匙，把它遞給阿原，轉頭問妳要不要現在就開櫃子。";
+  const fresh="櫃門打開，擱板上卻沒有木盒。那張撕成兩半的寄物單被人重新貼好，背面多了一行鉛筆字，畫的是從車站到漁港的路。";
+  const history=runOf(10).history;
+  history[7].scene=old+"\n妳把斷掉的鑰匙交給站長。";
+  history[9].scene="站長從口袋裡摸出一串鑰匙。"+ending;
+  const before=clone(history);
+  assert.equal(repeated(history,{scene:ending+"\n"+fresh}),10);
+  const edited=old.replace("三號","三号").replace("挑出","取出").replace("擱","放").replaceAll("，","\n");
+  assert.equal(repeated(history,{scene:"燈忽然熄了。"+edited+"\n"+fresh+verse}),8);
+  assert.equal(repeated(history.slice(0,7),{scene:edited+fresh}),0);
+  assert.equal(repeated(history,{scene:"「齒尖還沾著半乾的藍色油漆。」"+fresh}),0);
+  assert.equal(repeated(history,{scene:fresh,choices:[old],changes:[{fact:ending}]}),0);
+  assert.equal(repeated(history,{views:[{text:fresh},{text:edited}],scene:fresh}),8);
+  assert.deepEqual(clone(history),before);
+});
+
+test("a required literal may recur once within fresh prose, never exempting a whole chapter",()=>{
+  const {repeated}=phone.NovelBooks.memory;
+  const letter="請在第一班車駛出月台以前到北邊的售票口，把妳手上的舊車票交給那個穿灰色外套的女人。";
+  const rule="讀出信裡這句話「"+letter+"」";
+  const history=[{scene:"她從包裡取出信封，紙上寫著「"+letter+"」"}];
+  const scene="擴音器裡傳來熟悉的嗓音。「"+letter+"」\n排隊的人同時回頭，只有一名婦人往出口跑去，外套被她扔進了垃圾桶。";
+  assert.equal(repeated(history,{scene}),1);
+  for(const required of [rule,[rule]]){
+    assert.equal(repeated(history,{scene},required),0);
+    assert.equal(repeated(history,{scene:scene+letter},required),1);
+    assert.equal(repeated(history,history[0],required),1);
+  }
+});
+
+test("long multi-view scenes keep each clipped ending with its speaker, never resending visible prose",async()=>{
+  const run=runOf(10,"years"),last=run.history.at(-1);
+  const man="他把火車票折好，遞給值班的站務員。",woman="她拿起電話，撥通了站長辦公室的分機。";
+  last.views=[
+    {key:"man",label:"男主視角",date:"2026-10-10",time:"11:30",place:"車站",text:man,privateRecord:"局外註記"},
+    {key:"woman",label:"女主視角",date:"2026-10-10",time:"12:10",place:"旅館",text:woman},
+    {key:"bonus",label:"隊友彩蛋",text:"牆角的收音機。".repeat(500)+"唱盤上是校歌。"}
+  ];
+  last.scene=last.views.map(v=>v.label+"\n"+v.text).join("\n");
+  last.summaryThrough=10;
+  last.summary="阿原從車站往月台走去，妳還在旅館等消息。兩人約好一拿到車票就先打電話報平安。";
+  run.draft="我請接電話的人幫忙轉告站長";
+  const packet=pack(run);
+  assert.equal(packet.recent.length,1);
+  assert.equal(packet.recent[0].scene,last.scene.slice(-3200));
+  const {state}=await capture(packet);
+  assert.equal(state.action,run.draft);
+  for(const [label,stop] of [["男主視角",man],["女主視角",woman]]){
+    assert.ok(state.recall.some(r=>r.n===10&&r.text.includes(label)&&r.text.endsWith(stop)));
+  }
+  assert.doesNotMatch(JSON.stringify(state.recall),/局外註記|唱盤上是校歌/);
+  last.views.pop();
+  last.scene=last.views.map(v=>v.text).join("\n");
+  assert.doesNotMatch(JSON.stringify(pack(run).storyMemory),/撥通了站長|值班的站務員/);
 });
 
 test("ordinary chapters keep changes without asking for a per-turn recap or synthesizing a summary",async()=>{

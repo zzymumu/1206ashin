@@ -65,14 +65,31 @@ const paper={
       "去拿修好的音箱\n那條有問題的線一起帶去",
       "洗米先按下去\n出門買蛋跟蔥",
       "帶延長線\n拿牆邊那支吉他架",
-      "還片\n順便買消夜，鹽酥雞多加蒜"
+      "還片\n順便買消夜，鹽酥雞多加蒜",
+      "帶上次那張估價單\n問他換胎要等多久",
+      "米酒\n一大塊薑\n雞腿請他剁好",
+      "把白板拍下來\n第二首移到後面\n再印一份歌單",
+      "領錢\n拿改好的褲子，記得試穿",
+      "煮麵先撈一碗湯起來\n關火再拌蛋"
     ],
     aside:[
       "那顆球有進啦，我在這邊寫下來",
       "換完弦才想起來，剛剛要彈什麼啊",
       "那個和弦按得到，手放開就好痠喔",
       "鹽酥雞那攤又休息，我跟他到底誰比較忙",
-      "球場今天都沒人，啊我沒帶球"
+      "球場今天都沒人，啊我沒帶球",
+      "滷肉飯要吃後面巷子那間，前面那間不行",
+      "左手小指的繭又回來了，讚",
+      "新買的枕頭太高，有人要嗎",
+      "我收回剛才那句不餓",
+      "試了半天，還是拔掉那顆比較爽",
+      "想找一天去海邊晃晃，自己開車去",
+      "幹，好想吃我媽煮的那個湯",
+      "這件洗完縮水了吧。應該是吧",
+      "熱炒那家禮拜三公休，第三次了",
+      "有空想把以前練到一半放棄的那首練完",
+      "我終於知道樓上每天在拖什麼了，乒乓球桌",
+      "麥克風上面那圈紅膠帶是我的"
     ],
     diary:[
       '今天打球輸兩分。最後一球空檔那麼大我居然傳掉，洗完澡還在想\n下次那球我自己來',
@@ -80,7 +97,19 @@ const paper={
       '今天有忍住沒去動那顆旋鈕。整首彈完，還真的沒差多少',
       '本來只要換一條弦，換著換著連指板都擦了。現在這把很帥，我要再彈一下',
       '今天經過球場，旁邊有個弟弟一直在練左手上籃。我站在那邊看了好久，好想下去打喔',
-      '剛才炒飯有成功，飯要冰過，蛋先下。寫一下，不然下次我又會搞反'
+      '剛才炒飯有成功，飯要冰過，蛋先下。寫一下，不然下次我又會搞反',
+      '去配鑰匙，老闆看一眼就說這支他配過。我說對啊上個月\n他就不講話了',
+      '唱到最後一遍，大家都以為要收了，有個人又從頭來。結果也沒人走，還越彈越大聲\n很久沒這樣了',
+      '拆下來洗的那個電風扇裝回去了，多一顆螺絲\n先不要開到三',
+      '到家發現還有半小時才開打。躺一下起來已經第三節了，還好有看到最後',
+      '那個便當的菜脯好吃，問可不可以單買，阿姨直接裝一包給我。明天再去捧場',
+      '騎過頭乾脆繞了一圈以前住的地方，樓下那攤麵居然還在。點了跟以前一樣的，大乾加餛飩湯',
+      '錄完聽到一聲很大聲的「水喔」\n欸這個不要剪掉，我要留',
+      '在家整整一天，電話都沒響。傍晚下去丟個垃圾，回來三通',
+      '換了一家剪頭髮，講短一點，他真的很敢剪\n這幾天先戴帽子',
+      '丟了滿滿一袋東西。那件領口鬆到快掉下來的又被我拿回來了，在家穿很舒服啊',
+      '原本要下去跑個三圈，第二圈遇到熟人，兩個人站著聊到燈都熄了。算兩圈好了',
+      '試著不看譜從頭彈，倒是過了。現在要我講第二段怎麼接的我還真的講不出來'
     ],
     love:[
       '我去排就好，妳快到了再跟我講',
@@ -90,7 +119,11 @@ const paper={
       '剛才打球投進一個很遠的，我第一個反應居然是往場邊看。啊妳又沒來\n下次要來看我打啦',
       '我在想下次要帶妳去哪，想了半天，覺得買個東西兩個人坐在路邊吃也滿好的\n反正我就想見妳啊',
       '本來有一堆話想跟妳講，結果現在只記得我很想妳。其他的等見面再說',
-      '今天煮的咖哩有留一份沒加辣的\n嗯，妳的'
+      '今天煮的咖哩有留一份沒加辣的\n嗯，妳的',
+      '改天兩個人去打保齡球好不好，我看了一下，開到很晚',
+      '妳那邊要是還沒吃，等我一下，我也還沒',
+      '剛試完一把很好聽的木吉他。想了一下，還是想把錢留著跟妳出去玩',
+      '剛才剪指甲突然想起來，妳要是問我最喜歡妳哪裡，我可能會講手\n很好牽啊'
     ]
   },
   ashin:{
@@ -123,14 +156,31 @@ const paper={
       "買吐司\n草莓醬，小罐的\n鮮奶",
       "帶素描本\n削好兩支鉛筆\n別忘了把筆也帶走喔",
       "洗枕頭套\n把藏在床底下的襪子撿回來",
-      "錄一下副歌\n再聽一次昨天那個比較慢的"
+      "錄一下副歌\n再聽一次昨天那個比較慢的",
+      "量一下窗戶多寬\n找一塊光會透進來的布",
+      "白色的鞋帶\n一把舊牙刷，刷鞋子用",
+      "跟老闆要一張菜單\n圈出下次想吃的",
+      "印兩張原來大小的\n再縮小一半印一張看看",
+      "記一下電影開演時間\n去樓下買一包酸梅"
     ],
     aside:[
       "橡皮擦好像真的有腳餒",
       "想到一個字，唸起來剛剛好，寫出來好醜喔",
       "我決定再賴床五分鐘，從看到這行開始算 🤭",
       "巷口那隻橘的今天有回我一句耶",
-      "剛剛把想吃的東西畫下來，現在更餓了"
+      "剛剛把想吃的東西畫下來，現在更餓了",
+      "公車最後一排的中間，坐起來好像當皇帝",
+      "我想要一個很大很大的碗，泡麵加蛋才不會跑出來",
+      "「龜」這個字，小時候到底是怎麼學會的啊",
+      "有一朵雲長得很像澎湖，旁邊還有小的",
+      "還是原來的封面好，改回來喔",
+      "有人在樓下吹直笛，差最後兩個音了，加油啊",
+      "好想去動物園看一下貘本人",
+      "買到了一顆有兩個蛋黃的茶葉蛋，捨不得吃掉第二個",
+      "電梯裡面那首歌，我已經會唱第二部了",
+      "小時候以為大人可以每天吃冰，對齁，我現在可以了",
+      "右邊那隻拖鞋好像比較常出門",
+      "這間戲院散場從旁邊出去，會直接走進夜市耶"
     ],
     diary:[
       '今天在紙上畫了一個很兇的人，畫到眉毛的時候筆沒水了。換一支筆回來看，他好像有點委屈，就捨不得把眉毛補上去了',
@@ -138,7 +188,19 @@ const paper={
       '今天沒寫出幾個字，倒是把旁邊那張紙畫得滿滿的。滿喜歡右下角那個小人的，明天看看他可以跑去哪裡',
       '剛剛的雨很大，騎樓下站了一整排人。我本來有帶傘，聽他們聊天聽到忘了要走',
       '畫了一隻貓，覺得哪裡怪怪的，跑去看了一下樓下那隻。原來是我把牠畫得太客氣了',
-      '有一句想了很久，今天洗頭洗到一半突然會唱了。泡泡還在耳朵裡，我就一直唱一直唱，怕它又不見'
+      '有一句想了很久，今天洗頭洗到一半突然會唱了。泡泡還在耳朵裡，我就一直唱一直唱，怕它又不見',
+      '站在路邊等車，看到一個小朋友每踩到一格白的就要跳一下。輪到我過的時候才發現，欸，隔得滿遠的耶',
+      '整理抽屜找到一張很久以前的電影票。電影在演什麼忘光了，倒是記得那天冷氣很冷，兩隻手都縮在袖子裡',
+      '麵包店快打烊的時候只剩下一個菠蘿。跟它對看了一下\n好啦，走吧',
+      '剛才那首歌錄到一半，有人推門進來問要不要吃飯。重聽的時候才知道我答應得有多快',
+      '把剛洗好的被單鋪好，躺上去試了一下\n醒來天已經黑了，還有一顆枕頭在外面曬太陽',
+      '等紅燈的時候一直在看對面的招牌，少亮了一個字。綠燈了才發現我在等它亮',
+      '差一點就把那張紙丟了，翻過來有一隻穿雨鞋的小象。什麼時候畫的啊\n先夾在書裡',
+      '搭到一班很空的車，前面一個阿嬤提著一盆花。每次轉彎她都會扶一下那朵最大的，好可愛喔',
+      '把整段唱完，自己最喜歡的是最後那個「嗯」。剛才試著再嗯一次，就沒有那麼好了',
+      '想吃小時候那種有紅豆的牛奶冰，走了三家才找到。打開來還是先咬最下面比較白的地方',
+      '本來只是去買膠水。回來多了一包色紙，摺了兩隻青蛙，一隻會跳，一隻只會翻面\n膠水呢',
+      '換了個位置坐才看到，原來窗戶外面那棵樹有鳥巢。寫兩個字就要抬頭看一下，牠到現在還沒回來'
     ],
     love:[
       '想跟妳去坐那班慢車，坐很久很久的那種',
@@ -148,7 +210,11 @@ const paper={
       '剛才在紙上畫妳，嘴巴一直畫不好。後來想想是因為我每次想到妳，妳都在笑餒\n下次可不可以乖乖給我看一下，不要故意逗我笑喔',
       '今天走到一半看到一間賣冰的，第一個念頭是妳坐裡面那個位子，我就可以坐妳旁邊\n嗯，我根本還沒看人家賣什麼冰',
       '我很喜歡在這裡寫東西給妳看。妳什麼時候會打開我都不知道，寫完以後又會忍不住跑回來看一下，盒盒盒',
-      '剛才寫了兩個人的名字，寫太近，最後那一筆勾到妳了\n先不擦喔，難得可以牽這麼久'
+      '剛才寫了兩個人的名字，寫太近，最後那一筆勾到妳了\n先不擦喔，難得可以牽這麼久',
+      '下次去夜市想跟妳一人拿一根釣竿，來比賽釣蝦好不好',
+      '想到一件很好笑的事，本來要打在這裡，還是留著講好了\n想聽妳笑',
+      '如果哪天我們兩個都很閒，我想跟妳找一站沒下過車的地方，下車走走',
+      '我先寫在這邊好了，打電話的時候可能會不好意思講\n好想親妳喔'
     ]
   },
   masa:{
@@ -188,7 +254,12 @@ const paper={
       "剛剛那杯不是微糖，那個叫糖",
       "書看到第八十七頁，書籤又不知道死去哪了",
       "唱片買重了，還好其中一張比較貴。哪裡好",
-      "誰發明唱片封套上直接貼價錢的"
+      "誰發明唱片封套上直接貼價錢的",
+      "「微辣」這兩個字到底是誰負責認定的",
+      "那件花襯衫好像也沒那麼醜了。危險",
+      "電影散場先不要開燈好不好，最後那一幕很漂亮欸",
+      "我講話有這麼快喔，剛剛聽自己受訪有點嚇到",
+      "想吃一碗很普通的陽春麵，拜託上面不要放松露"
     ],
     diary:[
       '今天在唱片行聽到一首好聽到不行的，去問店員，他把封面拿起來\n我家有，而且我買過兩次',
@@ -196,7 +267,12 @@ const paper={
       '今天練完回去又聽了一遍。原本一直想塞東西進去的那兩小節，空著其實比較好，明天先試一次',
       '看完一本很喜歡的書，翻到最後那幾頁突然讀得超慢。我決定先不要看作者後記，明天還有東西可以看',
       '今天路邊那間店整張專輯照順序放，終於聽到第二首跟第三首接起來的地方。這才對嘛',
-      '剛才有人問我推薦哪一張，我很認真地挑了半天。人家只是要拿來墊桌腳'
+      '剛才有人問我推薦哪一張，我很認真地挑了半天。人家只是要拿來墊桌腳',
+      '剪頭髮的時候旁邊有個小孩一直跟設計師說再短一點，他媽在後面拚命搖頭\n我整場都在看鏡子裡那兩個人',
+      '附近那間麵店換人做了。湯還好，辣椒整個不對\n有點想知道原來那個阿姨去哪了',
+      '翻到以前寫的樂評，有一段我看了很不爽，正想說這誰寫的\n嗯，下面有署名',
+      '計程車司機一路跟我分析昨天那場球，講到一半到了。我下車才想到，啊到底誰贏',
+      '難得有空去看早場，整排只有我一個人。中間有一段我笑得很大聲，後來才聽到後面也有一個人在笑'
     ]
   },
   stone:{
@@ -236,7 +312,12 @@ const paper={
       "好久沒走這條路了，樹長得好高",
       "原來底片早就拍完了，我還在等那隻鳥回頭",
       "椅子不晃了，換桌子晃",
-      "剛才錄到窗外的雨聲，捨不得剪掉"
+      "剛才錄到窗外的雨聲，捨不得剪掉",
+      "這個杯子的把手剛好可以放三根手指，很好拿",
+      "隔壁在煎蒜頭，害我突然很想煮飯",
+      "游完泳出來，身上還有一點泳池的味道",
+      "那棵芒果樹結果了，最下面那顆伸手就摸得到",
+      "新鞋子踩在這種地板上，每一步都會叫"
     ],
     diary:[
       '今天騎車在橋下停了一下，有人在那邊練薩克斯風。聽他把同一句吹了好幾遍，最後那遍我很喜歡',
@@ -244,7 +325,12 @@ const paper={
       '今天繞到河的另一邊。平常經過的那座橋，從下面看滿漂亮的，下次帶相機來',
       '花了一點時間把椅腳磨平，坐下來彈了半天琴，才發現原本坐著會一直晃。這樣舒服多了',
       '照片洗出來了。有一張忘了對焦，遠遠看反而最喜歡那張，先擺在桌上',
-      '剛剛試著把一段旋律慢慢彈，手指換位置的聲音變得很清楚。我想把那個聲音留下來'
+      '剛剛試著把一段旋律慢慢彈，手指換位置的聲音變得很清楚。我想把那個聲音留下來',
+      '把書桌轉了九十度。坐下來剛好看得到對面屋頂那排鴿子\n先這樣用幾天看看',
+      '市場那個阿伯教我挑鳳梨，說拿兩顆差不多大的，挑重的那一顆。我兩手換來換去，他看不下去，直接幫我挑了',
+      '游到一半，隔壁水道的小朋友終於敢把頭放進水裡了。他一站起來就去找他爸爸，我也跟著轉頭看',
+      '拆開電風扇清了一下，裡面卡了一小條塑膠袋。裝回去開到最強，那個答答答的聲音沒了',
+      '第一次自己揉麵，水加得太多，兩隻手都黏住了。後來用手肘去開水龍頭\n下次旁邊先留一碗乾麵粉'
     ]
   },
   guanyou:{
@@ -284,7 +370,12 @@ const paper={
       "早到半小時，早餐可以慢慢吃了",
       "我把鑰匙放在一定會記得的地方，現在想不起來是哪裡",
       "明明只少一支鼓棒，怎麼多出兩支鼓鎖",
-      "剛把車洗好就下雨，這個時間也抓得太準了"
+      "剛把車洗好就下雨，這個時間也抓得太準了",
+      "地下二樓，藍色柱子，出電梯右轉第三台",
+      "這家的大碗跟小碗差在湯，麵是一樣多的",
+      "剛才那個電話是我自己按掉的，難怪一直等不到人講話",
+      "枕頭兩個疊起來太高，一個又太低",
+      "下次坐靠走道的，我光是要去一下廁所就叫醒兩個人"
     ],
     diary:[
       '今天提早出門，想說路上會塞。結果一路都綠燈，早到了半個鐘頭，剛好可以坐下來慢慢吃早餐',
@@ -292,13 +383,25 @@ const paper={
       '今天去拿眼鏡，老闆說我原來那副其實沒歪，幫我把兩邊調了一下。現在看東西舒服很多，早知道就早點去了',
       '剛剛練到一半，外面有人跟著敲門，我還以為他在跟我對拍。後來才發現人家是真的要進來',
       '今天把袋子裡的東西都拿出來整理，找到兩支鼓鎖。原本還想說等一下要去買，還好有先整理',
-      '剛才把要帶的東西一樣一樣放好，剩最後一樣想不起來。坐下來才發現，還少了這張鼓椅'
+      '剛才把要帶的東西一樣一樣放好，剩最後一樣想不起來。坐下來才發現，還少了這張鼓椅',
+      '去寄東西，地址寫得很仔細，連幾樓之幾都有寫。小姐看了一下問我，請問要寄給誰\n名字沒寫',
+      '便當店老闆娘問我今天怎麼沒來。我說我現在就站在這裡啊，她說平常這個時間我已經吃完了',
+      '剛剛試了一下，從門口走到月台要七分鐘。中間有等一個紅綠燈，帶行李的話還是抓十分鐘比較好',
+      '洗完澡才看到浴室裡有隻小壁虎，一直待在門縫那邊。我拿一張紙等牠爬上來，等到頭髮都乾了',
+      '練完大家都說最後那段有比較快，我回去聽了一下，前面就已經開始快了\n明天從第二段主歌那邊聽'
     ]
   }
 };
 function hash(text){
   let n=0;for(const c of text)n=(Math.imul(n,31)+c.codePointAt(0))>>>0;
   return n;
+}
+// Mix the low digits too. Adjacent calendar dates otherwise make adjacent draws.
+function draw(text){
+  let seed=hash(text);
+  seed=Math.imul(seed^(seed>>>16),0x7feb352d);
+  seed=Math.imul(seed^(seed>>>15),0x846ca68b);
+  return (seed^(seed>>>16))>>>0;
 }
 const audience=f=>f.members.map(m=>m.id).sort().join('|');
 const canSee=(note,f)=>note.audience===audience(f);
@@ -310,35 +413,86 @@ function chooseKind(person,stage,f,context,day){
   const {id}=person,name=subject(f);
   if(/買菜|購物|购物|清單|清单|待辦|待办|採買|要買|要买|要帶|要带/.test(name))return 'list';
   if(/日[記记]|手[帳帐]/.test(name))return stage==='love'&&/戀愛|恋爱|情侶|情侣/.test(name)?'love':'diary';
-  const recent=visibleTo(f,stage).filter(n=>n.by===id).slice(0,6);
-  const roll=hash(f.id+'|'+id+'|'+day)%100;
-  // Leave four to six useful reminders between personal entries, even on date days.
-  if(recent.length>=4&&recent.every(n=>practical(n.kind))&&(recent.length===6||roll<35)){
-    const draw=hash(day+id+f.id)%10;
-    if(stage==='love'&&(draw<3||(context.date&&dayOf(context.date.at)===day)))return 'love';
-    return draw<6?'aside':'diary';
+  if(/碎[唸念]|隨口|随口/.test(name))return 'aside';
+  const visible=visibleTo(f,stage),recent=visible.filter(n=>n.by===id).slice(0,6).map(n=>n.kind);
+  // Ordinary folders can get a thought or diary even on the first day. Vary
+  // each writer's format, with a nudge for kinds missing from the past week.
+  const options=['memo','memo','memo','list','list','aside','aside','aside','diary','diary','diary'];
+  const missing=recent.length===6?options.filter(k=>!recent.includes(k)):[];
+  if(stage==='love'){
+    options.push('love');
+    if(context.date&&dayOf(context.date.at)===day)options.push('love','love');
   }
-  if(recent[0]?.kind==='list')return 'memo';
-  return roll<36||recent.slice(0,3).filter(n=>n.kind==='memo').length===3?'list':'memo';
+  let choices=options.filter(k=>k!==recent[0]&&!(practical(k)&&recent.length>=2&&recent.slice(0,2).every(practical)));
+  if(missing.length)choices=missing;
+  const latest=visible.find(n=>n.day===day&&n.by!=='user');
+  const different=choices.filter(k=>k!==latest?.kind);
+  if(different.length)choices=different;
+  return choices[draw([f.id,id,day,'kind'].join('|'))%choices.length];
 }
-function localEntry(person,stage,folder,day,story,context,kind){
+// Comparison only. Never rewrite stored text, including the player's spelling.
+const fingerprint=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replaceAll('妳','你');
+function signature(text){
+  const normalized=text.split('\n').map(fingerprint).filter(Boolean);
+  const lines=normalized.map(s=>
+    s.replace(/^(?:今天|明天|今晚|等一下|待會|晚點|剛才|剛剛|出門前|回家|記得|別忘了|順便|要去|要|去)+/,'').replace(/[喔啊啦餒耶欸唷呀]+$/,'')||s);
+  // Sorting also catches a reshuffled list. Use character pairs so a change
+  // of punctuation, a few extra words or a different closing won't hide it.
+  const core=lines.sort().join(''),pairs=new Set();
+  for(let i=1;i<core.length;i++)pairs.add(core.slice(i-1,i+1));
+  return {raw:normalized.join(''),core,pairs};
+}
+function similar(a,b){
+  if(a.raw===b.raw||a.core===b.core)return true;
+  const shorter=Math.min(a.core.length,b.core.length),longer=Math.max(a.core.length,b.core.length);
+  if(shorter<4||longer>shorter*2)return false;
+  if(shorter>=6&&(a.core.includes(b.core)||b.core.includes(a.core)))return true;
+  let common=0;
+  for(const pair of a.pairs)if(b.pairs.has(pair))common++;
+  return common*2>=0.66*(a.pairs.size+b.pairs.size);
+}
+// A short cooldown for recurring subjects, even when the wording changes.
+// Keep those subjects available in deliberately themed folders.
+const topics=[/吉他|琴袋|撥片|和弦|琴弦|換.{0,2}弦|導線|音箱|破音|指板/,/球場|打球|籃球|投籃|球鞋|上籃/,
+  /畫|鉛筆|橡皮擦|素描|描圖紙/,/布丁/,/咖哩/,/唱片|專輯/,/眼鏡/,/鼓棒|鼓鎖|鼓椅|小鼓/,
+  /相機|底片|照片/,/鮮奶|牛奶/,/蛋餅/,/咖啡/,/雨傘|下雨|帶傘/,/超商|領包裹|拿包裹/,
+  /喝水|補充水分/,/早點睡|別熬夜|早點休息/,/好好吃飯|記得吃飯/,/好?想[妳你]了?$/];
+function recentHistory(folder,stage,id,canSubstitute,folders){
+  const visible=visibleTo(folder,stage),own=visible.filter(n=>n.by===id);
+  // Only compare other folders locally, never add them to a model request.
+  // store() already scopes folders to the active owner and story. Require
+  // identical readers, writer and relationship even for this local check.
+  const readers=audience(folder);
+  const parallel=canSubstitute?folders.filter(f=>f.id!==folder.id&&audience(f)===readers)
+    .flatMap(f=>f.notes.filter(n=>n.by===id&&n.audience===readers&&n.stage===stage).slice(0,6))
+    .sort((a,b)=>b.at-a.at).slice(0,12):[];
+  const recent=[...new Set([...visible.slice(0,60),...own.slice(0,60),...parallel])].map(n=>signature(n.text));
+  const avoid=canSubstitute?topics.filter(re=>!re.test(subject(folder))&&own.slice(0,3).some(n=>re.test(n.text))):[];
+  return {recent,avoid};
+}
+function localEntry(person,stage,folder,day,story,context,kind,history){
   const {id}=person;
   if(!person.builtin||!Object.hasOwn(paper,id))return null;
   const pool=paper[id],visible=visibleTo(folder,stage);
-  const cue=[subject(folder),visible.find(n=>n.by==='user')?.text,...context.turns.filter(m=>m.player).slice(-2).map(m=>m.text)].join(' ');
+  const cue=[subject(folder),visible.find(n=>n.by==='user'&&n.day===day)?.text,
+    ...context.turns.filter(m=>m.player&&dayOf(m.at)===day).slice(-2).map(m=>m.text)].join(' ');
   const words=[/雨|傘|伞/,/吉他|琴|練團|练团|弦|和弦/,/抱/,/牽|牵/,/貓|猫|喵/,/睡|晚安|賴床/,/想你|想妳/,/吃|宵夜|餓|饿/,/球/,/畫|画|筆/,/唱片|專輯/,/鼓/].filter(re=>re.test(cue));
   if(!pool[kind])kind='diary';
-  // Cycle within this category. Running out of errands should never force a diary.
-  const all=pool[kind];
-  const recent=visible.filter(n=>n.by===id&&n.kind===kind).slice(0,all.length-1).map(n=>n.text.replaceAll('你','妳'));
-  let group=all.filter(text=>!recent.includes(text));
-  if(new Date().getHours()<6){
-    const quiet=group.filter(text=>!text.startsWith('今天'));
-    if(quiet.length)group=quiet;
-  }
+  // Cycle only after exhausting the bank. A repeated prompt or a stale chat
+  // should not keep pulling the same entry to the front.
+  const used=visible.filter(n=>n.by===id).slice(0,100).map(n=>fingerprint(n.text));
+  let group=pool[kind].filter(text=>!used.includes(fingerprint(text)));
+  if(!group.length)group=pool[kind].slice().sort((a,b)=>used.indexOf(fingerprint(b))-used.indexOf(fingerprint(a))).slice(0,3);
+  const prefer=test=>{const kept=group.filter(test);if(kept.length)group=kept};
+  if(new Date().getHours()<6)prefer(text=>!/^今天|天已經黑|吃早餐|早場/.test(text));
+  prefer(text=>{
+    const candidate=signature(text);
+    return !history.recent.some(previous=>similar(candidate,previous));
+  });
+  prefer(text=>!history.avoid.some(re=>re.test(text)));
   const related=group.filter(text=>words.some(re=>re.test(text)));
   const choices=related.length?related:group;
-  const text=choices[hash(folder.id+day+id)%choices.length];
+  const text=choices[draw([folder.id,id,day,kind].join('|'))%choices.length];
   return {title:'',kind,text:text.replaceAll('妳',['你','TA'].includes(story.playerPronoun)?'你':'妳')};
 }
 function settingsFor(person,story,solo,stage){
@@ -414,7 +568,12 @@ const remarks={
     reply:['我剛剛在看上面，差一點漏掉妳這一句','有喔，妳寫的我有從頭再看一遍']
   }
 };
-function localRemark(person,stage,story,note,event){
+function recentRemarks(person,stage,folder,note){
+  const notes=[note,...visibleTo(folder,stage).filter(n=>n.id!==note.id).slice(0,12)];
+  return notes.flatMap(n=>(n.comments||[]).filter(c=>c.by===person.id).slice(-8))
+    .sort((a,b)=>b.at-a.at).slice(0,12).map(c=>c.text);
+}
+function localRemark(person,stage,story,note,event,previous){
   const bank=person.builtin&&Object.hasOwn(remarks,person.id)&&remarks[person.id];
   if(!bank)return null;
   const comments=note.comments||[],target=comments.find(c=>c.id===event.replyTo);
@@ -425,7 +584,7 @@ function localRemark(person,stage,story,note,event){
     stage==='love'&&bank.love&&/想你|想妳|愛你|爱你|抱抱|親親|亲亲|想抱|想見|想见/.test(line)?'love':
     /[買买]|補貨|补货|順便帶|顺便带|牛奶|鮮奶|吐司|麵包|面包|雞蛋|鸡蛋|衛生紙|卫生纸/.test(line)?'errand':
     target?(note.by===person.id&&!target.replyTo?'self':'reply'):note.checklist||/記得|记得|別忘|别忘|要去|要帶|要带|提醒|明天要/.test(line)?'note':'reply';
-  const used=comments.filter(c=>c.by===person.id).slice(-5).map(c=>c.text.replaceAll('你','妳'));
+  const used=previous.map(fingerprint);
   if(type==='errand'&&!/[？?]|[嗎吗]|[幾几]點|多少/.test(line)){
     const groceries=[
       [/鮮奶|鲜奶|牛奶/,'鮮奶'],[/雞蛋|鸡蛋/,'雞蛋'],[/衛生紙|卫生纸/,'衛生紙'],[/吐司|土司/,'吐司'],
@@ -440,28 +599,36 @@ function localRemark(person,stage,story,note,event){
         stone:what+'我騎車過去帶吧，順路',
         guanyou:'那我出門前先看一下'+what+'還剩多少，免得買重複了'
       }[person.id];
-      if(!used.includes(specific.replaceAll('你','妳')))return {text:specific.replaceAll('妳',['你','TA'].includes(story.playerPronoun)?'你':'妳')};
+      const candidate=signature(specific);
+      if(!previous.some(text=>similar(candidate,signature(text))))return {text:specific.replaceAll('妳',['你','TA'].includes(story.playerPronoun)?'你':'妳')};
     }
   }
-  const choices=bank[type].filter(text=>!used.includes(text));
-  const pool=choices.length?choices:bank[type].filter(text=>text!==used.at(-1));
+  const choices=bank[type].filter(text=>!used.includes(fingerprint(text)));
+  const pool=choices.length?choices:bank[type].filter(text=>fingerprint(text)!==used[0]);
   const text=pool[hash(event.id)%pool.length].replaceAll('妳',['你','TA'].includes(story.playerPronoun)?'你':'妳');
   return {text};
 }
 const angles={
-  memo:'只記一個怕自己忘記的待辦或要買的東西。直接寫物品和數量、要做什麼、去哪拿或什麼時候帶，像給晚一點的自己看的那一行。用自己的口吻，短短一行就好',
+  memo:'給晚一點的自己留一行提醒。只記一件能打勾的事，寫到自己看得懂就好',
   list:'列出兩到四項今天要買、要帶或要做的事，每行一項，每一行都能單獨打勾。具體一點，省去標題、編號、符號、感想和結尾。別替別人安排行程',
-  aside:'偶爾才記的一句小牢騷或小感嘆。從剛好讓自己有點在意的事說起，留一兩句就好，不要寫心得',
-  diary:'這次想寫日記。從今天一件具體的事寫起，自己當時怎麼想、做了什麼，可以多寫一點。像寫給自己留著，別交代背景或講道理',
-  love:'今天想留下一點兩個人的事。可以是戀愛日記，也可以是一句只有對方才懂的碎念。寫自己在意的那個細節，親暱的程度依目前的相處，無須特地告白'
+  aside:'隨口留一兩句，當下腦袋裡冒出什麼就打什麼。可以很短，沒有待辦，也不用討回覆',
+  diary:'寫一小段日記，兩三句，從一個具體的片刻寫起。保留自己在意的細節，省掉背景、感想總結和大道理',
+  love:'偶爾留給對方的一句話或一小段日記。拿捏現在相處的親密程度，不必特地告白'
+};
+const focus={
+  memo:['一個容易弄錯的細節','忙到一半還沒做完的事','下回想怎麼做','出門或回去順手要辦的事'],
+  list:['同一件事前後要做的幾步','一次出門能一起辦完的事','同個場合要帶的東西'],
+  aside:['一件忽然很想做的事','只有你會留意到的地方','偷偷得意或有點不服氣的事','一個突然想到的問題','一句不必解釋的小牢騷'],
+  diary:['一個跟原先想的不太一樣的結果','剛剛的小插曲，停在當下的反應','一件捨不得忘掉的小事','一個沒人看到、自己忙了半天的過程'],
+  love:['想找對方一起做的事','忙到一半忽然想起對方','平常當面反而不好意思說的一句話']
 };
 function buildRequest(person,story,stage,folder,context,config,day,kind,thread){
   const {id,canonical}=person,solo=stage!=='group',who=story.playerPronoun==='TA'?'避免性別化稱呼':'稱呼玩家用「'+(story.playerPronoun||'妳')+'」';
   const visible=visibleTo(folder,stage);
-  const lastBy=key=>visible.filter(n=>n.by===key).slice(0,3);
-  const recent=[...new Set([...lastBy('user'),...lastBy(id),...visible.slice(0,3)])].sort((a,b)=>b.at-a.at).slice(0,7);
+  const lastBy=(key,count)=>visible.filter(n=>n.by===key).slice(0,count);
+  const recent=[...new Set([...lastBy(id,5),...lastBy('user',2),...visible.slice(0,2)])];
   const excerpts=recent.map(n=>[n.day===day?'今天':'先前',n.by==='user'?'玩家':n.by===id?'自己':n.name,n.title,
-    (n.checklist?n.text.split('\n').map((line,i)=>(n.checked?.includes(i)?'已完成 ':'待辦 ')+line).join('\n'):n.text).slice(0,105)]);
+    (n.checklist?n.text.split('\n').map((line,i)=>(n.checked?.includes(i)?'已完成 ':'待辦 ')+line).join('\n'):n.text).slice(0,n.by===id?58:105)]);
   const turns=context.turns.slice(-8).map(m=>[dayOf(m.at)===day?'今天':'先前',m.player?'玩家':'自己',m.text.slice(0,86)]);
   const date=context.date;
   // Reserve space for shared experiences, never evict the current comment or latest turns.
@@ -470,7 +637,7 @@ function buildRequest(person,story,stage,folder,context,config,day,kind,thread){
     turns.length?'兩人最近的私訊，只有標成自己的能參考口吻 '+JSON.stringify(turns):'',
     subject(folder)?'檔案夾名稱 '+JSON.stringify(subject(folder)):'',
     date?'親身參加過的約會（'+(dayOf(date.at)===day?'今天':'之前，不能當成今天')+'） '+[date.place,date.detail].join(' '):'',
-    excerpts.length?'同一批人已有的備忘錄，避免重複 '+JSON.stringify(excerpts):'',
+    excerpts.length?'同一批人已有的備忘錄。自己的舊文只用來避開相同題材、開頭、笑點和句型，別改幾個字又寫一次 '+JSON.stringify(excerpts):'',
     context.memories.length?'共同記憶 '+context.memories.join('／'):''
   ].filter(Boolean).join('\n').slice(0,3600);
   const memory=extra?[primary.slice(0,3599-extra.length),extra].filter(Boolean).join('\n'):primary;
@@ -480,7 +647,7 @@ function buildRequest(person,story,stage,folder,context,config,day,kind,thread){
     (solo?'只有玩家看得到，'+who:'玩家和其他成員都看得到，'+who)+'。'+rules[stage],
     thread?(thread.event.replyTo?'直接接玩家剛留的那句，有引用時看清楚她在回誰。':'在玩家新寫的這張備忘錄底下，挑一個自己真的會在意的地方，主動留一句。')+
       '用你平常跟她講話的語氣，對準一件具體的小事。她問什麼就答什麼，鬧脾氣或說笑時聽懂她的意思。不要把整張清單念一遍、勸導、替她決定，也別假裝已經採買、勾選或設好提醒。':
-    angles[kind]+'。有適合的近況或檔案夾主題就順著記。沒有可用的共同經歷就寫自己的日常，別杜撰玩家說過、做過的事，或把舊約會寫成今天。',
+    angles[kind]+'。先看檔案夾主題和最近的事，沒特定題目可以寫'+focus[kind][draw(day+id+folder.id)%focus[kind].length]+'。沒有可用的共同經歷就寫自己的日常。別杜撰玩家說過、做過的事，或把舊約會寫成今天。個性放在選什麼來記、怎麼說，別每次都寫職業或招牌嗜好。',
     '想想自己平時怎麼講這件事。保留角色的個性和口氣，不模仿玩家、其他人或過去備忘錄的句型。不要文青比喻、雞湯、訪談、制式問安或硬湊笑點。別回覆這段要求。',
     (thread?'只回一則簡短留言，一兩句就好，別加「回覆」字樣，':'一則 text 只放備忘錄原文，')+'繁體台灣口語。保留換行，直接從內文開始，省去標題、署名和制式開場。不用句尾句號或連續點點。'
   ].join('\n');
@@ -490,8 +657,7 @@ function buildRequest(person,story,stage,folder,context,config,day,kind,thread){
     members:[{id,name:canonical,persona:String(style||'').slice(0,4000)}],
     memberMemories:{[id]:memory},transcript:[{speaker:'user',text:prompt}]};
 }
-const fingerprint=s=>s.replace(/[\p{P}\p{Z}\s]/gu,'');
-function parseReply(rows,person,stage,folder,kind,thread){
+function parseReply(rows,person,stage,kind,note,history){
   const id=person.id;
   if(!Array.isArray(rows)||rows.length!==1||rows[0]?.speaker!==id||typeof rows[0].text!=='string')return null;
   let body=rows[0].text.trim()
@@ -499,10 +665,11 @@ function parseReply(rows,person,stage,folder,kind,thread){
     .replace(/^(?:小?標題|題目|內文|正文|內容)\s*[：:]\s*/gm,'').replace(/[。． \t]+$/gm,'').trim();
   if(!/[\p{L}\p{N}]/u.test(body)||body.length>2000||/(?:\[\[|【|<[^>]+>|作為.{0,4}AI|身為.{0,4}AI|繁體中文|以下是|角色設定|共享備忘錄|系統提示|roleReplies|speaker["']?\s*:|https?:|好的[，,！! ]*我來|提供更多|請問有什麼|請把一篇|只交稿|第一人稱|備忘錄全文|執筆要求|參考素材|我很[軟软]|我很[溫温]柔|我是小白兔|^親愛的日記|^今天的(?:戀愛)?日記|^今日隨筆|^好的[，, ]+這是|作為語言模型|請提供|我無法扮演|我是人工智慧|^[（(](?:笑著|輕輕|低頭|摸|看著|拿起|打開|寫下)|^(?:怪獸|阿信|石頭|瑪莎|冠佑|溫尚翊|陳信宏|蔡昇晏|石錦航|劉冠佑)[：:]|[这们说么恋爱头开觉为还个时过刚点写来听见让对乐没样欢动亲边带场吗儿记发给长从话关机实难买确该总师东谅谁当])/.test(body))return null;
   if(stage!=='love'&&/老婆|老公|寶貝|寶寶|親愛的|男朋友|女朋友|我愛[你妳]|咱們結婚|戀愛日記|抱[抱你妳]|吻[你妳]|親[你妳]|約會|牽[你妳]的手/.test(body))return null;
-  if(thread){
+  if(note){
     if(body.length>220||/^(?:回覆|留言|備忘錄|收到[！!，, ]*我會|已為|沒問題[！!]?$)|留言內容|已設定提醒/.test(body))return null;
-    const signature=fingerprint(body);
-    if(!signature||fingerprint(thread.note.text)===signature||thread.note.comments?.slice(-10).some(c=>fingerprint(c.text)===signature))return null;
+    const key=fingerprint(body),candidate=signature(body);
+    if(!key||fingerprint(note.text)===key||note.comments?.slice(-10).some(c=>fingerprint(c.text)===key)||
+      (key.length>=8&&history.some(text=>similar(candidate,signature(text)))))return null;
     return {text:body};
   }
   if(practical(kind)){
@@ -510,8 +677,8 @@ function parseReply(rows,person,stage,folder,kind,thread){
     if(!lines.length||lines.length>6||lines.some(line=>line.length>60)||/^(?:待辦事項|購物清單|今天的心情|今天好想妳|今天好想你)$/.test(lines[0]))return null;
     body=lines.join('\n');
   }
-  const signature=fingerprint(body);
-  if(!signature||visibleTo(folder,stage).slice(0,60).some(n=>fingerprint(n.text)===signature))return null;
+  const candidate=signature(body);
+  if(!candidate.core||history.recent.some(old=>similar(candidate,old))||history.avoid.some(re=>re.test(body)))return null;
   return {title:'',text:body,kind};
 }
 function create(host){
@@ -585,10 +752,7 @@ function create(host){
   // Derive local wall time anew on wake so DST and timezone changes are safe.
   function dailyAt(f,id,day){
     if(!f.last[id]||requested.has(ticket(f,id,day)))return 0;
-    let seed=hash(JSON.stringify([key(),f.id,id,day]));
-    seed=Math.imul(seed^(seed>>>16),0x7feb352d);
-    seed=Math.imul(seed^(seed>>>15),0x846ca68b);
-    const minute=((seed^(seed>>>16))>>>0)%871;
+    const minute=draw(JSON.stringify([key(),f.id,id,day]))%871;
     return new Date().setHours(8,minute,0,0);
   }
   function status(f,id){
@@ -692,7 +856,7 @@ function create(host){
       if(!current())return;
       const context=solo&&!thread?host.privateContext(p):{turns:[],memories:[],date:null};
       const kind=thread?'comment':chooseKind(p,stage,f,context,day);
-      let entry;
+      let rows;
       if(config){
         configured=true;
         let material=context;
@@ -705,23 +869,28 @@ function create(host){
         const request=new AbortController();
         signal.addEventListener('abort',()=>request.abort(),{once:true});
         timeout=setTimeout(()=>request.abort(),68000);
-        try{entry=parseReply(await host.write(body,request.signal),p,stage,f,kind,thread)}
+        try{rows=await host.write(body,request.signal)}
         catch{/* A local response is possible for built-in characters. */}
       }
       if(!current())return;
-      if(!entry&&!config?.uploadedSimulatorMode)entry=thread?localRemark(p,stage,story,thread.note,thread.event):localEntry(p,stage,f,day,story,context,kind);
-      if(!entry)throw Error(configured?'還沒收到回覆':'請先在「設定」填好 AI 模型，才能讓自訂角色回覆');
       store(list=>{
         const dest=list.find(item=>item.id===f.id);
         if(!dest||dest.rev!==f.rev||authorScope!==owner())return false;
+        // Compare with the latest visible entries after waiting for the model.
+        // No extra paid request, no persisted copy of deleted notes or comments.
+        const note=thread&&liveNote(dest,thread.note,thread.event);
+        if(thread ? !note : written(dest,p.id,day))return false;
+        const history=thread?recentRemarks(p,stage,dest,note):recentHistory(dest,stage,p.id,p.builtin&&!config?.uploadedSimulatorMode,list);
+        let entry=parseReply(rows,p,stage,kind,note,history);
+        if(!entry&&!config?.uploadedSimulatorMode)entry=thread?localRemark(p,stage,story,note,thread.event,history):
+          localEntry(p,stage,dest,day,story,context,kind,history);
+        if(!entry)throw Error(configured?'還沒收到回覆':'請先在「設定」填好 AI 模型，才能讓自訂角色回覆');
         if(thread){
-          const {event,note}=thread,n=liveNote(dest,note,event);
-          if(!n)return false;
-          (n.comments??=[]).push({id:uid(),at:Date.now(),by:p.id,name:p.name,text:entry.text,replyTo:event.replyTo,event:event.id});
-          n.outbox=n.outbox.filter(e=>e.id!==event.id);
-          n.unread=true;
+          const {event}=thread;
+          (note.comments??=[]).push({id:uid(),at:Date.now(),by:p.id,name:p.name,text:entry.text,replyTo:event.replyTo,event:event.id});
+          note.outbox=note.outbox.filter(e=>e.id!==event.id);
+          note.unread=true;
         }else{
-          if(written(dest,p.id,day))return false;
           dest.notes.unshift({...entry,id:uid(),at:Date.now(),day,by:p.id,name:p.name,
             audience:audience(dest),stage,checklist:practical(entry.kind),unread:true});
           dest.last[p.id]=day;

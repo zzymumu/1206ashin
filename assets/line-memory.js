@@ -22,7 +22,7 @@
   }
   function lines(room){
     const result=[];
-    for(const row of room.rows){
+    for(const [sourceIndex,row] of room.rows.entries()){
       if(!row||row.lineQueued||row.recalled||row.unsent||row.deleted||row.withdrawn||
           ["sending","pending","failed","reply-failed"].includes(row.deliveryStatus)||
           row.type&&row.type!=="text"&&row.type!=="story"||row.share||row.shareId||row.imageData||
@@ -36,13 +36,24 @@
       const at=Number(row.time)||0;
       const key=mark(JSON.stringify([row.id||"",at,who,text]));
       const speaker=who==="user"?"玩家":clean(room.nameOf(who,row)||"角色").slice(0,60);
-      result.push({text,at,key,speaker,player:who==="user",row});
+      result.push({text,at,key,speaker,sourceIndex,player:who==="user",row});
     }
     return result;
   }
   const signature=part=>mark(part.map(m=>m.key).join(","));
   const locate=(part,pack,last)=>last>=pack.size-1&&pack.size>0&&pack.size<=40&&
     signature(part.slice(last-pack.size+1,last+1))===pack.sig;
+  // Keep the newest 60 batches verbatim. Earlier batches become a bounded
+  // index of outcomes and milestones, backed by the original local messages.
+  // Never merge signatures: a rollback can invalidate one span independently.
+  const fullBatches=60,archiveBatches=120;
+  function condensed(pack){
+    if(pack.items.length<=2)return pack;
+    const priority=["closed","promise","open","event","preference","fact","summary"];
+    const sorted=pack.items.slice().sort((a,b)=>priority.indexOf(a.kind)-priority.indexOf(b.kind)||b.ref-a.ref);
+    const lastSummary=sorted.find(m=>m.kind==="summary"&&m!==sorted[0]);
+    return {...pack,items:[sorted[0],lastSummary||sorted[1]]};
+  }
   function read(room){
     const raw=room.storage.getItem(room.key);
     let saved;
@@ -51,14 +62,20 @@
     const normalize=room.fold||String;
     const rows=lines(room),index=new Map(rows.map((line,i)=>[line.key,i]));
     const done=new Set(),covered=new Set(),packs=[],facts=[],seen=new Set();
-    for(const pack of saved.packs.slice(-60)){
+    const archive=Array.isArray(saved.archive)?saved.archive.slice(-archiveBatches):[];
+    const noQuotes=new Set();
+    for(const pack of [...archive,...saved.packs.slice(-fullBatches)]){
       const last=index.get(pack?.end);
       if(last===undefined||!locate(rows,pack,last)||!Array.isArray(pack.items))continue;
-      packs.push(pack);
+      const suppressed=Array.isArray(pack.suppressed)?pack.suppressed.filter(n=>Number.isInteger(n)&&n>=0&&n<pack.size):[];
+      for(const n of suppressed)noQuotes.add(last-pack.size+1+n);
+      const items=[];
+      packs.push({...pack,suppressed,items});
       for(let i=last-pack.size+1;i<=last;i++)done.add(i);
       const before=facts.length;
       for(const item of pack.items){
         if(!item||!Number.isInteger(item.ref)||item.ref<0||item.ref>=pack.size||!Object.hasOwn(labels,item.kind)||typeof item.text!=="string"||!item.text||item.text.length>110||unsafe.test(item.text))continue;
+        items.push(item);
         facts.push({...item,ai:true,pos:last-pack.size+1+item.ref});
       }
       if(facts.length>before)for(let i=last-pack.size+1;i<=last;i++)covered.add(i);
@@ -70,12 +87,17 @@
       seen.add(k);return true;
     });
     const anchor=saved.anchor||"";
-    return {raw,normalize,auto:saved.auto===true,anchor,after:Number(saved.after)||0,packs,memories,done,covered,rows};
+    return {raw,normalize,auto:saved.auto===true,anchor,after:Number(saved.after)||0,packs,memories,done,covered,rows,noQuotes};
   }
   function write(room,state){
     room.check();
     if(room.storage.getItem(room.key)!==state.raw)throw Error("內容已變動，請重新開啟聊天記憶。");
-    const value={v:1,reset:room.reset,auto:state.auto,anchor:state.anchor,after:state.after,packs:state.packs.slice(-60)};
+    // Manual digests run backwards, so insertion order isn't chronology.
+    const position=new Map(state.rows.map((m,i)=>[m.key,i]));
+    const ordered=state.packs.slice().sort((a,b)=>position.get(a.end)-position.get(b.end));
+    const archive=ordered.slice(-fullBatches-archiveBatches,-fullBatches).map(condensed);
+    const value={v:1,reset:room.reset,auto:state.auto,anchor:state.anchor,after:state.after,
+      packs:ordered.slice(-fullBatches),...(archive.length?{archive}:{})};
     room.storage.setItem(room.key,JSON.stringify(value));
   }
   // Start with the newest unprocessed block. A second manual request can
@@ -99,16 +121,71 @@
     ["open",/還沒|还没|尚未|還欠|还欠|待辦|待办|線索|线索|等你|等妳/],
     ["event",/第一次|紀念日|纪念日|告白|求婚|牽手|牵手|吵架|道歉|分手|搬家|畢業|毕业|重逢|旅行|演唱會|演唱会|抵達|抵达|那天/]
   ];
-  function terms(query){
-    const q=fold(query).slice(-96),all=new Set();
-    for(let i=0;i<q.length-1;i++)all.add(q.slice(i,i+2));
-    return all;
+  // Fold only for comparison. Keep names, dates, quotes and negations in the
+  // original script when sending evidence to the model.
+  const variants=Object.fromEntries((
+    "妳你 麵面 館馆 廳厅 飯饭 樂乐 練练 團团 會会 時时 間间 週周 鐵铁 運运 車车 機机 場场 計计 "+
+    "鴿鸽 諾诺 兌兑 約约 應应 過过 歸归 記记 說说 還还 嗎吗 們们 麼么 裡里 見见 臺台 點点 "+
+    "鑰钥 鎖锁 銀银 紅红 藍蓝 綠绿 黃黄 顏颜 頭头 傘伞 禮礼 貓猫 門门 聯联 灣湾 島岛 "+
+    "帶带 書书 紙纸 電电 話话 訊讯 張张 換换 發发 開开 關关 轉转 給给 訂订 買买 "+
+    "賠赔 夢梦 艷艳 繼继 續续 歡欢 後后 來来 這这 隻只 愛爱 對对 風风 紀纪 經经 裝装 變变 廈厦 樓楼 戲戏 幾几 喬乔 遷迁 當当 個个 錄录"
+  ).split(" ").map(pair=>[pair[0],pair[1]]));
+  const variantPattern=new RegExp("["+Object.keys(variants).join("")+"]","g");
+  const comparable=x=>String(x??"").normalize("NFKC").toLowerCase().replace(variantPattern,c=>variants[c]);
+  const aliases=[
+    ["面店","面馆","小馆子","饭馆","餐馆","餐厅","小吃店"],
+    ["演唱会","演出","音乐会","个唱"],["排练","练团","团练"],["地铁","捷运"],
+    ["出租车","计程车","的士"],["机场","航站楼","航厦"],["钥匙","锁匙"],
+    ["照片","相片","合照","自拍"],["生日","生辰"],["道歉","赔罪","对不起"],
+    ["爽约","放鸽子"],["过敏","过敏原"],["咖啡厅","咖啡店","咖啡馆"],
+    ["约定","承诺","约好","说好","答应"],["搬家","搬新家","乔迁"],
+    ["纪念日","周年"],["礼物","礼品","生日礼"],["电影","影院","戏院"],
+    ["录音室","录音棚"],["回覆","回复","回讯","回消息"]
+  ];
+  const fillers=/记不记得|还记得|记得|那时候|上次|上回|之前|那天|那次|我们|你们|什么|怎么|是不是|有没有|可以|继续|接下来|然后|后来|现在|那家|那个|这个|的事|你说|再说|哪里|哪天|到底|了吗|的吗|知道|一起|已经|今天|明天|昨天|一下|还是|当时|那边|那件|真的吗/g;
+  function topicKeys(text){
+    const q=comparable(text).slice(-160),keys=new Set();
+    aliases.forEach((words,i)=>{if(words.some(w=>q.includes(w)))keys.add("@"+i)});
+    for(const word of q.replace(fillers," ").match(/[\u3400-\u9fff]{2,}|[a-z0-9]{2,}/g)||[]){
+      if(/^[a-z0-9]/.test(word))keys.add(word);
+      else for(let i=0;i<word.length-1;i++)keys.add(word.slice(i,i+2));
+    }
+    return [...keys];
   }
-  function relevance(text,keys){
-    const str=fold(text);
-    let n=0;
-    for(const key of keys)if(str.includes(key)&&++n>=6)break;
-    return n;
+  function hitIndex(text,key){
+    if(!key.startsWith("@"))return text.indexOf(key);
+    for(const word of aliases[Number(key.slice(1))]||[]){
+      const i=text.indexOf(word);
+      if(i!==-1)return i;
+    }
+    return -1;
+  }
+  function topicScore(text,keys){
+    if(!keys?.length)return 0;
+    const source=comparable(text);
+    let score=0;
+    for(const key of keys)if(hitIndex(source,key)>=0){
+      score+=key.startsWith("@")?2:1;
+      if(score>=6)return 6;
+    }
+    return score;
+  }
+  function queryTopics(s,query){
+    const question=comparable(query).trim(),keys=topicKeys(s.normalize(query));
+    // Resolve a short follow-up from the same visible exchange only. A bare
+    // "continue" should advance the scene, not search for an old detail.
+    const followUp=/^(?:那|再)?(?:后来|然后|那家|那个|那件|那次|还记得|在哪里|哪里|哪天|几点|结果|改到|到底)(?:呢|吗|啊|了|怎样|怎么样|什么时候|哪天|哪里|几点|见)?[？?！!。]*$/;
+    if(followUp.test(question)){
+      const prior=[];
+      for(const row of s.rows.slice(-6).reverse()){
+        if(comparable(row.text)===question)continue;
+        const topics=topicKeys(s.normalize(row.text));
+        if(topics.length)prior.push(...topics.slice(0,6));
+        if(prior.length>=6)break;
+      }
+      return [...new Set([...keys,...prior])];
+    }
+    return keys;
   }
   function excerpts(s,story,keys){
     const out=[],seen=new Set();
@@ -124,7 +201,7 @@
         const kind=rules.find(([,re])=>re.test(text))?.[0]||
           (story&&!r.player&&text.length>=12&&i>=s.rows.length-8?"event":null);
         if(!kind||seen.has(fold(text)))continue;
-        const rank=relevance(s.normalize(text),keys)*4+Number(r.player)+Number(kind==="closed"||kind==="promise")*2+Math.max(0,3-(s.rows.length-i)/20);
+        const rank=topicScore(s.normalize(text),keys)*4+Number(r.player)+Number(kind==="closed"||kind==="promise")*2+Math.max(0,3-(s.rows.length-i)/20);
         if(!choice||choice.rank<=rank)choice={kind,text,rank,pos:i,at:r.at,ai:false,speaker:r.speaker};
       }
       if(choice){out.push(choice);seen.add(fold(choice.text))}
@@ -183,41 +260,65 @@
       });
     return result;
   }
-  // A recap cannot retain every detail. When a player asks about a specific
-  // object, bring back a short excerpt containing it from the compacted span.
+  // Search the original covered span only when a detail is missing or the
+  // following line changes the outcome. Never bridge a skipped or private row.
   function evidence(s,keys,cut,shown){
-    if(!keys.size||!cut.size)return [];
-    const answered=shown.map(m=>fold(s.normalize(m.text))).join(" ");
-    const missing=[...keys].filter(k=>!answered.includes(k));
-    if(!missing.length)return [];
-    const out=[],seen=new Set();
+    if(!keys.length||!cut.size)return [];
+    const answered=shown.map(m=>comparable(s.normalize(m.text))).join(" ");
+    const missing=new Set(keys.filter(k=>hitIndex(answered,k)<0));
+    const eligible=i=>cut.has(s.rows[i]?.row)&&!s.noQuotes.has(i);
+    const neighbour=(i,j)=>eligible(j)&&Math.abs(s.rows[i].sourceIndex-s.rows[j].sourceIndex)===1&&
+      Math.abs(s.rows[i].at-s.rows[j].at)<35*60000;
+    const correction=/改到|改成|改期|取消|作废|不去了|说错|更正|换成|不用再|已完成|解决了|办好了/;
+    const candidates=[],counts=new Map();
     for(const i of s.covered){
-      const line=s.rows[i];
-      if(!cut.has(line.row))continue;
-      const value=s.normalize(line.text);
-      let rank=0,offset=-1;
-      for(const key of missing){
-        const pos=value.indexOf(key);
-        if(pos<0)continue;
-        if(offset<0)offset=pos;
-        if(++rank===6)break;
+      if(!eligible(i))continue;
+      const value=comparable(s.normalize(s.rows[i].text)),hits=[];
+      let offset=-1;
+      for(const key of keys){
+        const at=hitIndex(value,key);
+        if(at<0)continue;
+        if(offset===-1)offset=at;
+        hits.push(key);counts.set(key,(counts.get(key)||0)+1);
       }
-      if(rank<Math.min(2,keys.size))continue;
-      const start=Math.max(0,offset-35);
-      const text=(start?"…":"")+line.text.slice(start,start+118).replace(/^[\udc00-\udfff]|[\ud800-\udbff]$/g,"");
-      const normalized=fold(s.normalize(text));
-      if(seen.has(normalized)||shown.some(m=>fold(s.normalize(m.text)).includes(normalized)))continue;
-      seen.add(normalized);
-      out.push({rank,text,at:line.at,pos:i,speaker:line.speaker});
+      if(!hits.length)continue;
+      const changed=correction.test(value)||neighbour(i,i+1)&&correction.test(comparable(s.rows[i+1].text));
+      if(changed||hits.some(k=>missing.has(k)))candidates.push({i,offset,hits,changed});
     }
-    return out.sort((a,b)=>b.rank-a.rank||b.pos-a.pos).slice(0,2);
+    let best;
+    for(const item of candidates){
+      // A rare object is more informative than a common filler across chats.
+      let score=0;
+      for(const key of item.hits){
+        const count=counts.get(key);
+        if(item.changed||count<=Math.max(3,cut.size/8))score+=(key.startsWith("@")?2:1)/Math.sqrt(count);
+      }
+      if(!score)continue;
+      if(item.changed)score+=2;
+      if(!best||score>best.score||score===best.score&&item.i>best.i)best={...item,score};
+    }
+    if(!best)return [];
+    const out=[],seen=new Set();
+    const {i,offset}=best;
+    for(const j of [i,i+1,i-1]){
+      if(j!==i&&!neighbour(i,j))continue;
+      const line=s.rows[j];
+      const center=j===i?offset:j>i?0:line.text.length;
+      const start=Math.min(Math.max(0,line.text.length-108),Math.max(0,center-35));
+      const excerpt=line.text.slice(start,start+108).replace(/^[\udc00-\udfff]|[\ud800-\udbff]$/g,"");
+      const key=comparable(s.normalize(excerpt));
+      if(!key||seen.has(key)||answered.includes(key))continue;
+      seen.add(key);
+      const text=(start?"…":"")+excerpt+(start+108<line.text.length?"…":"");
+      out.push({text,at:line.at,pos:j,speaker:line.speaker});
+    }
+    return out;
   }
   function context(room,query,source){
     const s=read(room),story=room.kind==="story";
-    const subject=s.normalize(query).replace(/記不記得|還記得|記得|那時候|上次|之前|那次|我們|什麼|怎麼|是不是|有沒有|可以|繼續|接下來|然后|然後/g,"");
-    const keys=terms(subject);
+    const keys=queryTopics(s,query).slice(0,48);
     const ranked=s.memories.map(m=>{
-      const hits=relevance(s.normalize(m.text),keys);
+      const hits=topicScore(s.normalize(m.text),keys);
       const recent=Math.max(0,4-(s.rows.length-m.pos)/18);
       return {...m,hits,rank:hits*6+recent+Number(["promise","open","closed"].includes(m.kind))*2};
     }).sort((a,b)=>b.rank-a.rank||b.pos-a.pos);
@@ -228,6 +329,10 @@
       const latest=ranked.filter(m=>m.kind===kind).sort((a,b)=>b.pos-a.pos)[0];
       if(latest)pick.add(latest);
     }
+    // A later update to the subject matters even if another, unrelated issue
+    // was closed more recently and an older promise matches more words.
+    const change=ranked.filter(m=>m.hits&&m.kind==="closed").sort((a,b)=>b.pos-a.pos)[0];
+    if(change)pick.add(change);
     for(const m of ranked){
       if(pick.size>=9)break;
       if(m.hits||pick.size<4)pick.add(m);
@@ -242,9 +347,10 @@
       for(const i of s.covered)if(i<boundary)cut.add(s.rows[i].row);
     }
     const local=excerpts(s,story,keys).filter(m=>m.pos<s.rows.length-12||
-      m.kind==="closed"||m.kind==="fact"||relevance(s.normalize(m.text),keys)>0);
-    const shown=[...pick,...local];
-    const quotes=evidence(s,keys,cut,shown);
+      m.kind==="closed"||m.kind==="fact"||topicScore(s.normalize(m.text),keys)>0);
+    const quotes=evidence(s,keys,cut,[...pick,...local]);
+    // A third quote borrows a local slot. Keep the previous aggregate ceiling.
+    const shown=[...pick,...local.slice(0,Math.min(4,6-quotes.length))];
     if(!shown.length&&!quotes.length)return {rows:source,text:""};
     const records=[...shown,...quotes].sort((a,b)=>a.pos-b.pos).map(m=>{
       const date=m.at>0&&Number.isFinite(new Date(m.at).getTime())?new Date(m.at).toLocaleDateString("zh-TW"):"";
@@ -259,7 +365,7 @@
     const s=read(room);
     return {kind:room.kind,title:room.title,busy:jobs.has(room.key),auto:s.auto,
       eligible:batch(s).length,error:errors.get(room.key)||"",
-      memories:[...s.memories,...excerpts(s,room.kind==="story",new Set())]};
+      memories:[...s.memories,...excerpts(s,room.kind==="story",[])]};
   }
   function edit(room,action,id){
     const s=read(room);
@@ -275,7 +381,14 @@
     }else if(action==="forget"){
       const wanted=s.memories.find(m=>m.id===id);
       if(!wanted)return;
-      for(const pack of s.packs)pack.items=pack.items.filter(m=>fold(s.normalize(m.text))!==fold(s.normalize(wanted.text)));
+      for(const pack of s.packs)pack.items=pack.items.filter(m=>{
+        if(fold(s.normalize(m.text))!==fold(s.normalize(wanted.text)))return true;
+        // A forgotten item's own source cannot be reintroduced as a quote
+        // from a neighbouring search. No extra copy of its text is kept.
+        const refs=Array.isArray(m.refs)?m.refs:[];
+        pack.suppressed=[...new Set([...pack.suppressed,m.ref,...refs])];
+        return false;
+      });
     }else return;
     write(room,s);errors.delete(room.key);
   }
@@ -306,7 +419,7 @@
             !item.refs.every(n=>Number.isInteger(n)&&n>=start&&n<=end))return;
         const ref=Math.max(...item.refs);
         seen.add(key);
-        pack.items.push({id:pack.sig+"-"+pack.items.length,kind,text,at:part[ref].at,ref});
+        pack.items.push({id:pack.sig+"-"+pack.items.length,kind,text,at:part[ref].at,ref,...(item.refs.length>1?{refs:item.refs}:{})});
       }
       for(const item of result.memories.slice(0,8))append(item);
       const recaps=Array.isArray(result.recaps)?result.recaps:[];
@@ -333,5 +446,5 @@
         error?.name==="SettingsError"?"請先在設定中確認 AI 模型與金鑰。":"這次沒能整理，聊天與原有記憶都還在，稍後可以重試。");
     }finally{clearTimeout(timer);jobs.delete(room.key)}
   }
-  window.LineMemory=Object.freeze({context,view,edit,digest});
+  window.LineMemory=Object.freeze({context,view,edit,digest,topicKeys,topicScore});
 })();

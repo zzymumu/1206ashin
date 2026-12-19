@@ -244,8 +244,12 @@ try{
   assert.equal(new Set(offline.map(n=>n.text)).size,12);
   assert.ok(offline.some(n=>n.kind==='memo'));
   const month=j.folders()[0].notes.slice(0,60);
-  assert.ok(month.filter(n=>n.checklist).length>=48);
-  assert.ok(month.some(n=>!n.checklist));
+  const practical=month.filter(n=>n.checklist).length;
+  assert.ok(practical>=15&&practical<=36,'mix reminders with personal entries');
+  for(const kind of ['memo','list','aside','diary','love'])assert.ok(month.some(n=>n.kind===kind));
+  assert.ok(month.every((n,i)=>n.kind!==month[i+1]?.kind));
+  assert.ok(month.every(n=>n.checklist===['memo','list'].includes(n.kind)));
+  assert.ok(new Set(month.map(n=>n.text)).size>=54);
   assert.ok(j.folders()[1].notes.slice(0,60).every(n=>n.checklist&&n.kind==='list'));
   j.invalidate();key='story-b';
   assert.equal(j.folders().length,0);
@@ -380,6 +384,107 @@ try{
   cache.set(storeKey,original);
   assert.deepEqual(Array.from(noPolicy.folders(),f=>f.id),['tagged']);
   noPolicy.invalidate();
+
+  // Exercise the public queue with expensive-looking but entirely stubbed
+  // answers. A rejected answer must not trigger a second completion.
+  const qualityKey='test-note-variety',bodies=[];
+  let answerText='',afterRequest=null,model=true,uploaded=false;
+  const writers=[monster,ashin,...['stone','masa','guanyou'].map(id=>({id,name:id,canonical:id,builtin:true}))];
+  const q=window.PhoneJournals.create({
+    key:()=>qualityKey,roster:()=>writers,settings:()=>({relationship:'friends'}),loading:()=>false,
+    privateContext:()=>({turns:[],memories:[]}),
+    prepare:async()=>model?{apiConfig:{provider:'test'},uploadedSimulatorMode:uploaded}:null,
+    async write(body){
+      bodies.push(body);
+      afterRequest?.();
+      return [{speaker:body.members[0].id,text:answerText}];
+    }
+  });
+  const run=async()=>{q.wake();q.wake();await new Promise(resolve=>setImmediate(resolve))};
+  function seed(folders){
+    q.invalidate();
+    cache.set(qualityKey,JSON.stringify({v:1,folders}));
+  }
+  const past=(text,props={})=>({id:'last-entry',by:'monster',title:'',at:now-86400000,day:q.dayOf(now-86400000),
+    kind:'memo',audience:'monster',stage:'friends',text,...props});
+  async function propose(name,previous,candidate,accept=false){
+    seed([{...blank('trial'),name,notes:previous}]);
+    answerText=candidate;
+    const start=bodies.length;
+    await run();
+    assert.equal(bodies.length,start+1);
+    const entries=q.folders()[0].notes;
+    assert.equal(entries.length,previous.length+1);
+    assert.equal(entries[0].text===candidate,accept,candidate);
+    assert.equal(JSON.stringify(entries.slice(1)),JSON.stringify(previous));
+    return bodies.at(-1);
+  }
+  await propose('小事',[past('明天記得繳房租')],'今晚繳房租啦 😅');
+  await propose('採買清單',[past('洗衣袋\n修鞋\n買襪子')],'修鞋\n買襪子\n洗衣袋');
+  await propose('我的日記',[past('試了半天還是昨天的好聽')],'試了好半天，還是昨天的比較好聽啦');
+  await propose('小事',[past('吉他的琴橋該調了')],'出門找看看有沒有比較薄的撥片');
+  await propose('我的吉他日記',[past('吉他的琴橋該調了')],'出門找看看有沒有比較薄的撥片',true);
+  await propose('小事',[past('去菜市場買兩斤橘子')],'把洗好的襯衫掛起來',true);
+  const hidden='明天去看展覽';
+  const same=await propose('小事',[past(hidden,{stage:'love'}),past('以前的讀者',{id:'old-team',audience:'ashin|monster'})],hidden,true);
+  assert.doesNotMatch(same.memberMemories.monster,/明天去看展覽|以前的讀者/);
+  const writerHistory=Array.from({length:62},(_,i)=>past('玩家寫的第'+i+'則',{by:'user',id:'u'+i}));
+  writerHistory.push(past('下班去拿修好的手錶'));
+  const crowded=await propose('小事',writerHistory,'下班去拿修好的手錶');
+  assert.match(crowded.memberMemories.monster,/下班去拿修好的手錶/);
+  // Same-reader parallel folders can reject the same author's duplicate
+  // locally. Neither their content nor a different audience enters the prompt.
+  answerText='去修紅色的雨鞋';
+  for(const shared of [true,false]){
+    const members=shared?[monster]:[monster,ashin];
+    const other=past(answerText,{stage:shared?'friends':'group',audience:q.audience({members})});
+    seed([blank('fresh'),{...blank('elsewhere'),members,notes:[other],last:{monster:q.dayOf(),ashin:q.dayOf()}}]);
+    await run();
+    assert.equal(q.folders()[0].notes[0].text===answerText,!shared);
+    assert.doesNotMatch(JSON.stringify(bodies.at(-1)),/紅色的雨鞋/);
+  }
+  // A player's new text and ticks take precedence, even mid-completion.
+  const mine=past('修理電腦',{by:'user',checklist:true,checked:[]});
+  seed([{...blank('busy'),notes:[mine]}]);
+  answerText='去車站接人';
+  afterRequest=()=>q.edit(([f])=>Object.assign(f.notes[0],{text:answerText,checked:[0]}));
+  await run();afterRequest=null;
+  const kept=q.folders()[0].notes;
+  assert.equal(kept.length,2);
+  assert.notEqual(kept[0].text,answerText);
+  assert.equal(kept[1].text,answerText);
+  assert.equal(kept[1].checked[0],0);
+  // Do not replace a player-authored persona with a stock voice.
+  seed([{...blank('custom'),notes:[past(answerText)]}]);
+  uploaded=true;
+  await run();
+  assert.equal(q.folders()[0].notes.length,1);
+  assert.equal(q.status(q.folders()[0],'monster'),'failed');
+  uploaded=false;
+  // Repeated grocery lists should not elicit the same automatic comment.
+  model=false;
+  seed([{...blank('comments'),last:{monster:q.dayOf()}}]);
+  for(let i=0;i<3;i++){
+    q.edit(([f])=>{
+      const n=past('買鮮奶',{id:'list-'+i,by:'user',at:now+i,checklist:true});
+      f.notes.unshift(n);
+      assert.ok(q.enqueue(f,n));
+    });
+    await run();
+  }
+  assert.equal(new Set(q.folders()[0].notes.map(n=>n.comments[0].text)).size,3);
+  // Group members get distinct sequences and stay within a platonic boundary.
+  seed([{...blank('band'),members:writers}]);
+  for(let i=0;i<30;i++){nextDay(23);await run()}
+  for(const {id} of writers){
+    const notes=q.folders()[0].notes.filter(n=>n.by===id);
+    assert.equal(notes.length,30);
+    assert.ok(notes.every(n=>n.stage==='group'&&n.kind!=='love'));
+    assert.deepEqual([...new Set(notes.map(n=>n.kind))].sort(),['aside','diary','list','memo']);
+    assert.ok(new Set(notes.map(n=>n.text)).size>=28);
+    assert.ok(notes.every((n,i)=>n.kind!==notes[i+1]?.kind));
+  }
+  q.invalidate();
   console.log('Shared Notes passed');
 }finally{
   j.invalidate();globalThis.fetch=oldFetch;

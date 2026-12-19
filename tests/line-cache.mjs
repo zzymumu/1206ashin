@@ -106,6 +106,66 @@ try {
   const photo=fixture.slice(0,610);
   photo[0]=user([{type:'image_url',image_url:{url:'data:image/png;base64,AAAA'}}]);
   assert.deepEqual(history(photo,600,90000,'哈囉'),history(photo,600,90000));
+  // Dense chat must include the entire original 90k window verbatim. The
+  // optional leading pairs stay real, in order, and never exceed 4500 chars.
+  const denseChat=fixture.map((m,i)=>({...m,content:String(i)+'x'.repeat(i%2?665:112)}));
+  let normalMoves=0,cacheMoves=0,prevNormal,prevCached;
+  for(let n=680;n<=728;n+=2){
+    const raw=denseChat.slice(0,n);
+    const normal=history(raw,600,90000,'這一輪');
+    const cached=history(raw,600,90000,'這一輪',true);
+    assert.deepEqual(cached.slice(-normal.length),normal);
+    assert.deepEqual(JSON.parse(JSON.stringify(cached)),raw.slice(-cached.length));
+    assert.equal(cached[0].role,'user');
+    const length=list=>list.reduce((sum,m)=>sum+m.content.length,0);
+    assert.ok(length(cached)-length(normal)<=4500);
+    assert.ok(length(cached)+3<=94500);
+    if(n>680){
+      normalMoves+=Number(normal[0].content!==prevNormal);
+      cacheMoves+=Number(cached[0].content!==prevCached);
+    }
+    prevNormal=normal[0].content;prevCached=cached[0].content;
+    if(n===680||n===728){
+      const messages=[...cached,user('這一輪')];
+      const upstream=await send({messages});
+      assert.deepEqual(turns(upstream),JSON.parse(JSON.stringify(messages)));
+    }
+  }
+  assert.ok(cacheMoves<normalMoves/3);
+  assert.deepEqual(history(fixture,600,90000,'你好',true),history(fixture,600,90000,'你好'));
+  const exact=[...Array.from({length:12},(_,i)=>({role:i%2?'assistant':'user',content:'字'.repeat(7800)})),user('好'.repeat(900))];
+  assert.deepEqual(turns(await send({messages:exact})),exact);
+  for(const changes of [{messages:[...exact.slice(0,-1),user('好'.repeat(901))]},
+     {channelMode:'instagram'},{apiConfig:{...base.apiConfig,provider:'openai'}},{characterId:'group',groupMode:true}]){
+    const bounded=turns(await send({messages:exact,...changes}));
+    assert.equal(bounded[0].role,'user');
+    assert.deepEqual(bounded,(changes.messages||exact).slice(2));
+  }
+  const imageChat=fixture.slice(0,620);
+  imageChat[66]=user([{type:'text',text:'舊照片'},{type:'image_url',image_url:{url:'data:image/png;base64,AAAA',detail:'low'}}]);
+  function withImage(n){
+    return [...history(imageChat.slice(0,n),600,90000,'圖片還在',true),user('圖片還在')];
+  }
+  // If the 601st input is an image, it must stay outside the normal window.
+  const edge=fixture.slice(0,610);
+  edge[10]=imageChat[66];
+  assert.deepEqual(JSON.parse(JSON.stringify(history(edge,600,90000,'哈囉',true))),fixture.slice(12,610));
+  const visionConfig={...base.apiConfig,visionModel:'deepseek-flash'};
+  const previousPhoto=await send({messages:withImage(602),apiConfig:visionConfig});
+  const nextPhoto=await send({messages:withImage(604),apiConfig:visionConfig,voomContext:'有留言'});
+  assert.equal(nextPhoto.model,visionConfig.visionModel);
+  assert.deepEqual(previousPhoto.messages.slice(0,577),nextPhoto.messages.slice(0,577));
+  assert.deepEqual(turns(nextPhoto),JSON.parse(JSON.stringify(withImage(604))));
+  assert.equal(turns(nextPhoto).filter(m=>Array.isArray(m.content)).length,1);
+
+  assert.equal(nextPhoto.messages.filter(m=>m.role==="system").length,2);
+  const freshPhoto=await send({messages:[...fixture.slice(0,100),imageChat[66]],apiConfig:visionConfig});
+  assert.equal(freshPhoto.messages.filter(m=>m.role==="system").length,1);
+  assert.equal(freshPhoto.model,visionConfig.visionModel);
+  assert.deepEqual(freshPhoto.messages.at(-1),imageChat[66]);
+  const olderPhoto=await send({messages:[...edge,user('還在嗎')],apiConfig:visionConfig});
+  assert.equal(olderPhoto.model,visionConfig.model);
+  assert.deepEqual(turns(olderPhoto),[...fixture.slice(12,610),user('還在嗎')]);
   const author=lead==='chen'?'ashin':lead;
   const note={apiConfig:base.apiConfig,roleFriendChat:true,gameMode:'shared-notes',
     members:[{id:author,name:lead==='chen'?'陳信宏':'溫尚翊'}],

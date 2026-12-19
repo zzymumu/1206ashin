@@ -1397,8 +1397,8 @@
         if(!plan&&!completeChapter(body.chapter,input.writing))
           throw problem(label+"正文不完整或重複，進度已保留，請再試一次");
         if(!plan){
-          const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter);
-          if(duplicate)throw problem("新正文和"+chapterLabel(duplicate)+"幾乎相同，已保留原進度。可補充下一步再試");
+          const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter,input.requiredContent);
+          if(duplicate)throw problem("這一章重複了"+chapterLabel(duplicate)+"的段落，進度已保留。請再試一次");
         }
         const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
           requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,

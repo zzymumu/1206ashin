@@ -21,7 +21,29 @@
     const remove=m.ai?'<button type="button" data-recall="forget" data-key="'+esc(m.id)+'" aria-label="刪除這則記憶"'+(busy?' disabled':'')+'>'+icon("remove")+'</button>':"";
     return '<li><div class="lm-meta">'+(label?'<strong>'+label+'</strong>':"")+who+date(m.at,!label)+'</div><p dir="auto">'+esc(m.text)+'</p>'+remove+'</li>';
   }
-  function render({title,kind,auto,busy,error,eligible,memories=[]}){
+  // Only numeric counts reported by the provider, scoped to this page and save.
+  const counts=new Map();
+  function record(scope,value){
+    if(!scope||!value)return;
+    const {hit,miss}=value,total=hit+miss;
+    if(![hit,miss,total].every(n=>Number.isSafeInteger(n)&&n>=0)||!total)return;
+    const rows=(counts.get(scope)||[]).slice(-19);
+    rows.push({hit,miss});
+    counts.delete(scope);
+    counts.set(scope,rows);
+    if(counts.size>128)counts.delete(counts.keys().next().value);
+  }
+  function usage(scope){
+    const rows=counts.get(scope);
+    if(!rows?.length)return "";
+    const hits=rows.reduce((sum,r)=>sum+r.hit,0),misses=rows.reduce((sum,r)=>sum+r.miss,0);
+    if(!Number.isSafeInteger(hits+misses))return "";
+    const last=rows.at(-1);
+    const latest=rows.length>1?" · 上次未命中 "+(100*last.miss/(last.hit+last.miss)).toFixed(1)+"%":"";
+    return "DeepSeek 輸入快取 · 本頁最近 "+rows.length+" 次用量回報，命中 "+(100*hits/(hits+misses)).toFixed(1)+"%，未命中 "+(100*misses/(hits+misses)).toFixed(1)+"%（"+misses.toLocaleString("zh-TW")+" tokens）"+latest;
+  }
+  function render({title,kind,auto,busy,error,eligible,memories=[]},scope){
+    const meter=usage(scope);
     const saved=memories.filter(m=>m.ai),local=memories.filter(m=>!m.ai).slice(0,4);
     const summaries=saved.filter(m=>m.kind==="summary");
     const facts=saved.filter(m=>m.kind!=="summary");
@@ -34,7 +56,8 @@
       '<button type="button" data-recall="digest" aria-busy="'+!!busy+'"'+(busy||!count?' disabled':'')+'>'+icon("sparkle")+action+'</button>'+
       (error?'<p class="lm-error" role="alert">'+esc(error)+'</p>':'')+
       '<button type="button" data-recall="toggle" role="switch" aria-checked="'+!!auto+'"><span>自動整理<small>每累積 20 則新訊息整理一次</small></span><i aria-hidden="true"></i></button>'+
-      '<p>每次手動或自動整理都會呼叫你設定的 AI 模型一次，可能產生費用。只傳送這間聊天室的文字，記憶保存在本機。</p></section>'+
+      '<p>每次手動或自動整理都會呼叫你設定的 AI 模型一次，可能產生費用。只傳送這間聊天室的文字，記憶保存在本機。</p>'+
+      (meter?'<p>'+esc(meter)+'</p>':'')+'</section>'+
       '<section><div class="lm-heading"><h3>AI 記憶<span>'+saved.length+'</span></h3>'+
       (saved.length?'<button type="button" data-recall="clear"'+(busy?' disabled':'')+'>全部清除</button>':'')+'</div>'+
       (saved.length?(summaries.length?'<details class="lm-recaps"'+(summaries.length<=3||!facts.length?' open':'')+'><summary>'+
@@ -44,5 +67,5 @@
       (local.length?'<section><div class="lm-heading"><h3>即時摘錄</h3></div><p>從本機聊天紀錄選出的片段，不會額外呼叫 AI。</p><ul>'+
         local.map(m=>item(m,false)).join("")+'</ul></section>':'')+'</div>';
   }
-  window.LineMemoryView=Object.freeze({render});
+  window.LineMemoryView=Object.freeze({render,record,usage,clearUsage:()=>counts.clear()});
 })();
