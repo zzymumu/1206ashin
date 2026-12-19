@@ -226,19 +226,31 @@
         ${restaurant?btn('store',cartShop,'＋ 繼續加點','fd-again'):''}</div>`+
         foot('共 '+nb+' 份　'+price(total),btn('go','checkout','去結算','fd-yellow'));
     }
+    function mealRecipient(){
+      const people=[{id:'',name:'自己'},...api.people()];
+      const choices=people.map(p=>btn('recipient',p.id,
+        `<span class="fd-face">${p.id?api.avatar(p.id,'fd-portrait'):icon('profile',25)}<i>${icon('selected',11)}</i></span><span>${esc(p.name)}</span>`,
+        'fd-person',p.name,'aria-pressed="'+(!p.id)+'"')).join('');
+      return `<section class="fd-block fd-people">
+        <label>幫誰點餐<select name="gift">${people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+        <div class="fd-faces">${choices}</div>
+        <p class="fd-to-person" aria-live="polite" hidden></p>
+      </section>`;
+    }
     function checkout(){
       if(!nb)return top('確認訂單')+empty('購物車還是空的');
       const st=shop(cartShop), wallet=api.wallet(total);
       return top('確認訂單')+`<div class="fd-scroll fd-paper"><form id="bshop-checkout-form">
-        <section class="fd-block"><h3>${pickup?'到店自取':'外送到家'}　<small>${st?eta(st):''}</small></h3>
-          <label>${pickup?'取餐人':'收件人'}<input name="recipient" maxlength="40" placeholder="遊戲暱稱" required autocomplete="off"></label>
-          <label>聯絡電話<input name="phone" maxlength="30" type="tel" placeholder="可填虛擬號碼" autocomplete="off" required></label>
+        ${mealRecipient()}
+        <section class="fd-block fd-to-self"><h3>${pickup?'到店自取':'外送到家'}　<small>${st?eta(st):''}</small></h3>
+          <label>${pickup?'取餐人':'收件人'}<input name="recipient" maxlength="40" placeholder="遊戲暱稱" value="${esc(api.username())}" required autocomplete="off"></label>
+          <label>聯絡電話<input name="phone" maxlength="30" type="tel" value="0900-000-000" placeholder="可填虛擬號碼" autocomplete="off" required></label>
         </section>
         <section class="fd-block"><h3>${esc(s.cart[0].storeName||cfg.label)}</h3>${cartRows(s.cart)}${summary()}</section>
         <section class="fd-block">
           <label>訂單備註<textarea name="note" placeholder="口味、餐具等需求（選填）" maxlength="240"></textarea></label>
-          <label>付款方式<select name="payment"><option value="wallet">LINE Pay（LINE 錢包）</option><option value="cod">${pickup?'取餐付款':'貨到付款'}</option></select></label>
-          <p class="fd-fine fd-wallet">LINE 錢包將扣 NT$ ${wallet.amount}，餘額 NT$ ${wallet.balance}${panda?'':'<br>遊戲匯率 1 CNY ＝ NT$ '+wallet.rate}</p>
+          <label>付款方式<select name="payment"><option value="cards">錢包 · 銀行卡／附卡</option><option value="wallet">LINE Pay（LINE 錢包）</option><option value="cod">${pickup?'取餐付款':'貨到付款'}</option></select></label>
+          <p class="fd-fine fd-wallet" hidden>LINE 錢包將扣 NT$ ${wallet.amount}，餘額 NT$ ${wallet.balance}${panda?'':'<br>遊戲匯率 1 CNY ＝ NT$ '+wallet.rate}</p>
         </section>
         <p class="fd-fine">僅限遊戲內模擬下單，不會實際扣款或配送</p></form></div>`+
         foot('合計 '+price(total),'<button class="fd-yellow" type="submit" form="bshop-checkout-form">提交訂單</button>');
@@ -258,12 +270,14 @@
           const label=isPickup?({shipping:'等待取餐',completed:'已取餐'}[o.status]||api.status(o.status)):api.status(o.status);
           return `<article class="fd-block" data-order-ref="${esc(o.id)}">${pair(esc(st),label,'fd-status')}
             <small>${esc(new Date(o.createdAt).toLocaleString('zh-TW'))} · ${isPickup?'自取':'外送'}</small>
-            ${progress(o.status,isPickup)}${cartRows(o.items)}${pair(o.paidBy?esc(o.paidBy)+' 已代付':o.paid?'LINE 錢包已支付':o.payment==='cod'?(isPickup?'取餐付款':'貨到付款'):'訂單金額',money(o.total),'fd-total')}
+            ${progress(o.status,isPickup)}${cartRows(o.items)}${pair(o.paidBy?esc(o.paidBy)+' 已代付':o.paid?esc(o.method||'LINE 錢包')+' 已支付':o.payment==='cod'?(isPickup?'取餐付款':'貨到付款'):'訂單金額',money(o.total),'fd-total')}
+            ${!o.delivery&&o.recipientName?`<p class="fd-note">幫 ${esc(o.recipientName)} 點餐</p>`:''}
+            ${o.delivery?'<p class="fd-note">'+esc(o.delivery)+'</p>':''}
             ${o.note?'<p class="fd-note">備註　'+esc(o.note)+'</p>':''}
-            <div class="fd-actions">${o.status==='pending'?orderBtn('cancel','取消訂單')+orderBtn('pay','LINE Pay · NT$ '+api.wallet(o.total).amount,'fd-yellow'):''}
-            ${canNext?orderBtn('next',o.status==='preparing'?(isPickup?'備餐完成':'開始配送'):(isPickup?'確認取餐':'確認送達'),'fd-yellow'):''}
+            <div class="fd-actions">${o.status==='pending'?orderBtn('cancel','取消訂單')+orderBtn('pay','選擇付款 · NT$ '+api.wallet(o.total).amount,'fd-yellow'):''}
+            ${canNext&&!o.tracked?orderBtn('next',o.status==='preparing'?(isPickup?'備餐完成':'開始配送'):(isPickup?'確認取餐':'確認送達'),'fd-yellow'):''}
             ${!canNext&&o.status!=='pending'?btn('repeat',o.id,'再來一單','fd-yellow'):''}</div></article>`;
-        }).join('')||empty('目前沒有這類訂單')}<p class="fd-fine">遊戲訂單可手動推進備餐與取餐進度</p></div>`+nav();
+        }).join('')||empty('目前沒有這類訂單')}<p class="fd-fine">遊戲訂單會自動更新備餐與配送進度</p></div>`+nav();
     }
     function profile(){
       return `<div class="fd-scroll fd-paper"><div class="fd-profile">${logo}<h1>${cfg.label}</h1><p>${orders().length} 筆訂單　·　${ui.stars.length} 家收藏</p></div>
@@ -416,6 +430,18 @@
       if(e.target.id==='fd-query'){e.preventDefault();e.stopPropagation();query(e.target.querySelector('input').value)}
     });
     root.addEventListener('change',e=>{
+      if(e.target.name==='gift'){
+        const selected=e.target.value;
+        for(const b of root.querySelectorAll('.fd-person')){
+          const active=b.dataset.v===selected;
+          b.setAttribute('aria-pressed',String(active));
+          if(active)b.scrollIntoView({inline:'nearest',block:'nearest'});
+        }
+        const note=$('.fd-to-person'), name=e.target.selectedOptions[0].text;
+        $('.fd-to-self').hidden=!!selected;
+        note.hidden=!selected;
+        note.textContent=selected?(pickup?'由 '+name+' 到店取餐':'直接外送給 '+name)+'，'+(pickup?'取餐':'送達')+'後留意 LINE。':'';
+      }
       if(e.target.name==='payment')$('.fd-wallet').hidden=e.target.value!=='wallet';
       if(e.target.id==='gameShopFriend')ui.friend=e.target.value;
     });
@@ -428,6 +454,12 @@
       e.preventDefault();e.stopPropagation();
       const v=b.dataset.v,a=b.dataset.f;
       switch(a){
+        case 'recipient':{
+          const gift=$('select[name=gift]');
+          gift.value=v;
+          gift.dispatchEvent(new Event('change',{bubbles:true}));
+          return;
+        }
         case 'back':return goBack();
         case 'tab':return tab(v);
         case 'go':return navigate(v);

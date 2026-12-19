@@ -1,0 +1,122 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const window={};
+runInNewContext(readFileSync(new URL('../assets/luxury-catalog.js',import.meta.url),'utf8'),{window});
+const {items,photo,price:quote,range,swatch}=window.LuxuryCatalog;
+
+test("boutique covers, swatches and all size/color quotes are distinct and valid",()=>{
+  const covers=new Set(), loaded=new Map();
+  const read = file => JSON.parse(readFileSync(new URL('../assets/ecrin/'+file+'.json',import.meta.url),'utf8'));
+  const sources = read("sources");
+  const ids=new Set(), categories=new Map(), labels=new Set(), brands=new Set();
+  let variants=0,choices=0;
+  for(const i of items){
+    const {id,name,brand,category,price,description}=i;
+    assert.match(id,/^[a-z0-9_-]+$/i);
+    assert(!ids.has(id),id);
+    ids.add(id);
+    assert(!labels.has(brand+name),id);
+    labels.add(brand+name);
+    brands.add(brand);
+    categories.set(category,(categories.get(category)||0)+1);
+    for(const s of [id,name,brand,category,description,...i.colors,...i.sizes]){
+      assert.equal(typeof s,'string');
+      assert(s.trim().length>0,id);
+    }
+    assert.equal(i.sizes.length,new Set(i.sizes).size);
+    assert.equal(i.colors.length,new Set(i.colors).size);
+    assert(i.colors.length>=1 && i.sizes.length>=1);
+    assert(Number.isInteger(price)&&price>0);
+    const quotes=i.sizes.flatMap(s=>i.colors.map(c=>quote(i,c,s)));
+    assert(quotes.every(q=>q>0&&Number.isInteger(q)),id);
+    assert.equal(quotes[0],i.price,id);
+    assert.equal(quote(i),i.price,id);
+    assert.deepEqual([...range(i)],[Math.min(...quotes),Math.max(...quotes)],id);
+    if(i.colors.length>1)assert.notEqual(quote(i,i.colors[1]),i.price,id);
+    if(i.sizes.length>1)assert.notEqual(quote(i,i.colors[0],i.sizes[1]),i.price,id);
+    choices+=quotes.length;
+    const main=photo(i);
+    assert.equal(main.key,id);
+    assert(i.colors.includes(main.color),id);
+    for(const c of i.colors){
+      variants++;
+      assert.match(swatch(c),/^#[a-f\d]{6}$/i);
+      const {batch,key,exact,color}=photo(i,c);
+      assert.equal(exact,color===c);
+      assert.equal(key,exact && c!==main.color ? id+"_"+i.colors.indexOf(c) : id);
+      if(!exact)continue;
+      assert.match(batch,/^set-[0-9a-f]{12}$/);
+      if(!loaded.has(batch))loaded.set(batch,read(batch));
+      const data=loaded.get(batch)[key];
+      assert(data && !covers.has(data),key+" missing or repeated photograph");
+      covers.add(data);
+      const bytes=Buffer.from(data,"base64");
+      assert.equal(bytes.toString("ascii",0,4),"RIFF");
+      assert.equal(bytes.toString("ascii",8,12),"WEBP");
+      assert.equal(bytes.length,bytes.readUInt32LE(4)+8);
+      assert.match(sources[key].page,/^https?:\/\//);
+      assert.match(sources[key].image,/^https:\/\//);
+    }
+  }
+  assert.equal(covers.size,Object.keys(sources).length);
+  assert(covers.size>=items.length && items.length>=317);
+  assert(choices>variants && variants>items.length);
+  assert(brands.has("Gibson"));
+  assert(categories.has("樂團器材"));
+});
+
+test("classic bags and equipment can be ordered by finish and size",()=>{
+  const item=id=>items.find(i=>i.id===id);
+  for (const id of ['hermes-garden','hermes-birkin','gibson-les-paul','chanel-pearl-crush','chanel-pearl-square']){
+    const p=item(id);
+    assert(p.colors.length>1);
+    assert.notEqual(quote(p,p.colors[1],p.sizes[0]),p.price);
+    if(p.brand==='Hermès')assert(p.sizes.length>=3);
+  }
+});
+
+test("all 16 signature bag finishes, winter accessories and trench presets are available",()=>{
+  const expected=[
+    ["lv-speedy", "老花棕", "25 cm"],
+    ["lv-carryall", "老花棕", "MM 39 cm"],
+    ["lv-onthego", "老花棕", "BB 18 cm"],
+    ["lv-neverfull", "老花棕", "MM 31 cm"],
+    ["hermes-picotin", "大象灰", "18 cm"],
+    ["hermes-garden", "象牙白", "30 cm"],
+    ["hermes-garden-leather", "黑色", "36 cm"],
+    ["hermes-herbag", "象牙白", "31 cm"],
+    ["gucci-marmont", "黑色", "小型 26 cm"],
+    ["gucci-dion", "GG米棕色", "小型 28 cm"],
+    ["gucci-horsebit", "GG米棕色", "25 cm"],
+    ["gucci-jackie", "GG米棕色", "小型 28 cm"],
+    ["chanel-classic", "黑色", "中型 25.5 cm"],
+    ["chanel-19", "黑色", "26 cm"],
+    ["chanel-22", "黑色", "小型 35 cm"],
+    ["chanel-boy", "黑色", "中型 25 cm"]
+  ];
+  for(const [id,color,size] of expected){
+    const p=items.find(item=>item.id===id);
+    assert(p?.colors.includes(color)&&p.sizes.includes(size),id);
+    assert(quote(p,color,size)>0);
+    assert(photo(p,color).exact,id);
+  }
+  assert(items.filter(p=>p.category==="絲巾").length>=35);
+  const trench=items.filter(p=>p.brand==="Burberry"&&p.name.includes("風衣"));
+  assert(trench.length>=6);
+  for(const coat of trench)assert(["沙色","黑色"].every(c=>coat.colors.includes(c)),coat.id);
+});
+
+
+test("each featured colorway has a matching photo and other finishes are labelled accurately",()=>{
+  for(const id of ["hermes-birkin","hermes-garden","hermes-garden-leather","chanel-pearl-crush","chanel-pearl-square","chanel-pearl-vanity","lv-speedy","chanel-classic","dior-lady","gibson-les-paul","rtw-trench"]){
+    const p=items.find(i=>i.id===id);
+    assert(p.colors.every(c=>photo(p,c).exact),id);
+    assert.equal(new Set(p.colors.map(c=>photo(p,c).key)).size,p.colors.length);
+  }
+  const sg=items.find(i=>i.id==="gibson-sg");
+  const fallback=photo(sg,sg.colors[1]);
+  assert(!fallback.exact && fallback.color===sg.colors[0]);
+});

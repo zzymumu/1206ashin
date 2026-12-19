@@ -10,7 +10,7 @@
   const groups=[
     ["社群",["instagram","line","messages","phone","mail"]],
     ["攝影",["camera","photos","instagram"]],
-    ["購物",["shopee","taobao","wallet","hungrypanda","meituan"]],
+    ["購物",["shopee","taobao","boutique","wallet","hungrypanda","meituan"]],
     ["美食",["hungrypanda","meituan"]],
     ["遊戲",["flight","drawguess","encore","seaside-kitchen","pixel-town","pet-house"]],
     ["工具程式",["clock","settings","weather","voice-memos","maps","safari","appstore"]],

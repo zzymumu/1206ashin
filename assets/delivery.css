@@ -269,3 +269,18 @@ html #screen #appWindow.visible:has(>.fd-meituan.fd-brand){--edge-top:#ffd100;--
 .fd-progress span:before{content:"";height:5px;background:#eeeef0;border-radius:4px}
 .fd-progress .on{color:#242328;font-weight:600}
 .fd-progress .on:before{background:var(--y)}
+
+/* Let the player choose a LINE friend separately from the payment method. */
+.fd-app .fd-people label{min-height:34px;padding:0 0 8px;font-size:16px;font-weight:690;border:0}
+.fd-app .fd-people select{max-width:55%;padding:2px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.fd-app .fd-faces{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.fd-app .fd-person{display:grid;justify-items:center;gap:6px;flex:none;min-width:60px;max-width:24%;font-size:12px;text-align:center;padding:3px}
+.fd-person>span:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fd-app .fd-face{display:grid;place-items:center;width:48px;height:48px;position:relative;border-radius:50%;background:var(--ground);border:2px solid transparent}
+.fd-app .fd-portrait{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.fd-face i{display:none;position:absolute;bottom:-2px;right:-3px;height:17px;width:17px;border-radius:50%;place-items:center;background:var(--y);color:#201609}
+.fd-app .fd-person[aria-pressed=true]{font-weight:690}
+.fd-person[aria-pressed=true] .fd-face{border-color:var(--y)}
+.fd-person[aria-pressed=true] .fd-face i{display:grid}
+.fd-app .fd-to-person{margin-top:10px;padding:9px 12px;font-size:13px;border-radius:9px;background:var(--ground);overflow-wrap:anywhere}
+.fd-app :is(.fd-to-self,.fd-to-person)[hidden]{display:none}

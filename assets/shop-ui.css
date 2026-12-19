@@ -228,3 +228,11 @@
  .rs-cardmeta .rs-price{font-size:14px}
  .rs-buy button[data-r="add"],.rs-buy button[data-r="buy"]{font-size:13px}
 }
+
+.retail .bshop-order-head :is(strong,span){font-size:13px}
+.retail .bshop-order-line{font-size:13px}
+.retail .ship-meta,.retail .ship-to{display:block;font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+.retail .ship-to{color:var(--ink)}
+.retail .ship-steps{display:flex;gap:5px;margin:14px 0 8px}
+.retail .ship-steps span{flex:1;border-top:4px solid #9994;padding-top:6px;text-align:center;color:var(--muted);font-size:12px}
+.retail .ship-steps .done{color:var(--ink);border-color:var(--brand);font-weight:600}
