@@ -21249,7 +21249,7 @@ function bshopProductCard(id,item){
       lineRestageWindows();return true}catch(_){showToast("API 設定無法儲存，請檢查這台裝置的瀏覽器儲存空間");return false}}
   function playerApiFormConfig(){
     if(!$("#playerApiForm")?.prepareService?.(showToast))return null;
-    return normalizePlayerApiSettings({provider:$("#playerApiProvider")?.value||"deepseek",apiKey:$("#playerApiKey")?.value||"",baseUrl:$("#playerApiBaseUrl")?.value||"",model:$("#playerApiModel")?.value||"",visionModel:$("#playerApiVisionModel")?.value||"",ttsApiKey:$("#playerTtsApiKey")?.value||"",ttsVoiceId:$("#playerTtsVoiceId")?.value||"",ttsGroupId:$("#playerTtsGroupId")?.value||"",ttsProvider:$("#playerTtsProvider")?.value||"gulugulu",ttsBaseUrl:$("#playerTtsBaseUrl")?.value||"https://api.minimax.io",ttsModel:$("#playerTtsModel")?.value||"speech-2.8-turbo",ttsSpeed:$("#playerTtsSpeed")?.value||"0.85"})}
+    return normalizePlayerApiSettings({provider:$("#playerApiProvider")?.value||"deepseek",apiKey:$("#playerApiKey")?.value||"",baseUrl:$("#playerApiBaseUrl")?.value||"",model:$("#playerApiModel")?.value||"",visionModel:$("#playerApiVisionModel")?.value||"",temperature:$("#playerApiTemperature")?.value||"0.85",ttsApiKey:$("#playerTtsApiKey")?.value||"",ttsVoiceId:$("#playerTtsVoiceId")?.value||"",ttsGroupId:$("#playerTtsGroupId")?.value||"",ttsProvider:$("#playerTtsProvider")?.value||"gulugulu",ttsBaseUrl:$("#playerTtsBaseUrl")?.value||"https://api.minimax.io",ttsModel:$("#playerTtsModel")?.value||"speech-2.8-turbo",ttsSpeed:$("#playerTtsSpeed")?.value||"0.85"})}
   function renderAISettings(){
     if(!window.RelaySettings){showToast("模型設定尚未載入，請重新整理再試");return}
     const config=loadPlayerApiSettings();
@@ -21268,7 +21268,7 @@ function bshopProductCard(id,item){
     if(button){button.disabled=true;button.textContent="檢查中…"}
     try{
       const {provider,baseUrl,apiKey,model}=config;
-      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{provider,baseUrl,apiKey,model}}),redirect:"error"});
+      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{...config,provider,baseUrl,apiKey,model}}),redirect:"error"});
       let data={};try{data=await response.json()}catch(_){}
       if(!button?.isConnected||$("#playerApiProvider").value!==provider||$("#playerApiKey").value.trim()!==apiKey||
         $("#playerApiBaseUrl").value!==baseUrl||$("#playerApiModel").value.trim()!==model)return;
