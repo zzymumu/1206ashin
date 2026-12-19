@@ -4336,7 +4336,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       kind=lineSettingsForChat(lineCurrentStorySettings(),id)?.interactionMode==="story"?"story":"direct";
       nameOf=()=>lineCanonicalCharacterNameFor(id);
       rows=lineOwnedRows(source??lineStore.chats[id]?.messages,id)
-        .filter(m=>m.visibleTo===undefined||roleVisible(null,roleCanonicalId(id),m));
+        .filter(m=>m.visibleTo===undefined||roleVisible(null,roleCanonicalId(id),m))
+        .map(message=>{
+          if(message?.role!=="assistant"||!(message.purchaseNotice===true||String(message.id||"").startsWith("card-purchase-")))return message;
+          const safe={...message,content:linePurchaseNoticeForModel(message)};
+          delete safe.purchaseContext;
+          return safe;
+        });
     }
     return {key,title,kind,rows,nameOf,reset,fold:lineRecallFold,storage:localStorage,
       check(){roleCheckScope(ownerKey)},
@@ -15174,7 +15180,14 @@ function linePageHtml(){
     await sendLinePayload({type:"text",content:"欸，你之前推薦給我的《"+song.title+"》我有去聽耶。你當時怎麼會想到這首歌？"});
   }
 
-  function lineMessageContextSuffix(message){
+  function linePurchaseNoticeForModel(message){
+    const context=String(message?.purchaseContext||"");
+    const known=String(message?.purchaseMerchant||"").trim();
+    const match=context.match(/(?:她剛用你的附卡在|她刚用你的附卡在)(.+?)(?:下單|下单|消費|消费|$)/);
+    const merchant=(known||match?.[1]||"某間商店").replace(/[，,。；;].*$/,"").trim().slice(0,80);
+    return "（你只收到一則信用卡消費通知，知道她在"+merchant+"消費。通知沒有商品名稱、用途或收件人資訊；她也還沒親口告訴你。不要猜測、不要說出商品明細，也不要推斷是否送人。若她問起，只能坦白你不知道，並自然問她買了什麼。）";
+  }
+    function lineMessageContextSuffix(message){
     const parts=[];
     if(message.role==="assistant"&&message.purchaseContext)parts.push(message.purchaseContext);
     if(message.replyTo&&message.replyTo.preview){
@@ -15186,6 +15199,7 @@ function linePageHtml(){
     return parts.length?"\n（"+parts.join(" ")+"）":"";
   }
   function lineApiContent(message){
+    if(message?.role==="assistant"&&(message.purchaseNotice===true||String(message.id||"").startsWith("card-purchase-")))return linePurchaseNoticeForModel(message);
     const suffix=lineMessageContextSuffix(message);
     if(message.role==="assistant"&&message.momentKey)return message.content+(globalThis.LineMomentUI?.historyLabel(message,lineActiveCharacterId)||"")+suffix;
     if(message.role==="assistant"&&message.calendarContext)return message.content+"\n（回應妳先前分享的"+message.calendarContext+"）"+suffix;
@@ -18693,7 +18707,7 @@ function bshopProductCard(id,item){
         reset===lineStoryMemoryResetAt()&&chat===lineStore.chats[id]&&story===linePushStoryId();
       if(!current()||!Array.isArray(chat?.messages))return false;
       if(chat.messages.some(m=>m.id===mid))return true;
-      const row={id:mid,role:"assistant",roleOwner:rolePlayerScope(),type:"text",time:Date.now(),content,purchaseContext};
+      const row={id:mid,role:"assistant",roleOwner:rolePlayerScope(),type:"text",time:Date.now(),content,purchaseContext,purchaseNotice:!arrival,purchaseMerchant:arrival?"":purchaseMerchant};
       const history=linePushHistoryStorageId(id,story);
       let stored,duplicate=false;
       // Append to the latest record in one transaction, preserving other owners and pending turns.
