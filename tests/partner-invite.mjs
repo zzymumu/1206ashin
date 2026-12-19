@@ -22,7 +22,7 @@ test("a direct request can be affectionate, but mentions, transfers and refusals
     assert.ok(!PartnerInvite.asks(q),q);
 });
 
-function phone(hero,{eligible=true,failHistory=false,failCard=false}={}){
+function phone(hero,{eligible=true,failHistory=false,failCard=false,existingPartner=false}={}){
   const state={reset:1,invites:0,assistant:[],calls:0,banners:0,history:[]};
   const chat={messages:[]};
   const env={PartnerInvite,LINE_CALL_CHARACTER_ID:hero,lineStore:{chats:{[hero]:chat,other:chat}},crypto,
@@ -35,7 +35,7 @@ function phone(hero,{eligible=true,failHistory=false,failCard=false}={}){
       state.history.push(c.messages.at(-1).type);
       return !failHistory||c.messages.at(-1).type!=="partner_card";
     },
-    gameCards:{model:()=>({eligible,cards:[],partnerInvited:state.invites>0}),invitePartner(){
+    gameCards:{model:()=>({eligible,cards:existingPartner?[{partner:true}]:[],partnerInvited:state.invites>0}),invitePartner(){
       assert.equal(state.history.at(-1),"partner_card");
       assert.ok(eligible);
       if(failCard)return null;
@@ -88,5 +88,16 @@ test("a reset, failed message write or unavailable wallet never grants an invita
     await assert.rejects(send("給我一張副卡"));
     assert.equal(state.invites,0);
     assert.ok(!chat.messages.some(m=>m.type==="partner_card"));
+  }
+});
+
+test("an already-linked partner card is never issued again",async()=>{
+  for(const hero of ["chen","monster"]){
+    const {state,chat,send}=phone(hero,{existingPartner:true});
+    const answer=await send("給我一張附卡嘛");
+    assert.equal(answer.partnerReply,true);
+    assert.equal(state.invites,0);
+    assert.deepEqual(state.history,["text"]);
+    assert.equal(chat.messages.filter(row=>row.type==="partner_card").length,0);
   }
 });
