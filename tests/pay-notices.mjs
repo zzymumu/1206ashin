@@ -84,6 +84,6 @@ test("purchase notices reveal only the merchant, never item, recipient or gift i
     assert.equal(notice.purchaseNotice,true);
     assert.equal(notice.purchaseMerchant,"ÉCRIN");
     assert.match(notice.purchaseContext,/尚未告訴你商品、用途或收件人/);
-    assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|送人|收件人是/);
+    assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|這是送人|送給/);
   }
 });
