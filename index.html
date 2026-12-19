@@ -5391,9 +5391,27 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }
       if(row.type==="transfer"&&row.transfer){lineTransferAlreadyHandled=true;break}
     }
-    const moneyTurn=lead&&(followUp.test(content)||/打[錢钱款]|[匯汇]款/.test(content)||
-      /[報报][銷销]|[給给]我.{0,12}[wW萬万]|[轉转匯汇](?:[錢钱給给款個个點点我]|NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])|[給给幫帮]我[轉转匯汇]|不[够夠]|太少|[紅红]包|借我|[缺沒没][錢钱]|^(?:NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])/i.test(content));
+    const moneyTurn=lead&&(lineFastTransferText(content)||followUp.test(content)||/打[錢钱款]|[匯汇]款/.test(content)||
+      /[報报][銷销]|[給给]我.{0,12}[wW萬万]|[轉转匯汇](?:[錢钱給给款個个點点我]|NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])|[給给幫帮]我[轉转匯汇]|不[够夠]|太少|[紅红]包|借我|[缺沒没][錢钱]|^(?:NT[D$]?|TWD)?[0-9零〇一二兩两三四五六七八九十百千萬万,.]+(?:[wW元塊块]|就好)?[!！?？。]*$/i.test(content));
     return {hasPendingLineTransfer,lineTransferAlreadyHandled,moneyTurn,lineTransferTurn:enabled?crypto.randomUUID():""};
+  }
+  // This hint only skips the typing delay and occasional voice. The Worker
+  // checks the actual current turn, story year and transfer state before gifting.
+  function lineFastTransferText(content){
+    const chars={
+      转:"轉",汇:"匯",钱:"錢",账:"帳",帐:"帳",賬:"帳",给:"給",块:"塊",万:"萬",个:"個",点:"點",发:"發",红:"紅",报:"報",销:"銷",
+      帮:"幫",请:"請",买:"買",这:"這",没:"沒",费:"費",够:"夠",穷:"窮",头:"頭",紧:"緊",还:"還",赞:"贊",别:"別",说:"說",饮:"飲",两:"兩",来:"來",双:"雙"
+    };
+    const text=String(content||"").normalize("NFKC").replace(/\s+/g,"").replace(/[一-龥]/gu,c=>chars[c]||c);
+    if(!text||/https?:\/\/|「|『|“|"|記錄|紀錄|记录|失敗|失败|什麼意思|什么意思|開玩笑|开玩笑|不用|不要|不需要|別轉|不想|昨天|上次|以前|如果|假如/i.test(text))return false;
+    if(/我給你|我轉給你|給[他她]|[他她][說轉匯]|[他她]給我|[他她]請我|(?:朋友|同事)(?:說|請我|轉|匯)|(?:轉|匯|打|買).{0,8}給你|轉(?:個身|身|一?圈|一次[車车]|[車车]|一?下(?:身|頭|[車车]))|照片|影片|圖片|图片|文件|連結|链接/.test(text))return false;
+    if(/[轉匯](?:[錢款帳我]|給我|(?:個|點|一點)?(?:錢|帳|NT|TWD|[0-9零〇一二兩三四五六七八九十百千萬]))|[給幫]我[轉匯]|打(?:個|點|一點)?[錢款]|紅包|報銷|錢呢|錢給我/i.test(text))return true;
+    if(/(?:贊助|資助|资助|接濟|接济|救濟|救济|支援)我(?:一?點|一下|錢|\d)|(?:給|借|發|打|補|贊助|資助|资助|想要|我要|來|我想領|我想领)我?來?(?:個|一?點|一?些)?(?:錢|零花|零用|生活費|NT|TWD|[0-9一二兩三四五六七八九十百千]+[百千萬元塊w])/i.test(text))return true;
+    if(/(?:你|妳|他|她|朋友|同事)(?:也|還|好|很|又|說|最近|有點){0,3}(?:想|沒錢|窮|手頭緊)|想(?:要)?買(?:什麼|什么)|一起|我自己[付買]|買了|喝了|買不起嗎|想不想|陪我|喝過|喝过|買過|買过|買不到|買不了/.test(text))return false;
+    if(/沒有?錢(?!包)|缺錢|需要錢|沒[帶带]錢|身[無无]分文|吃不起[飯饭]|錢包.{0,4}(?:空|瘦|扁|[見见]底)|(?:^|我|好|很|超|真|太|又|快|有點)窮(?!遊|游|人)|手頭.{0,4}緊|吃土(?!豆)|[付繳交買缴]不起/.test(text))return true;
+    if(/還差(?:NT|TWD)?(?:\d+(?:\.\d+)?[wW萬千元塊]|[一二兩三四五六七八九十百千萬]+[萬千元塊])|(?:房租|[學学]費|生活費|[車车]費|餐費|[飯饭]錢|零用錢?|零花錢?|錢).{0,4}(?:不太?夠|還差|用完|花完|沒了|[見见]底)/.test(text))return true;
+    if(/想要?(?:去|再|來)?買|[幫給]我買|買給我|想要(?:這|那)(?:個|款|件|雙|台|只|支|條|条|包|杯|顆|颗|瓶|套|頂|顶|一個)/.test(text))return true;
+    return /(?:想要?|給我|我要|請我)(?:喝|來|去|買|一?杯)?.{0,10}(?:奶茶|珍奶|手[搖摇]|咖啡|拿[鐵铁]|飲料|奶[蓋盖]|果茶|果汁|可可|可[樂乐]|檸檬茶|柠檬茶)/.test(text);
   }
   function createLineTransferMessage(raw,turnId,messages,time,sourceMessageTime){
     if(!turnId||raw?.turnId!==turnId)return null;
@@ -7952,7 +7970,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const last=batch.at(-1);
     if(!last||last.id!==lastId||last.roleOwner!==rolePlayerScope())return;
     const prior=rows.filter(m=>!m.lineQueued);
-    const content=batch.map(m=>lineApiContent(m)).join("\n").slice(-18000);
+    const content=batch.map(m=>lineApiContent(m)).join("\n\n").slice(-18000);
     const requestContext=await lineApiRequestContext(lineActiveStoryId,id);
     const current=requestContext.apiConfig.provider==="deepseek"?content:undefined;
     const personalRecall=globalThis.LineMemory&&lineRecallForPrompt("dm",id,prior,content);
@@ -8539,7 +8557,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const prior=rows.filter(m=>!m.lineQueued);
     const last=batch.at(-1);
     for(const row of batch)delete row.lineQueued;
-    const queued={id,chat,prior,batch,last,content:batch.map(m=>lineApiContent(m)).join("\n").slice(-18000)};
+    const queued={id,chat,prior,batch,last,content:batch.map(m=>lineApiContent(m)).join("\n\n").slice(-18000)};
     lineQueuedSender=id;
     const before=new Set(chat.messages);
     try{
@@ -12055,8 +12073,7 @@ function linePageHtml(){
     const card=!!lineExtractCommerceUrl(content);
     // Suppressing incidental voice is broader than a transfer request. In
     // particular 一起 / 一直 and ordinary numbers are normal conversation.
-    const money=lineActiveCharacterId===LINE_CALL_CHARACTER_ID&&
-      /[轉转匯汇]\s*(?:[錢钱給给款帳账帐個个點点我]|NT|TWD|[0-9零〇一二兩两三四五六七八九十百千萬万])|[給给幫帮]我[轉转匯汇]|打[錢钱款]|[紅红]包|[報报][銷销]|[錢钱]呢/i.test(content);
+    const money=lineActiveCharacterId===LINE_CALL_CHARACTER_ID&&lineFastTransferText(content);
     if(card&&lineSending){showToast("等上一則回覆送達就能分享連結");return}
     lineComposerDrafts[lineActiveCharacterId]="";
     if(input)input.value="";

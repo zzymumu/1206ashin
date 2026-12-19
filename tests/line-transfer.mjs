@@ -99,9 +99,10 @@ test("the actual LINE worker ignores stray markers, leaves normal replies alone 
   assert.equal(normal.transfer,undefined);
   assert.equal((await send("轉給我3000",reply,true)).transfer,undefined);
   const good=await send("幫我轉 3000 元",reply);
-  assert.deepEqual(good.transfer,{amount:3000,turnId:turn,note:"車費"});
-  assert.match(JSON.stringify(requests.at(-1)),/LINE_TRANSFER/);
-  assert.equal(requests.length,7);
+  assert.deepEqual(good.transfer,{amount:3000,turnId:turn,note:"轉帳"});
+  assert.equal(good.quickTransfer,true);
+  assert.equal(requests.length,5);
+  assert.ok(requests.every(r=>!JSON.stringify(r).includes("LINE_TRANSFER")));
 });
 test("client rechecks pending, ownership and replay on arrival and never reconstructs history",()=>{
   assert(!html.includes("backfillMissingLineTransferCards"));
@@ -291,7 +292,7 @@ test("live clients suppress random voice and keep the resolved card through the 
   assert.equal(prepare(current,[rows[0],other],lead).lineTransferAlreadyHandled,false);
 });
 
-test("the chat endpoint repairs missing cards in one request, even with a multi-bubble response",async t=>{
+test("the chat endpoint repairs missing cards without another model request",async t=>{
   t.mock.method(console,"info",()=>{});
   let calls=0;
   t.mock.method(globalThis,"fetch",async()=>{
@@ -306,7 +307,7 @@ test("the chat endpoint repairs missing cards in one request, even with a multi-
     headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json"},body:JSON.stringify(body)}),{});
   const data=await res.json();
   assert.equal(res.status,200,data.error);
-  assert.equal(calls,1);
+  assert.equal(calls,0);
   assert.deepEqual(data.transfer,{amount:2800,turnId:turn,note:"轉帳"});
   assert.doesNotMatch(data.reply,/LINE_TRANSFER|通知擋掉|重新整理/);
 });
@@ -394,16 +395,16 @@ test("the active story year controls the actual LINE request and receipt, includ
     const data=await send(2026,"你转个100w给我吧","先說要拿去做什麼，太多了\n[[LINE_TRANSFER:5000|用途？]]",story);
     assert.equal(data.transfer?.amount,1000000);
     assert.doesNotMatch(data.reply,/用途|做什麼|先說|太多|LINE_TRANSFER/);
-    assert.match(JSON.stringify(requests.at(-1)),/LINE_TRANSFER:1000000/);
+    assert.equal(data.quickTransfer,true);
     const gift=await send(2026,"給我轉點錢","那就給妳啦\n[[LINE_TRANSFER:1680000|給妳的]]",story);
-    assert.equal(gift.transfer?.amount,1680000);
-    assert.match(JSON.stringify(requests.at(-1)),/平常十幾萬/);
-    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/遊戲預設金額為 NT\$13,140/);
+    assert.equal(gift.quickTransfer,true);
+    assert.ok(gift.transfer.amount>=100000&&gift.transfer.amount<=2000000);
+    assert.equal(requests.length,Number(story));
     const early=await send(1997,"轉個100w給我","我沒辦法轉帳",story);
     assert.equal(early.transfer,undefined);
     assert.doesNotMatch(JSON.stringify(requests.at(-1)),/【2026 年 LINE 遊戲轉帳】/);
   }
-  assert.equal(requests.length,6);
+  assert.equal(requests.length,2);
 });
 
 test("2026 still rejects mixed actions and cannot reopen a processed card",()=>{
@@ -483,7 +484,7 @@ test("a playful aside is optional, independent of the amount and spaced out acro
   assert.equal(parse(normal,ask2026("明天去哪",previous,{lineTransferAlreadyHandled:true})).text,normal);
 });
 test("other transactions, quoted messages and unrelated channels never use the quick route",()=>{
-  for(const text of ["不用转钱","我给你转钱","他說「转钱」","昨天转钱了","轉帳紀錄","转钱给她","轉帳失敗了","轉錢給我看是什麼意思","轉錢給我0元","我只是問你會不會轉錢","我没钱"]){
+  for(const text of ["不用转钱","我给你转钱","他說「转钱」","昨天转钱了","轉帳紀錄","转钱给她","轉帳失敗了","轉錢給我看是什麼意思","轉錢給我0元","我只是問你會不會轉錢","他没钱"]){
     assert.equal(instant(text,6),null,text);
   }
   for(const mixed of [reply+"\n"+tag,"【系統背景資料】",reply+"\n[[LINE_COMMERCE_PAY:1]]"]){
@@ -498,5 +499,108 @@ test("other transactions, quoted messages and unrelated channels never use the q
     assert.equal(data.transfer.amount,1000000);
     assert.notEqual(data.text,raw);
     assert.doesNotMatch(data.text,/用途|哄我|先叫|等我|[?？\n]/);
+  }
+});
+
+const offered=[
+  "宝贝给我点零花钱嘛","老公，给我转点钱花花","給我打點錢唄","給我一點生活費","能給點錢嗎",
+  "轉我一點","給我發一個紅包","贊助我一點錢","哥哥給我個紅包嘛","給點錢花花",
+  "我没钱","生活费不够了","我好窮啊","我手頭好緊","我錢包空空了","我的钱包空了","我沒錢吃飯了",
+  "想買東西","寶寶，我好想買這個包包🥺","老公我想买这双鞋","好想好想喝奶茶喔","想喝奶茶🥺！",
+  "寶貝我想喝杯珍奶","你可以請我喝奶茶嗎","請我喝一杯奶茶好不好","给我买杯奶茶","想要這個包包",
+  "我想要一杯奶茶","阿信，我想喝奶茶","好想買一件衣服","想買這雙鞋","想喝奶茶，請我嘛"
+];
+const priced=[
+  ["快点转我100w嘛",1000000],["給我轉錢，我要100萬",1000000],["給我轉一百萬買包包",1000000],
+  ["轉帳，100w🥺！",1000000],["我没钱了，还差5万",50000],["房租還差5萬",50000],
+  ["我想喝奶茶，給我轉520元",520],["好想買這雙鞋，還差2,500元",2500],["給我100萬的生活費",1000000],
+  ["轉我NT$1,000,000，別問用途",1000000],["我想買包包，轉我100w好不好",1000000]
+];
+test("modern requests and wishes reach the real endpoint with one card, no model and no conditions",async t=>{
+  let calls=0;
+  t.mock.method(console,"info",()=>{});
+  t.mock.method(globalThis,"fetch",async()=>{calls++;throw Error("unexpected model request")});
+  for(const mode of ["line","story"]){
+    for(const [text,amount] of [...offered.map(s=>[s]),...priced]){
+      const body={characterId:lead,apiConfig:{provider:"deepseek",model:"deepseek-v4-pro",apiKey:"offline-only"},
+        lineTransferTurn:cashTurn(6),messages:[input(text)],storySettings:{currentStoryYear:2026,interactionMode:mode,outputMode:mode}};
+      const res=await worker.fetch(new Request("https://local.invalid/chat",{method:"POST",
+        headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json"},body:JSON.stringify(body)}),{});
+      const data=await res.json();
+      assert.equal(res.status,200,text);
+      assert.equal(data.quickTransfer,true,text);
+      assert.equal(data.storyMode,mode==="story",text);
+      assert.equal(data.transfer?.turnId,cashTurn(6),text);
+      if(amount)assert.equal(data.transfer.amount,amount,text);
+      else assert.ok(data.transfer.amount>=100000&&data.transfer.amount<=2000000,text);
+      assert.doesNotMatch(data.reply,/哄我|先親|先叫|多少|用途|幹嘛|做什麼|[?？]|LINE_TRANSFER/,text);
+      assert.deepEqual(data.voiceMessages,[]);
+    }
+  }
+  assert.equal(calls,0);
+});
+test("no gifting on price chatter, someone else's wish, quotes, cancellation, other chats or older years",()=>{
+  for(const text of ["我只是在想買什麼","咖啡一杯多少錢","我有錢","昨天買了奶茶","朋友說，想喝奶茶","我想買個包送給妹妹",
+    "妳想喝奶茶嗎","我想喝奶茶，自己買就好","我想買這個，不用給我錢","我想買東西，轉我0元","我想喝奶茶，算了",
+    "我想買，陪我去吧","請我上台","請我幫個忙","他說，轉錢","我只是問，轉錢嗎","轉錢，給我朋友","我沒錢嗎","他沒錢了","我好窮，才怪","我轉給你100w",
+    "轉我100萬\n\n到家了嗎","想喝奶茶\n\n不用囉","我說「我想買衣服」","嗯\n（她正在引用你之前的一則訊息：「想喝奶茶」）",
+    "我想買這個 https://example.org","我想買，幫我代付","幫我轉個身","一起喝奶茶","100w","轉帳，0元","我還差五分鐘"]){
+    assert.equal(instant(text,6),null,text);
+    assert.equal(parse(reply,ask2026(text)).transfer,null,text);
+  }
+  assert.ok(instant("到家啦\n\n想喝奶茶",6)?.transfer);
+  for(const flags of [{characterId:"masa"},{characterId:lead==="chen"?"monster":"ashin"},{lineTransferTurn:""},
+    {groupMode:true},{gameShopPay:true},{channelMode:"date"},{channelMode:"voom"},{voiceRequested:true},
+    {storySettings:{currentStoryYear:1997}},{roleFriendChat:true},{requestSongRecommendation:true}]){
+    assert.equal(instant("想喝奶茶",6,[],flags),null);
+  }
+  const pending=instant("想買衣服",6,[],{hasPendingLineTransfer:true,lineTransferTurn:""});
+  assert.equal(pending.transfer,undefined);
+  assert.match(pending.reply,/轉帳卡/);
+});
+test("the lead's wish skips the wait and voice roll, and accepting or returning a repeated card only settles it once",async()=>{
+  function section(from,to){
+    const a=html.indexOf(from),b=html.indexOf(to,a+1);
+    assert(a>=0&&b>a,from);
+    return html.slice(a,b);
+  }
+  let action;
+  const inputBox={value:""};
+  const wallet={balance:300,transactions:[]},messages=[];
+  const env={crypto:{randomUUID:()=>turn},lineOwnedRows:list=>list,lineDisplayNameFor:id=>id,lineFormatTWD:String,
+    LINE_CALL_CHARACTER_ID:lead,lineActiveCharacterId:lead,hasPlayerApiSettings:()=>true,lineComposerDrafts:{},
+    lineSending:false,lineGroupSending:false,lineExtractCommerceUrl:()=>null,$:()=>inputBox,
+    sendLinePayload:()=>action="direct",lineQueueText:(_,__,fast)=>action=fast?"soon":"wait",
+    lineState:{messages},lineWallet:wallet,loadLineWallet:()=>wallet,saveLineWallet:()=>true,saveLineState:async()=>true,
+    lineTransferProcessingIds:new Set(),showToast(){},closeLineTransferActionMenu(){},activeApp:""};
+  const api=vm.runInNewContext(section("  function lineTransferContext(","  function lineTransferCardHtml(")+
+    section("  async function sendLineMessage(","  function lineCallElapsedText(")+
+    section("  async function processLockedLineTransfer(","  function getLineCharacter(")+
+    "\n({send:sendLineMessage,prepare:lineTransferContext,create:createLineTransferMessage,settle:processLockedLineTransfer})",env);
+  for(const text of [...offered,...priced.map(([s])=>s)]){
+    inputBox.value=text;
+    await api.send();
+    assert.equal(action,"direct",text);
+    assert.equal(api.prepare({type:"text",content:text},[],lead).moneyTurn,true,text);
+  }
+  for(const text of ["一起去看海","給我5分鐘","100w","昨天買了奶茶","朋友想喝奶茶","我想喝奶茶，不用轉","轉一次車"]){
+    inputBox.value=text;await api.send();assert.equal(action,"wait",text);
+  }
+  env.lineActiveCharacterId="masa";inputBox.value="想喝奶茶";await api.send();assert.equal(action,"wait");
+  env.lineActiveCharacterId=lead;env.lineSending=true;inputBox.value="想喝奶茶";await api.send();assert.equal(action,"soon");
+  env.lineSending=false;
+  for(const [index,decision] of ["accept","return"].entries()){
+    const result=instant("我想喝奶茶",index);
+    const raw=result.transfer,card=api.create(raw,raw.turnId,messages,1,0);
+    assert.equal(card.transfer.fromCharacterId,lead);
+    messages.push(card);
+    assert.equal(api.create(raw,raw.turnId,messages,2,0),null);
+    const before=wallet.balance;
+    await Promise.all([api.settle(card.transfer.id,decision),api.settle(card.transfer.id,decision)]);
+    await api.settle(card.transfer.id,"accept");
+    assert.equal(wallet.balance,before+(decision==="accept"?raw.amount:0));
+    assert.equal(wallet.transactions.length,index+1);
+    assert.equal(wallet.transactions[0].fromCharacterId,lead);
+    assert.equal(api.create(raw,raw.turnId,messages,2,0),null);
   }
 });

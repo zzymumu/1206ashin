@@ -1,6 +1,8 @@
 // LINE's simulated wallet accepts an action only on the current private turn.
 // Neither a sentence in a reply nor a line in stored history is an action.
 const traditional = {
+  穷:"窮",头:"頭",紧:"緊",赞:"贊",资:"資",济:"濟",缴:"繳",东:"東",饮:"飲",妈:"媽",
+  设:"設",记:"記",录:"錄",并:"並",领:"領",陈:"陳",温:"溫",双:"雙",时:"時",觉:"覺",摇:"搖",铁:"鐵",乐:"樂",柠:"檸",盖:"蓋",无:"無",颗:"顆",顶:"頂",
   马:"馬",赶:"趕",庆:"慶",讲:"講",听:"聽",报:"報",销:"銷",额:"額",单:"單",补:"補",说:"說",认:"認",场:"場",张:"張",兽:"獸",进:"進",
   转:"轉",账:"帳",帐:"帳",賬:"帳",汇:"匯",钱:"錢",给:"給",帮:"幫",请:"請",块:"塊",
   万:"萬",两:"兩",还:"還",没:"沒",别:"別",费:"費",个:"個",笔:"筆",发:"發",红:"紅",
@@ -20,7 +22,7 @@ function userText(message){
   // user bubbles. Do not take an instruction from quoted or earlier text.
   const text=message.content.trim().split(/\n{2,}/).at(-1).split("\n（她正在引用")[0];
   if(!text||/\[\[|【系統|【系统|^\[(?:投票|位置資訊|行事曆|聯絡資訊)\]|https?:\/\//i.test(text))return "";
-  return plain(text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"|《[^》]*》/g,"")).replace(/[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]+$/gu,"");
+  return plain(text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"|《[^》]*》/g,"")).replace(/[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]+/gu,"");
 }
 const numberSource="(?:[0-9]+(?:\\.[0-9]+)?[千萬]?|[零〇一二兩三四五六七八九十百千萬]+)";
 const currency="(?:NT\\$|NTD|TWD|新臺幣|臺幣)";
@@ -242,17 +244,27 @@ function cashGift(ctx,messages,recent,text){
     if(row?.role==="user")turns++;
     if(typeof row?.content==="string")past.push(row.role==="user"?userText(row):plain(row.content.slice(-800)));
   }
-  const situation=past.slice(0,4).join("\n");
+  const situation=[text,...past.slice(0,4)].join("\n");
   const celebration=/生日|紀念日|新婚|慶祝/.test(situation);
-  const urgent=/急用|急需|救急|住院|生病|看病|醫藥|房租|學費|付不起|沒錢|缺錢|不夠|沒收到|快點|馬上|趕快/.test(situation+"\n"+text);
-  const card={...ctx,amount:giftFallback(ctx.turnId,situation)};
+  const urgent=ctx.need||/急用|急需|救急|住院|生病|看病|醫藥|房租|學費|付不起|沒錢|缺錢|不夠|沒收到|快點|馬上|趕快/.test(situation+"\n"+text);
+  const card={...ctx,amount:ctx.amount||giftFallback(ctx.turnId,situation)};
   const seed=parseInt(ctx.turnId.slice(0,8),16);
   // A playful line can only come AFTER the card. Never ask twice in a row,
   // on a retry, during a practical emergency, or soon after either side mentioned it.
-  const quiet=recent||urgent||celebration||past.some(s=>coaxing.test(s)||/轉錢|轉帳|沒收到|別問|不要問/.test(s));
+  const quiet=recent||ctx.amount>0||urgent||celebration||past.some(s=>coaxing.test(s)||/轉錢|轉帳|沒收到|別問|不要問/.test(s));
   if(!quiet&&seed%6===0)
     return {...card,quickReply:chen?"轉好囉，換妳哄我一下啦 🤭":"好了啦，今天也哄我一下嘛"};
-  const lines=urgent
+  const lines=ctx.reimbursement
+    ? (chen?["好呀，這筆我幫妳報銷了","這趟辛苦啦，錢補給妳囉"]:["這筆我出，轉好了","報銷了啦，收一下"])
+    : ctx.supplement
+    ? (chen?["幫妳補上囉，放心用吧","再補一筆給妳，別擔心"]:["好，再補一筆給妳","補好了，妳先用"])
+    : ctx.wish==="drink"
+    ? (chen?["妳那杯我請，記得加妳喜歡的料喔","飲料錢給妳囉，順便挑塊蛋糕吧 🤭","那我就贊助妳今天的快樂啦"]
+           :["算我的啦，順便買點吃的","這杯我請，剩的妳留著","去買啦，喝到第一口再跟我說好不好喝"])
+    : ctx.wish==="shop"
+    ? (chen?["給妳囉，想看妳拆開時的表情 🤭","喜歡就帶回家吧，算我送妳的","好呀，這次換我送妳"]
+           :["買啊，這筆我出","喜歡就帶回家啦，轉好了","拿去，買到再給我看一下啊"])
+    : urgent
     ? (chen?["好，妳先拿去用，別急","轉好囉，妳安心一點喔"]:["好了，妳先用，其他的我來想","轉了啦，有我在，免煩惱"])
     : celebration
     ? (chen?["妳今天負責開心就好 🤭","這份給妳，挑個自己喜歡的喔"]:["這包我的，妳就開心收下啦","給妳，今天算我的"])
@@ -263,10 +275,13 @@ function cashGift(ctx,messages,recent,text){
   return {...card,quickReply:pool[(seed>>>8)%pool.length]};
 }
 
-export function quickTransferReply(ctx){
+export function quickTransferReply(ctx,messages=[]){
+  // Every accepted 2026 request already has a locked price or a gift amount.
+  // Do not give a provider a second chance to withhold or renegotiate it.
+  if(ctx?.gift&&!ctx.quickReply)ctx=cashGift(ctx,messages,false,userText(messages.at(-1)));
   if(!ctx?.quickReply)return null;
   const result={reply:ctx.quickReply,quickTransfer:true,voiceMessages:[],voiceRequested:false};
-  if(ctx.gift)result.transfer={turnId:ctx.turnId,amount:ctx.amount,note:"轉帳"};
+  if(ctx.gift)result.transfer={turnId:ctx.turnId,amount:ctx.amount,note:ctx.reimbursement?"報銷":ctx.supplement?"補給妳":"轉帳"};
   return result;
 }
 
@@ -306,6 +321,97 @@ function giftReply(ctx,text,marker,convert){
   };
 }
 
+// Use the existing price parser for colloquial requests too. An unqualified
+// number is allowed after a transfer verb, never after a wish or "給我".
+const petName=/^(?:那就?|所以|好啦|好呀)?(?:寶貝|寶寶?|老公|哥哥|親愛的|狗哥哥|獸哥|怪獸|阿信|阿宏|溫尚翊|陳信宏)(?:呀|啊|欸|、)?/;
+const requestEnd=/(?:好不好|行不行|可不可以|可以不可以|可以|好嗎|行嗎|行不|可不|好不|行|好)$/;
+function casualClause(part){
+  const words=part.replace(petName,"")
+    .replace(/^(?:拜託|拜托|麻煩|麻烦|求求你|求你|你|現在|直接|快一?點?|趕快|趕緊|馬上|先|就|可不可以|能不能|能否|可以|能|可否|願不願意|請|再|多){1,8}/,"")
+    .replace(/[呀喔啦啊嘛唄呗欸耶囉吧哦嗎呢惹捏哈]+$/,"").replace(requestEnd,"")
+    .replace(/(?:給我)?(?:花花|用用|花一下|用一下|花|用|救急|應急|吃飯|買東西|喝奶茶|買奶茶)$/,"")
+    .replace(/零花(?:錢)?/g,"零用錢");
+  if(/^(?:奶茶|喝奶茶|買奶茶)(?:的)?錢給我$/.test(words))return "給我錢";
+  const pocket=/^(?:給我|幫我|替我)?(?:轉帳|轉|匯|打|發|給我|給|借|來|我想要|我要|我想領|我來領|贊助|資助|接濟|救濟|支援)?(?:給我|我)?(?:一個|一點點?|點點?|個|一筆|些|一些)?((?:超?大|小)?紅包|零用錢|生活費|錢)(?:給我|過來)?$/.exec(words);
+  if(pocket&&/給我|幫我|替我|轉|匯|打|發|給|借|來|我要|我想|贊助|資助|接濟|救濟|支援/.test(words))return "給我"+pocket[1];
+  if(/^(?:給我|幫我)?(?:轉|匯|打|贊助|資助|支援)(?:給我|我)?(?:一點點?|點|一些|些)(?:給我|過來)?$/.test(words))return "轉錢給我";
+  return words
+    .replace(/^(?:給我|幫我)?(?:贊助|支援|救濟|接濟|資助)(?:我)?(?:一點|點|些|一下)?/,"轉給我")
+    .replace(/^(?:給我打|打給我)(?=NT|TWD|[0-9零〇一二兩三四五六七八九十百千萬])/i,"轉給我")
+    .replace(/([0-9十百千萬元塊])(?:給我)?(?:買包包?|買衣服|買鞋子?|買奶茶|買禮物|付房租|繳房租)$/,"$1")
+    .replace(/^(?:我想要|我要|給我個|給我來個|給(?!我))/,"給我")
+    .replace(/^(?:轉|匯)(?:個)?帳(?:給我|我)?(?:一下|下)?$/,"轉帳")
+    .replace(/([0-9十百千萬元塊])(?:的)?(?:零用錢|生活費|紅包)$/,"$1");
+}
+
+const gapAmount=new RegExp("^(?:我)?(?:的)?(?:這個月|現在|今天)?(?:房租|學費|生活費|飯錢|車費|零用錢|手上|手頭)?(?:還|就|還是|還有|才)?(?:差|缺|少|需要)"+currency+"?("+numberSource+")(元|塊錢|塊|臺幣)?(?:就夠了?|就好|了)?$","i");
+function presentNeed(parts){
+  const urgent=parts.some(part=>{
+    const need=part.replace(/^(?:唉|嗚+|欸)?(?:我的?|人家|本人)?(?:這個月|這幾天|最近|現在|今天|這陣子|身上|手上|手邊|又|都|已經|要|快|真的|突然|完全|好|好像|超|很|有點|有一點|太|還是|一點|也|都快){0,5}/,"").replace(/(?:花|用|了|啦|呀|喔|呢|啊|欸|耶|嘛|嗚)+$/,"");
+    return /^(?:窮(?:死|爆|瘋|到吃土|到沒錢|得吃土|到吃不起飯)?|沒(?:有)?錢(?:吃飯|花|用|了|買飯|付房租|繳房租)?|缺錢|需要錢|錢(?:花完|不太夠|不夠|用完)|沒帶錢|身無分文|快吃土|吃不起飯|錢包(?:空空|空|扁扁|扁|見底)|手頭(?:有點|有點兒|好|很|超|太)?緊|付不起(?:房租|學費)|(?:房租|學費|生活費|零花錢|零用錢|車費|醫藥費|飯錢)(?:又|快|已經|真的|還是)?(?:付不起|交不起|繳不起|不太夠|不夠|沒|用完|花完|見底))$/.test(need);
+  });
+  for(const part of parts){
+    const gap=gapAmount.exec(part);
+    if(!gap||!(urgent||gap[2]||/錢|房租|費|萬|NT\$|TWD|NTD/i.test(part)))continue;
+    const amount=amountValue(gap[1]);
+    if(amount>0&&amount<=999999999)return {amount,need:true};
+    return null;
+  }
+  return urgent?{amount:0,need:true}:null;
+}
+// Only a wish in her own voice. A price, someone else's shopping list, a
+// completed purchase or asking what *he* wants should stay ordinary chat.
+function shoppingWish(parts){
+  for(const raw of parts){
+    const s=raw.replace(/[呀喔啦啊嘛唄呗欸耶囉吧哦呢惹捏嗚]+$/,"");
+    if(/你想|想不想|要不要|已經|買了|買過|送給|送你|幫你|幫忙|陪我|一起|推薦|哪|什麼|什麽|啥|怎[樣麼]|為什|多少|排隊|下單了|自己[買付]|開店|開家|喝過|喝了|買不到|買不了|的時候|是我的|找不到|沒想好|錢包裡/.test(s))continue;
+    const wish=s.replace(/^(?:我|人家|今天|現在|突然|真的|最近|又|也|很|特別|超|有點兒?|一直|好|太|就|想好){0,10}(?=想)/,"")
+      .replace(/^(?:你|可不可以|能不能|可以){0,3}請我/,"想")
+      .replace(/^(?:你|可不可以|能不能|可以){0,3}(?:買給我|給我買|幫我買)/,"想買")
+      .replace(/(?:好不好|好嗎|可以嗎|好不|行不行)$/,"");
+    if(/^想要(?:這|那)(?:個|件|款|款的|雙|隻|支|台|條|顆|瓶|套|頂|一個)(?:包包?|衣服|裙子|鞋子?|口紅|項鍊|戒指|耳環|手機|相機|香水|禮物|娃娃|玩偶)?$/.test(wish))return "shop";
+    const drink=wish.replace(/嗎$/,"");
+    if(/^(?:想要?|我要|想來|想去|想要來)(?:喝|來|買)?(?:一?杯|一?點|一?口)?(?:珍珠|芋泥|波霸|黑糖|茉莉|熱的?|冰的?|大杯|超大杯|冰冰的|珍珠鮮|紅茶|抹茶|烏龍|鮮|草莓|焦糖|芋頭|椰果|芋圓|好喝的|好喝的冰){0,3}(?:奶茶|珍奶|手搖(?:杯|飲)?|咖啡|拿鐵|飲料|奶蓋|果茶|果汁|可可|可樂|檸檬茶)(?:了|的)?$/.test(drink))return "drink";
+    if(/^想(?:要)?(?:去|再)?買.{0,48}$/.test(wish)&&!/[嗎呢]|買單|買票給|買給|給.{1,10}(?:買|用|喝|吃|穿)|算了|^想買喝|^想買吃/.test(wish))return "shop";
+  }
+  return "";
+}
+function modernRequest(text){
+  const clean=text.replace(/(?:不用|不必|不要|別)(?:再)?問(?:我)?(?:錢的?)?(?:用途|理由|原因|為什麼|要幹嘛|要干嘛)(?:了|啦)?/g,"");
+  if(!clean||refused.test(clean)||notMoney.test(clean))return null;
+  const reported=/如果|假如|假設|萬一|比如|例如|舉例|打比方|假裝|只是|才怪|不是|並不|我不|沒說|沒要|不會|沒有要|別人|(?:他|她|我|你|人家|有人|朋友|同事|媽媽|爸爸)說|說過|聽說|寫著|意思|怎麼|怎么|為什|為何|教我|紀錄|記錄|我問你|我要錢嗎/;
+  const otherTime=/昨天|上次|剛才|之前|以前|明天|等一下|晚點|改天|下次|以後|之後|到時|轉錯|已轉|已經轉/;
+  const otherParty=/我給你|我(?:來|要|想|會)?(?:轉|匯)給|給(?:他|她|你|朋友|同事|爸|媽|家人|別人|我(?:朋友|同事|爸|媽|家人|妹妹|弟弟|哥哥|姐姐))|(?:朋友|同事|他|她|媽媽|爸爸)(?:也|都|很|好|又)?(?:窮|沒錢|缺錢|說)|(?:^|[,!。?])(?:他|她|朋友|同事|媽媽|爸爸)(?:[,!。?]|$)/;
+  if(reported.test(clean)||otherTime.test(clean)||otherParty.test(clean))return null;
+  const original=clauses(clean);
+  if(original.some(part=>/^(?:幫我)?(?:轉(?:帳|錢)?|匯(?:款|錢)?)?給(?!我|點|些|錢|紅包|[0-9一二兩三四五六七八九十百千萬])/.test(part)))return null;
+  if(clean.includes("報銷"))return requested(clean);
+  let open=null;
+  for(let i=0;i<original.length;i++){
+    const part=original[i];
+    const request=requested(part)||requested(casualClause(part));
+    if(!request)continue;
+    if(request.amount)return request;
+    // An adjacent player-supplied price outranks the automatic gift amount.
+    const adjacent=original[i+1]?.replace(/^(?:我想要|我要|就給我|給我|就|要|金額是|金額)/,"").replace(/[呀喔啦啊嘛唄呗欸耶囉吧哦嗎呢]+$/,"");
+    const price=adjacent&&amountOnly.exec(adjacent);
+    if(price){
+      const amount=amountValue(price[1]);
+      return amount>0&&amount<=999999999?{amount}:null;
+    }
+    if(adjacent&&/^(?:NT\$|TWD|[-+\d]|[一二兩三四五六七八九十百千萬]+(?:元|塊|萬))/i.test(adjacent))return null;
+    open=request;
+  }
+  if(open||cashCommand(clean))return {amount:0};
+  if(/(?:轉|匯|打款|給我)(?:帳|錢|給我|我|個)?(?:NT\$|TWD|NTD)?[-+0-9零〇一二兩三四五六七八九十百千萬]/i.test(clean))return null;
+  if(/陪我|一起|你覺得|想想而已|沒想好|自己買|我買單|錢夠了|送給|是不是|有沒有|哪有|笑死|朋友|同事|她|(?:^|[,!。?])他|媽媽|爸爸|自己付|自己出|沒關係|我來付|問問|要說|還是算了/.test(clean))return null;
+  const parts=original.map(part=>part.replace(petName,""));
+  const need=/嗎|\?/.test(clean)?null:presentNeed(parts);
+  if(need)return need;
+  const wish=shoppingWish(parts);
+  return wish?{amount:0,wish}:null;
+}
+
 const defaultTransfer=13140;
 export function lineTransferContext(body,lead,voice,year=Number(body.storySettings?.currentStoryYear||body.storySettings?.storyPeriod)){
   if((body.characterId||lead)!==lead||voice||body.voiceReplyMode||body.voiceRequested||
@@ -313,8 +419,9 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
      body.gameMode||body.gameShopPay||body.requestSongRecommendation||body.proactiveMessage)return null;
   const messages=Array.isArray(body.messages)?body.messages:[];
   const text=userText(messages.at(-1));
-  const quick=year===2026&&cashCommand(text);
-  const explicit=quick?{amount:0}:requested(text);
+  const modern=year===2026;
+  const explicit=modern?modernRequest(text):requested(text);
+  const quick=modern&&explicit&&cashCommand(text);
   const answer=explicit?0:replyAmount(messages,text);
   const complaint=missingFollowUp(text);
   const lastReply=messages.at(-2)?.role==="assistant"?plain(messages.at(-2).content):"";
@@ -326,11 +433,11 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
   const retry=complaint?priorExchange(messages,complaint):null;
   if(complaint&&(recent||pending&&(/轉|匯款|錢|到帳/.test(text)||retry)))
     return pending?{pending:true}:{handled:true};
-  if(!explicit&&!answer&&!retry&&!financialNeed(text)){
+  if(!explicit&&!answer&&!retry&&(modern||!financialNeed(text))){
     if(year===2026&&(recent||pending)&&/換你哄我一下啦|今天也哄我一下嘛/.test(lastReply))return {afterTease:lead};
     return null;
   }
-  if(quick&&pending)return {pending:true,quickReply:"那張轉帳卡還在，妳直接收就好"};
+  if(modern&&pending)return {pending:true,quickReply:"那張轉帳卡還在，妳直接收就好"};
   if(pending)return {pending:true};
   if(!explicit&&recent&&(retry||answer&&!/再補給你多少/.test(lastReply)))return {handled:true};
   const supplement=answer&&/再補給你多少|補轉多少/.test(plain(messages.at(-2)?.content));
@@ -341,14 +448,16 @@ export function lineTransferContext(body,lead,voice,year=Number(body.storySettin
   const turnId=body.lineTransferTurn;
   if(typeof turnId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(turnId))return null;
   const ctx={turnId,amount,...(supplement?{supplement:true}:{}),...(refund?{reimbursement:true}:{}),...(retry?{retry:true}:{})};
-  // Mentioning financial hardship alone never authorizes an automatic gift.
+  // Outside 2026, keep the existing story-year and simulator rules.
   if(!explicit&&!answer&&!retry)return ctx;
   if(year===2026){
     ctx.gift=lead;
+    if(explicit?.need)ctx.need=true;
+    if(explicit?.wish)ctx.wish=explicit.wish;
     if(quick)return cashGift(ctx,messages,recent,text);
     if(!amount){
       ctx.chooseAmount=true;
-      ctx.amount=giftFallback(turnId,text);
+      ctx.amount=giftFallback(turnId,ctx.wish==="drink"?"零用錢":text);
     }
   }else if(!amount){
     ctx.useDefault=true;

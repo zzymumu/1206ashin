@@ -6272,7 +6272,7 @@ const lineWorker = {
       ].join("\n") : "";
       const transferYear = hasUploadedSimulator ? null : inferStoryEconomyYear(body.storySettings);
       const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested,transferYear);
-      const instant = quickTransferReply(transferContext);
+      const instant = quickTransferReply(transferContext, body.messages);
       if (instant) return jsonResponse(request, { ...instant, storyMode });
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body, priority, namedLines)
