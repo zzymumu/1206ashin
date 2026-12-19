@@ -424,9 +424,30 @@
     const insert=(sentence,value)=>sentence.replace('Ｘ',()=>value).replace(/([一-龥])([A-Za-zÀ-ž0-9])/g,'$1 $2').replace(/([A-Za-zÀ-ž0-9])([一-龥])/g,'$1 $2');
     const list=rows.length?rows.map(i=>label(i,r,true)).join('、'):what;
     if(!arrival){
-      content=singer
-        ? '剛看到 '+merchant(r)+'，今天是什麼讓妳心動了？'
-        : '欸，剛跳了一筆 '+merchant(r)+'，妳買了什麼啊？';
+      // Vary the character's voice using the count of earlier partner-card
+      // purchases, never the purchased items or recipient metadata.
+      const earlier=(api.orders?.()||history()).filter(x=>
+        x.id!==r.id&&x.partner===true&&Number(x.at)<=Number(r.at)).length;
+      const lines=singer?[
+        '我這邊跳出 '+merchant(r)+' 的刷卡通知了，妳今天買了什麼呀？',
+        '欸，'+merchant(r)+'？是看到什麼喜歡的東西了嗎，跟我分享一下',
+        '剛剛手機亮了一下，看到 '+merchant(r)+'，妳是不是又買到喜歡的東西了？',
+        merchant(r)+' 有一筆消費通知耶，我只看得到店名，妳買什麼不跟我說我真的不知道',
+        '妳在 '+merchant(r)+' 刷卡了喔？今天有什麼小小戰利品？',
+        '我收到 '+merchant(r)+' 的通知啦，這次換妳跟我說說買了什麼',
+        '欸我看到 '+merchant(r)+' 了，妳有買到喜歡的東西嗎？',
+        merchant(r)+' 跳了一筆刷卡通知，讓我好奇一下，妳買什麼啦？'
+      ]:[
+        '欸，手機跳通知了，妳剛在 '+merchant(r)+' 刷了一筆？買什麼好東西啦？',
+        merchant(r)+'？我這邊收到刷卡通知了，妳是不是又挖到什麼寶？',
+        '欸我看到 '+merchant(r)+' 的消費通知了，這次買了什麼，跟我說說',
+        '剛剛銀行通知跳出 '+merchant(r)+'，妳今天逛到什麼啦？',
+        '妳在 '+merchant(r)+' 刷卡喔？我只看到店名，商品完全不知道欸',
+        merchant(r)+' 有一筆刷卡通知跑來了，讓我猜猜？不對，妳先公布啦',
+        '欸欸，'+merchant(r)+'，這筆是妳剛刷的嗎？買了什麼呀？',
+        '我收到一筆 '+merchant(r)+' 的通知，妳今天是不是有戰利品了？'
+      ];
+      content=lines[earlier%lines.length];
     }
     const event=arrival
       ? food(r)?(r.pickup?'你剛取到她為你點的餐':'她為你點的外送剛送到，你已經收到了'):'你已收到她寄給你的禮物'
