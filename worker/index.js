@@ -2374,6 +2374,7 @@ function normalizePlayerApiConfig(raw) {
     baseUrl,
     model,
     visionModel: String(raw.visionModel || "").trim().slice(0, 120),
+    temperature: Math.min(2, Math.max(0, Number.isFinite(Number(raw.temperature)) ? Number(raw.temperature) : 0.85)),
     ttsApiKey: String(raw.ttsApiKey || "").trim().slice(0, 512),
     ttsVoiceId: String(raw.ttsVoiceId || "").trim().slice(0, 256),
     ttsGroupId: String(raw.ttsGroupId || "").trim().slice(0, 128),
@@ -2415,7 +2416,8 @@ async function callPlayerApi(config, messages, options = {}) {
     messages,
     stream: false
   };
-  if (Number.isFinite(options.temperature)) requestBody.temperature = options.temperature;
+  const chosenTemperature = Number.isFinite(options.temperature) ? options.temperature : config.temperature;
+  if (Number.isFinite(chosenTemperature)) requestBody.temperature = chosenTemperature;
   if (config.provider === "openai") requestBody.max_completion_tokens = tokenLimit;
   else requestBody.max_tokens = tokenLimit;
   // Built-in OpenAI and DeepSeek endpoints support JSON mode; custom-compatible providers may not.
@@ -2444,7 +2446,7 @@ async function callPlayerApi(config, messages, options = {}) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await send();
-      if (attempt === 0 && config.provider === "custom" && await adaptRelayParameters(response, requestBody)) {
+      if (attempt === 0 && await adaptRelayParameters(response, requestBody)) {
         init.body = JSON.stringify(requestBody);
         await response.body?.cancel().catch(() => {});
         continue;
@@ -6098,7 +6100,7 @@ const lineWorker = {
       catch (error) { return jsonResponse(request, { error: error.message || "API 設定不正確" }, 400); }
       try {
         const upstream = await callPlayerApi(apiConfig, [{ role: "user", content: "Reply with OK only." }],
-          apiConfig.provider === "custom" ? {maxTokens:64, timeoutMs:30000} : {maxTokens:24});
+          apiConfig.provider === "custom" ? {maxTokens:64, temperature:apiConfig.temperature, timeoutMs:30000} : {maxTokens:24, temperature:apiConfig.temperature});
         if (apiConfig.provider === "custom" && !upstream.ok) {
           await upstream.body?.cancel().catch(() => {});
           return jsonResponse(request, {error:relayTestError(upstream.status), upstreamStatus:upstream.status}, 502);
