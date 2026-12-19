@@ -15314,11 +15314,22 @@ function mergeLineApiContent(first,next){
     const imageContext=isShared?"這張照片來自妳和阿信的舊相簿，照片名稱是「"+photoName+"」。請仔細看畫面裡實際可見的細節，再用你們平常親密自然的方式回應；不要假裝看見照片裡沒有的東西。":"";
     await sendLinePayload({type:"image",content:content,imageData:imageData,photoId:photoId,sharedAlbum:isShared,imageContext:imageContext});
   }
+  async function linePhotoBlobForSend(file){
+    // Keep the original whenever it already fits the chat payload budget.
+    // Otherwise resize for a phone-sized full-screen preview, not a tiny thumbnail.
+    const maxBytes=1300000;
+    if(file.size<=maxBytes)return file;
+    for(const [side,quality] of [[1920,0.88],[1600,0.84],[1280,0.78]]){
+      const blob=await compressPhotoFile(file,side,quality);
+      if(blob.size<=maxBytes)return blob;
+    }
+    throw new Error("圖片仍然太大，請選擇較小的原圖");
+  }
   async function handleLinePhotoFile(file){
     if(!file)return;
     const target=linePhotoPickerTarget;
     try{
-      const blob=await compressPhotoFile(file,640,0.68);
+      const blob=await linePhotoBlobForSend(file);
       linePhotoPickerOpen=false;
       revokePhotoUrls(linePhotoPickerUrls);
       if(activeApp==="line")renderLine();
