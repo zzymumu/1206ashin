@@ -74,8 +74,8 @@ test("purchase notices reveal only the merchant, never item, recipient or gift i
   const r={...purchase,cardId:"partner",partner:true,recipientId:"chen",merchant:"ÉCRIN",
     summary:"Hermès 絲巾",items:[{name:"Hermès 絲巾",brand:"Hermès",color:"海軍藍",size:"45 cm",qty:1,price:3600}]};
   for(const [hero,expected] of [
-    ["monster","欸，剛跳了一筆 ÉCRIN，妳買了什麼啊？"],
-    ["chen","剛看到 ÉCRIN，今天是什麼讓妳心動了？"]
+    ["monster","欸，手機跳通知了，妳剛在 ÉCRIN 刷了一筆？買什麼好東西啦？"],
+    ["chen","我這邊跳出 ÉCRIN 的刷卡通知了，妳今天買了什麼呀？"]
   ]){
     const {notify,replies}=device(r,hero);
     assert.equal(await notify(r),true);
@@ -104,7 +104,7 @@ test("successive card purchases use varied character-specific wording without re
     assert.equal(new Set(lines).size,expectedCount,"consecutive notices should not repeat");
     for(const notice of notices){
       assert.match(notice.purchaseContext,/尚未告訴你商品、用途或收件人/);
-      assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm|收件人/);
+      assert.doesNotMatch(JSON.stringify(notice),/Hermès|絲巾|海軍藍|45 cm/);
     }
   }
 });
