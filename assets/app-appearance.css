@@ -151,13 +151,13 @@ html[data-appearance="dark"] #appWindow.line-window :is(.line-room-header,.line-
 html[data-appearance="dark"] #appWindow.line-window .line-room-header .line-group-stack-avatar {border-color:var(--line-sky)}
 html[data-appearance="dark"] #appWindow.line-window :is(.line-room-header small,.line-room-header .line-group-info-chevron,.line-group-sender,.line-group-message-name,.line-social-message-stack>small,.line-message-meta,.line-sticker-label,.li-peek-room) {color:var(--line-clock)}
 html[data-appearance="dark"] #appWindow.line-window :is(.line-chat-date,.role-join-notice,.line-chat-empty,.line-group-empty,.line-social-empty-chat,.li-unread) {background:#080d167d;color:#e9edf2}
-html[data-appearance="dark"] #appWindow.line-window :is(.line-text-bubble,.line-voice-bubble,.line-chat-background-preview-bubble,.line-image-bubble:has(.line-image-caption),.line-typing .line-message-bubble,.line-group-typing,.li-quoted:not(.line-text-bubble)>.li-quote,.li-single,.lb-chat.theirs .line-text-bubble) {
+html[data-appearance="dark"] #appWindow.line-window :is(.line-text-bubble,.line-voice-bubble,.line-chat-background-preview-bubble,.line-typing .line-message-bubble,.line-group-typing,.li-quoted:not(.line-text-bubble)>.li-quote,.li-single,.lb-chat.theirs .line-text-bubble) {
   background:var(--line-bubble);color:var(--line-ink);
 }
-html[data-appearance="dark"] #appWindow.line-window :is(.mine :is(.line-text-bubble,.line-voice-bubble,.line-image-bubble:has(.line-image-caption),.li-quoted:not(.line-text-bubble)>.li-quote),.line-chat-background-preview-bubble.mine) {
+html[data-appearance="dark"] #appWindow.line-window :is(.mine :is(.line-text-bubble,.line-voice-bubble,.li-quoted:not(.line-text-bubble)>.li-quote),.line-chat-background-preview-bubble.mine) {
   background:var(--line-own);color:var(--line-on-own);
 }
-html[data-appearance="dark"] #appWindow.line-window :is(.line-image-caption,.line-voice-player,.line-voice-transcript,.li-quote b,.li-quote small,.line-voice-info) {color:inherit}
+html[data-appearance="dark"] #appWindow.line-window :is(.line-voice-player,.line-voice-transcript,.li-quote b,.li-quote small,.line-voice-info) {color:inherit}
 html[data-appearance="dark"] #appWindow.line-window :is(.li-quote,.line-voice-transcript) {border-color:currentColor;border-color:color-mix(in srgb,currentColor 20%,transparent)}
 html[data-appearance="dark"] #appWindow.line-window :is(.li-quote small,.line-voice-info) {opacity:.8}
 html[data-appearance="dark"] #appWindow.line-window .line-voice-track::before {background:currentColor;opacity:.3}

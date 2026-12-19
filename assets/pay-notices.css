@@ -20,7 +20,7 @@
 .pn-heading b{font-weight:650;overflow:hidden;text-overflow:ellipsis}
 .pn-heading :is(time,span){flex:none;font-size:12px;opacity:.62}
 .pn-heading time{margin-left:auto}
-.pn-copy>.pn-sum{font-variant-numeric:tabular-nums;letter-spacing:-.15px}
+.pn-copy>.pn-sum{font-variant-numeric:tabular-nums;letter-spacing:-.15px;white-space:normal}
 .pn-where{opacity:.82;font-size:.93em}
 .pn-face{
   display:grid;place-items:center;width:46px;height:46px;border-radius:50%;position:relative;flex:none;
@@ -64,7 +64,8 @@ html[data-appearance=dark] #appWindow:has(>.pn-inbox){
   user-select:text;-webkit-user-select:text;cursor:text
 }
 .pn-search input::placeholder{color:var(--pn-sub)}
-.pn-list,.pn-stream{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:none}
+.pn-list,.pn-stream{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:none;container-type:inline-size}
+.pn-preview,.pn-stream p{white-space:pre-line;font-variant-numeric:tabular-nums}
 .pn-list .pn-entry{
   width:100%;text-align:left;position:relative;gap:12px;justify-content:flex-start;
   padding-left:23px;color:var(--pn-text);max-width:100%
@@ -90,14 +91,20 @@ html[data-appearance=dark] #appWindow:has(>.pn-inbox){
 .pn-stream article{margin:14px 0}
 .pn-stream time{margin:0 0 6px;font-weight:520}
 .pn-stream p{
-  display:table;max-width:86%;box-sizing:border-box;margin:0;border-radius:19px;background:var(--pn-gray);
+  width:fit-content;max-width:86%;box-sizing:border-box;margin:0;border-radius:19px 19px 19px 9px;background:var(--pn-gray);
   padding:10px 13px;overflow-wrap:anywhere;font-size:16px;line-height:1.48;color:var(--pn-text);
   position:relative;user-select:text;-webkit-user-select:text
 }
 .pn-stream p:before,.pn-stream p:after{content:"";position:absolute;bottom:0;height:14px;width:15px}
 .pn-stream p:before{left:-5px;background:var(--pn-gray);border-bottom-right-radius:14px}
 .pn-stream p:after{left:-15px;width:15px;background:var(--pn-bg);border-bottom-right-radius:12px}
-.pn-stream p{border-bottom-left-radius:9px}
+@container(max-width:350px){
+  #screen>.pn-banner{gap:8px;padding-inline:10px}
+  .pn-banner .pn-face{width:40px;height:40px}
+  .pn-stream p{max-width:94%;font-size:15px}
+  .pn-list .pn-entry{gap:9px;padding-left:20px}
+  .pn-preview{font-size:13px;letter-spacing:-.2px;-webkit-line-clamp:3}
+}
 .pn-focus p{outline:1px solid var(--pn-link);outline-offset:2px}
 @container(max-height:500px){
   .pn-thread .pn-face{display:none}

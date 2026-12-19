@@ -10,7 +10,7 @@
   };
   const partner=r=>r.cardId==='partner'&&r.partner!==false;
   const card=r=>r&&r.id&&r.cardId&&r.cardId!=='line'&&r.cardId!=='cod'&&r.amount>0;
-  const amount=r=>'NT$'+Number(r.amount).toLocaleString('zh-TW');
+  const amount=r=>Number(r.amount).toLocaleString('zh-TW');
   const sender=r=>clean(r.bank,24)||'信用卡中心';
   const merchant=r=>clean(r.merchant,42)||'特約商店';
   function stamp(r){
@@ -19,17 +19,29 @@
     const date=two(d.getMonth()+1)+'/'+two(d.getDate());
     const time=two(d.getHours())+':'+two(d.getMinutes());
     const today=d.toDateString()===now.toDateString();
-    return {date,time,short:today?time:date,long:(today?'今天':d.getFullYear()+' 年 '+date)+'　'+time};
+    const authorized=(d.getFullYear()-1911)+'/'+date+' '+time+':'+two(d.getSeconds());
+    return {date,time,authorized,short:today?time:date,long:(today?'今天':d.getFullYear()+' 年 '+date)+'　'+time};
   }
   // Use the purchase snapshot, even after a card is replaced or removed.
-  function cardLabel(r){
-    const kind=partner(r)?'附卡':'信用卡';
+  function cardLabel(r,full=false){
+    const kind=partner(r)?'附卡':'正卡';
     const digits=clean(r.last4).replace(/\D/g,'').slice(-4);
-    return digits.length===4?kind+' ****'+digits:kind;
+    if(digits.length!==4)return (full?'卡別：':'')+kind;
+    return (full?'卡號：末四碼':'****')+digits+'（'+kind+'）';
+  }
+  function preview(r){
+    const {date,time}=stamp(r);
+    return [cardLabel(r)+' 消費 NT$'+amount(r),date+' '+time+'　'+merchant(r)];
   }
   function sms(r){
-    const {date,time}=stamp(r);
-    return '您的'+cardLabel(r)+' 於 '+date+' '+time+' 在 '+merchant(r)+' 消費 '+amount(r)+'，交易成功。';
+    const bank=sender(r);
+    return [
+      bank==='信用卡中心'?'信用卡消費通知':bank.replace(/銀行$/,'')+'信用卡消費通知',
+      cardLabel(r,true),
+      '授權時間：'+stamp(r).authorized,
+      '消費金額：'+amount(r)+'元',
+      '消費商店：'+merchant(r)
+    ].join('\n');
   }
   const paths={
     bank:'M3 9h18L12 3 3 9Zm3 3v6m4-6v6m4-6v6m4-6v6M3 21h18',
@@ -93,13 +105,13 @@
       list.replaceChildren();
       const q=input?.value.trim().toLocaleLowerCase().replace(/[,，\s]/g,'')||'';
       for(const g of groups){
-        const item=g.rows.find(r=>[g.name,sms(r),r.summary].join(' ').toLocaleLowerCase().replace(/[,，\s]/g,'').includes(q));
+        const item=g.rows.find(r=>!q||[g.name,sms(r),...preview(r),r.summary].join(' ').toLocaleLowerCase().replace(/[,，\s]/g,'').includes(q));
         if(!item)continue;
         const entry=document.createElement('button');
         entry.type='button';entry.className='pn-entry';
         entry.innerHTML=(g.unread?'<span class="pn-unread" aria-label="未讀"></span>':'')+avatar(g.name)+
           '<span class="pn-details"><span><strong>'+esc(g.name)+'</strong><time>'+stamp(item).short+'</time>'+icon('next',15)+'</span>'+
-          '<span class="pn-preview">'+esc(sms(item))+'</span></span>';
+          '<span class="pn-preview">'+esc(preview(item).join('\n'))+'</span></span>';
         entry.onclick=()=>thread(g,input.value,q?item.id:null);
         list.appendChild(entry);
       }
@@ -114,7 +126,7 @@
     const root=mount('<header class="pn-thread"><button type="button" aria-label="返回訊息">'+icon('back',26)+'訊息</button>'+
       avatar(group.name)+'<b>'+esc(group.name)+'</b></header><div class="pn-stream">'+
       '<div class="pn-note">文字訊息 · SMS</div>'+
-      [...group.rows].reverse().map(r=>'<article'+(focus===r.id?' class="pn-focus"':'')+'><time>'+stamp(r).long+'</time><p>【'+esc(group.name)+'】'+esc(sms(r))+'</p></article>').join('')+
+      [...group.rows].reverse().map(r=>'<article'+(focus===r.id?' class="pn-focus"':'')+'><time>'+stamp(r).long+'</time><p>'+esc(sms(r))+'</p></article>').join('')+
       '</div>');
     root.querySelector('.pn-thread button').onclick=()=>inbox(query);
     const stream=root.querySelector('.pn-stream'),match=stream.querySelector('.pn-focus');
@@ -136,12 +148,12 @@
   }
   function display(r,scope){
     activeBanner?.remove();
-    const button=document.createElement('button'),bank=sender(r),{date,time}=stamp(r);
+    const button=document.createElement('button'),bank=sender(r),[sum,where]=preview(r);
     button.type='button';button.className='pn-banner';
-    button.setAttribute('aria-label',bank+'，'+sms(r));
+    button.setAttribute('aria-label',sms(r));
     button.innerHTML=avatar(bank,true)+'<span class="pn-copy"><span class="pn-heading"><b>'+esc(bank)+'</b><span>簡訊</span><time>現在</time></span>'+
-      '<span class="pn-sum">'+cardLabel(r)+' 已扣款 '+amount(r)+'</span>'+
-      '<span class="pn-where">'+date+' '+time+'　'+esc(merchant(r))+'</span></span>';
+      '<span class="pn-sum">'+esc(sum)+'</span>'+
+      '<span class="pn-where">'+esc(where)+'</span></span>';
     activeBanner=button;
     let start;
     const close=()=>{

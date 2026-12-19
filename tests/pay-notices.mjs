@@ -17,7 +17,7 @@ function device(receipt){
     reply:async()=>true,launch:id=>{assert.equal(id,"messages");open()}});
   return {notify,host,banners};
 }
-const purchase={id:"receipt-1",at:+new Date(2026,11,19,9,5),merchant:"ÉCRIN",amount:848000};
+const purchase={id:"receipt-1",at:+new Date(2026,11,19,9,5,4),merchant:"ÉCRIN",amount:848000};
 test("purchase banners, spoken previews and SMS use the card from the transaction",async()=>{
   for(const [cardId,bank,last4] of [["midnight","台北富邦","0520"],["rose","國泰世華","0823"],["partner","玉山銀行","1128"],["partner","玉山銀行","1206"]]){
     const r={...purchase,cardId,bank,last4,partner:cardId==="partner"};
@@ -27,12 +27,27 @@ test("purchase banners, spoken previews and SMS use the card from the transactio
     assert.equal(banners.length,1);
     const [button]=banners;
     button.onclick();
+    const suffix=last4+(r.partner?"（附卡）":"（正卡）");
+    const title=bank==="玉山銀行"?"玉山":bank;
+    const expected=[title+"信用卡消費通知","卡號：末四碼"+suffix,
+      "授權時間：115/12/19 09:05:04","消費金額：848,000元","消費商店：ÉCRIN"].join("\n");
+    assert.equal(button["aria-label"],expected);
+    assert.ok(host.innerHTML.includes("<p>"+expected+"</p>"));
+    for(const token of [bank,"****"+suffix+" 消費 NT$848,000","12/19 09:05　ÉCRIN"])
+      assert.ok(button.innerHTML.includes(token),token);
     for(const content of [button.innerHTML,button["aria-label"],host.innerHTML]){
-      for(const token of [bank,(r.partner?"附卡":"信用卡")+" ****"+last4,"NT$848,000","ÉCRIN","12/19 09:05"])
-        assert.ok(content.includes(token),token);
-      assert.doesNotMatch(content,/錢包|查詢|末四碼|餘額|額度|pn-actions/);
+      assert.doesNotMatch(content,/錢包|查詢|您的附卡|已扣款|交易成功|餘額|額度|pn-actions/);
     }
   }
+});
+test("delivery SMS uses the authorization date across New Year, and escapes the shop name",async()=>{
+  const r={...purchase,at:+new Date(2027,0,1,0,2,3),last4:"1206",cardId:"partner",
+    bank:"玉山銀行",merchant:"美團外送\nA & B <食堂>",amount:360};
+  const {notify,banners,host}=device(r);
+  await notify(r);
+  banners[0].onclick();
+  assert.ok(host.innerHTML.includes("授權時間：116/01/01 00:02:03\n消費金額：360元\n消費商店：美團外送 A &amp; B &lt;食堂&gt;"));
+  assert.ok(banners[0].innerHTML.includes("美團外送 A &amp; B &lt;食堂&gt;"));
 });
 test("old entries cannot leak a longer account number or invent a missing suffix",async()=>{
   for(const last4 of ["0000 8080 0520 1128",undefined]){
@@ -40,8 +55,10 @@ test("old entries cannot leak a longer account number or invent a missing suffix
     const {notify,banners,host}=device(r);
     await notify(r);
     banners[0].onclick();
-    assert.doesNotMatch(host.innerHTML,/8080|0520|undefined/);
-    assert.equal(host.innerHTML.includes("****"),!!last4);
+    for(const content of [banners[0].innerHTML,banners[0]["aria-label"],host.innerHTML])
+      assert.doesNotMatch(content,/8080|0520|undefined/);
+    assert.ok(host.innerHTML.includes(last4?"卡號：末四碼1128（附卡）":"卡別：附卡"));
+    assert.equal(banners[0].innerHTML.includes("****"),!!last4);
   }
 });
 test("LINE Pay and pay on delivery do not generate bank SMS",async()=>{

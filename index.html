@@ -682,7 +682,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-music-card-note{margin-top:6px;padding:7px 9px;border-radius:9px;background:#ffffffd9;color:#56616a;font-size:10px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .line-image-content{max-width:210px;max-height:260px;overflow:hidden;border-radius:13px;background:#fff;box-shadow:0 1px 2px #52677722}
 .line-image-content img{display:block;max-width:210px;max-height:260px;width:auto;height:auto;object-fit:contain}
-.line-image-caption{font-size:12px;line-height:1.45;padding:6px 9px 2px;white-space:pre-wrap}
 .line-sticker-bubble{min-width:96px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent!important;box-shadow:none!important;padding:2px!important;overflow:visible!important}
 .line-sticker-emoji{font-size:54px;line-height:1.12;filter:drop-shadow(0 2px 2px #00000012)}
 .line-sticker-label{font-size:10px;color:#53616a}
@@ -2805,17 +2804,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/delivery.css?v=20261219meal1">
   <script defer src="assets/delivery-menu.js?v=20261213a"></script>
   <script defer src="assets/delivery.js?v=20261219pass1"></script>
-  <link rel="stylesheet" href="assets/line-ui.css?v=20261216aff1">
+  <link rel="stylesheet" href="assets/line-ui.css?v=20261219photo1">
   <link rel="stylesheet" href="assets/line-memory.css?v=20261218chapter2">
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <link rel="stylesheet" href="assets/pocket-pay.css?v=20261219pass1">
-  <link rel="stylesheet" href="assets/pay-notices.css?v=20261219sms1">
+  <link rel="stylesheet" href="assets/pay-notices.css?v=20261219sms2">
   <link rel="stylesheet" href="assets/boutique.css?v=20261219pay1">
   <script src="assets/game-cards.js?v=20261219pass1"></script>
   <script src="assets/pocket-pay.js?v=20261219pass1"></script>
   <link rel="stylesheet" href="assets/partner-invite.css?v=20261219pass1">
   <script src="assets/partner-invite.js?v=20261219pass1"></script>
-  <script src="assets/pay-notices.js?v=20261219sms1"></script>
+  <script src="assets/pay-notices.js?v=20261219sms2"></script>
   <script src="assets/luxury-catalog.js?v=20261219pass1"></script>
   <script src="assets/boutique.js?v=20261219pass1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
@@ -2877,7 +2876,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/line-moments.js?v=7"></script>
   <script src="assets/line-moment-ui.js?v=7"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
-  <link rel="stylesheet" href="assets/app-appearance.css?v=2">
+  <link rel="stylesheet" href="assets/app-appearance.css?v=20261219photo1">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261217move1">
   <script defer src="assets/phone-settings.js?v=20261219pass1"></script>
   <script src="assets/app-appearance.js?v=20261216c1"></script>
@@ -5657,13 +5656,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineMessageCanBeDeleted(message){
     return lineMessageCanBeCopied(message)&&message.type!=="transfer";
   }
-  function openLineMessageActionMenu(scope,index){
+  function openLineMessageActionMenu(scope,index,target){
     if($("#lineMessageActionMenu"))return;
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
     const message=messages[Number(index)];
     if(!lineMessageCanBeCopied(message))return;
     lineMessageActionPending={scope:scope==="group"?"group":"direct",index:Number(index),role:String(message.role||""),time:Number(message.time)||0,id:typeof message.id==="string"?message.id:"",type:String(message.type||"text"),content:String(message.content||""),messageRef:message};
-    lineMessageTray(message,index,scope);
+    lineMessageTray(message,index,scope,target);
   }
   function closeLineMessageActionMenu(){
     $("#lineMessageActionMenu")?.remove();
@@ -6463,7 +6462,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       bubbleContent=lineCommerceSearchCardHtml(message);
     }else if(message.type==="image"&&typeof message.imageData==="string"&&/^data:image\//i.test(message.imageData)){
       bubbleClass=" line-image-bubble";
-      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="群組照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
+      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="群組照片"></div>';
     }else if(message.type==="sticker"&&message.stickerId&&lineStickerById(message.stickerId)){
       bubbleClass=" line-sticker-bubble line-built-in-sticker-bubble";
       bubbleContent=lineStickerImageHtml(lineStickerById(message.stickerId),"line-sticker-image");
@@ -6481,11 +6480,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       bubbleClass=(bubbleClass||" line-text-bubble")+" li-quoted";
       bubbleContent=lineQuoteBlock(message,index,true)+bubbleContent;
     }
+    const caption=bubbleClass.includes("line-image-bubble")&&String(message.content||"").trim()
+      ?'<div class="line-message-content-row line-photo-note"><div class="line-group-message-bubble line-text-bubble">'+lineRenderMentionText(message.content)+'</div><span class="line-group-message-meta">'+lineMessageTime(message.time)+'</span></div>':"";
     const bubble='<div class="line-group-message-bubble'+(bubbleClass||" line-text-bubble")+'"'+deleteAttributes+'>'+bubbleContent+'</div>';
     const canRetry=mine&&index===lineGroupMessages.length-1&&!lineGroupSending&&lineRetryableBandText(message);
     const status=canRetry?'<button type="button" class="line-band-retry" data-line-action="retry-group-reply" data-reply-id="'+lineEscape(message.id)+'" aria-label="重試群聊回覆" title="重試"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 4.5v5h-5M20.1 9.2a8.3 8.3 0 1 0-.4 6.5"/></svg></button>'
       :mine&&message.deliveryStatus==="failed"?"未送達　":mine&&message.deliveryStatus==="reply-failed"?"回覆失敗　":"";
-    return '<div class="line-group-message-row '+(mine?"mine":sameSender?"theirs line-following":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span>'+lineReactionBadge(message,index)+'</div>'+(mine?avatar:"")+'</div>';
+    return '<div class="line-group-message-row '+(mine?"mine":sameSender?"theirs line-following":"theirs")+'"'+deleteAttributes+'>'+(mine?"":avatarNode)+'<div class="line-group-message-copy"><span class="line-group-message-name">'+lineEscape(name)+'</span>'+bubble+'<span class="line-group-message-time">'+status+lineMessageTime(message.time)+'</span>'+caption+lineReactionBadge(message,index)+'</div>'+(mine?avatar:"")+'</div>';
   }
   function lineGroupChatPage(){
     const groupVisibleCount=lineChatVisibleCountFor("__mayday_group__",lineGroupMessages.length);
@@ -6785,7 +6786,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineMessagePreview(message){
     if(message?.type==="share"&&!lineOwnsExperience(message.roleOwner))return "分享卡片";
     if(!message)return "";
-    if(message.type==="image")return "照片";
+    if(message.type==="image")return String(message.content||"").replace(/\s+/g," ").trim().slice(0,42)||"照片";
     if(message.type==="music")return "分享了一首歌 ♫";
     if(message.type==="sticker")return "貼圖";
     if(message.type==="voice")return "語音訊息";
@@ -8913,9 +8914,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         ?(lineStore.avatar?'<img class="line-social-message-avatar" src="'+lineEscape(lineStore.avatar)+'" alt="我的 LINE 頭像">':'<span class="line-social-message-avatar line-message-avatar-placeholder">我</span>')
         :roleAvatar(p,"line-social-message-avatar");
       const card=m.share&&LineShare.card(m.share,m.id,m.pollState,m);
-      const bubble=card?'<div class="line-social-message-bubble ls-bubble">'+card+'</div>':'<div class="line-social-message-bubble'+(m.photoId?"":" line-text-bubble")+'">'+(m.photoId?'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">':'')+lineEscape(m.text==="[照片]"&&m.photoId?"":m.text)+'</div>';
       const time='<span class="role-chat-message-time">'+lineEscape(lineMessageTime(m.time))+'</span>';
-      const stack='<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+'<div class="role-chat-message-content-row">'+bubble+time+'</div></div>';
+      const row=(css,body)=>'<div class="role-chat-message-content-row"><div class="line-social-message-bubble '+css+'">'+body+'</div>'+time+'</div>';
+      let rows="";
+      if(card)rows=row("ls-bubble",card);
+      else if(m.photoId){
+        rows=row("line-image-bubble",'<img class="role-message-photo" data-role-photo="'+lineEscape(m.photoId)+'" alt="妳傳送的照片">');
+        if(m.text!=="[照片]"&&String(m.text||"").trim())rows+=row("line-text-bubble",lineEscape(m.text));
+      }else rows=row("line-text-bubble",lineEscape(m.text));
+      const stack='<div class="line-social-message-stack">'+(mine?"":'<small>'+lineEscape(roleLabel(p))+'</small>')+rows+'</div>';
       return '<div class="line-social-message-row '+(mine?"mine":"theirs")+'">'+(mine?stack+avatar:avatar+stack)+'</div>';
     }
     const actions=(closed?"":room.members?'<button data-role-action="invite" aria-label="新增群組成員" '+(ending||busy||pendingKick?'disabled':'')+'>'+lineIcons.add+'</button>':'<button data-role-action="edit">編輯</button>')+lineFindButton()+lineCalendarButton()+'<button data-role-action="options" aria-label="聊天室設定">'+lineIcons.menu+'</button>';
@@ -11203,7 +11210,10 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
   function linePrivateBubbleRows(message,index,css,html,meta){
     const row=(cls,body)=>'<div class="line-message-content-row"><div class="line-message-bubble'+cls+'">'+body+'</div>'+meta+'</div>';
     let more="";
-    if(!css){
+    // Keep one photo record for history, quotes and vision, with a separate text bubble below.
+    if(css===" line-image-bubble"&&String(message.content||"").trim()){
+      more=row(" line-text-bubble",lineEscape(message.content));
+    }else if(!css){
       css=" line-text-bubble";
       if(message.storyMode){
         const parts=splitAssistantReply(message.content);
@@ -11268,7 +11278,7 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       bubbleContent=lineTransferCardHtml(message);
     }else if(message.type==="image"&&message.imageData){
       bubbleClass=" line-image-bubble";
-      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
+      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>';
     }else if(message.type==="sticker"&&message.stickerId&&lineStickerById(message.stickerId)){
       bubbleClass=" line-sticker-bubble line-built-in-sticker-bubble";
       bubbleContent=lineStickerImageHtml(lineStickerById(message.stickerId),"line-sticker-image");
@@ -19623,7 +19633,7 @@ function bshopProductCard(id,item){
     if(term){
       const walker=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);
       for(let node;node=walker.nextNode();){
-        if(!node.parentElement.closest(".line-text-bubble,.line-voice-transcript,.line-image-caption")||node.parentElement.closest(".li-quote"))continue;
+        if(!node.parentElement.closest(".line-text-bubble,.line-voice-transcript")||node.parentElement.closest(".li-quote"))continue;
         const at=node.data.toLowerCase().indexOf(term.toLowerCase());
         if(at<0||at+term.length>node.length)continue;
         const match=node.splitText(at);match.splitText(term.length);
@@ -19833,7 +19843,7 @@ function bshopProductCard(id,item){
     const ids=picks.map(x=>LINE_REACTION_OPTIONS.indexOf(x));
     return '<button class="li-badge" type="button" aria-label="表情回應 '+ids.map(i=>lineReactionNames[i]).join("、")+'" data-inbox="reactions" data-number="'+index+'">'+ids.map(lineReactionGlyph).join("")+'</button>';
   }
-  function lineMessageTray(message,index,scope){
+  function lineMessageTray(message,index,scope,target){
     if(lineMessageLongPressPointer)lineSkipClick=true;
     const copy='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2.4"/><path d="M5 16h-.6A1.4 1.4 0 0 1 3 14.6V4.4A1.4 1.4 0 0 1 4.4 3h10.2A1.4 1.4 0 0 1 16 4.4V5"/></svg>';
     const action=(id,label,svg)=>'<button type="button" class="line-message-action-'+id+'" data-line-message-menu-action="'+id+'">'+svg+'<span>'+label+'</span></button>';
@@ -19846,7 +19856,8 @@ function bshopProductCard(id,item){
     const overlay=$("#lineMessageActionMenu"),tray=overlay.querySelector(".li-tray");
     const list=lineHistoryList(),row=list?.querySelector('[data-line-pos="'+index+'"]');
     if(!row)return;
-    const bubble=row.querySelector(".line-message-bubble,.line-group-message-bubble")||row;
+    const pressed=target?.closest?.(".line-message-bubble,.line-group-message-bubble");
+    const bubble=pressed&&row.contains(pressed)?pressed:row.querySelector(".line-message-bubble,.line-group-message-bubble")||row;
     const outer=overlay.getBoundingClientRect(),box=bubble.getBoundingClientRect(),h=tray.offsetHeight,w=tray.offsetWidth;
     const head=list.getBoundingClientRect().top-outer.top;
     const maxY=Math.max(8,Math.min(outer.height-22,list.getBoundingClientRect().bottom-outer.top)-h-6);
@@ -19870,7 +19881,7 @@ function bshopProductCard(id,item){
   function linePullIndicator(g){
     if(!g.hint){
       const root=g.row.closest(".line-root"),outer=root.getBoundingClientRect();
-      const bubble=g.row.querySelector(".line-message-bubble,.line-group-message-bubble")||g.row;
+      const bubble=g.bubble||g.row;
       const box=bubble.getBoundingClientRect(),bounds=lineHistoryList().getBoundingClientRect();
       g.limit=Math.max(0,Math.min(48,box.left-outer.left-10));
       const center=box.height<110?box.top+box.height/2:g.y;
@@ -19940,8 +19951,9 @@ function bshopProductCard(id,item){
     const open=appWindow.querySelector(".li-slot.li-open");
     if(open&&open!==slot)open.classList.remove("li-open");
     const row=slot?e.target.closest(".li-entry"):e.target.closest(".line-message-row[data-line-message-scope],.line-group-message-row[data-line-message-scope]");
-    if(!row||!slot&&(e.target.closest("button,input,a")||!e.target.closest(".line-message-bubble,.line-group-message-bubble")||$("#lineMessageActionMenu")))return;
-    lineSwipe={row,slot,id:e.pointerId,x:e.clientX,y:e.clientY,wasOpen:slot?.classList.contains("li-open")};
+    const bubble=e.target.closest(".line-message-bubble,.line-group-message-bubble");
+    if(!row||!slot&&(e.target.closest("button,input,a")||!bubble||$("#lineMessageActionMenu")))return;
+    lineSwipe={row,slot,bubble,id:e.pointerId,x:e.clientX,y:e.clientY,wasOpen:slot?.classList.contains("li-open")};
     if(slot&&!lineSwipe.wasOpen){
       const gesture=lineSwipe;
       gesture.hold=setTimeout(()=>{
@@ -19992,20 +20004,20 @@ function bshopProductCard(id,item){
     const element=e.target instanceof Element?e.target:e.target?.parentElement;
     return element?.closest?.("[data-line-message-scope]")||null;
   }
-  function startLineMessageLongPress(scope,index,x,y,pointerId){
+  function startLineMessageLongPress(scope,index,x,y,pointerId,target){
     const messages=scope==="group"?lineGroupMessages:lineState.messages;
     if(!Number.isInteger(index)||!lineMessageCanBeCopied(messages[index]))return;
     cancelLineMessageLongPress();
     const candidate={pointerId,x,y,scope,index};
     lineMessageLongPressPointer=candidate;
-    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index)},430);
+    lineMessageLongPressTimer=setTimeout(()=>{if(lineMessageLongPressPointer===candidate)openLineMessageActionMenu(candidate.scope,candidate.index,target)},430);
   }
   appWindow.addEventListener("pointerdown",e=>{
     if(activeApp!=="line"||!(lineView==="chat"||lineView==="group-chat"))return;
     if(e.pointerType==="touch"||(e.pointerType==="mouse"&&e.button!==0))return;
     const row=lineMessageActionTargetFromEvent(e);
     if(!row)return;
-    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),e.clientX,e.clientY,e.pointerId);
+    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),e.clientX,e.clientY,e.pointerId,e.target);
   },true);
   // iOS Safari touch fallback: capture before nested avatar/name buttons can intercept the gesture.
   appWindow.addEventListener("touchstart",e=>{
@@ -20014,7 +20026,7 @@ function bshopProductCard(id,item){
     if(!touch)return;
     const row=lineMessageActionTargetFromEvent(e);
     if(!row)return;
-    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),touch.clientX,touch.clientY,"touch:"+touch.identifier);
+    startLineMessageLongPress(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),touch.clientX,touch.clientY,"touch:"+touch.identifier,e.target);
   },{passive:true,capture:true});
   appWindow.addEventListener("touchmove",e=>{
     const candidate=lineMessageLongPressPointer;
@@ -20042,7 +20054,7 @@ function bshopProductCard(id,item){
     if(!row)return;
     e.preventDefault();
     e.stopPropagation();
-    openLineMessageActionMenu(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex));
+    openLineMessageActionMenu(row.dataset.lineMessageScope,Number(row.dataset.lineMessageIndex),e.target);
   },true);
   appWindow.addEventListener("click",e=>{
     const shared=e.target.closest("[data-game-market]");
@@ -21538,7 +21550,7 @@ function bshopProductCard(id,item){
       bubbleContent=lineTransferCardHtml(message);
     }else if(message.type==="image"&&message.imageData){
       bubbleClass=" line-image-bubble";
-      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>'+(message.content?'<div class="line-image-caption">'+lineEscape(message.content)+'</div>':"");
+      bubbleContent='<div class="line-image-content"><img src="'+lineEscape(message.imageData)+'" alt="傳送的照片"></div>';
     }else if(message.type==="sticker"&&message.stickerId&&lineStickerById(message.stickerId)){
       bubbleClass=" line-sticker-bubble line-built-in-sticker-bubble";
       bubbleContent=lineStickerImageHtml(lineStickerById(message.stickerId),"line-sticker-image");
