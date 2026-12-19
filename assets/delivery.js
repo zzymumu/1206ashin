@@ -122,7 +122,7 @@
       return `<div class="fd-results"><div class="fd-tools">${['推薦','銷量','距離','評分','速度'].map((n,i)=>btn('sort',n,i?n:'綜合推薦',ui.sort===n?'on':'')).join('')}
         ${btn('panel','filter','篩選'+icon('sliders',14),ui.filters.length?'on':'')}</div>
         ${shown.map(shopCard).join('')||btn('reset','', '沒有符合的店家，清除篩選','fd-reset')}
-        <p class="fd-fine">遊戲模擬的店家、價格、銷量與配送資訊</p></div>`;
+        <p class="fd-fine">配送時間與費用以結帳頁面為準</p></div>`;
     }
     function home(){
       return bar()+`<div class="fd-scroll fd-front">${panda?feature()+categories():categories()+feature()}
@@ -168,9 +168,8 @@
         const review = store.category==='手搖飲'||store.category==='咖啡'?'照備註做了微糖，喝得到香氣，下次再試試別款':'送來的時候包裝很完整，份量一個人吃很剛好';
         body=`<div class="fd-scroll fd-reviews"><h2>${store.rating} <small>商家評分</small></h2>
           ${[[list[0],'小魚',review],[list[1],'阿岑','上次點了'+list[0].name+'，今天換成這個也好吃！']].map(([p,n,t])=>
-            `<article>${pic(p)}<b>${n}　<span>${icon('star',12,true).repeat(5)}</span></b><p>${t}</p><small>點了 ${esc(p.name)}</small></article>`).join('')}
-            <p class="fd-fine">遊戲內模擬評價</p></div>`;
-      }else body=`<div class="fd-scroll fd-pad">${pair('店家名稱',esc(store.name))}${pair('餐點類型',store.category)}${pair('店內品項',list.length+' 款')}${pair('預估時間',eta(store))}${pair('取餐方式',pickup?'自取':'外送')}${pair('配送費',money(pickup?0:store.fee))}<p class="fd-fine">遊戲內模擬商家，未連接實體店家</p></div>`;
+            `<article>${pic(p)}<b>${n}　<span>${icon('star',12,true).repeat(5)}</span></b><p>${t}</p><small>點了 ${esc(p.name)}</small></article>`).join('')}</div>`;
+      }else body=`<div class="fd-scroll fd-pad">${pair('店家名稱',esc(store.name))}${pair('餐點類型',store.category)}${pair('店內品項',list.length+' 款')}${pair('預估時間',eta(store))}${pair('取餐方式',pickup?'自取':'外送')}${pair('配送費',money(pickup?0:store.fee))}</div>`;
       const tabs=[['menu',panda?'菜單':'點菜'],['reviews','評價'],['info','商家']];
       return top('',tools)+hero+`<div class="fd-subtabs">${tabs.map(([k,text])=>btn('subtab',k,text,k===tab?'on':'')).join('')}</div>`+body+shopBar();
     }
@@ -201,7 +200,7 @@
       const valid=api.allowed(p);
       return top(p.storeName||cfg.label,cartIcon())+`<div class="fd-scroll fd-product">${pic(p)}<div class="fd-pad">
         <h1>${esc(p.name)}</h1><p>${esc(p.desc)}</p>${link}
-        ${p.catalogSource==='ai-simulated'?'<small>遊戲內估算價格</small>':''}
+        ${p.catalogSource==='ai-simulated'?'<small>參考價格</small>':''}
         <div class="fd-between">${price(p.price)}${quantity(s.quantity)}</div>
         ${choices}</div><div class="fd-line">${api.share()}</div></div>`+
         foot(price(p.price*s.quantity),btn('put','cart','加入購物車','fd-soft','',valid?'':'disabled')+btn('put','checkout','立即購買','fd-yellow','',valid?'':'disabled'));
@@ -243,16 +242,16 @@
       return top('確認訂單')+`<div class="fd-scroll fd-paper"><form id="bshop-checkout-form">
         ${mealRecipient()}
         <section class="fd-block fd-to-self"><h3>${pickup?'到店自取':'外送到家'}　<small>${st?eta(st):''}</small></h3>
-          <label>${pickup?'取餐人':'收件人'}<input name="recipient" maxlength="40" placeholder="遊戲暱稱" value="${esc(api.username())}" required autocomplete="off"></label>
-          <label>聯絡電話<input name="phone" maxlength="30" type="tel" value="0900-000-000" placeholder="可填虛擬號碼" autocomplete="off" required></label>
+          <label>${pickup?'取餐人':'收件人'}<input name="recipient" maxlength="40" placeholder="暱稱" value="${esc(api.username())}" required autocomplete="off"></label>
+          <label>聯絡電話<input name="phone" maxlength="30" type="tel" value="0900-000-000" placeholder="請使用預設號碼" autocomplete="off" required></label>
         </section>
         <section class="fd-block"><h3>${esc(s.cart[0].storeName||cfg.label)}</h3>${cartRows(s.cart)}${summary()}</section>
         <section class="fd-block">
           <label>訂單備註<textarea name="note" placeholder="口味、餐具等需求（選填）" maxlength="240"></textarea></label>
           <label>付款方式<select name="payment"><option value="cards">錢包 · 銀行卡／附卡</option><option value="wallet">LINE Pay（LINE 錢包）</option><option value="cod">${pickup?'取餐付款':'貨到付款'}</option></select></label>
-          <p class="fd-fine fd-wallet" hidden>LINE 錢包將扣 NT$ ${wallet.amount}，餘額 NT$ ${wallet.balance}${panda?'':'<br>遊戲匯率 1 CNY ＝ NT$ '+wallet.rate}</p>
+          <p class="fd-fine fd-wallet" hidden>LINE 錢包將扣 NT$ ${wallet.amount}，餘額 NT$ ${wallet.balance}${panda?'':'<br>參考匯率 1 CNY ＝ NT$ '+wallet.rate}</p>
         </section>
-        <p class="fd-fine">僅限遊戲內模擬下單，不會實際扣款或配送</p></form></div>`+
+        <p class="fd-fine">請使用暱稱和預設號碼，勿填寫真實個人資料。</p></form></div>`+
         foot('合計 '+price(total),'<button class="fd-yellow" type="submit" form="bshop-checkout-form">提交訂單</button>');
     }
     function progress(status,isPickup){
@@ -277,13 +276,13 @@
             <div class="fd-actions">${o.status==='pending'?orderBtn('cancel','取消訂單')+orderBtn('pay','選擇付款 · NT$ '+api.wallet(o.total).amount,'fd-yellow'):''}
             ${canNext&&!o.tracked?orderBtn('next',o.status==='preparing'?(isPickup?'備餐完成':'開始配送'):(isPickup?'確認取餐':'確認送達'),'fd-yellow'):''}
             ${!canNext&&o.status!=='pending'?btn('repeat',o.id,'再來一單','fd-yellow'):''}</div></article>`;
-        }).join('')||empty('目前沒有這類訂單')}<p class="fd-fine">遊戲訂單會自動更新備餐與配送進度</p></div>`+nav();
+        }).join('')||empty('目前沒有這類訂單')}<p class="fd-fine">備餐與配送進度會自動更新</p></div>`+nav();
     }
     function profile(){
       return `<div class="fd-scroll fd-paper"><div class="fd-profile">${logo}<h1>${cfg.label}</h1><p>${orders().length} 筆訂單　·　${ui.stars.length} 家收藏</p></div>
         <div class="fd-block fd-account">${[['orders','orders','我的訂單'],['favorites','heart','收藏店家'],['cart','bag','購物車'],['import','link','貼上分享連結']].map(([k,i,t])=>btn(k==='import'?'panel':'go',k,icon(i,20)+t+icon('next',15))).join('')}
         <button data-bshop-action="official">${icon('link',20)}官方網站${icon('next',15)}</button></div>
-        <p class="fd-fine">遊戲內模擬帳戶 · 價格以 ${cfg.currency} 計算</p></div>`+nav();
+        <p class="fd-fine">價格以 ${cfg.currency} 計算</p></div>`+nav();
     }
     function panel(){
       const name=ui.panel;

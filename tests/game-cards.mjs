@@ -22,7 +22,7 @@ function fixture(hero="monster"){
     toast:t=>state.toasts.push(t),notify:r=>state.alerts.push(r),
     delivered:async r=>{if(!state.saveChat)return false;state.gifts.push(r);return true}
   };
-  const open=()=>window.GameCards.create(env);
+  const open=(id=hero)=>window.GameCards.create({...env,hero:id});
   return {state,open,cards:open(),eligible:window.GameCards.eligible};
 }
 
@@ -68,8 +68,24 @@ test("both relationship formats gate partner enrollment and revalidate before ch
       assert.equal(eligible({relationship:r}),true,r);
     }
     assert.equal(eligible({relationship:"custom",relationshipCustom:"戀人"}),true);
+    assert.equal(cards.invitePartner(),null);
     assert.equal(cards.add("partner"),false);
     state.relationship=hero==="chen"?{status:"交往中"}:"dating";
+    assert.equal(cards.model().eligible,true);
+    assert.equal(cards.model().partnerInvited,false);
+    assert.ok(!cards.model().available.some(c=>c.partner));
+    assert.equal(cards.add("partner"),false);
+    const invitation=cards.invitePartner();
+    assert.equal(invitation.number,"0000 8080 0520 "+digits);
+    assert.equal(invitation.last4,digits);
+    assert.equal(open().model().partnerInvited,true);
+    assert.deepEqual(open().model().available.find(c=>c.partner),invitation);
+    assert.equal(card(cards,"partner"),undefined);
+    assert.equal(cards.capture(order("gift-00"),"partner"),null);
+    state.relationship="friends";
+    assert.equal(cards.invitePartner(),null);
+    assert.equal(cards.add("partner"),false);
+    state.relationship="dating";
     assert.equal(cards.add("partner"),true);
     assert.equal(card(open(),"partner").last4,digits);
     const gift=order("gift-01",{amount:2500000,recipientId:hero});
@@ -86,6 +102,66 @@ test("both relationship formats gate partner enrollment and revalidate before ch
     assert.equal(state.alerts[0].partner,true);
     assert.equal(state.gifts.length,0);
   }
+});
+
+test("an invitation survives payments and reloads, is scoped to hero and reset, and ends on removal",async()=>{
+  const {cards,state,open}=fixture();
+  state.relationship="long_term";
+  const invitation=cards.invitePartner();
+  assert.deepEqual(open().invitePartner(),invitation);
+  assert.equal(cards.model().available.filter(c=>c.partner).length,1);
+  assert.equal(cards.add("rose","雨"),true);
+  assert.equal(cards.prefer("midnight"),true);
+  assert.equal(cards.remove("rose"),true);
+  assert.ok(cards.capture(order("buy-001"),"line"));
+  assert.ok(cards.capture(order("buy-002"),"midnight"));
+  state.now+=200000;
+  await cards.settle();
+  assert.deepEqual(open().model().available.find(c=>c.partner),invitation);
+  const other=open("chen");
+  assert.equal(other.model().partnerInvited,false);
+  assert.ok(!other.model().available.some(c=>c.partner));
+  assert.equal(other.add("partner"),false);
+  state.reset=state.now;
+  assert.equal(cards.model().partnerInvited,false);
+  assert.equal(cards.add("partner"),false);
+  assert.deepEqual(cards.invitePartner(),invitation);
+  assert.equal(cards.add("partner"),true);
+  assert.deepEqual(open().invitePartner(),card(cards,"partner"));
+  assert.equal(cards.model().cards.filter(c=>c.partner).length,1);
+  assert.equal(cards.remove("partner"),true);
+  assert.equal(open().model().partnerInvited,false);
+  assert.ok(!open().model().available.some(c=>c.partner));
+  assert.equal(cards.add("partner"),false);
+  assert.ok(cards.invitePartner());
+  assert.equal(open().add("partner"),true);
+});
+
+test("existing linked cards retain access until unlinked without a new LINE invitation",()=>{
+  const {cards,state,open}=fixture("chen");
+  state.relationship="married";
+  state.wallet.gameCards={cards:[{id:"partner"}],defaultId:"partner"};
+  assert.equal(cards.model().partnerInvited,false);
+  assert.equal(cards.model().defaultId,"partner");
+  assert.equal(card(cards,"partner").last4,"1206");
+  assert.ok(cards.capture(order("gift-01"),"partner"));
+  assert.equal(open().remove("partner"),true);
+  assert.equal(cards.add("partner"),false);
+  assert.equal(cards.capture(order("gift-02"),"partner"),null);
+});
+
+test("inactive or failed saves cannot grant access or disclose the card",()=>{
+  const {cards,state,open}=fixture();
+  state.relationship="dating";
+  const before=structuredClone(state.wallet);
+  state.active=false;
+  assert.equal(cards.invitePartner(),null);
+  state.active=true;
+  state.canSave=false;
+  assert.equal(cards.invitePartner(),null);
+  assert.deepEqual(state.wallet,before);
+  assert.equal(open().model().partnerInvited,false);
+  assert.equal(cards.add("partner"),false);
 });
 
 test("LINE Pay posts one LINE purchase and COD posts no debit or bank notification",async()=>{

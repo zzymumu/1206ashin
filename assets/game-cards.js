@@ -15,6 +15,7 @@
     return {
       balance:Number.isSafeInteger(raw?.balance)&&raw.balance>=0?raw.balance:initial,
       cards:Array.isArray(cards)?cards.filter(c=>["midnight","rose","partner"].includes(c?.id)):[{id:"midnight"}],
+      partnerInvite:raw?.partnerInvite||null,
       defaultId:raw?.defaultId||"midnight",
       ledger:Array.isArray(raw?.ledger)?raw.ledger.filter(r=>r?.id&&r.at):[]
     };
@@ -22,9 +23,10 @@
   function create(env){
     const fail=text=>{env.toast(text);return null};
     const ledger=()=>account(env.read().gameCards).ledger;
+    const invited=({partnerInvite:p})=>!!p&&p.hero===env.hero&&p.reset===env.reset();
     function model(wallet=env.read()){
       const state=account(wallet.gameCards),partnerName=env.hero==="chen"?"陳信宏":"溫尚翊";
-      const can=eligible(env.settings());
+      const can=eligible(env.settings()),partnerInvited=invited(state);
       const self=safe(env.player(),20)||"玩家";
       const card=(id,bank,name,owner,last4,style=id)=>({id,bank,name,owner,last4,style,partner:id==="partner",
         number:id==="line"?"":"0000 "+(id==="partner"?"8080 0520 ":id==="rose"?"0013 0002 ":"0012 0001 ")+last4,
@@ -37,21 +39,35 @@
       const cards=[],available=[];
       for(const c of catalogue){
         const saved=state.cards.find(item=>item.id===c.id);
-        if(!saved||c.partner&&!can){available.push(c);continue}
+        // Existing cards predate invitations. Only new enrollment requires one.
+        if(c.partner&&(!can||!saved&&!partnerInvited))continue;
+        if(!saved){available.push(c);continue}
         if(!c.partner&&saved.owner)c.owner=safe(saved.owner,20);
         cards.push(c);
       }
       cards.push(card("line","LINE Pay","LINE 錢包",self,""));
       const defaultId=cards.some(c=>c.id===state.defaultId)?state.defaultId:cards[0].id;
-      return {cards,available,defaultId,history:state.ledger.filter(r=>r.cardId!=="cod"),partnerName,eligible:can};
+      return {cards,available,defaultId,history:state.ledger.filter(r=>r.cardId!=="cod"),partnerName,eligible:can,partnerInvited};
+    }
+    // Called by the partner's private LINE chat under the shared wallet lock.
+    function invitePartner(){
+      if(!env.active())return null;
+      const wallet=env.read(),state=account(wallet.gameCards);
+      const next={...wallet,gameCards:{...state,partnerInvite:{hero:env.hero,reset:env.reset()}}};
+      const m=model(next);
+      if(!m.eligible||!m.partnerInvited)return null;
+      const partner=m.cards.find(c=>c.partner)||m.available.find(c=>c.partner);
+      if(!partner||!invited(state)&&!env.write(next))return null;
+      return partner;
     }
     function edit(action,id,owner){
       if(!env.active())return false;
       const wallet=env.read(),state=account(wallet.gameCards);
       const m=model(wallet),known=m.cards.some(c=>c.id===id);
       if(action==="add"){
-        if(id==="line"||!known&&!m.available.some(c=>c.id===id))return false;
         if(id==="partner"&&!m.eligible){fail("交往後才能加入對方的附卡");return false}
+        if(id==="partner"&&!known&&!m.partnerInvited){fail("請先在 LINE 私聊向"+m.partnerName+"索取附卡");return false}
+        if(id==="line"||!known&&!m.available.some(c=>c.id===id))return false;
         const name=id!=="partner"?safe(owner,20):"";
         if(/\d{8}/.test(name.replace(/[\s-]/g,""))){fail("只需填寫暱稱，請勿輸入卡號");return false}
         state.cards=state.cards.filter(c=>c.id!==id).concat({id,owner:name});
@@ -60,6 +76,7 @@
         if(!known)return false;
         if(action==="remove"){
           if(id==="line")return false;
+          if(id==="partner")state.partnerInvite=null;
           state.cards=state.cards.filter(c=>c.id!==id);
           if(id===state.defaultId)state.defaultId=m.cards.find(c=>c.id!==id).id;
         }else if(action==="prefer")state.defaultId=id;
@@ -145,7 +162,7 @@
         }
       }finally{polling=false}
     }
-    return {ledger,tracking,matches,capture,settle,model:()=>model(),add:(id,name)=>edit("add",id,name),
+    return {ledger,tracking,matches,capture,settle,invitePartner,model:()=>model(),add:(id,name)=>edit("add",id,name),
       remove:id=>edit("remove",id),prefer:id=>edit("prefer",id)};
   }
   window.GameCards={create,eligible};

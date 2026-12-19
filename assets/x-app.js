@@ -80,7 +80,7 @@
     const valid=()=>!env.leaving()&&env.key()===key;
     let state=load(store,key);
     if(W.evolve(state,ctx,Date.now()))store.setItem(key,JSON.stringify(state));
-    host.innerHTML='<div class="app-status-spacer"></div><main class="xx" aria-label="X 遊戲內社群"></main><div class="app-homebar"></div>';
+    host.innerHTML='<div class="app-status-spacer"></div><main class="xx" aria-label="X 社群"></main><div class="app-homebar"></div>';
     const root=host.querySelector(".xx"),one=q=>root.querySelector(q);
     const active=()=>!signal.aborted&&root.isConnected&&env.visible();
     const stack=[];
@@ -335,7 +335,7 @@
           top=`<div class="xx-head">${menu()}<form class="xx-search" data-form="search">${ico("search",17)}<input type="text" enterkeyhint="search" maxlength="80" placeholder="搜尋 X" aria-label="搜尋 X" value="${esc(screen.term)}"></form>${btn("clear","清除搜尋",ico(screen.term?"close":"adjust",20))}</div>`;
           top+=tabs([["trends","趨勢"],["recent","公開近況"],...W.bands.map(k=>[k,W.names[k]])],tab||"trends","topic");
           body=search(screen.term||"");floating=true;break;
-        case "brief":top=head("焦點討論","遊戲內公開串文", "",true);body=summary();break;
+        case "brief":top=head("焦點討論","公開串文", "",true);body=summary();break;
         case "profile":top=`<div class="xx-head xx-profile-nav">${btn("back","返回",ico("back",19))}<b>${esc(by(id).name)}</b><span class="xx-gap"></span>${btn("profile-search","搜尋此帳號",ico("search",18),id)}${btn(id===a.id?"menu":"dmMenu","更多",ico("dots",19),id)}</div>`;body=profile(id);floating=true;break;
         case "saves":top=head("紀錄","@"+a.tag);body=tabs([["marks","書籤"],["likes","喜歡的內容"]],tab||"marks")+list(a[tab||"marks"].map(find).filter(Boolean));break;
         case "alerts":{
@@ -394,7 +394,7 @@
         <label class="xx-field"><span>名稱</span><input type="text" name="nickname" maxlength="25" autocomplete="off" value="${esc(a.name)}" placeholder="加入你的名稱" required></label>
         <label class="xx-field"><span>使用者名稱</span><input type="text" name="tag" autocomplete="off" autocapitalize="none" maxlength="16" placeholder="@username" value="${esc(a.tag)}" required></label>
         <label class="xx-field"><span>自我介紹</span><textarea rows="3" maxlength="120" name="bio" placeholder="加入你的自我介紹">${esc(a.bio)}</textarea></label>
-        <small>遊戲內帳號。頭像與橫幅只儲存在這支遊戲手機。</small></div></form>`;
+        <small>頭像與橫幅只儲存在這部手機。</small></div></form>`;
     }
     function paintDraft(){
       const face=one("#xx-face");
@@ -461,7 +461,7 @@
         <div class="xx-write">${av(a)}<div><textarea name="text" maxlength="560" placeholder="${reply?"發佈你的回覆":q?"加入留言":"有什麼新鮮事？"}" aria-label="貼文內容"></textarea>
         <div class="xx-preview"></div>${q?quote(p):""}</div></div>
         </div>
-        <div class="xx-reach">${ico("world",17)} 遊戲內所有人都可以回覆</div>
+        <div class="xx-reach">${ico("world",17)} 所有人都可以回覆</div>
         <div class="xx-tools">
         <label aria-label="新增照片">${ico("photo")}<input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden></label>
         ${btn("emoji","表情符號",ico("smile"))}${btn("hashtag","加入標籤","#")}${btn("mention","提及帳號","@")}
@@ -492,7 +492,7 @@
           row("follow",(a.following.includes(p.a)?"取消跟隨":"跟隨")+" @"+by(p.a).tag,"person",p.a)+row("mute","靜音 @"+by(p.a).tag,"mute",p.a)+(W.people[p.a]?row("block","封鎖 @"+by(p.a).tag,"block",p.a,"xx-danger"):""))+
           row("mark",a.marks.includes(id)?"移除書籤":"加入書籤","mark",id));break;
         case "delete":html=inSheet('<h2>要刪除貼文嗎？</h2>'+row("confirmDelete","刪除","trash",id,"xx-danger"));break;
-        case "share":html=inSheet(row("copy","複製貼文文字","copy",id)+row("quote","引用貼文","quote",id)+'<h3>透過遊戲內私訊分享</h3>'+fanList(fanIds(),"shareDM"));break;
+        case "share":html=inSheet(row("copy","複製貼文文字","copy",id)+row("quote","引用貼文","quote",id)+'<h3>透過私訊分享</h3>'+fanList(fanIds(),"shareDM"));break;
         case "image":html=`<div class="xx-lightbox" ${cmd("dismiss")}>${btn("dismiss","關閉",ico("close"))}${picture(p)}</div>`;break;
         case "compose":html=composer();focus='[name="text"]';break;
       }

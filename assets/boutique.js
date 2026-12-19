@@ -41,11 +41,12 @@
     tiffanyco:"蒂芙尼 蒂芬妮", vancleefarpels:"VCA 梵克雅寶 梵克雅宝", bottegaveneta:"BV 葆蝶家", burberry:"博柏利 巴寶莉 巴宝莉"
   };
   const styles = {
+    "hermes-kelly-doll":"娃娃包 凱莉娃娃包 凱利娃娃包 Kelly 娃娃包 Quelle Idole 笑臉包 Rose Sakura Orange H Rouge Radieux Bleu Tie",
     "hermes-birkin":"柏金包 鉑金包", "hermes-kelly":"凱莉包", "hermes-garden":"花園包 Garden 花園帆布包", "hermes-garden-leather":"花園包 Garden 全皮 花園全皮包",
     "chanel-classic":"CF 經典口蓋包", "chanel-woc":"鏈條包", "dior-lady":"戴妃包",
     "lv-speedy":"枕頭包", "lv-neverfull":"購物袋 PM 小型 MM 中型 GM 大型", "lv-carryall":"中型 MM 小型 PM", "lv-capucines":"卡普辛 Capucines"
   };
-  const sweet = "chanel-pearl-crush rtw-dressbow shoe-bowflat silk-pinkrose dior-amour rtw-petal chanel-heart shoe-satin rtw-camellia silk-bow miu-beau rtw-rosette chanel-pearl-square rtw-bowcard shoe-petal gucci-heart rtw-rosecard rtw-heart rtw-lace shoe-pearl silk-lily prada-crystal chanel-pearl-vanity lv-loop dior-lady miu-wander".split(" ");
+  const sweet = "chanel-pearl-crush hermes-kelly-doll rtw-dressbow shoe-bowflat silk-pinkrose dior-amour rtw-petal chanel-heart shoe-satin rtw-camellia silk-bow miu-beau rtw-rosette chanel-pearl-square rtw-bowcard shoe-petal gucci-heart rtw-rosecard rtw-heart rtw-lace shoe-pearl silk-lily prada-crystal chanel-pearl-vanity lv-loop dior-lady miu-wander".split(" ");
   const collection = "甜美系";
   const family = "童裝";
   const classics = "經典包款";
@@ -153,7 +154,7 @@
     const sweetEdit = sweet.map(id=>catalog.get(id)).filter(Boolean);
     const matchesGroup = (p,name) => !name || (name===classics ? iconic.has(p.id) : name===collection ? sweet.includes(p.id) : name===family ? childStyle(p) : p.category===name);
     // Mix collections on the opening screen while retaining catalog order within a category.
-    const edit = ["chanel-pearl-crush","hermes-garden","gibson-les-paul","dior-lady","lv-speedy","chanel-classic",
+    const edit = ["chanel-pearl-crush","hermes-kelly-doll","hermes-garden","gibson-les-paul","dior-lady","lv-speedy","chanel-classic",
       "rtw-dressbow","shoe-bowflat","silk-heritage","rtw-trench","shoe-horsebit","vca-vintage","hermes-birkin",
       "gibson-j45","rtw-tweed","gucci-jackie"]
       .map(id => catalog.get(id)).filter(Boolean);
@@ -379,7 +380,7 @@
       const payment = `<div class="bq-sum bq-payment">${icon("card",19)}付款方式<span>${esc(order ? order.method : "錢包或 LINE")}</span></div>`;
       const receipt = order ? `<div class="bq-paid">${icon("check",28)}<h2>付款成功</h2><span>ÉCRIN　#${esc(code(order.id))}</span><small>${date(order.at)}</small></div>` : "";
       return `<div class="bq-inner">${receipt}${destination(cart, order)}${order ? tracking(order) : ""}${rowsHtml}${cart ? "" : summary + payment}
-        <p class="bq-note">付款與配送僅供遊戲模擬，不會實際扣款。</p></div>`;
+        <p class="bq-note">可在「我的訂單」查看配送進度。</p></div>`;
     }
     function history() {
       if (!state.orders.length) return empty("orders","尚無訂單","完成付款後，可以在這裡查看明細。");

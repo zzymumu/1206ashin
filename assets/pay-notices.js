@@ -109,7 +109,7 @@
     mark([group]);
     const root=mount('<header class="pn-thread"><button type="button" aria-label="返回訊息">'+icon('back',26)+'訊息</button>'+
       avatar(group.name)+'<b>'+esc(group.name)+'</b></header><div class="pn-stream">'+
-      '<div class="pn-note">文字訊息 · 遊戲模擬</div>'+
+      '<div class="pn-note">文字訊息 · SMS</div>'+
       [...group.rows].reverse().map(r=>'<article'+(focus===r.id?' class="pn-focus"':'')+'><time>'+stamp(r).long+'</time><p>【'+esc(group.name)+'】'+esc(sms(r))+'</p></article>').join('')+
       '</div><footer class="pn-actions"><button type="button">'+icon('wallet',19)+'前往錢包'+icon('next',16)+'</button></footer>');
     root.querySelector('.pn-thread button').onclick=()=>inbox(query);
@@ -135,8 +135,8 @@
     activeBanner?.remove();
     const button=document.createElement('button'),bank=sender(r),{date,time}=stamp(r);
     button.type='button';button.className='pn-banner';
-    button.setAttribute('aria-label',bank+'，遊戲模擬簡訊。'+sms(r)+' 點一下開啟訊息');
-    button.innerHTML=avatar(bank,true)+'<span class="pn-copy"><span class="pn-heading"><b>'+esc(bank)+'</b><span>模擬簡訊</span><time>現在</time></span>'+
+    button.setAttribute('aria-label',bank+'，消費通知。'+sms(r)+' 點一下開啟訊息');
+    button.innerHTML=avatar(bank,true)+'<span class="pn-copy"><span class="pn-heading"><b>'+esc(bank)+'</b><span>簡訊</span><time>現在</time></span>'+
       '<span class="pn-sum">'+(partner(r)?'附卡':'信用卡')+'末四碼 '+suffix(r)+' 已扣款 '+amount(r)+'</span>'+
       '<span class="pn-where">'+date+' '+time+'　'+esc(merchant(r))+'</span></span>';
     activeBanner=button;

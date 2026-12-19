@@ -209,7 +209,7 @@
         note("離開前請確認檔案已儲存。換機時，可透過 AirDrop 或 iCloud 雲碟將檔案帶到新裝置。")+details(summary,blob.size));
     }
     function lineChoice(){
-      show("line","LINE 帳號（選填）",'<h3>遊戲內的 LINE</h3>'+
+      show("line","LINE 帳號（選填）",'<h3>LINE 帳號</h3>'+
         group(field("line-id","LINE ID","輸入原帳號的 ID")+field("line-code","恢復碼","建立帳號時的安全碼"))+
         note("帳號恢復碼與備份密碼不同。忘記恢復碼也能跳過，角色聊天、照片和遊戲進度都能還原。")+
         action("login","驗證 LINE 帳號","pb-primary")+action("skip","跳過，僅還原本機資料")+
@@ -387,14 +387,14 @@
       '</b><small>Apple 帳號、iCloud+ 和其他內容</small></span>'+chevron,"ps-account"))+pack(row("ai"))+
       groups.map(group=>pack(group.map(row).join(""))).join("");
     const info = (label,v) => '<div class="ps-row"><span>'+label+'</span>'+value(v)+'</div>';
-    const connectionNote=text("此處的開關只模擬遊戲內的手機狀態，不會更改裝置連線。");
+    const connectionNote=text("此設定不會更改裝置的網路連線。");
     const pages = {
       account:()=>'<div class="ps-person"><span class="ps-avatar">'+avatar+'</span><b>'+title+'</b></div>'+pack(row("profile"))+pack(row("about")),
       wifi:()=>pack(toggle("wifi","Wi-Fi")+(radio("wifi")?'<div class="ps-row ps-network">'+path("M4 12l5 5 11-11",20)+'HomeNet'+icon("wifi")+'</div>':""))+connectionNote,
       bluetooth:()=>pack(toggle("bluetooth",labels.bluetooth))+connectionNote,
       cell:()=>pack(toggle("cell","行動數據")+row("hotspot"))+connectionNote,
       hotspot:()=>pack(toggle("hotspot","允許其他人加入"))+connectionNote,
-      battery:()=>pack(toggle("lowPower","低耗電模式"))+text("此開關僅模擬低耗電狀態，不會調整手機亮度或限制背景活動。"),
+      battery:()=>pack(toggle("lowPower","低耗電模式"))+text("此設定不會調整裝置亮度或限制背景活動。"),
       general:()=>pack(row("about"))+pack(row("time"))+pack(row("backup")+row("reset")),
       backup:()=>'<section class="ps-backup"></section>',
       about:()=>pack(info("名稱",title+" 的 iPhone")+info("機型名稱","iPhone · "+env.phone)+info("語言","繁體中文")),

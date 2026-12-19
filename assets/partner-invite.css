@@ -1,0 +1,18 @@
+.line-root .line-message-row.theirs .line-message-bubble.pi-bubble {
+  width:min(61vw,265px);min-width:0;max-width:100%;padding:0!important;
+  background:transparent!important;box-shadow:none!important;white-space:normal;
+}
+.line-root .line-message-bubble.pi-bubble::before,.line-root .line-message-bubble.pi-bubble::after{display:none}
+.line-root button.pi-pass.ppay{
+  display:block;box-sizing:border-box;width:100%;border:0;padding:0;cursor:pointer;overflow:hidden;
+  color:var(--pp-ink);background:var(--pp-card);border-radius:16px;
+  box-shadow:0 2px 6px #001f2812;touch-action:manipulation;
+}
+.pi-pass:active{opacity:.78}
+.pi-face{display:block;container-type:inline-size;margin:9px 9px 0}
+.pi-pass .pi-face .pp-face{border-radius:4.5cqw;line-height:1.2}
+.pi-pass .pi-face .pp-number{font-size:6.1cqw}
+.pi-pass .pi-face .pp-holder{font-size:5cqw}
+.pi-caption{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:600;font-size:14px;min-height:42px;color:var(--pp-blue)}
+.pi-caption svg{width:13px;height:13px}
+.pi-expired{display:inline-block;background:var(--line-other,#737780);color:inherit;padding:10px 14px;border-radius:14px;font-size:13px}

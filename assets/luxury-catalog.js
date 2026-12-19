@@ -4,6 +4,7 @@
   const items = [
     {"id":"lv-speedy","brand":"Louis Vuitton","name":"Speedy Bandoulière 手袋","category":"包款","price":64500,"colors":["老花棕","棋盤棕","棋盤白"],"sizes":["25 cm","20 cm","30 cm","35 cm"],"description":"圓筒包身源自旅行袋，雙提把下方縫了水滴形皮革。"},
     {"id":"hermes-birkin","brand":"Hermès","name":"Birkin 手提包","category":"包款","price":415000,"colors":["金棕色","黑色","大象灰","櫻花粉","奶油白","海軍藍","薄荷綠","亮橘色"],"sizes":["25 cm","30 cm","35 cm","40 cm"],"description":"粒面皮革搭配雙提把，正面的皮帶以旋扣固定，附鎖頭與鑰匙套。"},
+    {"id":"hermes-kelly-doll","brand":"Hermès","name":"Kelly Doll 凱莉娃娃包","category":"包款","price":848000,"colors":["櫻花粉","愛馬仕橘","璀璨紅","領帶藍"],"sizes":["15 cm"],"description":"Quelle Idole 的旋扣化作小鼻子，兩顆金屬眼睛下藏著一抹笑，皮革手臂和小腳讓它能坐在桌邊。"},
     {"id":"dior-lady","brand":"Dior","name":"Lady Dior 手袋","category":"包款","price":198000,"colors":["淡粉色","黑色","象牙白","海軍藍"],"sizes":["小型 20 cm","迷你 17 cm","中型 24 cm","大型 32 cm"],"description":"柔軟羊皮上壓出藤格紋，提把一側掛著四枚字母吊飾。"},
     {"id":"chanel-classic","brand":"Chanel","name":"Classic 11.12 口蓋包","category":"包款","price":375000,"colors":["黑色","奶茶色","紅色","淺藍色"],"sizes":["中型 25.5 cm","小型 23 cm","大型 30 cm","Maxi 33 cm"],"description":"菱格紋皮革配上穿皮鍊帶，掀開雙層口蓋就能看見內袋。"},
     {"id":"gucci-jackie","brand":"Gucci","name":"Jackie 1961 肩背包","category":"包款","price":109000,"colors":["酒紅色","黑色","金棕色","GG米棕色"],"sizes":["小型 28 cm","迷你 19 cm","中型 35 cm"],"description":"半月輪廓沿著手臂自然垂落，中央以細長活塞扣收合。"},
@@ -320,9 +321,13 @@
     {"id":"moynat-rejane","brand":"Moynat","name":"Réjane 手提包","category":"包款","price":198000,"colors":["皇家藍","黑色","金棕色"],"sizes":["26 cm","Mini 20 cm"],"description":"皮革翻蓋以弧形箱扣固定，圓潤側面連到單手提把。"},
     {"id":"rimowa-original","brand":"RIMOWA","name":"Original 鋁鎂合金行李箱","category":"包款","price":47200,"colors":["銀色","黑色","金色"],"sizes":["Cabin 35 L","Cabin Plus 49 L","Check-In M 60 L","Check-In L 86 L","Trunk 90 L"],"description":"平行溝槽沿著金屬箱身延伸，四組萬向輪搭配伸縮拉桿。"}
   ];
-  const colors = {"老花棕":"#56392c","棋盤棕":"#664333","棋盤白":"#eee8d8","金棕色":"#ab6339","黑色":"#27252a","大象灰":"#8f7f73","櫻花粉":"#efb4ba","奶油白":"#efe3c8","海軍藍":"#283756","薄荷綠":"#9fcbb9","亮橘色":"#e47124","淡粉色":"#eac1c9","象牙白":"#f3e7d3","奶茶色":"#cba78a","紅色":"#b12330","淺藍色":"#97bddd","酒紅色":"#722339","GG米棕色":"#c3aa8c","抹茶綠":"#97a87c","孔雀綠":"#148463","亮粉色":"#d23e76","墨綠色":"#25483e","銀色":"#adb2ba","灰色":"#888588","深棕色":"#533428","陶土色":"#b75339","白色":"#f4f3f1","丁香紫":"#b59acb","焦糖色":"#b67442","玫瑰粉":"#c87687","森林綠":"#2f5849","皇家藍":"#34469b","巧克力色":"#4e352e","帆布原色":"#d9cbb0","駝色":"#bb8857","橄欖綠":"#686b48","玳瑁棕":"#77442a","金色":"#d0a059","卡其色":"#bba27c","沙色":"#d9c4a3","牛仔藍":"#49668a","透明琥珀":"#a76d40","檸檬黃":"#edc744","蜂蜜漸層":"#cd7027","櫻桃漸層":"#cb3e22","金頂":"#c19b50","櫻桃紅":"#9e2331","亮黑色":"#211e21","復古日落":"#7d4527","原木色":"#d39c5a","珍珠白":"#e8e2de","煙草漸層":"#783b21","海泡綠":"#84b8a8","奶油黃":"#e3d8a9","午夜藍":"#1d2437","橄欖棕":"#807558"};
+  const colors = {"愛馬仕橘":"#e97a30","璀璨紅":"#d21e32","領帶藍":"#294771","老花棕":"#56392c","棋盤棕":"#664333","棋盤白":"#eee8d8","金棕色":"#ab6339","黑色":"#27252a","大象灰":"#8f7f73","櫻花粉":"#efb4ba","奶油白":"#efe3c8","海軍藍":"#283756","薄荷綠":"#9fcbb9","亮橘色":"#e47124","淡粉色":"#eac1c9","象牙白":"#f3e7d3","奶茶色":"#cba78a","紅色":"#b12330","淺藍色":"#97bddd","酒紅色":"#722339","GG米棕色":"#c3aa8c","抹茶綠":"#97a87c","孔雀綠":"#148463","亮粉色":"#d23e76","墨綠色":"#25483e","銀色":"#adb2ba","灰色":"#888588","深棕色":"#533428","陶土色":"#b75339","白色":"#f4f3f1","丁香紫":"#b59acb","焦糖色":"#b67442","玫瑰粉":"#c87687","森林綠":"#2f5849","皇家藍":"#34469b","巧克力色":"#4e352e","帆布原色":"#d9cbb0","駝色":"#bb8857","橄欖綠":"#686b48","玳瑁棕":"#77442a","金色":"#d0a059","卡其色":"#bba27c","沙色":"#d9c4a3","牛仔藍":"#49668a","透明琥珀":"#a76d40","檸檬黃":"#edc744","蜂蜜漸層":"#cd7027","櫻桃漸層":"#cb3e22","金頂":"#c19b50","櫻桃紅":"#9e2331","亮黑色":"#211e21","復古日落":"#7d4527","原木色":"#d39c5a","珍珠白":"#e8e2de","煙草漸層":"#783b21","海泡綠":"#84b8a8","奶油黃":"#e3d8a9","午夜藍":"#1d2437","橄欖棕":"#807558"};
   const swatch = color => colors[color] || colors.黑色;
   const photos = {
+    "hermes-kelly-doll":{"color":"櫻花粉","batch":"set-8cb257f3bf11"},
+    "hermes-kelly-doll_1":{"color":"愛馬仕橘","batch":"set-8cb257f3bf11"},
+    "hermes-kelly-doll_2":{"color":"璀璨紅","batch":"set-8cb257f3bf11"},
+    "hermes-kelly-doll_3":{"color":"領帶藍","batch":"set-8cb257f3bf11"},
     "hermes-birkin":{"color":"金棕色","batch":"set-5a8e64118364"},
     "chanel-pearl-crush":{"color":"櫻花粉","batch":"set-5a8e64118364"},
     "hermes-garden":{"color":"象牙白","batch":"set-5a8e64118364"},
@@ -692,6 +697,7 @@
     return {key, ...source, exact: !color || source.color === color};
   }
   const finish = {
+    'hermes-kelly-doll':[0,-110000,-80000,-50000],
     'chanel-pearl-crush':[0,-4500,1500,6900,3600,5500],'chanel-pearl-square':[0,5800,2500,7100,4200],
     'chanel-pearl-vanity':[0,-4200,2600,1200],'hermes-garden':[0,19800,16500,14200,27900,13300,23600,4300],
     'hermes-garden-leather':[0,6500,8100,14900,11800],'lv-carryall':[0,23700,25800,27600],'lv-onthego':[0,19800,24500,25300],

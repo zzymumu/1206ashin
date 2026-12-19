@@ -68,6 +68,25 @@ test("boutique covers, swatches and all size/color quotes are distinct and valid
   assert(categories.has("樂團器材"));
 });
 
+test("Kelly Doll has one 15 cm size and four separately priced photographs",()=>{
+  const p=items.find(i=>i.id==="hermes-kelly-doll");
+  assert.equal(p.brand,"Hermès");
+  assert.deepEqual([...p.sizes],["15 cm"]);
+  const prices={"櫻花粉":848000,"愛馬仕橘":738000,"璀璨紅":768000,"領帶藍":798000};
+  assert.deepEqual([...p.colors],Object.keys(prices));
+  assert.equal(photo(p).color,"櫻花粉");
+  assert.deepEqual([...range(p)],[738000,848000]);
+  const shots=new Set();
+  for(const [color,amount] of Object.entries(prices)){
+    const view=photo(p,color);
+    assert(view.exact && view.color===color,color);
+    assert.equal(quote(p,color,"15 cm"),amount);
+    shots.add(view.key);
+  }
+  assert.equal(shots.size,4);
+  assert.equal(new Set(p.colors.map(swatch)).size,4);
+});
+
 test("classic bags and equipment can be ordered by finish and size",()=>{
   const item=id=>items.find(i=>i.id===id);
   for (const id of ['hermes-garden','hermes-birkin','gibson-les-paul','chanel-pearl-crush','chanel-pearl-square']){

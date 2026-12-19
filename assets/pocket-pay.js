@@ -34,7 +34,7 @@
     const m = ctx.model();
     const unlocked = c => !c.partner || m.eligible;
     const cards = m.cards.filter(unlocked);
-    const available = m.available.filter(c => unlocked(c) && !line(c) && !cards.some(saved => saved.id === c.id));
+    const available = m.available.filter(c => unlocked(c) && (!c.partner || m.partnerInvited) && !line(c) && !cards.some(saved => saved.id === c.id));
     return {...m, cards, available};
   };
   const cardById = (m,id) => m.cards.find(c => c.id === id);
@@ -91,39 +91,51 @@
     const d = new Date(val);
     return Number.isFinite(+d) ? d.toLocaleString('zh-TW',{year:full?'numeric':undefined,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '';
   }
-  function history(m, cardId, all=false) {
-    const entries = m.history.filter(h => !cardId || h.cardId === cardId);
-    const more = entries.length > 0 && !all;
-    return `${all ? '' : `<div class="pp-section"><h2>最近交易</h2>${more ? btn('history','顯示全部','',cardId) : ''}</div>`}
-      <div class="pp-group">${entries.length ? entries.slice(0,all ? entries.length : 3).map(t =>
-      btn('receipt',`<span class="pp-store">${icon('bag')}</span><span class="pp-copy"><strong>${html(t.merchant)}</strong><small>${stamp(t.at)}</small></span>
-      <strong class="pp-cost">${money(t.amount)}</strong>${icon('next')}`,'pp-row',t.id)).join('') :
+  const refunded = t => t.refunded === true || t.status === 'refunded' || t.type === 'refund';
+  function transaction(t) {
+    // Food receipts use "delivery app · restaurant" as their merchant.
+    const [app,...store] = String(t.merchant || '').split(' · ');
+    const restaurant = t.food && store.length;
+    const merchant = restaurant ? store.join(' · ') : t.merchant;
+    const channel = t.location || (t.food ? [restaurant ? app : '', t.pickup?'到店取餐':'外送'].filter(Boolean).join(' · ') : 'App 內購物');
+    const date = new Date(t.at);
+    return {merchant,channel,date:Number.isFinite(+date) ? date.toLocaleDateString('zh-TW') : ''};
+  }
+  function history(entries) {
+    return `<div class="pp-group pp-history">${entries.length ? entries.map(t=>{
+      const {merchant,channel,date}=transaction(t);
+      return btn('receipt',`<strong>${html(merchant)}</strong>
+        <span class="pp-cost">${refunded(t)?'已退款':money(t.amount)}${icon('next')}</span>
+        <small>${html(channel)}</small><small>${date}</small>`,'pp-transaction',t.id);
+    }).join('') :
       `<div class="pp-empty">${icon('history')}<b>尚無交易記錄</b><small>付款後，消費明細會顯示在這裡。</small></div>`}</div>`;
   }
   const addLabel = icon('plus') + '加入卡片';
-  const disclaimer = '<p class="pp-note">僅供遊戲模擬，不會從真實帳戶扣款。</p>';
-  const cardInfo = (c,m) => c.partner
-    ? `由${html(c.owner || m.partnerName)}支付，遊戲內無額度上限。`
-    : line(c) ? '餘額與 LINE 錢包同步，和個人卡的額度分開計算。' : '個人卡共用遊戲額度，初始為 NT$ 900,000（人民幣 20 萬元，遊戲匯率 1：4.5）。';
   function offer(m) {
+    const invited=m.available.find(c=>c.partner);
+    const partner=m.cards.some(c=>c.partner)?'':
+      `<h2>伴侶附卡</h2><div class="pp-group">${invited?
+        cardRow(invited,html(invited.owner)+suffix(invited),'preview'):
+        `<div class="pp-brief">${m.eligible?
+          `先到 LINE 私聊，請${html(m.partnerName)}把附卡傳給你。收到後，點一下卡片就能加入錢包。`:
+          `和${html(m.partnerName)}交往後，就能在 LINE 私聊向他索取附卡。`}</div>`}</div>`;
     return `<h2>個人卡片</h2><div class="pp-group">${m.available.filter(c => !c.partner).map(c =>
-      cardRow(c,'共用個人卡額度','preview')).join('') || '<div class="pp-brief">所有個人卡都已加入錢包。</div>'}</div>
-      ${m.available.some(c=>c.partner)?`<h2>伴侶附卡</h2><div class="pp-group">${m.available.filter(c=>c.partner).map(c =>
-        cardRow(c,html(c.owner)+' · 無額度上限','preview')).join('')}</div>`:''}
-      <p class="pp-note">卡號由遊戲產生，無需提供銀行資料。</p>`;
+      cardRow(c,'共用個人卡餘額','preview')).join('') || '<div class="pp-brief">所有個人卡都已加入錢包。</div>'}</div>
+      ${partner}<p class="pp-note">請勿輸入真實卡號或銀行資料。</p>`;
   }
   function editor(c,m,edit=false) {
-    return `<div class="pp-preview">${card(c)}</div>
-      ${c.partner ? '' : `<label class="pp-field"><span>卡面暱稱</span>
-        <input type="text" autocomplete="off" maxlength="20" value="${html(c.owner)}" placeholder="遊戲暱稱" spellcheck="false" enterkeyhint="done"></label>`}
-      <p class="pp-note">${cardInfo(c,m)}${c.partner?'':'請使用遊戲暱稱，勿填入銀行資料。'}${edit?'':'加入後會設為預設付款方式。'}</p>
+    return `<div class="pp-preview">${card(c,c.partner)}</div>
+      ${c.partner ? `<div class="pp-group">${field('主卡持有人',html(c.owner || m.partnerName))}${field('卡片號碼',html(c.number))}</div>` :
+        `<label class="pp-field"><span>卡面暱稱</span>
+        <input type="text" autocomplete="off" maxlength="20" value="${html(c.owner)}" placeholder="暱稱" spellcheck="false" enterkeyhint="done"></label>`}
+      <p class="pp-note">${c.partner?'請確認附卡號碼。':'請使用暱稱，勿填入真實卡號或銀行資料。'}${edit?'':'加入後會設為預設付款方式。'}</p>
       <p class="pp-error" role="alert"></p>${btn('save',edit?'儲存暱稱':'加入錢包','pp-primary',c.id)}`;
   }
   function save(root,c,ctx) {
     const name = root.querySelector('.pp-field input')?.value.trim();
     const error = root.querySelector('.pp-error');
     if(!c.partner && (!name || /(?:\d[\s-]*){8}/.test(name.normalize('NFKC')))){
-      error.textContent = '請填寫遊戲暱稱，避免使用長串數字。';
+      error.textContent = '請填寫暱稱，勿輸入真實卡號或銀行資料。';
       return false;
     }
     if(!ctx.add(c.id,name)){
@@ -138,40 +150,38 @@
     e.currentTarget.querySelector('.pp-error').textContent = '';
   }
   const field = (name,text) => `<div class="pp-info"><span>${name}</span><strong>${text}</strong></div>`;
-  function summary(c) {
-    return `<div class="pp-spending">${c.partner ? `${icon('partner')}<span>伴侶附卡</span><strong>無額度上限</strong>` :
-      `<span>${line(c)?'LINE 錢包餘額':'個人卡可用額度'}</span><strong>${money(funds(c))}</strong>`}</div>`;
-  }
   function deck(m) {
     const front = defaultCard(m);
     const stack = m.cards.filter(c=>c!==front).reverse().concat(front);
     return `<div class="pp-stack">${stack.map(c=>btn('details',card(c,false,c!==front),'pp-slot',c.id,
       (c===front?'預設卡片，':'')+(line(c)?'LINE 錢包，'+money(c.amount):c.bank+' '+c.name+'，末四碼 '+c.last4))).join('')}</div>`;
   }
-  function results(m,q='') {
+  function results(m,q='',id='') {
     const term=q.trim().toLowerCase();
     const matches=(...parts)=>parts.join(' ').toLowerCase().includes(term);
-    const cards=m.cards.filter(c=>matches(c.bank,c.name,c.owner,c.last4));
-    const records=m.history.filter(t=>matches(t.merchant,t.summary,t.recipientName,t.amount,t.method,t.last4,
-      ...(t.items||[]).flatMap(item=>[item.brand,item.name,item.color,item.size])));
+    const cards=id?[]:m.cards.filter(c=>matches(c.bank,c.name,c.owner,c.last4));
+    const records=m.history.filter(t=>{
+      if(id && t.cardId!==id)return false;
+      const {channel,date}=transaction(t);
+      return matches(t.merchant,channel,date,t.summary,t.recipientName,t.amount,money(t.amount),t.method,t.last4,refunded(t)?'已退款':'',
+        ...(t.items||[]).flatMap(item=>[item.brand,item.name,item.color,item.size]));
+    });
     return (cards.length ? `<h2>卡片</h2><div class="pp-group">${cards.map(c=>cardRow(c,html(c.owner)+suffix(c),'details')).join('')}</div>`:'')+
-      (records.length?`<h2>交易記錄</h2>${history({...m,history:records},'',true)}`:'')+
-      (!cards.length && !records.length?`<div class="pp-empty">${icon('search')}<b>找不到相符的卡片或交易</b></div>`:'');
-  }
-  function tray(c,m) {
-    const others=m.cards.filter(a=>a!==c).reverse();
-    return others.length?btn('back',others.map(a=>card(a)).join(''),'pp-tray','','返回所有卡片'):'';
+      (records.length?`<h2>交易記錄</h2>${history(records)}`:'')+
+      (!cards.length && !records.length?`<div class="pp-empty">${icon('search')}<b>找不到相符的${id?'':'卡片或'}交易</b></div>`:'');
   }
   function details(c,m) {
-    const preferred = c === defaultCard(m);
     return `<div class="pp-preview">${card(c)}</div>
-      <div class="pp-detail-body"><div class="pp-group">${summary(c)}</div>${history(m,c.id)}
-      <h2 class="pp-manage">卡片資訊</h2><div class="pp-group">
-      ${!line(c)?field(c.partner?'主卡持有人':'卡面暱稱',html(c.owner)):''}
+      <div class="pp-detail-body"><h2>近期交易</h2>${history(m.history.filter(t=>t.cardId===c.id))}</div>`;
+  }
+  function manage(c,m) {
+    const preferred = c === defaultCard(m);
+    return `<div class="pp-group">${cardRow(c,html(c.owner)+suffix(c),'back')}</div>
+      <h2>卡片資訊</h2><div class="pp-group">
+      ${c.partner?field('主卡持有人',html(c.owner)):`<div class="pp-spending"><span>${line(c)?'LINE 錢包餘額':'個人卡可用餘額'}</span><strong>${money(funds(c))}</strong></div>`}
       ${preferred?`<div class="pp-info pp-current">預設付款方式${icon('check')}</div>`:btn('prefer',icon('card')+'設為預設付款方式','pp-action',c.id)}
       ${!line(c) && !c.partner ? btn('edit',icon('edit')+'編輯卡面暱稱','pp-action',c.id):''}</div>
-      <p class="pp-note">${cardInfo(c,m)}</p>
-      ${!line(c)?btn('remove',icon('trash')+'移除卡片','pp-action pp-remove',c.id):''}${disclaimer}</div>`;
+      ${!line(c)?btn('remove',icon('trash')+'移除卡片','pp-action pp-remove',c.id):''}`;
   }
   function receipt(t,m) {
     const c = cardById(m,t.cardId) || m.available.find(c=>c.id===t.cardId);
@@ -184,7 +194,7 @@
       <div class="pp-tracking" aria-live="polite"></div>
       <div class="pp-group">${products}${t.recipientName?field('收件人',html(t.recipientName)):''}
       ${field('付款方式',c?title(c)+suffix(c):html(t.method||'已移除的卡片'))}
-      ${field('付款狀態','模擬付款完成')}</div>${disclaimer}`;
+      ${field('付款狀態',refunded(t)?'已退款':'付款完成')}</div>`;
   }
 
   function open(host,ctx) {
@@ -192,6 +202,12 @@
     const root = host.querySelector('.pp-app');
     host.querySelector('.app-homebar').onclick = () => ctx.home();
     const trail = [{view:'home'}];
+    if(ctx.openPartner) {
+      const m=current(ctx);
+      if(cardById(m,'partner')) trail.push({view:'details',id:'partner'});
+      else if(m.available.some(c=>c.partner)) trail.push({view:'preview',id:'partner'});
+      else trail.push({view:'add'});
+    }
     const screen = () => trail[trail.length-1];
     let nextStep;
     function track(item) {
@@ -234,35 +250,36 @@
       const m = current(ctx);
       const c = view==='preview' ? m.available.find(a=>a.id===id) : cardById(m,id);
       const item = m.history.find(t=>String(t.id)===id);
-      if((['details','edit','preview','remove','numbers'].includes(view) && !c) || (view==='receipt' && !item)) return reset();
+      if((['details','manage','edit','preview','remove','numbers'].includes(view) && !c) || (view==='receipt' && !item)) return reset();
       let content, heading;
       switch(view) {
         case 'home': heading='錢包'; content=deck(m); break;
         case 'search':
-          heading='搜尋';
-          content=`<label class="pp-find">${icon('search')}<input type="search" aria-label="搜尋卡片與交易" autocomplete="off" value="${html(screen().q)}" placeholder="卡片、商家或交易"></label><div class="pp-results">${results(m,screen().q)}</div>`;
+          heading=id?'搜尋此卡交易':'搜尋';
+          content=`<label class="pp-find">${icon('search')}<input type="search" aria-label="${id?heading:'搜尋卡片與交易'}" autocomplete="off" value="${html(screen().q)}" placeholder="${id?'商家、商品、金額或日期':'卡片、商家或交易'}"></label><div class="pp-results">${results(m,screen().q,id)}</div>`;
           break;
         case 'details': heading=line(c)?'LINE 錢包':'卡片詳細資訊'; content=details(c,m); break;
+        case 'manage': heading='管理卡片'; content=manage(c,m); break;
         case 'numbers':
           heading='卡片號碼';
-          content=`<div class="pp-preview">${card(c,true)}</div><div class="pp-group">${field('遊戲卡號',html(c.number))}${field(c.partner?'主卡持有人':'卡面暱稱',html(c.owner))}</div>${disclaimer}`;
+          content=`<div class="pp-preview">${card(c,true)}</div><div class="pp-group">${field('卡片號碼',html(c.number))}${field(c.partner?'主卡持有人':'卡面暱稱',html(c.owner))}</div>`;
           break;
-        case 'history': heading='交易記錄'; content=history(m,id,true); break;
+        case 'history': heading='交易記錄'; content=history(m.history); break;
         case 'receipt': heading='交易明細'; content=receipt(item,m); break;
         case 'add': heading='加入卡片'; content=offer(m); break;
         case 'preview': case 'edit': heading=view==='edit'?'編輯卡片':'加入錢包'; content=editor(c,m,view==='edit'); break;
         case 'remove':
           heading='移除卡片';
           content=`<div class="pp-preview">${card(c)}</div><h2>要從錢包移除這張卡片嗎？</h2>
-            <p class="pp-note">交易記錄會保留。之後可以再從錢包加入卡片。</p>
+            <p class="pp-note">交易記錄會保留。${c.partner?'若要重新加入，請在 LINE 私聊再次索取附卡。':'之後可以再從錢包加入卡片。'}</p>
             ${btn('delete','確認移除','pp-primary pp-destructive',id)}${btn('back','取消','pp-action pp-cancel')}`;
           break;
       }
       const nav = view==='home'
         ? `<header class="pp-title"><h1>錢包</h1>${btn('add',icon('plus'),'pp-circle','','加入卡片')}<div class="pp-tools">${btn('search',icon('search'),'','','搜尋卡片與交易')}${btn('history',icon('more'),'','','交易記錄')}</div></header>`
-        : view==='details' ? `<header class="pp-focus">${btn('back',icon('close'),'pp-circle','','返回')}${line(c)?'':btn('numbers',icon('numbers'),'pp-circle',c.id,'卡片號碼')}<div class="pp-tools">${btn('search',icon('search'),'','','搜尋卡片與交易')}${btn('manage',icon('more'),'','','卡片資訊')}</div></header>`
+        : view==='details' ? `<header class="pp-focus">${btn('back',icon('close'),'pp-circle','','返回')}<div class="pp-tools">${line(c)?'':btn('numbers',icon('numbers'),'',c.id,'卡片號碼')}${btn('manage',icon('more'),'',c.id,'管理卡片')}</div></header>`
         : `<header class="pp-nav">${btn('back',icon('back')+(trail.length===2?'錢包':'返回'),'','','返回')}<h1>${heading}</h1></header>`;
-      root.innerHTML = nav+`<div class="pp-scroll"><div class="pp-page">${content}</div></div>`+(view==='details'?tray(c,m):'');
+      root.innerHTML = nav+`<div class="pp-scroll"><div class="pp-page">${content}</div></div>`+(view==='details'?btn('search',icon('search'),'pp-circle pp-floating',c.id,'搜尋此卡交易'):'');
       if(view==='receipt') track(item);
       root.querySelector('.pp-scroll').scrollTop = offset || 0;
       if(view==='search' && !screen().q) root.querySelector('input').focus({preventScroll:true});
@@ -280,7 +297,7 @@
     root.addEventListener('input',e=>{
       if(!e.target.matches('.pp-find input')) return;
       screen().q=e.target.value;
-      root.querySelector('.pp-results').innerHTML=results(current(ctx),screen().q);
+      root.querySelector('.pp-results').innerHTML=results(current(ctx),screen().q,screen().id);
     });
     root.addEventListener('keydown',e=>{
       if(e.key==='Escape') back();
@@ -293,9 +310,6 @@
       const m = current(ctx);
       switch(action) {
         case 'back': back(); break;
-        case 'manage':
-          root.querySelector('.pp-manage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-          break;
         case 'prefer':
           if(ctx.prefer(id)) {render();ctx.toast('已設為預設付款方式')}
           else ctx.toast('暫時無法更改預設付款方式');
@@ -322,7 +336,7 @@
     const methods = [first,...m.cards.filter(c=>c!==first && line(c)),...m.cards.filter(c=>c!==first && !line(c))];
     const options = methods.map(c=>{
       const balance = funds(c);
-      const hint = c.partner ? '無額度上限' : (line(c)?'餘額 ':'可用 ')+money(balance);
+      const hint = c.partner ? html(c.owner) : (line(c)?'餘額 ':'可用 ')+money(balance);
       return cardRow(c, (line(c)?'':suffix(c)+' · ')+hint, 'pick', selected===c.id);
     }).join('');
     const c = cardById(m,selected);
@@ -336,7 +350,7 @@
       <div class="pp-payment">
         <p class="pp-error" role="alert">${insufficient ? `${c && line(c)?'LINE 錢包餘額':'個人卡額度'}不足，請更換付款方式。` : ''}</p>
         <button type="button" class="pp-primary" data-pp="confirm" ${insufficient?'disabled':''}>${icon('card')}確認付款</button>
-        <p class="pp-note">${c?.partner?`由${html(c.owner)}支付。`:''}遊戲模擬付款，不會實際扣款。</p>
+        ${c?.partner?`<p class="pp-note">由${html(c.owner)}支付。</p>`:''}
       </div>`;
   }
 
@@ -350,7 +364,7 @@
     const previous = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className='ppay pp-overlay';
-    overlay.innerHTML='<section class="pp-sheet" tabindex="-1" role="dialog" aria-label="模擬付款" aria-modal="true"></section>';
+    overlay.innerHTML='<section class="pp-sheet" tabindex="-1" role="dialog" aria-label="錢包付款" aria-modal="true"></section>';
     const sheet = overlay.firstChild;
     let selected=initial.id, view='pay', preview, busy=false, ended=false, watch, expanded=false;
     paying=true;
@@ -376,7 +390,7 @@
           const choose=view==='pay';
           const title=choose ? icon('wallet')+'錢包付款' : view==='add' ? '加入卡片' : '加入錢包';
           const bar=`<header class="pp-sheetbar">${choose?'':btn('back',icon('back'),'','','返回')}<h1>${title}</h1>
-            ${choose?'<span>遊戲模擬</span>':''}${btn('cancel',icon('close'),'pp-circle','','取消付款')}</header>`;
+            ${btn('cancel',icon('close'),'pp-circle','','取消付款')}</header>`;
           sheet.innerHTML=bar+(choose ? checkout(m,selected,order,expanded) :
             `<div class="pp-content">${view==='add'?offer(m):editor(preview,m)}</div>`);
           sheet.focus({preventScroll:true});
@@ -460,5 +474,5 @@
       if(previous?.isConnected && ctx.active()) previous.focus?.({preventScroll:true});
     }
   }
-  window.PocketPay={open,present};
+  window.PocketPay={open,present,card};
 })();

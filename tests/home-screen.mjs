@@ -1,6 +1,7 @@
 // node tests/home-screen.mjs
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 globalThis.window={};
 await import('../assets/home-screen.js');
 const {restore,move,pin,cells,extract,normalize}=window.PhoneDesktop.model;
@@ -8,6 +9,12 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const ids=Array.from(src.split("const apps=[")[1].split("const dockIds=")[0].matchAll(/\bid\s*:\s*["']([^"']+)["']/g),x=>x[1]);
 const dock=['safari','phone','music','messages'];
 assert.ok(ids.length>=24);
+// Mount the real icon renderer. An app button can exist even if its artwork is broken.
+const iconCode=src.slice(src.indexOf("const iconSvg={"),src.indexOf("let desktop=null;"));
+const boutique=runInNewContext(iconCode+`
+iconWrap(apps.find(a=>a.id==="boutique"),false)`,{window:{}});
+assert.match(boutique,/class="app-icon"><svg\b/);
+assert.doesNotMatch(boutique,/ios18_boutique|<img\b/);
 const start=(proj='1128')=>restore(null,ids,dock,proj);
 const locate=(b,k)=>b.items.find(n=>n.id===k);
 const at=(b,k)=>locate(b,k).at;
@@ -22,6 +29,11 @@ function invariant(b,available=ids) {
 const left=proj=>locate(start(proj),'initial-left').widget;
 assert.equal(left('1128'),'notes');
 assert.equal(left('1206'),'weather');
+const oldLayout=restore(null,ids.filter(id=>id!=="boutique"),dock,"1206");
+const updated=restore(oldLayout,ids,dock,"1206");
+invariant(updated);
+assert.ok(locate(updated,"boutique"));
+for(const row of oldLayout.items)assert.equal(at(updated,row.id),row.at);
 let board=start();invariant(board);
 const linePos=at(board,'line'),igPos=at(board,'instagram');
 const original=structuredClone(board);

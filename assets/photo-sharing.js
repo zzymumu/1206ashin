@@ -260,8 +260,8 @@ function mount({api,root,page,icon,escape:h,toast,fail,listen,art,ask,keyboard,m
     ...actors.filter(a=>a.friend).map(p=>({id:'c:'+p.id,name:p.name,avatar:p.avatar,meta:'角色'}))
   ].filter(p=>!draft.add||!(p.id.startsWith('c:')?ctx.cast:ctx.people).some(x=>x.id===p.id.slice(2)));
   function sharingHint(){
-    if([...draft.selected].some(id=>id.startsWith('p:')))return '玩家接受後可查看這本相簿內所有照片。角色會由遊戲模擬加入。';
-    return (draft.add?'':'未邀請玩家時，相簿只保存在這台裝置。')+'角色會由遊戲模擬加入。';
+    if([...draft.selected].some(id=>id.startsWith('p:')))return '玩家接受後可查看這本相簿內所有照片。';
+    return draft.add?'':'未邀請玩家時，相簿只保存在這台裝置。';
   }
   function roster(){
     const make=p=>btn('person',p.name,placeholder(p)+'<span>'+h(p.name)+'<small>'+h(p.meta)+'</small></span><i>'+icon('check',16)+'</i>',p.id,'sa-line sa-person'+(draft.selected.has(p.id)?' chosen':''));

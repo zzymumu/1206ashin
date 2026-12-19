@@ -54,8 +54,19 @@ html #screen #appWindow:has(>.pp-app)>.app-homebar:after{background:var(--pp-ink
 .pp-copy strong{font-size:16px;font-weight:600}
 .pp-copy small,.pp-empty small,.ppay .pp-note,.ppay .pp-error,.pp-brief{font-size:13px;letter-spacing:0;color:var(--pp-muted);line-height:1.5}
 .pp-copy small{margin-top:1px}
-.pp-cost{font-size:15px;font-weight:550;white-space:nowrap}
-.pp-store{display:grid;place-items:center;flex:0 0 37px;height:37px;border-radius:10px;background:#3f83ee;color:white}
+.ppay .pp-history{border-radius:24px}
+.pp-history>:not(:last-child)::after{left:14px;right:14px}
+.ppay .pp-transaction{
+  width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  min-height:75px;padding:12px 14px;gap:0 7px;grid-template-rows:19px 16px 16px;
+}
+.pp-transaction:active{background:var(--pp-grey)}
+.pp-transaction strong,.pp-transaction small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pp-transaction strong{font-size:15px;font-weight:600}
+.pp-transaction small{color:var(--pp-muted);font-size:13px;grid-column:1/-1}
+.pp-cost{font-size:14px;font-weight:400;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pp-cost .pp-next{width:13px;height:13px;stroke-width:2}
+.pp-cost .pp-next path{stroke-width:2}
 .pp-brief{padding:14px 16px}
 .pp-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px 12px;gap:4px}
 .pp-empty .pp-icon{width:29px;height:29px;color:var(--pp-light);margin-bottom:4px}
@@ -70,7 +81,6 @@ html #screen #appWindow:has(>.pp-app)>.app-homebar:after{background:var(--pp-ink
 .pp-info>span,.pp-spending>span,.pp-field>span{flex:none}
 .pp-info strong,.pp-spending strong{margin-left:auto;text-align:right;font-weight:450;color:var(--pp-muted);overflow-wrap:anywhere}
 .pp-spending strong{color:inherit;font-size:19px;font-weight:650;letter-spacing:-.45px}
-.pp-spending .pp-partner{margin-right:-5px}
 .pp-spending span:has(+strong){flex-shrink:1}
 .pp-info.pp-current .pp-icon,.ppay .pp-action{color:var(--pp-blue)}
 .ppay .pp-remove,.ppay .pp-cancel{margin-top:19px;justify-content:center}
@@ -164,7 +174,6 @@ html[data-appearance=dark] .pp-sheet{--pp-bg:#1c1c1e;--pp-card:#2c2c2e;--pp-grey
 .pp-sheetbar{display:flex;gap:7px;align-items:center;min-height:65px;padding:12px 18px 7px;flex:none}
 .pp-sheetbar h1{font-size:20px;display:flex;align-items:center;gap:5px}
 .pp-sheetbar .pp-wallet{height:32px;width:32px}
-.pp-sheetbar>span{font-size:12px;color:var(--pp-muted)}
 .pp-sheetbar .pp-circle{margin-left:auto;width:31px;height:31px;color:var(--pp-muted)}
 .pp-sheetbar .pp-close{width:16px;height:16px}
 .pp-sheetbar button[data-pp=back]{margin-left:-5px;width:32px;height:42px;color:var(--pp-blue)}
@@ -234,12 +243,12 @@ html[data-appearance=dark] .pp-sheet{--pp-bg:#1c1c1e;--pp-card:#2c2c2e;--pp-grey
   padding:5px clamp(14px,3.9cqw,20px) 12px;gap:11px;
 }
 .pp-title h1{font-size:34px;font-weight:720;letter-spacing:-1px}
-.pp-title .pp-circle,.pp-focus .pp-circle,.pp-tools,.pp-find,.pp-sheetbar .pp-circle{
+.pp-title .pp-circle,.pp-focus .pp-circle,.ppay .pp-floating,.pp-tools,.pp-find,.pp-sheetbar .pp-circle{
   background:linear-gradient(145deg,#ffffffd9,#ffffff82);
   box-shadow:inset 0 1px 1px #fffe,inset 0 -1px 1px #fff9,inset .5px .5px .6px #fff,0 4px 15px #26263a13,0 1px 3px #26263a08;
   -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
 }
-html[data-appearance=dark] :is(.pp-title .pp-circle,.pp-focus .pp-circle,.pp-tools,.pp-find,.pp-sheetbar .pp-circle){
+html[data-appearance=dark] :is(.pp-title .pp-circle,.pp-focus .pp-circle,.ppay .pp-floating,.pp-tools,.pp-find,.pp-sheetbar .pp-circle){
   background:linear-gradient(140deg,#333336ee,#202022ca);
   box-shadow:inset 0 .8px 1px #ffffff52,inset 0 -.7px .7px #ffffff30,0 4px 18px #0003;
 }
@@ -248,31 +257,43 @@ html[data-appearance=dark] :is(.pp-title .pp-circle,.pp-focus .pp-circle,.pp-too
 .pp-tools button{width:49px;border-radius:24px}
 .pp-tools .pp-icon,.pp-title .pp-circle .pp-icon{width:23px;height:23px}
 .pp-tools button:active,.pp-title .pp-circle:active,.pp-focus .pp-circle:active{transform:scale(.91)}
-.pp-focus{justify-content:space-between;padding-bottom:6px}
-.pp-focus .pp-circle{width:41px;height:41px}
+/* Respect the shell's insets without adding a second top or bottom gutter. */
+html #screen #appWindow:has(>.pp-app[data-view=details]){
+  --edge-clearance:0px;--app-bar:max(23px,var(--phone-bottom,0px));
+}
+/* The list itself scrolls and clips. Let the search button's shadow fall onto the safe area. */
+.pp-app[data-view=details]{overflow:visible}
+html #screen #appWindow>.pp-app[data-view=details]+.app-homebar{background:transparent!important}
+.pp-focus,.pp-app[data-view=details] .pp-page{padding-inline:clamp(14px,4.58cqw,22px)}
+.pp-focus{
+  justify-content:space-between;min-height:0;
+  padding-block:3px clamp(7px,calc(66px - var(--phone-top,52px)),14px);
+}
+.pp-focus .pp-tools button{width:48px;height:39px}
+.pp-focus .pp-circle{width:39px;height:39px}
+.pp-focus .pp-close{width:19px;height:19px}
+.pp-focus .pp-tools .pp-icon{width:21px;height:21px}
+.pp-focus .pp-tools button:only-child{width:39px}
+.ppay .pp-floating{
+  position:absolute;z-index:1;bottom:0;right:max(6.1cqw,calc(50% - 205px));
+  width:44px;height:44px;box-shadow:inset 0 1px 1px #fff9,0 2px 14px #23233424,0 1px 2px #0001;
+}
+.ppay .pp-floating .pp-icon{width:22px;height:22px}
+
 .pp-find{height:46px;margin-block:5px 20px;padding:0 13px;gap:8px;color:var(--pp-muted)}
 .pp-find input{font-size:16px;color:var(--pp-ink);flex:1;-webkit-user-select:text;user-select:text}
 .pp-results .pp-empty{margin-top:15%}
-.pp-app[data-view=home] .pp-page,.pp-app[data-view=details] .pp-page{
+.pp-app[data-view=home] .pp-page{
   padding:5px clamp(17px,5.85cqw,26px) 24px;
 }
 .ppay .pp-slot:not(:last-child){height:clamp(45px,13.95cqw,64px)}
 .pp-face{border-radius:3.7cqw;box-shadow:0 -1px 3px #0002,0 1px 3px #0001}
 .pp-slot:last-child .pp-face,.pp-preview .pp-face{box-shadow:0 2px 4px #0001,0 10px 20px #15152912}
-.pp-focus+.pp-scroll .pp-preview{margin:1px 0 15px;animation:none}
-.ppay .pp-tray{
-  display:block;position:relative;align-self:center;width:min(88.3%,416px);height:40px;flex:none;
-  container-type:inline-size;margin-top:4px;z-index:2;isolation:isolate
-}
-.pp-tray .pp-face{position:absolute;inset:0 0 auto;box-shadow:0 -6px 28px #0002}
-.pp-tray .pp-face:nth-child(2){top:10px}
-.pp-tray .pp-face:nth-child(3){top:20px}
-.pp-tray .pp-brand{visibility:hidden}
-.pp-tray:after{content:"";display:block;position:absolute;bottom:0;width:100%;height:14px;background:linear-gradient(transparent,#0002)}
-.pp-detail-body .pp-group,.pp-receipt~.pp-group{border-radius:21px}
-.pp-detail-body .pp-spending{min-height:58px}
-.pp-detail-body .pp-section h2{font-size:21px}
-.pp-detail-body .pp-manage{font-size:18px}
+.pp-app[data-view=details] .pp-page{padding-block:6px 68px}
+.pp-focus+.pp-scroll .pp-preview{margin:0;animation:none}
+.pp-focus+.pp-scroll .pp-face{aspect-ratio:357/225;border-radius:3.36cqw;box-shadow:0 2px 6px #13152114,0 1px 2px #1315210f}
+.pp-receipt~.pp-group{border-radius:21px}
+.pp-detail-body h2:first-child{font-size:18px;font-weight:700;line-height:22px;margin:26px 14px 10px}
 .pp-overlay{background:#15152154;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pp-sheet{background:linear-gradient(130deg,#fafafded,#eeeff6fa);box-shadow:inset 0 1px 2px #fff,0 -6px 34px #0002;border-radius:32px 32px 0 0}
 html[data-appearance=dark] .pp-sheet{background:linear-gradient(130deg,#232326f7,#141417fc);box-shadow:inset 0 1px 1px #fff3,0 -6px 34px #0004}
@@ -312,10 +333,6 @@ html[data-appearance=dark] .pp-sheet{background:linear-gradient(130deg,#232326f7
   @keyframes pp-details{from{opacity:0;transform:translateY(86px)}}
   @keyframes pp-tint{from{opacity:.55}}
 }
-.pp-focus{justify-content:flex-start}
-.pp-focus button:first-child.pp-circle{margin-right:auto}
-.pp-focus .pp-circle{width:44px;height:44px}
-.pp-focus .pp-close{width:19px;height:19px}
 .pp-face:not(.pp-full) :is(.pp-hardware,.pp-holder){display:none}
 .pp-face:not(.pp-full) .pp-number{
   top:auto;bottom:9%;left:6%;font:600 3.7cqw/1.15 -apple-system,BlinkMacSystemFont,Arial,sans-serif;

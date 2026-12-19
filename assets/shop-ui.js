@@ -102,7 +102,7 @@
       return `<nav class="rs-tabs">${tabs.map(([p,i,t])=>btn("tab",`<span>${!sg&&p==="home"&&s.page==="home"?'<b>淘</b>':icon(i,23)}${p==="cart"?badge():""}</span>${t}`,p,s.page===p?"on":"")).join("")}</nav>`;
     }
     function card(p) {
-      const ai=p.catalogSource==="ai-simulated", label=ai?"AI 模擬":p.via==="import"?"已匯入":p.sold>7200?(sg?"熱銷":"人氣"):"";
+      const ai=p.catalogSource==="ai-simulated", label=ai?"AI 推薦":p.via==="import"?"已匯入":p.sold>7200?(sg?"熱銷":"人氣"):"";
       const sold=Number.isFinite(p.sold)&&p.sold?`${(p.sold>999?(Math.floor(p.sold/100)/10)+"千":p.sold)}${sg?" 已售":"人付款"}`:"";
       return `<article class="rs-card">${btn("product",`<span class="rs-img">${pic(p)}${label?`<em>${label}</em>`:""}</span>
         <span class="rs-info"><span class="rs-name">${esc(p.name)}</span><span class="rs-cardmeta">${price(p)}<small>${sold}</small></span>
@@ -122,7 +122,7 @@
         ${shortcuts}<section class="rs-white">${section(sales,"deals")}${dealStrip()}</section>`:
         `${shortcuts}<div class="rs-offers">${nav("deals",`<span>${sales}</span><div>${offers().slice(0,2).map(p=>`<div>${pic(p)}${price(p)}</div>`).join("")}</div>`)}
         ${nav("feed",`<span><b>淘寶逛逛</b><small>穿搭靈感</small></span><div>${[16,22].map(n=>`<div>${pic(tile(n))}${price(tile(n))}</div>`).join("")}</div>`)}</div>`;
-      return `${promo}<div class="rs-picks">${sg?"每日新發現":"猜你喜歡"}<small>遊戲內精選</small></div>${grid(feed)}<p class="rs-note">已經逛到底囉</p>`;
+      return `${promo}<div class="rs-picks">${sg?"每日新發現":"猜你喜歡"}<small>今日精選</small></div>${grid(feed)}<p class="rs-note">已經逛到底囉</p>`;
     }
 
 
@@ -153,7 +153,7 @@
     function results(items){
       const f=filter.sort,rows=sortRows(items);
       return `<div class="rs-sort">${choice("sort","綜合","default",f==="default")}${choice("sort","銷量","sales",f==="sales")}${choice("sort","評價","rating",f==="rating")}${choice("sort","價格"+(f==="up"?"↑":f==="down"?"↓":"↕"),f==="up"?"down":"up",["down","up"].includes(f))}${choice("filters",icon("filter",15)+"篩選","",filter.low||filter.high)}${btn("layout",icon(filter.list?"grid":"list",18),"","","切換顯示方式")}</div>
-      <div class="rs-caption">遊戲商品 · ${rows.length} 件${filter.low||filter.high?btn("reset","清除篩選"):""}</div>`+(rows.length?grid(rows,filter.list):empty("沒有符合的商品","換個關鍵字或調整價格範圍"));
+      <div class="rs-caption">站內商品 · ${rows.length} 件${filter.low||filter.high?btn("reset","清除篩選"):""}</div>`+(rows.length?grid(rows,filter.list):empty("沒有符合的商品","換個關鍵字或調整價格範圍"));
     }
     function platformRows(){
       const list=refRows(), more=list.length>2&&view==="all";
@@ -166,10 +166,10 @@
     }
     function searchPage(){
       const local=goods.match(all,s.query), ai=s.catalogItems||[];
-      return `<div class="rs-switch">${[["all","全部"],["web","平台商品"],["local","遊戲商品"]].map(([v,t])=>choice("view",t,v,view===v)).join("")}</div>
+      return `<div class="rs-switch">${[["all","全部"],["web","平台商品"],["local","站內商品"]].map(([v,t])=>choice("view",t,v,view===v)).join("")}</div>
         ${view!=="local"?`<div class="rs-remote">${platformRows()}</div>`:""}
-        ${view!=="web"?`${local.length?results(local):'<p class="rs-note">遊戲內沒有符合的商品</p>'}
-          ${s.catalogLoading?'<p class="rs-note">正在產生模擬商品…</p>':ai.length?'<div class="rs-caption">AI 模擬商品 · 遊戲估價</div>'+grid(ai):`<div class="rs-panel rs-ai">${s.catalogError?`<p>${esc(s.catalogError)}</p>`:""}${btn("suggest","用自己的 AI 模型模擬更多商品","","rs-link")}</div>`}`:""}`;
+        ${view!=="web"?`${local.length?results(local):'<p class="rs-note">站內沒有符合的商品</p>'}
+          ${s.catalogLoading?'<p class="rs-note">正在整理推薦商品…</p>':ai.length?'<div class="rs-caption">AI 推薦 · 參考價格</div>'+grid(ai):`<div class="rs-panel rs-ai">${s.catalogError?`<p>${esc(s.catalogError)}</p>`:""}${btn("suggest","用我的 AI 模型推薦更多商品","","rs-link")}</div>`}`:""}`;
     }
     async function searchWeb(q){
       const current=++seq;
@@ -221,9 +221,10 @@
         <form id="rs-import"><label>商品連結<input name="link" type="text" inputmode="url" placeholder="https://" value="${esc(imp.value)}" required maxlength="2048"></label>
         <label>商品名稱<input name="title" placeholder="可自動讀取" maxlength="120" value="${esc(imp.name)}"></label>
         <label>已確認的單價（${cfg.currency}）<input name="price" type="number" inputmode="decimal" min="0.01" max="99999999" step="0.01" placeholder="讀不到價格時，請按原站填寫" value="${esc(imp.price)}"></label>
-        <p class="rs-note">匯入後可在遊戲內收藏、分享和模擬下單。只填這個平台的幣別，不會向原站付款</p>
-        <button type="submit" class="rs-solid">匯入遊戲</button></form></section>`;
+        <p class="rs-note">請以平台幣別填寫單價。匯入後可收藏、分享或下單，不會向原站付款。</p>
+        <button type="submit" class="rs-solid">匯入商品</button></form></section>`;
     }
+    const importNote="價格與庫存以原站為準。";
     async function submitImport(form){
       const raw=new FormData(form);
       const url=allowedUrl(id,raw.get("link").match(/https:\/\/[^\s<>「」"']+/i)?.[0]);
@@ -242,11 +243,11 @@
         if(!Number.isFinite(value)||value<0.01||value>99999999)return toast("請補上原站的 "+cfg.currency+" 單價");
         const product={id:"game-link-"+crypto.randomUUID(),via:"import",name,price:Math.round(value*100)/100,
           currency:cfg.currency,priceCurrency:cfg.currency,productUrl:url,priceSource:raw.get("price")?"player-entered":"page",
-          desc:"遊戲內匯入的商品，價格與庫存以原站為準",variants:["標準"],storeName:cfg.label,imageUrl:sourceImg(item?.imageUrl||imp.image)};
+          desc:importNote,variants:["標準"],storeName:cfg.label,imageUrl:sourceImg(item?.imageUrl||imp.image)};
         if(!store(key("item",product.id),product))return toast("儲存空間不足");
         ui.imports=favesOrRecent(ui.imports,product.id);saveUI();
         productPage(product.id,false);
-      }finally{submit.disabled=false;submit.textContent="匯入遊戲"}
+      }finally{submit.disabled=false;submit.textContent="匯入商品"}
     }
 
 
@@ -257,13 +258,13 @@
       const real=p.catalogSource==="ai-simulated"?"":allowedUrl(id,p.productUrl);
       return `<button class="rs-hero" type="button" data-r="zoom" aria-label="放大商品圖片">${pic(p)}</button>
         <section class="rs-panel rs-detail"><div class="rs-heading">${price(p)}${heart(p)}</div>
-        <h2>${esc(p.name)}</h2><div class="rs-meta">${p.stars?`<i>★</i> ${esc(p.stars)}　已售 ${esc(p.sold)}　·　`:""}${real?(p.priceSource==="player-entered"?"自行填價":"已匯入"):p.catalogSource==="ai-simulated"?"AI 模擬商品 · 估價":"遊戲商品"}</div></section>
+        <h2>${esc(p.name)}</h2><div class="rs-meta">${p.stars?`<i>★</i> ${esc(p.stars)}　已售 ${esc(p.sold)}　·　`:""}${real?(p.priceSource==="player-entered"?"自行填價":"已匯入"):p.catalogSource==="ai-simulated"?"AI 推薦 · 參考價格":"站內商品"}</div></section>
         <section class="rs-panel"><div class="rs-heading"><b>選擇規格</b><span>${esc(s.selectedVariant)}</span></div>
         <div class="rs-chips">${(p.variants?.length?p.variants:["標準"]).map(v=>choice("variant",esc(v),v,v===s.selectedVariant)).join("")}</div>
         <div class="rs-heading"><b>數量</b>${step(s.quantity)}</div></section>
         <section class="rs-panel">${btn("share",`${icon("share",20)}分享到 LINE ／ 請他代付${icon("next",16)}`,"","rs-row")}
         ${all.includes(p)?btn("shop",`${icon("store",21)}${esc(p.storeName)}${icon("next",16)}`,p.storeName,"rs-row"):""}
-        <h3>商品詳情</h3><p>${esc(p.desc||p.name)}</p>
+        <h3>商品詳情</h3><p>${esc(p.via==="import"?importNote:p.desc||p.name)}</p>
         ${real?ext(real,"查看原站商品","rs-link"):ext(official(goods.platformQuery(id,p.name)),"到"+cfg.label+"搜尋同款","rs-link")}</section>
         ${related(p).length?`<div class="rs-caption">你可能也喜歡</div>${grid(related(p))}`:""}`;
     }
@@ -287,7 +288,7 @@
         ${choice("toggle",`<i>${icon("check",15)}</i>`,p.cartId,!s.excluded.includes(p.cartId),"rs-tick")}
         ${btn("product",pic(p),p.id,"rs-thumb",p.name)}
         <div><b>${esc(p.name)}</b><small>${esc(p.variant||"標準")}</small><div>${price(p)}${step(p.quantity,p.cartId)}</div></div>
-        ${btn("remove",icon("trash",17),p.cartId,"rs-del","移除")}</article>`).join("")}</section>`).join("")+`<div class="rs-caption">模擬配送費 ${money(2.5)}，結帳時計入</div>`;
+        ${btn("remove",icon("trash",17),p.cartId,"rs-del","移除")}</article>`).join("")}</section>`).join("")+`<div class="rs-caption">配送費 ${money(2.5)}，結帳時計入</div>`;
     }
     function add(buy) {
       const p=findLocal(s.selectedId);
@@ -325,7 +326,7 @@
     const row=(page,symbol,label)=>nav(page,icon(symbol,20)+label+icon("next",16),"rs-row");
     function profile(){
       const rows=orderRows();
-      return `<div class="rs-account"><span>${icon("profile",30)}</span><div><b>${esc(username()||headerName.profile)}</b><small>${sg?"Shopee · 新加坡":"我的淘寶"}　遊戲帳戶</small></div>${cartButton()}</div>
+      return `<div class="rs-account"><span>${icon("profile",30)}</span><div><b>${esc(username()||headerName.profile)}</b><small>${sg?"Shopee · 新加坡":"我的淘寶"}</small></div>${cartButton()}</div>
         <section class="rs-panel">${section("我的訂單","orders")}<div class="rs-status">${statuses.map(([v,i,t])=>btn("status",`${icon(i,23)}${t}<small>${rows.filter(r=>r.status===v).length}</small>`,v)).join("")}</div></section>
         <section class="rs-panel">${row("favorites","heart",`我的收藏 · ${ui.favorites.length}`)}${row("history","clock",`瀏覽紀錄 · ${ui.viewed.length}`)}${row("saved","link",`已匯入商品 · ${ui.imports.length}`)}${row("import","link","貼上商品連結")}${row("categories","grid","全部分類")}${ext(cfg.website,"前往"+cfg.label+"官網","rs-row")}</section>`;
     }
@@ -490,7 +491,7 @@
       if(sheet){
         Array.from(root.children).forEach(c=>{if(!c.classList.contains("rs-shade"))c.inert=true});
         const select=root.querySelector("#gameShopFriend");
-        if(select&&!select.options.length)select.closest("section").textContent="先在 LINE 加入角色好友，就能分享商品或請他代付";
+        if(select&&!select.options.length)select.closest("section").textContent="先在 LINE 加入好友，就能分享商品或請他代付";
       }
       browse().scrollTop=topPos;
       const rail=root.querySelector(".rs-rail");
