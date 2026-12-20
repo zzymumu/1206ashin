@@ -200,3 +200,32 @@ test("device and fashion photo packs are local and cover the selected variants",
   }
   assert(ipads.length>=6 && paths.size>=18);
 });
+
+test("each makeup shade opens a separate local photo with the selected color",()=>{
+  const makeup=items.filter(p=>p.category==="彩妝");
+  const choices=makeup.filter(p=>p.colors.length>1);
+  assert(choices.length>=120);
+  for(const label of ["粉底","唇膏","腮紅","眼影","遮瑕","蜜粉"]){
+    assert(choices.some(p=>p.name.includes(label)),label);
+  }
+  const packs=new Map(), seen=new Set();
+  for(const p of makeup) for(const color of p.colors){
+    const {key,local,batch}=photo(p,color);
+    for(const size of p.sizes){
+      const shot=photo(p,color,size);
+      assert.equal(shot.color,color,p.id);
+      assert.equal(shot.key,key,p.id);
+    }
+    const file=local||batch;
+    if(!packs.has(file))packs.set(file,JSON.parse(readFileSync(new URL("../assets/ecrin/"+file+".json",import.meta.url),"utf8")));
+    const data=packs.get(file)[key];
+    assert.equal(typeof data,"string",key);
+    assert(!seen.has(data),key);
+    seen.add(data);
+    assert.match(p.swatches?.[color]||swatch(color),/^#[a-f0-9]{6}$/i);
+    const bytes=Buffer.from(data,"base64");
+    assert.equal(bytes.toString("ascii",8,12),"WEBP",key);
+    assert.equal(bytes.length,bytes.readUInt32LE(4)+8,key);
+  }
+  assert(seen.size>=590);
+});

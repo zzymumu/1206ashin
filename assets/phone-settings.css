@@ -406,15 +406,62 @@ html[data-appearance=dark] .ps-root .ps-security {--pin-blue:#52aaff;--pin-fg:#a
 .ps-root .ps-sec-status {display:flex;align-items:center;justify-content:center;color:var(--pin-fg);gap:5px;font-size:15px}
 .ps-root .ps-sec-status svg {stroke-width:2.8;color:#26b959}
 .ps-root .ps-security :is([data-sec=change],[data-sec=options]) {color:var(--pin-blue)}
-.ps-root .ps-face-header {text-align:center;display:grid;justify-items:center;gap:10px;padding:16px 16px 8px}
-.ps-root .ps-face-header svg {color:#28b960;margin-bottom:5px}
-.ps-root .ps-face-header strong {letter-spacing:-.6px;line-height:1.2;font-size:25px;font-weight:650}
-.ps-root .ps-face-header p {margin:0;font-size:15px;color:var(--pin-fg);line-height:1.5}
-.ps-root .ps-security[data-step=intro] .ps-face-header {padding:clamp(24px,7cqh,62px) 10px 30px}
-.ps-root .ps-security[data-step=intro] .ps-face-header svg {width:88px;height:88px}
-.ps-root .ps-sec-copy {padding:18px 20px;font-size:16px;line-height:1.48}
-.ps-root .ps-enroll {width:100%;min-height:51px;margin-top:20px;padding:12px 20px;border-radius:27px;background:#0072ed;color:#fff;font-weight:600}
+/* System-style enrollment is part of the settings panel, never the system prompt. */
+.ps-root .ps-face-header {display:flex;align-items:center;flex-direction:column;text-align:center;padding:22px 20px 20px}
+.ps-root .ps-face-header .ps-icon {width:61px;height:61px;border-radius:15px;box-shadow:inset 0 0 0 .5px #0001,0 2px 6px #00000007}
+.ps-root .ps-face-header strong {margin:13px 0 7px;font-size:22px;font-weight:650;letter-spacing:-.42px}
+.ps-root .ps-face-header p {margin:0;font-size:15px;color:var(--ps-ink);line-height:1.45}
+.ps-root .ps-face-header button {min-height:44px;margin:-7px 0 -12px;font-size:15px;color:var(--pin-blue)}
+.ps-root .ps-face-header .ps-face-privacy {margin-top:15px;color:var(--pin-fg);font-size:14px}
+.ps-root .ps-security :is([data-sec=enable],[data-sec=cancel]) {color:var(--pin-blue)}
+.ps-root .ps-security :is([data-sec=reset],[data-sec=confirm-reset]) {color:var(--ps-red)}
+.ps-root .ps-security .ps-info+.ps-section {margin-top:24px}
+.ps-root .ps-security [role=alert]:empty {display:none}
+.ps-root .ps-security .ps-info {line-height:1.38}
+.ps-root .ps-security[data-step=main] :is(.ps-info,h3) {margin-inline:16px;font-size:13px}
+.ps-root .ps-security[data-step=main] .ps-info {margin-block:7px 0}
+.ps-root .ps-security .ps-sec-status:not(:empty) {margin:16px auto}
+html #screen #appWindow[data-app=settings]:has(.ps-face-setup) {
+  --ps-bg:#000;--edge-top:#000;--edge-bottom:#000;--status-tint:transparent;--ps-ink:#fff;
+  background:#000;color:#fff
+}
+.ps-root .ps-page:has(.ps-face-setup) {padding:0;background:#000;color:#fff}
+.ps-root .ps-page:has(.ps-face-setup) .ps-nav {display:none}
+.ps-root .ps-security:has(.ps-face-setup) {height:100%}
+.ps-root .ps-face-setup {
+  position:relative;display:flex;flex-direction:column;align-items:center;min-height:100%;
+  padding:52px 7% calc(20px + var(--ps-bottom));text-align:center
+}
+.ps-root .ps-face-setup [data-sec=cancel] {position:absolute;top:2px;left:7px;padding-inline:13px;color:#409cff;min-height:46px;font-size:17px}
+.ps-root .ps-face-content {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:400px;padding-bottom:24px}
+.ps-root .ps-face-guide {display:block;flex:none;width:clamp(146px,min(70cqw,35cqh),312px);margin-bottom:clamp(19px,4.6cqh,42px)}
+.ps-root .ps-face-setup h2 {font-size:clamp(24px,7.4cqw,32px);font-weight:650;letter-spacing:-.48px;line-height:1.24;margin:0 0 13px}
+.ps-root .ps-face-content p {margin:0;font-size:clamp(15px,4.3cqw,18px);line-height:1.46;text-wrap:balance}
+.ps-root .ps-face-foot {width:min(100%,360px);flex:none}
+.ps-root .ps-face-foot p {margin:0 auto 20px;color:#a2a2aa;font-size:13px;line-height:1.48;letter-spacing:0}
+.ps-root .ps-face-foot [role=alert] {color:#ff8580;margin-bottom:12px;font-size:14px}
+.ps-root .ps-face-setup .ps-enroll {width:100%;min-height:53px;padding:13px 20px;border-radius:28px;background:#007aff;color:#fff;font-size:17px;font-weight:600}
 .ps-root .ps-enroll:active {background:#005cbe}
+@media (prefers-reduced-motion:no-preference){
+  .ps-root .ps-security[data-step=intro] .ps-face-setup {animation:ps-face-in .26s cubic-bezier(.2,.8,.2,1)}
+  .ps-root .ps-face-check {stroke-dasharray:140;animation:ps-face-done .42s ease-out}
+  @keyframes ps-face-in {from{opacity:0;transform:translateY(12px)}}
+  @keyframes ps-face-done {from{stroke-dashoffset:140}}
+}
+@container (height < 655px){
+  .ps-root .ps-face-setup {padding:42px 6% calc(8px + var(--ps-bottom))}
+  .ps-root .ps-face-content {padding-bottom:16px}
+  .ps-root .ps-face-guide {width:min(52cqw,30cqh);margin-bottom:15px}
+  .ps-root .ps-face-foot p {margin-bottom:14px}
+}
+@container (height < 490px) and (width > 530px) {
+  .ps-root .ps-face-setup {padding:50px 5% 24px;display:grid;grid-template-columns:36% 1fr;column-gap:5%}
+  .ps-root .ps-face-content {display:contents}
+  .ps-root .ps-face-guide {grid-row:1/4;width:100%;max-height:65cqh;margin:0}
+  .ps-root .ps-face-setup h2 {font-size:24px;margin-bottom:7px}
+  .ps-root .ps-face-content p {font-size:15px;margin-bottom:12px}
+  .ps-root .ps-face-foot {margin:auto}
+}
 .ps-root .ps-security[data-step=options] svg {margin-left:auto;color:var(--pin-blue);stroke-width:2.5}
 .ps-root .ps-pin-copy {display:flex;flex-direction:column;align-items:center;min-height:clamp(192px,33cqh,320px);text-align:center;padding-top:clamp(10px,6cqh,54px)}
 .ps-root .ps-pin-copy strong {font-size:21px;font-weight:550;line-height:1.4}

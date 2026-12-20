@@ -174,7 +174,7 @@
             if (!this.isConnected) return;
             const product = window.LuxuryCatalog.items.find(p=>p.id===item);
             const alternate = product?.colors.map(c=>window.LuxuryCatalog.photo(product,c)).find(v=>v.key!==key && (v.local || !v.batch.startsWith("looks-"))) || window.LuxuryCatalog.cover(item);
-            if (this.dataset.replaced || !alternate || alternate.key===key) {
+            if (product?.category==="彩妝" || this.dataset.replaced || !alternate || alternate.key===key) {
               const retry=document.createElement("span");
               retry.className="bq-retry";
               retry.textContent="重新載入照片";
@@ -282,7 +282,7 @@
     function searchTerms(raw) {
       // Accept both spaced and compact queries, including Chinese + Latin brand aliases.
       return raw.trim().split(/\s+/).flatMap(word=>{
-        const term=normalize(word);
+        const term=normalize(word.replace(/[#＃]/g,""));
         const prefix=brandKeys.find(k=>k.length>1&&term.startsWith(k)&&term.length>k.length);
         const rest=prefix?term.slice(prefix.length):term;
         const tokens=rest.replace(/^的/,"").replace(/(?:中號|小號|大號)/g,k=>" "+k[0]+"型").replace(/([^0-9])([0-9]+)/g,"$1 $2")
@@ -402,7 +402,7 @@
     function grid(products) {
       const shown = page.shown || batch;
       return `<div class="bq-grid">${products.slice(0,shown).map(p => `<article>${button("item",
-        `${photo(p)}<b class="bq-brand">${esc(p.brand)}</b><span>${esc(p.name)}</span><span class="bq-meta">${startingAt(p)}<span>${p.colors.slice(0,3).map(c=>dot(c,p)).join("")}</span></span>`,
+        `${photo(p)}<b class="bq-brand">${esc(p.brand)}</b><span>${esc(p.name)}</span><span class="bq-meta">${startingAt(p)}<span>${p.colors.slice(0,3).map(c=>dot(c,p)).join("")}${p.category==="彩妝" && p.colors.length>3 ? "<small>+"+(p.colors.length-3)+"</small>" : ""}</span></span>`,
         p.id, "bq-tile")}${heart(p)}</article>`).join("")}</div>` +
         (products.length > shown ? button("more", `顯示更多商品（${shown} / ${products.length}）`, "", "bq-more") : "");
     }
@@ -462,6 +462,18 @@
         return button("showBrand",`${brandLogo(b)}<strong>${esc(b)}</strong><small>${group.length} 件</small>${icon("next",17)}`,b,"bq-brand-row");
       }).join("")+'</div>';
     }
+    function makeupSpec(p, options) {
+      const caption = p.id==="cos-chanel-20" ? "配色" : "色號";
+      const shade = c => button("color", dot(c,p)+"<span>"+esc(c)+"</span>",c,"bq-shade",caption+" "+c,
+        'aria-pressed="'+(c===page.color)+'"');
+      const size = p.sizes.length===1 ? '<span>'+esc(page.size)+'</span>' : "";
+      const sizes = size ? "" : '<div class="bq-options">'+options+'</div>';
+      const shades = p.colors.length===1
+        ? '<div class="bq-single-shade">'+dot(page.color,p)+esc(page.color)+'</div>'
+        : '<div class="bq-shades" role="group" aria-label="'+caption+'">'+p.colors.map(shade).join("")+'</div>';
+      return '<div class="bq-spec"><h3>規格'+size+'</h3>'+sizes+
+        (p.colors.length>1?'<div class="bq-shade-title" aria-live="polite">'+caption+' · '+esc(page.color)+'</div>':"")+shades+'</div>';
+    }
     function detail() {
       const p = catalog.get(page.id);
       const values = p.sizes.map(s => price(p,page.color,s));
@@ -471,12 +483,12 @@
         choice("size",s,esc(s) + (bySize ? `<small>${money(values[i])}</small>` : ""),page.size)).join("");
       const view = picture(p,page.color,page.size);
       const reference = view.exact ? "" : `<small class="bq-reference">實拍色為${esc(view.color)}，選購色為${esc(page.color)}</small>`;
-      return `<article class="bq-detail">${photo(p,page.color,page.size)}${heart(p)}
+      return `<article class="bq-detail${p.category==="彩妝"?" bq-makeup":""}">${photo(p,page.color,page.size)}${heart(p)}
         <div class="bq-inner">${reference}${button("showBrand",esc(p.brand)+icon("next",13),p.brand,"bq-brand")}
         <h2>${esc(p.name)}</h2><div class="bq-price" aria-live="polite">${money(unitPrice(page))}</div>
-        <h3>${p.category === "彩妝" ? "色號" : "顏色"} <span>${esc(page.color)}</span></h3>
+        ${p.category==="彩妝" ? makeupSpec(p,sizeOptions) : `<h3>顏色 <span>${esc(page.color)}</span></h3>
         <div class="bq-colors">${p.colors.map(c => button("color",dot(c,p),c,"",c,'aria-pressed="'+(c === page.color)+'"')).join("")}</div>
-        <h3>${sizeLabel}</h3><div class="bq-options${bySize ? " bq-priced" : ""}">${sizeOptions}</div>
+        <h3>${sizeLabel}</h3><div class="bq-options${bySize ? " bq-priced" : ""}">${sizeOptions}</div>`}
         <p>${esc(p.description)}</p></div></article>`;
     }
     function row(line, index, editable) {
@@ -703,7 +715,23 @@
           Object.assign(page,{brand,category,sort,scroll:0,offset:0,shown:batch});
           render(); break;
         }
-        case "category": case "brand": case "sort": case "color": case "size":
+        case "color": {
+          const p=catalog.get(page.id);
+          if (!p || !p.colors.includes(v) || v===page.color) return;
+          remember();
+          page.color=v;
+          if(p.category!=="彩妝"){render();break}
+          // Keep the chosen shade and the photo in view even on a long shade list.
+          // Removing the old element also cancels its pending photo update.
+          const detail=find(".bq-makeup");
+          detail.querySelector(".bq-art").outerHTML=photo(p,v,page.size);
+          detail.querySelector(".bq-price").textContent=money(unitPrice(page));
+          detail.querySelector(".bq-shade-title").textContent=(p.id==="cos-chanel-20"?"配色":"色號")+" · "+v;
+          detail.querySelectorAll(".bq-shade").forEach(btn=>btn.setAttribute("aria-pressed",String(btn===el)));
+          find("footer b").textContent=money(unitPrice(page));
+          break;
+        }
+        case "category": case "brand": case "sort": case "size":
           remember(); page[action] = v;
           if (page.name !== "filter" && action === "category") { page.scroll = 0; page.shown = batch; }
           render(); break;
@@ -716,7 +744,9 @@
         case "item": case "inspect": {
           const row = action === "inspect" ? (page.order?.items || state.bag)[v] : null;
           const p = catalog.get(row?.id || v);
-          go({name:"item", id:p.id, color:p.colors.includes(row?.color) ? row.color : picture(p).color,
+          const terms=page.name==="search" && p.category==="彩妝" ? searchTerms(page.query||"").filter(t=>t.length>=2) : [];
+          const match=terms.length && p.colors.find(c=>terms.some(t=>normalize(c).startsWith(t)));
+          go({name:"item", id:p.id, color:p.colors.includes(row?.color) ? row.color : match || picture(p).color,
             size:p.sizes.includes(row?.size) ? row.size : p.sizes[0]});
           break;
         }

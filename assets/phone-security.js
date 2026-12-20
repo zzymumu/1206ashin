@@ -44,8 +44,15 @@
     save("pin",{length:newCode.length,salt,digest});
     return true;
   }
-  function enabled(){
+  function configured(){
     try { const f=load("key");return !!(f?.id && f?.spki && f.host===location.hostname); } catch {return false}
+  }
+  function enabled(){
+    try {return configured() && !load("key").paused} catch {return false}
+  }
+  function pause(paused){
+    if(!configured())throw Error("請先設定面容 ID。");
+    save("key",{...load("key"),paused:!!paused});
   }
   async function available(){
     try {
@@ -122,8 +129,8 @@
       data.set(auth);data.set(await digest(r.clientDataJSON),auth.length);
       const key=await crypto.subtle.importKey("spki",parse(f.spki),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
       const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signature(r.signature),data);
-      return ok && !signal?.aborted && load("key")?.id===f.id;
+      return ok && enabled() && !signal?.aborted && load("key")?.id===f.id;
     } catch {return false}
   }
-  window.PhoneSecurity=Object.freeze({length,verify,change,enabled,available,enable,disable:()=>save("key",null),authenticate});
+  window.PhoneSecurity=Object.freeze({length,verify,change,configured,pause,enabled,available,enable,disable:()=>save("key",null),authenticate});
 })();

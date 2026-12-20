@@ -2809,17 +2809,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <link rel="stylesheet" href="assets/pocket-pay.css?v=20261219pass1">
   <link rel="stylesheet" href="assets/pay-notices.css?v=20261219sms2">
-  <link rel="stylesheet" href="assets/boutique.css?v=20261220visual2">
+  <link rel="stylesheet" href="assets/boutique.css?v=20261220shade1">
   <script src="assets/game-cards.js?v=20261219pass1"></script>
   <script src="assets/pocket-pay.js?v=20261219pass1"></script>
   <link rel="stylesheet" href="assets/partner-invite.css?v=20261219pass1">
   <script src="assets/partner-invite.js?v=20261219intent1"></script>
   <script src="assets/pay-notices.js?v=20261219shop1"></script>
-  <script src="assets/luxury-catalog.js?v=20261220visual2"></script>
+  <script src="assets/luxury-catalog.js?v=20261220shade1"></script>
   <link rel="stylesheet" href="assets/apple-shop.css?v=20261220store1">
   <script defer src="assets/apple-products.js?v=20261220visual2"></script>
   <script defer src="assets/apple-shop.js?v=20261220store1"></script>
-  <script src="assets/boutique.js?v=20261220visual2"></script>
+  <script src="assets/boutique.js?v=20261220shade1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=20261218overview1">
@@ -2881,10 +2881,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/line-moment-ui.js?v=20261220zoom1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=20261219photo1">
-  <link rel="stylesheet" href="assets/phone-settings.css?v=20261220secure1">
+  <link rel="stylesheet" href="assets/phone-settings.css?v=20261220face2">
   <link rel="stylesheet" href="assets/phone-security.css?v=20261220secure1">
-  <script src="assets/phone-security.js?v=20261220secure1" data-game="1206"></script>
-  <script defer src="assets/phone-settings.js?v=20261220secure1"></script>
+  <script src="assets/phone-security.js?v=20261220face2" data-game="1206"></script>
+  <script defer src="assets/phone-settings.js?v=20261220face2"></script>
   <script src="assets/app-appearance.js?v=20261216c1"></script>
 </head>
 <body>
@@ -3353,7 +3353,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function hapticFeedback(duration){
     try{if(navigator&&typeof navigator.vibrate==="function")navigator.vibrate(duration||8)}catch(_){}
   }
-  let lockRequest=null, lockReady=false, lockTimer, pinBusy=false, lockRevision=0;
+  let enterAfterCheck=false, lockRequest=null, lockReady=false, lockTimer, pinBusy=false, lockRevision=0;
   const lockHint=lockScreen.querySelector(".unlock-hint");
   const normalHint=lockHint.textContent;
   function showLockState(){
@@ -3366,7 +3366,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     pinBusy=false;
     clearTimeout(lockTimer);
     lockRequest?.abort();lockRequest=null;
-    lockReady=false;
+    enterAfterCheck=false;lockReady=false;
     lockScreen.classList.remove("key-accepted","key-pending");
     lockHint.textContent=normalHint;
     passcodeScreen.classList.remove("checking-device","key-accepted","shake");
@@ -3396,7 +3396,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lockScreen.classList.add("key-accepted");
       lockHint.textContent="向上滑動以打開";
       hapticFeedback(8);
-      lockTimer=setTimeout(resetLockCheck,12000);
+      // A swipe while the device dialog is active uses that same result.
+      lockTimer=enterAfterCheck ? setTimeout(()=>{
+        if(lockReady && !document.hidden)showPasscode();
+      },290) : setTimeout(resetLockCheck,12000);
       return;
     }
     if(document.hidden||!lockCheckActive())return resetLockCheck();
@@ -3413,6 +3416,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function showPasscode(auto=true){
     if(passcodeScreen.classList.contains("visible"))return;
     const authenticated=lockReady && phoneSecurity?.enabled();
+    // Ask the device from the unlock gesture. Keep the lock screen up until
+    // the credential request settles. A cancellation can fall back to the PIN.
+    if(auto===true && !authenticated && phoneSecurity?.enabled()){
+      enterAfterCheck=true;
+      if(!lockRequest)trySystemUnlock(true);
+      return;
+    }
     resetLockCheck();
     lockScreen.style.display="block";
     lockScreen.classList.remove("lock-return");
@@ -3425,10 +3435,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     };
     lockScreen.addEventListener("animationend",onLockExit);
     passcodeScreen.classList.remove("closing","unlocking","shake");
-    passcodeScreen.classList.add("visible");
     entered="";updateDots();$("#passcodeError").classList.remove("show");
-    if(authenticated)finishUnlock();
-    else if(auto===true && phoneSecurity?.enabled())trySystemUnlock();
+    if(authenticated){finishUnlock(true);return}
+    passcodeScreen.classList.add("visible");
   }
   function cancelPasscode(){
     resetLockCheck();
@@ -3486,7 +3495,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(pinBusy||!entered.length)return;
     entered=entered.slice(0,-1);updateDots();$("#passcodeError").classList.remove("show")
   }
-  function finishUnlock(){
+  function finishUnlock(viaLock=false){
     resetLockCheck();
     if(waitingForGallery){
       waitingForGallery=false;
@@ -3501,6 +3510,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     homeScreen.classList.add("visible");
     getPhoneJournals()?.wake();
     updateStatusForWallpaper("home");
+    if(viaLock)return;
     passcodeScreen.classList.remove("closing");
     passcodeScreen.classList.add("unlocking");
     const onUnlock=e=>{
@@ -3650,6 +3660,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     lockScreen.classList.toggle("screen-light",on);
   });
   document.addEventListener("keydown",e=>{
+    if(lockRequest && e.key==="Escape" && !lockCheckActive()){
+      resetLockCheck();showPasscode(false);return;
+    }
     if(passcodeScreen.classList.contains("visible")){
       if(/^[0-9]$/.test(e.key))enterDigit(e.key);
       if(e.key==="Backspace")deleteDigit();

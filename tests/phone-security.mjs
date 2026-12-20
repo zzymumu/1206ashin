@@ -55,3 +55,23 @@ test("the protected photo albums use the same async verifier and PIN length",()=
   assert.match(read("assets/photos.js"), /await api\.verify\(/);
 });
 
+
+test("pausing device unlock keeps the local registration, resetting removes it", async()=>{
+  const key="phone-security-"+game+"-v1-key";
+  const store=new Map([[key,JSON.stringify({id:"local",spki:"key",host:"example.com"})]]);
+  const lock=phone(game,store);
+  assert(lock.configured() && lock.enabled());
+  lock.pause(true);
+  const reopened=phone(game,store);
+  assert.equal(reopened.configured(),true);
+  assert.equal(reopened.enabled(),false);
+  assert.equal(await reopened.authenticate(),false);
+  assert(await reopened.verify(game));
+  reopened.pause(false);
+  assert.equal(lock.enabled(),true);
+  reopened.disable();
+  assert.equal(lock.configured(),false);
+  assert.equal(lock.enabled(),false);
+  assert.throws(()=>lock.pause(false));
+  assert(await lock.verify(game));
+});

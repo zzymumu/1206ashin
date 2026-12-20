@@ -358,7 +358,6 @@
   function securityPage(host,page) {
     const auth=window.PhoneSecurity, box=page.querySelector(".ps-security");
     const title=page.querySelector(".ps-nav h2"), backButton=page.querySelector('[data-ps="back"]');
-    const face='<svg class="ps-face" width="70" height="70" viewBox="2 2 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="'+facePath+'"/></svg>';
     const row=(id,label)=>'<button type="button" class="ps-row" data-sec="'+id+'">'+label+'</button>';
     const note=msg=>'<p class="ps-info">'+msg+'</p>';
     const section=rows=>'<div class="ps-section">'+rows+'</div>';
@@ -392,32 +391,66 @@
         marks.animate([0,9,-8,7,-4,0].map(x=>({transform:"translateX("+x+"px)"})),320);
       }
     }
+    // The device checks the user. The portrait is a static guide, never a camera feed.
+    function faceGuide(done){
+      const tick=(offset,length)=>Array.from({length:60},(_,i)=>
+        '<path transform="rotate('+(i*6+offset)+' 120 120)" d="M120 16v'+length+'"/>').join("");
+      const guide='<g stroke="#fafafa" stroke-width="3.5"><path d="M14 48V33Q14 14 33 14H48M192 14H207Q226 14 226 33V48M226 192V207Q226 226 207 226H192M48 226H33Q14 226 14 207V192"/></g>'+
+        '<g stroke="#dadade" stroke-width="2">'+
+        '<path d="M63 185Q70 175 88 170L98 166Q102 163 102 149M177 185Q170 175 152 170L142 166Q138 163 138 149"/>'+
+        '<path d="M82 107C80 96 79 82 82 72Q87 51 111 48C125 46 144 49 149 59C159 61 164 79 158 107"/>'+
+        '<path d="M88 112C84 94 80 78 96 70Q111 73 138 65C150 74 154 87 152 96L151 112"/>'+
+        '<path d="M88 106Q80 97 81 109C82 116 84 121 89 121Q91 136 99 144L109 153Q113 156 120 156T131 153L141 144Q149 136 151 121C156 121 158 116 159 109Q160 97 152 106"/>'+
+        '<path d="M96 94Q104 90 111 94M129 94Q136 90 144 94M120 103L118 117Q117 120 122 120M109 132Q120 140 131 132M95 168Q120 186 145 168"/>'+
+        '<path d="M104 102v4M136 102v4" stroke-width="3.6"/></g>';
+      return '<svg class="ps-face-guide" viewBox="0 0 240 240" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+        '<g stroke="'+(done?"#30d158":"#919196")+'" stroke-width="2">'+tick(0,12)+tick(3,8)+'</g>'+
+        (done?'<path class="ps-face-check" stroke="#30d158" stroke-width="10" d="M76 119l29 29 60-62"/>':guide)+'</svg>';
+    }
     function main(success=""){
-      pending=old="";
-      const on=auth.enabled();
-      const action='<button type="button" class="ps-row ps-switch" role="switch" aria-checked="'+on+'" data-sec="'+(on?"disable":"enable")+'"><span>解鎖 iPhone</span><i class="ps-toggle"></i></button>';
+      old=pending="";
+      const on=auth.enabled(), configured=auth.configured();
+      const toggle='<button type="button" class="ps-row ps-switch" role="switch" aria-checked="'+on+'" '+
+        (configured?'data-sec="'+(on?"disable":"resume")+'"':'disabled')+'><span>解鎖 iPhone</span><i class="ps-toggle"></i></button>';
       render("main",labels.security,
-        '<div class="ps-face-header">'+face+'<strong>面容 ID</strong><p>從鎖定畫面向上滑動，使用裝置的通行密鑰解鎖。</p></div>'+
-        '<h3>使用面容 ID 來執行以下操作</h3>'+section(action)+
-        note(on?"也可以輸入遊戲的鎖定螢幕密碼解鎖。":"裝置會決定使用面容 ID、Touch ID 或裝置密碼。")+
-        '<h3>鎖定螢幕密碼</h3>'+section(row("change","更改密碼"))+note("密碼只用於這部遊戲手機，與 LINE 和備份密碼分開。")+
+        section('<div class="ps-face-header">'+icon("security")+'<strong>面容 ID 與密碼</strong><p>使用面容 ID 解鎖，或輸入鎖定螢幕密碼。</p>'+
+          '<button type="button" data-sec="privacy" aria-expanded="false">關於面容 ID 與隱私權⋯</button>'+
+          '<p class="ps-face-privacy" hidden>驗證由裝置完成，遊戲不會取用相機、臉部資料、指紋或裝置密碼。更換裝置時請重新設定。</p></div>')+
+        '<h3>使用面容 ID 來執行以下操作</h3>'+section(toggle)+
+        (configured?note(on?"在鎖定畫面向上滑動即可驗證身分。":"目前使用鎖定螢幕密碼解鎖。"):"")+
+        section(configured?row("reset","重置面容 ID"):row("enable","設定面容 ID"))+
+        note(configured?"重置只會解除這部遊戲手機與通行密鑰的連結。":"透過通行密鑰驗證身分。實際驗證方式由裝置決定。")+
+        section(row("change","更改密碼"))+note("鎖定螢幕密碼與 LINE 安全碼、備份密碼分開設定。")+
         alertText+'<div class="ps-sec-status" role="status"></div>');
       if(success)find('[role="status"]').innerHTML=path("M5 12l4 4 10-10",19)+esc(success);
     }
-    function intro(){
-      render("intro","設定面容 ID",
-        '<div class="ps-face-header">'+face+'<strong>使用通行密鑰解鎖</strong><p>接下來，請在系統視窗中建立通行密鑰。</p></div>'+
-        section('<div class="ps-sec-copy">由裝置使用面容 ID、Touch ID 或裝置密碼驗證身分。遊戲不會取得你的臉部資料、指紋或裝置密碼。</div>')+
-        note("新裝置需要重新設定。請記住遊戲的鎖定螢幕密碼，方便在驗證取消時解鎖。")+alertText+
-        '<button type="button" class="ps-enroll" data-sec="enroll" disabled>正在檢查裝置⋯</button>');
+    function setup(success){
+      const heading=success?"已設定面容 ID":"如何設定面容 ID";
+      const copy=success?"現在可以在鎖定畫面向上滑動，使用通行密鑰解鎖。":"點一下「開始使用」，在系統視窗中建立通行密鑰，並依照裝置提示驗證身分。";
+      render(success?"complete":"intro",heading,
+        '<div class="ps-face-setup">'+
+        (success?"":'<button type="button" data-sec="cancel">取消</button>')+
+        '<div class="ps-face-content">'+faceGuide(success)+'<h2 tabindex="-1">'+heading+'</h2><p>'+copy+'</p></div>'+
+        '<div class="ps-face-foot">'+alertText+
+        (success?'<button type="button" class="ps-enroll" data-sec="done">完成</button>':
+          '<p>裝置可使用面容 ID、Touch ID 或裝置密碼。<br>遊戲不會掃描或儲存你的臉部資料。</p>'+
+          '<button type="button" class="ps-enroll" data-sec="enroll" disabled>正在檢查裝置⋯</button>')+
+        '</div></div>');
+      find("h2").focus({preventScroll:true});
+      if(success)return;
       const rev=revision;
       Promise.resolve().then(()=>auth.available()).catch(()=>false).then(ok=>{
         if(!active()||rev!==revision)return;
         const button=find(".ps-enroll");
         button.disabled=!ok;
-        button.textContent=ok?"繼續":"無法設定面容 ID";
+        button.textContent=ok?"開始使用":"無法設定面容 ID";
         if(!ok)warn("目前的裝置或瀏覽器不支援通行密鑰。你仍可使用遊戲密碼解鎖。");
       });
+    }
+    function reset(){
+      render("reset","重置面容 ID",'<div class="ps-face-header">'+icon("security")+
+        '<strong>重置面容 ID？</strong><p>這部遊戲手機將改用鎖定螢幕密碼解鎖。裝置上的面容 ID 和已儲存的通行密鑰都會保留。</p></div>'+
+        section(row("confirm-reset","重置面容 ID")+row("cancel","取消"))+alertText);
     }
     async function enroll(){
       const rev=revision;
@@ -429,7 +462,7 @@
       try{
         const done=await auth.enable(controller.signal);
         if(!active()||rev!==revision)return;
-        if(done)main("已開啟解鎖");
+        if(done && auth.enabled())setup(true);
         else throw Error("未完成設定，請再試一次。");
       }catch(e){
         if(!active()||rev!==revision)return;
@@ -495,14 +528,29 @@
       if(!busy&&digits){digits=digits.slice(0,-1);dots()}
     }
     function click(e){
-      const b=e.target.closest("button");if(!b||b.disabled||busy||!active())return;
+      const b=e.target.closest("button");
+      if(!b||b.disabled||!active())return;
+      if(b.dataset.sec==="cancel"){enrollment?.abort();main();return}
+      if(busy)return;
       if(b.dataset.digit)return digit(b.dataset.digit);
       switch(b.dataset.sec){
         case "change":return pin("old");
-        case "enable":return intro();
-        case "disable":
-          try{auth.disable();main("已關閉解鎖")}
-          catch(e){warn(e?.message||"無法關閉解鎖。")}
+        case "privacy":{
+          const text=find(".ps-face-privacy");
+          text.hidden=!text.hidden;
+          b.setAttribute("aria-expanded",String(!text.hidden));
+          return;
+        }
+        case "enable":return setup(false);
+        case "done":return main();
+        case "reset":return reset();
+        case "resume":case "disable":
+          try{auth.pause(b.dataset.sec==="disable");main()}
+          catch(e){warn(e?.message||"無法更改解鎖設定。")}
+          return;
+        case "confirm-reset":
+          try{auth.disable();main("已重置面容 ID")}
+          catch(e){warn(e?.message||"無法重置面容 ID。")}
           return;
         case "enroll":return enroll();
         case "delete":return erase();
