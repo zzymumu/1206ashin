@@ -141,10 +141,32 @@ self.addEventListener("message",event=>{
   const box=LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX);
   event.waitUntil(box.start("https://1206ashin-line-ai.332128272.workers.dev",event.data.payload).catch(()=>{}));
 });
+// Validate the local story and account both at delivery and on a later tap.
+async function novelPushCurrent(id) {
+  if(typeof id!=="string"||!/^[a-f0-9]{32}$/.test(id))return false;
+  const [routes,active,owner]=await Promise.all(["novels","active","player"].map(linePushRoute));
+  return !!owner&&routes?.some(row=>row.id===id&&row.expires>Date.now()&&row.owner===owner&&row.storyId===active);
+}
+async function novelPush(data) {
+  const id=data.novelJob;
+  if(!Number.isSafeInteger(data.expires)||data.expires<=Date.now()||!await novelPushCurrent(id).catch(()=>false))return;
+  let systemShown=false;
+  try{
+    await self.registration.showNotification("劇本殺",{
+      tag:"novel-"+id,body:data.success===false?"這一章沒寫完，進度已保留。":"新章寫好了，點一下繼續閱讀。",
+      data:{type:"NOVEL_OPEN",novelJob:id}
+    });
+    systemShown=true;
+  }catch{}
+  for(const client of await self.clients.matchAll({type:"window",includeUncontrolled:true})){
+    if(client.url?.startsWith(self.registration.scope))client.postMessage({type:"NOVEL_READY",novelJob:id,systemShown});
+  }
+}
 self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch (_) {}
+    if(data?.novelJob!==undefined)return novelPush(data);
     if(data.replyKey!==undefined)return LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX).receive(data,"https://1206ashin-line-ai.332128272.workers.dev",self);
     if(data.calendarKey!==undefined)return LineCalendar.push(self,LINE_PUSH_APP_PREFIX,data);
     data.storyId = String(data.storyId || "default");
@@ -232,6 +254,7 @@ self.addEventListener("notificationclick",event=>{
   const data=event.notification.data&&typeof event.notification.data==="object"?event.notification.data:{};
   event.notification.close();
   event.waitUntil((async()=>{
+    if(data.type==="NOVEL_OPEN"&&!await novelPushCurrent(data.novelJob).catch(()=>false))return;
     if(data.type==="LINE_OPEN_REPLY"){
       const route=await LineReplyDelivery.storage(LINE_PUSH_APP_PREFIX).route(data.replyKey,true);
       if(!route)return;
@@ -243,6 +266,10 @@ self.addEventListener("notificationclick",event=>{
       try{clientUrl=new URL(client.url)}catch(_){continue}
       if(clientUrl.origin!==scopeUrl.origin||!clientUrl.pathname.startsWith(scopeUrl.pathname))continue;
       if("focus" in client)await client.focus();
+      if(data.type==="NOVEL_OPEN"){
+        client.postMessage({type:"NOVEL_OPEN",novelJob:data.novelJob});
+        return;
+      }
       if(data.type==="LINE_OPEN_REPLY"&&LineReplyDelivery.valid(data.replyKey)){
         client.postMessage({type:"LINE_OPEN_REPLY",replyKey:data.replyKey});
         return;
@@ -254,6 +281,7 @@ self.addEventListener("notificationclick",event=>{
     }
     if(self.clients.openWindow){
       const target=new URL(self.registration.scope);
+      if(data.type==="NOVEL_OPEN")target.hash="novelJob="+data.novelJob;
       if(data.type==="LINE_OPEN_REPLY"&&LineReplyDelivery.valid(data.replyKey))target.searchParams.set("lineReply",data.replyKey);
       if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&data.characterId){
         target.searchParams.set("lineNotification",String(data.characterId));

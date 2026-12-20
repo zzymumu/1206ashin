@@ -1713,6 +1713,8 @@ html[data-appearance=dark] .line-group-message-time .line-band-retry{color:#ff85
   border-radius:50%;background:#e2e5eb;color:#546274;font-size:19px;font-weight:600;
 }
 .line-message-notification-avatar-wrap img{object-fit:cover;-webkit-user-drag:none}
+.line-message-notification[data-reply-room^="novel:"] .line-message-notification-avatar-wrap{border-radius:23%;background:none}
+.line-message-notification-avatar-wrap>.nv-icon{width:100%;height:100%}
 .line-message-notification-avatar-wrap>span:not(.line-group-avatar-stack)>img{width:100%;height:100%}
 .line-message-notification-avatar-wrap>.line-group-avatar-stack{transform:scale(.92);transform-origin:top left}
 .line-message-notification-badge{position:absolute;z-index:10;right:-2px;bottom:-1px;width:18px;height:18px;
@@ -2822,11 +2824,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/boutique.js?v=20261220shade1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
-  <link rel="stylesheet" href="assets/novel-simulator.css?v=20261218overview1">
+  <link rel="stylesheet" href="assets/novel-simulator.css?v=20261220queue1">
   <script src="assets/novel-books.js?v=20261218overview1"></script>
   <script src="assets/novel-roles.js?v=20261217brief"></script>
   <script src="assets/novel-memory.js?v=20261220scene2"></script>
-  <script src="assets/novel-simulator.js?v=20261220scene2"></script>
+  <script src="assets/chapter-jobs.js?v=20261220queue1"></script>
+  <script src="assets/novel-simulator.js?v=20261220queue1"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -3510,6 +3513,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     homeScreen.classList.add("visible");
     getPhoneJournals()?.wake();
     updateStatusForWallpaper("home");
+    queueMicrotask(()=>window.NovelAlerts?.resume());
     if(viaLock)return;
     passcodeScreen.classList.remove("closing");
     passcodeScreen.classList.add("unlocking");
@@ -7487,7 +7491,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     banner.className="line-message-notification";
     banner.dataset.replyRoom=room;
     banner.dataset.shownAt=String(Date.now());
-    banner.setAttribute("aria-label","LINE，"+name+"，"+preview+"，點一下開啟聊天室");
+    const novel=room.startsWith("novel:");
+    banner.setAttribute("aria-label",novel?name+"，"+preview:"LINE，"+name+"，"+preview+"，點一下開啟聊天室");
     const badge=iconSvg.line.replaceAll("lineBgNew","lineAlertBg").replaceAll("lineBubbleNew","lineAlertBubble");
     banner.innerHTML='<span class="line-message-notification-portrait" aria-hidden="true"><span class="line-message-notification-avatar-wrap">'+avatar+'</span><span class="line-message-notification-badge">'+badge+'</span></span>'+
       '<span class="line-message-notification-copy"><span class="line-message-notification-heading"><strong>'+lineEscape(name)+'</strong><small>現在</small></span>'+
@@ -7500,6 +7505,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         if(face)face.textContent=Array.from(name)[0]||"";
       },{once:true});
     }
+    if(novel)banner.querySelector(".line-message-notification-badge")?.remove();
     const dismissed=lineBindBannerSwipe(banner);
     banner.addEventListener("click",()=>{
       if(dismissed()||phoneScreen.querySelector(".line-message-notification")!==banner)return;
@@ -7515,6 +7521,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     while(linePendingMessageNotifications.length){
       const {room,preview,scope,storyId}=linePendingMessageNotifications.shift();
       if(StoryPhone.leaving||scope!==lineReplyCountsKey()||storyId!==linePushStoryId()||lineViewingReplyRoom(room))continue;
+      if(room.startsWith("novel:")){
+        const id=room.slice(6);
+        if(!window.NovelAlerts.available(id))continue;
+        lineRenderMessageBanner("劇本殺",preview,iconSvg.simulator,()=>window.NovelAlerts.open(id),room);
+        return;
+      }
       const peer=room.startsWith("social:")?lineSocialConversations.find(c=>c.id===room.slice(7)):null;
       const unread=room.startsWith("social:")?peer?.unreadCount:
         room.startsWith("dm:")?lineCharacterUnreadCount(room.slice(3)):lineReplyCounts()[room];
@@ -7538,6 +7550,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
 
   function lineSocialHandleServiceWorkerMessage(event){
     const data=event&&event.data||{};
+    if(data.type==="NOVEL_OPEN")return window.NovelAlerts.open(data.novelJob);
+    if(data.type==="NOVEL_READY")return window.NovelAlerts.ready(data.novelJob,data.systemShown);
     if(data.type==="LINE_OPEN_REPLY"){lineOpenReplyPush(data.replyKey).catch(()=>{});return}
     if(data.type==="LINE_REPLY_READY"){
       for(const job of lineWindows.values())if(job.replyKey===data.replyKey)lineArmWindow(job,0);
@@ -7548,7 +7562,115 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
     lineOpenCharacterChatFromNotification(data.characterId,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"));
   }
+  // Only the opaque route lives outside the current story. The notification
+  // never contains manuscript text, a title, a result token or an API key.
+  window.NovelAlerts=(()=>{
+    const valid=id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id);
+    function route(id,add){
+      return new Promise((resolve,reject)=>{
+        if(!valid(id))return resolve(false);
+        StoryPhone.assertCurrent();
+        const owner=rolePlayerScope(),storyId=linePushStoryId();
+        if(add)StoryPhone.publishRoute();
+        const req=window.indexedDB.open(LINE_STORY_SAVE_APP+"-push-route-v1",1);
+        req.onupgradeneeded=()=>req.result.createObjectStore("routing");
+        req.onerror=()=>reject(req.error);
+        req.onsuccess=()=>{
+          const db=req.result;
+          try{
+            const tx=db.transaction("routing","readwrite"),store=tx.objectStore("routing");
+            tx.oncomplete=()=>resolve(true);
+            tx.onabort=()=>reject(tx.error||Error("無法設定完稿通知"));
+            const get=store.get("novels");
+            get.onsuccess=()=>{
+              if(StoryPhone.leaving||owner!==rolePlayerScope()||storyId!==linePushStoryId())return tx.abort();
+              const rows=(get.result||[]).filter(r=>r.id!==id&&r.expires>Date.now());
+              if(add)rows.push({id,storyId,owner,expires:Date.now()+86400000});
+              store.put(rows.slice(-64),"novels");
+            };
+          }catch(error){reject(error)}finally{db.close()}
+        };
+      });
+    }
+    const shown=new Set();
+    let pending="";
+    function available(id){
+      try{
+        StoryPhone.assertCurrent();
+        return valid(id)&&window.NovelJobs?.has(id);
+      }catch{return false}
+    }
+    function notify(id,success){
+      if(!available(id)||shown.has(id)||pending===id||document.hidden)return;
+      shown.add(id);
+      lineQueueBanners("novel:"+id,[success?"新章寫好了，點一下繼續閱讀。":"這一章沒寫完，進度已保留。"]);
+    }
+    function resume(){
+      if(!pending||document.hidden||lockedCamera||(!activeApp&&!homeScreen.classList.contains("visible")))return;
+      const id=pending;
+      pending="";
+      if(!available(id))return;
+      if(lineCallActive||["incoming","active","outgoing"].includes(phoneCallMode))return showToast("通話結束後可到劇本殺查看");
+      if(activeApp==="simulator"&&!confirm("打開這一章會離開目前的畫面，未儲存的編輯可能會遺失。要繼續嗎？"))return;
+      if(!available(id))return;
+      shown.add(id);
+      lineDropRoomBanners("novel:"+id);
+      window.NovelJobs.select(id);
+      launchApp("simulator");
+    }
+    function open(id){
+      if(!available(id))return;
+      pending=id;
+      resume();
+    }
+    function ready(id,systemShown){
+      if(!available(id))return;
+      if(systemShown)shown.add(id);
+      window.NovelJobs.wake();
+    }
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("pageshow",resume);
+    window.addEventListener("DOMContentLoaded",()=>{
+      const match=/^#novelJob=([a-f0-9]{32})$/.exec(window.location.hash);
+      if(!match)return;
+      try{history.replaceState(history.state,"",window.location.pathname+window.location.search)}catch{}
+      setTimeout(()=>open(match[1]),0);
+    },{once:true});
+    return {track:id=>route(id,true),untrack:id=>route(id,false).catch(()=>false),available,notify,open,resume,ready};
+  })();
+
   if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",lineSocialHandleServiceWorkerMessage);
+  window.NovelSimulator?.boot?.({
+    db:StoryPhone.indexedDB,dbName:"1206ashin-novel-simulator-v1",
+    preferences:StoryPhone.localStorage,
+    settings(){
+      const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
+      return {provider,model,baseUrl,apiKey};
+    },
+    push(){
+      if(!linePushHasDevice())return null;
+      const {deviceId,token}=linePushLoadDevice();
+      return {deviceId,token};
+    },
+    async post(payload){
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+      try{
+        const res=await fetch(LINE_PUSH_API_BASE+"/novel-job",{method:"POST",signal:ctrl.signal,
+          headers:{"Content-Type":"application/json"},cache:"no-store",redirect:"error",body:JSON.stringify(payload)});
+        return await res.json();
+      }finally{clearTimeout(timer)}
+    },
+    async direct(packet){
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),335000);
+      try{
+        const res=await fetch(LINE_API_URL,{method:"POST",signal:ctrl.signal,cache:"no-store",redirect:"error",
+          headers:{"Content-Type":"application/json",Accept:"application/vnd.chapter+json"},body:JSON.stringify(packet)});
+        return await res.json();
+      }finally{clearTimeout(timer)}
+    }
+  });
+
+
   function lineSocialHandleNotificationQuery(){
     let params;
     try{params=new URLSearchParams(window.location.search)}catch(_){return}
@@ -18974,7 +19096,7 @@ function bshopProductCard(id,item){
         request:(novelSimulator,signal)=>{
           const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
           return fetch(lineAiEndpoint("chat"),{method:"POST",signal,redirect:"error",cache:"no-store",
-            headers:lineAiHeaders({"Content-Type":"application/json"}),
+            headers:lineAiHeaders({"Content-Type":"application/json",Accept:"application/vnd.chapter+json"}),
             body:JSON.stringify({apiConfig:{provider,model,baseUrl,apiKey},novelSimulator})});
         }
       });

@@ -415,3 +415,7 @@ html #screen #appWindow.visible:has(>.nv-app){
 .nv-app [data-world-toggle][aria-checked=true] span{background:#286058;justify-content:flex-end}
 .nv-app .nv-worldbooks [role=status]{margin-top:14px;color:#31594d}
 .nv-app .nv-worldbooks[aria-busy] button{opacity:.5}
+
+.nv-app .nv-wait .nv-job-status{color:var(--muted,#566a70);font-size:14px;line-height:1.5;text-align:center}
+.nv-app .nv-wait [data-nv="background"]{min-width:170px;font-size:16px;padding:13px 22px}
+.nv-app .nv-wait [data-nv="background"] + [data-nv="stop"]{background:none;color:var(--muted,#566a70);min-height:44px;padding:6px 22px}

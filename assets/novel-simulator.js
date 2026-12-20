@@ -329,6 +329,39 @@
       <small>${esc(m.app)}　${esc(m.sender)}</small><div>${esc(m.original)}${m.translation&&m.original!==m.translation?`<p>${esc(m.translation)}</p>`:""}</div><small>${esc(m.time)}　${esc(m.status)}</small></div>`).join("");
   }
   const dateLine=v=>`${v.date.replace("-"," 年 ").replace("-"," 月 ")} 日　星期${"日一二三四五六"[new Date(v.date).getUTCDay()]}　${v.time}　${esc(v.place)}`;
+  let jobs;
+  function acceptChapter(run,job,body){
+    if(!body?.chapter?.scene)throw problem("未取得完整章節，行動已保留");
+    const {action,jumpTo,requiredContent}=run.chapterAction;
+    const source={history:job.redraft?run.history.slice(0,-1):run.history};
+    const input={writing:{words:job.words},pace:run.pace,requiredContent,requiredStyle:run.requiredStyle||""};
+    const label=chapterLabel(source.history.length+1);
+    if(!completeChapter(body.chapter,input.writing))
+      throw problem(label+"正文不完整或重複，進度已保留，請再試一次");
+    {
+      const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter,input.requiredContent);
+      if(duplicate)throw problem("這一章重複了"+chapterLabel(duplicate)+"的段落，進度已保留。請再試一次");
+    }
+    const chapter={...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
+      requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
+      writingAtTurn:run.writing||null};
+    if(chapter){
+      const through=source.history.length+1;
+      delete chapter.chapterSummary;
+      delete chapter.recap;
+      if(through%10||chapter.summaryThrough!==through||!window.NovelBooks.memory.overviewText(chapter.summary)){
+        delete chapter.summary;
+        delete chapter.summaryThrough;
+      }
+    }
+    if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
+    const {chapterAction,chapterCandidate,...base}=run;
+    if(job.redraft)return {...base,chapterCandidate:chapter};
+    return {...base,...afterChapter(chapter),draft:"",history:run.history.concat(chapter)};
+  }
+  function boot(env){
+    if(window.createChapterJobs&&!jobs)jobs=window.NovelJobs=window.createChapterJobs(env,storage(env),acceptChapter);
+  }
   let cleanup;
   function close(){cleanup?.();cleanup=null}
   function open(host,env){
@@ -360,7 +393,7 @@
     window.addEventListener("resize",update);
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
     cleanup=()=>{
-      alive=false;serial++;controller?.abort();
+      alive=false;serial++;controller?.abort();unfollow();
       window.visualViewport?.removeEventListener("resize",update);
       window.visualViewport?.removeEventListener("scroll",update);
       window.removeEventListener("resize",update);
@@ -799,7 +832,7 @@
     }
     let catalogTop=0, listView=false;
     // Older marriage saves recorded a story cycle (several chapters) on the shelf.
-    const shelfLabel=row=>row.book==="marriage"&&row.label?.endsWith(" 回合")?"閱讀中":row.label?.replace(/ 回合$/," 章");
+    const shelfLabel=row=>jobs?.byRun(row.id)&&!jobs.byRun(row.id).done?"正在寫作":row.book==="marriage"&&row.label?.endsWith(" 回合")?"閱讀中":row.label?.replace(/ 回合$/," 章");
     const slide=(row,i)=>button("resume",cover(row.book)+`<span class="nv-copy"><strong>${esc(row.title)}</strong><small>${esc(shelfLabel(row))}　${timestamp(row.updated)}</small>${row.preview?`<p>${esc(row.preview)}</p>`:""}</span>`+glyph("next",15),"nv-resume",i);
     const filePicker='<input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">';
     // Originals deliberately skip replay(), which restores preferences for an existing player.
@@ -1050,7 +1083,7 @@
         throw problem("請填寫「"+f.role+"」的「"+f.name+"」");
       }
     }
-    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。正文最多請求兩次。每十章一起整理前文概要，若缺漏會另送這十章與上一份概要補一次。每次請求都可能計費</p>';
+    const privacy='<p class="nv-note">每回合讀一整章，章末由妳決定故事的走向。進度存在本機。背景寫作時請求加密暫存，開始寫作即清除，完稿後請在 24 小時內回來收取。整理角色卡或遊玩時，本局劇本、設定和進度會送到妳設定的 AI 服務。篇幅明顯偏短時會嘗試補寫，章節不完整時會重試。正文最多請求兩次。每十章一起整理前文概要，若缺漏會另送這十章與上一份概要補一次。每次請求都可能計費</p>';
     const configure=()=>env.configured()?"":`<div class="nv-tip">先存到書架，就能到設定連接模型再回來玩${button("settings","儲存並開啟模型設定","nv-link")}</div>`;
     function setup(){
       view="setup";picks=[];
@@ -1368,7 +1401,7 @@
       if(!choice||!edition)return;
       busy=true;
       try{
-        await persist({...run,...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
+        await persist({...run,chapterCandidate:undefined,...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
         if(!visible())return;
         picks=[];reader();env.toast?.("已採用這一版");
         if(run.history.length%10===0&&!choice.summary)await fillSummaries(run.history.length,true);
@@ -1378,22 +1411,88 @@
       const next=await db.save(item);
       if(visible()&&run?.id===item.id)run=next;
     }
+    let receipt=null,detach;
+    function unfollow(){
+      detach?.();detach=null;receipt=null;
+    }
+    function follow(r){
+      const ticket=++serial;
+      unfollow();receipt=r;
+      setWait((r.redraft?"正在重寫":"正在寫")+chapterLabel(run.history.length+(r.redraft?0:1)));
+      const info=find(".nv-wait strong");
+      info.insertAdjacentHTML("afterend",'<span class="nv-job-status" aria-live="polite">正在送出，請稍候…</span>'+
+        button("background","先回桌面","nv-primary"));
+      const status=find(".nv-job-status");
+      const complete=async event=>{
+        if(!visible()||serial!==ticket)return;
+        if(event.text){
+          status.textContent=event.text;
+          if(event.text.startsWith("正在儲存"))find('[data-nv="stop"]').disabled=true;
+          if(event.text.includes("保持頁面"))find('[data-nv="background"]')?.remove();
+          return;
+        }
+        const next=event.item||await db.get(r.run);
+        if(!visible()||serial!==ticket)return;
+        unfollow();
+        stop();
+        if(!next)return refresh();
+        run=next;
+        if(!event.hidden)jobs.consume(r);
+        if(event.error){
+          if(view==="reader"&&find("[data-input]")){
+            picks=[];
+            root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
+            find("[data-input]").value=run.draft||"";
+          }
+          report(event.error);
+          return;
+        }
+        picks=[];
+        if(r.redraft&&run.chapterCandidate){
+          if(!editions.length)editions=[current()];
+          if(editions.some(t=>t.scene.trim()===run.chapterCandidate.scene.trim()))
+            return report("這次的正文和已有版本相同，原文已保留，可以再試一次");
+          editions.push(run.chapterCandidate);
+          compare(editions.length-1);
+        }else reader();
+        if(!event.hidden)env.toast?.(r.redraft?"新版本已寫好":"新章已寫好");
+        if(!r.redraft&&run.history.length%10===0&&!current().summary&&!event.hidden)
+          await fillSummaries(run.history.length,true);
+      };
+      detach=jobs.watch(r,event=>complete(event).catch(()=>{
+        unfollow();stop();report("請從書架重新開啟這一局，確認最新進度");
+      }));
+    }
+    async function resumeRun(id){
+      const ticket=++serial;
+      const item=await db.get(id);
+      if(!visible()||serial!==ticket)return;
+      if(!item)return refresh("shelf");
+      run=item;picks=[];
+      const r=jobs?.byRun(id);
+      if(run.history.length)reader();
+      else if(!run.book)run.atRoles&&run.roleSheet?roleForm():setup();
+      else run.plan?review():setup();
+      if(r)follow(r);
+    }
     async function generate(task,action="",jumpTo=""){
       if(!env.configured())throw problem("請先在設定連接 AI 模型，妳的劇本可以先儲存");
       if(action.length>1200)throw problem("請把這次的行動縮短至 1,200 字內");
+      const pending=jobs?.byRun(run.id);
+      if(pending&&!pending.done)return follow(pending);
+      if(pending)jobs.consume(pending);
       const ticket=++serial;
       const valid=()=>visible()&&ticket===serial;
       const plan=task==="plan",redraft=task==="rewrite";
       const label=chapterLabel(run.history.length+(redraft?0:1));
-      setWait(plan?"正在整理角色卡":redraft?"正在重寫"+label:jumpTo?"正在快轉至"+label:"正在寫"+label);
+      setWait(plan?"正在整理角色卡":"正在儲存行動");
       controller=new AbortController();
       const ctrl=controller;
       const timeout=setTimeout(()=>ctrl.abort(),335000);
+      let phase="prepare";
       try{
-        // Reconstruct the state *before* this chapter, including its original player action.
-        // No current recap, meter, message, event or hidden progress can become its own input.
-        if(!redraft&&!jumpTo)await persist({...run,draft:action});
-        if(!valid())return;
+        if(!plan&&(!window.NovelBooks.memory?.repeated||!completeChapter||!jobs))
+          throw problem("劇本殺元件尚未載入，請重新整理後再試");
         const source={...run,history:redraft?run.history.slice(0,-1):run.history,draft:action};
         const input=submission(source,redraft?"turn":task,shelfWriting,jumpTo);
         if(redraft){
@@ -1401,63 +1500,38 @@
           input.requiredContent||=run.rewriteContent||"";
           if(run.book==="marriage"&&!source.history.length)input.secret=current().secret;
         }
+        phase="save";
+        if(!plan){
+          // The current save revision and player action must be durable before
+          // sending this turn. Rewrites are candidates, never automatic adoptions.
+          await persist({...run,draft:redraft||jumpTo?run.draft:action,
+            chapterAction:{action,jumpTo,requiredContent:input.requiredContent}});
+          if(!valid())return;
+          const job=jobs.start(run,input,redraft);
+          stop();
+          return follow(job);
+        }
+        await persist({...run,draft:action});
+        if(!valid())return;
+        phase="plan";
         const response=await env.request(input,ctrl.signal);
         const body=await response.json().catch(()=>null);
         if(!valid())return;
-        if(!response.ok||!(plan?body?.setup?.plan:body?.chapter?.scene))
-          throw problem(body?.error||"暫時讀不到故事，進度已保留，請重試");
-        if(!plan&&!completeChapter(body.chapter,input.writing))
-          throw problem(label+"正文不完整或重複，進度已保留，請再試一次");
-        if(!plan){
-          const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter,input.requiredContent);
-          if(duplicate)throw problem("這一章重複了"+chapterLabel(duplicate)+"的段落，進度已保留。請再試一次");
-        }
-        const chapter=plan?null:{...body.chapter,action,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
-          requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
-          writingAtTurn:run.writing||null};
-        if(chapter){
-          const through=source.history.length+1;
-          delete chapter.chapterSummary;
-          delete chapter.recap;
-          if(through%10||chapter.summaryThrough!==through||!window.NovelBooks.memory.overviewText(chapter.summary)){
-            delete chapter.summary;
-            delete chapter.summaryThrough;
-          }
-        }
-        if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
-        if(redraft){
-          if(editions.some(t=>t.scene.trim()===chapter.scene.trim())){
-            throw problem("這次的正文和已有版本相同，原文已保留，可以再試一次");
-          }
-          editions.push(chapter);
-          return compare(editions.length-1);
-        }
-        const item=plan?{...run,cards:body.setup.cards,plan:body.setup.plan}:
-          {...run,...afterChapter(chapter),draft:"",history:run.history.concat(chapter)};
+        if(!response.ok||!body?.setup?.plan)
+          throw problem(body?.error||"暫時讀不到角色卡，進度已保留，請重試");
+        phase="save";
         find(".nv-wait button")?.remove();
-        await persist(item);
-        if(valid()){
-          picks=[];plan?review():reader();
-          if(chapter&&run.history.length%10===0&&!chapter.summary){
-            clearTimeout(timeout);
-            stop();
-            await fillSummaries(run.history.length,true);
-          }
-        }
+        await persist({...run,cards:body.setup.cards,plan:body.setup.plan});
+        if(valid()){picks=[];review()}
       }catch(error){
-        if(valid()){
-          if(!redraft&&!jumpTo&&view==="reader"&&find("[data-input]")){
-            picks=[];
-            root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
-            find("[data-input]").value=action;
-          }
-          report(error.explain?error.message:"連線暫時中斷，進度已保留，請再試一次");
-        }
+        if(valid())report(error.explain?error.message:phase==="save"?"無法儲存本局，請確認裝置可用空間":
+          phase==="plan"?"角色卡尚未整理完成，輸入已保留":"無法整理這一章，請從書架重新開啟");
       }finally{
         clearTimeout(timeout);
         if(valid())stop();
       }
     }
+
     function replay(item){
       run={...fresh(item.book,item.script,item.title),cards:{...item.cards},player:item.player,writing:item.writing||null,
         ...(["","years"].includes(item.book)?{stats:structuredClone(item.stats),mode:item.mode}:{})};
@@ -1487,7 +1561,11 @@
         button("book","看下一本","nv-soft",next.id,"看下一本《"+next.title+"》")+button("edit","建立角色"+glyph("arrow",16),"nv-primary"));
     }
     async function act(a,v,el){
-      if(a==="stop"){stop();return}
+      if(a==="background"&&receipt){home();return}
+      if(a==="stop"){
+        if(receipt&&!jobs.cancel(receipt))return;
+        unfollow();stop();return;
+      }
       if(busy||!visible()||find(".nv-writing"))return;
       if(a==="writing")return writingEditor(el);
       if(a==="worldbooks"&&run)return worldPanel(el);
@@ -1565,17 +1643,16 @@
         const row=rows[Number(v)];
         if(a==="remove"){
           if(!confirm("要移除《"+row.title+"》的這一局嗎？其他局和遊戲存檔會保留"))return;
+          const r=jobs?.byRun(row.id);
+          if(r&&!jobs.cancel(r))return report("本章正在儲存，請稍後再試");
           await db.save(row,true);return refresh("shelf");
         }
+        if(a==="resume")return resumeRun(row.id);
         const ticket=++serial;
         const item=await db.get(row.id);
         if(!visible()||serial!==ticket)return;
         if(!item)return refresh("shelf");
-        picks=[];if(a==="replay")return replay(item);
-        run=item;
-        if(run.history.length)return reader();
-        if(!run.book)return run.atRoles&&run.roleSheet?roleForm():setup();
-        return run.plan?review():setup();
+        picks=[];return replay(item);
       }
       if(a==="manuscript"&&view==="roles"){collect();return setup()}
       if(a==="analyze-again"&&view==="roles"){
@@ -1724,7 +1801,9 @@
         }
       }
     });
-    refresh().catch(failed);
+    const selected=jobs?.take();
+    (selected?resumeRun(selected.run):refresh()).catch(failed);
   }
   window.NovelSimulator={open,close,icon};
+  window.NovelSimulator.boot=boot;
 })();

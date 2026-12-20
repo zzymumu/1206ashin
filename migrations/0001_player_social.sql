@@ -335,3 +335,16 @@ CREATE TABLE IF NOT EXISTS line_reply_jobs (
   PRIMARY KEY(device_id,reply_key)
 );
 CREATE INDEX IF NOT EXISTS idx_line_reply_expire ON line_reply_jobs(expires);
+
+-- A scheduled invocation owns the private key only in memory. Erase the
+-- sealed model request on claim. Results expire or are cleared on receipt.
+CREATE TABLE IF NOT EXISTS chapter_receivers (
+  slot TEXT PRIMARY KEY, public_key BLOB NOT NULL, until_ms INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chapter_jobs (
+  id TEXT PRIMARY KEY, owner TEXT NOT NULL, slot TEXT NOT NULL,
+  state TEXT NOT NULL, packet BLOB, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chapter_jobs_slot ON chapter_jobs(slot, state);
+CREATE INDEX IF NOT EXISTS chapter_jobs_expiry ON chapter_jobs(expires);
+

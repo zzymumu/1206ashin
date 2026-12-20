@@ -524,7 +524,7 @@ async function summarize(raw,complete,convert,respond){
 }
 
 // The caller supplies the game's normal provider transport, never its LINE context.
-export async function novelTurn(raw, complete, convert, respond) {
+export async function novelTurn(raw, complete, convert, respond, active) {
   if(raw?.task==="summarize")return summarize(raw,complete,convert,respond);
   let prepared;
   try { prepared=prepare(raw); } catch { prepared=null; }
@@ -568,6 +568,7 @@ export async function novelTurn(raw, complete, convert, respond) {
     for(let attempt=0;attempt<2;attempt++){
       const remaining=deadline-Date.now();
       if(remaining<1000)break;
+      if(attempt&&active&&!await active())return respond({error:"已取消寫作"},409);
       const upstream=await complete(messages,budget,Math.min(remaining,budget>6500?160000:125000),!!draft);
       if (!upstream.ok) {
         const status = upstream.status;
@@ -579,7 +580,13 @@ export async function novelTurn(raw, complete, convert, respond) {
           "AI 服務暫時沒有回應，請稍後再試";
         return respond({error},502);
       }
-      const data = await upstream.json().catch(()=>null);
+      let data;
+      try { data=await upstream.json(); }
+      catch(error){
+        if(draft)return deliver(draft.chapter);
+        if(error?.name!=="SyntaxError")throw error;
+        return respond({error:"模型回傳的資料不完整，請確認服務狀態後再試，原進度已保留"},502);
+      }
       const response=readObject(data);
       if(inspecting){
         const roleSheet=roles.sheet(response,convert);
@@ -627,8 +634,10 @@ export async function novelTurn(raw, complete, convert, respond) {
     }
     if(draft)return deliver(draft.chapter);
     return respond({error:"這一章未寫完整或格式有誤，進度已保留。請再試一次。"},502);
-  } catch {
+  } catch(error) {
     if(draft)return deliver(draft.chapter);
+    if(["AbortError","TimeoutError"].includes(error?.name)||error?.code==="PLAYER_API_TIMEOUT")
+      return respond({error:"模型這次寫得太久，進度已保留。稍後再試或調低本章字數"},504);
     return respond({error:"暫時連不上 AI 服務，請稍後再試"},502);
   }
 }
