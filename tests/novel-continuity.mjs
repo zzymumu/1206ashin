@@ -126,3 +126,117 @@ test("an inserted paragraph cannot make a validated draft impossible at either j
   assert.ok(result.calls[1].expansion);
   assert.equal(result.body.chapter.scene,scene);
 });
+
+const unlocked="警衛把銀鑰匙插進鎖孔，用力轉了兩圈，倉庫的大門終於打開了。";
+const inside="一股潮濕的氣味從裡頭撲出來。我拿手電筒往裡一照，最裡面那排木櫃上全是灰，只有一處留下方方正正的白印。";
+const rewind="他接過我遞來的那把鑰匙，對準生鏽的鎖眼一扭，兩扇沉重的鐵門應聲而開。";
+const outcome="木櫃後面有人輕輕咳嗽了一聲。他把手裡的燈關了，我們在一片漆黑中聽見了急促的腳步。";
+const intact={scene:[unlocked,inside,outcome].join("\n"),choices};
+const wrongCut={scene:"隔天中午，我在車站旁邊的麵店點了兩碗麵。櫃檯後的電視正在轉播球賽，老闆抬頭看了一眼比數，一不小心往碗裡多加了一勺辣油。",choices:["我把麵退回去","我請他重煮一份","我先付錢"]};
+
+test("a scene replay in the draft or across chapters uses the same repair slot, with no leaked progress",async()=>{
+  for(const [input,scene] of [
+    [packet(),[unlocked,inside,rewind,outcome].join("\n")],
+    [packet(unlocked+inside,"我靠近木櫃查看"),rewind+outcome]
+  ]){
+    const result=await invoke(input,{scene,choices,changes:[{key:"廢稿",fact:"倉庫失火"}]},good);
+    assert.equal(result.status,200,result.body.error);
+    assert.equal(result.calls.length,2);
+    assert.equal(result.calls[1].action,input.action);
+    assert.equal(result.calls[1].expansion,undefined);
+    assert.doesNotMatch(JSON.stringify(result.calls[1]),/倉庫失火|生鏽的鎖眼/);
+    assert.equal(result.body.chapter.scene,newScene);
+    assert.equal(result.body.chapter.changes,undefined);
+  }
+});
+test("a scene cut that abandons the pending choice is repaired without chaining the rejected scene",async()=>{
+  const input=packet();
+  const result=await invoke(input,wrongCut,intact);
+  assert.equal(result.status,200,result.body.error);
+  assert.equal(result.calls.length,2);
+  assert.match(result.calls[1].retryGuide,/轉場/);
+  assert.equal(result.calls[1].action,action);
+  assert.equal(result.calls[1].handoff.end,question);
+  assert.doesNotMatch(JSON.stringify(result.calls[1]),/球賽|辣油/);
+  assert.equal(result.body.chapter.scene,intact.scene);
+  const failed=await invoke(input,wrongCut,wrongCut);
+  assert.equal(failed.calls.length,2);
+  assert.equal(failed.status,502);
+  assert.match(failed.body.error,/銜接.*保留/);
+  assert.equal(failed.body.chapter,undefined);
+});
+test("explicit time jumps, a bridged cut, speech and an immediate consequence remain playable",async()=>{
+  for(const [props,scene] of [
+    [{jumpTo:"第二天中午"},wrongCut.scene],[{pace:"skip"},wrongCut.scene],
+    [{action:"快进到第二天吃午饭"},wrongCut.scene],
+    [{action:"回憶和爸爸第一次吃麵"},wrongCut.scene],
+    [{},"隔天上午，警衛把斷在鎖裡的半截銀鑰匙交給了刑警。"+wrongCut.scene],
+    [{},"「隔天中午再來吧。」他沒接那串鑰匙。"+newScene],
+    [{},"一聲脆響。銅片折在裡頭，怎麼也拔不出來。有人從暗處打亮了燈，又隔著牆敲了三下。外頭兩個人對望一眼，沒敢出聲。"]
+  ]){
+    const result=await invoke({...packet(),...props},{scene,choices});
+    assert.equal(result.calls.length,1,scene);
+    assert.equal(result.body.chapter?.scene,scene);
+  }
+});
+test("expansion cannot replay an earlier paragraph, start a new day, or displace a live opening",async()=>{
+  for(const [before,text] of [[2,rewind],[1,wrongCut.scene],[0,"車站長椅坐滿了趕末班火車的人，妳向人群借過，才在角落找到一處空位。"]]){
+    const result=await invoke({...packet(),writing:{words:1000}},intact,
+      {insertions:[{view:"scene",before,text}],summary:"未批准的情節",choices:[]});
+    assert.equal(result.calls.length,2);
+    assert.ok(result.calls[1].expansion);
+    assert.equal(result.body.chapter?.scene,intact.scene);
+    assert.deepEqual(result.body.chapter.choices,choices);
+  }
+  const extra="白印旁邊有一小塊新鮮的紅蠟，細看還留著指腹按過的紋路。";
+  const result=await invoke({...packet(),writing:{words:1000}},intact,{insertions:[{view:"scene",before:2,text:extra}]});
+  assert.equal(result.body.chapter.scene,[unlocked,inside,extra,outcome].join("\n"));
+});
+
+test("an action menu cannot supply missing prose or become the next live ending",async()=>{
+  const menu="\n接下來，妳想怎麼做？\nA. 我先去警局找前幾天和我聯絡的那一位警察\nB. 我在這裡等他們過來找我然後一起回家\nC. 我繼續研究那份寫滿名字的名單";
+  const displayed=await invoke(packet(),{scene:"第 2 章：暗處\n"+intact.scene+menu,heading:"暗處",choices});
+  assert.equal(displayed.body.chapter.scene,intact.scene);
+  const short=await invoke(packet(),{scene:"門開了。"+menu,choices},good);
+  assert.equal(short.calls.length,2);
+  assert.ok(!short.calls[1].expansion);
+  assert.equal(short.body.chapter.scene,newScene);
+  const legacy=await invoke(packet(question+menu,"下一章"),good);
+  assert.equal(legacy.calls[0].handoff.end,question);
+  assert.match(legacy.calls[0].continuation.start,/不替玩家/);
+  assert.doesNotMatch(legacy.calls[0].recent.at(-1).scene,/警察/);
+});
+
+test("hidden viewpoints cannot leak mail through the reader, recall or the next submission",async()=>{
+  const run=fresh("years","","");
+  for(const f of NovelBooks.fields("years"))run.cards[f.key]=f.options?.[0]||(f.name.startsWith("年齡")?"29":"旅人");
+  run.plan="兩條時間線";run.writing=NovelBooks.writingPreference({words:60});
+  const view={date:"2026-12-14",time:"17:00",place:"街口",text:"買好的票還放在桌上。"};
+  const views={future:{...view,date:"2031-12-14"},man:{...view,text:newScene},woman:{...view,text:intact.scene},bonus:view};
+  const mail=["woman","man","future","bonus","scene",""].map(view=>({view,sender:"隊友",original:view==="bonus"?"未公開的暗號":"已讀"+view}));
+  const input=submission(run,"turn",()=>run.writing);
+  const out=await invoke(input,{views,mail,choices,signed:true});
+  assert.equal(out.status,200,out.body.error);
+  const chapter=out.body.chapter;
+  assert.deepEqual(chapter.mail.map(m=>m.view),["woman","man","future","scene",""]);
+  // Legacy saves can still contain mail from omitted views.
+  run.history=[{...chapter,mail}];
+  run.draft="我問他未公開的暗號";
+  const next=submission(run,"turn",()=>run.writing);
+  assert.doesNotMatch(JSON.stringify([next.mail,next.storyMemory]),/未公開的暗號/);
+  assert.equal(run.history[0].mail.length,6);
+  const follow=await invoke(next,{views:{...views,man:{...view,text:"信封還沒封口，散落了幾張沖印過的相片。他一眼便認出最後那張裡的隊友，伸手拍了拍他的肩。"},woman:{...view,text:"「兩長一短，是撤退的意思。」黑暗中有人壓低了聲音，往妳手裡塞了一張摺過的路線圖。"}},mail,choices,signed:true});
+  assert.equal(follow.status,200,follow.body.error);
+  assert.deepEqual(follow.body.chapter.mail.map(m=>m.view),["woman","man","bonus","scene",""]);
+});
+
+test("a specific choice after a question is consumed, with room to retry a failed attempt",async()=>{
+  const stale={...intact,choices:[action,...choices]};
+  const result=await invoke(packet(),stale,intact);
+  assert.equal(result.calls.length,2);
+  assert.match(result.calls[1].retryGuide,/剛才已做的決定/);
+  assert.deepEqual(result.body.chapter.choices,choices);
+  const blocked=await invoke(packet(),{scene:newScene,choices:stale.choices});
+  assert.equal(blocked.calls.length,1);
+  assert.deepEqual(blocked.body.chapter.choices,stale.choices);
+});

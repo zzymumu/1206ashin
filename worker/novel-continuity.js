@@ -1,3 +1,4 @@
+import { replayReason } from "./novel-replay.js";
 // Only this branch's accepted text can supply a stopping point. The last
 // printed paragraph is not necessarily the player's viewpoint.
 const tail=(s,n)=>typeof s==="string"?s.trim().slice(-n).replace(/^[\uDC00-\uDFFF]/u,""):"";
@@ -31,21 +32,40 @@ function staging(text,end){
       !/(?:如果|要是|打算|想像|彷彿|回憶|昨天|那一年|夢裡|曾經|好像|「|」)/u.test(s));
   return cues.slice(-2);
 }
+// Keep complete closing sentences, especially the reply just before a
+// decision. Never prepend a clipped sentence if its beginning still fits.
+function lastExchange(text){
+  const sample=tail(text,420);
+  if(sample.length<=240)return sample;
+  const breaks=[...sample.matchAll(/[。！？!?][」』”"]*\s*|\n+/gu)];
+  const at=breaks.map(m=>m.index+m[0].length).filter(i=>i<=sample.length-240).at(-1);
+  return sample.slice(at||0).trim();
+}
+
+const advance=/^(?:我(?:們)?|請|直接|就|先|那就|讓時間|時間|劇情|故事|接著|然後|到|等到)*(?:快(?:轉|進)|跳(?:過|到|轉)|切(?:換|到)|轉場|隔天|翌日|明天|下(?:一?週|個月|一(?:年|天|次見面))|[第過等]?[一二兩三四五六七八九十幾\d]+(?:天|日|週|年|個月|小時)(?:以?後|再|見|到)|第二天|次日|睡到|回到過去)/u;
+function jumpRequested(state){
+  if(state.jumpTo||state.pace==="skip"||state.skip||state.transition)return true;
+  const fold=globalThis.NovelBooks.memory.fold;
+  const command=fold(state.action||"").replace(/^[\s（(【]+/u,"");
+  return advance.test(command)||!!state.requiredContent?.some(s=>advance.test(fold(s)));
+}
+
 export function bridge(state,stops){
   if(!state.turn)return {};
   const player=stops.woman||stops.scene||"";
-  const end=tail(player,240);
+  const end=lastExchange(player);
   const handoff={after:state.turn,end,closed:(state.threads||[]).filter(t=>t.status==="closed").slice(-6).map(t=>t.key)};
-  if(stops.man)handoff.manEnd=tail(stops.man,200);
+  if(stops.man)handoff.manEnd=lastExchange(stops.man);
   const earlier=staging(player,end);
   const last=(state.threads||[]).filter(t=>t.n===state.turn).map(t=>t.key).slice(-6);
   const continuation={
     ...(earlier.length?{earlier}:{}),...(last.length?{latestKeys:last}:{}),
-    start:state.jumpTo||state.pace==="skip"?"交代先前選擇如何改變現況，再銜接指定的時間或事件。":
+    start:jumpRequested(state)?"交代先前選擇如何改變現況，再銜接指定的時間或事件。":
       /^(?:繼續|继续|下一章|接下去|接著寫|接着写)[。！!\s]*$/u.test(state.action)?
         "延續現場另一人的下一步或外界變化，不替玩家回答未決的問題。":
         /[?？]\s*[」”"]?$/u.test(state.action)?"讓被問的人先回答，或因具體理由避答，接著寫這個反應帶來的變化。":
-        "玩家已作出選擇。從它引起的反應寫起，讓下一個決定建立在已改變的局面上。"
+        /[?？]\s*[」』”"]?$/u.test(end)?"玩家這一步接在章尾的提問後。先寫對方聽見或看見後怎麼做，別重問。若玩家避答，順著這次避答往下寫。":
+        "落實玩家這一步。第一段寫對方或環境的具體反應。接下來每一幕都承接前一幕留下的改變，轉場前先寫出原因。"
   };
   return {handoff,continuation};
 }
@@ -86,10 +106,39 @@ function similar(a,b,ratio){
   return same>=5&&same*2>=(left.size+right.size)*ratio;
 }
 
+// Only interrupt for a clear, unrequested scene change. A vocabulary
+// change alone is common in a natural answer, especially a short one.
+const abrupt=/^(?:到了?|已是|時光飛逝[，,]?|轉眼(?:間)?(?:就|已經)?(?:來到|到了?)?|時間來到)?(?:隔(?:天|日|週|年)|翌(?:日|晨)|次日|第二天|次年|數日後|幾天後|[一二三四五六七八九十兩幾數半\d]+(?:天|日|個?月|年|週|個?小時)(?:之|以)?後|[一二三四五六七八九十兩幾數半\d]+年[以之]?前|另一(?:頭|邊|端)[，,、\s]|(?:鏡頭|畫面|場景|視角)(?:一轉|切到|轉到|切換))/u;
+const follows=/昨(?:天|晚|夜)|前一(?:天|晚)|那(?:件事|句話|個問題)|從那(?:天|晚|裡)|在那之後|答覆|回信|回覆|答應過|如約|赴約|依約|按照約定|自從|有了結果|後來才知道/u;
+export function opensNewScene(text){
+  return abrupt.test(globalThis.NovelBooks.memory.fold(text.trimStart().slice(0,60)));
+}
+export function openingReason(chapter,state,stops){
+  if(!state.turn||jumpRequested(state)||state.finished||state.mode==="farewell"||
+    state.event===1&&state.week>1||state.beat===1||state.beat===5)return "";
+  const last=stops.woman||stops.scene;
+  const opening=chapter.views?chapter.views.find(v=>v.key==="woman")?.text:chapter.scene;
+  if(!last||!opening||!opensNewScene(opening))return "";
+  const input=key([state.action,...(state.requiredContent||[])].join(" "));
+  if(/回憶|倒敘|重現|回放|睡一覺|去睡|下次見面|約好|等到|換個視角|轉到|轉換視角|時間跳躍/u.test(input))return "";
+  const here=globalThis.NovelBooks.memory.fold(opening.slice(0,320));
+  if(follows.test(here))return "";
+  const prior=globalThis.NovelBooks.memory.fold(last.slice(-240)+"\n"+state.action);
+  // One shared concrete phrase (or an explicit reference back) is
+  // enough. Ignore common particles and pronouns, not names or props.
+  const pairs=prior.matchAll(/(?=([\p{L}\d]{2}))/gu);
+  for(const [,pair] of pairs){
+    if(!/^[妳你我他她它們是了的著在有就也都那這很和又才還一個把將]+$/u.test(pair)&&here.includes(pair))return "";
+  }
+  return "開場轉場跳過了上一幕。先留在 handoff.end 的時間與地點，讓 action 引出一個看得見的結果，再由這件事帶到下一幕。若要跳時，交代兩幕之間發生了什麼。";
+}
+
 export function loopReason(chapter,state,stops){
   const required=(state.requiredContent||[]).join("\n");
   const deliberate=/再(?:問|說|做|唸|讀|試|來|重複)一(?:次|遍)|重(?:述|演|播|複|現)|複誦|照念|回放|回憶|倒敘/u;
-  const requested=key(state.action+" "+required);
+  const directions=[state.action,required].join("\n");
+  const requested=key(directions).replace(/(?:不要|避免|不准|不可|別|禁止)重複/gu,"");
+  const cut=jumpRequested(state)||deliberate.test(requested);
   // Keep deliberate callbacks, fixed quotes and the two parallel narrators
   // independent. A long repeated sentence in one draft can otherwise pass
   // the whole-chapter length test simply by adding unrelated prose.
@@ -100,8 +149,11 @@ export function loopReason(chapter,state,stops){
         return "同一章重複了整句敘事。保留第一次發生的事，從結果往下寫，省去重演的動作。";
       seen.add(sentence);
     }
+    const previous=cut?"":(stops[view.key]||"");
+    const replay=replayReason(view.text,directions,previous);
+    if(replay)return replay;
   }
-  if(!state.turn||state.jumpTo||state.pace==="skip"||deliberate.test(requested))return "";
+  if(!state.turn||cut)return "";
   const before=stops.woman||stops.scene;
   if(!before)return "";
   const next=chapter.views?.find(v=>v.key==="woman")?.text||chapter.scene;
@@ -125,6 +177,11 @@ export function loopReason(chapter,state,stops){
     if(askedAgain&&(repeatedChoice||matched||oldQuestion.length>=15&&key(before).endsWith(oldQuestion)&&key(next).startsWith(oldQuestion)))
       return "上一章已經問過同一個問題。讓角色回應玩家剛才的選擇，不要換句話重問，或把剛選的行動再交還給玩家。";
   }
+  // A concrete decision has just been made. Don't offer it verbatim
+  // again unless the scene made another attempt meaningful.
+  if(oldQuestion&&action.length>=10&&chapter.choices.some(c=>key(c).replace(/^我/u,"")===action)&&
+    !/沒能|沒有|沒接|未能|不肯|拒絕|阻止|失敗|無法|未果|不成|打不開|卡住|退回|還給|交還|又一次|再試|再來|另[一外]/u.test(key(next)))
+    return "選項仍在等玩家作出剛才已做的決定。承接這次回答，寫出新的局面，再提供下一步。若行動失敗，先交代為什麼需要重試。";
   if(repeatedChoice&&matched)return "選項把玩家送回了同一個決定。先落實這次行動，下一個選擇要有新的理由和後果。";
   return "";
 }

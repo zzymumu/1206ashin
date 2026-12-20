@@ -6201,8 +6201,9 @@ const lineWorker = {
     try { apiConfig = normalizePlayerApiConfig(body.apiConfig); }
     catch (error) { return jsonResponse(request, { error: error.message || "請先設定自己的 API" }, 400); }
 
-    // A failed optional expansion should return the original scene without transport retries.
-    // The novel handler receives no LINE context.
+    // Foreground and queued turns use the same continuity and replay checks.
+    // Only an optional insertion has a validated fallback. Keep that request
+    // single-attempt and keep the novel independent of LINE history.
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
       const turn=novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {

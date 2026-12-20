@@ -161,7 +161,7 @@ function periods(state,today,entries,convert) {
     weekDone:known.has("week"+weekStart(today)),monthDone:known.has("month"+today.slice(0,7))};
 }
 
-export function yearsChapter(obj,state,convert) {
+export function yearsChapter(obj,state,convert,clean=s=>s) {
   const first=!state.turn;
   const signed=!first&&!state.signed&&obj.signed===true;
   let phase=state.phase;
@@ -174,6 +174,7 @@ export function yearsChapter(obj,state,convert) {
     const v=obj?.views?.[key];
     const c=clock(v);
     let text=convert(typeof v?.text==="string"?v.text.trim():"").replace(/\n\s*\n/g,"\n");
+    text=clean(text);
     if(!validClock(c)||!text)return;
     if(key==="woman"&&first&&!text.includes("我感覺我追他追到平淡期了"))text="你「我感覺我追他追到平淡期了。」\n"+text;
     views.push({...c,place:convert(c.place),key,label,text});
@@ -205,6 +206,7 @@ function carry(value,limit,previous,convert) {
 export function storyResult(id,row,state,chapter,convert) {
   if(id==="priest")return cloisterResult(row,state,chapter,convert);
   chapter.mail=readMail(row,convert);
+  if(id==="years")chapter.mail=globalThis.NovelBooks.memory.visibleMail(chapter);
   if(id==="yellow"){
     if(chapter.stats.length!==5)return false;
     for(const s of chapter.stats) {

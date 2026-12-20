@@ -278,7 +278,7 @@
     if(book==="years"||book==="stage")input.plan=run.plan==="已確認"?"":run.plan;
     if(book==="marriage")input.secret=last?.secret;
     if(["years","stage","marriage","yellow"].includes(book)){
-      input.mail=history.slice(-12).flatMap(t=>t.mail||[]).slice(-12)
+      input.mail=history.slice(-12).flatMap(t=>window.NovelBooks.memory.visibleMail(t)).slice(-12)
         .map(m=>select(m,["app","sender","original","view","self","time","status"]));
     }
     if(book==="years"){
@@ -362,6 +362,9 @@
   function boot(env){
     if(window.createChapterJobs&&!jobs)jobs=window.NovelJobs=window.createChapterJobs(env,storage(env),acceptChapter);
   }
+  // Leaving the reader must not write a new save revision or interfere
+  // with an in-flight chapter. Keep a few exact positions in this page only.
+  const readingPlaces=new Map();
   let cleanup;
   function close(){cleanup?.();cleanup=null}
   function open(host,env){
@@ -372,6 +375,28 @@
     const visible=()=>alive&&env.visible()&&root.isConnected;
     const current=()=>run.history.at(-1);
     const choicesFor=t=>run.book==="priest"?window.NovelBooks.priestChoices(t):t.choices;
+    const storyPhone=window.StoryPhone;
+    const scope=JSON.stringify([env.dbName,storyPhone?.id,storyPhone?.accountAtLaunch?.()]);
+    const placeKey=id=>scope+"/"+id;
+    function rememberPlace(){
+      if(view!=="reader"||busy||!run?.rev||storyPhone?.leaving||jobs?.byRun(run.id))return;
+      const scroll=find(".nv-scroll");
+      if(!scroll)return;
+      const key=placeKey(run.id);
+      readingPlaces.delete(key);
+      readingPlaces.set(key,{
+        rev:run.rev,updated:run.updated,chapter:run.history.length,
+        position:scroll.scrollTop/Math.max(1,scroll.scrollHeight-scroll.clientHeight),
+        size:root.dataset.size, draft:find("[data-input]")?.value.slice(0,1200)||"",
+        picks:picks.slice(0,3)
+      });
+      if(readingPlaces.size>8)readingPlaces.delete(readingPlaces.keys().next().value);
+    }
+    function takePlace(item){
+      const key=placeKey(item.id),place=readingPlaces.get(key);
+      readingPlaces.delete(key);
+      if(place&&place.rev===item.rev&&place.updated===item.updated&&place.chapter===item.history.length)return place;
+    }
     const home=()=>env.home();
     function keyboard(){
       const viewport=window.visualViewport;
@@ -393,6 +418,7 @@
     window.addEventListener("resize",update);
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
     cleanup=()=>{
+      rememberPlace();
       alive=false;serial++;controller?.abort();unfollow();
       window.visualViewport?.removeEventListener("resize",update);
       window.visualViewport?.removeEventListener("scroll",update);
@@ -1174,7 +1200,7 @@
       return "";
     }
     function article(t,i,preview=false){
-      const msg=t.mail||[];
+      const msg=window.NovelBooks.memory.visibleMail(t);
       const showOverview=(i+1)%10===0&&t.summary&&(t.summaryThrough===i+1||run.book==="years"&&t.summaryThrough==null);
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
@@ -1190,10 +1216,11 @@
         ${showOverview?`<details class="nv-form" ${run.book==="years"?"open":""}><summary>前文概要 · 截至${chapterLabel(i+1)}</summary><div class="nv-prose">${prose(t.summary)}</div>${summaryUsage(t.summaryUsage)}</details>`:""}
         ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
-    function reader(){
+    function reader(place){
       view="reader";editions=[];scrolls=[];jumpDraft="";
       const t=current();
       const actionsForTurn=choicesFor(t);
+      if(place&&t.progress?.step==="free")picks=place.picks;
       picks=picks.filter(c=>actionsForTurn.includes(c));
       const multi=t.progress?.step==="free";
       const talk=t.progress?.mode==="dialog";
@@ -1214,7 +1241,7 @@
       page(nav(run.title,"library",actions),article(t,run.history.length-1)+worldButton()+controlsForTurn+options+
         (!env.configured()?configure():""),controls);
       const reply=find("[data-input]");
-      if(reply){reply.value=run.draft||"";grow(reply)}
+      if(reply){reply.value=place?.draft??run.draft??"";grow(reply)}
 
     }
     function journalSettings(){
@@ -1347,7 +1374,7 @@
     }
     function phone(app=""){
       view="phone";
-      const mail=run.history.flatMap(t=>t.mail||[]);
+      const mail=run.history.flatMap(t=>window.NovelBooks.memory.visibleMail(t));
       const posts=run.history.flatMap(t=>t.posts||[]).reverse();
       page(nav(app||"手機","reader"),`<div class="nv-tabs">${["Instagram","KakaoTalk","動態"].map(a=>button("phone",a,a===app?"nv-primary":"nv-soft",a)).join("")}</div>
         ${!app?'<p class="nv-tip">故事已暫停，查看訊息不會消耗行動點數</p>':""}
@@ -1447,14 +1474,13 @@
           report(event.error);
           return;
         }
-        picks=[];
         if(r.redraft&&run.chapterCandidate){
           if(!editions.length)editions=[current()];
           if(editions.some(t=>t.scene.trim()===run.chapterCandidate.scene.trim()))
             return report("這次的正文和已有版本相同，原文已保留，可以再試一次");
           editions.push(run.chapterCandidate);
           compare(editions.length-1);
-        }else reader();
+        }else{picks=[];reader()}
         if(!event.hidden)env.toast?.(r.redraft?"新版本已寫好":"新章已寫好");
         if(!r.redraft&&run.history.length%10===0&&!current().summary&&!event.hidden)
           await fillSummaries(run.history.length,true);
@@ -1470,7 +1496,17 @@
       if(!item)return refresh("shelf");
       run=item;picks=[];
       const r=jobs?.byRun(id);
-      if(run.history.length)reader();
+      const place=takePlace(item);
+      if(run.history.length){
+        if(!r&&place?.size){
+          root.dataset.size=place.size;root.style.setProperty("--reading",place.size+"px");
+        }
+        reader(r?undefined:place);
+        if(!r&&place){
+          const scroll=find(".nv-scroll");
+          scroll.scrollTop=place.position*Math.max(0,scroll.scrollHeight-scroll.clientHeight);
+        }
+      }
       else if(!run.book)run.atRoles&&run.roleSheet?roleForm():setup();
       else run.plan?review():setup();
       if(r)follow(r);
@@ -1481,6 +1517,7 @@
       const pending=jobs?.byRun(run.id);
       if(pending&&!pending.done)return follow(pending);
       if(pending)jobs.consume(pending);
+      readingPlaces.delete(placeKey(run.id));
       const ticket=++serial;
       const valid=()=>visible()&&ticket===serial;
       const plan=task==="plan",redraft=task==="rewrite";
@@ -1613,6 +1650,7 @@
         return;
       }
       if(a==="library"||a==="shelf"){
+        rememberPlace();
         if(view==="setup"){
           collect();
           if(hasSetupChanges()&&!confirm("要放棄這次還沒儲存的設定嗎？"))return;
@@ -1645,7 +1683,7 @@
           if(!confirm("要移除《"+row.title+"》的這一局嗎？其他局和遊戲存檔會保留"))return;
           const r=jobs?.byRun(row.id);
           if(r&&!jobs.cancel(r))return report("本章正在儲存，請稍後再試");
-          await db.save(row,true);return refresh("shelf");
+          await db.save(row,true);readingPlaces.delete(placeKey(row.id));return refresh("shelf");
         }
         if(a==="resume")return resumeRun(row.id);
         const ticket=++serial;
@@ -1713,7 +1751,7 @@
         return generate("turn");
       }
       if(a==="phone"||a==="journal"){
-        if(view==="reader"){readerTop=find(".nv-scroll").scrollTop;collect()}
+        if(view==="reader"){rememberPlace();readerTop=find(".nv-scroll").scrollTop;collect()}
         return a==="phone"?phone(v):journal();
       }
       if(a==="reader"||a==="notes"){

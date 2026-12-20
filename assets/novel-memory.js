@@ -75,6 +75,14 @@
     return clean(value,begin)+"…"+value.slice(begin+1-width).replace(/^[\uDC00-\uDFFF]/,"");
   }
   // Only accepted, visible material may enter an overview repair.
+  // Old drafts could attach a message to a scene that wasn't printed.
+  // Never surface it later as a memory or an unlabelled message.
+  function visibleMail(t){
+    const rows=Array.isArray(t?.mail)?t.mail:[];
+    if(!Array.isArray(t?.views))return rows;
+    const visible=new Set(t.views.map(v=>v?.key));
+    return rows.filter(m=>m&&(!m.view||m.view==="scene"||visible.has(m.view)));
+  }
   function visibleChapter(t){
     if(!Array.isArray(t?.views))return typeof t?.scene==="string"?t.scene.trim():"";
     return t.views.filter(v=>typeof v?.text==="string"&&v.text.trim()).map(v=>
@@ -318,7 +326,7 @@
       }
       if(book==="marriage")for(const post of t.posts||[])index("動態　",post);
       if(["years","marriage","yellow","stage"].includes(book)){
-        for(const m of t.mail||[]){
+        for(const m of visibleMail(t)){
           const source=[m.view,m.status,m.sender,m.time].map(line).filter(Boolean).join("｜");
           index("私訊 "+compact(source,45)+"　",[m.original,m.translation].map(line).filter(Boolean).join("｜"));
         }
@@ -340,7 +348,11 @@
     // interleave open, settled and lasting facts.
     const ranked=[...latest].map(([key,t])=>({t,score:query.affinity(t)+(relevant.has(key)?6:0)}));
     ranked.sort((a,b)=>b.score-a.score||b.t.n-a.t.n);
-    const threads=ranked.filter(x=>x.score>=1).slice(0,8).map(x=>x.t);
+    // Reserve the last accepted chapter's changes before either limit in
+    // read(): older keyword hits must not crowd out what just happened.
+    // At most six changes fit comfortably within the existing 3,600 chars.
+    const threads=ranked.filter(({t})=>t.n===history.length).map(x=>x.t);
+    threads.push(...ranked.filter(({t,score})=>t.n<history.length&&score>=1).slice(0,8).map(x=>x.t));
     const rest={open:[],closed:[],fact:[]};
     for(const {t} of ranked)if(!threads.includes(t))rest[t.status].push(t);
     for(let i=0;threads.length<Math.min(48,ranked.length);i++){
@@ -448,5 +460,5 @@
     }
     return 0;
   }
-  globalThis.NovelBooks.memory={fold,changes,recentWindow,visibleChapter,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
+  globalThis.NovelBooks.memory={fold,changes,recentWindow,visibleChapter,visibleMail,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
 })();

@@ -121,6 +121,32 @@ test("the latest resolution follows a matching old promise even when many unrela
   assert.equal(state.threads.filter(t=>t.key===pledge.key).length,1);
 });
 
+test("the last accepted chapter keeps all of its changes ahead of old keyword hits within both thread limits",async()=>{
+  for(const long of [false,true]){
+    const run=runOf(32);
+    run.draft="我去碼頭搭船回家";
+    run.history[29].summaryThrough=30;
+    run.history[29].summary="渡輪已重新開放售票，城裡的人排著隊準備離島，末班船能不能如期出航還不確定。";
+    for(const [i,t] of run.history.slice(0,-1).entries()){
+      t.changes=["乘客","旅客"].map(who=>({key:who+i+"搭船",status:"closed",knownBy:"我",
+        fact:"在碼頭搭船回家。"+(long?"等到查驗船票後才上船。".repeat(12):"")}));
+    }
+    const last=run.history.at(-1);
+    last.scene="小王終於找到了父親。"+"船艙裡滿是人。".repeat(500)+"甲板旁排起了領船票的長龍。";
+    last.changes=Array.from({length:6},(_,i)=>({key:"尋人案"+i,fact:"小王找到了父親，已撤下第"+i+"張告示",knownBy:"我",status:"closed"}));
+    const packet=pack(run);
+    assert(!packet.recent.at(-1).scene.includes("父親"));
+    const {state}=await capture(packet);
+    assert.deepEqual(state.threads.filter(t=>t.n===32),last.changes.map(c=>({n:32,...c})));
+    assert.deepEqual(state.continuation.latestKeys,last.changes.map(c=>c.key));
+    assert(state.threads.some(t=>t.n<32));
+    assert(state.threads.length<=48);
+    assert(state.threads.reduce((n,t)=>n+t.key.length+t.fact.length+t.knownBy.length,0)<=3600);
+    const rewrite=pack({...run,history:run.history.slice(0,-1)});
+    assert.doesNotMatch(JSON.stringify(rewrite),/尋人案|父親/);
+  }
+});
+
 test("older private sources retain their point of view, uncertainty and read status without broadening the narrator's access",async()=>{
   const run=runOf(120,"years");
   for(const [i,t] of run.history.entries())t.facts=[{who:"男主",what:"車票"+i,via:"售票員",certainty:"推測"}];
