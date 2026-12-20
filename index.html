@@ -16,8 +16,8 @@
 <script src="assets/line-memory.js?v=20261218recall3"></script>
 <script src="assets/line-memory-view.js?v=20261219flow1"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
-<link rel="stylesheet" href="assets/relay-settings.css?v=1">
-<script type="module" src="assets/relay-settings.js?v=1"></script>
+<link rel="stylesheet" href="assets/relay-settings.css?v=20261220ui1">
+<script type="module" src="assets/relay-settings.js?v=20261220ui1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
 <script src="assets/line-proactive-corpus.js?v=20261217tw"></script>
 <script src="assets/line-proactive-daily.js?v=20261217tw"></script>
@@ -2813,8 +2813,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/game-cards.js?v=20261219pass1"></script>
   <script src="assets/pocket-pay.js?v=20261219pass1"></script>
   <link rel="stylesheet" href="assets/partner-invite.css?v=20261219pass1">
-  <script src="assets/partner-invite.js?v=20261219pass1"></script>
-  <script src="assets/pay-notices.js?v=20261219sms2"></script>
+  <script src="assets/partner-invite.js?v=20261219intent1"></script>
+  <script src="assets/pay-notices.js?v=20261219shop1"></script>
   <script src="assets/luxury-catalog.js?v=20261219pass1"></script>
   <script src="assets/boutique.js?v=20261219pass1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
@@ -2872,9 +2872,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/line-share.js?v=20261216c2"></script>
   <script src="assets/line-calendar.js?v=20261217tw"></script>
   <script src="assets/line-calendar-view.js?v=20261216c2"></script>
-  <link rel="stylesheet" href="assets/line-moments.css?v=2">
+  <link rel="stylesheet" href="assets/line-moments.css?v=20261220zoom1">
   <script src="assets/line-moments.js?v=7"></script>
-  <script src="assets/line-moment-ui.js?v=7"></script>
+  <script src="assets/line-moment-ui.js?v=20261220zoom1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=20261219photo1">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261217move1">
@@ -4380,7 +4380,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const room=lineRecallRoom(channel,id,source);
       if(room){
         // Custom rooms use a per-speaker transcript. Keep its visibility tags.
-        if(channel!=="role"&&room.rows.length!==source.length)source=room.rows;
+        if(channel==="dm"||(channel!=="role"&&room.rows.length!==source.length))source=room.rows;
         return window.LineMemory.context(room,query,source);
       }
     }catch{}
@@ -5958,13 +5958,19 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     })();
     return lineHistoryLoading;
   }
-  function buildLineApiHistory(sourceMessages,maxMessages,maxChars,deepSeekText,keepOverflow=false){
+  function buildLineApiHistory(sourceMessages,maxMessages,maxChars,deepSeekText,keepOverflow=false,incoming=deepSeekText){
     const grouped=[];
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
     const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(600,Math.floor(Number(maxMessages)))):600;
     const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(90000,Math.floor(Number(maxChars)))):90000;
     historyMessages.filter(message=>message.type!=="call"&&message.type!=="transfer"&&!["failed","pending","sending"].includes(message.deliveryStatus)&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
       const content=lineApiContent(message);
+      // A first-ever purchase alert or delivery can precede the player's first text.
+      // Give this event a neutral opening so the user-first history filter keeps it.
+      if(message.role==="assistant"&&(message.purchaseNotice||message.purchaseContext)&&
+         (!grouped.length||(grouped.length===1&&grouped[0].role==="assistant"))){
+        grouped.unshift({role:"user",content:"（LINE 通知，以下是你主動傳給她的訊息。）"});
+      }
       const previous=grouped[grouped.length-1];
       if(previous&&previous.role===message.role)previous.content=mergeLineApiContent(previous.content,content);
       else grouped.push({role:message.role,content:content});
@@ -6016,11 +6022,30 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(grouped[anchor]?.role==="assistant")anchor++;
       if(anchor<first)selected.unshift(...grouped.slice(anchor,first));
     }
+    // The provider reads images in order. Reserve room for the newest upload
+    // and keep older captions even when their image no longer fits the request.
+    let slots=2,bytes=3600000;
+    const keep=part=>{
+      if(part.type!=="image_url")return true;
+      const size=part.image_url?.url?.length||0;
+      if(slots<=0||size>bytes)return false;
+      slots--;bytes-=size;
+      return true;
+    };
+    if(Array.isArray(incoming))incoming.forEach(keep);
+    for(let i=selected.length-1;i>=0;i--){
+      const item=selected[i];
+      if(!Array.isArray(item.content))continue;
+      const parts=item.content.slice().reverse().filter(keep).reverse();
+      if(parts.length!==item.content.length){
+        item.content=parts.every(p=>p.type==="text")?parts.map(p=>p.text).join("")||"〔照片〕":parts;
+      }
+    }
     return selected;
   }
   function buildLineHistoryRecallContext(sourceMessages,query,scopeLabel,fallbackSpeaker,recentWindow){
     const valid=(Array.isArray(sourceMessages)?sourceMessages:[]).filter(message=>
-      message&&!message.unsent&&!message.withdrawn&&!message.recalled&&!message.deleted&&message.deliveryStatus!=="reply-failed"&&["user","assistant"].includes(message.role)&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending"&&message.type!=="call"&&message.type!=="transfer"&&!isLineVoiceScaffoldMessage(message)
+      message&&(!message.purchaseContext||!lineItemizedCardAlert(message))&&!message.unsent&&!message.withdrawn&&!message.recalled&&!message.deleted&&message.deliveryStatus!=="reply-failed"&&["user","assistant"].includes(message.role)&&message.deliveryStatus!=="failed"&&message.deliveryStatus!=="pending"&&message.deliveryStatus!=="sending"&&message.type!=="call"&&message.type!=="transfer"&&!isLineVoiceScaffoldMessage(message)
     );
     const recallWindow=Number.isFinite(Number(recentWindow))?Math.max(0,Math.min(1500,Math.floor(Number(recentWindow)))):600;
     const older=valid.slice(0,Math.max(0,valid.length-recallWindow));
@@ -8631,15 +8656,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     check();
     const m=gameCards.model();
     const prior=chat.messages.findLast(row=>row.partnerReply)?.content;
-    const answer=stamp({type:"text",partnerReply:true,content:PartnerInvite.reply(id,m,prior)});
+    const resend=batch.some(row=>PartnerInvite.resend(row.content));
+    const answer=stamp({type:"text",partnerReply:true,content:PartnerInvite.reply(id,m,prior,resend)});
     await persist(answer);
-    if(!m.eligible||m.cards.some(card=>card.partner)||m.partnerInvited)return;
+    const canSend=model=>model.eligible&&(resend||(!model.partnerInvited&&!model.cards.some(c=>c.partner)));
+    if(!canSend(m))return;
     check();
     lineRefreshDirect(id,true);
     await new Promise(resolve=>setTimeout(resolve,720));
     await withGameWalletLock(async()=>{
       check();
-      if(!gameCards.model().eligible)return;
+      if(!canSend(gameCards.model()))return;
       const invitation=stamp({type:"partner_card",cardHero:id,last4:id==="chen"?"1206":"1128",content:"玉山銀行 · 伴侶附卡"});
       await persist(invitation);
       check();
@@ -8952,8 +8979,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const caption=input.form?.elements.message.value.trim()||"[照片]";
     input.value="";
     try{
-      const blob=await compressPhotoFile(file,960,0.76);
-      if(blob.size>1300000)throw Error("這張照片太大了，請選擇較小的圖片");
+      const blob=await prepareLinePhoto(file);
       const photoId="role-photo-"+roleId();
       await saveWallpaperRecord(photoId,{data:await blob.arrayBuffer(),type:blob.type,updatedAt:Date.now()});
       if(activeApp!=="line"||lineView!=="role-chat"||roleHistoryKey(roleRoomId)!==key||!input.isConnected||rolePending.has(key)){await deleteWallpaperRecord(photoId);return}
@@ -12051,7 +12077,7 @@ function linePageHtml(){
       const privateRows=lineOwnedRows(queued?.prior??targetChat.messages,turnCharacterId)
         .filter(m=>m.visibleTo===undefined||roleVisible(null,roleCanonicalId(turnCharacterId),m));
       const personalRecall=globalThis.LineMemory&&lineRecallForPrompt("dm",turnCharacterId,privateRows,queued?.content??pending.content);
-      messages=buildLineApiHistory(personalRecall?.rows??privateRows,600,90000,cacheText?currentUserContent:undefined,true);
+      messages=buildLineApiHistory(personalRecall?.rows??privateRows,600,90000,cacheText?currentUserContent:undefined,true,currentUserContent);
       const lastHistoryMessage=messages[messages.length-1];
       if(lastHistoryMessage&&lastHistoryMessage.role==="user")lastHistoryMessage.content=mergeLineApiContent(lastHistoryMessage.content,currentUserContent);
       else messages.push({role:"user",content:currentUserContent});
@@ -14500,8 +14526,7 @@ function linePageHtml(){
 
   let disposePhotos=null;
   let pendingPhotoFiles=[],pendingPhotoIndex=0,pendingPhotoPreviewUrl=null,pendingPhotoAlbum="library";
-  let pendingLinePhotoData=null,pendingLinePhotoOriginalBlob=null,pendingLinePhotoUrl=null,pendingLinePhotoName="",pendingLinePhotoId=null,pendingLinePhotoShared=false;
-  let linePhotoPickerTarget="direct",pendingLinePhotoTarget="direct";
+  let linePhotoPickerTarget="direct";
   let linePhotoPickerOpen=false,linePhotoPickerRecords=[],linePhotoPickerUrls=[],lineStickerPanelOpen=false;
   let lineCustomStickerRecords=[],lineCustomStickerUrls=[],lineReplyTarget=null,lineReactionPickerIndex=-1;
   let lineVoiceRecording=false,lineVoiceStarting=false,lineVoiceFinalizing=false,lineVoiceSession=null,lineVoiceRecorder=null,lineVoiceStream=null,lineVoiceChunks=[],lineVoiceSpeechRecognition=null,lineVoiceTranscript="";
@@ -14858,6 +14883,55 @@ function linePageHtml(){
       return blob||file;
     }finally{URL.revokeObjectURL(objectUrl)}
   }
+  // Render the source directly in the picker. Only the bounded copy goes to LINE.
+  async function prepareLinePhoto(file,img=new Image()){
+    if(!file?.type?.startsWith("image/"))throw Error("請選擇照片或圖片檔案");
+    if(file.size>12*1024*1024)throw Error("單張圖片請小於 12 MB");
+    const url=URL.createObjectURL(file);
+    try{
+      img.src=url;
+      await img.decode().catch(()=>{throw Error("無法讀取這張圖片")});
+      // Keep base64 below the 1,800,000 character limit in group history and chat.
+      const maxBytes=1300000;
+      if(file.type==="image/gif"){
+        if(file.size<=maxBytes)return file;
+        throw Error("動圖太大，請選擇較小的 GIF");
+      }
+      const w=img.naturalWidth,h=img.naturalHeight;
+      if(!w||!h)throw Error("無法讀取這張圖片");
+      const canvas=document.createElement("canvas");
+      const ctx=canvas.getContext("2d");
+      if(!ctx)throw Error("無法處理這張圖片");
+      const encode=(type,q)=>new Promise(resolve=>canvas.toBlob(resolve,type,q));
+      try{
+        // Preserve iPhone screenshot text without upscaling or forwarding camera EXIF.
+        const scale=Math.min(1,2880/Math.max(w,h),Math.sqrt(4200000/(w*h)));
+        const format=canvas.toDataURL("image/webp").startsWith("data:image/webp")?"image/webp":"image/jpeg";
+        let drawn=0;
+        for(const [factor,quality] of [[1,.94],[1,.84],[.8,.84],[.6,.81],[.4,.8]]){
+          if(factor!==drawn){
+            drawn=factor;
+            canvas.width=Math.max(1,Math.round(w*scale*factor));
+            canvas.height=Math.max(1,Math.round(h*scale*factor));
+            ctx.imageSmoothingQuality="high";
+            ctx.drawImage(img,0,0,canvas.width,canvas.height);
+            if(file.type==="image/png"&&factor===1){
+              const png=await encode("image/png");
+              if(png?.size&&png.size<=maxBytes)return png;
+            }
+            if(format==="image/jpeg"){
+              ctx.globalCompositeOperation="destination-over";
+              ctx.fillStyle="white";
+              ctx.fillRect(0,0,canvas.width,canvas.height);
+            }
+          }
+          const blob=await encode(format,quality);
+          if(blob?.size&&blob.size<=maxBytes)return blob;
+        }
+        throw Error("圖片檔案太大，請換一張較小的圖片");
+      }finally{canvas.width=canvas.height=0}
+    }finally{URL.revokeObjectURL(url)}
+  }
   function blobToDataUrl(blob){
     return new Promise((resolve,reject)=>{
       const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("圖片讀取失敗"));reader.readAsDataURL(blob);
@@ -15187,7 +15261,7 @@ function linePageHtml(){
     const merchant=(known||match?.[1]||"某間商店").replace(/[，,。；;].*$/,"").trim().slice(0,80);
     return "（你只收到一則信用卡消費通知，知道她在"+merchant+"消費。通知沒有商品名稱、用途或收件人資訊；她也還沒親口告訴你。不要猜測、不要說出商品明細，也不要推斷是否送人。若她問起，只能坦白你不知道，並自然問她買了什麼。）";
   }
-    function lineMessageContextSuffix(message){
+  function lineMessageContextSuffix(message){
     const parts=[];
     if(message.role==="assistant"&&message.purchaseContext)parts.push(message.purchaseContext);
     if(message.replyTo&&message.replyTo.preview){
@@ -15197,6 +15271,12 @@ function linePageHtml(){
       parts.push("她對你這則訊息加上了表情反應："+message.reactions.join("、")+"。請自然留意她的反應，不要刻意解釋表情功能。");
     }
     return parts.length?"\n（"+parts.join(" ")+"）":"";
+  }
+  // Earlier versions included order details in both the card alert and its
+  // hidden context. Exclude those from recall without rewriting local history.
+  function lineItemizedCardAlert(message){
+    return message.role==="assistant"&&String(message.id).startsWith("card-purchase-")&&
+      String(message.purchaseContext).includes("，品項為");
   }
   function lineApiContent(message){
     if(message?.role==="assistant"&&(message.purchaseNotice===true||String(message.id||"").startsWith("card-purchase-")))return linePurchaseNoticeForModel(message);
@@ -15271,46 +15351,48 @@ function mergeLineApiContent(first,next){
       +(tiles?'<div class="line-photo-picker-grid">'+tiles+'</div>':'<div class="line-photo-picker-empty">'+lineIcons.photo+'<strong>相簿裡還沒有照片</strong><span>點左上角的「手機相簿」選擇照片</span></div>')+'</div>';
   }
   async function sendLinePhotoFromAlbum(id){
-    const target=linePhotoPickerTarget;
+    const target=linePhotoPickerTarget,origin=lineReplyKey(target==="group");
     try{
-      const record=await getPhotoRecord(id);if(!record)throw new Error("找不到這張照片");
-      // Preview the saved original. Compression happens only after the user confirms.
+      const record=await getPhotoRecord(id);
+      if(activeApp!=="line"||lineView!==(target==="group"?"group-chat":"chat")||origin!==lineReplyKey(target==="group"))return;
+      if(!record?.blob)throw new Error("找不到這張照片");
       linePhotoPickerOpen=false;revokePhotoUrls(linePhotoPickerUrls);renderLine();
-      await openLinePhotoPreview(record.blob,record.name||"相簿照片",record.id,false,record.caption||"",target);
+      openLinePhotoPreview(record.blob,record.name||"相簿照片",record.id,false,record.caption||"",target);
     }catch(error){linePhotoPickerOpen=false;renderLine();showToast(error.message||"照片傳送失敗")}
   }
-  async function openLinePhotoPreview(blob,name,photoId,isShared,initialCaption,target){
-    if(pendingLinePhotoUrl)URL.revokeObjectURL(pendingLinePhotoUrl);
-    pendingLinePhotoTarget=target==="group"?"group":(target==="direct"?"direct":linePhotoPickerTarget);
-    pendingLinePhotoName=name||"照片";pendingLinePhotoId=photoId||null;pendingLinePhotoShared=isShared===true;
-    pendingLinePhotoOriginalBlob=blob;
-    pendingLinePhotoData="preview-ready";
-    pendingLinePhotoUrl=URL.createObjectURL(blob);
+  function openLinePhotoPreview(blob,name,photoId,isShared,initialCaption,target){
+    closeLinePhotoPreview();
+    const origin=lineReplyKey(target==="group");
     const caption=String(initialCaption||"").slice(0,300);
-    const recipient=pendingLinePhotoTarget==="group"?"五月天群組":lineDisplayName();
+    const recipient=target==="group"?"五月天群組":lineDisplayName();
     appWindow.insertAdjacentHTML("beforeend",'<div class="line-photo-preview-overlay" id="linePhotoPreview" role="dialog" aria-modal="true" aria-label="照片預覽">'
       +'<div class="line-photo-preview-card"><header><button type="button" data-line-action="cancel-send-image" aria-label="取消傳送">'+lineIcons.add+'</button>'
-      +'<h3>'+lineEscape(recipient)+'</h3></header><img src="'+pendingLinePhotoUrl+'" alt="照片預覽">'
+      +'<h3>'+lineEscape(recipient)+'</h3></header><img alt="照片預覽">'
       +'<div class="line-photo-preview-actions"><input id="linePhotoCaption" maxlength="300" value="'+lineEscape(caption)+'" aria-label="照片說明" placeholder="輸入訊息">'
       +'<button type="button" data-line-action="confirm-send-image" aria-label="傳送照片">'+lineIcons.send+'</button></div></div></div>');
+    const preview=$("#linePhotoPreview");
+    // Scope the job to this sheet. A late encoding must never send into another room.
+    const ready=prepareLinePhoto(blob,preview.querySelector("img")).then(blobToDataUrl).catch(error=>{
+      if(preview.isConnected){closeLinePhotoPreview();showToast(error.message||"圖片讀取失敗")}
+      return null;
+    });
+    preview.linePhoto={target,origin,photoId,isShared,photoName:name,ready};
   }
   function closeLinePhotoPreview(){
     $("#linePhotoPreview")?.remove();
     linePhotoPickerOpen=false;
-    pendingLinePhotoData=null;pendingLinePhotoOriginalBlob=null;pendingLinePhotoName="";pendingLinePhotoId=null;pendingLinePhotoShared=false;pendingLinePhotoTarget="direct";
-    if(pendingLinePhotoUrl){URL.revokeObjectURL(pendingLinePhotoUrl);pendingLinePhotoUrl=null}
   }
   async function confirmLinePhotoSend(){
-    if(!pendingLinePhotoOriginalBlob)return;
+    const preview=$("#linePhotoPreview"),job=preview?.linePhoto;
+    if(!job||job.sending)return;
+    const {target,origin,photoId,isShared,photoName}=job;
     const content=($("#linePhotoCaption")?.value||"").trim();
-    const photoId=pendingLinePhotoId,isShared=pendingLinePhotoShared,photoName=pendingLinePhotoName,target=pendingLinePhotoTarget;
-    let imageData;
-    try{
-      const sendBlob=await linePhotoBlobForSend(pendingLinePhotoOriginalBlob);
-      imageData=await blobToDataUrl(sendBlob);
-      if(imageData.length>1800000)throw new Error("圖片檔案太大，請換一張較小的圖片");
-    }catch(error){showToast(error.message||"圖片處理失敗");return}
+    job.sending=true;
+    preview.querySelector('[data-line-action="confirm-send-image"]').disabled=true;
+    const imageData=await job.ready;
+    if(!imageData||!preview.isConnected)return;
     closeLinePhotoPreview();
+    if(activeApp!=="line"||lineView!==(target==="group"?"group-chat":"chat")||origin!==lineReplyKey(target==="group"))return;
     if(target==="group"){
       const imageContext="玩家在五月天群組分享了一張照片"+(isShared?"（來自模擬器相簿："+photoName+"）":"")+"。請看圖片中實際可見的細節，再讓團員自然回應。";
       await sendLineGroupPayload({type:"image",content,imageData,photoId,sharedAlbum:isShared,imageContext});
@@ -15319,26 +15401,14 @@ function mergeLineApiContent(first,next){
     const imageContext=isShared?"這張照片來自妳和阿信的舊相簿，照片名稱是「"+photoName+"」。請仔細看畫面裡實際可見的細節，再用你們平常親密自然的方式回應；不要假裝看見照片裡沒有的東西。":"";
     await sendLinePayload({type:"image",content:content,imageData:imageData,photoId:photoId,sharedAlbum:isShared,imageContext:imageContext});
   }
-  async function linePhotoBlobForSend(file){
-    // Keep the original whenever it already fits the chat payload budget.
-    // Otherwise resize for a phone-sized full-screen preview, not a tiny thumbnail.
-    const maxBytes=1300000;
-    if(file.size<=maxBytes)return file;
-    for(const [side,quality] of [[1920,0.88],[1600,0.84],[1280,0.78]]){
-      const blob=await compressPhotoFile(file,side,quality);
-      if(blob.size<=maxBytes)return blob;
-    }
-    throw new Error("圖片仍然太大，請選擇較小的原圖");
-  }
   async function handleLinePhotoFile(file){
     if(!file)return;
     const target=linePhotoPickerTarget;
     try{
-      // Keep the original file for the preview; compress only after confirmation.
       linePhotoPickerOpen=false;
       revokePhotoUrls(linePhotoPickerUrls);
       if(activeApp==="line")renderLine();
-      await openLinePhotoPreview(file,file.name||"手機照片",null,false,"",target);
+      openLinePhotoPreview(file,file.name||"手機照片",null,false,"",target);
     }catch(error){
       linePhotoPickerOpen=false;
       revokePhotoUrls(linePhotoPickerUrls);
@@ -17498,6 +17568,7 @@ function bshopProductCard(id,item){
     const speaker=LINE_CHARACTERS.find(c=>c.id===lineMaydayCharacterId(id));
     if(!speaker)return "";
     const rows=lineOwnedRows(lineStore.chats[speaker.id]?.messages,speaker.id)
+      .filter(m=>!m.purchaseContext||!lineItemizedCardAlert(m))
       .filter(m=>!m.deleted&&!m.recalled&&!m.unsent&&!m.withdrawn)
       .filter(m=>(!m.type||m.type==="text")&&["user","assistant"].includes(m.role)&&roleVisible(null,roleCanonicalId(id),m)&&!["failed","pending","sending","reply-failed"].includes(m.deliveryStatus));
     const match=lineRecallMatcher(query);
@@ -20145,7 +20216,7 @@ function bshopProductCard(id,item){
         if(action==="clear"){clearPlayerApiSettings();return}
         if(action==="toggle-key"){
           const input=$("#playerApiKey");
-          if(input){input.type=input.type==="password"?"text":"password";apiAction.textContent=input.type==="password"?"顯示":"隱藏"}
+          if(input){input.type=input.type==="password"?"text":"password";apiAction.setAttribute("aria-label",input.type==="password"?"顯示金鑰":"隱藏金鑰")}
           return;
         }
       }
@@ -21253,8 +21324,10 @@ function bshopProductCard(id,item){
   function renderAISettings(){
     if(!window.RelaySettings){showToast("模型設定尚未載入，請重新整理再試");return}
     const config=loadPlayerApiSettings();
-    const body='<div class="line-story-page"><div class="line-story-intro"><strong>使用自己的 AI API</strong><p>選擇 DeepSeek、OpenAI 或中轉站，使用自己的 API Key。費用由妳選擇的服務商計算</p><div class="line-story-hint"><span data-active-model></span></div></div><form class="line-story-form" id="playerApiForm"><h3>01 · 模型服務</h3><div data-model-service></div><h3 style="margin-top:20px">02 · 語音服務（選填）</h3><label class="line-story-label" for="playerTtsProvider">語音服務商</label><select class="line-story-select" id="playerTtsProvider"><option value="gulugulu" '+(config.ttsProvider==="gulugulu"?"selected":"")+'>GuluGulu／FuwaFuwa</option><option value="minimax" '+(config.ttsProvider==="minimax"?"selected":"")+'>MiniMax</option></select><label class="line-story-label" for="playerTtsApiKey">語音 API Key</label><input class="line-story-input" id="playerTtsApiKey" type="password" autocomplete="off" value="'+lineEscape(config.ttsApiKey)+'" placeholder="填入所選語音服務商的 API Key"><label class="line-story-label" for="playerTtsVoiceId">語音音色 ID／Voice ID</label><input class="line-story-input" id="playerTtsVoiceId" value="'+lineEscape(config.ttsVoiceId)+'" placeholder="貼上 MiniMax 克隆成功後返回的 voice_id（不是暱稱）"><label class="line-story-label" for="playerTtsGroupId">MiniMax Group ID（如控制台提供）</label><input class="line-story-input" id="playerTtsGroupId" value="'+lineEscape(config.ttsGroupId||"") + '" placeholder="部分帳戶／區域需要填寫 Group ID"><label class="line-story-label" for="playerTtsBaseUrl">MiniMax 服務區域</label><select class="line-story-select" id="playerTtsBaseUrl"><option value="https://api.minimax.io" '+(config.ttsBaseUrl==="https://api.minimax.io"?"selected":"")+'>海外站（api.minimax.io）</option><option value="https://api.minimaxi.com" '+(config.ttsBaseUrl==="https://api.minimaxi.com"?"selected":"")+'>中國站（api.minimaxi.com）</option><option value="https://api-uw.minimax.io" '+(config.ttsBaseUrl==="https://api-uw.minimax.io"?"selected":"")+'>美國西部（api-uw.minimax.io）</option></select><label class="line-story-label" for="playerTtsModel">MiniMax 語音模型</label><input class="line-story-input" id="playerTtsModel" value="'+lineEscape(config.ttsModel)+'" placeholder="speech-2.8-turbo"><label class="line-story-label" for="playerTtsSpeed">語速（MiniMax 0.5–2.0）</label><input class="line-story-input" id="playerTtsSpeed" type="number" min="0.5" max="2" step="0.05" value="'+lineEscape(String(config.ttsSpeed))+'"><div class="line-story-actions"><button class="line-story-primary" type="submit">儲存 API 設定</button><button class="line-story-secondary" type="button" data-ai-api-action="test">檢查連線</button></div><button type="button" class="line-story-secondary" style="width:100%" data-ai-api-action="clear">清除本機 API 設定</button><p class="line-story-note">MiniMax Voice ID 必須使用克隆成功後返回的英數 ID，不能填音色暱稱（例如「陳信宏」）。如 MiniMax 控制台提供 Group ID，請一併填寫。設定保存在這台裝置的瀏覽器。1206 會透過專用伺服器將請求轉送到妳選擇的服務商，建議使用可限額、可撤銷的專用 Key。檢查連線會送出簡短測試訊息，可能產生費用。語音設定留空也可以文字聊天</p></form></div>';
+    const body=window.RelaySettings.layout("1206");
     appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" aria-label="返回設定" data-ai-api-action="back">設定</button>');
+    appWindow.querySelector(".app-nav").insertAdjacentHTML("beforeend",
+      '<button class="ai-done" type="submit" form="playerApiForm" aria-label="儲存 API 設定"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="m5 12 4.6 4.6L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></svg></button>');
     const form=$("#playerApiForm");
     form.prepareService=window.RelaySettings.mount(form,config,normalizePlayerApiSettings,(apiConfig,signal)=>
       fetch(lineAiEndpoint("models"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
@@ -21268,7 +21341,7 @@ function bshopProductCard(id,item){
     if(button){button.disabled=true;button.textContent="檢查中…"}
     try{
       const {provider,baseUrl,apiKey,model}=config;
-      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{...config,provider,baseUrl,apiKey,model}}),redirect:"error"});
+      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{provider,baseUrl,apiKey,model,temperature:config.temperature}}),redirect:"error"});
       let data={};try{data=await response.json()}catch(_){}
       if(!button?.isConnected||$("#playerApiProvider").value!==provider||$("#playerApiKey").value.trim()!==apiKey||
         $("#playerApiBaseUrl").value!==baseUrl||$("#playerApiModel").value.trim()!==model)return;

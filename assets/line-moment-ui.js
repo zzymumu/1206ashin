@@ -241,19 +241,77 @@
     if(!p)return "";
     return '<div class="lm-row"><button type="button" class="lm-image" data-lm-key="'+p.key+'" data-lm-actor="'+p.actor+'" aria-label="查看照片，'+p.alt+'">'+imageTag(p)+'</button></div>';
   }
+  function enablePhotoZoom(dialog,img){
+    const points=new Map();
+    let scale=1,x=0,y=0,start=null,lastTap=null,maybeTap=false;
+    const clamp=(v,range)=>Math.max(-range,Math.min(v,range));
+    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    function place(next,dx,dy){
+      const w=img.naturalWidth,h=img.naturalHeight;
+      if(!w||!h)return;
+      const fit=Math.min(img.clientWidth/w,img.clientHeight/h);
+      scale=Math.max(1,Math.min(5,next));
+      x=clamp(dx,Math.max(0,(w*fit*scale-dialog.clientWidth)/2));
+      y=clamp(dy,Math.max(0,(h*fit*scale-dialog.clientHeight)/2));
+      img.style.transform="translate3d("+x+"px,"+y+"px,0) scale("+scale+")";
+      img.style.cursor=scale>1?"grab":"zoom-in";
+    }
+    const position=e=>({x:e.clientX-innerWidth/2,y:e.clientY-innerHeight/2});
+    function gesture(){
+      const [a,b]=points.values();
+      return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(1,distance(a,b))}:{...a,span:1};
+    }
+    function begin(){start={...gesture(),scale,dx:x,dy:y,time:performance.now()}}
+    img.draggable=false;
+    img.onpointerdown=e=>{
+      if(e.button!==0||points.size>=2)return;
+      points.set(e.pointerId,position(e));
+      img.setPointerCapture(e.pointerId);
+      maybeTap=points.size===1;
+      if(!maybeTap)lastTap=null;
+      begin();
+    };
+    img.onpointermove=e=>{
+      if(!points.has(e.pointerId))return;
+      points.set(e.pointerId,position(e));
+      const now=gesture();
+      if(distance(now,start)>7)maybeTap=false;
+      const next=Math.max(1,Math.min(5,start.scale*now.span/start.span));
+      // Keep the same pixel under the fingers while pinching or panning.
+      place(next,now.x-(start.x-start.dx)*next/start.scale,now.y-(start.y-start.dy)*next/start.scale);
+    };
+    img.onpointercancel=img.onlostpointercapture=img.onpointerup=e=>{
+      if(!points.delete(e.pointerId))return;
+      const p=position(e),time=performance.now();
+      if(e.type==="pointerup"&&maybeTap&&time-start.time<350&&distance(p,start)<9){
+        if(lastTap&&time-lastTap.time<340&&distance(lastTap,p)<35){
+          if(scale>1)place(1,0,0);
+          else place(2.5,-1.5*p.x,-1.5*p.y);
+          lastTap=null;
+        }else lastTap={...p,time};
+      }else lastTap=null;
+      maybeTap=false;
+      if(points.size)begin();
+    };
+    const resize=()=>{points.clear();lastTap=null;place(1,0,0)};
+    window.addEventListener("resize",resize);
+    dialog.addEventListener("close",()=>window.removeEventListener("resize",resize),{once:true});
+  }
   function view(photo,record){
     if(document.querySelector("dialog.lm-modal"))return;
     const dialog=document.createElement("dialog");
     dialog.className="lm-modal";
     dialog.setAttribute("aria-label",photo.alt);
-    dialog.innerHTML='<button type="button" class="lm-close" aria-label="關閉照片">×</button>'+
-      '<img src="'+record.src+'" alt="'+photo.alt+'"><div class="lm-footer">'+
-      '<button type="button" class="lm-save">儲存到照片</button></div>';
+    dialog.innerHTML='<button type="button" class="lm-close" aria-label="關閉照片">×</button><img>'+
+      (record.blob?'<div class="lm-footer"><button type="button" class="lm-save">儲存到照片</button></div>':'');
+    const img=dialog.querySelector("img");
+    img.src=record.src;
+    img.alt=photo.alt;
     document.body.append(dialog);
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
     dialog.onclick=e=>{if(e.target===dialog||e.target.closest(".lm-close"))dialog.close()};
     const save=dialog.querySelector(".lm-save");
-    save.onclick=async()=>{
+    if(save)save.onclick=async()=>{
       save.disabled=true;
       try{
         await savePhoto(photo,record.blob);
@@ -264,8 +322,15 @@
       }
     };
     dialog.showModal();
+    enablePhotoZoom(dialog,img);
   }
   document.addEventListener("click",async e=>{
+    // Sent photos already live in chat history. Never put them in the public photo cache.
+    const sent=e.target.closest?.(".line-root .line-image-content > img,.line-root .role-message-photo");
+    if(sent&&/^(?:data:image\/|blob:)/i.test(sent.src)){
+      if(!document.querySelector("#lineMessageActionMenu"))view({alt:sent.alt},{src:sent.src});
+      return;
+    }
     const button=e.target.closest?.("button[data-lm-key]");
     if(!button)return;
     const p=rules.lookup(button.dataset.lmKey,button.dataset.lmActor);

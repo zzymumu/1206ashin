@@ -38,12 +38,29 @@ try {
     assert.equal((await send("models", {...config,baseUrl})).status, 400);
     assert.equal((await send("test-api", {...config,baseUrl,model:"m"})).status, 400);
   }
-  for (const invalid of [{apiKey:""}, {apiKey:"a\r\nb"}, {provider:"deepseek"}, {apiKey:"X".repeat(9000)}]) {
+  for (const invalid of [{apiKey:""}, {apiKey:"a\r\nb"}, {provider:"unsupported"}, {apiKey:"X".repeat(9000)}]) {
     assert.equal((await send("models", {...config,...invalid})).status, 400);
   }
   assert.equal((await send("models", config, {}, "https://other.example.com")).status, 403);
   if (actor === "chen") assert.equal((await send("owner-test/models", config)).status, 401);
   assert.equal(calls.length, 0);
+
+  // Built-in providers ignore a stale custom relay URL when listing models.
+  upstream = () => Response.json({data:[{id:"available-model"}]});
+  for (const [provider, url] of [
+    ["deepseek","https://api.deepseek.com/models"],
+    ["openai","https://api.openai.com/v1/models"]
+  ]) {
+    const result = await send("models", {...config,provider,ttsApiKey:"voice-only"});
+    assert.equal(result.status, 200);
+    assert.deepEqual((await result.json()).models, ["available-model"]);
+    assert.equal(calls.length, 1);
+    const request = calls.pop();
+    assert.equal(request.url, url);
+    assert.equal(request.method, "GET");
+    assert.equal(request.headers.Authorization, "Bearer " + config.apiKey);
+    assert.doesNotMatch(JSON.stringify(request), /voice-only|owner-session/);
+  }
 
   upstream = () => Response.json({data:[
     {id:"vendor/one", price:"hidden"}, "z-chat", {id:"vendor/one"}, {id:"a-image"},

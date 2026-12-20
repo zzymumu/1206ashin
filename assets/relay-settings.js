@@ -1,44 +1,89 @@
 import {relayEndpoints, validRelayKey} from "./relay-url.js";
 
-// Live choices and unsubmitted drafts belong to this instance of Settings.
+const eye = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M1.8 12Q5.5 5.5 12 5.5T22.2 12Q18.5 18.5 12 18.5T1.8 12Z"/><circle cx="12" cy="12" r="3.25"/><path class="relay-slash" d="M3.3 3.4 20.7 20.6" stroke-width="2"/></svg>';
+const field = id => '<input class="line-story-input" id="'+id+'" autocapitalize="none" autocomplete="off" spellcheck="false" ';
+function layout(edition) {
+  const group = edition==="1206" ? '<div class="ai-row"><label for="playerTtsGroupId">Group ID</label>'+field("playerTtsGroupId")+'placeholder="選填"></div>' : '';
+  return `<div class="line-story-page ai-page">
+    <section class="ai-summary">
+      <div class="ai-profile">
+        <span class="ai-logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 38 38" fill="currentColor">
+            <path d="M16.1 7.8c.3-1.5 2.2-1.5 2.5 0 1.8 9 2.9 10 11.3 11.8 1.5.3 1.5 2.1 0 2.4-8.4 1.7-9.5 2.9-11.3 11.3-.3 1.5-2.2 1.5-2.5 0C14.4 25 13.3 23.7 4.8 22c-1.5-.3-1.5-2.1 0-2.4 8.5-1.8 9.6-2.9 11.3-11.8Z"/>
+            <path d="M29.7 2.7c.2-.9 1.2-.9 1.4 0 1 4.5 1.5 5 5.5 6 .9.2.9 1.1 0 1.3-4 .9-4.5 1.3-5.5 5.7-.2.9-1.2.9-1.4 0-.9-4.4-1.4-4.8-5.5-5.7-.9-.2-.9-1.1 0-1.3 4.1-1 4.6-1.5 5.5-6Z"/>
+          </svg>
+        </span>
+        <div><strong data-ai-provider></strong><span data-active-model></span></div>
+      </div>
+    </section>
+    <form id="playerApiForm">
+      <div data-model-service></div>
+      <section>
+        <h3>語音服務<span>選填</span></h3>
+        <div class="ai-group">
+          <div class="ai-row ai-select"><label for="playerTtsProvider">服務商</label>
+            <select id="playerTtsProvider"><option value="gulugulu">GuluGulu／FuwaFuwa</option><option value="minimax">MiniMax</option></select>
+          </div>
+          <div class="ai-row"><label for="playerTtsApiKey">語音 API Key</label>${field("playerTtsApiKey")}type="password" placeholder="輸入金鑰">
+            <button class="ai-eye" type="button" data-voice-key aria-label="顯示語音金鑰">${eye}</button>
+          </div>
+          <div class="ai-row"><label for="playerTtsVoiceId">音色 ID</label>${field("playerTtsVoiceId")}placeholder="Voice ID"></div>
+          <div data-minimax>
+            ${group}
+            <div class="ai-row ai-select"><label for="playerTtsBaseUrl">服務區域</label>
+              <select id="playerTtsBaseUrl"><option value="https://api.minimax.io">海外站</option><option value="https://api.minimaxi.com">中國站</option><option value="https://api-uw.minimax.io">美國西部</option></select>
+            </div>
+            <div class="ai-row"><label for="playerTtsModel">語音模型</label>${field("playerTtsModel")}placeholder="speech-2.8-turbo"></div>
+            <div class="ai-row"><label for="playerTtsSpeed">語速</label>${field("playerTtsSpeed")}type="number" inputmode="decimal" min="0.5" max="2" step="0.05" placeholder="0.5–2.0"></div>
+          </div>
+        </div>
+        <p class="ai-foot" data-voice-hint></p>
+      </section>
+      <section><div class="ai-group">
+        <button type="button" class="ai-action" data-ai-api-action="test">檢查連線</button>
+        <button type="button" class="ai-action" data-ai-api-action="clear">清除本機 API 設定</button>
+      </div>
+      <p class="ai-foot">設定儲存在此裝置的瀏覽器。${edition} 會透過專用伺服器將請求轉送給妳選擇的服務商。建議使用可限額、可撤銷的專用金鑰。檢查連線會傳送簡短訊息，可能產生費用。</p></section>
+    </form>
+  </div>`;
+}
+
 function mount(form, saved, normalize, requestList) {
   const host = form.querySelector("[data-model-service]");
   host.innerHTML = `
-    <label class="line-story-label" for="playerApiProvider">API 服務商</label>
-    <select class="line-story-select" id="playerApiProvider">
-      <option value="deepseek">DeepSeek</option>
-      <option value="openai">OpenAI</option>
-      <option value="custom">中轉站（OpenAI 相容）</option>
-    </select>
-    <label class="line-story-label" for="playerApiBaseUrl">API 網址（Base URL）</label>
-    <input class="line-story-input" id="playerApiBaseUrl" placeholder="https://api.example.com/v1" inputmode="url"
-      autocomplete="off" autocapitalize="none" spellcheck="false">
-    <p class="relay-note" data-relay>只填 HTTPS 網域會補上 /v1，也能貼完整的 /chat/completions 網址</p>
-    <label class="line-story-label" for="playerApiKey">API Key</label>
-    <div class="relay-row">
-      <input class="line-story-input" id="playerApiKey" type="password" autocomplete="off" autocapitalize="none"
-        spellcheck="false" required>
-      <button type="button" data-ai-api-action="toggle-key">顯示</button>
-    </div>
-    <p class="relay-note" data-relay>請使用信任的中轉站和專用 Key。儲存後，聊天內容和傳給角色的圖片會送到該站</p>
-    <button type="button" id="relayLoad">讀取可用模型</button>
-    <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
-    <label class="line-story-label" for="playerApiModel">聊天模型</label>
-    <div class="relay-row">
-      <input class="line-story-input" id="playerApiModel" maxlength="120" autocapitalize="none" autocomplete="off"
-        spellcheck="false" placeholder="請讀取模型清單後選擇" readonly required>
-      <button type="button" data-pick="playerApiModel" aria-label="選擇聊天模型" aria-haspopup="dialog">選擇</button>
-    </div>
-    <label class="line-story-label" for="playerApiVisionModel">圖片理解模型（選填）</label>
-    <div class="relay-row">
-      <input class="line-story-input" id="playerApiVisionModel" maxlength="120" autocapitalize="none" autocomplete="off"
-        spellcheck="false" placeholder="留空沿用聊天模型" readonly>
-      <button type="button" data-pick="playerApiVisionModel" aria-label="選擇圖片理解模型" aria-haspopup="dialog">選擇</button>
-    </div>
-    <p class="relay-note">模型清單依妳的 API Key 即時讀取；圖片模型可留空沿用聊天模型</p>
-    <label class="line-story-label" for="playerApiTemperature">Temperature（創意程度） <span id="playerApiTemperatureValue"></span></label>
-    <input class="line-story-input" id="playerApiTemperature" type="range" min="0" max="2" step="0.05" value="0.9">
-    <p class="relay-note">0 較穩定，數值越高變化越多；不支援此參數的模型會自動省略</p>
+    <section>
+      <h3>模型服務</h3>
+      <div class="ai-group">
+        <div class="ai-row ai-select"><label for="playerApiProvider">API 服務商</label>
+          <select id="playerApiProvider"><option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option><option value="custom">中轉站（OpenAI 相容）</option></select>
+        </div>
+        <div class="ai-row"><label for="playerApiBaseUrl">API 網址</label>${field("playerApiBaseUrl")}placeholder="https://api.example.com/v1" inputmode="url"></div>
+        <div class="ai-row"><label for="playerApiKey">API Key</label>${field("playerApiKey")}type="password" required>
+          <button type="button" class="ai-eye" data-ai-api-action="toggle-key" aria-label="顯示金鑰">${eye}</button>
+        </div>
+        <button type="button" id="relayLoad" class="ai-action">讀取可用模型</button>
+      </div>
+      <p class="relay-note" data-relay>可貼上 HTTPS 網域或完整的 /chat/completions 網址。請使用信任的中轉站及專用金鑰，聊天內容和傳給角色的圖片會傳送至該站。</p>
+      <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
+      <p class="ai-foot">使用自己的 API Key，費用由服務商計算。</p>
+    </section>
+    <section>
+      <h3>模型與回覆</h3>
+      <div class="ai-group">
+        <div class="ai-row ai-pick"><label for="playerApiModel">聊天模型</label>${field("playerApiModel")}maxlength="120" placeholder="選擇模型" readonly tabindex="-1" required>
+          <button type="button" data-pick="playerApiModel" aria-label="選擇聊天模型" aria-haspopup="dialog"></button>
+        </div>
+        <div class="ai-row ai-pick"><label for="playerApiVisionModel">圖片理解</label>${field("playerApiVisionModel")}maxlength="120" placeholder="沿用聊天模型" readonly tabindex="-1">
+          <button type="button" data-pick="playerApiVisionModel" aria-label="選擇圖片理解模型，留空則沿用聊天模型" aria-haspopup="dialog"></button>
+        </div>
+        <div class="ai-range">
+          <label for="playerApiTemperature">創意程度（Temperature）<span id="playerApiTemperatureValue"></span></label>
+          <input id="playerApiTemperature" aria-describedby="playerTemperatureHint" type="range" min="0" max="2" step="0.05" value="0.9">
+          <div aria-hidden="true"><span>穩定</span><span>多變</span></div>
+        </div>
+      </div>
+      <p class="ai-foot" id="playerTemperatureHint">調低時，角色對同一句話的回覆會比較一致。調高時，回覆更有變化，偶爾也會離題。模型不支援時，這項設定不會生效。</p>
+    </section>
     <dialog id="relayPicker" aria-labelledby="relayTitle">
       <div class="relay-header">
         <strong id="relayTitle"></strong>
@@ -54,7 +99,10 @@ function mount(form, saved, normalize, requestList) {
   const provider = get("playerApiProvider"), base = get("playerApiBaseUrl"), key = get("playerApiKey");
   const chat = get("playerApiModel"), vision = get("playerApiVisionModel"), temperature = get("playerApiTemperature"), temperatureValue = get("playerApiTemperatureValue");
   temperature.value = String(saved.temperature ?? 0.9);
-  const updateTemperatureLabel = () => temperatureValue.textContent = Number(temperature.value).toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+  function updateTemperatureLabel() {
+    temperatureValue.textContent=String(+temperature.value);
+    temperature.style.setProperty("--fill", (50 * temperature.value) + "%");
+  }
   updateTemperatureLabel(); temperature.addEventListener("input",updateTemperatureLabel);
   const load = get("relayLoad"), status = get("relayStatus"), picker = get("relayPicker");
   const search = get("relaySearch"), results = get("relayResults");
@@ -62,15 +110,38 @@ function mount(form, saved, normalize, requestList) {
   const page = form.closest(".line-story-page");
   const cache = page.querySelector("[data-ds-cache]");
   const name = {deepseek:"DeepSeek", openai:"OpenAI", custom:"中轉站"}[saved.provider];
-  page.querySelector("[data-active-model]").textContent = saved.apiKey && saved.model
-    ? "使用中　" + name + " · " + saved.model : "尚未設定 API";
+  const connected = !!(saved.apiKey && saved.model);
+  page.querySelector("[data-ai-provider]").textContent = connected ? name : "連接 AI 服務";
+  const model = page.querySelector("[data-active-model]");
+  model.textContent = connected ? saved.model : "使用自己的 API Key";
+  model.classList.toggle("is-active",connected);
+  const voice=form.querySelector("#playerTtsProvider"),mini=form.querySelector("[data-minimax]");
+  for(const el of form.querySelectorAll('[id^="playerTts"]')){
+    const value=saved[el.id.slice(6).replace(/^T/,"t")];
+    if(value!=null)el.value=String(value);
+  }
+  const voiceKey=form.querySelector("#playerTtsApiKey"),voiceButton=form.querySelector("[data-voice-key]");
+  function voiceMode(){
+    mini.hidden=voice.value!=="minimax";
+    mini.querySelectorAll("input,select").forEach(el=>el.disabled=mini.hidden);
+    form.querySelector("[data-voice-hint]").textContent=mini.hidden
+      ?"不設定語音服務也能使用文字聊天。"
+      :"請輸入 MiniMax 提供的音色 ID，語速範圍為 0.5 至 2.0。"+(mini.querySelector("#playerTtsGroupId")?"若有 Group ID，請一併填寫。":"");
+    voiceKey.type="password";
+    voiceButton.setAttribute("aria-label","顯示語音金鑰");
+  }
+  voice.addEventListener("change",voiceMode);
+  voiceMode();
+  voiceButton.addEventListener("click",()=>{
+    voiceKey.type=voiceKey.type==="password"?"text":"password";
+    voiceButton.setAttribute("aria-label",voiceKey.type==="password"?"顯示語音金鑰":"隱藏語音金鑰");
+  });
   // Keep the original behavior of legacy custom URLs that had no /v1.
   const initial = {...saved};
   if (saved.provider === "custom") initial.baseUrl = relayEndpoints(saved.baseUrl)?.base || saved.baseUrl;
   const drafts = new Map([[saved.provider, initial]]);
   let active, target, pending, boundOrigin;
   let models = [];
-  choices.forEach(button => button.disabled = true);
 
   function notice(text, error = false) {
     status.textContent = text;
@@ -81,7 +152,6 @@ function mount(form, saved, normalize, requestList) {
     pending = null;
     if (picker.open) picker.close();
     results.replaceChildren();
-    choices.forEach(button => button.disabled = true);
     models = [];
     load.disabled = false;
     load.textContent = "讀取可用模型";
@@ -92,7 +162,7 @@ function mount(form, saved, normalize, requestList) {
   }
   function hideKey() {
     key.type = "password";
-    host.querySelector('[data-ai-api-action="toggle-key"]').textContent = "顯示";
+    host.querySelector('[data-ai-api-action="toggle-key"]').setAttribute("aria-label","顯示金鑰");
   }
   function switchProvider(value) {
     if (active) drafts.set(active, {apiKey:key.value, baseUrl:base.value, model:chat.value, visionModel:vision.value, temperature:temperature.value});
@@ -102,7 +172,7 @@ function mount(form, saved, normalize, requestList) {
     const custom = value === "custom";
     base.readOnly = !custom;
     host.querySelectorAll("[data-relay]").forEach(el => el.hidden = !custom);
-    host.querySelector('label[for="playerApiBaseUrl"]').textContent = custom ? "中轉站網址（Base URL）" : "API 網址（Base URL）";
+    host.querySelector('label[for="playerApiBaseUrl"]').textContent = custom ? "中轉站網址" : "API 網址";
     if (cache) cache.hidden = value !== "deepseek";
     base.value = draft.baseUrl;
     key.value = draft.apiKey;
@@ -188,7 +258,11 @@ function mount(form, saved, normalize, requestList) {
     filter();
     picker.showModal();
   }
-  choices.forEach(button => button.addEventListener("click", () => choose(get(button.dataset.pick))));
+  choices.forEach(button => button.addEventListener("click", () => {
+    const input = get(button.dataset.pick);
+    if (models.length) choose(input);
+    else requestModels(input);
+  }));
   host.querySelector("[data-close]").addEventListener("click", () => picker.close());
   picker.addEventListener("click", event => {
     if (event.target !== picker) return;
@@ -199,7 +273,8 @@ function mount(form, saved, normalize, requestList) {
   search.addEventListener("input", filter);
   search.addEventListener("keydown", event => { if (event.key === "Enter") event.preventDefault(); });
 
-  load.addEventListener("click", async () => {
+  load.addEventListener("click", () => requestModels(chat));
+  async function requestModels(input) {
     if (pending || !prepare(msg => notice(msg, true))) return;
     if (!key.value.trim()) { notice("請先填入 API Key", true); return; }
     if (active === "custom" && !base.value.trim()) { notice("請先填入中轉站網址", true); return; }
@@ -218,9 +293,8 @@ function mount(form, saved, normalize, requestList) {
         return;
       }
       models = data.models;
-      choices.forEach(button => button.disabled = false);
-      notice((data.truncated ? "顯示前 " : "已讀取 ") + models.length + " 個模型，點「選擇」可搜尋");
-      if (form.getClientRects().length && form.closest("#appWindow")?.classList.contains("visible")) choose(chat);
+      notice((data.truncated ? "顯示前 " : "已讀取 ") + models.length + " 個模型");
+      if (form.getClientRects().length && form.closest("#appWindow")?.classList.contains("visible")) choose(input);
     } catch {
       if (controller === pending) notice("無法讀取模型清單，請稍後再試", true);
     } finally {
@@ -231,8 +305,8 @@ function mount(form, saved, normalize, requestList) {
         load.textContent = models.length ? "更新模型清單" : "讀取可用模型";
       }
     }
-  });
+  }
   return prepare;
 }
 
-window.RelaySettings = {mount};
+window.RelaySettings = {layout,mount};
