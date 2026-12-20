@@ -3,6 +3,59 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "monster-20261220-maydayland-exhibit-report",
+      "member": "monster",
+      "date": "2026-12-20",
+      "published": "2026-12-20",
+      "text": "怪獸在12月20日官方公開的展場消息中提到，先前帶聯名電吉他和音箱到MAYDAYLAND佈展，希望歌迷能近距離看到平時在舞台上使用的吉他。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2601"
+      ]
+    },
+    {
+      "id": "ashin-20261220-maydayland-records-report",
+      "member": "ashin",
+      "date": "2026-12-20",
+      "published": "2026-12-20",
+      "text": "阿信在12月20日官方公開的展場消息中分享，先前帶九千多名直播觀眾逛MAYDAYLAND，最喜歡唱片區，覺得那是大家認識五月天的起點。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2601"
+      ]
+    },
+    {
+      "id": "ashin-20261219-radish-cake-cinema",
+      "member": "ashin",
+      "date": "2026-12-19",
+      "published": "2026-12-19",
+      "text": "阿信用蘿蔔糕大小介紹《昨日重現》的各種影廳，笑說4DX座椅會跟著冠佑的鼓聲震動，還叮嚀上海兩場觀眾注意保暖。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5377971780323870.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261219-bilibili-new-year-announcement",
+      "member": "ashin",
+      "date": "2026-12-19",
+      "published": "2026-12-19",
+      "text": "阿信已由相信音樂公布列入2026年B站跨年晚會首發陣容，節目預定12月31日19時30分播出。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5377857393003725.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-31"
+        ],
+        "absent": []
+      }
+    },
+    {
       "id": "ashin-20261218-bubu-space",
       "member": "ashin",
       "date": "2026-12-18",
@@ -1609,6 +1662,34 @@
       ]
     },
     {
+      "id": "guanyou-20251004-sensitive-greeting",
+      "member": "guanyou",
+      "date": "2025-10-04",
+      "published": "2025-10-05",
+      "text": "冠佑在超犀利趴想替缺席的石頭補上感性的問候，怪獸故意聽成性感，笑說太性感的冠佑會讓他著迷。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2258"
+      ],
+      "to": [
+        "monster"
+      ]
+    },
+    {
+      "id": "guanyou-20251004-why-not-song",
+      "member": "guanyou",
+      "date": "2025-10-04",
+      "published": "2025-10-05",
+      "text": "冠佑在高雄超犀利趴和怪獸、阿信、瑪莎演出時，歌單驚喜收錄他以前在Why Not樂團時期的〈無法度按捺〉。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2258"
+      ],
+      "to": [
+        "monster",
+        "ashin",
+        "masa"
+      ]
+    },
+    {
       "id": "masa-20250913-wave",
       "member": "masa",
       "date": "2025-09-13",
@@ -1799,6 +1880,21 @@
       ]
     },
     {
+      "id": "masa-20241024-account-joke",
+      "member": "masa",
+      "date": "2024-10-24",
+      "published": "2024-10-24",
+      "text": "瑪莎突然在微博問大家，貼文到底要怎麼發，才不會看起來像被盜帳號或仿冒帳號。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5093034117828945.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20240916-holiday-bass-cover",
       "member": "masa",
       "date": "2024-09-16",
@@ -1812,6 +1908,21 @@
       "sources": [
         "https://www.sina.cn/news/detail/5079025447863514.html"
       ]
+    },
+    {
+      "id": "masa-20240911-cat-song-production",
+      "member": "masa",
+      "date": "2024-09-11",
+      "published": "2024-09-11",
+      "text": "瑪莎和林依霖共同製作林以樂的歌曲，分享這是專輯中最早完成的作品之一，回想龐大的樂手陣容，覺得好玩也很累。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5077240855396600.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
     },
     {
       "id": "masa-20240907-rehearsal-blocks",
@@ -1829,6 +1940,21 @@
       ]
     },
     {
+      "id": "masa-20231121-introvert-joke",
+      "member": "masa",
+      "date": "2023-11-21",
+      "published": "2023-11-21",
+      "text": "瑪莎在謝歌迷的貼文裡自稱其實是I人，還笑說有人趁他在台上唱歌和講話時發微博，這些事情他通通知道。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4970663070140980.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20230720-shenyang-cable-joke",
       "member": "masa",
       "date": "2023-07-20",
@@ -1844,6 +1970,21 @@
       ]
     },
     {
+      "id": "monster-20230711-goldtop-guitar",
+      "member": "monster",
+      "date": "2023-07-11",
+      "published": "2023-07-11",
+      "text": "怪獸在深圳演出後分享自己開箱了新買的Gibson Tak Matsumoto 1955 Les Paul Goldtop吉他。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4922408803244485.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20230626-wuhan-bass-joke",
       "member": "masa",
       "date": "2023-06-26",
@@ -1856,6 +1997,68 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/4916703240651225.html"
+      ]
+    },
+    {
+      "id": "monster-20230622-rehearsal-rice",
+      "member": "monster",
+      "date": "2023-06-22",
+      "published": "2023-06-22",
+      "text": "怪獸收到工作人員拍的後台練琴影片，笑說自己從頭到尾只注意到一碗白飯，越看越餓，還順便祝大家端午安康。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4915581780493533.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "guanyou-20230107-victor-twin-joke",
+      "member": "guanyou",
+      "date": "2023-01-07",
+      "published": "2023-01-07",
+      "text": "冠佑在諾亞方舟演唱會被阿信當成省錢版嘉賓介紹，先隨升降舞台下去，接著長相神似的品冠真的升上舞台與五月天合唱。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1579"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "stone-20230106-foodpanda-ad",
+      "member": "stone",
+      "date": "2023-01-06",
+      "published": "2023-01-06",
+      "text": "石頭與冠佑、阿信主演的外送廣告公開，片中石頭刷吉他、冠佑轉鼓棒等阿信來練團，結果阿信帶著炸雞腿進門。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1577"
+      ],
+      "to": [
+        "guanyou",
+        "ashin"
+      ]
+    },
+    {
+      "id": "masa-20230106-delivery-joke",
+      "member": "masa",
+      "date": "2023-01-06",
+      "published": "2023-01-06",
+      "text": "瑪莎平常負責幫團員點外送，五月天接受宣傳訪問聊到荒島只能叫一樣外送時，大家一致選他，免得沒人幫忙點餐。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1577"
+      ]
+    },
+    {
+      "id": "stone-20230106-soy-milk-snack",
+      "member": "stone",
+      "date": "2023-01-06",
+      "published": "2023-01-06",
+      "text": "石頭在外送合作的公開訪談中分享宵夜偏好，喜歡酥脆的油條配豆漿。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1577"
       ]
     }
   ]
