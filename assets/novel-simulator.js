@@ -1425,6 +1425,12 @@
       }else scrolls[edition]=find(".nv-scroll").scrollTop;
       return generate("rewrite",current().action||"",current().jumpTo||"");
     }
+    function dismissPreview(){
+      // A result delivered in a hidden tab is kept for notifications.
+      // Picking a version acknowledges that exact result, not a later job.
+      const done=jobs?.byRun(run.id);
+      if(done?.done&&done.redraft&&done.id===run.receivedChapter)jobs.consume(done);
+    }
     async function adoptEdition(){
       const choice=editions[edition];
       if(!choice||!edition)return;
@@ -1432,7 +1438,7 @@
       try{
         await persist({...run,chapterCandidate:undefined,chapterAction:undefined,draft:"",draftPicks:[],...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
         if(!visible())return;
-        picks=[];reader();env.toast?.("已採用這一版");
+        dismissPreview();picks=[];reader();env.toast?.("已採用這一版");
         if(run.history.length%10===0&&!choice.summary)await fillSummaries(run.history.length,true);
       }finally{if(!controller)busy=false}
     }
@@ -1465,8 +1471,16 @@
         unfollow();
         stop();
         if(!next)return refresh();
-        run=next;
         if(!event.hidden)jobs.consume(r);
+        // Another tab may have advanced this story or adopted a different
+        // edition at the same chapter number. Never leave the old buttons
+        // bound to the newer save, including after a failed request.
+        if(event.error&&next.rev!==run.rev||!event.error&&next.receivedChapter!==r.id){
+          showSaved(next);
+          report(event.error||"這一局已有新進度，已開啟最新存檔");
+          return;
+        }
+        run=next;
         if(event.error){
           if(view==="reader"&&find("[data-input]")){
             // The same chapter is still open. Its selections are separate
@@ -1498,9 +1512,14 @@
       const item=await db.get(id);
       if(!visible()||serial!==ticket)return;
       if(!item)return refresh("shelf");
+      const r=jobs?.byRun(id);
+      showSaved(item,r);
+      if(r)follow(r);
+    }
+    function showSaved(item,r){
       run=item;
       picks=current()?.progress?.step==="free"&&Array.isArray(item.draftPicks)?item.draftPicks.slice(0,3):[];
-      const r=jobs?.byRun(id);
+      readerTop=0;
       const place=takePlace(item);
       if(run.history.length){
         // A successful background job owns the new chapter. Only an
@@ -1517,7 +1536,6 @@
       }
       else if(!run.book)run.atRoles&&run.roleSheet?roleForm():setup();
       else run.plan?review():setup();
-      if(r)follow(r);
     }
     async function generate(task,action="",jumpTo=""){
       if(!env.configured())throw problem("請先在設定連接 AI 模型，妳的劇本可以先儲存");
@@ -1626,7 +1644,7 @@
       if(a==="rewrite"&&["reader","versions"].includes(view))return rewrite();
       if(view==="versions"){
         if(a==="keep"){
-          reader();find(".nv-scroll").scrollTop=readerTop;return;
+          dismissPreview();reader();find(".nv-scroll").scrollTop=readerTop;return;
         }
         if(a==="adopt")return adoptEdition();
         if(a==="edition"&&editions[Number(v)]){

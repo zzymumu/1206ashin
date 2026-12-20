@@ -90,13 +90,19 @@ test("reader restores only the matching unsent turn and never overwrites a backg
     // A rewrite remains a preview until adopted.
     await press("rewrite");await page.waitForFunction(()=>window.finish);
     await page.evaluate(()=>{
+      Object.defineProperty(document,"hidden",{value:true,configurable:true});
       finish({state:"ready",body:{chapter:{
         scene:"車鈴響了。靠近馬路的裁縫鋪前停了一輛藍色單車，少年從車籃拿出摺好的信紙，往店裡探了探頭。櫃檯後的小學徒伸手指著門旁的告示。",
         choices:["讀告示","問路","等一會"]
       }}});
       window.finish=null;
     });
+    await page.waitForSelector('[data-view="versions"]');
+    await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event("visibilitychange"))});
     await press("keep");assert.deepEqual(await state(),mark);
+    assert.equal(await page.evaluate(()=>!!NovelJobs.byRun(runId)),false);
+    await press("library");await press("resume");
+    assert.deepEqual(await state(),mark);
 
     // Returning to a failed background jump must restore the original
     // chapter, selection, free text and destination, without resubmitting.
@@ -181,5 +187,29 @@ test("reader restores only the matching unsent turn and never overwrites a backg
     });
     await press("resume");assert.deepEqual(await state(),blank);
     assert.match(await page.locator("article").innerText(),/另有隱情/);
+
+    // An edit in another tab replaces this very chapter while the stale
+    // answer is in flight. Both the displayed scene and actions must reload.
+    await page.locator("[data-input]").fill("追查信封");
+    await press("send");await page.waitForFunction(()=>window.finish);
+    await page.evaluate(async()=>{
+      const latest=await db.get(runId);
+      latest.history[latest.history.length-1]={
+        scene:"窗外有個人正在敲玻璃。",choices:["敲回去","拉上窗簾","打開窗戶"],
+        progress:{step:"free",place:"屋內",when:"晚上"}
+      };
+      latest.draft="先開燈";latest.draftPicks=["敲回去"];
+      delete latest.chapterAction;
+      await db.save(latest);
+      finish({state:"ready",body:{chapter:{scene:"這是過期回覆"}}});
+      window.finish=null;
+    });
+    await page.waitForSelector(".nv-alert:not([hidden])");
+    assert.match(await page.locator("article").innerText(),/正在敲玻璃/);
+    assert.match(await page.locator(".nv-choice").first().innerText(),/敲回去/);
+    assert.deepEqual(await state(),{top:0,draft:"先開燈",picks:["0"]});
+    await press("send");await page.waitForFunction(()=>window.finish);
+    assert.equal(await page.evaluate(()=>action),"敲回去；先開燈");
+    await press("stop");
   }finally{await browser.close()}
 });

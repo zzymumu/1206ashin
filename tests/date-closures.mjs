@@ -95,7 +95,41 @@ test("a group can close its own plans without wiping an unseen private plan",()=
   assert.equal(current().nextTime,prior.nextTime);
   api.save(group,{characters:[{characterId:lead,nextTime:"大家去夜市"}]});
   cancel();
-  assert.equal(current().nextTime,"");
+  assert.equal(group.linePersonal[lead].nextTime,undefined);
+  assert.equal(current().nextTime,prior.nextTime);
   assert.equal(current().unresolved,prior.unresolved);
   assert.equal(api.payload(api.key,group.ids,group).characters.length,0);
+});
+
+test("each group keeps its own pending plans without replacing one-on-one promises",()=>{
+  const {api,scene,update,current}=phone();
+  update(prior);
+  const group={...scene,ids:[lead,"masa"],linePersonal:{},createdAt:15,
+    turns:[{role:"assistant",content:"大家討論要不要去夜市。"}]};
+  api.save(group,{characters:[{characterId:lead,nextTime:"大家去夜市",unresolved:"小吃還沒選好",jealousy:"在意瑪莎"},
+    {characterId:"masa",nextTime:"下次介紹一間店"}]});
+  assert.equal(current().nextTime,prior.nextTime);
+  assert.equal(current().unresolved,prior.unresolved);
+  assert.equal(current().jealousy,prior.jealousy);
+  const record=api.archive(group);
+  assert.equal(record.linePersonal[lead].nextTime,"大家去夜市");
+  assert.match(api.recall(lead,false,"夜市",false),/大家去夜市/);
+  assert.doesNotMatch(api.recall(lead,false,"夜市",false),/介紹一間店/);
+  assert.doesNotMatch(api.recall("masa",false,"夜市",false),/大家去夜市|小吃還沒選好/);
+  assert.doesNotMatch(api.recall("group",true,"夜市",false,group.ids),/大家去夜市|小吃還沒選好|介紹一間店/);
+  const next={...group,createdAt:16,archiveId:"other",linePersonal:{},turns:[]};
+  api.save(next,{characters:[{characterId:lead,clearFields:["nextTime","unresolved","jealousy"]}]});
+  assert.equal(current().nextTime,prior.nextTime);
+  assert.equal(record.linePersonal[lead].nextTime,"大家去夜市");
+});
+
+test("archiving cannot turn a mixed-player visit or personal note into a current player's LINE memory",()=>{
+  const {api,scene}=phone();
+  scene.turns=[{role:"assistant",content:"這是別人的約會",roleOwner:"player:bob"}];
+  assert.equal(api.archive(scene),null);
+  scene.turns=[{role:"assistant",content:"一起去公園。"}];
+  scene.linePersonal={[lead]:{roleOwner:"player:bob",notes:["另一位玩家的心事"],nextTime:"舊帳號的約定"}};
+  const record=api.archive(scene);
+  assert.match(JSON.stringify(record),/一起去公園/);
+  assert.doesNotMatch(JSON.stringify([record,api.state(scene.key)]),/別人的約會|另一位玩家的心事|舊帳號的約定/);
 });

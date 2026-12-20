@@ -19,10 +19,13 @@ const client=[
   part('  function lineCallHistoryStorageId()', '  function lineCallHistoryFallbackKey()'),
   part('  let roleRoomId=', '  const roleAvatarDrafts='),
   part('  function voomName(', '  function lineVoomComposerHtml('),
+  part('  async function lineReplyRoleSnapshot(', '  // Prepare the turn in page memory.'),
+  part('  function linePurchaseNoticeForModel(', '  function lineMessageContextSuffix('),
   part('  async function roleReply(', '  async function roleKickMember('),
   part('  function crossSurfaceRecallScore(', '  function dateMemoryClean('),
   part('  function lineStorySaveLocalKeyAllowed(', '  async function lineStorySaveReadAllFromDb('),
   `({key:roleKey,hkey:roleHistoryKey,legacy:roleLegacyKey,history:id=>roleRead(roleHistoryKey(id),[]),catalog:roleCatalog,allowed:lineStorySaveLocalKeyAllowed,
+     snapshot:lineReplyRoleSnapshot,
      recall:(id,q='',room=id)=>roleMemoryContext([id],q,room,true,900),
      send:(id,...args)=>{roleRoomId=id;return roleReply(...args)}})`
 ].join('\n');
@@ -99,6 +102,101 @@ test('DM → group → DM through roleReply, /chat and separate model calls',asy
   assert.doesNotMatch(prompt(a),/乙方保密|冒名訊息/);
   await x.send(c,'幾點呀');
   assert.doesNotMatch(prompt(c),/九點見|私約CODE|乙方保密/);
+});
+test('private follow-up sees the recent arrangement in order, only in the right member prompt',async()=>{
+  const x=open();x.seed();
+  const chat=['周六傍晚到淡水碼頭放風箏','好，我帶線','改到周日早上','好呀','昨晚下雨了','今天天晴','吃了拉麵','有加蔥','貓咪睡了','嗯哼'];
+  x.put(a,[...chat.map((text,i)=>row(text,10,{speaker:i%2?a:'user'})),
+    row('不許讀取',11,{visibleTo:[b]}),row('送出失敗',12,{deliveryStatus:'failed'}),
+    row('別人的私事',13,{roleOwner:'player:P2'}),row('已經收回',14,{recalled:true})]);
+  x.put(b,[row('另約山頂',13)]);
+  await x.send('g','@小雨 還記得私聊那件事嗎？');
+  assert.match(prompt(a),/淡水碼頭.*改到周日.*吃了拉麵.*嗯哼/);
+  assert.doesNotMatch(prompt(a),/不許讀取|送出失敗|另約山頂|別人的私事|已經收回/);
+  assert.doesNotMatch(prompt(b),/淡水碼頭|改到周日|吃了拉麵/);
+  assert.match(prompt(b),/另約山頂/);
+  assert.match(x.recall(a,'还记得那天的私讯吗','g'),/淡水碼頭/);
+  x.put(a,[row('遠洋行李放哪裡',1),row('三號櫃旁',2,{speaker:a}),
+    ...Array.from({length:13},(_,i)=>row('閒聊'.repeat(90),3+i))]);
+  assert.match(x.recall(a,'私聊提過的遠洋行李呢？','g'),/遠洋行李[\s\S]*三號櫃旁/);
+});
+test('an unaddressed outburst reaches the recent confidant without naming the private incident',async()=>{
+  const x=open(),cat=catalog(),now=Date.now();
+  cat.friends.fourth={...named('fourth'),name:'小四'};
+  cat.friends.fifth={...named('fifth'),name:'小五'};
+  cat.groups.g.members=[a,b,c,'fourth','fifth'];x.seed(cat);
+  x.ctx.linePersonaPayload=async()=>({});
+  const exchange=['刚才被同事放鸽子了','在门口等多久了？','半小时','进来坐好不好','我进来了','先喝口水','嗯','在这陪你'];
+  const direct=exchange.map((text,i)=>row(text,now-50000+i*1000,{speaker:i%2?'fifth':'user',privateMeta:'never forward'}));
+  x.put('fifth',direct);
+  x.put(b,[row('另一回事',now-60000),row('知道了',now-59000,{speaker:b})]);
+  x.put(c,[row('誤導的最新假對話',now-3000,{roleOwner:'player:P2'}),row('收到',now-2000,{speaker:c})]);
+  const outburst='以后谁约我都不去了';
+  x.put('g',[row(outburst,now,{id:'live',visibleTo:cat.groups.g.members})]);
+  const snap=await x.snapshot('g','live');
+  assert.equal(snap.recallSpeakerIds[0],'fifth');
+  assert.match(snap.memberMemories.fifth,/放鸽子.*半小时.*先喝口水.*在这陪你/s);
+  assert.doesNotMatch(JSON.stringify(snap),/never forward|includedRows|誤導的最新假對話/);
+  assert.doesNotMatch(JSON.stringify(snap.transcript),/放鸽子/);
+  x.put('g',[]);
+  for(const text of [outburst,'我真的服了','算了，回家！']){
+    await x.send('g',text);
+    assert.equal(prompt('fifth').split('放鸽子').length-1,1);
+    assert.doesNotMatch(prompt('fifth'),/另一回事|never forward/);
+    for(const p of prompts)if(p.speaker!=='fifth')assert.doesNotMatch(p.text,/放鸽子|半小时|在这陪你/);
+  }
+  x.put('g',[row('@小五 '+outburst,now,{id:'asking'})]);
+  assert.match((await x.snapshot('g','asking')).memberMemories.fifth,/放鸽子/);
+  x.put('g',[row('@小四 聊聊吧',now,{id:'tagged'})]);
+  assert.ok(!(await x.snapshot('g','tagged')).recallSpeakerIds.includes('fifth'));
+  x.put('g',[row(outburst,now,{id:'late'})]);
+  x.put('fifth',direct.map(m=>({...m,time:m.time-31*60000})));
+  x.put(b,[]);
+  assert.ok(!(await x.snapshot('g','late')).recallSpeakerIds.includes('fifth'));
+});
+test('group tone stays per speaker in both foreground prompts and background snapshots',async()=>{
+  const x=open();x.seed();
+  x.ctx.linePersonaPayload=async()=>({});
+  const angry=row('我真的生你的氣',Date.now()-4000);
+  for(const [chat,phrase] of [
+    [[angry],'克制'],
+    [[angry,row('我需要冷靜',Date.now()-3000)],'留空間'],
+    [[angry,row('對不起',Date.now()-2000,{speaker:a})],'還沒完全和好']
+  ]){
+    x.put(a,chat);
+    const text='晚安';
+    x.put('g',[row(text,15,{id:'last',visibleTo:[a,b]})]);
+    const snap=await x.snapshot('g','last');
+    assert.ok(snap.memberMemories[a]?.startsWith('【群內語氣】'));
+    assert.ok(snap.memberMemories[a].includes(phrase));
+    assert.doesNotMatch(JSON.stringify(snap.transcript),/群內語氣/);
+    assert.doesNotMatch(snap.memberMemories[b]||'',/群內語氣/);
+    await x.send('g',text);
+    assert.ok(prompt(a).includes(phrase));
+    assert.doesNotMatch(prompt(b),/群內語氣|生你的氣|我需要冷靜/);
+    assert.doesNotMatch(JSON.stringify(x.rows('g')),/群內語氣/);
+  }
+  await x.send(a,'你好');
+  assert.doesNotMatch(prompt(a),/群內語氣/);
+  x.put(a,[angry,row('我們和好了',Date.now())]);
+  await x.send('g','早安');
+  assert.doesNotMatch(prompt(a),/群內語氣/);
+});
+test('mixed groups use only the merchant when recalling legacy purchase notices',async()=>{
+  const x=open(),cat=catalog();cat.groups.g.members=[a,'monster'];x.seed(cat);
+  x.ctx.LINE_GROUP_MEMBERS=[{id:'monster',nickname:'怪獸'}];
+  x.ctx.lineVoomAcceptedMemberIds=()=>['monster'];
+  x.ctx.lineGroupMemberDisplayName=()=> '怪獸';
+  x.ctx.lineGroupMember=()=>({nickname:'怪獸'});
+  x.ctx.lineStore={chats:{monster:{messages:[
+    {id:'card-purchase-1',role:'assistant',roleOwner:'player:P1',time:1,purchaseMerchant:'ÉCRIN',content:'暗紅小珍珠',text:'藍寶石戒指'},
+    {id:'second',role:'assistant',roleOwner:'player:P1',time:2,purchaseNotice:true,purchaseContext:'她剛用你的附卡在商店甲下單私藏禮物',content:'送給怪獸的吉他'}
+  ]}}};
+  x.ctx.lineGroupMessages=[];
+  await x.send('g','還記得私下的帳單嗎？');
+  assert.match(prompt('monster'),/ÉCRIN.*商店甲/);
+  assert.doesNotMatch(prompt('monster'),/暗紅小珍珠|藍寶石戒指|私藏禮物|送給怪獸的吉他/);
+  assert.doesNotMatch(prompt(a),/ÉCRIN|商店甲/);
 });
 test('short memories, full-history matching, both directions under 900 chars',()=>{
   const x=open();x.seed();x.put('g',[row('九點見')]);

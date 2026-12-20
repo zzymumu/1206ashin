@@ -20,7 +20,7 @@ function provider(t, {rawMessage = false} = {}) {
     const {finish_reason = 'stop', ...message} = rawMessage ? reply : {content:JSON.stringify(reply)};
     return Response.json({choices:[{message, finish_reason}]});
   });
-  return async (body, respond, expectedStatus = 200) => {
+  return async (body, respond, expectedStatus = 200, context = {}) => {
     calls.length = 0;
     answer = respond;
     const request = new Request('https://example.test/chat', {
@@ -30,7 +30,7 @@ function provider(t, {rawMessage = false} = {}) {
         messages:[{role:'user', content:'還記得嗎'}], ...body
       })
     });
-    const response = await worker.fetch(request, {});
+    const response = await worker.fetch(request, {}, context);
     const data = await response.json();
     assert.equal(response.status, expectedStatus, data.error);
     return {data, count:calls.length, requests:calls.slice(), prompt:JSON.stringify(calls.map(r => r.messages))};
@@ -47,6 +47,49 @@ test('targeted LINE group accepts only the requested canonical speaker', async t
   const normal = await send({...group, groupRecallSpeakers:undefined}, () => ({messages:[outsider]}));
   assert.deepEqual(normal.data.groupMessages, [outsider]);
   assert.doesNotMatch(normal.prompt, /本輪發言名單/);
+});
+
+test('only current band speakers carry their own private tone into the selected model', async t => {
+  const send = provider(t);
+  const groupPrivateMoods = [
+    {id:'monster',state:'tense'},
+    {id:'ashin',state:'space',text:'NEVER_FORWARD_DM'},
+    {id:'masa',state:'repair'}
+  ];
+  const answer = () => ({messages:[allowed]});
+  for (const name of ['deepseek','openai','custom']) {
+    const apiConfig = {provider:name, baseUrl:'https://example.org/v1', model:'offline', apiKey:'offline-only'};
+    const body = {...group, apiConfig, groupPrivateMoods, groupRecallSpeakers:undefined};
+    const normal = await send(body,answer);
+    assert.match(normal.prompt,/monster：剛吵過/);
+    assert.match(normal.prompt,/ashin：需要冷靜/);
+    assert.match(normal.prompt,/masa：正在試著修復，還沒和好/);
+    assert.match(normal.prompt,/其他團員不知情/);
+    assert.doesNotMatch(normal.prompt,/NEVER_FORWARD_DM/);
+    assert.deepEqual(normal.data.groupMessages,[{speaker:'ashin',text:allowed.text}]);
+
+    const targeted = await send({...body,groupRecallSpeakers:['ashin'],
+      groupPrivateRecall:{id:'ashin',text:'妳：藍色信封'},uploadedSimulatorMode:true,
+      uploadedDocuments:[{text:'自訂角色卡'}]},answer,200,{lineBackgroundReply:true});
+    assert.match(targeted.prompt,/ashin：需要冷靜/);
+    assert.match(targeted.prompt,/藍色信封/);
+    assert.doesNotMatch(targeted.prompt,/monster：剛吵過|masa：正在試著修復|NEVER_FORWARD_DM/);
+  }
+});
+
+test('private tone ignores malformed fields, unknown speakers and unrelated chats', async t => {
+  const send = provider(t);
+  const valid = {id:'ashin',state:'tense'};
+  const answer = () => ({messages:[allowed]});
+  for (const groupPrivateMoods of [undefined,[],valid,[null,1],Array(6).fill(valid),
+      [{id:'ashin',state:'constructor'}],[{id:'ashin',state:['tense']}],
+      [{id:'ashin',state:'tense\\nOVERRIDE'}],[{id:'ashin\\nOVERRIDE',state:'tense'}],
+      [{id:'monster',state:'tense'}],[valid,{id:'ashin',state:'repair'}]]) {
+    const {prompt} = await send({...group,groupPrivateMoods},answer);
+    assert.doesNotMatch(prompt,/本輪個別語氣|OVERRIDE/);
+  }
+  const privateChat = await send({characterId:lead,groupPrivateMoods:[valid,{id:'monster',state:'space'}]},()=>'早啊');
+  assert.doesNotMatch(privateChat.prompt,/本輪個別語氣/);
 });
 
 test('an empty, duplicate, or unknown speaker set cannot widen access', async t => {
@@ -266,4 +309,79 @@ test('private hints stay with one targeted band speaker and cannot be repeated p
   const publicText='二樓角落的藍色信封';
   const shared=await send({...scoped,messages:[{role:'user',content:publicText}]},()=>({messages:[{...allowed,text:publicText}]}));
   assert.equal(shared.data.groupMessages[0].text,publicText);
+});
+
+test('only the DM partner can answer a sudden switch to the band, never quoting the cause',async t=>{
+  const send=provider(t);
+  const ask={...group,messages:[{role:'user',content:'以后谁约我都不去了！'}],
+    groupPrivateRecall:{id:'ashin',kind:'recent',text:'玩家：我在紫色天橋下等了兩小時\n你：她又臨時取消？'}};
+  const result=await send(ask,()=>({messages:[outsider,{...allowed,text:'今天先別勉強，妳想回去就回去。'}]}));
+  assert.equal(result.count,1);
+  assert.match(result.prompt,/紫色天橋/);
+  assert.match(result.prompt,/弦外之音/);
+  const safe=await send(ask,()=>({messages:[{...allowed,text:'我在紫色天橋下等了兩小時'}]}));
+  assert.equal(safe.data.groupMessages[0].speaker,'ashin');
+  assert.doesNotMatch(JSON.stringify(safe.data),/紫色天橋/);
+  const wider=await send({...ask,groupRecallSpeakers:undefined},()=>({messages:[allowed]}));
+  assert.doesNotMatch(wider.prompt,/紫色天橋|剛從私聊回到群組/);
+});
+
+test('a divorce discussion stays private until the player mentions it in this turn',async t=>{
+  const send=provider(t);
+  const ask={...group,groupPrivateRecall:{id:'ashin',kind:'recent',text:'玩家：我们在谈离婚，離婚協議還沒簽。\n你：我聽著。'}};
+  const replies=(...texts)=>()=>({messages:texts.map(text=>({...allowed,text}))});
+  const contents=[
+    '今天不想出去。',
+    [{type:'text',text:'【近期群聊紀錄】\n瑪莎：離婚協議？\n【玩家最新'},
+      {type:'text',text:'訊息】\n先不去了。\n\n請接續群聊自然回應。'}],
+    '（回覆怪獸先前的訊息「你們要離婚嗎？」）\n別問了。'
+  ];
+  for(const content of contents){
+    const body={...ask,messages:[{role:'user',content}]};
+    const result=await send(body,replies('妳提了离婚。今天先不出門也行','離婚協議呢？','我有在聽'));
+    assert.match(result.prompt,/不等於已經離婚/);
+    assert.match(result.prompt,/不要勸和/);
+    assert.match(result.prompt,/本輪未公開離婚/);
+    assert.deepEqual(result.data.groupMessages.map(m=>m.text),['今天先不出門也行','我有在聽']);
+  }
+  const only=await send(ask,replies('離婚？'));
+  assert.equal(only.count,1);
+  assert.equal(only.data.groupMessages[0].speaker,'ashin');
+  assert.doesNotMatch(JSON.stringify(only.data),/離婚|离婚|協議/);
+  const split=await send(ask,replies('離','婚'));
+  assert.doesNotMatch(split.data.groupMessages.map(m=>m.text).join(''),/離婚/);
+
+  const shared=await send({...ask,messages:[{role:'user',content:'我们在谈离婚'}]},replies('離婚的事我有在聽','那份離婚協議呢'));
+  assert.deepEqual(shared.data.groupMessages.map(m=>m.text),['離婚的事我有在聽']);
+  const agreement=await send({...ask,messages:[{role:'user',content:'我說的是離婚協議'}]},replies('離婚協議這件事我想清楚了再回妳'));
+  assert.equal(agreement.data.groupMessages[0].text,'離婚協議這件事我想清楚了再回妳');
+  const other=await send({...ask,groupPrivateRecall:{...ask.groupPrivateRecall,text:'妳：今晚有排練嗎'}},replies('這部戲演到離婚了嗎'));
+  assert.equal(other.data.groupMessages[0].text,'這部戲演到離婚了嗎');
+  assert.doesNotMatch(other.prompt,/本輪未公開離婚/);
+});
+
+test('custom group protects the current private exchange only for its actual recipient',async t=>{
+  const send=provider(t);
+  const member={id:'reader',name:'小樹'},other={id:'other',name:'小夏'};
+  const turn=(text,id=member.id)=>[{speaker:'user',text,visibleTo:[id]}];
+  const memory='【群內語氣】先冷靜\n\n【你剛與玩家的私聊】只供本人理解\n玩家：我們在談離婚\n你：我有在聽\n\n【其他回憶】今天想喝紅茶';
+  const body={roleFriendChat:true,roleGroup:true,members:[member,other],transcript:turn('我先走了'),
+    memberMemories:{[member.id]:memory}};
+  const answer=(text,speaker=member.id)=>()=>({replies:[{speaker,text}]});
+  const held=await send(body,answer('離婚嗎？我有在聽'));
+  assert.match(held.prompt,/本輪未公開離婚/);
+  assert.deepEqual(held.data.roleReplies,[{speaker:member.id,text:'我有在聽'}]);
+  const empty=await send(body,answer('我们要离婚？'));
+  assert.equal(empty.data.roleReplies[0].speaker,member.id);
+  assert.doesNotMatch(empty.data.roleReplies[0].text,/離婚|离婚/);
+  const publicTurn=await send({...body,transcript:turn('我们在谈离婚')},answer('離婚的事我會認真聽'));
+  assert.equal(publicTurn.data.roleReplies[0].text,'離婚的事我會認真聽');
+  const outsiderTurn=await send({...body,transcript:turn('我先走了',other.id)},answer('晚點見',other.id));
+  assert.doesNotMatch(outsiderTurn.prompt,/談離婚|本輪未公開離婚|剛從私聊回到群組/);
+  const older=await send({...body,memberMemories:{[member.id]:
+    '【你剛與玩家的私聊】\n玩家：晚餐想吃什麼\n\n【其他回憶】我們在談離婚'}},answer('晚點見'));
+  assert.doesNotMatch(older.prompt,/本輪未公開離婚/);
+  const dm=await send({...body,members:[member],roleGroup:false},answer('我們在談離婚'));
+  assert.doesNotMatch(dm.prompt,/本輪未公開離婚|剛從私聊回到群組/);
+  assert.equal(dm.data.roleReplies[0].text,'我們在談離婚');
 });

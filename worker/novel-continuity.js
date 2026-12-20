@@ -113,6 +113,12 @@ const follows=/昨(?:天|晚|夜)|前一(?:天|晚)|那(?:件事|句話|個問�
 export function opensNewScene(text){
   return abrupt.test(globalThis.NovelBooks.memory.fold(text.trimStart().slice(0,60)));
 }
+// A supplement belongs between two existing paragraphs. A time jump
+// in its second sentence is just as disruptive as one at its start.
+// Characters may still talk about tomorrow or quote a dated note.
+export function insertionCutsScene(text){
+  return text.replace(quoted," ").split(/[。！？!?\n\r]+/u).some(opensNewScene);
+}
 export function openingReason(chapter,state,stops){
   if(!state.turn||jumpRequested(state)||state.finished||state.mode==="farewell"||
     state.event===1&&state.week>1||state.beat===1||state.beat===5)return "";

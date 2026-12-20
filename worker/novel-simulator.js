@@ -1,6 +1,6 @@
 import { motionConflict } from "./novel-motion.js";
 import { cleanProse } from "./novel-prose.js";
-import { stopsFor, bridge, comparisonWindow, loopReason, openingReason, opensNewScene } from "./novel-continuity.js";
+import { stopsFor, bridge, comparisonWindow, loopReason, openingReason, insertionCutsScene } from "./novel-continuity.js";
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult } from "./novel-stories.js";
 import "../assets/novel-memory.js";
@@ -454,7 +454,7 @@ function insertNewProse(draft,patch,state,convert,book){
     // choice or move the scene to a different time between two paragraphs.
     if(at===0&&(state.turn||book==="years"&&view==="woman"))continue;
     const prose=convert(item.text.trim());
-    if(!prose||prose.split(/\r?\n/u).some(opensNewScene)||physicalConflict(prose,draft.script)||/^\s*(?:[#【]|第[零〇一二三四五六七八九十百千兩\d０-９]+章|[A-EＡ-Ｅ][.．、:：)）]|選項[：:]|補寫[：:])/mu.test(prose)||
+    if(!prose||insertionCutsScene(prose)||physicalConflict(prose,draft.script)||/^\s*(?:[#【]|第[零〇一二三四五六七八九十百千兩\d０-９]+章|[A-EＡ-Ｅ][.．、:：)）]|選項[：:]|補寫[：:])/mu.test(prose)||
        /\[\[|\x60{3}|"(?:scene|choices|stats|recap|insertions)"\s*:/u.test(prose)||!fresh(prose))continue;
     slot[at].push(prose);
     added++;

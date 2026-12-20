@@ -53,16 +53,18 @@ const client=[
   '({sendLinePayload,linePrivateBubbleRows,normalizeLineMessages,lineBeginQuote,lineTakeQuote,settings:'+(chen?'lineStoryForReply':'lineStorySettingsForApi')+'})'
 ].join('\n');
 
-function phone(id,stored=settings){
+function phone(id,stored=settings,handle=null){
   const chat={messages:[]},requests=[];
   const post=async (_,init)=>{
     requests.push(JSON.parse(init.body));
+    if(handle)return handle(requests.at(-1));
     // Simulate an older server which always returns the story flag.
     return Response.json({storyMode:true,reply});
   };
   const noop=()=>{},identity=value=>value;
   const ctx={
-    window:{},lineActiveStoryId:'default',lineActiveCharacterId:id,lineState:chat,
+    lineQueueStoryCall:(who,pending)=>{chat.ring={who,id:pending.id,time:pending.time}},
+    lineStoryCallEligible:who=>who===lead,window:{},lineActiveStoryId:'default',lineActiveCharacterId:id,lineState:chat,
     lineStore:{chats:{[id]:chat},storySettings:stored},lineCurrentStorySettings:()=>stored,
     normalizeLineStorySettings:s=>({...s}),lineStoryLayouts:new Map(),lineGroupMessages:[],
     rolePlayerScope:()=>'test',roleKey:noop,roleCheckScope:noop,lineSending:false,lineHistoryLoaded:true,
@@ -95,6 +97,7 @@ test('only a lead DM accepts the story flag, other messages remain independently
     await p.sendLinePayload({type:'text',content:'帶外套\n晚點見'});
     assert.equal(p.requests.length,1);
     const [req]=p.requests;
+    assert.equal(req.lineStoryCallEligible,story);
     assert.deepEqual(req.storySettings,{...settings,[mode]:story?'story':'line'});
     if(!chen)assert.equal(!!req.lineStoryCache,story);
     assert.equal(p.chat.messages[0].content,'帶外套\n晚點見');
@@ -127,4 +130,29 @@ test('older replies reflow without writing to history or duplicating quotes and 
   assert.doesNotMatch(other,/line-story-paragraph/);
   assert.equal(render(lead).match(/line-story-paragraph/g).length,2);
   assert.equal(render('masa',' line-voice-bubble','<audio/>').match(/line-message-content-row/g).length,1);
+});
+
+test('a real private message round-trip queues only the story call associated with the completed turn',async t=>{
+  t.mock.method(console,'info',()=>{});
+  let picked=0;
+  t.mock.method(globalThis,'fetch',async (_,init)=>{
+    const {messages}=JSON.parse(init.body);
+    const decision=messages.some(m=>m.role==='system'&&m.content.includes('[[LINE_CALL_NOW]]'));
+    const content=decision?'讓我親口跟妳說一聲恭喜。\n[[LINE_CALL_NOW]]':'恭喜！';
+    if(decision)picked++;
+    return Response.json({choices:[{message:{content},finish_reason:'stop'}]});
+  });
+  for(const actor of [lead,'stone']){
+    for(const setting of ['story','line']){
+      const p=phone(actor,{...settings,[mode]:setting},body=>worker.fetch(new Request('https://example.test/chat',{
+        method:'POST',headers:{Origin:'https://zzymumu.github.io','Content-Type':'application/json'},body:JSON.stringify(body)
+      }),{}));
+      await p.sendLinePayload({id:'my-turn',type:'text',content:'我收到了录取通知！'});
+      assert.equal(p.chat.messages.at(-1).role,'assistant');
+      assert.doesNotMatch(JSON.stringify(p.chat),/LINE_CALL_NOW/);
+      if(actor===lead)assert.deepEqual({...p.chat.ring},{who:lead,id:'my-turn',time:p.chat.messages[0].time});
+      else assert.equal(p.chat.ring,undefined);
+    }
+  }
+  assert.equal(picked,2);
 });

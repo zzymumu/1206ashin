@@ -261,3 +261,34 @@ test("declining a replay never disables scene, duplicate or chapter boundary che
     assert.equal(deliberate.body.chapter?.scene,loop.scene);
   }
 });
+
+test("short dialogue and actions are not played again at the exact chapter seam",async()=>{
+  const ending="「請把那封信交給我，好嗎？」";
+  for(const seam of [ending,"「那封信呢？」「我沒見過。」","他拿起地上的鐵棍。妳在門邊撿起紅手套。"]){
+    const result=await invoke(packet(inside+seam,"繼續"),{scene:seam+newScene,choices},good);
+    assert.equal(result.calls.length,2,seam);
+    assert.equal(result.body.chapter?.scene,newScene);
+    assert.match(result.calls[1].retryGuide,/章首|開頭/);
+    const deliberate=await invoke(packet(inside+seam,"請回憶剛才那一幕"),{scene:seam+newScene,choices});
+    assert.equal(deliberate.calls.length,1);
+  }
+  for(const [action,lead] of [["繼續","「那封信？」"],["繼續","她問："+ending],["繼續",ending+"她低聲重複他的問題。"],["我要照念"+ending,ending]]){
+    const response=await invoke(packet(inside+"他問："+ending,action),{scene:lead+newScene,choices});
+    assert.equal(response.body.chapter?.scene,lead+newScene);
+  }
+  const replay=await invoke(packet(unlocked+inside,"不要重新寫開門"),{scene:rewind+outcome,choices},good);
+  assert.equal(replay.body.chapter?.scene,newScene);
+});
+
+test("a jump hidden mid-insertion is discarded but dialogue about tomorrow is allowed",async()=>{
+  const before="警衛把鼻子湊近散發怪味的布袋，遲疑地皺起眉頭。";
+  const valid="「先別急。隔天中午再來找我。」他對著無線電說完，將音量調低。";
+  const output=await invoke({...packet(),writing:{words:1000}},intact,{insertions:[
+    {view:"scene",before:1,text:before+wrongCut.scene},
+    {view:"scene",before:2,text:valid}
+  ]});
+  assert.equal(output.calls.length,2);
+  assert.ok(output.body.chapter.scene.includes(valid));
+  assert.ok(!output.body.chapter.scene.includes("車站旁邊"));
+  assert.ok(output.body.chapter.scene.endsWith(outcome));
+});

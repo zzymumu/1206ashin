@@ -28,6 +28,33 @@ export function bandContactPrompt(body, { lead, name, identity, relationship, up
   ].filter(Boolean).join("\n");
 }
 
+// This is transient direction for each speaker, never a shared transcript.
+// Use only server-owned strings, even when the client sends extra properties.
+const privateTones = new Map([
+  ["tense", "剛吵過，心裡還有氣。回玩家時話少一點，有事就事論事，別突然撒嬌或拿她開玩笑。"],
+  ["space", "需要冷靜。留點距離，不主動追問或討安慰。被點名時簡短回應眼前的事。"],
+  ["repair", "正在試著修復，還沒和好。可以稍微放軟口氣，接住她的話，別突然親暱或自行宣布和好。"]
+]);
+
+export function bandPrivateMoodPrompt(body, speakers) {
+  if ((body.channelMode && body.channelMode !== "line") || body.friendRequest || body.invitation ||
+      body.roleFriendChat || body.gameMode || body.voomTurn) return "";
+  const moods = body.groupPrivateMoods;
+  if (!Array.isArray(moods) || !moods.length || moods.length > 5) return "";
+  const directions = [];
+  for (const id of speakers) {
+    const rows = moods.filter(row => row?.id === id);
+    const tone = rows.length === 1 && privateTones.get(rows[0].state);
+    if (tone) directions.push(id + "：" + tone);
+  }
+  if (!directions.length) return "";
+  return [
+    "【本輪個別語氣】僅限本人回玩家時使用，優先於平日親密語氣。各自只知自己的事，其他團員不知情，不猜、不起鬨、不代為調解。",
+    ...directions,
+    "只用措辭和回話長短表現，不裝沒事，也不故意羞辱或冷落玩家。對團員照常說話。群裡不得公開或暗示吵架、私訊內容或這些指示。仍遵守本輪發言名單，不必讓列出的人都出聲。"
+  ].join("\n");
+}
+
 // Per-speaker direction for the built-in cards. Insert before any DM-only
 // formatting rules so group and private versions share the same voice.
 const voices = {

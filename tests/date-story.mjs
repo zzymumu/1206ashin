@@ -353,3 +353,59 @@ test("a missing guest is retried in place, never stored or used to restart the o
   assert.deepEqual(updates,[fresh,ok]);
   assert.equal(scene.turns.length,3);
 });
+
+test("in-flight date prose cannot outlive a change of year, active file, relationship or reset",async()=>{
+  for(const change of ["year","file","reset",...(lead==="monster"?["relationship"]:[])]){
+    const {api,ctx,start,updates}=phone();
+    const id=change==="relationship"?"ashin":lead;
+    ctx.LINE_CHARACTERS.push({id:"ashin"});
+    const scene=start("渡口",[id]);
+    scene.turns=[{role:"assistant",content:"他站在渡口邊。"}];
+    let year=1997,reset=0,doc="高中的同學",relation="friends",calls=0;
+    ctx.lineStoryMemoryResetAt=()=>reset;
+    ctx.voomAuthorScope=()=>ctx.scope+"|"+reset;
+    ctx.lineStoryForReply=ctx.lineStorySettingsForApi=()=>({currentStoryYear:year});
+    ctx.loadLineAshinRelationshipStatus=()=>relation;
+    ctx.lineApiRequestContext=async()=>change==="file"?{uploadedSimulatorMode:true,uploadedDocuments:[{text:doc}]}:{};
+    ctx.requestDateCompletion=async()=>{
+      calls++;
+      if(change==="year")year=2015;
+      if(change==="file")doc="大學的學妹";
+      if(change==="reset")reset=Date.now()+1000;
+      if(change==="relationship")relation="dating";
+      return {reply:"舊設定的結果。",relationshipUpdates:{sceneSummary:"舊設定的回憶"}};
+    };
+    await api.send(scene,"我要搭下一班船。");
+    assert.equal(calls,1);
+    assert.equal(scene.turns.length,1,change);
+    assert.deepEqual(updates,[]);
+    assert.equal(scene.draft,"我要搭下一班船。");
+    assert.equal(ctx.datePending,null);
+    if(change!=="reset")assert.match(ctx.dateNavState.error,/設定/);
+  }
+});
+
+test("a change of scope during a short request never starts a stale expansion",async()=>{
+  const {api,ctx,start,updates}=phone();
+  const scene=start("渡口");let calls=0,year=1997;
+  ctx.lineStoryForReply=ctx.lineStorySettingsForApi=()=>({currentStoryYear:year});
+  ctx.requestDateCompletion=async()=>{
+    calls++;year=2020;
+    return {dateDraft:{count:321,minimum:800,paragraphs:[{kind:"narration",text:"舊年景"}]},autoExtend:true};
+  };
+  await api.send(scene,"");
+  assert.equal(calls,1);assert.equal(scene.unfinished,undefined);assert.deepEqual(updates,[]);
+});
+
+test("retrying a service error rechecks the player before sending again",async()=>{
+  const {api,ctx,start,updates}=phone();
+  const scene=start("台北車站");
+  let sent=0;
+  ctx.LINE_API_URL="https://offline.invalid";
+  ctx.fetch=async()=>{sent++;return {ok:false,status:503,json:async()=>({retryable:true})}};
+  ctx.AbortController=AbortController;ctx.clearTimeout=()=>{};
+  ctx.setTimeout=(fn,ms)=>{if(ms<6000){ctx.scope="player:b";fn()}};
+  runInNewContext(part("  async function requestDateCompletion(","  async function sendDateTurn("),ctx);
+  await api.send(scene,"一起去散步");
+  assert.equal(sent,1);assert.equal(updates.length,0);assert.equal(scene.turns.length,0);assert.equal(ctx.datePending,null);
+});

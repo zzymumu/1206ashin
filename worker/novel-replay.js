@@ -67,16 +67,48 @@ function sameEvent(a,b){
   return false;
 }
 
+const parts=/「[^「」\n]*」|『[^『』\n]*』|“[^“”\n]*”|"[^"\n]*"|[^「」『』“”"。！？!?\n]+/gu;
+// An exact copy across a chapter seam may be too short for passage
+// matching and have no gap between the two lines of dialogue. Compare
+// complete beats only. Keep quoted speech separate from narration.
+function repeatedSeam(before,after,fixed){
+  if(!before)return "";
+  const beats=text=>Array.from(text.matchAll(parts),
+    ([raw])=>({speech:/^[「『“"]/u.test(raw),line:compact(raw)})).filter(b=>b.line);
+  const closing=beats(before),opening=beats(after.slice(0,200));
+  for(const size of [2,1]){
+    if(opening.length<size||closing.length<size)continue;
+    const first=opening.slice(0,size);
+    if(!first.every(({line,speech},i)=>{
+      const last=closing[closing.length-size+i];
+      return last.speech===speech&&last.line===line&&line.length>=3&&!fixed.includes(line)&&
+        !deliberate.test(line)&&!callback.test(line)&&!reset.test(line);
+    }))continue;
+    // An explicit echo may be attributed just after the quote.
+    const next=opening[size];
+    if(first.at(-1).speech&&next&&!next.speech&&deliberate.test(next.line.slice(0,18)))continue;
+    const block=first.map(b=>b.line).join("");
+    if(first.every(b=>b.speech)&&block.length>=(size===2?8:9)&&new Set(block).size>=7)
+      return "章首照抄了上一章結尾的對白。接著寫聽見這句話之後的反應，不再重說。";
+    if(size===2&&block.length>=15&&new Set(block).size>=11)
+      return "開頭又寫了上一章末尾的兩個動作或對話。保留這些結果，直接接續下一步。";
+  }
+  return "";
+}
+
 export function replayReason(text,requested="",previous=""){
   const fold=globalThis.NovelBooks.memory.fold;
   const instruction=fold(requested);
-  if(deliberate.test(affirmativeDirections(requested)))return "";
+  const affirmative=affirmativeDirections(requested);
+  if(deliberate.test(affirmative))return "";
   const fixed=compact(instruction);
   const seen=[],lines=new Map(),long=[];
   let prior,priorLine;
-  const tail=previous&&!reset.test(instruction)?fold(previous.slice(-360))+"\n":"";
-  const parts=/「[^「」\n]*」|『[^『』\n]*』|“[^“”\n]*”|"[^"\n]*"|[^「」『』“”"。！？!?\n]+/gu;
-  for(const row of (tail+fold(text)).matchAll(parts)){
+  const tail=previous&&!reset.test(affirmative)?fold(previous.slice(-360))+"\n":"";
+  const scene=fold(text);
+  const seam=repeatedSeam(tail,scene,fixed);
+  if(seam)return seam;
+  for(const row of (tail+scene).matchAll(parts)){
     const raw=row[0],s=compact(raw);
     if(!s)continue;
     const start=row.index-tail.length,end=start+raw.length;

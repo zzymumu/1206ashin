@@ -25,7 +25,9 @@ const source=[
   part('  function voomPostVoice(', '  async function triggerLineVoomMemberReaction('),
   part('  async function addLineVoomComment(', '  async function triggerLineVoomCommentReplies('),
   part('  async function triggerLineVoomCommentReply(', '  function lineWalletPage('),
-  '({collect:lineExperience,groupInDM:buildLineGroupSharedContext,bandVoom:lineBandVoom,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI,voom:lineVoomContextForPrompt,normalize:normalizeLineVoomPost,comment:addLineVoomComment,reply:triggerLineVoomCommentReply,dm:appendLineVoomPrivateMessage,parse:parseLineVoomReaction,repeats:voomRepeatsPost})'
+  part('  async function lineReplyBandSnapshot(', '  async function lineReplyRoleSnapshot('),
+  html.match(/  function lineBandPromptRows\([\s\S]+?\n  }/)[0],
+  '({moods:lineBandPrivateMoods,mood:linePrivateMood,snapshot:lineReplyBandSnapshot,collect:lineExperience,groupInDM:buildLineGroupSharedContext,bandVoom:lineBandVoom,band:lineBandRecall,games:lineGameRecall,history:lineOwnedRows,key:dateStorageKey,private:buildLineCrossSurfaceMemoryContext,turn:sendDateTurn,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload,social:requestLineVoomAI,voom:lineVoomContextForPrompt,normalize:normalizeLineVoomPost,comment:addLineVoomComment,reply:triggerLineVoomCommentReply,dm:appendLineVoomPrivateMessage,parse:parseLineVoomReaction,repeats:voomRepeatsPost})'
 ].join('\n');
 function setup(guest=false){
   // 1128's StoryPhone wraps localStorage, 1206 additionally embeds the active story in date keys.
@@ -475,4 +477,121 @@ test('pinyin does not restrict the band to contacts whose VOOM contains an unrel
   const matched={};
   assert.match(await api.bandVoom('上次的SUSHI',[],matched),/sushi/);
   assert.deepEqual([...matched.groupRecallSpeakers],['monster','ashin']);
+});
+
+test('immediate switch keeps mood without @, dialogue stays outside all shared fields',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const now=Date.now(),say=(content,role='user',extra={})=>({role,time:now,content,roleOwner,...extra});
+  const rows=ctx.lineStore.chats[ash].messages=[say('我真的很生气！黑胶唱片是秘密')];
+  ctx.lineGroupMessages=[{...say('大家吃了没'),lineQueued:true,id:'last'}];
+  Object.assign(ctx,{lineApiRequestContext:async()=>({apiConfig:{provider:'deepseek'}}),linePersonaPayload:async()=>({}),
+    lineActiveStoryId:'first',lineQuotedGroupContext:()=>'',lineVoomContextForPrompt:async()=>'',
+    buildLineGroupApiHistory:(_d,rows)=>rows,lineStorySettingsForApi:()=>({}),lineStoryForReply:()=>({}),buildLineHistoryRecallContext:()=>''});
+  const send=async()=>{
+    const {groupPrivateRecall,...body}=await api.snapshot('last');
+    assert.doesNotMatch(JSON.stringify(body),/黑胶|生气|唱片|MON-DM|ASH-DM/);
+    if(groupPrivateRecall)assert.deepEqual([...body.groupRecallSpeakers],[groupPrivateRecall.id]);
+    return JSON.parse(JSON.stringify(body)).groupPrivateMoods;
+  };
+  assert.deepEqual(await send(),[{id:'ashin',state:'tense'}]);
+  rows.push(say('對不起，是我錯了','assistant'));
+  assert.deepEqual(await send(),[{id:'ashin',state:'repair'}]);
+  rows.push(say('还没和好，先别理我'));
+  assert.deepEqual(await send(),[{id:'ashin',state:'space'}]);
+  rows.push(say('我們和好了嗎？','assistant'));
+  assert.deepEqual(await send(),[{id:'ashin',state:'space'}]);
+  rows.push(say('我不生气了，和好啦'));
+  assert.equal(await send(),undefined);
+  ctx.lineStore.chats.monster.messages=[say('你根本就不在乎我')];
+  assert.deepEqual(JSON.parse(JSON.stringify(api.moods())),[{id:'monster',state:'tense'}]);
+  assert.equal(api.moods(['ashin']),undefined);
+  ctx.reset=now;
+  assert.equal(api.moods(),undefined);
+  assert.equal((html.match(/groupPrivateMoods:lineBandPrivateMoods\(bandRecall.groupRecallSpeakers\)/g)||[]).length,2);
+});
+test('private tone ignores other players, old rows, hearsay, recalled and unsent messages',()=>{
+  const {api,ctx,roleOwner}=setup(),now=Date.now();
+  const detect=(content,extra={})=>{
+    ctx.lineStore.chats[ash].messages=[{time:now,role:'user',roleOwner,content,...extra}];
+    return api.mood('ashin');
+  };
+  for(const extra of [{roleOwner:'player:q'},{visibleTo:['monster']},{time:now-7*3600000},{deliveryStatus:'failed'},
+    {deliveryStatus:'pending'},{recalled:true},{unsent:true},{purchaseNotice:true},{type:'call'}])assert.equal(detect('我很生氣',extra),'');
+  for(const text of ['跟老板吵架了','我跟我妈吵了一架，我很生气','今天你生气了吗？','電影裡他說「別理我」','我沒有生氣','你最近还好吗？','如果我们吵架了怎么办？','上次我们吵架之后'])assert.equal(detect(text),'',text);
+  for(const text of ['我們剛吵完架','我们刚刚吵了一架','你根本不聽我說話','我還沒消氣','我不会原谅你'])assert.equal(detect(text),'tense',text);
+  assert.equal(detect('讓我先冷靜一下'),'space');
+  ctx.lineVoomAcceptedMemberIds=()=>['monster'];
+  assert.equal(detect('我很生气'),'');
+});
+test('direct names or a reply can carry one explicitly recalled exchange, not to another witness',()=>{
+  const {api,ctx,roleOwner}=setup();
+  ctx.LINE_GROUP_MEMBERS[1].nickname='阿信';
+  const time=Date.now();
+  ctx.lineStore.chats[ash].messages=[{roleOwner,role:'user',content:'約在河堤',time},{roleOwner,role:'assistant',content:'等橋邊的燈亮',time}];
+  const q={role:'assistant',speakerId:'ashin'};
+  for(const call of [api.band('阿信，我們私聊約在哪？',[]),api.band('剛才跟你說的還算數嗎？',[],q)]){
+    assert.deepEqual([...call.groupRecallSpeakers],['ashin']);
+    assert.match(call.privateRecall.text,/橋邊/);
+    assert.doesNotMatch(call.text,/橋邊/);
+  }
+  for(const call of [api.band('你刚刚跟我说的呢',[{id:'masa'}]),api.band('阿信，我們私聊的',[],{...q,speakerId:'monster'}),api.band('吃饭了吗',[],{...q,speakerId:'masa'})])
+    assert.doesNotMatch(JSON.stringify(call),/橋邊/);
+});
+
+test('a sudden change of room retains the reason, not just the mood, with no @ or shared words',async()=>{
+  const {ctx,api,roleOwner}=setup();
+  const now=Date.now();
+  const say=(content,role='user',time=now,extra={})=>({role,time,content,roleOwner,...extra});
+  const rows=ctx.lineStore.chats[ash].messages=[
+    say('演出门票藏在柜子底下','user',now-3600000),
+    say('本来和朋友说好在桥边碰头，她临时放我鸽子了','user',now-5000),
+    say('是我忘了看手機','assistant',now-4000,{roleOwner:'player:q'}),
+    say('讓妳白等了','assistant',now-3500),
+    say('我等得脚都酸了','user',now-3000),
+    say('先找地方坐一下','assistant',now-2500),
+    say('嗯','user',now-2000),say('我陪妳','assistant',now-1000),
+    say('已經撤回','assistant',now-500,{withdrawn:true})];
+  ctx.lineStore.chats.monster.messages=[say('别人的秘密','user',now-35000),say('保密','assistant',now-34000)];
+  ctx.lineGroupMessages=[{...say('以后谁约我都不去了！'),lineQueued:true,id:'last'}];
+  Object.assign(ctx,{lineApiRequestContext:async()=>({apiConfig:{provider:'deepseek'}}),linePersonaPayload:async()=>({}),
+    lineActiveStoryId:'first',lineQuotedGroupContext:()=>'',lineVoomContextForPrompt:async()=>'',
+    buildLineGroupApiHistory:(_d,rows)=>rows,lineStorySettingsForApi:()=>({}),lineStoryForReply:()=>({}),buildLineHistoryRecallContext:()=>''});
+  const {groupPrivateRecall,groupRecallSpeakers,...rest}=await api.snapshot('last');
+  assert.deepEqual([...groupRecallSpeakers],['ashin']);
+  assert.equal(groupPrivateRecall.kind,'recent');
+  assert.match(groupPrivateRecall.text,/放我鸽子[\s\S]*讓妳白等[\s\S]*脚都酸了[\s\S]*我陪妳/);
+  assert.ok(groupPrivateRecall.text.length<=800);
+  assert.doesNotMatch(groupPrivateRecall.text,/柜子|别人的秘密|撤回|看手機/);
+  assert.doesNotMatch(JSON.stringify(rest),/放我鸽子|别人的秘密|撤回|看手機/);
+  const other=api.band('@monster 你说呢',[{id:'monster'}]);
+  assert.doesNotMatch(JSON.stringify(other),/放我鸽子/);
+  assert.equal(api.band('大家说说', [{id:'monster'},{id:'ashin'}]).privateRecall,undefined);
+  assert.equal(api.band('换个话题',[],null,[say('好'),say('嗯'),say('拜')]).privateRecall,undefined);
+  ctx.scope='player:s';
+  assert.equal(api.band('怎么回事',[]).privateRecall,undefined);
+  ctx.scope=roleOwner;
+  ctx.reset=now;
+  assert.equal(api.band('怎么回事',[]).privateRecall,undefined);
+});
+
+test('divorce stays a private discussion, including its cause and later correction, not a global status change',()=>{
+  const {api,ctx,roleOwner}=setup(),now=Date.now();
+  const rows=ctx.lineStore.chats[ash].messages=[];
+  const say=(content,role='user')=>rows.push({role,time:now-60000+rows.length,roleOwner,content});
+  say('我想了很多。'.repeat(40)+'我认真在考虑离婚，但还没决定。'+'我想冷静一下。'.repeat(40));
+  say('我在聽，不會替妳決定。','assistant');
+  for(let i=0;i<5;i++){say('让我想想'+i);say('好，我等妳'+i,'assistant')}
+  say('还没决定，先缓两天');say('那就先緩兩天','assistant');
+  const prior=[{roleOwner,role:'user',content:'真的烦',time:now-2000}];
+  const call=api.band('我刚才是认真的',[],null,prior);
+  assert.deepEqual([...call.groupRecallSpeakers],['ashin']);
+  assert.match(call.privateRecall.text,/考虑离婚，但还没决定[\s\S]*先缓两天/);
+  assert.doesNotMatch(call.text,/离婚|先缓两天/);
+  assert.ok(call.privateRecall.text.length<=800);
+  assert.equal(api.band('@怪獸 你怎么看',[{id:'monster'}]).privateRecall,undefined);
+  rows.forEach(m=>m.time-=3600000);
+  assert.equal(api.band('早安',[]).privateRecall,undefined);
+  assert.match(api.band('还是刚才离婚的事',[]).privateRecall.text,/考虑离婚/);
+  rows[0].recalled=true;
+  assert.equal(api.band('离婚的事',[]).privateRecall,undefined);
 });
