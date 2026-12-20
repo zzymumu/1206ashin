@@ -121,7 +121,7 @@
     return terms[fold(q)] || s.replace(/手机壳|蓝牙耳机|耳机|充电宝|键盘|香水|相机|吉他|球鞋|项链/g,m=>" "+terms[m]+" ").trim().replace(/\s+/g," ");
   }
   function match(items,q) {
-    const tokens=q.trim().split(/[\s，,]+/).map(fold).filter(Boolean);
+    const tokens=q.trim().replace(/stay[\s-]*real|阿信的?潮牌/gi," STAYREAL ").trim().split(/[\s，,]+/).map(fold).filter(Boolean);
     if(!tokens.length) return q.trim()?[]:items.slice();
     return items.map(p=>{
       const title=fold(p.name), blob=fold([p.name,p.category,aliases[p.category],p.keywords,p.storeName,p.desc,...p.variants||[]].filter(Boolean).join(" "));

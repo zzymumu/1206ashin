@@ -236,3 +236,18 @@
 .retail .ship-steps{display:flex;gap:5px;margin:14px 0 8px}
 .retail .ship-steps span{flex:1;border-top:4px solid #9994;padding-top:6px;text-align:center;color:var(--muted);font-size:12px}
 .retail .ship-steps .done{color:var(--ink);border-color:var(--brand);font-weight:600}
+
+/* STAYREAL, Taobao only */
+.retail .rs-stay{width:calc(100% - 20px);display:flex;justify-content:space-between;align-items:center;text-align:left;margin:10px;padding:13px 14px;border-radius:14px;background:#151619;color:#fff;gap:8px}
+.rs-stay b{font:1000 italic clamp(16px,5.5cqw,26px)/1.2 "Arial Black",Arial,sans-serif;letter-spacing:-.035em}
+.rs-stay small{display:block;font-size:12px;color:#ffda6a;margin-top:5px}
+.rs-stay i{display:flex;gap:4px;max-width:50%;flex:1}
+.rs-stay .rs-stay-pic{width:32%;border-radius:8px}
+.retail .rs-stay-pic{background:#fff;color:#555;font-size:11px;font-weight:700}
+.retail .rs-stay-pic img:not([hidden]){object-fit:contain;background:#fff}
+.retail .rs-stay-pic img[hidden]{display:none}
+.retail .rs-stay-rail{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none;padding:12px 10px 5px}
+.rs-stay-rail button{min-width:max-content;min-height:36px;padding:0 14px;border-radius:20px;font-size:14px;background:var(--bshop-soft);color:var(--bshop-brand-dark)}
+.rs-stay-rail button.on{color:#fff;background:#17171b}
+.rs-zoom .rs-stay-pic{height:min(80svh,140cqw);aspect-ratio:auto}
+.retail .rs-zoom .rs-stay-pic img:not([hidden]){height:100%;aspect-ratio:auto}

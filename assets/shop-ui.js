@@ -43,7 +43,31 @@
       return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&/(^|\.)(susercontent\.com|shopee\.sg|alicdn\.com|taobaocdn\.com|tbcdn\.cn)$/.test(u.hostname)?u.href:"";
     }catch{return ""}
   }
-  const pic=p=>goods.sprite(p) || (p?.photoKey && /^[a-z-]+$/.test(p.photoKey)?`<img src="assets/market/${p.photoKey}.webp" alt="" loading="lazy">`:
+  const stay = window.StayrealCatalog || [];
+  const lookbook = new Map(stay.map(p => [p.id,p]));
+  const stayName = "STAYREAL";
+  const mentionsStay = q => /stay[\s-]*real|阿信的?潮牌|不二良|鼠小小/i.test(q);
+  const selectShot = (p,variant) => {
+    const row=lookbook.get(p?.id);
+    if (!row) return null;
+    const color=(variant||p.variant||"").split(" ／ ")[0];
+    return row.photos.find(v=>v.color===color)||row.photos[0];
+  };
+  function stayItems() {
+    return stay.map(p=>{
+      const variants=p.photos.flatMap(v=>p.sizes.map(s=>v.color+" ／ "+s));
+      return {id:p.id, name:/stayreal/i.test(p.name)?p.name:stayName+" "+p.name,
+        storeName:stayName, currency:"CNY", price:p.price, variants, gameItem:true, category:p.category,
+        desc:[p.section, p.photos.map(r=>r.color).join("、"),p.sizes.join("、")].join("　·　")+(new Set(p.photos.map(r=>r.image)).size<p.photos.length?"　·　多色合照":""),
+        keywords:["STAYREAL 阿信 潮牌 不二良 陳信宏 陈信宏",p.section,p.tags].join(" ")};
+    });
+  }
+  function stayPhoto(p,variant) {
+    const shot=selectShot(p,variant);
+    if (!shot) return "";
+    return '<span class="rs-fallback rs-stay-pic"><span>STAYREAL</span><img alt="'+esc(p.name+" "+shot.color)+'" src="'+esc(shot.image)+'" referrerpolicy="no-referrer" decoding="async" loading="lazy"></span>';
+  }
+  const pic=(p,variant)=>stayPhoto(p,variant) || goods.sprite(p) || (p?.photoKey && /^[a-z-]+$/.test(p.photoKey)?`<img src="assets/market/${p.photoKey}.webp" alt="" loading="lazy">`:
     `<span class="rs-fallback">${icon("bag",30)}${sourceImg(p?.imageUrl)?`<img src="${esc(p.imageUrl)}" referrerpolicy="no-referrer" loading="lazy" alt="">`:""}</span>`);
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
   const store=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
@@ -54,6 +78,7 @@
     const {id,cfg,s,host,toast,key,save,find,canOrder,controls,orders,checkout,official,api,preview,active,generate,username}=env;
     goods.init(cfg);
     const sg=id==="shopee",all=cfg.products;
+    if(id==="taobao" && !all.some(p=>lookbook.has(p.id))) all.push(...stayItems());
     const prefsKey=key("ui","v1"), refs=goods.links(id);
     const ui=Object.assign({favorites:[],viewed:[],queries:[],imports:[]},read(prefsKey,{}));
     for(const k of Object.keys(ui)) if(!Array.isArray(ui[k]))ui[k]=[];
@@ -75,7 +100,7 @@
     const back=()=>btn("back",icon("back",24),"","rs-ico","返回");
     const price=(p,allowZero=false)=>p.price>0||(allowZero&&p.price===0)?`<strong class="rs-price"><small>${sg?"S$":"CNY "}</small>${money(p.price).replace(/^(S\$|CNY )/,"")}</strong>`:'<b class="rs-check-price">到原站看價格</b>';
     const headerName={detail:"商品詳情",cart:"購物車",checkout:"確認訂單",orders:"我的訂單",categories:"全部分類",favorites:"我的收藏",history:"瀏覽紀錄",saved:"已匯入商品",import:"匯入商品",messages:sg?"通知":"消息",feed:sg?"每日新發現":"逛逛",deals:sg?"限時特賣":"限時秒殺",profile:sg?"我的蝦皮":"我的淘寶",mall:"蝦皮商城",shop:"店鋪",topic:"主題選物"};
-    const hot=sg?["手機殼","藍牙耳機","包包","應援棒","香水","拍立得","貓跳台","鍵盤"]:["連身裙","小卡冊","包包","手機殼","耳機","毛絨玩具","戒指","針織衫"];
+    const hot=sg?["手機殼","藍牙耳機","包包","應援棒","香水","拍立得","貓跳台","鍵盤"]:["STAYREAL","連身裙","小卡冊","包包","手機殼","耳機","毛絨玩具","戒指","針織衫"];
     const categoriesTop=sg?["手機配件","美妝","女裝","家電","包包","零食","追星","寵物","運動"]:["女裝","美妝","鞋靴","包包","飾品","手機配件","追星","家電","玩具"];
     const tabs=sg?[["home","bag","首頁"],["feed","feed","探索"],["mall","store","商城"],["messages","bell","通知"],["profile","profile","我的"]]:[["home","home","首頁"],["feed","feed","逛逛"],["messages","msg","消息"],["cart","cart","購物車"],["profile","profile","我的淘寶"]];
     const offerPool=(sg?[25,26,48,47,45,46,80,81,82,83,84,0]:[37,21,50,32,33,85,16,64,46,40,41,34]).map(tile);
@@ -110,17 +135,36 @@
     }
     const grid=(rows,list=false)=>`<div class="rs-grid ${list?"rs-list":""}">${rows.map(card).join("")}</div>`;
     const shuffled=(sg?[26,20,31,60,75,35,21,37,55,25,90,29]:[35,20,30,26,25,37,90,60,48,17,40,31]).map(tile);
-    const feed=[...shuffled,...all.filter(p=>!shuffled.includes(p)).sort((a,b)=>(b.sold%61)-(a.sold%61))];
+    const feed=[...shuffled,...all.filter(p=>!shuffled.includes(p)&&!lookbook.has(p.id)).sort((a,b)=>(b.sold%61)-(a.sold%61))];
     const dealStrip=()=>`<div class="rs-strip">${offers().map(p=>btn("product",`<span class="rs-img">${pic(p)}</span>${price(p)}<small>${sg?"熱賣中":"搶購中"}</small>`,p.id)).join("")}</div>`;
     const cat=name=>btn("category",`<span>${pic(tile(goods.departments[name]))}</span>${name}`,name);
     const section=(title,target)=>`<div class="rs-heading"><b>${title}</b>${nav(target,"看全部"+icon("next",15))}</div>`;
+    const brandRows = sg?[]:all.filter(p=>lookbook.has(p.id));
+    const brandSections = ["全部",...new Set(brandRows.map(p=>lookbook.get(p.id).section))];
+    function brandBanner() {
+      if(!brandRows.length)return "";
+      const peek=brandRows.slice(0,3).map(p=>pic(p)).join("");
+      return btn("shop",`<span><b>STAYREAL</b><small>潮流選物　進店逛逛 ›</small></span><i>${peek}</i>`,stayName,"rs-stay","進入 STAYREAL 店鋪");
+    }
+    function brandPage(){
+      const selected=filter.brandSection||"全部";
+      const rows=brandRows.filter(p=>selected==="全部"||lookbook.get(p.id).section===selected);
+      return `<div class="rs-stay-rail">${brandSections.map(x=>choice("staySection",x,x,x===selected)).join("")}</div>`+results(rows);
+    }
+    function stayOptions(p){
+      const row=lookbook.get(p.id);
+      if(!row)return "";
+      const [color,size]=s.selectedVariant.split(" ／ ");
+      return `<div class="rs-chips">${row.photos.map(x=>choice("variant",esc(x.color),x.color+" ／ "+size,x.color===color)).join("")}</div>
+        <div class="rs-chips">${row.sizes.map(x=>choice("variant",esc(x),color+" ／ "+x,x===size)).join("")}</div>`;
+    }
     function home(){
       const shortcuts=`<div class="rs-cats">${categoriesTop.map(cat).join("")}${nav("categories",`<span>${icon("grid",24)}</span>全部分類`)}</div>`;
       const sales=`<b class="rs-flash">${icon("bolt",18,true)}${sg?"限時特賣":"限時秒殺"}</b><time class="rs-clock"></time>`;
       const promo=sg?`${nav("deals",'<span><small>SHOPEE · 精選好物</small><strong>數位好物祭</strong><b>立即逛逛 ›</b></span>',"rs-promo")}
         <div class="rs-sgtools">${nav("import",icon("link",21)+"貼上連結")}${nav("favorites",icon("heart",20)+"我的收藏")}${nav("history",icon("clock",20)+"最近看過")}</div>
         ${shortcuts}<section class="rs-white">${section(sales,"deals")}${dealStrip()}</section>`:
-        `${shortcuts}<div class="rs-offers">${nav("deals",`<span>${sales}</span><div>${offers().slice(0,2).map(p=>`<div>${pic(p)}${price(p)}</div>`).join("")}</div>`)}
+        `${brandBanner()}${shortcuts}<div class="rs-offers">${nav("deals",`<span>${sales}</span><div>${offers().slice(0,2).map(p=>`<div>${pic(p)}${price(p)}</div>`).join("")}</div>`)}
         ${nav("feed",`<span><b>淘寶逛逛</b><small>穿搭靈感</small></span><div>${[16,22].map(n=>`<div>${pic(tile(n))}${price(tile(n))}</div>`).join("")}</div>`)}</div>`;
       return `${promo}<div class="rs-picks">${sg?"每日新發現":"猜你喜歡"}<small>今日精選</small></div>${grid(feed)}<p class="rs-note">已經逛到底囉</p>`;
     }
@@ -165,8 +209,9 @@
         ${view==="web"?nav("import",icon("link",17)+"貼上其他商品連結","rs-link"):""}</div>`;
     }
     function searchPage(){
-      const local=goods.match(all,s.query), ai=s.catalogItems||[];
-      return `<div class="rs-switch">${[["all","全部"],["web","平台商品"],["local","站內商品"]].map(([v,t])=>choice("view",t,v,view===v)).join("")}</div>
+      const brand=!sg&&mentionsStay(s.query);
+      const local=goods.match(brand?brandRows:all,s.query), ai=s.catalogItems||[];
+      return `${brand?brandBanner():""}<div class="rs-switch">${[["all","全部"],["web","平台商品"],["local","站內商品"]].map(([v,t])=>choice("view",t,v,view===v)).join("")}</div>
         ${view!=="local"?`<div class="rs-remote">${platformRows()}</div>`:""}
         ${view!=="web"?`${local.length?results(local):'<p class="rs-note">站內沒有符合的商品</p>'}
           ${s.catalogLoading?'<p class="rs-note">正在整理推薦商品…</p>':ai.length?'<div class="rs-caption">AI 推薦 · 參考價格</div>'+grid(ai):`<div class="rs-panel rs-ai">${s.catalogError?`<p>${esc(s.catalogError)}</p>`:""}${btn("suggest","用我的 AI 模型推薦更多商品","","rs-link")}</div>`}`:""}`;
@@ -206,9 +251,11 @@
       ui.queries=favesOrRecent(ui.queries,q,12);saveUI();
       s.catalogSeq=(s.catalogSeq||0)+1;
       Object.assign(s,{query:q,catalogItems:[],catalogLoading:false,catalogError:""});
-      filter=filters();view="all";live=[];busy=true;
+      filter=filters();view=!sg&&mentionsStay(q)?"local":"all";live=[];busy=true;
       if(s.page!=="focus"&&s.page!=="search")remember();
-      s.page="search";render(0);searchWeb(q);
+      s.page="search";
+      if(view==="local"){seq++;controller?.abort();busy=false;render(0);return}
+      render(0);searchWeb(q);
     }
     let imp={};
     function openImport(value=""){
@@ -256,11 +303,11 @@
     function detail(p){
       if(!p)return empty("沒有找到這件商品","請重新搜尋或從購物車開啟");
       const real=p.catalogSource==="ai-simulated"?"":allowedUrl(id,p.productUrl);
-      return `<button class="rs-hero" type="button" data-r="zoom" aria-label="放大商品圖片">${pic(p)}</button>
+      return `<button class="rs-hero" type="button" data-r="zoom" aria-label="放大商品圖片">${pic(p,s.selectedVariant)}</button>
         <section class="rs-panel rs-detail"><div class="rs-heading">${price(p)}${heart(p)}</div>
         <h2>${esc(p.name)}</h2><div class="rs-meta">${p.stars?`<i>★</i> ${esc(p.stars)}　已售 ${esc(p.sold)}　·　`:""}${real?(p.priceSource==="player-entered"?"自行填價":"已匯入"):p.catalogSource==="ai-simulated"?"AI 推薦 · 參考價格":"站內商品"}</div></section>
         <section class="rs-panel"><div class="rs-heading"><b>選擇規格</b><span>${esc(s.selectedVariant)}</span></div>
-        <div class="rs-chips">${(p.variants?.length?p.variants:["標準"]).map(v=>choice("variant",esc(v),v,v===s.selectedVariant)).join("")}</div>
+        ${lookbook.has(p.id)?stayOptions(p):`<div class="rs-chips">${(p.variants?.length?p.variants:["標準"]).map(v=>choice("variant",esc(v),v,v===s.selectedVariant)).join("")}</div>`}
         <div class="rs-heading"><b>數量</b>${step(s.quantity)}</div></section>
         <section class="rs-panel">${btn("share",`${icon("share",20)}分享到 LINE ／ 請他代付${icon("next",16)}`,"","rs-row")}
         ${all.includes(p)?btn("shop",`${icon("store",21)}${esc(p.storeName)}${icon("next",16)}`,p.storeName,"rs-row"):""}
@@ -307,7 +354,7 @@
       if(!sheet)return "";
       const close=btn("close",icon("close"),"","rs-ico","關閉");
       let inside;
-      if(sheet==="zoom")inside=pic(findLocal(s.selectedId));
+      if(sheet==="zoom")inside=pic(findLocal(s.selectedId),s.selectedVariant);
       if(sheet==="share")inside=`<h3>分享到 LINE</h3>${controls()}`;
       if(sheet==="filters")inside=`<h3>價格範圍（${cfg.currency}）</h3><form id="rs-filters"><div class="rs-prices">${["low","high"].map((k,i)=>`<input type="number" min="0" max="99999999" step="0.01" name="${k}" inputmode="decimal" value="${esc(filter[k])}" placeholder="${i?"最高價":"最低價"}">`).join(" 至 ")}</div><div>${btn("reset","重設")}<button type="submit" class="rs-solid">套用篩選</button></div></form>`;
       return `<div class="rs-shade"><div role="dialog" aria-modal="true" class="rs-sheet ${sheet==="zoom"?"rs-zoom":""}">${close}${inside}</div></div>`;
@@ -335,10 +382,10 @@
         case "home":return home();
         case "focus":return `<div id="rs-suggest">${suggestions()}</div><p class="rs-note">按搜尋會一併查詢平台與公開搜尋引擎</p>`;
         case "search":return searchPage();
-        case "categories":return `<div class="rs-cats rs-fullcats">${categoryList.map(cat).join("")}</div>`;
+        case "categories":return brandBanner()+`<div class="rs-cats rs-fullcats">${categoryList.map(cat).join("")}</div>`;
         case "mall":return `<div class="rs-caption">商城分類</div><div class="rs-cats rs-fullcats">${categoryList.map(cat).join("")}</div>`+grid(feed.filter(p=>p.stars==="5.0"));
         case "category":return `<div class="rs-rail">${categoryList.map(c=>choice("switchCat",c,c,c===s.category)).join("")}</div>`+results(all.filter(p=>p.category===s.category))+btn("search","搜尋更多「"+esc(s.category)+"」",s.category,"rs-more");
-        case "shop":return results(all.filter(p=>p.storeName===topic));
+        case "shop":return !sg&&topic===stayName?brandPage():results(all.filter(p=>p.storeName===topic));
         case "profile":return profile();
         case "detail":return detail(findLocal(s.selectedId));
         case "cart":return cart();
@@ -400,6 +447,7 @@
         case "category":case "switchCat":
           if(a==="category")remember();
           s.category=v;return go("category",false);
+        case "staySection":filter.brandSection=v;return render(0);
         case "topic":case "shop":
           remember();topic=a==="topic"?themes[Number(v)][0]:v;return go(a,false);
         case "focus":
@@ -407,7 +455,7 @@
           root.querySelector("#bshop-query").focus();return;
         case "clear":ui[v]=[];saveUI();break;
         case "search":return runQuery(v);
-        case "view":view=v;return render(0);
+        case "view":view=v;render(0);if(v!=="local"&&!sg&&mentionsStay(s.query)&&!live.length&&!busy)searchWeb(s.query);return;
         case "retry":return searchWeb(s.query);
         case "suggest":return generate(s.query);
         case "use-link":return openImport(v);
@@ -463,6 +511,7 @@
       if(!root?.isConnected){sheet="";if(s.page==="orders")status=""}
       const prev=lastPage===s.page&&root?.isConnected?browse():null;
       const topPos=scroll??prev?.scrollTop??0;
+      const railX=prev?.querySelector(".rs-stay-rail")?.scrollLeft||0;
       const scrollX=prev?.querySelector(".rs-strip")?.scrollLeft||0;
       lastPage=s.page;
       clearInterval(timer);
@@ -475,6 +524,8 @@
           ${top()}<div class="rs-page">${body()}</div>${actions()}${bottom()}${sheetHtml()}</section></div>
         <div class="app-homebar" style="background:#fff;--edge-bottom:#fff"></div>`;
       root=host.querySelector(".retail");
+      const stayRail=root.querySelector(".rs-stay-rail");
+      if(stayRail)stayRail.scrollLeft=railX;
       root.onclick=click;root.onsubmit=submit;
       root.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.hidden=true},true);
       root.oninput=e=>{
