@@ -200,3 +200,15 @@ html[data-appearance="dark"] .boutique {
 .bq-reference{padding:8px 12px;color:var(--wine);background:var(--shade);border-radius:6px}
 .bq-detail .bq-art{position:relative}
 .bq-detail .bq-sample[data-fallback]{display:block;position:absolute;bottom:4px;left:8px;right:8px;font-size:12px;text-align:center;color:#442e24;background:#fffaf1ee;border-radius:6px;padding:5px}
+
+.bq-brand-row .bq-logo{display:grid;place-items:center;flex:0 0 auto;width:clamp(70px,22cqw,98px);aspect-ratio:2/1;color:var(--ink)}
+.bq-logo>svg{display:block;width:100%;height:auto}
+.bq-brand-row .bq-stamp{background-image:url("ecrin/houses-1220c.webp");background-repeat:no-repeat;background-size:800% 1000%;mix-blend-mode:multiply}
+html[data-appearance="dark"] .bq-stamp{filter:grayscale(1) invert(1);mix-blend-mode:screen}
+.bq-brand-row strong{min-width:0;overflow-wrap:anywhere;font-size:clamp(17px,5cqw,21px)}
+.bq-brand-row small,.bq-brand-row>svg{flex:none}
+.bq-brand-row:active{background:var(--shade)}
+.bq-related{overflow-x:auto;scrollbar-width:none;white-space:nowrap;overscroll-behavior-x:contain}
+.bq-related button{flex:none}
+.bq-related button[aria-pressed=true]{background:var(--wine);color:var(--on);border-color:var(--wine)}
+.bq-retry{color:var(--wine);padding:12px;text-decoration:underline;font-size:13px}

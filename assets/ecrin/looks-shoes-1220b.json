@@ -1,510 +1,107 @@
 {
-  "shoe-oran_1": {
-    "image": "https://luxurywish.com.ph/cdn/shop/files/1171C684-3636-4F93-A732-9779C82F64E3.jpg?crop=center&height=3237&v=1738999337&width=3237",
-    "alternates": []
-  },
-  "shoe-oran_2": {
-    "image": "https://images.auctionet.com/thumbs/large_item_3517833_59a061313c.jpg",
-    "alternates": []
-  },
-  "shoe-oran_3": {
-    "image": "https://a.1stdibscdn.com/hermes-oran-sandals-rose-pale-epsom-for-sale/v_30212/v_195316621686563770833/v_19531662_1686563771239_bg_processed.jpg",
-    "alternates": []
-  },
-  "shoe-sling_1": {
-    "image": "https://www.chanel.com/images/t_fashioncommercial%2Cf_auto%2Cq_auto%3Agood%2Cdpr_1.1/w_3200/-9543274201118.jpg%203200w",
-    "alternates": []
-  },
-  "shoe-sling_2": {
-    "image": "https://www.chanel.com/images/f_auto/-9571514023966.jpg",
-    "alternates": []
-  },
-  "shoe-trainer_1": {
-    "image": "https://es.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-zapatilla-deportiva-lv-trainer--BVU023PC54_PM2_Front%20view.jpg",
-    "alternates": []
-  },
-  "shoe-trainer_2": {
-    "image": "https://uk.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-lv-trainer--BSUPMUGC02_PM2_Front%20view.jpg",
-    "alternates": []
-  },
-  "shoe-jadior_2": {
-    "image": "https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-dior-new-shoes-p1009605-010.jpg",
-    "alternates": []
-  },
-  "shoe-horsebit_1": {
-    "image": "https://media.gucci.com/style/DarkGray_Center_0_0_1200x1200/1738779303/307929_AADCW_2179_002_100_0000_Light-mens-horsebit-1953-loafer.jpg",
-    "alternates": []
-  },
-  "shoe-tabi_2": {
-    "image": "https://product.hstatic.net/200000456445/product/margiela-box-calf-tabi-court-shoe-brown-s39wl0119p3292t2154_view_amp-3_641f6c4b09cd44c3831fb0ee1a2d4f97.png",
-    "alternates": []
-  },
-  "shoe-ballet_2": {
-    "image": "https://i.ebayimg.com/images/g/XuUAAeSwJNdnq-wQ/s-l1200.jpg",
-    "alternates": []
-  },
-  "shoe-ballet_3": {
-    "image": "https://a.1stdibscdn.com/chanel-black-silver-leather-cc-cap-toe-ballet-flats-size-36-for-sale-picture-4/v_13101/v_174697421667568025945/luxury_women_chanel_used_shoes_p684821_003_master.jpg?width=768",
-    "alternates": []
-  },
-  "shoe-arch_1": {
-    "image": "https://i.ebayimg.com/images/g/TQUAAOSw~kRmBqYK/s-l1200.jpg",
-    "alternates": []
-  },
-  "shoe-chypre_1": {
-    "image": "https://images.vestiairecollective.com/images/resized/w%3D1024%2Ch%3D1024%2Cq%3D75%2Cf%3Dauto%2C/produit/35918811-1_2.jpg",
-    "alternates": []
-  },
-  "shoe-chypre_3": {
-    "image": "https://dc3x7bfm2k0ex.cloudfront.net/details/product-1746279783HERMES-Chypre-Sandal-Epsom-Leather-Etoupe-revv-atas.png",
-    "alternates": []
-  },
-  "shoe-hangisi_1": {
-    "image": "https://cdn.clothbase.com/uploads/de147201-8e88-4b8a-b5d6-e7eddf01dc53/pink-hangisi-105-heels.jpg",
-    "alternates": []
-  },
-  "shoe-hangisi_2": {
-    "image": "https://cdn.clothbase.com/uploads/87e48f78-d9c0-42ce-823e-fba44f5e9089/silver-hangisi-heels.jpg",
-    "alternates": []
-  },
-  "shoe-hangisi_3": {
-    "image": "https://assets.voila.id/voila/images/product/manolo-blahnik/2product-9XX-0318-0015-Xms-2024-02-02T0935240700.jpeg",
-    "alternates": []
-  },
-  "shoe-speed_1": {
-    "image": "https://i.ebayimg.com/images/g/OhAAAeSwSoVo3fRs/s-l400.jpg",
-    "alternates": []
-  },
-  "shoe-speed_2": {
-    "image": "https://di2ponv0v5otw.cloudfront.net/posts/2025/05/09/681df1d5f59cc42a77051ff1/m_681df1e644ad4d9606bd8043.jpg",
-    "alternates": []
-  },
-  "shoe-vivier_1": {
-    "image": "https://cms.brnstc.de/product_images/2244x3072p/cpro/media/images/product/24/8/100165805713000_0_1723192852407.webp",
-    "alternates": []
-  },
-  "shoe-vivier_2": {
-    "image": "https://hrd-live.cdn.scayle.cloud/images/071666c4cb30bbf9a85353ef426cbe7a.jpg?quality=75",
-    "alternates": []
-  },
-  "shoe-dway_2": {
-    "image": "https://images.vestiairecollective.com/images/resized/w%3D1246%2Cq%3D75%2Cf%3Dauto%2C/produit/sandales-dior-dway-en-toile-noir-41292415-1_3.jpg",
-    "alternates": []
-  },
-  "shoe-ace_1": {
-    "image": "https://i0.wp.com/www.nicekicks.com/files/2018/01/883890_mrp_fr_xl.jpg?resize=960%2C1002",
-    "alternates": []
-  },
-  "shoe-sokate_1": {
-    "image": "https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/p/l/pl378719_1.jpg?ts=20240906034546",
-    "alternates": []
-  },
-  "shoe-sokate_2": {
-    "image": "https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/1/2/1250521r558_1.jpg",
-    "alternates": []
-  },
-  "shoe-monolith_1": {
-    "image": "https://di2ponv0v5otw.cloudfront.net/posts/2023/09/17/65075aff8634cb61a47e122f/l_65075ba2eb7e7a9aae1c8bf3.jpg",
-    "alternates": []
-  },
-  "shoe-superstar_1": {
-    "image": "https://clothbase.s3.amazonaws.com/uploads/609bacc6-8f08-4055-97f9-9ced98d92e99/191264F128055_1.jpg",
-    "alternates": []
-  },
-  "shoe-superstar_2": {
-    "image": "https://cdna.lystit.com/1040/1300/n/photos/italist/8768290e/golden-goose-deluxe-brand--Ivory-Leather-Super-Star-Sneakers.jpeg",
-    "alternates": []
-  },
-  "shoe-tribute_1": {
-    "image": "https://cdn-images.farfetch-contents.com/11/98/32/03/11983203_54371801_1000.jpg",
-    "alternates": []
-  },
-  "shoe-tribute_2": {
-    "image": "https://cdna.lystit.com/520/650/n/photos/mytheresa/10d486d8/saint-laurent-beige-Tribute-105-Leather-Platform-Sandals.jpeg",
-    "alternates": []
-  },
-  "shoe-b23_1": {
-    "image": "https://image.goat.com/1000/attachments/product_template_pictures/images/099/609/730/original/3SH129ZOO_H565.png.png",
-    "alternates": []
-  },
-  "shoe-b23_2": {
-    "image": "https://clothbase.s3.amazonaws.com/uploads/ba8610a7-224c-4039-8db3-e1a73a6f9205/02-03-2020_dior_b23obliquelogosneaker_black_3sh118-yjp-h960_mb_1.jpg",
-    "alternates": []
-  },
-  "shoe-walk_1": {
-    "image": "https://assets.luxehouze.com/images/assets/products/1776827110-blob-d541baab",
-    "alternates": []
-  },
-  "shoe-saeda_1": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/SAEDA100ZPJ_112558_ANGLE_vg196.jpg",
-    "alternates": []
-  },
-  "shoe-saeda_2": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/SAEDA100EWA_000757_ANGLE_vg01.jpg",
-    "alternates": []
-  },
-  "shoe-triple_1": {
-    "image": "https://bucket.zammit.shop/active-storage/e17gofwrli7mxdmr37g6a8372b2m",
-    "alternates": []
-  },
-  "shoe-triple_2": {
-    "image": "https://cdn2.jomashop.com/media/catalog/product/b/a/balenciaga-mens-white-triple-s-sneakers-534217-w2ca1-9000.jpg",
-    "alternates": []
-  },
-  "shoe-triple_3": {
-    "image": "https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/5/2/524039w3cn35000_1.jpg?ts=20220504175624",
-    "alternates": []
-  },
-  "shoe-rock_1": {
-    "image": "https://a.1stdibscdn.com/valentino-black-leather-rockstud-pumps-size-41-for-sale-picture-4/v_13101/v_165685821659335648615/luxury_women_valentino_used_shoes_p638064_011_master.jpg",
-    "alternates": []
-  },
-  "shoe-rock_2": {
-    "image": "https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-valentino-used-shoes-p757903-008.jpg",
-    "alternates": []
-  },
-  "shoe-flow_1": {
-    "image": "https://cdna.lystit.com/1200/630/tr/photos/mytheresa/6f69f04e/loewe-BEIGE-Flow-Runner-Suede-Sneakers.jpeg",
-    "alternates": []
-  },
-  "shoe-flow_2": {
-    "image": "https://cdna.lystit.com/photos/mytheresa/b9a00ab5/loewe-blue-Flow-Runner-Suede-trimmed-Denim-Sneakers.jpeg",
-    "alternates": []
-  },
-  "shoe-opyum_1": {
-    "image": "https://images.vestiairecollective.com/images/resized/w%3D2920%2Cq%3D75%2Cf%3Dauto%2C/produit/red-leather-opyum-saint-laurent-heels-39173008-1_2.jpg",
-    "alternates": []
-  },
-  "shoe-opyum_2": {
-    "image": "https://a.1stdibscdn.com/saint-laurent-cream-patent-leather-opyum-110-pump-with-black-ysl-logo-sz-365-for-sale/1121189/v_127592921626197479232/12759292_master.jpg?width=768",
-    "alternates": []
-  },
-  "shoe-gommino_1": {
-    "image": "https://image-raw.reversible.com/raw_images/3ac795b1bbfddd92dc838de6c7c147ec362397a42c8ccaee8445e72dc278e3a7.webp",
-    "alternates": []
-  },
-  "shoe-gommino_2": {
-    "image": "https://www.mytheresa.com/media/1094/1238/100/66/P01073530_d3.jpg",
-    "alternates": []
-  },
-  "shoe-petal_1": {
-    "image": "https://img4-cdn.halftimept.com/2025/06/04/0/1/01c3fe5d477fe4f1.jpg",
-    "alternates": []
-  },
-  "shoe-petal_2": {
-    "image": "https://cdn.theluxurycloset.com/uploads/opt/products/full/luxury-women-dior-used-shoes-p1307095-002.jpg",
-    "alternates": []
-  },
-  "shoe-pearl_2": {
-    "image": "https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-chanel-used-shoes-p735199-002.jpg",
-    "alternates": []
-  },
-  "shoe-bowflat_1": {
-    "image": "https://images.vestiairecollective.com/images/resized/w%3D2920%2Cq%3D75%2Cf%3Dauto%2C/produit/white-leather-chanel-ballet-flats-48555291-1_3.jpg",
-    "alternates": []
-  },
-  "shoe-bowflat_2": {
-    "image": "https://a.1stdibscdn.com/chanel-red-quilted-leather-cc-bow-cap-toe-ballet-flats-size-37-for-sale-picture-4/v_13101/v_189524121681020749205/luxury_women_chanel_used_shoes_p772872_003_master.jpg?width=768",
-    "alternates": []
-  },
-  "shoe-w-romy": {
-    "image": "https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_ANGLE_vg280.jpg",
-    "alternates": [
-      "https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwa53baf87/images/original/ROMY85DGZ_AA0582_SIDE_vg280.jpg",
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_OVER_vg280.jpg"
-    ]
-  },
-  "shoe-w-romy_1": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85SUE_010003_ANGLE_vg350.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85SUE010003_SIDE_vg01.jpg"
-    ]
-  },
-  "shoe-m-weston": {
-    "image": "https://eu.jmweston.com/cdn/shop/products/11411011801FP_2000x2000_crop_center.png?v=1629153927",
-    "alternates": [
-      "https://eu.jmweston.com/cdn/shop/products/11411011801FS_2000x2000_crop_center%402x.png?v=1629153927",
-      "https://n.nordstrommedia.com/id/sr3/41515e24-db30-4ff6-9192-7a1c0bf6c861.jpeg?crop=pad&format=jpeg&h=838&pad_color=FFF&trim=color&trimcolor=FFF&w=780"
-    ]
-  },
-  "shoe-w-bing": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/BING100PAT_010003_ANGLEPAIR_vg01.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/BING100PAT_010003_SIDE_vg01.jpg",
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/BING100PAT_010003_OVER_vg01.jpg"
-    ]
-  },
-  "shoe-w-bing_1": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/BING100SAT_080002_ANGLE_vg933.jpg",
-    "alternates": [
-      "https://img.vitkac.com/uploads/product_thumb/BUTY%20BING%20100%20SAT-IVORY/up/2.jpg"
-    ]
-  },
-  "shoe-m-church": {
-    "image": "https://image.rakuten.co.jp/cloudmoda/cabinet/churchs/consul173-black_05.jpg",
-    "alternates": []
-  },
-  "shoe-w-love": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/LOVE100PWJ_110323_ANGLE_vg280.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/LOVE100PWJ_110323_SIDE_vg280.jpg"
-    ]
-  },
-  "shoe-m-santoni": {
-    "image": "https://santoni-cdn.thron.com/delivery/public/thumbnail/santoni/df8d5e53-1783-4cdd-b92d-c364bbea2e37/kjfvax/std/480x480/MCAD19027JJ6BNTGT21_01.jpg",
-    "alternates": [
-      "https://cdna.lystit.com/520/650/n/photos/farfetch/21a558d1/santoni-brown-Double-Buckle-Monk-Shoes.jpeg"
-    ]
-  },
-  "shoe-w-aurelie": {
-    "image": "https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/GBPROD_PRODUCT/images/original/AURELIE85XKM_081087_ANGLE_vg01.jpg",
-    "alternates": [
-      "https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwbb667760/images/original/AURELIE85XKM_081087_SIDE_vg333.jpg"
-    ]
-  },
-  "shoe-w-aurelie_1": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/AURELIE85XKM_000050_ANGLE.jpg",
-    "alternates": [
-      "https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw3f1d6fd6/images/original/AURELIE85XKM_000050_SIDE_vg01.jpg",
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AURELIE85XKM_000050_OVERHEAD_vg01.jpg"
-    ]
-  },
-  "shoe-m-edward": {
-    "image": "https://www.careofcarl.no/bilder/artiklar/zoom/13142211r_4.jpg?m=1681214899",
-    "alternates": []
-  },
-  "shoe-w-azia": {
-    "image": "https://row.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwccbe8708/images/original/AZIA95QUI_AA0009_ANGLE_vg248.jpg",
-    "alternates": [
-      "https://row.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwa94ff724/images/original/AZIA95QUI_AA0009_SIDE_vg248.jpg",
-      "https://www.mytheresa.com/image/1094/1238/100/a8/P00930073_d5.jpg"
-    ]
-  },
-  "shoe-w-azia_1": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AZIA95PAT_010003_ANGLE_vg01.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/AZIA95PAT_010003_SIDE_vg01.jpg"
-    ]
-  },
-  "shoe-m-john": {
-    "image": "https://item-shopping.c.yimg.jp/i/n/nextfocus_1000036201_1",
-    "alternates": [
-      "https://itemimg-try.adss-sys.com/itemimg/NF028/A0NF0000NXQV/03_002.jpg",
-      "https://refinementofficial.com/cdn/shop/files/john-lobb-city-ii-black-top.webp?v=1763002186"
-    ]
-  },
-  "shoe-w-sacora": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/SACORA100WOZ_080308_ANGLEPAIR_vg01.jpg",
-    "alternates": [
-      "https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwbe98cb5f/images/original/SACORA100WOZ_080308_SIDE_vg350.jpg"
-    ]
-  },
-  "shoe-m-gucci2": {
-    "image": "https://product.hstatic.net/200000456445/product/oducts_giay-nam-gucci-jordaan-leather-loafer-black-406994-blm00-1000-2_1d1c84b787444d47abb3a7dcaea1c2c1.jpeg",
-    "alternates": []
-  },
-  "shoe-w-sacaria": {
-    "image": "https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwef0c1dc1/images/original/SACARIAPF120WOZ_080308_ANGLE_vg01.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/SACARIAPF120WOZ_080308_BACKPAIR_vg01.jpg",
-      "https://image-raw.reversible.com/raw_images/8e7b0fb2fceb584f125f021d56fff55abdd5b17014df93590620e39078c09670"
-    ]
-  },
-  "shoe-m-loro": {
-    "image": "https://cdna.lystit.com/photos/mytheresa/38c55b4a/loro-piana-blue-Open-Walk-Suede-Ankle-Boots.jpeg",
-    "alternates": [
-      "https://cdna.lystit.com/photos/mytheresa/ea8558e3/loro-piana-blue-Open-Walk-Suede-Ankle-Boots.jpeg",
-      "https://st2.tsum.com/sig/6474624510e1ad2780501957810937f7/width/1526/i/b1/59/a5/b3/b159a5b3-9614-310c-8ad7-59f1394058d0.jpg"
-    ]
-  },
-  "shoe-w-cinderella": {
-    "image": "https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw169a1987/images/original/ALIASXU_001721_ANGLE_vg507.jpg",
-    "alternates": [
-      "https://res.jimmychoo.cn/jimmychoo/product/ALIASXU001721/ALIASXU001721_001721_CAMPAIGN.jpg?x-oss-process=style%2Fdefault_webp"
-    ]
-  },
-  "shoe-m-tods": {
-    "image": "https://image.shinsegaev.com/upload/C00001/s3/goods/org/814/240719024889814.jpg?RS=750&SP=1",
-    "alternates": [
-      "https://shopping.c.yimg.jp/lib/s-musee/380430602_380430602-4.jpg"
-    ]
-  },
-  "shoe-w-ixia": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/IXIA95PAT_010003_ANGLE_vg190.jpg",
-    "alternates": [
-      "https://5thave-img-cdn.beyondstyle.us/pf/1927ee8f-6278-3a56-81c2-cce3936d9f9d.jpg?x-oss-process=style%2Fs1"
-    ]
-  },
-  "shoe-m-prada": {
-    "image": "https://image.goat.com/transform/v1/attachments/product_template_additional_pictures/images/086/696/597/original/935618_01.jpg.jpeg?action=crop&width=2000",
-    "alternates": [
-      "https://media-assets.grailed.com/prd/listing/36728383/830ae23ec93e4895838d8a43297e5757?auto=format"
-    ]
-  },
-  "shoe-w-auria": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AURIA70BSJ_061907_ANGLE_vg866.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/AURIA70BSJ_061907_OVER_vg866.jpg",
-      "https://media.neimanmarcus.com/f_auto%2Cq_auto%3Alow%2Car_4%3A5%2Cc_fill%2Cdpr_2.0%2Cw_790/01/nm_5473059_100520_m"
-    ]
-  },
-  "shoe-m-lv": {
-    "image": "https://uk.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-trainers--BLDU1PGC01_PM1_Interior%20view.jpg",
-    "alternates": []
-  },
-  "shoe-w-ivette": {
-    "image": "https://www.jamesbondlifestyle.com/sites/default/files/images/product/bg035-jimmy-choo-ivette-champagne-glitter-strappy-sandals.jpg",
-    "alternates": []
-  },
-  "shoe-m-hermes": {
-    "image": "https://assets.hermes.com/is/image/hermesproduct/sandalias-izmir--041141ZH01-worn-4-0-0-800-800_g.jpg",
-    "alternates": []
-  },
-  "shoe-w-elisa": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/ELISA45PJE_0C8412_ANGLE_vg388.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/ELISA45PJE_0C8412_SIDE_vg388.jpg"
-    ]
-  },
-  "shoe-m-hermes2": {
-    "image": "https://assets.hermes.com/is/image/hermesproduct/bouncing%E9%81%8B%E5%8B%95%E9%9E%8B--252804ZH90-front-wm-1-0-0-1000-1000_g.jpg",
-    "alternates": [
-      "https://assets.hermes.com/is/image/hermesproduct/sneakers-bouncing--231764ZH91-above-wm-6-0-0-800-800_g.jpg"
-    ]
-  },
-  "shoe-w-amita": {
-    "image": "https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/AMITA45PTZ_005977_ANGLE_vg280.jpg",
-    "alternates": [
-      "https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/AMITA45PTZ_005977_SIDE_vg280.jpg"
-    ]
-  },
-  "shoe-m-z": {
-    "image": "https://cdn-images.farfetch-contents.com/20/87/86/94/20878694_50868929_1000.jpg",
-    "alternates": []
-  },
-  "shoe-w-loub": {
-    "image": "https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/1/1/1190911bk01_3.jpg?ts=20260425020522",
-    "alternates": [
-      "https://cdn.clothbase.com/uploads/44ed1295-1666-4787-8d0c-7e061c9dcd05/P00766636_d1.jpg"
-    ]
-  },
-  "shoe-m-mcqueen": {
-    "image": "https://kream-phinf.pstatic.net/MjAyMjA0MTFfMTAz/MDAxNjQ5NjQ2NDIxNzI3.3UgNiWbUxKs3At1IWyPlvnFiJjGzOcg4lO3uEL8TSwcg.71nQEo9Jdoo9KZuaRoxu-NpSq_2mtDIvRt8H84C19hYg.PNG/a_8ade3bd5000e49609f475709bc4ff091.png",
-    "alternates": [
-      "https://image.shinsegaev.com/upload/C00001/s3/goods/org/277/250723101819277.jpg?RS=750&SP=1"
-    ]
-  },
-  "shoe-w-kate": {
-    "image": "https://bynder.christianlouboutin.com/asset/0877bae5-2d9f-4b07-ac9d-74019228bed2/CLAS_KATE_85_PATENT.jpg",
-    "alternates": [
-      "https://hrd-live.cdn.scayle.cloud/images/5282c32e706d8173e076f45cb4a0a9ed.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922"
-    ]
-  },
-  "shoe-m-balenciaga": {
-    "image": "https://media.endclothing.com/media/catalog/product/b/a/balenciaga-track-sneaker---black---_542023-w1gb1-1000_1.jpg",
-    "alternates": [
-      "https://media.endclothing.com/media/catalog/product/2/-/2-11-22_JF_542023-W1GB1-1000_2_1.jpg"
-    ]
-  },
-  "shoe-w-loubi": {
-    "image": "https://us.christianlouboutin.com/media/catalog/product/1/1/1191580bk01-1191580bk01-main_image-ecommerce-christianlouboutin-loubiqueen-1191580_bk01_1_1200x1200.jpg",
-    "alternates": []
-  },
-  "shoe-m-dior2": {
-    "image": "https://assets.christiandior.com/is/image/diorprod/3SN279ZRDH868_SBG_E06?%24r9x10_raw%24=&bfc=on&crop=0%2C0%2C4000%2C5000&hei=2000&qlt=85&scale=1&wid=1850",
-    "alternates": [
-      "https://assets.christiandior.com/is/image/diorprod/3SN279ZRDH868_SBG_E11?%24r9x10_raw%24=&bfc=on&crop=0%2C0%2C4000%2C5000&hei=2000&qlt=85&scale=1&wid=1850",
-      "https://kream-phinf.pstatic.net/MjAyMjA4MTZfODEg/MDAxNjYwNjQwNDgxOTY0.1LTZA49KDuLKUWjofwEqCnE8ZlQkRAZh57RfwC-1G-wg.nG_UH3uXAURbfY706U51ThePf-w-ZchrzXgy4kWC0JAg.PNG/a_e5bd9975ea104c50b352e4d5ada3140a.png?type=l"
-    ]
-  },
-  "shoe-w-manolo": {
-    "image": "https://cdna.lystit.com/1040/1300/n/photos/neimanmarcus/7cc2236b/manolo-blahnik-BLACK-Bb-105Mm-Suede-Pumps.jpeg",
-    "alternates": []
-  },
-  "shoe-m-margiela": {
-    "image": "https://image.goat.com/1000/attachments/product_template_pictures/images/100/475/871/original/553397_00.png.png",
-    "alternates": [
-      "https://product.hstatic.net/200000456445/product/giay-nam-maison-margiela-replica-sneakers-blue-s57ws0236-p1897-h8867-3_0f0bbdcaf73040fab76f5e03715ff51d.jpeg",
-      "https://shop.r10s.jp/auc-marks-run/cabinet/suruzou_398/2405m41271_1.jpg"
-    ]
-  },
-  "shoe-w-lurum": {
-    "image": "https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/9/x/9xx-0362-0036_5.jpg?ts=20260110021054",
-    "alternates": [
-      "https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/9/x/9xx-0362-0036_7.jpg?ts=20260110021054"
-    ]
-  },
-  "shoe-m-berluti": {
-    "image": "https://www.berluti.com/dw/image/v2/BBMR_PRD/on/demandware.static/-/Sites-masterCatalog_Berluti/default/dw8b59c068/images/S6377-001_fast-track-venezia-calf-leather-sneaker_soft-brown_berluti_03.jpg?sw=2000",
-    "alternates": [
-      "https://www.mytheresa.com/image/1094/1238/100/e6/P00948126_d3.jpg"
-    ]
-  },
-  "shoe-w-vivi": {
-    "image": "https://www.mytheresa.com/image/1094/1238/100/7c/P00703823_d1.jpg",
-    "alternates": []
-  },
-  "shoe-m-celine": {
-    "image": "https://media-assets.grailed.com/prd/listing/46466876/b70f962b42d84a36a28c40023f0aa9dd?auto=format",
-    "alternates": []
-  },
-  "shoe-w-amina": {
-    "image": "https://cdn.clothbase.com/uploads/28a9bf32-6f63-4e90-b534-eda02c5cc786/P00937893_d4.jpg",
-    "alternates": [
-      "https://i.ebayimg.com/images/g/gB4AAOSw5DRnvzhd/s-l1600.jpg"
-    ]
-  },
-  "shoe-m-saint": {
-    "image": "https://www.mrporter.com/variants/images/1647597306133996/cu/w2000_q60.jpg",
-    "alternates": []
-  },
-  "shoe-w-rene": {
-    "image": "https://hrd-live.cdn.scayle.cloud/images/002c817192b5b7b2702f2d6ba227f09c.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922",
-    "alternates": [
-      "https://www.mytheresa.com/media/1094/1238/100/dc/P00694682_d2.jpg"
-    ]
-  },
-  "shoe-w-aquazzura": {
-    "image": "https://cdn-images.farfetch-contents.com/18/61/18/07/18611807_40809057_600.jpg",
-    "alternates": [
-      "https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/d/e/denhigp0-sue-000_5.jpg",
-      "https://www.net-a-porter.com/variants/images/16494023980706270/in/w2000_q60.jpg"
-    ]
-  },
-  "shoe-w-casadei": {
-    "image": "https://cdn-images.farfetch-contents.com/20/26/39/36/20263936_50368090_1000.jpg",
-    "alternates": [
-      "https://cdna.lystit.com/1200/630/tr/photos/farfetch/0e7bf404/casadei-Black-Blade-Tiffany-115Mm-Patent-Leather-Pumps.jpeg",
-      "https://cdna.lystit.com/520/650/n/photos/farfetch/ed18a31b/casadei-black-Escarpins-Blade-Tiffany-115-Mm-En-Cuir-Verni.jpeg"
-    ]
-  },
-  "shoe-w-mach": {
-    "image": "https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/f/w/fw20-0245-pinks_1.jpg",
-    "alternates": [
-      "https://cdn.clothbase.com/uploads/8415d569-ced8-484d-bdfa-6d1d2404ecb8/pink-double-bow-110-heels.jpg",
-      "https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-mach-mach-used-shoes-p869598-005.jpg"
-    ]
-  },
-  "shoe-w-versace": {
-    "image": "https://cdn.clothbase.com/uploads/a4215033-0e59-46ef-9800-b40b8ff0347d/P00627173.jpg",
-    "alternates": []
-  },
-  "shoe-w-gian": {
-    "image": "https://cms.brnstc.de/product_images/680x930_retina/cpro/media/images/product/23/5/100149544113000_2_1684992626454.jpg",
-    "alternates": []
-  },
-  "shoe-w-ysl": {
-    "image": "https://media-assets.grailed.com/prd/listing/43740917/bee0cf31ad2b4ec8bdb82e6d7956860b?auto=format&fit=clip&h=700&w=700",
-    "alternates": []
-  },
-  "shoe-w-gucci": {
-    "image": "https://cdn.clothbase.com/uploads/75cd51bc-629d-4236-9bf3-90343364947d/P00917812.jpg",
-    "alternates": []
-  },
-  "shoe-w-val": {
-    "image": "https://cdn-images.farfetch-contents.com/17/58/43/68/17584368_58583290_600.jpg",
-    "alternates": [
-      "https://cdn.media.amplience.net/i/frasersdev/12285903_o_a2.jpg?v=20251017070155"
-    ]
+    "shoe-oran_1":{"image":"https://luxurywish.com.ph/cdn/shop/files/1171C684-3636-4F93-A732-9779C82F64E3.jpg?crop=center&height=3237&v=1738999337&width=3237","alternates":[]},
+    "shoe-oran_2":{"image":"https://images.auctionet.com/thumbs/large_item_3517833_59a061313c.jpg","alternates":[]},
+    "shoe-oran_3":{"image":"https://a.1stdibscdn.com/hermes-oran-sandals-rose-pale-epsom-for-sale/v_30212/v_195316621686563770833/v_19531662_1686563771239_bg_processed.jpg","alternates":[]},
+    "shoe-sling_1":{"image":"https://www.chanel.com/images/t_fashioncommercial%2Cf_auto%2Cq_auto%3Agood%2Cdpr_1.1/w_3200/-9543274201118.jpg%203200w","alternates":[]},
+    "shoe-sling_2":{"image":"https://www.chanel.com/images/f_auto/-9571514023966.jpg","alternates":[]},
+    "shoe-trainer_1":{"image":"https://es.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-zapatilla-deportiva-lv-trainer--BVU023PC54_PM2_Front%20view.jpg","alternates":[]},
+    "shoe-trainer_2":{"image":"https://uk.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-lv-trainer--BSUPMUGC02_PM2_Front%20view.jpg","alternates":[]},
+    "shoe-jadior_2":{"image":"https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-dior-new-shoes-p1009605-010.jpg","alternates":[]},
+    "shoe-horsebit_1":{"image":"https://media.gucci.com/style/DarkGray_Center_0_0_1200x1200/1738779303/307929_AADCW_2179_002_100_0000_Light-mens-horsebit-1953-loafer.jpg","alternates":[]},
+    "shoe-tabi_2":{"image":"https://product.hstatic.net/200000456445/product/margiela-box-calf-tabi-court-shoe-brown-s39wl0119p3292t2154_view_amp-3_641f6c4b09cd44c3831fb0ee1a2d4f97.png","alternates":[]},
+    "shoe-ballet_2":{"image":"https://i.ebayimg.com/images/g/XuUAAeSwJNdnq-wQ/s-l1200.jpg","alternates":[]},
+    "shoe-ballet_3":{"image":"https://a.1stdibscdn.com/chanel-black-silver-leather-cc-cap-toe-ballet-flats-size-36-for-sale-picture-4/v_13101/v_174697421667568025945/luxury_women_chanel_used_shoes_p684821_003_master.jpg?width=768","alternates":[]},
+    "shoe-arch_1":{"image":"https://i.ebayimg.com/images/g/TQUAAOSw~kRmBqYK/s-l1200.jpg","alternates":[]},
+    "shoe-chypre_1":{"image":"https://images.vestiairecollective.com/images/resized/w%3D1024%2Ch%3D1024%2Cq%3D75%2Cf%3Dauto%2C/produit/35918811-1_2.jpg","alternates":[]},
+    "shoe-chypre_3":{"image":"https://dc3x7bfm2k0ex.cloudfront.net/details/product-1746279783HERMES-Chypre-Sandal-Epsom-Leather-Etoupe-revv-atas.png","alternates":[]},
+    "shoe-hangisi_1":{"image":"https://cdn.clothbase.com/uploads/de147201-8e88-4b8a-b5d6-e7eddf01dc53/pink-hangisi-105-heels.jpg","alternates":[]},
+    "shoe-hangisi_2":{"image":"https://cdn.clothbase.com/uploads/87e48f78-d9c0-42ce-823e-fba44f5e9089/silver-hangisi-heels.jpg","alternates":[]},
+    "shoe-hangisi_3":{"image":"https://assets.voila.id/voila/images/product/manolo-blahnik/2product-9XX-0318-0015-Xms-2024-02-02T0935240700.jpeg","alternates":[]},
+    "shoe-speed_1":{"image":"https://i.ebayimg.com/images/g/OhAAAeSwSoVo3fRs/s-l400.jpg","alternates":[]},
+    "shoe-speed_2":{"image":"https://di2ponv0v5otw.cloudfront.net/posts/2025/05/09/681df1d5f59cc42a77051ff1/m_681df1e644ad4d9606bd8043.jpg","alternates":[]},
+    "shoe-vivier_1":{"image":"https://cms.brnstc.de/product_images/2244x3072p/cpro/media/images/product/24/8/100165805713000_0_1723192852407.webp","alternates":[]},
+    "shoe-vivier_2":{"image":"https://hrd-live.cdn.scayle.cloud/images/071666c4cb30bbf9a85353ef426cbe7a.jpg?quality=75","alternates":[]},
+    "shoe-dway_2":{"image":"https://images.vestiairecollective.com/images/resized/w%3D1246%2Cq%3D75%2Cf%3Dauto%2C/produit/sandales-dior-dway-en-toile-noir-41292415-1_3.jpg","alternates":[]},
+    "shoe-ace_1":{"image":"https://i0.wp.com/www.nicekicks.com/files/2018/01/883890_mrp_fr_xl.jpg?resize=960%2C1002","alternates":[]},
+    "shoe-sokate_1":{"image":"https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/p/l/pl378719_1.jpg?ts=20240906034546","alternates":[]},
+    "shoe-sokate_2":{"image":"https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/1/2/1250521r558_1.jpg","alternates":[]},
+    "shoe-monolith_1":{"image":"https://di2ponv0v5otw.cloudfront.net/posts/2023/09/17/65075aff8634cb61a47e122f/l_65075ba2eb7e7a9aae1c8bf3.jpg","alternates":[]},
+    "shoe-superstar_1":{"image":"https://clothbase.s3.amazonaws.com/uploads/609bacc6-8f08-4055-97f9-9ced98d92e99/191264F128055_1.jpg","alternates":[]},
+    "shoe-superstar_2":{"image":"https://cdna.lystit.com/1040/1300/n/photos/italist/8768290e/golden-goose-deluxe-brand--Ivory-Leather-Super-Star-Sneakers.jpeg","alternates":[]},
+    "shoe-tribute_1":{"image":"https://cdn-images.farfetch-contents.com/11/98/32/03/11983203_54371801_1000.jpg","alternates":[]},
+    "shoe-tribute_2":{"image":"https://cdna.lystit.com/520/650/n/photos/mytheresa/10d486d8/saint-laurent-beige-Tribute-105-Leather-Platform-Sandals.jpeg","alternates":[]},
+    "shoe-b23_1":{"image":"https://image.goat.com/1000/attachments/product_template_pictures/images/099/609/730/original/3SH129ZOO_H565.png.png","alternates":[]},
+    "shoe-b23_2":{"image":"https://clothbase.s3.amazonaws.com/uploads/ba8610a7-224c-4039-8db3-e1a73a6f9205/02-03-2020_dior_b23obliquelogosneaker_black_3sh118-yjp-h960_mb_1.jpg","alternates":[]},
+    "shoe-walk_1":{"image":"https://assets.luxehouze.com/images/assets/products/1776827110-blob-d541baab","alternates":[]},
+    "shoe-saeda_1":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/SAEDA100ZPJ_112558_ANGLE_vg196.jpg","alternates":[]},
+    "shoe-saeda_2":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/SAEDA100EWA_000757_ANGLE_vg01.jpg","alternates":[]},
+    "shoe-triple_1":{"image":"https://bucket.zammit.shop/active-storage/e17gofwrli7mxdmr37g6a8372b2m","alternates":[]},
+    "shoe-triple_2":{"image":"https://cdn2.jomashop.com/media/catalog/product/b/a/balenciaga-mens-white-triple-s-sneakers-534217-w2ca1-9000.jpg","alternates":[]},
+    "shoe-triple_3":{"image":"https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/5/2/524039w3cn35000_1.jpg?ts=20220504175624","alternates":[]},
+    "shoe-rock_1":{"image":"https://a.1stdibscdn.com/valentino-black-leather-rockstud-pumps-size-41-for-sale-picture-4/v_13101/v_165685821659335648615/luxury_women_valentino_used_shoes_p638064_011_master.jpg","alternates":[]},
+    "shoe-rock_2":{"image":"https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-valentino-used-shoes-p757903-008.jpg","alternates":[]},
+    "shoe-flow_1":{"image":"https://cdna.lystit.com/1200/630/tr/photos/mytheresa/6f69f04e/loewe-BEIGE-Flow-Runner-Suede-Sneakers.jpeg","alternates":[]},
+    "shoe-flow_2":{"image":"https://cdna.lystit.com/photos/mytheresa/b9a00ab5/loewe-blue-Flow-Runner-Suede-trimmed-Denim-Sneakers.jpeg","alternates":[]},
+    "shoe-opyum_1":{"image":"https://images.vestiairecollective.com/images/resized/w%3D2920%2Cq%3D75%2Cf%3Dauto%2C/produit/red-leather-opyum-saint-laurent-heels-39173008-1_2.jpg","alternates":[]},
+    "shoe-opyum_2":{"image":"https://a.1stdibscdn.com/saint-laurent-cream-patent-leather-opyum-110-pump-with-black-ysl-logo-sz-365-for-sale/1121189/v_127592921626197479232/12759292_master.jpg?width=768","alternates":[]},
+    "shoe-gommino_1":{"image":"https://image-raw.reversible.com/raw_images/3ac795b1bbfddd92dc838de6c7c147ec362397a42c8ccaee8445e72dc278e3a7.webp","alternates":[]},
+    "shoe-gommino_2":{"image":"https://www.mytheresa.com/media/1094/1238/100/66/P01073530_d3.jpg","alternates":[]},
+    "shoe-petal_1":{"image":"https://img4-cdn.halftimept.com/2025/06/04/0/1/01c3fe5d477fe4f1.jpg","alternates":[]},
+    "shoe-petal_2":{"image":"https://cdn.theluxurycloset.com/uploads/opt/products/full/luxury-women-dior-used-shoes-p1307095-002.jpg","alternates":[]},
+    "shoe-pearl_2":{"image":"https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-chanel-used-shoes-p735199-002.jpg","alternates":[]},
+    "shoe-bowflat_1":{"image":"https://images.vestiairecollective.com/images/resized/w%3D2920%2Cq%3D75%2Cf%3Dauto%2C/produit/white-leather-chanel-ballet-flats-48555291-1_3.jpg","alternates":[]},
+    "shoe-bowflat_2":{"image":"https://a.1stdibscdn.com/chanel-red-quilted-leather-cc-bow-cap-toe-ballet-flats-size-37-for-sale-picture-4/v_13101/v_189524121681020749205/luxury_women_chanel_used_shoes_p772872_003_master.jpg?width=768","alternates":[]},
+    "shoe-w-romy":{"image":"https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_ANGLE_vg280.jpg","alternates":["https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwa53baf87/images/original/ROMY85DGZ_AA0582_SIDE_vg280.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_OVER_vg280.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_BACK_vg280.jpg","https://media.jimmychoo.com/image/upload/f_auto%2Cq_auto%3Abest%2Cdpr_2.0%2Cw_520%2Ch_520%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85DGZ_AA0582_BACKPAIR_vg01.jpg","https://cdn.clothbase.com/uploads/bbf26421-d4db-4bf4-b4d7-268d1317bc60/P00299446_d3.jpg","https://assets.ajio.com/medias/sys_master/root/20240228/X2uV/65df2d8716fd2c6e6a27f3b4/-1117Wx1400H-410406030-aa0582-MODEL5.jpg","https://i.ebayimg.com/images/g/LuUAAOSwHjll1ASq/s-l1600.jpg"]},
+    "shoe-w-romy_1":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85SUE_010003_ANGLE_vg350.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85SUE010003_SIDE_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/GBPROD_PRODUCT/images/original/ROMY85KID_010003_ANGLE_vg350.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/ROMY85KID_010003_SIDE_vg350.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ROMY85KID_010003_OVER_vg350.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/USPROD_PRODUCT/images/original/ROMY85KID_010003_BACK_vg280.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_520%2Cq_auto%3Abest%2Cw_520/USPROD_PRODUCT/images/original/ROMY85KID_010003_BACKPAIR_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ROMY85KID_010003_DETAIL_vg350.jpg","https://www.davidjones.com/productimages/magnify/2/2876959_23859354_21667833.jpg"]},
+    "shoe-m-weston":{"image":"https://eu.jmweston.com/cdn/shop/products/11411011801FP_2000x2000_crop_center.png?v=1629153927","alternates":["https://eu.jmweston.com/cdn/shop/products/11411011801FS_2000x2000_crop_center%402x.png?v=1629153927","https://n.nordstrommedia.com/id/sr3/41515e24-db30-4ff6-9192-7a1c0bf6c861.jpeg?crop=pad&format=jpeg&h=838&pad_color=FFF&trim=color&trimcolor=FFF&w=780","https://shop.r10s.jp/onthecorner/cabinet/jmweston/itm0003-02.jpg","https://cdn-images.buyma.com/imgdata/item/230519/0095043637/668114721/428.jpg","https://stuf-f.com/cdn/shop/files/j.m.-weston-loafer-180-black-boxcalf-2.jpg?v=1767378633","https://p.potaufeu.asahi.com/6103-p/picture/20150686/f8d0312f90ca44bc3fb50c2aa0835023.jpg","https://www.trunkclothiers.com/cdn/shop/files/jm-weston-boxcalf-leather-180-loafer-black-364451.jpg?v=1715079038&width=1600"]},
+    "shoe-w-bing":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/BING100PAT_010003_ANGLEPAIR_vg01.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/BING100PAT_010003_SIDE_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/BING100PAT_010003_OVER_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/BING100PAT_010003_SIDE_vg01.jpg","https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw439094e4/images/original/BING100PAT_010003_ANGLEPAIR_vg01.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/USPROD_PRODUCT/images/original/BING100PAT_010003_MODEL_vg179.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/BING100PAT_010003_CAMPAIGN_vg102.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/BING100PAT_010003_MODEL_vg01.jpg","https://cdn.clothbase.com/uploads/2b35212f-ed82-4551-b91a-0f6d0dd4f363/e0a4c687-6b4c-4de3-989d-00efaecfa77f20240522112540.jpg"]},
+    "shoe-w-bing_1":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/BING100SAT_080002_ANGLE_vg933.jpg","alternates":["https://img.vitkac.com/uploads/product_thumb/BUTY%20BING%20100%20SAT-IVORY/up/2.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/BING100SAT_080002_SIDE_vg933.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/BING100SAT_080002_OVER_vg933.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/BING100SAT_080002_BACK_vg933.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/BING100SAT_080002_DETAIL_vg933.jpg","https://cdn.stillwhite.com/assets/b0/ec/0b/b0ec0b579ba511efa7fa06f0a0b47845/1600x.jpg"]},
+    "shoe-m-church":{"image":"https://image.rakuten.co.jp/cloudmoda/cabinet/churchs/consul173-black_05.jpg","alternates":[]},
+    "shoe-w-love":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/LOVE100PWJ_110323_ANGLE_vg280.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/LOVE100PWJ_110323_SIDE_vg280.jpg","https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw5446fc43/images/original/LOVE100PWJ_110323_OVER_vg280.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/LOVE100PWJ_110323_DETAIL_vg280.jpg"]},
+    "shoe-m-santoni":{"image":"https://santoni-cdn.thron.com/delivery/public/thumbnail/santoni/df8d5e53-1783-4cdd-b92d-c364bbea2e37/kjfvax/std/480x480/MCAD19027JJ6BNTGT21_01.jpg","alternates":["https://cdna.lystit.com/520/650/n/photos/farfetch/21a558d1/santoni-brown-Double-Buckle-Monk-Shoes.jpeg","https://www.armenak.fr/114566-large_default/santoni-chaussures-a-boucles-double-boucles-carter-semelles-cuir-matieres-cuir-couleurs-marro.jpg","https://gentlemenmode.nl/cdn/shop/files/7400.35.0027_1.jpg?v=1760649043&width=2500","https://hrd-live.cdn.scayle.cloud/images/e30da9f2c5e59c7eb5b2644248cb2475.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922","https://www.louiscopeland.com/cdn/shop/products/mccr11652darkbrownE869santoni_double_monk_shoe_2_2000x.jpg?v=1676720297","https://www.cityschuh.com/media/cc/bb/c6/1753966313/Santoni%20Doppelmonk%20AXEL-%20dark%20brown_132300216_2.jpg","https://assets.catawiki.com/image/cw_ldp_l/plain/assets/catawiki/assets/2024/10/31/a/7/c/a7c8d1f8-ec34-4b1c-9484-6a23555f2250.jpg","https://assets.catawiki.com/image/cw_normal/plain/assets/catawiki/assets/2025/9/25/9/7/b/97bb9766-08d1-4a0e-ae84-ebd92d4770c8.jpg","https://cms.brnstc.de/product_images/2244x3072p/cpro/media/images/product/25/7/100283483815000_0_1752136949665.webp"]},
+    "shoe-w-aurelie":{"image":"https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/GBPROD_PRODUCT/images/original/AURELIE85XKM_081087_ANGLE_vg01.jpg","alternates":["https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwbb667760/images/original/AURELIE85XKM_081087_SIDE_vg333.jpg"]},
+    "shoe-w-aurelie_1":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/AURELIE85XKM_000050_ANGLE.jpg","alternates":["https://us.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw3f1d6fd6/images/original/AURELIE85XKM_000050_SIDE_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AURELIE85XKM_000050_OVERHEAD_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/AURELIE85DRJ_000050_ANGLE_vg880.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/AURELIE85DRJ_000050_MODEL_vg925.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/AURELIE85DRJ_000050_OVER_vg880.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/AURELIE85DRJ_000050_BACK_vg880.jpg","https://cdna.lystit.com/1040/1300/n/photos/theapartment/5edbe208/1000x1334/jimmy-choo-black-Aurelie-85Mm-Lace-Pumps.jpeg","https://media.jimmychoo.com/image/upload/f_auto%2Cq_auto%3Abest%2Cdpr_2.0%2Cw_520%2Ch_520%2Cc_fit/JPPROD_PRODUCT/images/original/AURELIE85DRJ_000050_DETAIL_vg880.jpg","https://cdna.lystit.com/1040/1300/n/photos/vitkac/a4b73196/jimmy-choo-BLACK-Aurelie-85-Heeled-Shoes.jpeg","https://cdna.lystit.com/1040/1300/n/photos/mytheresa/ff1c6db5/jimmy-choo-black-Aurelie-85-Lace-And-Leather-Pumps.jpeg"]},
+    "shoe-m-edward":{"image":"https://www.careofcarl.no/bilder/artiklar/zoom/13142211r_4.jpg?m=1681214899","alternates":["https://www.edwardgreen.com/shop/media/catalog/product/cache/2/image/792x/17f82f742ffe127f42dca9de82fb58b1/D/o/Dover_606_DKOCALF_add3_1.jpg","https://cdn11.bigcommerce.com/s-gs88u3hwmj/images/stencil/original/products/2333/5133/_MG_9764__69770.1631727224.jpg","https://www.edwardgreen.com/shop/media/catalog/product/cache/2/image/9df78eab33525d08d6e5fb8d27136e95/D/o/Dover_606_DKOCALF_main_1.jpg","https://dashingchicago.com/cdn/shop/products/Dover_RtSde.jpg?v=1631467037","https://meetthehand.com/cdn/shop/files/edwardgreen-dover-derby-darkoakantique-606-4.jpg?v=1758112808","https://dashingchicago.com/cdn/shop/products/Dover_FrtBtm.jpg?v=1631467037","https://meetthehand.com/cdn/shop/files/edwardgreen-dover-derby-darkoakantique-606-2.jpg?v=1697099217&width=1080","https://www.wjandco.com/cdn/shop/products/wjandco-edwardgreen-shoes-dover-dark-oak-antique-main_2560x2560.png?v=1646719245"]},
+    "shoe-w-azia":{"image":"https://row.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwccbe8708/images/original/AZIA95QUI_AA0009_ANGLE_vg248.jpg","alternates":["https://row.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwa94ff724/images/original/AZIA95QUI_AA0009_SIDE_vg248.jpg","https://www.mytheresa.com/image/1094/1238/100/a8/P00930073_d5.jpg"]},
+    "shoe-w-azia_1":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AZIA95PAT_010003_ANGLE_vg01.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/AZIA95PAT_010003_SIDE_vg01.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_520%2Cq_auto%3Abest%2Cw_520/ROWPROD_PRODUCT/images/original/AZIA95PAT_010003_MODEL_vg01.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/AZIA95PAT_010003_BACK_vg01.jpg","https://hrd-live.cdn.scayle.cloud/images/99307f2dd5000ae3e87a792549ddbb2c.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922","https://www.mytheresa.com/image/1094/1238/100/e2/P00622911_d4.jpg","https://hrd-live.cdn.scayle.cloud/images/07d12a0c68f090a94642081974c0b4bf.jpg?quality=75"]},
+    "shoe-m-john":{"image":"https://item-shopping.c.yimg.jp/i/n/nextfocus_1000036201_1","alternates":["https://itemimg-try.adss-sys.com/itemimg/NF028/A0NF0000NXQV/03_002.jpg","https://refinementofficial.com/cdn/shop/files/john-lobb-city-ii-black-top.webp?v=1763002186"]},
+    "shoe-w-sacora":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cw_1800%2Ch_1800%2Cc_fit/USPROD_PRODUCT/images/original/SACORA100WOZ_080308_ANGLEPAIR_vg01.jpg","alternates":["https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwbe98cb5f/images/original/SACORA100WOZ_080308_SIDE_vg350.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/SACORA100WOZ_080308_ANGLE_vg350.jpg","https://row.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwbe98cb5f/images/original/SACORA100WOZ_080308_SIDE_vg350.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_520%2Cq_auto%3Abest%2Cw_520/GBPROD_PRODUCT/images/original/SACORA100WOZ_080308_OVER_vg350.jpg","https://media.jimmychoo.com/image/upload/f_auto%2Cq_auto%3Abest%2Cdpr_2.0%2Cw_520%2Ch_520%2Cc_fit/USPROD_PRODUCT/images/original/SACORA100WOZ_080308_MODEL_vg01.jpg","https://cdn-images.farfetch-contents.com/13/02/69/99/13026999_21372463_600.jpg","https://cdn.media.amplience.net/i/frasersdev/23142101_o_a4.jpg?v=20241104164202","https://img1.bacaoo.com/8f6b5046-0ec2-4098-84f9-1c09fca56783.jpg"]},
+    "shoe-m-gucci2":{"image":"https://product.hstatic.net/200000456445/product/oducts_giay-nam-gucci-jordaan-leather-loafer-black-406994-blm00-1000-2_1d1c84b787444d47abb3a7dcaea1c2c1.jpeg","alternates":[]},
+    "shoe-w-sacaria":{"image":"https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dwef0c1dc1/images/original/SACARIAPF120WOZ_080308_ANGLE_vg01.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/SACARIAPF120WOZ_080308_BACKPAIR_vg01.jpg","https://image-raw.reversible.com/raw_images/8e7b0fb2fceb584f125f021d56fff55abdd5b17014df93590620e39078c09670"]},
+    "shoe-m-loro":{"image":"https://cdna.lystit.com/photos/mytheresa/38c55b4a/loro-piana-blue-Open-Walk-Suede-Ankle-Boots.jpeg","alternates":["https://cdna.lystit.com/photos/mytheresa/ea8558e3/loro-piana-blue-Open-Walk-Suede-Ankle-Boots.jpeg","https://st2.tsum.com/sig/6474624510e1ad2780501957810937f7/width/1526/i/b1/59/a5/b3/b159a5b3-9614-310c-8ad7-59f1394058d0.jpg","https://static.cdn.oskelly.ru/product/4703658/item-b78fa31d-1ff3-4a2e-aba1-3479b72eb8aa.jpg","https://media.loropiana.com/HYBRIS/FAB/FAB4368/D67A95DD-7F6C-413B-A7E8-BD3CD044EEA4/FAB4368_W000_MEDIUM.jpg","https://forza.ismcdn.jp/mwimgs/f/b/1200m/img_fb9eed561f2115223a1a323c6e2720ec607019.jpg","https://forza.ismcdn.jp/mwimgs/2/5/1200wm/img_2572ec0d45ccd7368df92e03810cbaeb541097.jpg","https://cdn1.jolicloset.com/imgr/full/2022/09/627320-1/mocassins-loro-piana-open-walk-en-daim-bleu-marine-suede.jpg","https://images1.vinted.net/t/06_014d0_XBZrFN9p7knEd18ripjc9XnS/f800/68ac5b72.webp?s=cded56ef7d5c49b819f0374d93c2dd0480c125ad","https://static.insales-cdn.com/images/products/1/197/930619589/photo_2142_03-11-2024_14-15-43.jpg","https://cdn.wimg.jp/item/46348022/d72e42c8b6f83/20200304011837887_500.jpg"]},
+    "shoe-w-cinderella":{"image":"https://www.jimmychoo.com/dw/image/v2/BDNT_PRD/on/demandware.static/-/Sites-jch-master-product-catalog/default/dw169a1987/images/original/ALIASXU_001721_ANGLE_vg507.jpg","alternates":["https://res.jimmychoo.cn/jimmychoo/product/ALIASXU001721/ALIASXU001721_001721_CAMPAIGN.jpg?x-oss-process=style%2Fdefault_webp","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ALIASXU_001721_SIDE_vg507.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/USPROD_PRODUCT/images/original/ALIASXU_001721_BACK_vg507.jpg","https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/USPROD_PRODUCT/images/original/ALIASXU_001721_MODEL_vg238.jpg","https://cdn-images.farfetch-contents.com/12/80/63/03/12806303_13210465_1000.jpg"]},
+    "shoe-m-tods":{"image":"https://image.shinsegaev.com/upload/C00001/s3/goods/org/814/240719024889814.jpg?RS=750&SP=1","alternates":["https://shopping.c.yimg.jp/lib/s-musee/380430602_380430602-4.jpg","https://item-shopping.c.yimg.jp/i/n/s-musee_350808130_3_d_20230809135305","https://ziniosa.com/cdn/shop/files/2_773e7995-266f-45c3-ab6b-b2880d326c85.jpg?v=1733730882&width=1080","https://www.tods.com/fashion/tods/XXM38K0FX20NF5B999/XXM38K0FX20NF5B999-20.jpg","https://www.tods.com/fashion/tods/XXM38K0FX20NF5B999/XXM38K0FX20NF5B999-02.jpg","https://image.msscdn.net/thumbnails/images/prd_img/20250115/4722980/detail_4722980_17382276982647_big.jpg?w=1200","https://www.tods.com/fashion/tods/XXM38K0FX20NF5B999/XXM38K0FX20NF5B999-03.jpg"]},
+    "shoe-w-ixia":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/IXIA95PAT_010003_ANGLE_vg190.jpg","alternates":["https://5thave-img-cdn.beyondstyle.us/pf/1927ee8f-6278-3a56-81c2-cce3936d9f9d.jpg?x-oss-process=style%2Fs1"]},
+    "shoe-m-prada":{"image":"https://image.goat.com/transform/v1/attachments/product_template_additional_pictures/images/086/696/597/original/935618_01.jpg.jpeg?action=crop&width=2000","alternates":["https://media-assets.grailed.com/prd/listing/36728383/830ae23ec93e4895838d8a43297e5757?auto=format"]},
+    "shoe-w-auria":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/AURIA70BSJ_061907_ANGLE_vg866.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/AURIA70BSJ_061907_OVER_vg866.jpg","https://media.neimanmarcus.com/f_auto%2Cq_auto%3Alow%2Car_4%3A5%2Cc_fill%2Cdpr_2.0%2Cw_790/01/nm_5473059_100520_m","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/GBPROD_PRODUCT/images/original/AURIA70BSJ_061907_ANGLE_vg866.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/GBPROD_PRODUCT/images/original/AURIA70BSJ_061907_MODEL_vg925.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/GBPROD_PRODUCT/images/original/AURIA70BSJ_061907_SIDE_vg866.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/AURIA70BSJ_061907_DETAIL_vg866.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/USPROD_PRODUCT/images/original/AURIA70BSJ_061907_BACK_vg866.jpg","https://www.mytheresa.com/media/1094/1238/100/64/P01125040_b1.jpg","https://media.neimanmarcus.com/f_auto%2Cq_auto%3Alow%2Car_4%3A5%2Cc_fill%2Cdpr_2.0%2Cw_790/01/nm_5473059_100520_a"]},
+    "shoe-m-lv":{"image":"https://uk.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-trainers--BLDU1PGC01_PM1_Interior%20view.jpg","alternates":["https://au.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker--BLDU1PGC01_PM2_Front%20view.jpg","https://hypesjo.com/cdn/shop/files/CapturadePantalla2024-10-27ala_s_3.21.36p.m..png?v=1730411515","https://hk.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker-shoes--BLDU1PGC01_PM1_Interior%20view.png?hei=2048&wid=2048","https://de.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker--BLDU1PGC01_PM1_Detail%20view.jpg","https://fr.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-sneaker-beverly-hills--BLDU1PGC01_PM1_Worn%20view.png?hei=2400&wid=2400","https://us.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker-shoes--BLDU1PGC01_PM1_Interior2%20view.png?hei=1180&wid=1180","https://us.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker--BWU03XPC01_PM1_Interior%20view.png?hei=4096&wid=4096","https://nz.louisvuitton.com/images/is/image/lv/1/PP_VP_L/louis-vuitton-beverly-hills-sneaker--BLDU1PGC01_PM1_Closeup%20view.jpg"]},
+    "shoe-w-ivette":{"image":"https://www.jamesbondlifestyle.com/sites/default/files/images/product/bg035-jimmy-choo-ivette-champagne-glitter-strappy-sandals.jpg","alternates":["https://media-assets.grailed.com/prd/listing/47645979/037cd4634cc64d2cbe5da689faabdf53?auto=format"]},
+    "shoe-m-hermes":{"image":"https://assets.hermes.com/is/image/hermesproduct/sandalias-izmir--041141ZH01-worn-4-0-0-800-800_g.jpg","alternates":["https://assets.hermes.com/is/image/hermesproduct/sandalen-izmir--222844ZH01-front-wm-1-0-0-1000-1000_g.jpg","https://assets.hermes.com/is/image/hermesproduct/izmir-sandal--242878ZH01-worn-2-0-0-800-800_g.jpg","https://images.stockx.com/images/Hermes-Izmir-Sandal-Noir-Leather.jpg?auto=compress&bg=FFFFFF&dpr=2&fit=fill&fm=webp&h=500&q=90&trim=color&updated_at=1661954735%3Fheight%3D78&w=700&width=78","https://shop.r10s.jp/auc-marks-run/cabinet/suruzou_415/360731501_1.jpg","https://www.crepslocker.com/cdn/shop/products/Hermes-paris-izmir-black-sandal-h041141zh01395-crepslocker-back-side.jpg?v=1681835546","https://theclosetonlineshop.com/cdn/shop/files/HermesshoesBNSZ4216681-1_5.jpg?v=1718180656&width=1445","https://madamenluxury.com/wp-content/uploads/2023/09/5-min-6.jpg","https://m.richrichstar.com/web/product/extra/big/20200427/ecd3d443aa12b779fa4ce7213aee279d.jpg"]},
+    "shoe-w-elisa":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/JPPROD_PRODUCT/images/original/ELISA45PJE_0C8412_ANGLE_vg388.jpg","alternates":["https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/ELISA45PJE_0C8412_SIDE_vg388.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ELISA45JBZ_001367_ANGLE_vg463.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ELISA45JBZ_001367_MODEL_vg463.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ELISA45JBZ_001367_SIDE_vg463.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ELISA45JBZ_001367_BACK_vg463.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/ROWPROD_PRODUCT/images/original/ELISA45JBZ_001367_OVER_vg463.jpg","https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0%2Cw_900%2Ch_900%2Cc_fit/GBPROD_PRODUCT/images/original/ELISA45JBZ_001367_DETAIL_vg463.jpg"]},
+    "shoe-m-hermes2":{"image":"https://assets.hermes.com/is/image/hermesproduct/bouncing%E9%81%8B%E5%8B%95%E9%9E%8B--252804ZH90-front-wm-1-0-0-1000-1000_g.jpg","alternates":["https://assets.hermes.com/is/image/hermesproduct/sneakers-bouncing--231764ZH91-above-wm-6-0-0-800-800_g.jpg","https://assets.hermes.com/is/image/hermesproduct/bouncing-sneaker--242810ZH90-front-wm-1-0-0-1000-1000_g.jpg","https://crepsuk.com/cdn/shop/files/hermes-paris-bouncing-sneaker-triple-white-front-side_1200x1200.webp?v=1757587299","https://cdn-images.buyma.com/imgdata/item/260215/0127975171/759176133/org.jpg","https://crepsuk.com/cdn/shop/files/hermes-paris-bouncing-sneaker-triple-white-heel_1200x1200.webp?v=1757587299","https://cdn-images.buyma.com/imgdata/item/250220/0115818283/679400100/428.jpg","https://assets.hermes.com/is/image/hermesproduct/bouncing-sneaker--232856ZH91-front-wm-1-0-0-1000-1000_g.jpg"]},
+    "shoe-w-amita":{"image":"https://media.jimmychoo.com/image/upload/q_auto%3Abest%2Cf_auto%2Cdpr_2.0/ROWPROD_PRODUCT/images/original/AMITA45PTZ_005977_ANGLE_vg280.jpg","alternates":["https://media.jimmychoo.com/image/upload/c_fit%2Cdpr_2.0%2Cf_auto%2Ch_900%2Cq_auto%3Abest%2Cw_900/ROWPROD_PRODUCT/images/original/AMITA45PTZ_005977_SIDE_vg280.jpg"]},
+    "shoe-m-z":{"image":"https://cdn-images.farfetch-contents.com/20/87/86/94/20878694_50868929_1000.jpg","alternates":[]},
+    "shoe-w-loub":{"image":"https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/1/1/1190911bk01_3.jpg?ts=20260425020522","alternates":["https://cdn.clothbase.com/uploads/44ed1295-1666-4787-8d0c-7e061c9dcd05/P00766636_d1.jpg"]},
+    "shoe-m-mcqueen":{"image":"https://kream-phinf.pstatic.net/MjAyMjA0MTFfMTAz/MDAxNjQ5NjQ2NDIxNzI3.3UgNiWbUxKs3At1IWyPlvnFiJjGzOcg4lO3uEL8TSwcg.71nQEo9Jdoo9KZuaRoxu-NpSq_2mtDIvRt8H84C19hYg.PNG/a_8ade3bd5000e49609f475709bc4ff091.png","alternates":["https://image.shinsegaev.com/upload/C00001/s3/goods/org/277/250723101819277.jpg?RS=750&SP=1"]},
+    "shoe-w-kate":{"image":"https://bynder.christianlouboutin.com/asset/0877bae5-2d9f-4b07-ac9d-74019228bed2/CLAS_KATE_85_PATENT.jpg","alternates":["https://hrd-live.cdn.scayle.cloud/images/5282c32e706d8173e076f45cb4a0a9ed.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922","https://bynder.christianlouboutin.com/asset/651280d8-4911-4ed5-8487-26864440a173/CLAS_KATE_85_PATENT.jpg","https://eu.christianlouboutin.com/media/catalog/product/3/1/3191416pk1a-3191416pk1a-hover_image-ecommerce-fw19_kate_85_patent.jpg","https://cdn11.bigcommerce.com/s-mqq1i1xa2c/images/stencil/500x659/products/99983/5241463/902264_nude_5__97378.1700237745.jpg?c=1","https://hrd-live.cdn.scayle.cloud/images/c01ea1267d4870d1cdbd25843e6659a8.jpg?quality=75","https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/3/1/3191416pk1a_5.jpg?ts=20260127021044","https://cdn.shopify.com/s/files/1/0577/5802/3858/products/11376246-1_2048x2048.jpg?v=1681325766","https://images.stockx.com/images/Christian-Louboutin-Kate-85mm-Pump-Nude-Nappa-Leather.jpg?bg=FFFFFF&dpr=3&fit=fill&h=384&q=41&trim=color&updated_at=1661954680&w=576"]},
+    "shoe-m-balenciaga":{"image":"https://media.endclothing.com/media/catalog/product/b/a/balenciaga-track-sneaker---black---_542023-w1gb1-1000_1.jpg","alternates":["https://media.endclothing.com/media/catalog/product/2/-/2-11-22_JF_542023-W1GB1-1000_2_1.jpg","https://cdn.clothbase.com/uploads/72642e16-40dd-48b9-9710-ce76a84b8383/image.jpg","https://cdn.clothbase.com/uploads/79a5956f-6807-419c-a6a1-8e77d64386a4/image.jpg","https://images.laced.com/products/81b25bed-8917-480f-882c-ee26e70c7d1e.jpg?fill=solid&fit=fill&h=630&w=1200","https://static.tildacdn.com/stor6338-6462-4432-b663-373639373235/82100181.jpg","https://1.bp.blogspot.com/-Y0Mgb6EOisc/W8y4YcNw9CI/AAAAAAAApJE/O7Sev-zjGrUsSjN3Pp5Spq7xE_r_NyaQACLcBGAs/w1200-h630-p-k-no-nu/182342M237022_5.jpg"]},
+    "shoe-w-loubi":{"image":"https://us.christianlouboutin.com/media/catalog/product/1/1/1191580bk01-1191580bk01-main_image-ecommerce-christianlouboutin-loubiqueen-1191580_bk01_1_1200x1200.jpg","alternates":["https://savannahs.com/cdn/shop/products/CL16535S-Christian-Louboutin-Loubi-Queen-100-black-sandals-02_1080x.jpg?v=1720612651","https://owp.klarna.com/product/640x640/3011201750/Christian-Louboutin-Loubi-Queen-Black.jpg?ph=true","https://savannahs.com/cdn/shop/products/CL16535S-Christian-Louboutin-Loubi-Queen-100-black-sandals-04_b3d99c3b-c236-4806-a43c-42269fcb4dfe_1080x.jpg?v=1720612651","https://www.net-a-porter.com/variants/images/2499567818788133/in/w1000.jpg"]},
+    "shoe-m-dior2":{"image":"https://assets.christiandior.com/is/image/diorprod/3SN279ZRDH868_SBG_E06?%24r9x10_raw%24=&bfc=on&crop=0%2C0%2C4000%2C5000&hei=2000&qlt=85&scale=1&wid=1850","alternates":["https://assets.christiandior.com/is/image/diorprod/3SN279ZRDH868_SBG_E11?%24r9x10_raw%24=&bfc=on&crop=0%2C0%2C4000%2C5000&hei=2000&qlt=85&scale=1&wid=1850","https://kream-phinf.pstatic.net/MjAyMjA4MTZfODEg/MDAxNjYwNjQwNDgxOTY0.1LTZA49KDuLKUWjofwEqCnE8ZlQkRAZh57RfwC-1G-wg.nG_UH3uXAURbfY706U51ThePf-w-ZchrzXgy4kWC0JAg.PNG/a_e5bd9975ea104c50b352e4d5ada3140a.png?type=l"]},
+    "shoe-w-manolo":{"image":"https://cdna.lystit.com/1040/1300/n/photos/neimanmarcus/7cc2236b/manolo-blahnik-BLACK-Bb-105Mm-Suede-Pumps.jpeg","alternates":["https://i.pinimg.com/originals/a8/33/34/a833343b7cbaedce3949b7894543aaab.jpg","https://www.purseblog.com/images/2016/07/Manolo-Blahnik-BB-Suede-100mm.jpg","https://di2ponv0v5otw.cloudfront.net/posts/2025/10/14/68ee6301bc6e1cd48edb8bf9/m_68ee661721b80139d0440c87.jpeg","https://boutiquelucs.com/cdn/shop/files/manolo-blahnik-black-suede-bb-105-pumps_6_2400x.jpg?v=1782402304","https://is4.fwrdassets.com/images/p/fw/z/MNIF-WZ5_V4.jpg","https://celebrityowned.com/cdn/shop/files/Manolo_Blahnik_BB_105_Pumps_Black_Suede_Size_36_Pointed_Toe_Heels_grande.jpg?v=1744072360","https://vspconsignment.com/cdn/shop/files/Manolo-Blahnik-Blk-Suede-Pump0023_2400x.jpg?v=1729549143"]},
+    "shoe-m-margiela":{"image":"https://image.goat.com/1000/attachments/product_template_pictures/images/100/475/871/original/553397_00.png.png","alternates":["https://product.hstatic.net/200000456445/product/giay-nam-maison-margiela-replica-sneakers-blue-s57ws0236-p1897-h8867-3_0f0bbdcaf73040fab76f5e03715ff51d.jpeg","https://shop.r10s.jp/auc-marks-run/cabinet/suruzou_398/2405m41271_1.jpg"]},
+    "shoe-w-lurum":{"image":"https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/9/x/9xx-0362-0036_5.jpg?ts=20260110021054","alternates":["https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/9/x/9xx-0362-0036_7.jpg?ts=20260110021054"]},
+    "shoe-m-berluti":{"image":"https://www.berluti.com/dw/image/v2/BBMR_PRD/on/demandware.static/-/Sites-masterCatalog_Berluti/default/dw8b59c068/images/S6377-001_fast-track-venezia-calf-leather-sneaker_soft-brown_berluti_03.jpg?sw=2000","alternates":["https://www.mytheresa.com/image/1094/1238/100/e6/P00948126_d3.jpg"]},
+    "shoe-w-vivi":{"image":"https://www.mytheresa.com/image/1094/1238/100/7c/P00703823_d1.jpg","alternates":[]},
+    "shoe-m-celine":{"image":"https://media-assets.grailed.com/prd/listing/46466876/b70f962b42d84a36a28c40023f0aa9dd?auto=format","alternates":["https://makeshop-multi-images.akamaized.net/mb2001/itemimages/0000000447382_ByuOaGK.jpg","https://item-shopping.c.yimg.jp/i/n/mb-y_34281-3338c-38aw_2_d_20221004124815","https://www.esquire.tw/uploads/2c5eedb9e12a1628d3880fc9e1c18aafb7ffcc57.jpg","https://images.vestiairecollective.com/images/resized/w%3D1024%2Ch%3D1024%2Cq%3D75%2Cf%3Dauto%2C/produit/38528766-1_2.jpg","https://www.sneakinpeace.com/cdn/shop/products/celine-CT-01_Z_TRAINERHIGHTOPSNEAKERINCALFSKINBLACK_OPTICWHITE-high-top-sneakers-3_1200x1200.jpg?v=1680770941","https://media-assets.grailed.com/prd/listing/temp/4d2632ed0ca248818de06aee76fe0d1a","https://www.sneakinpeace.com/cdn/shop/products/celine-CT-01_Z_TRAINERHIGHTOPSNEAKERINCALFSKINBLACK_OPTICWHITE-high-top-sneakers-1_1600x2000.jpg?v=1680770941"]},
+    "shoe-w-amina":{"image":"https://cdn.clothbase.com/uploads/28a9bf32-6f63-4e90-b534-eda02c5cc786/P00937893_d4.jpg","alternates":["https://i.ebayimg.com/images/g/gB4AAOSw5DRnvzhd/s-l1600.jpg"]},
+    "shoe-m-saint":{"image":"https://www.mrporter.com/variants/images/1647597306133996/cu/w2000_q60.jpg","alternates":["https://assets.levelshoes.com/cdn-cgi/image/width%3D1500%2Cheight%3D2100%2Cquality%3D95%2Cformat%3Dwebp/media/catalog/product/6/1/610685aabee9061_5.jpg?ts=20240320030515","https://cdn.clothbase.com/uploads/1494c768-775c-4ca1-8312-f4fb1d355fe2/image.jpg","https://cdna.lystit.com/1040/1300/n/photos/mrporter/715440e7/saint-laurent-white-Sl06-Court-Classic-Logo-embroidered-Leather-Sneakers.jpeg","https://image.musinsa.com/images/prd_img/2023042414395800000076693.jpg","https://assets.levelshoes.com/cdn-cgi/image/width%3D720%2Cheight%3D1008%2Cquality%3D85%2Cformat%3Dwebp/media/catalog/product/6/1/610685aabee9061_3.jpg?ts=20240320030515","https://clothbase.s3.amazonaws.com/uploads/dc36e4c6-7121-427a-9586-e375c096e2f4/P00441566_b2.jpg","https://image.msscdn.net/images/goods_img/20230323/3175416/3175416_16823147815751_500.jpg","https://celebrityowned.com/cdn/shop/files/IMG_3617_1200x630.jpg?v=1712878279"]},
+    "shoe-w-rene":{"image":"https://hrd-live.cdn.scayle.cloud/images/002c817192b5b7b2702f2d6ba227f09c.jpg?bg=ffffff&brightness=1&height=1230&quality=75&width=922","alternates":["https://www.mytheresa.com/media/1094/1238/100/dc/P00694682_d2.jpg"]},
+    "shoe-w-aquazzura":{"image":"https://cdn-images.farfetch-contents.com/18/61/18/07/18611807_40809057_600.jpg","alternates":["https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/d/e/denhigp0-sue-000_5.jpg","https://www.net-a-porter.com/variants/images/16494023980706270/in/w2000_q60.jpg"]},
+    "shoe-w-casadei":{"image":"https://cdn-images.farfetch-contents.com/20/26/39/36/20263936_50368090_1000.jpg","alternates":["https://cdna.lystit.com/1200/630/tr/photos/farfetch/0e7bf404/casadei-Black-Blade-Tiffany-115Mm-Patent-Leather-Pumps.jpeg","https://cdna.lystit.com/520/650/n/photos/farfetch/ed18a31b/casadei-black-Escarpins-Blade-Tiffany-115-Mm-En-Cuir-Verni.jpeg"]},
+    "shoe-w-mach":{"image":"https://www.levelshoes.com/media/catalog/product/cache/d6b308721eea44dce854000e2ac7b2ba/f/w/fw20-0245-pinks_1.jpg","alternates":["https://cdn.clothbase.com/uploads/8415d569-ced8-484d-bdfa-6d1d2404ecb8/pink-double-bow-110-heels.jpg","https://cdn.theluxurycloset.com/uploads/opt/products/750x750/luxury-women-mach-mach-used-shoes-p869598-005.jpg"]},
+    "shoe-w-versace":{"image":"https://cdn.clothbase.com/uploads/a4215033-0e59-46ef-9800-b40b8ff0347d/P00627173.jpg","alternates":[]},
+    "shoe-w-gian":{"image":"https://cms.brnstc.de/product_images/680x930_retina/cpro/media/images/product/23/5/100149544113000_2_1684992626454.jpg","alternates":[]},
+    "shoe-w-ysl":{"image":"https://media-assets.grailed.com/prd/listing/43740917/bee0cf31ad2b4ec8bdb82e6d7956860b?auto=format&fit=clip&h=700&w=700","alternates":["https://cdn.shopify.com/s/files/1/0569/1224/8947/files/489751AKP00_1000-2.jpg?v=1743009687","https://cdn.clothbase.com/uploads/43984b0d-6838-4e4a-8fa6-274a50e3334c/P00595847.jpg","https://cdn.clothbase.com/uploads/5d862873-4555-4597-a374-f1674f913599/P00595847_d1.jpg","https://cdn.lookastic.com/black-leather-pumps/anja-105-pumps-6847401-original.jpg","https://images.vestiairecollective.com/images/resized/w%3D1246%2Cq%3D75%2Cf%3Dauto%2C/produit/black-leather-anja-saint-laurent-heels-61233777-4_2.jpg","https://cdn.clothbase.com/uploads/96dec940-043f-43e3-87a2-b6d3325dc8d0/black-anja-pumps.jpg","https://cdn.vipavenue.ru/products/1385001_1390000/1386152/compress/1_1708063564.webp"]},
+    "shoe-w-gucci":{"image":"https://cdn.clothbase.com/uploads/75cd51bc-629d-4236-9bf3-90343364947d/P00917812.jpg","alternates":["https://media.gucci.com/style/DarkGray_Center_0_0_1200x1200/1704704433/782832_BNC80_6207_001_095_0000_Light-Gucci-Signoria-Pumps-mit-Fersenriemchen.jpg","https://media.gucci.com/style/DarkGray_Center_0_0_980x980/1708363931/782832_BNC80_6207_003_100_0000_Light-gucci-signoria-slingback-pump.jpg","https://media.gucci.com/style/DarkGray_Center_0_0_980x980/1704704476/783821_BNC80_6207_012_090_0000_Light-decollete-gucci-signoria.jpg","https://media.gucci.com/style/DarkGray_Center_0_0_1200x1200/1725468422/816636_FAD8Z_6207_009_090_0000_Light-Gucci-Signoria-slingback-pump.jpg","https://media.gucci.com/content/DiaryArticleDouble_Standard_2800x1788/1705922104/DiaryArticleDouble_Making-Of-Signoria-Jan24-01_001_Default.jpg","https://cdn.clothbase.com/uploads/50461735-fdde-4e16-9ea8-b01196444628/P00917812_d1.jpg","https://cdn.clothbase.com/uploads/5ecf2534-52bd-4a19-ba1c-d284f14fdd2d/P00918270.jpg"]},
+    "shoe-w-val":{"image":"https://cdn-images.farfetch-contents.com/17/58/43/68/17584368_58583290_600.jpg","alternates":["https://cdn.media.amplience.net/i/frasersdev/12285903_o_a2.jpg?v=20251017070155"]}
   }
-}

@@ -162,3 +162,41 @@ test("each featured colorway has a matching photo and other finishes are labelle
   const nord=items.find(p=>p.id==="nord-stage");
   assert.equal(new Set(nord.sizes.map(s=>photo(nord,nord.colors[0],s).key)).size,3);
 });
+
+test("device and fashion photo packs are local and cover the selected variants",()=>{
+  const files = new Map(), stamps=new Set();
+  for(const item of items){
+    for(const color of item.colors) for(const size of item.sizes) {
+      const {batch,local,key}=photo(item,color,size);
+      if(!batch.startsWith("looks-") || stamps.has(key))continue;
+      stamps.add(key);
+      assert.match(local,/^local-[a-f0-9]{16}$/,key);
+      if(!files.has(local))files.set(local,JSON.parse(readFileSync(new URL('../assets/ecrin/'+local+'.json',import.meta.url),'utf8')));
+      const bytes=Buffer.from(files.get(local)[key],'base64');
+      assert.equal(bytes.toString('ascii',0,4),'RIFF',key);
+      assert.equal(bytes.toString('ascii',8,12),'WEBP',key);
+      assert.equal(bytes.readUInt32LE(4)+8,bytes.length,key);
+    }
+  }
+  assert(stamps.has("wear-chloe-ruffle")&&stamps.has("wear-miu-sailor"));
+  assert(items.filter(x=>x.brand==='Acne Studios').length>=100);
+  assert(items.filter(x=>x.category==='彩妝').length>=130);
+  for(const kind of ['戒指','項鍊','手鐲'])assert(items.filter(p=>p.category==='珠寶' && p.name.includes(kind)).length>=20,kind);
+  const apple={};
+  runInNewContext(readFileSync(new URL('../assets/apple-products.js',import.meta.url),'utf8'),{window:apple});
+  for (const family of new Set(apple.AppleProducts.map(p=>p.family))){
+    const cover=apple.AppleProducts.find(p=>p.family===family).colors[0].image;
+    assert.match(cover,/^assets\/store\/[\w-]+\.webp$/,family);
+    const bytes=readFileSync(new URL('../'+cover,import.meta.url));
+    assert.equal(bytes.toString("ascii",8,12),"WEBP");
+  }
+  const ipads=apple.AppleProducts.filter(p=>p.family==="iPad");
+  const paths=new Set();
+  for(const p of ipads)for(const c of p.colors){
+    assert.match(c.image,/^assets\/store\/ipad[\w-]*\.webp$/);
+    const bytes=readFileSync(new URL('../'+c.image,import.meta.url));
+    assert.equal(bytes.toString("ascii",8,12),"WEBP");
+    paths.add(c.image);
+  }
+  assert(ipads.length>=6 && paths.size>=18);
+});

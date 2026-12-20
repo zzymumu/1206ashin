@@ -32,10 +32,10 @@
   const code = id => String(id).replace(/-/g,"").slice(-10).toUpperCase();
   const newId = () => crypto.randomUUID?.() ||
     Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,"0")).join("");
-  const scriptMap = Object.fromEntries("妆妝 笔筆 兰蘭 玛瑪 镜鏡 纹紋 苏蘇 浅淺 宝寶 爱愛 马馬 儿兒 园園 经經 罗羅 维維 萝蘿 尔爾 绸綢 凯凱 铂鉑 仑侖 结結 围圍 装裝 编編 绒絨 绣繡 乐樂 团團 设設 备備 电電 贝貝 钢鋼 风風 夹夾 钱錢 领領 链鏈 表錶 运運 动動 项項 环環 饰飾 丝絲 钻鑽 黄黃 红紅 绿綠 蓝藍 号號 单單 带帶 衬襯 裤褲 连連 长長 织織 针針 麦麥 键鍵 盘盤 机機 调調 铜銅 钹鈸".split(" ").map(pair => [...pair]));
+  const scriptMap = Object.fromEntries("妆妝 项項 链鏈 镯鐲 环環 饰飾 钻鑽 气氣 饼餅 颊頰 腮腮 膏膏 笔筆 兰蘭 玛瑪 镜鏡 纹紋 苏蘇 浅淺 宝寶 爱愛 马馬 儿兒 园園 经經 罗羅 维維 萝蘿 尔爾 绸綢 凯凱 铂鉑 仑侖 结結 围圍 装裝 编編 绒絨 绣繡 乐樂 团團 设設 备備 电電 贝貝 钢鋼 风風 夹夾 钱錢 领領 链鏈 表錶 运運 动動 项項 环環 饰飾 丝絲 钻鑽 黄黃 红紅 绿綠 蓝藍 号號 单單 带帶 衬襯 裤褲 连連 长長 织織 针針 麦麥 键鍵 盘盤 机機 调調 铜銅 钹鈸".split(" ").map(pair => [...pair]));
   const normalize = value => value.normalize("NFKD").toLowerCase().replace(/[\s.'’&·-]|[\u0300-\u036f]/g, "").replace(/[\u3400-\u9fff]/g,c => scriptMap[c] || c);
   const aliases = {
-    jimmychoo:"周仰傑 周仰杰 吉米周 JimmyCho", yvessaintlaurent:"YSL 聖羅蘭 圣罗兰", giorgioarmani:"Armani 阿瑪尼 阿玛尼", tomford:"TF 湯姆福特 汤姆福特", charlottetilbury:"CT", cledepeaubeaute:"肌膚之鑰 肌肤之钥 CPB", givenchy:"紀梵希 纪梵希",
+    acnestudios:"Acne 艾克妮 艾克尼 瑞典笑臉 瑞典笑脸", nars:"娜斯", "植村秀":"Shu Uemura shuuemura", jimmychoo:"周仰傑 周仰杰 吉米周 JimmyCho", yvessaintlaurent:"YSL 聖羅蘭 圣罗兰", giorgioarmani:"Armani 阿瑪尼 阿玛尼", tomford:"TF 湯姆福特 汤姆福特", charlottetilbury:"CT", cledepeaubeaute:"肌膚之鑰 肌肤之钥 CPB", givenchy:"紀梵希 纪梵希",
     hermes:"愛馬仕 爱马仕", chanel:"香奈兒 香奈儿", dior:"迪奧 迪奥", louisvuitton:"LV 路易威登 路易斯威登",
     gucci:"古馳 古驰", cartier:"卡地亞 卡地亚", prada:"普拉達 普拉达", rolex:"勞力士 劳力士",
     celine:"思琳 賽琳", saintlaurent:"YSL 聖羅蘭 圣罗兰", loewe:"羅意威 罗意威", bvlgari:"寶格麗 宝格丽 Bulgari", gibson:"吉普森 吉他 Guitar",
@@ -55,6 +55,11 @@
     "男裝":["男鞋","男士用品"], "女裝":["女鞋","高跟鞋"], "高跟鞋":["女鞋","男鞋","鞋履"],
     "女鞋":["高跟鞋","男鞋","鞋履"], "男鞋":["女鞋","高跟鞋","鞋履"]
   };
+  const departments = {
+    "珠寶": ["戒指","項鍊","手鐲","手鍊","耳飾"],
+    "彩妝": ["唇妝","底妝","眼妝","腮紅","修容打亮","定妝"]
+  };
+  const parentOf = new Map(Object.entries(departments).flatMap(([parent,names])=>names.map(name=>[name,parent])));
   function termsFor(p) {
     const tags = p.arrival?["新品"]:[];
     if(p.gender && !childStyle(p)){
@@ -63,9 +68,22 @@
       if(p.gender==="男") tags.push("男士用品");
     }
     if(p.heel) tags.push("高跟鞋");
-    if(p.category==="珠寶") tags.push("首飾","飾品");
+    if(p.category==="珠寶") {
+      tags.push("首飾","飾品");
+      if (/戒|\bring\b/i.test(p.name)) tags.push("戒指","戒環");
+      if (/項|吊墜|鎖骨|頸鍊|necklace|pendant|choker/i.test(p.name) && !/耳/.test(p.name)) tags.push("項鍊","項鏈");
+      if (/鐲|bangle|cuff\b/i.test(p.name) && !/耳/.test(p.name)) tags.push("手鐲","手環");
+      if (/手鍊|手鏈|手繩|手串|bracelet/i.test(p.name) && !/手鐲/.test(p.name)) tags.push("手鍊","手鏈");
+      if (/耳|earring|hoop/i.test(p.name)) tags.push("耳飾","耳環","耳釘");
+    }
     if(p.category==="彩妝") {
-      tags.push("美妝","化妝品");
+      tags.push("美妝","化妝品","化妝");
+      if(/唇|口紅/.test(p.name)) tags.push("唇妝");
+      if(/底液|底妝|氣墊|遮瑕|妝前|粉餅|粉底|乳霜/.test(p.name) && !/唇|蜜粉/.test(p.name)) tags.push("底妝");
+      if(/睫|眼|眉/.test(p.name) && !/遮瑕/.test(p.name)) tags.push("眼妝");
+      if(/腮紅|頰/.test(p.name)) tags.push("腮紅","胭脂");
+      if(/修容|打亮|光澤棒|亮采|古銅|柔光盤|高光|美肌液/.test(p.name)) tags.push("修容打亮","修容","高光");
+      if(/定妝|蜜粉|噴霧/.test(p.name)) tags.push("定妝");
       if(/唇膏|唇萃/.test(p.name)) tags.push("口紅");
       if(/唇蜜|唇萃/.test(p.name)) tags.push("唇釉");
     }
@@ -104,7 +122,7 @@
   const collections = new Map();
   function loadCollection(key) {
     if (!collections.has(key)) {
-      const request = fetch("assets/ecrin/" + key + ".json")
+      const request = fetch("assets/ecrin/" + key + ".json" + (key.startsWith("looks-") ? "?v=1220c" : ""))
         .then(r => {
           if (!r.ok) throw Error("Photo collection unavailable");
           return r.json();
@@ -137,12 +155,36 @@
       }
       async loadPhoto(retries = 2) {
         const {batch,key,label,item,selected} = this.dataset;
+        const view = window.LuxuryCatalog.cover(key);
+        if (view.local) {
+          try {
+            const bytes = (await loadCollection(view.local))[key];
+            if (!this.isConnected || this.dataset.key !== key) return;
+            if (!bytes) throw Error("Missing local photo");
+            const img = new Image();
+            img.alt=label;
+            img.src="data:image/webp;base64,"+bytes;
+            await img.decode();
+            if (this.isConnected && this.dataset.key===key) this.replaceChildren(img);
+            return;
+          } catch { /* If local storage or decoding failed, try the product URL. */ }
+        }
         if (batch.startsWith("looks-")) {
           const fallback = async () => {
             if (!this.isConnected) return;
-            const alternate = window.LuxuryCatalog.cover(item);
-            if (!alternate || alternate.key===key) {
-              this.textContent="照片暫時無法載入";
+            const product = window.LuxuryCatalog.items.find(p=>p.id===item);
+            const alternate = product?.colors.map(c=>window.LuxuryCatalog.photo(product,c)).find(v=>v.key!==key && (v.local || !v.batch.startsWith("looks-"))) || window.LuxuryCatalog.cover(item);
+            if (this.dataset.replaced || !alternate || alternate.key===key) {
+              const retry=document.createElement("span");
+              retry.className="bq-retry";
+              retry.textContent="重新載入照片";
+              retry.addEventListener("click",event=>{
+                event.preventDefault(); event.stopPropagation();
+                delete this.dataset.replaced;
+                this.replaceChildren();
+                this.loadPhoto();
+              }, {once:true});
+              this.replaceChildren(retry);
               return;
             }
             const warning = this.parentElement.querySelector(".bq-sample") || document.createElement("span");
@@ -152,24 +194,27 @@
             this.after(warning);
             const note = this.closest(".bq-detail")?.querySelector(".bq-reference");
             if (note) note.textContent="實拍色為"+alternate.color+"，選購色為"+selected;
-            Object.assign(this.dataset,{key:alternate.key,batch:alternate.batch,label:alternate.color});
+            Object.assign(this.dataset,{replaced:"1",key:alternate.key,batch:alternate.batch,label:alternate.color});
             this.loadPhoto();
           };
           try {
             const record=(await loadCollection(batch))[key];
             if (!this.isConnected) return;
-            const sources=[record.image,...record.alternates||[]];
+            const sources=[record.image,...(record.alternates||[])];
+            let timeout;
             const img=new Image();
             img.referrerPolicy="no-referrer";
             img.decoding="async";
             img.alt=label;
             const next=()=>{
               if (!this.isConnected) return;
-              if (!sources.length) { fallback(); return; }
+              if (!sources.length) { clearTimeout(timeout); img.onload=img.onerror=null; fallback(); return; }
+              clearTimeout(timeout);
+              timeout=setTimeout(next,7500);
               img.src=sources.shift();
             };
             img.onerror=next;
-            img.onload=()=>{ if(this.isConnected) this.replaceChildren(img); };
+            img.onload=()=>{ clearTimeout(timeout); if(this.isConnected && this.dataset.key===key) this.replaceChildren(img); };
             next();
           } catch { fallback(); }
           return;
@@ -291,7 +336,7 @@
       const hint = view.exact ? "" : ' <span class="bq-sample">實拍 '+esc(view.color)+'</span>';
       return `<span class="bq-art"><ecrin-photo data-key="${view.key}" data-item="${p.id}" data-selected="${esc(color||view.color)}" data-batch="${view.batch}" data-label="${esc(label)}"></ecrin-photo>${hint}</span>`;
     };
-    const dot = color => `<i style="background:${esc(swatch(color))}"></i>`;
+    const dot = (color,p) => `<i style="background:${esc(p?.swatches?.[color] || swatch(color))}"></i>`;
     function heart(p) {
       const on = state.favorites.includes(p.id);
       return button("heart", icon("heart",21,on), p.id, "bq-heart", (on ? "取消收藏 " : "收藏 ") + p.name, `aria-pressed="${on}"`);
@@ -324,10 +369,11 @@
       button(action, label, value, cls, "", `aria-pressed="${selected === value}"`);
     function rail() {
       const mark = page.brand || page.sort;
-      const related = groups[page.category] || [];
+      const parent = parentOf.get(page.category) || page.category;
+      const related = departments[parent] || groups[page.category] || [];
       const sub = related.length ? `<div class="bq-related">${related.map(c=>choice("category",c,c,page.category)).join("")}</div>` : "";
       return `<div class="bq-tools"><div class="bq-rail">${["",...categories].map(c =>
-        choice("category",c,esc(heading(c) || "全部"),page.category)).join("")}</div>
+        choice("category",c,esc(heading(c) || "全部"),parent)).join("")}</div>
         ${button("filter",icon("filter"),"","bq-icon"+(mark ? " bq-mark" : ""),"篩選與排序")}</div>${sub}`;
     }
     function filtered(view) {
@@ -356,7 +402,7 @@
     function grid(products) {
       const shown = page.shown || batch;
       return `<div class="bq-grid">${products.slice(0,shown).map(p => `<article>${button("item",
-        `${photo(p)}<b class="bq-brand">${esc(p.brand)}</b><span>${esc(p.name)}</span><span class="bq-meta">${startingAt(p)}<span>${p.colors.slice(0,3).map(dot).join("")}</span></span>`,
+        `${photo(p)}<b class="bq-brand">${esc(p.brand)}</b><span>${esc(p.name)}</span><span class="bq-meta">${startingAt(p)}<span>${p.colors.slice(0,3).map(c=>dot(c,p)).join("")}</span></span>`,
         p.id, "bq-tile")}${heart(p)}</article>`).join("")}</div>` +
         (products.length > shown ? button("more", `顯示更多商品（${shown} / ${products.length}）`, "", "bq-more") : "");
     }
@@ -380,17 +426,47 @@
       return (caption ? `<div class="bq-caption"><span>${esc(page.brand || heading(page.category) || (page.query ? "搜尋結果" : "全部商品"))} · ${products.length} 件</span>${page.brand || page.sort ? button("reset","清除篩選 "+icon("close",14)) : ""}</div>` : "") +
         (products.length ? grid(products) : empty("search","找不到符合的商品","試試其他品牌、類別或關鍵字。","clear","清除條件"));
     }
+    const marks = {"Acne Studios":"0.000000% 0.000000%","Alexander McQueen":"14.285714% 0.000000%","Anastasia Beverly Hills":"28.571429% 0.000000%","Audemars Piguet":"42.857143% 0.000000%","Audio-Technica":"57.142857% 0.000000%","BOSS":"71.428571% 0.000000%","Balenciaga":"85.714286% 0.000000%","Balmain":"100.000000% 0.000000%","Benefit":"0.000000% 11.111111%","Berluti":"14.285714% 11.111111%","Bottega Veneta":"28.571429% 11.111111%","Boucheron":"42.857143% 11.111111%","Burberry":"57.142857% 11.111111%","Bvlgari":"71.428571% 11.111111%","Cartier":"85.714286% 11.111111%","Casadei":"100.000000% 11.111111%","Celine":"0.000000% 22.222222%","Chanel":"14.285714% 22.222222%","Chaumet":"28.571429% 22.222222%","Chloé":"42.857143% 22.222222%","Chopard":"57.142857% 22.222222%","Christian Louboutin":"71.428571% 22.222222%","Church’s":"85.714286% 22.222222%","Clé de Peau Beauté":"100.000000% 22.222222%","Creed":"0.000000% 33.333333%","Dior":"14.285714% 33.333333%","Dolce & Gabbana":"28.571429% 33.333333%","Fender":"42.857143% 33.333333%","Fendi":"57.142857% 33.333333%","Fenty Beauty":"71.428571% 33.333333%","Gibson":"85.714286% 33.333333%","Giorgio Armani":"100.000000% 33.333333%","Givenchy":"0.000000% 44.444444%","Goyard":"14.285714% 44.444444%","Gucci":"28.571429% 44.444444%","Hermès":"42.857143% 44.444444%","IWC":"57.142857% 44.444444%","Jaeger-LeCoultre":"71.428571% 44.444444%","Lancôme":"85.714286% 44.444444%","Longchamp":"100.000000% 44.444444%","Louis Vuitton":"0.000000% 55.555556%","Make Up For Ever":"14.285714% 55.555556%","Marc Jacobs":"28.571429% 55.555556%","Marshall":"42.857143% 55.555556%","Max Mara":"57.142857% 55.555556%","Miu Miu":"71.428571% 55.555556%","Moncler":"85.714286% 55.555556%","NARS":"100.000000% 55.555556%","Omega":"0.000000% 66.666667%","Patek Philippe":"14.285714% 66.666667%","Pearl":"28.571429% 66.666667%","Piaget":"42.857143% 66.666667%","Prada":"57.142857% 66.666667%","RIMOWA":"71.428571% 66.666667%","Rare Beauty":"85.714286% 66.666667%","Ray-Ban":"100.000000% 66.666667%","Rolex":"0.000000% 77.777778%","Sennheiser":"14.285714% 77.777778%","Shure":"28.571429% 77.777778%","TAG Heuer":"42.857143% 77.777778%","TAMA":"57.142857% 77.777778%","Tiffany & Co.":"71.428571% 77.777778%","Tom Ford":"85.714286% 77.777778%","Tudor":"100.000000% 77.777778%","Vacheron Constantin":"0.000000% 88.888889%","Valentino":"14.285714% 88.888889%","Van Cleef & Arpels":"28.571429% 88.888889%","Versace":"42.857143% 88.888889%","Yves Saint Laurent":"57.142857% 88.888889%","Zildjian":"71.428571% 88.888889%","Valentino Garavani":"14.285714% 88.888889%","Saint Laurent":"57.142857% 88.888889%"};
+    const lettering = {
+      "AMI Paris":["AMI","PARIS"],"Alaïa":["ALAÏA","PARIS"],"BOSS":["BOSS","HUGO BOSS"],"Khaite":["KHAITE"],
+      "Chloé":["Chloé"], "Jimmy Choo":["JIMMY CHOO","LONDON"], "Jacquemus":["JACQUEMUS"],
+      "Charlotte Tilbury":["Charlotte","Tilbury"],"Tod’s":["TOD’S"],"Gianvito Rossi":["Gianvito Rossi"],
+      "Loewe":["LOEWE","MADRID 1846"],"Thom Browne":["THOM BROWNE.","NEW YORK"],"MACH & MACH":["MACH & MACH"],
+      "BAO BAO ISSEY MIYAKE":["BAO BAO","ISSEY MIYAKE"],"Le Labo":["LE LABO"],"Saint Laurent":["SAINT LAURENT","PARIS"],
+      "Montblanc":["MONT","BLANC"],"Jo Malone London":["JO MALONE","LONDON"],"Brunello Cucinelli":["BRUNELLO","CUCINELLI"],
+      "Maison Kitsuné":["Maison Kitsuné","PARIS"],"Tom Ford":["TOM FORD"],"Nord":["nord"],"Martin":["C. F. Martin","& CO."],
+      "MAC":["M·A·C"],"Tudor":["TUDOR"],"植村秀":["shu uemura"],"Self-Portrait":["self-portrait"],
+      "Rare Beauty":["Rare Beauty"],"Too Faced":["Too Faced"],"Bobbi Brown":["BOBBI BROWN"],
+      "Manolo Blahnik":["MANOLO","BLAHNIK"],"Diptyque":["diptyque","PARIS"],"Anita Ko":["ANITA KO"],
+      "The Row":["THE ROW"],"Maison Margiela":["Maison Margiela","PARIS"],"Loro Piana":["Loro Piana"],
+      "Vacheron Constantin":["VACHERON","CONSTANTIN"],"Ferragamo":["FERRAGAMO"],
+      "Polo Ralph Lauren":["POLO","RALPH LAUREN"],"John Lobb":["John Lobb","LONDON"],
+      "Van Cleef & Arpels":["Van Cleef","& Arpels"],"Amina Muaddi":["AMINA MUADDI"]
+    };
+    function brandLogo(name){
+      const mark=marks[name];
+      if(mark) return `<span class="bq-logo bq-stamp" aria-hidden="true" style="background-position:${mark}"></span>`;
+      const serif=/Alaïa|Aquazzura|Brunello|Creed|Cucinelli|Chloé|Charlotte|Gianvito|Ferragamo|Jimmy|Jo Malone|John Lobb|J.M.|Loro|Loewe|Manolo|Mikimoto|Moynat|Polo|Santoni|The Row|Van Cleef|Bucherer|David Yurman|Pomellato|Delvaux|Amina|Thom Browne|Caovilla|Vivier|Edward Green|Maison Kitsuné/.test(name);
+      const script=/Too Faced|Martin|Loro Piana|John Lobb|Zimmermann|Oscar de la Renta/.test(name);
+      const rows=lettering[name] || (name.length>14 && name.includes(" ") ? [name.split(" ")[0],name.slice(name.indexOf(" ")+1)] : [name.toUpperCase()]);
+      const first=rows[0];
+      const weight=/Jacquemus|Tom Ford|BOSS|LE LABO|Nord|Roland|MIYAKE|Montblanc|Zegna/.test(name)?800:serif?500:400;
+      const style=script?'font-family:Snell Roundhand,Brush Script MT,Georgia,serif;font-style:italic':serif?'font-family:Didot,Bodoni 72,Times New Roman,serif':'font-family:Helvetica Neue,Arial,sans-serif';
+      const line=(str,y,size,width)=>`<text x="55" y="${y}" font-size="${size}" font-weight="${weight}" textLength="${width}" lengthAdjust="spacingAndGlyphs" text-anchor="middle" style="${style}">${esc(str)}</text>`;
+      const big=Math.min(rows.length>1?22:31,Math.max(12,145/first.length));
+      return `<span class="bq-logo" aria-hidden="true"><svg viewBox="0 0 110 56" fill="currentColor">${line(first,(rows[1]?22:28)+big*.34,big,Math.min(102,first.length*19))}${rows[1]?line(rows[1],43,rows[1].length>=9?10:11,Math.min(100,rows[1].length*9)):""}</svg></span>`;
+    }
     function brandIndex() {
       return '<div class="bq-inner">'+brands.map(b => {
         const group = items.filter(p => p.brand === b);
-        return button("showBrand",`${photo(group[0])}<strong>${esc(b)}</strong><small>${group.length} 件</small>${icon("next",17)}`,b,"bq-brand-row");
+        return button("showBrand",`${brandLogo(b)}<strong>${esc(b)}</strong><small>${group.length} 件</small>${icon("next",17)}`,b,"bq-brand-row");
       }).join("")+'</div>';
     }
     function detail() {
       const p = catalog.get(page.id);
       const values = p.sizes.map(s => price(p,page.color,s));
       const bySize = new Set(values).size > 1;
-      const sizeLabel = p.category === "彩妝" ? "規格" : p.category === "香氛" ? "容量" : p.category === "樂團器材" ? "規格" : "尺寸";
+      const sizeLabel = p.category === "珠寶" && tags.get(p.id).includes("戒指") ? "戒圍" : p.category === "彩妝" ? "規格" : p.category === "香氛" ? "容量" : p.category === "樂團器材" ? "規格" : "尺寸";
       const sizeOptions = p.sizes.map((s,i) =>
         choice("size",s,esc(s) + (bySize ? `<small>${money(values[i])}</small>` : ""),page.size)).join("");
       const view = picture(p,page.color,page.size);
@@ -399,7 +475,7 @@
         <div class="bq-inner">${reference}${button("showBrand",esc(p.brand)+icon("next",13),p.brand,"bq-brand")}
         <h2>${esc(p.name)}</h2><div class="bq-price" aria-live="polite">${money(unitPrice(page))}</div>
         <h3>${p.category === "彩妝" ? "色號" : "顏色"} <span>${esc(page.color)}</span></h3>
-        <div class="bq-colors">${p.colors.map(c => button("color",dot(c),c,"",c,'aria-pressed="'+(c === page.color)+'"')).join("")}</div>
+        <div class="bq-colors">${p.colors.map(c => button("color",dot(c,p),c,"",c,'aria-pressed="'+(c === page.color)+'"')).join("")}</div>
         <h3>${sizeLabel}</h3><div class="bq-options${bySize ? " bq-priced" : ""}">${sizeOptions}</div>
         <p>${esc(p.description)}</p></div></article>`;
     }
