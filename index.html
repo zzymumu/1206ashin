@@ -2830,7 +2830,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/novel-roles.js?v=20261217brief"></script>
   <script src="assets/novel-memory.js?v=20261220flow1"></script>
   <script src="assets/chapter-jobs.js?v=20261220queue1"></script>
-  <script src="assets/novel-simulator.js?v=20261220flow1"></script>
+  <script src="assets/novel-simulator.js?v=20261220flow2"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -2864,7 +2864,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/phone-ui.css?v=20261216c1">
   <script defer src="assets/phone-ui.js?v=20261216c1"></script>
   <link rel="stylesheet" href="assets/date-ui.css?v=20261215k1">
-  <script defer src="assets/date-writing.js?v=20261215w1"></script>
+  <script defer src="assets/date-writing.js?v=20261220w2"></script>
   <script defer src="assets/date-story.js?v=20261218recall3"></script>
   <script defer src="assets/date-ui.js?v=20261218recall3"></script>
   <link rel="stylesheet" href="assets/shop-ui.css?v=20261220store1">
@@ -17734,7 +17734,7 @@ function bshopProductCard(id,item){
         const text=dateMemoryClean(item);
         if(text)facts.push("你記得："+text);
       }
-      for(const [name,label] of [["feeling","你當時的感受"],["unresolved","你還掛念的事"],["nextTime","你當時的打算"]]){
+      for(const [name,label] of [["feeling","你當時的感受"],["unresolved","你當時掛念的事"],["nextTime","你當時的打算"]]){
         const text=dateMemoryClean(personal[name]);
         if(text)facts.push(label+"："+text);
       }
@@ -18021,12 +18021,21 @@ function bshopProductCard(id,item){
     for(const update of Array.isArray(updates.characters)?updates.characters:[]){
       if(!update||!allowed.has(update.characterId))continue;
       const id=update.characterId,state=memory.characters[id]&&typeof memory.characters[id]==="object"?memory.characters[id]:{memories:[]};
-      for(const field of ["bond","feeling","jealousy","unresolved","nextTime"]){const value=clean(update[field],180);if(value)state[field]=value}
       const notableMemory=clean(update.notableMemory,180);
       const personal=scene.linePersonal[id]||(scene.linePersonal[id]={notes:[]});
-      for(const field of ["feeling","unresolved","nextTime"]){
+      const clear=Array.isArray(update.clearFields)?update.clearFields:[];
+      for(const field of ["bond","feeling","jealousy","unresolved","nextTime"]){
         const value=clean(update[field]);
-        if(value)personal[field]=value;
+        if(value){
+          state[field]=value;
+          if(field!=="bond")personal[field]=value;
+        }else if(["unresolved","nextTime","jealousy"].includes(field)&&clear.includes(field)){
+          // A group never sees an earlier private plan. Only close what this visit established.
+          if(ids.length>1&&!personal[field])continue;
+          // Empty masks an inherited guest slot. Deleting the key would revive the old value.
+          state[field]="";
+          delete personal[field];
+        }
       }
       if(notableMemory)personal.notes=[...(personal.notes||[]).filter(text=>text!==notableMemory),notableMemory].slice(-6);
       if(notableMemory){
@@ -18133,7 +18142,7 @@ function bshopProductCard(id,item){
     });
   }
 
-  function dateOpeningMismatch(place,ids,text,uploaded){
+  function dateOpeningMismatch(place,text){
     const settings={
       "士林夜市":/夜市|士林|攤|蚵仔|雞排|炸物|油鍋|叫賣|烤腸|人潮/,
       "饒河街夜市":/夜市|饒河|攤|胡椒餅|藥燉|油鍋|叫賣|人潮/,
@@ -18141,11 +18150,7 @@ function bshopProductCard(id,item){
     };
     if(settings[place]&&(!settings[place].test(text)||/民宿|飯店房門|旅館大廳|辦理入住/.test(text)))return true;
     if((place==="士林夜市"&&text.includes("饒河街夜市"))||(place==="饒河街夜市"&&text.includes("士林夜市")))return true;
-    if(uploaded)return false;
-    const aliases={monster:["溫尚翊","怪獸"],ashin:["陳信宏","阿信"],chen:["陳信宏","阿信"],masa:["蔡昇晏","瑪莎"],stone:["石錦航","石頭"],guanyou:["劉冠佑","冠佑"]};
-    const narration=text.replace(/「[^」]*」/g,"");
-    return LINE_CHARACTERS.some(c=>!ids.includes(c.id)&&(aliases[c.id]||[]).some(name=>
-      new RegExp(name+"(?:：|[，、]?\\s*(?:說|喊|問|笑|伸手|走|站|靠|拍|拉|拿|下車|扛|把|也跟|先進))|(?:叫|示意|拉著|招呼)"+name+"(?:去|過來|先|跟上)").test(narration)));
+    return false;
   }
   async function requestDateCompletion(requestBody){
     for(let retry=0;retry<2;retry++){
@@ -18225,7 +18230,8 @@ function bshopProductCard(id,item){
       const dateRelationshipMemory=buildDateRelationshipMemoryPayload(scene.key,participantIds,scene);
       const storySettings={...lineStoryForReply(),interactionMode:"story"};
       const revision=globalThis.DateStory.revision(storySettings,context.uploadedDocuments,undefined);
-      if(partial&&partial.revision!==revision){
+      const wrongGuest=text=>!context.uploadedSimulatorMode&&globalThis.DateWriting?.absentActor?.(text,participantIds);
+      if(partial&&(partial.revision!==revision||partial.paragraphs.some(p=>p.kind==="narration"&&wrongGuest(p.text)))){
         partial=null;
         delete scene.unfinished;
         persistDate(scene);
@@ -18257,14 +18263,16 @@ function bshopProductCard(id,item){
           if(!data.extended)throw new Error("這一幕尚未補完，請接著補寫");
           data.relationshipUpdates=filling.updates;
         }
-        const offTarget=!scene.turns.length&&dateOpeningMismatch(scene.place,participantIds,data.reply,context.uploadedSimulatorMode);
+        const offTarget=!scene.turns.length&&dateOpeningMismatch(scene.place,data.reply);
+        const wrongCast=wrongGuest(data.reply);
         const asked=story.askedAgain(data.reply);
         const repeated=asked||story.repeated(data.reply);
-        if(!offTarget&&!repeated)break;
+        if(!offTarget&&!wrongCast&&!repeated)break;
         if(partial){delete scene.unfinished;partial=null;persistDate(scene)}
-        if(attempt)throw new Error(repeated?"這段和先前的約會太相似，沒有存入。請重試，原本的進度已保留":"開場與妳選的地點或同行者不符，請點「寫下開場」重試");
+        if(attempt)throw new Error(repeated?"這段和先前的約會太相似，沒有存入。請重試，原本的進度已保留":wrongCast?"這一幕出現了未同行的角色，沒有存入。妳的進度和輸入已保留，請重試":"開場與妳選的地點不符，請點「寫下開場」重試");
         if(repeated)story.change();
         const repair=offTarget?"請在"+scene.place+"重新開場，只有妳和"+roster+"在場。":
+          wrongCast?"現場同行者只有妳和"+roster+"。接著目前的地點和動作寫，其他團員沒有到場。":
           asked||"草稿和之前的情節太像。從本次已寫出的進度另寫一個不同的發展，換掉重複的事件、動作和台詞，別只改形容詞。";
         messages[messages.length-1]={role:"user",content:staging+"\n"+story.direction(entry)+"\n"+repair};
       }

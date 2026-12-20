@@ -55,6 +55,19 @@ function contradiction(f,s){
   return "";
 }
 
+// Keep speech out of narration. Only a short, standalone interjection may
+// bridge two explicit actions by the same subject in this chapter.
+function maskQuote(quote,offset,source){
+  const words=quote.slice(1,-1).trim();
+  const before=source.slice(Math.max(0,offset-12),offset);
+  if(/\S[。！？!?\n]\s*$/u.test(before)&&/^\p{Script=Han}{1,8}[。！？!?]?$/u.test(words)&&
+    (/[。！？!?]$/u.test(words)||/\n\s*$/u.test(before))&&
+    !imagined.test(words)&&!change.test(words)&&
+    !/[手眼拿搬放交給给接遞递幫帮鬆松掉開开解走去後后時时秒分日夜年了完]/u.test(words))
+    return "，『』，";
+  return "，「」，";
+}
+
 export function motionConflict(prose,previousEnd="",world=""){
   if(!prose||/(?:多臂|三[頭头]六臂|多手族|第三[隻只]手臂|透[視视]能力|穿[牆墙][術术]|機械義肢|机械义肢|瞬[間间]移[動动])/u.test(world))return "";
   let prev;
@@ -62,14 +75,18 @@ export function motionConflict(prose,previousEnd="",world=""){
   // constraint can only invalidate the very next action in the new prose.
   for(const [source,newText] of [[previousEnd,false],[prose,true]]){
     if(!source)continue;
-    const narration=source.replace(/「[^「」]*」|『[^『』]*』|“[^“”]*”|"[^"]*"/gu,"，「」，");
+    const narration=source.replace(/「[^「」]*」|『[^『』]*』|“[^“”]*”|"[^"]*"/gu,newText?maskQuote:"，「」，");
     for(const part of narration.split(/[，,。！？!?；;、：:\n\r]+/u)){
       const raw=part.replace(/\s+/gu,"");
       if(!raw)continue;
+      if(raw==="『』"&&!prev?.pause&&(prev?.busy||prev?.blind||prev?.bound)){
+        prev.pause=true;
+        continue;
+      }
       if(raw.length>72||imagined.test(raw)||change.test(raw)){prev=undefined;continue}
       const s=strip(raw);
       if(!s)continue;
-      if(newText&&prev&&!prev.side){
+      if(newText&&prev&&!prev.side&&(!prev.pause||s.startsWith(prev.who))){
         const problem=contradiction(prev,s);
         if(problem)return problem;
       }

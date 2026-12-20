@@ -335,3 +335,21 @@ test("shared chapter recall excludes private fields, unaired drafts, mixed legac
   assert.doesNotMatch(JSON.stringify(api.facts(record,"masa")),/ONLY_ONE/);
   assert.match(JSON.stringify(api.facts(record,lead)),/ONLY_ONE/);
 });
+
+test("a missing guest is retried in place, never stored or used to restart the outing",async()=>{
+  const {start,send,updates,calls,ctx}=phone();
+  const scene=start(),wrong=(lead==="monster"?"阿信":"怪獸")+"走到妳身邊，把爆米花塞給妳。";
+  const ok="離開那裡以後，他撐開傘，等妳踏出騎樓。";
+  await send("",fresh);
+  await send("出去走走",wrong,ok);
+  assert.deepEqual(updates,[fresh,ok]);
+  assert.equal(scene.turns.length,3);
+  const retry=calls.at(-1).messages.at(-1).content;
+  assert.match(retry,/出去走走/);
+  assert.doesNotMatch(retry,/重新開場/);
+  await send("去公園",wrong,wrong);
+  assert.match(ctx.dateNavState.error,/未同行/);
+  assert.equal(scene.draft,"去公園");
+  assert.deepEqual(updates,[fresh,ok]);
+  assert.equal(scene.turns.length,3);
+});

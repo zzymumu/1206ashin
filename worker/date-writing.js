@@ -1,4 +1,5 @@
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
+import { motionConflict } from "./novel-motion.js";
 import "../assets/date-writing.js";
 
 const {preference,styles,lengths}=globalThis.DateWriting;
@@ -62,8 +63,42 @@ function maskDateNarrationPlayerName(text, playerName) {
 // Only the printed text counts. The old actionText/expressionText annotations
 // are not part of the scene. Never use a hidden annotation as a reason to
 // discard a complete chapter or as a substitute for missing prose.
-const names={monster:"溫尚翊",ashin:"陳信宏",chen:"陳信宏",masa:"瑪莎",stone:"石錦航",guanyou:"劉冠佑"};
-const aliases=new Map([["怪獸","monster"],["阿信","ashin"],["蔡昇晏","masa"],["石頭","stone"],["冠佑","guanyou"],...Object.entries(names).filter(([id])=>id!=="chen").map(([id,name])=>[name,id])]);
+const {names,aliases,absentActor}=globalThis.DateWriting;
+const labelKey=text=>text.normalize("NFKC").toLowerCase().replace(/[\u200b-\u200d\ufeff]/gu,"").trim();
+const playerLabels=new Set(["我","妳","你","玩家","女主","女主角","player","user"]);
+// Compare whole labels only. A character can address or quote another person.
+function labelOwner(label,player,inText=false){
+  const key=labelKey(label);
+  if(!key)return "";
+  if(key===player||playerLabels.has(key))return "player";
+  const parts=key.split(/[\s()[\]【】/|·・、,:]+/u).filter(Boolean);
+  const matches=parts.map(part=>part===player||playerLabels.has(part)?"player":aliases.get(part));
+  if(inText&&matches.some(owner=>!owner))return "";
+  const owners=new Set(matches.filter(Boolean));
+  if(owners.size>1)return "mixed";
+  return owners.values().next().value||"";
+}
+function unquote(text){
+  return text.replace(/^(?:「([\s\S]*)」|“([\s\S]*)”|"([\s\S]*)")$/u,"$1$2$3").trim();
+}
+function dateDialogue(text,name,id,player){
+  const owner=id==="chen"?"ashin":id;
+  const claimed=labelOwner(name,player);
+  if(claimed&&claimed!==owner)return null;
+  // Never print an invented name. Use the selected ID when the label is
+  // unfamiliar, is an internal ID, or combines a full name and nickname.
+  const key=labelKey(name);
+  const speakerName=aliases.has(key)&&!/^[a-z]+$/.test(key)?name:names[id];
+  const lines=unquote(text).split("\n");
+  for(let i=0;i<lines.length;i++){
+    const prefix=lines[i].match(/^([^：:\n]{1,48})[：:]\s*/u);
+    if(!prefix)continue;
+    const who=labelOwner(prefix[1],player,true);
+    if(who&&who!==owner)return null;
+    if(who||(key&&labelKey(prefix[1])===key))lines[i]=unquote(lines[i].slice(prefix[0].length));
+  }
+  return {speakerName,text:lines.join("\n").trim()};
+}
 const compact=text=>text.replace(/[\s\u200b-\u200d\ufeff]/gu,"");
 const issue=reason=>({reason});
 const noProse="沒有可讀的正文";
@@ -83,6 +118,7 @@ function readChoice(choice){
 function passage(parts,ids,player,display){
   if(!Array.isArray(parts))return issue(badShape);
   const paragraphs=[],lines=[],seen=new Set();
+  const playerKey=labelKey(display.convert(player||""));
   let count=0,narrated=false;
   for(const part of parts){
     if(typeof part?.text!=="string")return issue(badShape);
@@ -95,19 +131,25 @@ function passage(parts,ids,player,display){
       // speech must not bypass the multi-person speaker check.
       if(/(?:^|\n)[^：:\n]{1,24}[：:]\s*[「“"]/.test(text)||
         (ids.length>1&&/^[「“"][\s\S]*[」”"]$/.test(text)))return issue(wrongCast);
+      if(!display.uploaded){
+        for(const [,label] of text.matchAll(/^([^：:\n]{1,48})[：:]/gmu)){
+          if(labelOwner(label,playerKey,true))return issue(wrongCast);
+        }
+      }
       text=maskDateNarrationPlayerName(text,player);
+      if(!display.uploaded&&absentActor(text,ids))return issue("旁白讓未同行的團員加入了現場，請只接著原本同行者的動作寫下去");
       paragraphs.push({kind:"narration",text});
       lines.push(text);
       narrated=true;
     }else if(part.kind==="dialogue"){
       if(!id&&ids.length>1)return issue(wrongCast);
       const name=typeof part.speakerName==="string"?part.speakerName.replace(/[\r\n「」“”"：:]/g,"").trim().slice(0,24):"";
-      const resolved=id||ids[0];
-      const claimed=aliases.get(display.convert(name));
-      if(!display.uploaded&&claimed&&claimed!==(resolved==="chen"?"ashin":resolved))return issue(wrongCast);
-      const speakerName=id?(name||(display.uploaded?"":names[id])):"";
+      const line=display.uploaded?{speakerName:name,text:unquote(text)}
+        :dateDialogue(text,display.convert(name),id||ids[0],playerKey);
+      if(!line)return issue(wrongCast);
+      const speakerName=id?line.speakerName:"";
       if(ids.length>1&&!speakerName)return issue(wrongCast);
-      text=text.replace(/^[「“"]|[」”"]$/g,"").trim();
+      text=line.text;
       if(!compact(text))return issue(noProse);
       paragraphs.push({kind:"dialogue",text,...(id?{speaker:id,speakerName}:{})});
       lines.push((speakerName?speakerName+"：":"")+"「"+text+"」");
@@ -123,7 +165,10 @@ function passage(parts,ids,player,display){
     const reason=physicalConflict(part.text);
     if(reason)return {reason,count};
   }
-  return {reply:lines.join("\n\n"),paragraphs,count};
+  const reply=lines.join("\n\n");
+  // Check adjacent narrative paragraphs too, with no memory from other scenes.
+  const conflict=display.uploaded?"":motionConflict(reply);
+  return conflict?{reason:conflict,count}:{reply,paragraphs,count};
 }
 
 // The model supplies insertions, never a replacement. Preserve the original
@@ -145,7 +190,7 @@ function addDetails(draft,extra,ids,player,display){
     if(!key||seen.has(key))continue;
     if(part.kind!=="narration"||part.speaker||part.speakerName||/^[「“"]|[：:][「“"]/.test(key))return issue(wrongCast);
     // Keep usable insertions without changing the original text or closing line.
-    if(physicalConflict(part.text))continue;
+    if(physicalConflict(part.text)||(!display.uploaded&&absentActor(display.convert(part.text),ids)))continue;
     const at=Number.isInteger(part.before)&&slots[part.before]?part.before:slots.length-1;
     slots[at].push({kind:"narration",text:part.text});
     seen.add(key);

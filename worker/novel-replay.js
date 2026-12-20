@@ -1,7 +1,15 @@
 // One viewpoint only. Keep the review local to this draft. Never pass its
 // rejected dialogue, names or clues back in the correction instruction.
 const compact=s=>s.replace(/[\p{P}\p{S}\s\p{Cf}]/gu,"");
-const deliberate=/回憶|倒敘|回放|重播|重演|重現|重述|複述|複誦|照念|重複|重說|重問|再問|再.{0,5}一(?:遍|次)/u;
+const deliberate=/回憶|倒敘|回放|重播|重演|重現|重述|複述|複誦|照念|重[複復]|重說|重問|再問|再.{0,5}一(?:遍|次)/u;
+// Only affirmative requests can suspend continuity checks. Keep the original
+// action for the model, required wording and fixed-quote comparisons. A separate
+// affirmative clause can still request a flashback after "別再重複上章".
+export function affirmativeDirections(text){
+  return globalThis.NovelBooks.memory.fold(text).split(/[，,、。！？!?；;\n]/u).map(clause=>
+    clause.replace(/(?:不要|別|避免|禁止|不准|不許|不得|不能|不可|不用|不必|不想|不再|不需(?:要)?|無需|勿|拒絕).*$/u,"")
+  ).join("\n");
+}
 const callback=/想起|憶起|想像|以為|如果|要是|彷彿|腦海|夢裡|當年|曾經|又問|又說|又念|沒聽清|又重來/u;
 const reset=/隔天|翌日|次日|第二天|小時[以之]?後|[年月]後|另一|另外一|又一|換了?一|第[二三四五六七八九十\d]|下(?:一)?[道扇個只把張封間]|不同的|放回|塞回|還給|交回|收回|合上|關上|關緊|[門箱櫃盒].{0,4}關了|關了.{0,4}[門箱櫃盒]|重新|鎖上|上了鎖|沒能|未能|沒(?:有)?(?:找|看到|看見|打開|發現)|打不開/u;
 
@@ -62,7 +70,7 @@ function sameEvent(a,b){
 export function replayReason(text,requested="",previous=""){
   const fold=globalThis.NovelBooks.memory.fold;
   const instruction=fold(requested);
-  if(deliberate.test(instruction.replace(/(?:不要|別|避免|不能|不可|不准)重複/gu,"")))return "";
+  if(deliberate.test(affirmativeDirections(requested)))return "";
   const fixed=compact(instruction);
   const seen=[],lines=new Map(),long=[];
   let prior,priorLine;

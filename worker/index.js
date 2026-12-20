@@ -1813,9 +1813,11 @@ function readDateRelationshipUpdates(raw, allowedSpeakerIds = []) {
     .map(item => ({
       characterId:item.characterId,bond:clean(item.bond,180),feeling:clean(item.feeling,160),
       jealousy:clean(item.jealousy,160),notableMemory:clean(item.notableMemory,180),
-      unresolved:clean(item.unresolved,160),nextTime:clean(item.nextTime,160)
+      unresolved:clean(item.unresolved,160),nextTime:clean(item.nextTime,160),
+      clearFields: ["unresolved","nextTime","jealousy"].filter(field =>
+        Array.isArray(item.clearFields) && item.clearFields.includes(field) && !clean(item[field]))
     }))
-    .filter(item => [item.bond,item.feeling,item.jealousy,item.notableMemory,item.unresolved,item.nextTime].some(Boolean));
+    .filter(item => item.clearFields.length || [item.bond,item.feeling,item.jealousy,item.notableMemory,item.unresolved,item.nextTime].some(Boolean));
   const dynamics = (Array.isArray(rawUpdates.dynamics) ? rawUpdates.dynamics : [])
     .filter(item => Array.isArray(item?.between) && item.between.length === 2 &&
       item.between.every(id => allowedSpeakerIds.includes(id)) && item.between[0] !== item.between[1])
@@ -6317,7 +6319,9 @@ const lineWorker = {
       const dateTimeline={...dateSettings,currentStoryYear:dateYear};
       const dateHistory=dateSettings.historyMode!==false;
       const datePersonaById = {
-        chen:[dateYear<=1999||!dateHistory?CHEN_CORE_PROFILE.slice(CHEN_CORE_PROFILE.indexOf("三、性格底層"),CHEN_CORE_PROFILE.indexOf("五、五月天團員")):CHEN_CORE_PROFILE,...extractPersonaPromptSections(BASE_SYSTEM_PROMPT,["【阿信的個性】","【重要：不要自我形容性格】","【最重要：說話要像自然、有生活感的台灣男生】","【互動要自然親近，不是照顧服務】","【Emoji 使用習慣】","【送出前語氣檢查】"]),CHEN_SHARED_VOICE_OVERRIDE].filter(Boolean).join("\n\n"),
+        // Use the cross-story character traits here. The dated archive below
+        // supplies the biography, and chat formatting stays in the LINE channel.
+        chen:CHEN_CORE_PROFILE.slice(CHEN_CORE_PROFILE.indexOf("三、性格底層"),CHEN_CORE_PROFILE.indexOf("五、五月天團員")),
         monster:MAYDAY_DIRECT_CHARACTER_PROFILES.monster,
         masa:MAYDAY_DIRECT_CHARACTER_PROFILES.masa,
         stone:MAYDAY_DIRECT_CHARACTER_PROFILES.stone,
@@ -6412,6 +6416,7 @@ const lineWorker = {
       dateCharacterProfilesPrompt,
       ...(cacheDate ? [] : dateLiveDetails),
       dateMultiPrompt,
+      '約會舊紀錄裡的打算只是當時的想法。同一件事以最新明確結果為準。若正文確定原約定已取消、拒絕或兌現，請在該角色的 relationshipUpdates.characters 項目加上 "clearFields":["nextTime"]。心結已解開可列入 "unresolved"，醋意消退可列入 "jealousy"。只清除本幕明確處理的事項，改約直接填新的 nextTime，未提到的欄位留空且不列入 clearFields。',
       "旁白以文件中各角色的正式姓名或自然省略主詞，不用角色第一人稱「我」敘事；提到玩家時用「妳」。玩家輸入的「我」代表妳，角色台詞裡的「我」才是說話的角色。由妳決定妳接下來說什麼、做什麼。",
       "先接住妳這一輪真正說的話或做的事；多人場景由最適合當下的角色自然接話，不要只讓第一位同行者回應。角色可以回嘴、接梗、聽漏半句、短暫停頓或繼續忙手邊的事，反應必須來自各自人設。",
       "上傳文件中的人設與關係優先。每位同行角色都只能依自己的設定、關係與私人互動記憶行動；不要把別人的口吻、共同經歷或感情反應借來。只有在情境對得上時才用舊梗。",

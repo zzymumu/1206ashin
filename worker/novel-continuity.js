@@ -1,4 +1,4 @@
-import { replayReason } from "./novel-replay.js";
+import { affirmativeDirections, replayReason } from "./novel-replay.js";
 // Only this branch's accepted text can supply a stopping point. The last
 // printed paragraph is not necessarily the player's viewpoint.
 const tail=(s,n)=>typeof s==="string"?s.trim().slice(-n).replace(/^[\uDC00-\uDFFF]/u,""):"";
@@ -119,7 +119,7 @@ export function openingReason(chapter,state,stops){
   const last=stops.woman||stops.scene;
   const opening=chapter.views?chapter.views.find(v=>v.key==="woman")?.text:chapter.scene;
   if(!last||!opening||!opensNewScene(opening))return "";
-  const input=key([state.action,...(state.requiredContent||[])].join(" "));
+  const input=affirmativeDirections([state.action,...(state.requiredContent||[])].join("\n"));
   if(/回憶|倒敘|重現|回放|睡一覺|去睡|下次見面|約好|等到|換個視角|轉到|轉換視角|時間跳躍/u.test(input))return "";
   const here=globalThis.NovelBooks.memory.fold(opening.slice(0,320));
   if(follows.test(here))return "";
@@ -135,17 +135,18 @@ export function openingReason(chapter,state,stops){
 
 export function loopReason(chapter,state,stops){
   const required=(state.requiredContent||[]).join("\n");
-  const deliberate=/再(?:問|說|做|唸|讀|試|來|重複)一(?:次|遍)|重(?:述|演|播|複|現)|複誦|照念|回放|回憶|倒敘/u;
+  const deliberate=/再(?:問|說|做|唸|讀|試|來|重[複復])一(?:次|遍)|重(?:述|演|播|複|復|現)|複誦|照念|回放|回憶|倒敘/u;
   const directions=[state.action,required].join("\n");
-  const requested=key(directions).replace(/(?:不要|避免|不准|不可|別|禁止)重複/gu,"");
-  const cut=jumpRequested(state)||deliberate.test(requested);
+  const requested=key(directions);
+  const replayRequested=deliberate.test(affirmativeDirections(directions));
+  const cut=jumpRequested(state)||replayRequested;
   // Keep deliberate callbacks, fixed quotes and the two parallel narrators
   // independent. A long repeated sentence in one draft can otherwise pass
   // the whole-chapter length test simply by adding unrelated prose.
   for(const view of chapter.views||[{key:"scene",text:chapter.scene}]){
     const seen=new Set();
     for(const sentence of narrative(view.text)){
-      if(seen.has(sentence)&&sentence.length>=22&&!requested.includes(sentence)&&!deliberate.test(requested))
+      if(seen.has(sentence)&&sentence.length>=22&&!requested.includes(sentence)&&!replayRequested)
         return "同一章重複了整句敘事。保留第一次發生的事，從結果往下寫，省去重演的動作。";
       seen.add(sentence);
     }

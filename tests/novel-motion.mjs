@@ -49,3 +49,26 @@ test("changes in posture or distance require a feasible transition",()=>{
   assert.equal(motionConflict("他把紙箱放下，伸手掏出手機。",box),"");
   assert.equal(motionConflict("她站在餐桌旁，叫他起床。",floor),"");
 });
+
+test("one short interjection does not free the same actor's hands or restore sight",()=>{
+  for(const words of ["『借過。』","\n「我來。」\n","“抱歉！”","\n「嗯」\n"]){
+    assert.match(motionConflict("他雙手抱著紙箱。"+words+"他又伸出另一隻手接過車票。"),/兩手/);
+    assert.match(motionConflict("她閉著雙眼。"+words+"她看清了車票上的字。"),/睜眼/);
+  }
+  assert.match(motionConflict("阿俊左手拎著背包，右手握著傘。\n「等等。」\n阿俊伸手掏出手機。"),/騰出手/);
+  assert.match(motionConflict("他雙手被綁在背後。「喂！」他抬手擦掉眼角的淚水。"),/束縛/);
+});
+
+test("a quote cannot introduce an action, carry one through a transition or resolve a missing subject",()=>{
+  const before="他雙手抱著紙箱。",after="他又伸出另一隻手接過車票。";
+  for(const line of ["「"+after+"」","「借過。」她伸手接過車票。","「借過。」伸手接過車票。",
+    "「我來幫你拿。」"+after,"「借過。」他先把紙箱擱在地上。"+after,
+    "「借過。」\n「好啊。」"+after,"「借過。」三天後，"+after,
+    "「多年後。」"+after,"「解開了。」"+after,"「箱子搬完了。」"+after]){
+    assert.equal(motionConflict(before+line),"",line);
+  }
+  assert.equal(motionConflict("她閉著雙眼。「睜開了！」她看清了車票上的字。"),"");
+  assert.equal(motionConflict("她閉著雙眼。「嗯。」她看清了記憶中的字跡。"),"");
+  assert.equal(motionConflict(after,before+"「借過。」"),"");
+  assert.equal(motionConflict("「借過。」"+after,before),"");
+});

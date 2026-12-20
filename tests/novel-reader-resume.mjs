@@ -68,6 +68,25 @@ test("reader restores only the matching unsent turn and never overwrites a backg
       return [rev,draft,localStorage.length,sessionStorage.length];
     }),[1,"",0,0]);
 
+    // A failed jump, rewrite, or ordinary retry must not eat a selected
+    // action or put its text into the editable draft a second time.
+    const failed=async()=>{
+      await page.waitForFunction(()=>window.finish);
+      await page.evaluate(()=>{
+        finish({state:"ready",body:{error:"離線測試失敗，請重試"}});
+        window.finish=null;
+      });
+      await page.waitForSelector(".nv-alert:not([hidden])");
+      assert.deepEqual(await state(),mark);
+    };
+    await press("advance");
+    await page.locator("#nv-destination").fill("隔天出發前");
+    await page.locator('[data-tempo="apply"]').dispatchEvent("click");
+    await failed();
+    await press("rewrite");await failed();
+    await press("send");await failed();
+    assert.equal(await page.evaluate(()=>action),"問他去哪裡；"+mark.draft);
+
     // A rewrite remains a preview until adopted.
     await press("rewrite");await page.waitForFunction(()=>window.finish);
     await page.evaluate(()=>{
@@ -78,6 +97,25 @@ test("reader restores only the matching unsent turn and never overwrites a backg
       window.finish=null;
     });
     await press("keep");assert.deepEqual(await state(),mark);
+
+    // Returning to a failed background jump must restore the original
+    // chapter, selection, free text and destination, without resubmitting.
+    await press("advance");
+    await page.locator("#nv-destination").fill("隔天中午的月台");
+    await page.locator('[data-tempo="apply"]').dispatchEvent("click");
+    await page.waitForFunction(()=>window.finish);
+    await press("background");
+    await page.evaluate(()=>{
+      finish({state:"ready",body:{error:"背景快轉失敗"}});
+      window.finish=null;
+    });
+    await page.waitForFunction(()=>NovelJobs.byRun(runId)?.done);
+    await page.evaluate(()=>enter());await press("resume");
+    await page.waitForSelector(".nv-alert:not([hidden])");
+    assert.deepEqual(await state(),mark);
+    await press("advance");
+    assert.equal(await page.locator("#nv-destination").inputValue(),"隔天中午的月台");
+    await page.locator('[data-tempo="cancel"]').first().dispatchEvent("click");
     await press("send");await page.waitForFunction(()=>window.finish);
     assert.equal(await page.evaluate(()=>action),"問他去哪裡；"+mark.draft);
     await press("background");
@@ -86,6 +124,7 @@ test("reader restores only the matching unsent turn and never overwrites a backg
       choices:["仔細看信","問地址","點頭"]
     }}}));
     await page.waitForFunction(()=>NovelJobs.byRun(runId)?.done);
+    await page.evaluate(()=>{window.finish=null});
     await page.evaluate(()=>enter());await press("resume");
     await page.waitForFunction(()=>!NovelJobs.byRun(runId));
     assert.deepEqual(await state(),blank);
@@ -94,12 +133,49 @@ test("reader restores only the matching unsent turn and never overwrites a backg
     // A different save at the same chapter, or a new revision after a
     // rewrite in another tab, must not inherit the player's old response.
     await page.locator("[data-input]").fill("舊版本的回信");
+    await press("rewrite");await page.waitForFunction(()=>window.finish);
+    await page.evaluate(()=>{
+      finish({state:"ready",body:{chapter:{
+        scene:"屋外的雨停了，裁縫師用長尺指了指巷子盡頭。那裡有一間賣傘的小店，門前已經排了十幾個人，都是來等修傘師傅的。",
+        choices:["進小店","問路","等一會"]
+      }}});
+      window.finish=null;
+    });
+    await press("adopt");
+    await page.waitForSelector('[data-view="reader"] [data-input]');
+    assert.deepEqual(await state(),blank);
+
+    await press("rewrite");await page.waitForFunction(()=>window.finish);
+    await page.evaluate(()=>{
+      finish({state:"ready",body:{chapter:{
+        scene:"收音機裡傳來老式唱片的雜音，老闆從櫃台後抬頭，慢慢把雨衣的帽沿往上推了一點，正好讓妳看清那道熟悉的疤痕。",
+        choices:["詢問往事","開門","揮手"]
+      }}});
+      window.finish=null;
+    });
+    await press("keep");
+    await page.locator("[data-input]").fill("問他是否記得那封信");
+    await press("send");await page.waitForFunction(()=>window.finish);
+    await page.evaluate(()=>{
+      finish({state:"ready",body:{error:"未取得章節"}});
+      window.finish=null;
+    });
+    await page.waitForSelector(".nv-alert:not([hidden])");
+    await page.locator("[data-input]").fill("這封信不帶去別的分支");
     await press("journal");await press("read");await press("fork");
     assert.deepEqual(await state(),blank);
+    assert.deepEqual(await page.evaluate(async()=>{
+      const old=await db.get(runId),row=(await db.get()).find(t=>t.id!==runId);
+      const fork=await db.get(row.id);
+      return [!!old.chapterCandidate,!!old.receivedChapter,!!old.chapterAction,
+        fork.history.length,!!fork.chapterCandidate,!!fork.receivedChapter,!!fork.chapterAction,!!fork.draftPicks?.length];
+    }),[true,true,true,1,false,false,false,false]);
     await page.evaluate(async()=>{
       NovelSimulator.close();
       const run=await db.get(runId);
       run.history.at(-1).scene="換一個角度，信裡另有隱情。";
+      // Simulate another tab adopting a rewrite of this very chapter.
+      run.draft="";run.draftPicks=[];delete run.chapterAction;delete run.chapterCandidate;
       await db.save(run);
       enter();
     });

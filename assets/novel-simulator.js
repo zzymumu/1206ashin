@@ -357,7 +357,7 @@
     if(chapter&&body.cacheUsage)chapter.cacheUsage=select(body.cacheUsage,["hit","miss"]);
     const {chapterAction,chapterCandidate,...base}=run;
     if(job.redraft)return {...base,chapterCandidate:chapter};
-    return {...base,...afterChapter(chapter),draft:"",history:run.history.concat(chapter)};
+    return {...base,...afterChapter(chapter),draft:"",draftPicks:[],history:run.history.concat(chapter)};
   }
   function boot(env){
     if(window.createChapterJobs&&!jobs)jobs=window.NovelJobs=window.createChapterJobs(env,storage(env),acceptChapter);
@@ -378,8 +378,9 @@
     const storyPhone=window.StoryPhone;
     const scope=JSON.stringify([env.dbName,storyPhone?.id,storyPhone?.accountAtLaunch?.()]);
     const placeKey=id=>scope+"/"+id;
-    function rememberPlace(){
-      if(view!=="reader"||busy||!run?.rev||storyPhone?.leaving||jobs?.byRun(run.id))return;
+    function rememberPlace(background=false){
+      if(view!=="reader"||!run?.rev||storyPhone?.leaving)return;
+      if(!background&&(busy||jobs?.byRun(run.id)))return;
       const scroll=find(".nv-scroll");
       if(!scroll)return;
       const key=placeKey(run.id);
@@ -1217,7 +1218,8 @@
         ${!preview&&run.book==="marriage"?button("phone",glyph("phone",17)+"手機　"+(msg.length+(t.posts?.length||0)||"")+"　"+glyph("next",15),"nv-phone"):""}</article>`;
     }
     function reader(place){
-      view="reader";editions=[];scrolls=[];jumpDraft="";
+      view="reader";editions=[];scrolls=[];
+      jumpDraft=run.chapterAction?.retryTarget||"";
       const t=current();
       const actionsForTurn=choicesFor(t);
       if(place&&t.progress?.step==="free")picks=place.picks;
@@ -1428,7 +1430,7 @@
       if(!choice||!edition)return;
       busy=true;
       try{
-        await persist({...run,chapterCandidate:undefined,...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
+        await persist({...run,chapterCandidate:undefined,chapterAction:undefined,draft:"",draftPicks:[],...afterChapter(choice),history:[...run.history.slice(0,-1),choice]});
         if(!visible())return;
         picks=[];reader();env.toast?.("已採用這一版");
         if(run.history.length%10===0&&!choice.summary)await fillSummaries(run.history.length,true);
@@ -1467,9 +1469,11 @@
         if(!event.hidden)jobs.consume(r);
         if(event.error){
           if(view==="reader"&&find("[data-input]")){
-            picks=[];
-            root.querySelectorAll(".nv-picked").forEach(el=>el.classList.remove("nv-picked"));
-            find("[data-input]").value=run.draft||"";
+            // The same chapter is still open. Its selections are separate
+            // from the free text, so retrying combines each action only once.
+            const reply=find("[data-input]");
+            reply.value=run.draft||"";
+            grow(reply);
           }
           report(event.error);
           return;
@@ -1494,15 +1498,19 @@
       const item=await db.get(id);
       if(!visible()||serial!==ticket)return;
       if(!item)return refresh("shelf");
-      run=item;picks=[];
+      run=item;
+      picks=current()?.progress?.step==="free"&&Array.isArray(item.draftPicks)?item.draftPicks.slice(0,3):[];
       const r=jobs?.byRun(id);
       const place=takePlace(item);
       if(run.history.length){
-        if(!r&&place?.size){
+        // A successful background job owns the new chapter. Only an
+        // unfinished or failed action can still match this reading place.
+        const restore=place&&(!r||!r.done||r.error);
+        if(restore&&place.size){
           root.dataset.size=place.size;root.style.setProperty("--reading",place.size+"px");
         }
-        reader(r?undefined:place);
-        if(!r&&place){
+        reader(restore?place:undefined);
+        if(restore){
           const scroll=find(".nv-scroll");
           scroll.scrollTop=place.position*Math.max(0,scroll.scrollHeight-scroll.clientHeight);
         }
@@ -1541,8 +1549,13 @@
         if(!plan){
           // The current save revision and player action must be durable before
           // sending this turn. Rewrites are candidates, never automatic adoptions.
-          await persist({...run,draft:redraft||jumpTo?run.draft:action,
-            chapterAction:{action,jumpTo,requiredContent:input.requiredContent}});
+          // A foreground or background error must restore the reader's
+          // own input, not turn selected actions into extra typed text.
+          const draftPicks=current()?.progress?.step==="free"?picks.slice(0,3):[];
+          const draft=redraft||jumpTo||draftPicks.length?run.draft:find("[data-input]")?.value||action;
+          await persist({...run,draft,draftPicks,
+            chapterAction:{action,jumpTo,requiredContent:input.requiredContent,
+              ...(!redraft&&jumpTo?{retryTarget:jumpTo}:{})}});
           if(!valid())return;
           const job=jobs.start(run,input,redraft);
           stop();
@@ -1598,7 +1611,7 @@
         button("book","看下一本","nv-soft",next.id,"看下一本《"+next.title+"》")+button("edit","建立角色"+glyph("arrow",16),"nv-primary"));
     }
     async function act(a,v,el){
-      if(a==="background"&&receipt){home();return}
+      if(a==="background"&&receipt){rememberPlace(true);home();return}
       if(a==="stop"){
         if(receipt&&!jobs.cancel(receipt))return;
         unfollow();stop();return;
@@ -1761,7 +1774,10 @@
       if(a==="read")return readChapter(Number(v));
       if(a==="fork"){
         const h=run.history.slice(0,Number(v)+1);
-        const next=await db.save({...run,...afterChapter(h.at(-1)),id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
+        // A branch starts at an accepted chapter, never a later pending
+        // action, unadopted edition, draft selection or job receipt.
+        const {chapterAction,chapterCandidate,receivedChapter,draftPicks,...branch}=run;
+        const next=await db.save({...branch,...afterChapter(h.at(-1)),id:crypto.randomUUID(),rev:0,history:h,pace:speedOf(h.at(-1)?.paceAtTurn)[0],notes:h.at(-1)?.notesAtTurn||"",writing:h.at(-1)?.writingAtTurn||null,draft:""});
         if(visible()){run=next;picks=[];reader()}return;
       }
       if(a==="restart")return replay(run);

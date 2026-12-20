@@ -240,3 +240,24 @@ test("a specific choice after a question is consumed, with room to retry a faile
   assert.equal(blocked.calls.length,1);
   assert.deepEqual(blocked.body.chapter.choices,stale.choices);
 });
+
+test("declining a replay never disables scene, duplicate or chapter boundary checks",async()=>{
+  for(const directive of ["不要再重複","不需要重播，從下一步開始","請別再演一次開門","请不要重演上一幕","別重複上文","不要重復這一段"]){
+    const input=packet(unlocked+inside,directive);
+    const result=await invoke(input,{scene:rewind+outcome,choices},good);
+    assert.equal(result.calls.length,2,directive);
+    assert.equal(result.calls[1].action,directive);
+    assert.equal(result.body.chapter?.scene,newScene,directive);
+  }
+  const loop={scene:unlocked+inside+rewind+outcome,choices};
+  const fix=await invoke(packet(question,"別再重演了"),loop,good);
+  assert.equal(fix.calls.length,2);
+  assert.equal(fix.body.chapter?.scene,newScene);
+  const cut=await invoke(packet(question,"不用回憶，不要轉到其他地方"),wrongCut,good);
+  assert.match(cut.calls[1].retryGuide,/轉場/);
+  for(const request of ["我請他再做一次","不要重複對話，但請回憶開門那一幕","我想重复刚才的动作"]){
+    const deliberate=await invoke(packet(question,request),loop);
+    assert.equal(deliberate.calls.length,1,request);
+    assert.equal(deliberate.body.chapter?.scene,loop.scene);
+  }
+});

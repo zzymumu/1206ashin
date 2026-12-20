@@ -320,3 +320,121 @@ test("a valid participant id with someone else's name is corrected before any me
   assert(data.reply.includes("瑪莎：")&&!data.reply.includes("石頭："));
   assert(!JSON.stringify(data).includes("CROSSED"));
 });
+
+test("wrong speaker labels, pasted lines and player dialogue never enter the scene or its memories",async t=>{
+  const send=harness(t);
+  const other=lead==="monster"?"陈信宏（阿信）":"温尚翊（怪兽）";
+  const cast={dateParticipants:[lead,"masa"]};
+  const bad=patch=>{
+    const row=response(10,lead,"CROSSED");
+    Object.assign(row.paragraphs.at(-1),patch);
+    return row;
+  };
+  for(const patch of [
+    {speakerName:other},{speakerName:"瑪莎／蔡昇晏"},{speakerName:"怪獸（阿信）"},
+    {speakerName:"玩家（小葵）"},{speakerName:"小葵"},
+    {text:other+"：我先走。"}, {text:"我先走。\n小葵：我也走。"},
+    {text:"玩家: 我同意了。"}, {text:"「石头：明天見。」"},
+    {kind:"narration",speaker:undefined,text:"小葵：我也同意。"}
+  ]){
+    const {data,calls}=await send(cast,[bad(patch),response(10)]);
+    assert.match(calls[1].messages.at(-1).content,/說話者和同行名單不符/);
+    assert(!JSON.stringify([data,calls[1]]).includes("CROSSED"));
+  }
+  const twice=await send({},[bad({speakerName:other}),bad({text:"小葵：好。"})],502);
+  assert.equal(twice.data.errorCode,"DATE_FORMAT");
+  assert(!twice.data.reply&&!twice.data.relationshipUpdates&&!twice.data.dateDraft);
+});
+
+test("date speakers use the selected identity, retain vocatives, embedded quotations and uploaded names",async t=>{
+  const send=harness(t),ash=lead==="monster"?"ashin":"chen";
+  const cast=["monster",ash,"masa","stone","guanyou"];
+  const row=response(10);
+  row.paragraphs.pop();
+  for(const [speaker,speakerName] of [
+    ["monster","温尚翊（怪兽）"],[ash,"阿信／陈信宏"],["masa","蔡昇晏（瑪莎）"],
+    ["stone","石头 (石锦航)"],["guanyou","刘冠佑／冠佑"]
+  ])row.paragraphs.push({kind:"dialogue",speaker,speakerName,text:speakerName+"：「小葵，妳還留著票嗎？」"});
+  row.paragraphs.push({kind:"dialogue",speaker:lead,speakerName:"隔壁房東阿明",text:"阿信，票上寫的是「石頭：明天見」"});
+  row.paragraphs.push({kind:"dialogue",speaker:"masa",speakerName:"瑪莎",text:"我想問 妳：還有時間嗎？"});
+  const {data}=await send({dateParticipants:cast},[row]);
+  for(const name of ["溫尚翊","陳信宏","瑪莎","石錦航","劉冠佑"]){
+    assert(data.reply.includes(name+"：「小葵，妳還留著票嗎？」"),name);
+  }
+  assert(data.reply.includes("「阿信，票上寫的是「石頭：明天見」」"));
+  assert(data.reply.includes("「我想問 妳：還有時間嗎？」"));
+  assert(!data.reply.includes("隔壁房東"));
+  const custom=response();
+  custom.paragraphs.at(-1).speakerName="林茉";
+  const uploaded={uploadedSimulatorMode:true,uploadedDocuments:[{name:"本線",text:"角色卡：林茉是小茶館的學徒。"}]};
+  const original=await send(uploaded,[custom]);
+  assert(original.data.reply.includes("林茉：「小葵，"));
+});
+
+test("in-person traits keep the right lead and distance without LINE delivery or intimacy instructions",async t=>{
+  const send=harness(t),ash=lead==="monster"?"ashin":"chen";
+  const traits={monster:"認帳", [ash]:"留心旁人略過",masa:"玩笑落空",stone:"不急著附和",guanyou:"突發狀況"};
+  const storySettings={...base.storySettings,storyPeriod:"1992",currentStoryYear:2026,...(lead==="monster"
+    ?{relationship:"custom",relationshipCustom:"剛見面的陌生人",monsterPersona:"最近要搬家"}
+    :{relationship:{status:"剛見面的陌生人"},characterVersionNotes:"最近要搬家"})};
+  for(const ids of [[ash],["monster"],["stone"],Object.keys(traits).reverse()]){
+    const {calls}=await send({characterId:ids[0],dateParticipants:ids,storySettings},[response(10,ids[0])]);
+    const sys=calls[0].messages[0].content;
+    assert.match(sys,/玩家與(怪獸|陳信宏)目前的關係：剛見面的陌生人/);
+    assert(sys.includes((lead==="monster"?"怪獸":"陳信宏")+"的人設補充：最近要搬家"));
+    const scene=sys.split("【這次約會的故事線】")[1].split("【本線目前設定】")[0];
+    assert.doesNotMatch(scene,/LINE|討抱抱|我也一直有想到妳|不加旁白|VOOM|團長的工作方式/);
+    assert.match(scene,/初識時保持距離/);
+    for(const [id,trait] of Object.entries(traits))assert.equal(scene.includes(trait),ids.includes(id),trait);
+  }
+});
+
+test("narration respects the guest list on continuation, drafts, fill and retries",async t=>{
+  const send=harness(t);
+  const other=lead==="monster"?"阿信":"怪獸";
+  const messages=[{role:"user",content:"先去咖啡廳。"},{role:"assistant",content:"靠窗的座位剛空下來。"},{role:"user",content:"坐下來吧。"}];
+  const wrong=other+"走到妳身邊，把熱咖啡端到妳面前。";
+  const input={messages,dateCheckpoint:true};
+  for(const count of [1,10]){
+    const crossed=response(count,lead,"CROSSED");
+    crossed.paragraphs[0].text=wrong;
+    const {data,calls}=await send(input,[crossed,response(10)]);
+    assert.match(calls[1].messages.at(-1).content,/未同行/);
+    assert(!JSON.stringify([data,calls[1]]).includes("CROSSED"));
+    assert(data.reply&&!data.reply.includes(wrong));
+  }
+  const fill=await send({...input,dateFill:[detail(620)]},[{paragraphs:[detail(1,wrong),detail(230,"風")]}]);
+  assert(fill.data.extended&&fill.data.reply.includes("風")&&!fill.data.reply.includes(wrong));
+  const allowed=response(10);
+  allowed.paragraphs[0].text="他想起上回，"+wrong+"電話裡，"+other+"笑著說了句話。紙條寫著「"+wrong+"」";
+  const {data}=await send(input,[allowed]);
+  assert(data.reply.includes("上回"));
+  const uploaded=response(10);
+  uploaded.paragraphs[0].text=wrong;
+  const custom=await send({...input,uploadedSimulatorMode:true,uploadedDocuments:[{name:"人物",text:"角色卡：書店裡的熟客。"}]},[uploaded]);
+  assert(custom.data.reply.includes(wrong));
+});
+
+test("date checks adjacent movement across paragraphs before updating a relationship",async t=>{
+  const send=harness(t),wrong=response(10,lead,"IMPOSSIBLE");
+  wrong.paragraphs[0].text="他雙手抱著紙箱。";
+  wrong.paragraphs[1].text="他又伸出另一隻手接過車票。";
+  const {data,calls}=await send({},[wrong,response()]);
+  assert(!JSON.stringify(data).includes("IMPOSSIBLE"));
+  assert.match(calls[1].messages.at(-1).content,/兩手/);
+  wrong.paragraphs[1].text="他把紙箱放下，才伸手接過車票。";
+  assert((await send({},[wrong])).data.reply.includes("紙箱放下"));
+});
+
+test("a phone may carry a voice or be held by a person who just entered",()=>{
+  const {absentActor}=globalThis.DateWriting;
+  for(const [alias,id] of [["怪獸","monster"],["阿信",lead==="chen"?"chen":"ashin"],["玛莎","masa"],["石錦航","stone"],["冠佑","guanyou"]]){
+    const other=id==="stone"?"masa":"stone";
+    const arrival=alias+"走過來，手裡握著電話。";
+    assert.equal(absentActor(arrival,[other]),true);
+    assert.equal(absentActor(arrival,[other,id]),false);
+    assert.equal(absentActor("他說：「"+arrival+"」",[other]),false);
+    assert.equal(absentActor("照片裡，"+arrival,[other]),false);
+    assert.equal(absentActor("電話裡，"+alias+"笑了。",[other]),false);
+  }
+});
