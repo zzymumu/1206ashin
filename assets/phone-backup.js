@@ -344,6 +344,10 @@ function localValue(k,v,s,previous=null,name=k){
 }
 
 
+// Keep archived keys in the v1 physical namespace. StoryPhone's view also
+// contains large LINE records in IndexedDB, across ALL stories on this phone.
+// localPath/localValue still decide which rows the signed-in player owns.
+function physicalStore(){return StoryPhone.physicalStorage??window.localStorage}
 function keys(storage){return Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(k=>k!=null)}
 function open(name,version,setup){
   return new Promise((resolve,reject)=>{
@@ -449,6 +453,8 @@ function addPendingNotes(lookup,user){
   }
 }
 async function collect(includeSecrets,progress,exporting=false){
+  await StoryPhone.ready;
+  await StoryPhone.flush?.();
   const user=identity();
   function capture(store,session){
     const items=[];
@@ -460,7 +466,7 @@ async function collect(includeSecrets,progress,exporting=false){
     }
     return items;
   }
-  const lookup=new Map(capture(window.localStorage,false));
+  const lookup=new Map(capture(physicalStore(),false));
   if(exporting)addPendingNotes(lookup,user);
   const local=[...lookup];
   const session=capture(window.sessionStorage,true).filter(([key])=>!key.includes("-shared-journal-v1::story::")||journalDraftAllowed(key,lookup));
@@ -606,13 +612,13 @@ function summary(data){
 function relocate(data,target){
   const source=data.user;
   const routes=key=>key===marker+"@owner"||key.startsWith(marker+"@alias/");
-  const physical=keys(window.localStorage);
+  const storage=physicalStore(),physical=keys(storage);
   if(target.secondary||physical.some(k=>k.startsWith(marker+"@account/"))){
     const wanted=new Map(data.local.filter(([key])=>routes(key)));
     const root=phone==="1128"?"main":"default";
     for(const key of new Set([...wanted.keys(),...physical.filter(routes)])){
       const fallback=key===marker+"@owner"?root:null;
-      check((wanted.get(key)||fallback)===(window.localStorage.getItem(key)||fallback),
+      check((wanted.get(key)||fallback)===(storage.getItem(key)||fallback),
         "這台裝置已有其他帳號使用不同的故事設定。請使用未玩過本版本的瀏覽器，以免影響其他玩家。");
     }
   }
@@ -703,7 +709,7 @@ function relocate(data,target){
     if(!decoded||typeof decoded!=="object")return visit(raw);
     const value=visit(decoded);
     if(meta&&signed&&different){
-      const current=readJSON(window.localStorage.getItem(name));
+      const current=readJSON(storage.getItem(name));
       value.avatar=current?.avatar||"";
       value.displayName=current?.displayName||"";
     }
@@ -867,7 +873,10 @@ async function apply(next,previous,progress){
     await writeDatabase(name,source.get(name),before.get(name),next.user);
   }
   check(next.user.owner===identity().owner);
-  writeKeys(window.localStorage,next.local,previous.local,next.user);
+  // A synchronous quota error can follow already queued writes. Wait even
+  // then, before rollback, and never discard the journal on a failed flush.
+  try{writeKeys(physicalStore(),next.local,previous.local,next.user)}
+  finally{await StoryPhone.flush?.()}
   writeKeys(window.sessionStorage,next.session,previous.session,next.user);
 }
 
@@ -1008,6 +1017,8 @@ async function restore({phone:id,backup,signIn=false,onProgress=quiet}){
   check(bindGame&&(!signIn||state.session&&lineAccount?.accept),"請先驗證 LINE 帳號，或跳過登入。");
   return bindGame(()=>guarded(()=>exclusive(async()=>{
     await singleTab(1);
+    await StoryPhone.ready;
+    await StoryPhone.flush?.();
     check(!window.localStorage.getItem(flag),"請重新開啟遊戲，完成先前的還原。");
     pending(backup);
     const target=signIn?accountAfterLogin(state.data.user.owner):state.here;
@@ -1046,6 +1057,9 @@ async function resume(){
   try{
     await exclusive(async()=>{
       await singleTab(0);
+      // Recovery runs before the game boots. Wait for the same physical
+      // view on both the initial restore and an interrupted rollback.
+      await StoryPhone.ready;
       const item=await journal("get");
       if(!item||item.token!==window.localStorage.getItem(flag)){
         await finish();

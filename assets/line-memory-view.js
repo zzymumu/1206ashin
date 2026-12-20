@@ -42,12 +42,26 @@
     const latest=rows.length>1?" · 上次未命中 "+(100*last.miss/(last.hit+last.miss)).toFixed(1)+"%":"";
     return "DeepSeek 輸入快取 · 本頁最近 "+rows.length+" 次用量回報，命中 "+(100*hits/(hits+misses)).toFixed(1)+"%，未命中 "+(100*misses/(hits+misses)).toFixed(1)+"%（"+misses.toLocaleString("zh-TW")+" tokens）"+latest;
   }
+  // Each list grows on demand without resetting the scroll position or
+  // closing the recap disclosure. Rendering never truncates stored entries.
+  function page(items,busy,start=0){
+    const rows=items.slice(start,start+50);
+    if(!rows.length)return "";
+    const next=start+rows.length;
+    return "<ul>"+rows.map(m=>item(m,busy)).join("")+"</ul>"+
+      (next<items.length?'<button type="button" class="lr-row" data-recall="older" data-list="'+
+        (rows[0].kind==="summary"?"summary":"facts")+'" data-start="'+next+'">顯示較早的記憶（還有 '+(items.length-next)+' 則）</button>':"");
+  }
+  function older({memories,busy},button){
+    const summaries=button.dataset.list==="summary";
+    const rows=memories.filter(m=>m.ai&&(m.kind==="summary")===summaries);
+    button.outerHTML=page(rows,busy,Number(button.dataset.start));
+  }
   function render({title,kind,auto,busy,error,eligible,memories=[]},scope){
     const meter=usage(scope);
     const saved=memories.filter(m=>m.ai),local=memories.filter(m=>!m.ai).slice(0,4);
     const summaries=saved.filter(m=>m.kind==="summary");
     const facts=saved.filter(m=>m.kind!=="summary");
-    const list=items=>items.length?"<ul>"+items.map(m=>item(m,busy)).join("")+"</ul>":"";
     const count=Math.max(0,Math.floor(Number(eligible)||0));
     const action=busy?"正在整理…":count?"用 AI 整理 "+count+" 則訊息":"目前沒有新訊息可整理";
     const intro=kind==="story"?"按段整理劇情，接續上次的行動與結果。":"分段整理對話，記住重要的約定和變化。";
@@ -61,11 +75,11 @@
       '<section><div class="lm-heading"><h3>AI 記憶<span>'+saved.length+'</span></h3>'+
       (saved.length?'<button type="button" data-recall="clear"'+(busy?' disabled':'')+'>全部清除</button>':'')+'</div>'+
       (saved.length?(summaries.length?'<details class="lm-recaps"'+(summaries.length<=3||!facts.length?' open':'')+'><summary>'+
-          (kind==="story"?"劇情摘要":"對話摘要")+' · '+summaries.length+'</summary>'+list(summaries)+'</details>':"")+
-          list(facts)+'<p>刪除記憶會保留原本的聊天訊息。</p>':
+          (kind==="story"?"劇情摘要":"對話摘要")+' · '+summaries.length+'</summary>'+page(summaries,busy)+'</details>':"")+
+          page(facts,busy)+'<p>刪除記憶會保留原本的聊天訊息。</p>':
         '<p>還沒有儲存的記憶。整理後，重要的約定和經歷會出現在這裡。</p>')+'</section>'+
       (local.length?'<section><div class="lm-heading"><h3>即時摘錄</h3></div><p>從本機聊天紀錄選出的片段，不會額外呼叫 AI。</p><ul>'+
         local.map(m=>item(m,false)).join("")+'</ul></section>':'')+'</div>';
   }
-  window.LineMemoryView=Object.freeze({render,record,usage,clearUsage:()=>counts.clear()});
+  window.LineMemoryView=Object.freeze({render,older,record,usage,clearUsage:()=>counts.clear()});
 })();

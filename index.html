@@ -10,11 +10,12 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/story-phone.js?v=4"></script>
-<script src="assets/phone-backup.js?v=20261217move4"></script>
+<script src="assets/line-archive.js?v=20261220safe1"></script>
+<script src="assets/story-phone.js?v=20261220safe1"></script>
+<script src="assets/phone-backup.js?v=20261220safe1"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
-<script src="assets/line-memory.js?v=20261218recall3"></script>
-<script src="assets/line-memory-view.js?v=20261219flow1"></script>
+<script src="assets/line-memory.js?v=20261220safe1"></script>
+<script src="assets/line-memory-view.js?v=20261220safe1"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
 <link rel="stylesheet" href="assets/relay-settings.css?v=20261220ui1">
 <script type="module" src="assets/relay-settings.js?v=20261220ui1"></script>
@@ -2968,8 +2969,27 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   </div>
 </div>
 <script>
-(function(){
-  if(window.PhoneBackup?.recovering){window.PhoneBackup.resume();return}
+(async function(){
+  if(window.StoryPhone?.ready&&window.PhoneBackup?.recovering){window.PhoneBackup.resume();return}
+  const phoneDOM=new EventTarget();
+  const parsed=new Promise(ok=>document.addEventListener("DOMContentLoaded",ok,{once:true}));
+  try{
+    if(!window.StoryPhone?.ready)throw Error();
+    await StoryPhone.ready;
+    StoryPhone.assertCurrent();
+  }catch{
+    // A missing script or inaccessible database must never cause an empty save.
+    const note=document.createElement("p"),retry=document.createElement("button");
+    note.textContent="暫時無法讀取 LINE 記憶。請關閉其他遊戲分頁再試，請勿清除網站資料。";
+    retry.textContent="重新讀取";retry.onclick=()=>location.reload();
+    document.body.style.cssText="padding:12vh 24px;background:#101014;color:white;font:17px/1.6 system-ui;display:block";
+    retry.style.cssText="font:inherit;padding:10px 18px;border-radius:20px";
+    document.body.replaceChildren(note,retry);
+    return;
+  }
+  parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
+  window.addEventListener("linearchiveerror",event=>showToast(event.detail));
+  if(StoryPhone.archiveWarning)setTimeout(()=>{if(StoryPhone.archiveWarning)showToast(StoryPhone.archiveWarning)},3000);
   const OWNER_TEST_MODE = new URLSearchParams(window.location.search).get("owner-test") === "1";
   const OWNER_TEST_SESSION_KEY = "1206ashin_owner_test_session_v1";
   const OWNER_TEST_WORKER_BASE = "https://1206ashin-line-ai.332128272.workers.dev";
@@ -3149,7 +3169,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     return '<button class="app-icon-wrap" data-app="'+app.id+'" aria-label="打开'+app.name+'"><span class="app-icon">'+iconMarkup+'</span>'+(["line","x"].includes(app.id)?'<span class="app-icon-badge" data-app-badge="'+app.id+'" hidden></span>':"")+(dock?"":'<span class="app-label">'+app.name+'</span>')+'</button>';
   }
   let desktop=null;
-  document.addEventListener("DOMContentLoaded",()=>{
+  phoneDOM.addEventListener("DOMContentLoaded",()=>{
     refreshContactWidgets();
     const pager=$("#homePager"),tray=$("#dock");
     function open(id,widget){
@@ -4081,7 +4101,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(!Array.isArray(raw))return [];
     const validCategories=new Set(LINE_MEMORY_CATEGORIES.map(item=>item.id));
     return raw.filter(item=>item&&typeof item==="object"&&validCategories.has(item.category)&&typeof item.text==="string")
-      .slice(-100).map((item,index)=>({
+      .map((item,index)=>({
         ...(typeof item.roleOwner==="string"?{roleOwner:item.roleOwner}:{}),
         id:typeof item.id==="string"&&item.id?item.id:"memory-"+index+"-"+String(item.createdAt||Date.now()),
         category:item.category,scope:item.scope==="group"?"group":"chen",
@@ -4217,13 +4237,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       {category:"shared",text:("阿信今天的小事｜"+moment.title+"："+moment.detail).slice(0,280)}
     ];
   }
-  function lineGroupMemoriesForPrompt(){
-    const memories=lineOwnedRows(normalizeLineMemories(lineStore.memories)).filter(item=>item.scope==="group").map(item=>({category:item.category,text:item.text,scope:"group"}));
+  function lineGroupMemoriesForPrompt(query=""){
+    const shared=lineOwnedRows(normalizeLineMemories(lineStore.memories)).filter(item=>item.scope==="group");
+    const selected=globalThis.LineMemory?.selectShared?.(shared,query)??shared.slice(-48);
+    const memories=selected.map(item=>({category:item.category,text:item.text,scope:"group"}));
     const timeline=normalizeLineTimelineEvents(lineTimelineEvents).filter(item=>item.scope==="group").sort((a,b)=>a.date.localeCompare(b.date)).map(item=>({category:"shared",text:("團員共享時間軸｜"+item.date+"｜"+lineTimelineTypeLabel(item.type)+"｜"+item.title+(item.repeatYearly?"（每年提醒）":"")+(item.detail?"｜"+item.detail:"")).slice(0,280),scope:"group"}));
     return memories.concat(timeline);
   }
-  function lineChenMemoriesForPrompt(){
-    return lineOwnedRows(normalizeLineMemories(lineStore.memories)).concat(lineTimelineMemoryForPrompt(),lineChenLifeContextForPrompt());
+  function lineChenMemoriesForPrompt(query="",limit=48){
+    const saved=lineOwnedRows(normalizeLineMemories(lineStore.memories));
+    const selected=globalThis.LineMemory?.selectShared?.(saved,query,limit)??saved.slice(-limit);
+    return selected.concat(lineTimelineMemoryForPrompt(),lineChenLifeContextForPrompt());
   }
   function lineChenVoiceMemoriesForPrompt(){
     const priority={relationship:0,profile:1,preference:2,shared:3};
@@ -4476,13 +4500,14 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   function lineClearRecall(){
     globalThis.LineMemoryView?.clearUsage?.();
-    try{
-      const prefix=roleKey()+"/recall-v1/";
-      for(let i=localStorage.length-1;i>=0;i--){
-        const key=localStorage.key(i);
-        if(key?.startsWith(prefix))localStorage.removeItem(key);
-      }
-    }catch{} // The reset timestamp also invalidates any previous copies.
+    const prefixes=lineOwnedScopes().map(owner=>roleKeyForStory(StoryPhone.id,owner)+"/");
+    for(const key of localStorage.keys()){
+      const prefix=prefixes.find(p=>key.startsWith(p));
+      if(!prefix)continue;
+      const part=key.slice(prefix.length);
+      if(/^(?:recall-v1|reply-unread-v1|text-windows-v1|x-v1)\//.test(part)||part==="line-affection-v1")
+        localStorage.removeItem(key);
+    }
   }
   function lineRecallCurrent(r=lineRoomData()){
     if(!r||r.social)return;
@@ -4527,7 +4552,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       }else{
         if(action==="toggle"&&!engine.view(room).auto&&!window.confirm("每累積 20 則新訊息，自動將本聊天室的文字交給你設定的 AI 整理一次。模型供應商可能收費。要開啟嗎？"))return;
         if(action==="clear"&&!window.confirm("清除這間聊天室的全部 AI 記憶？原本的聊天訊息會保留。"))return;
-        engine.edit(room,action,button.dataset.key);
+        if(action==="older"){window.LineMemoryView.older(engine.view(room),button);return}
+        await engine.edit(room,action,button.dataset.key);
       }
       lineRecallRender(room.key);
     }catch{showToast("無法更新聊天記憶，請重新開啟聊天室再試。")}
@@ -5652,21 +5678,21 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   // Older phones kept all owners in one physical record. Present only this
   // player's rows. On write replace that partition, retaining everyone else's
   // original rows (even when the current player clears or resets a chat).
-  function linePriorFixedStorage(key){
-    if(!StoryPhone.secondary||lineStoryMemoryResetAt())return null;
+  function linePriorFixedStorage(key,reset=lineStoryMemoryResetAt()){
+    if(!StoryPhone.secondary||reset)return null;
     try{return JSON.parse(StoryPhone.legacyGet(key)||"null")}catch{return null}
   }
   function lineFixedRoom(id){
     const room=String(id||"").split("::")[0];
     return room==="mayday-group"?"mayday":room;
   }
-  function lineMergeFixedRows(previous,current,id=""){
+  function lineMergeFixedRows(previous,current,id="",reset=lineStoryMemoryResetAt()){
     if(!lineFixedOwner||lineFixedOwner!==rolePlayerScope())throw Error("帳號已切換，請重新開啟 LINE");
     const rows=Array.isArray(previous)?previous:[];
     // Ignore the reset boundary only while identifying which old rows to
     // replace. Otherwise a reset would retain the very rows it should remove.
     const owned=new Set(lineOwnedRows(rows,id,0));
-    return rows.filter(row=>row&&!owned.has(row)).concat(lineOwnedRows(current,id));
+    return rows.filter(row=>row&&!owned.has(row)).concat(lineOwnedRows(current,id,reset));
   }
   function lineFixedGroupBackup(){
     const key="1206ashin_mayday_group_history::"+lineActiveStoryId,prior=localStorage.getItem(key)===null;
@@ -5741,7 +5767,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     try{
       localStorage.setItem(lineStoryStorageKey(LINE_STORAGE_KEY),JSON.stringify({avatar:lineStore.avatar||"",displayName:String(lineStore.displayName||"").slice(0,24),activeCharacterId:lineActiveCharacterId,chats:chats,memories:lineMergeFixedRows(previous?.memories,normalizeLineMemories(lineStore.memories)),callSettings:normalizeLineCallSettings(lineStore.callSettings),proactiveSettings:normalizeLineProactiveSettings(lineStore.proactiveSettings)}));
       return true;
-    }catch(error){showToast("LINE 設定儲存空間不足");return false}
+    }catch(error){
+      showToast(error?.name==="QuotaExceededError"?"裝置儲存空間不足，請備份後釋出空間，請勿清除網站資料。":"LINE 設定未能儲存，請稍後重試");
+      return false;
+    }
   }
   async function saveLineState(){
     lineStore.chats[lineActiveCharacterId]=lineState;
@@ -5749,7 +5778,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(lineHistoryLoaded&&lineActiveCharacterId===window.LINE_DAILY?.hero&&lineState.messages.at(-1)?.role==="user"){
       linePushRetryAt=0;queueMicrotask(scheduleLineProactiveMessages);
     }
-    saveLineMetadata();
+    const metadataSaved=saveLineMetadata();
     try{
       await writeLineHistory(lineStoryHistoryId(lineActiveCharacterId),lineState.messages);
       if(!lineHistoryFallback&&lineActiveStoryId==="default"){try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}}
@@ -5757,10 +5786,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         scheduleLineIncomingCall();
       }
       scheduleLineProactiveMessages();
+      if(!metadataSaved)return false;
+      try{await window.StoryPhone?.flush?.()}catch{return false}
       return true;
     }catch(error){
       lineHistoryFallback=true;
       saveLineMetadata();
+      try{await window.StoryPhone?.flush?.()}catch{return false}
       showToast("聊天記錄儲存失敗，請確認瀏覽器儲存空間");
       return false;
     }
@@ -5854,9 +5886,13 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
     const story=lineCurrentStory();
     const storyName=String(story&&story.name||"目前故事");
-    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只會重置目前正在使用的故事：清空所有私聊與群聊訊息、自訂角色聊天記錄、VOOM 動態／圖片／留言／回覆／按讚、全部長期記憶、共同時間軸與紀念日、共享備忘錄（保留私人備忘錄）、約會篇章及完整回放、LINE 通話紀錄與錄音、手機通話記錄、舊相簿和共同歌單。這些舊內容不會再保留給 AI，也不能回放。\n\n會保留玩家身份與個人背景、內建角色人設與關係設定（例如戀人／朋友／前任）、已上傳的模擬器文件、玩家互加好友與玩家社交帳號資料、故事存檔名稱，以及 API／語音設定、頭像和壁紙；自建 AI 角色、角色群組及其人物設定、聊天記錄、頭像、照片和聊天室背景都會一併刪除。互動累積的好感、共同經歷與劇情進度會全部歸零；若模擬器或手動設定本身寫有過去經歷，角色仍會依照那些設定演繹。其他故事存檔不受影響。此操作無法復原。"))return;
+    if(!window.confirm("確定要初始化「"+storyName+"」嗎？\n\n只保留角色人設、通話紀錄和錄音。關係會回到初識，聊天、共同記憶、AI 摘要、約會、動態、共享備忘錄、舊相簿、歌單、時間軸、劇情文件和這條故事的手動與自動存檔都會刪除。\n\n不影響其他故事或私人備忘錄。此操作無法復原。"))return;
     try{
+      bookRequireIdle();
+      await StoryPhone.flush();
       if(!lineHistoryLoaded)await hydrateLineHistories();
+      await prepareLineCallsForReset();
+      bookRequireIdle();
       if(lineVoomLoading){try{await lineVoomLoading}catch(_){}}
       if(lineSending||lineGroupSending||lineCallActive||lineCallSending||phoneCallMode||lineVoomPosting||lineVoomProcessingPostIds.size||lineVoomProcessingCommentIds.size||(typeof datePending!=="undefined"&&datePending)||(typeof rolePending!=="undefined"&&rolePending.size)){showToast("目前仍有訊息、通話、約會或自訂角色互動進行中，請完成後再初始化");return}
       const currentStory=lineCurrentStory();
@@ -5864,7 +5900,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const previousStorySettings=currentStory.storySettings;
       const settings=currentStory.storySettings&&typeof currentStory.storySettings==="object"?currentStory.storySettings:{};
       currentStory.storySettings={
-        ...settings,
+        storyName:settings.storyName||currentStory.name,
+        relationship:{status:"初次認識"},
         worldline:"",
         premise:"",
         timeline:"",
@@ -5877,7 +5914,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         storyTone:"natural",
         storyToneCustom:"",
         interactionMode:"line",
-        characterVersionNotes:"",
+        characterVersionNotes:settings.characterVersionNotes||"",
         storyRules:""
       };
       currentStory.updatedAt=Date.now();
@@ -5885,23 +5922,24 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         currentStory.storySettings=previousStorySettings;
         throw new Error("故事設定無法儲存，請檢查手機儲存空間");
       }
+      StoryPhone.assertCurrent();
       markLineStoryMemoryReset();
-      if(globalThis.LineMemory)lineClearRecall();
+      lineClearRecall();
+      for(const id of Object.keys(lineComposerDrafts))delete lineComposerDrafts[id];
+      lineGroupComposerDraft="";
+      sessionStorage.removeItem(bookDraftKey);
+      await StoryPhone.flush();
       phoneJournals?.invalidate();
+      await deleteStoryRelatedData(StoryPhone,{reset:true});
+      await bookWriteDocs(StoryPhone.id,[]);
       getPhoneJournals()?.edit(list=>{list.length=0});
       await clearLineVoomPosts();
       resetLineVoomRuntimeState();
-      if(lineCallHistoryLoading){try{await lineCallHistoryLoading}catch(_){}}
-      const resetCallHistoryId=lineCallHistoryStorageId();
-      await writeLineCallHistoryStore(resetCallHistoryId,[]);
-      try{localStorage.removeItem(LINE_CALL_HISTORY_STORAGE_KEY+"::"+resetCallHistoryId)}catch(_){}
-      lineCallHistory=[];lineCallHistoryLoaded=true;lineCallHistoryLoadedId=resetCallHistoryId;lineCallHistoryLoading=null;lineCallHistoryUsingFallback=false;lineCallHistoryError="";
+      // Stop playback, but keep the player's call archive and Phone recents.
       lineCallRecording=[];lineCallConversation=[];
       if(lineCallRecordPlaybackAudio){try{lineCallRecordPlaybackAudio.pause();lineCallRecordPlaybackAudio.currentTime=0}catch(_){}}
       lineCallRecordPlaybackAudio=null;revokePhotoUrls(lineCallRecordPlaybackUrls);
       lineCallRecordPlaybackId=0;lineCallRecordPlaybackIndex=0;lineCallRecordPlaybackMessageIndex=-1;lineCallRecordPlaybackState="idle";
-      phoneRecents=[];
-      try{localStorage.removeItem(phoneRecentsStorageKey())}catch(_){}
       linePlaylistSongs=[];
       if(!saveLinePlaylistSongs())throw new Error("共同歌單無法清空，請確認手機儲存空間");
       linePlaylistEditingId=null;linePlaylistFormOpen=false;linePlaylistReturnOnBack=false;
@@ -5928,11 +5966,16 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineHistoryFallback=!historyStoreCleared;
       const roleContacts=roleCatalog();
       const customRoleIds=[...new Set([...Object.keys(roleContacts.friends||{}),...Object.keys(roleContacts.groups||{})])];
-      try{localStorage.setItem(roleKey(),JSON.stringify({friends:{},groups:{},skipOlderRooms:true}))}
-      catch(error){throw new Error("自建角色與群組資料無法清除，請確認瀏覽器儲存空間")}
+      // Keep the authored profiles and their independent persona/worldbook
+      // records. Do not bring back group membership or old conversations.
+      const retainedFriends=Object.fromEntries(Object.entries(roleContacts.friends||{}).map(([id,p])=>
+        [id,{id,name:p.name,remark:p.remark,persona:p.persona,avatar:p.avatar}]));
+      const olderRooms=roleOlderSources();
+      const roomHistories=new Map(customRoleIds.map(id=>[id,roleRead(roleHistoryKey(id),[])]));
+      localStorage.setItem(roleKey(),JSON.stringify({friends:retainedFriends,groups:{},skipOlderRooms:true}));
       for(const id of customRoleIds){
         const historyKey=roleHistoryKey(id);
-        const history=roleRead(historyKey,[]);
+        const history=roomHistories.get(id);
         for(const message of history)if(message&&message.photoId)await deleteWallpaperRecord(message.photoId);
         const pendingBackground=lineChatBackgroundLoading[historyKey];
         if(pendingBackground){try{await pendingBackground}catch(_){}}
@@ -5942,8 +5985,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         delete lineChatBackgroundCache[historyKey];
         lineChatBackgroundLoaded.delete(historyKey);
         delete lineChatBackgroundLoading[historyKey];
-        try{localStorage.removeItem(historyKey)}catch(_){}
+        localStorage.removeItem(historyKey);
+        for(const source of olderRooms)if(roleCanReadOriginal(source,id))localStorage.removeItem(source+"/"+id);
       }
+      // Include rooms that the player previously closed or removed.
+      const roomPrefixes=lineOwnedScopes().map(owner=>roleKeyForStory(StoryPhone.id,owner)+"/");
+      for(const name of localStorage.keys()){
+        if(roomPrefixes.some(prefix=>name.startsWith(prefix)&&/^[\w-]{1,64}$/.test(name.slice(prefix.length))))localStorage.removeItem(name);
+      }
+      await StoryPhone.flush();
       roleRoomId="";roleEditId="";rolePending.clear();window.lineEventWake?.();
       const resetDateKey=dateStorageKey();
       dateScene=null;datePending=null;dateHistoryView="plan";dateReplayRecord=null;
@@ -5955,6 +6005,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       try{await writeLineHistory(lineStoryHistoryId("mayday-group"),[]);try{localStorage.removeItem("1206ashin_mayday_group_history::"+lineActiveStoryId)}catch(_){}}
       catch(error){lineHistoryFallback=true;try{lineSaveFixedGroupBackup([])}catch(_){throw new Error("五月天群組聊天記錄無法清除，請確認瀏覽器儲存空間")}}
       lineStore.memories=[];
+      for(const chat of Object.values(lineStore.chats))chat.unreadCount=0;
       const resetCallSettings=normalizeLineCallSettings(lineStore.callSettings);
       lineStore.callSettings={...resetCallSettings,lastIncomingAt:0,nextIncomingAt:0};
       const resetProactiveSettings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
@@ -5968,13 +6019,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineScrollPositions={};
       lineReplyTarget=null;lineReactionPickerIndex=-1;lineForceScrollBottom=true;
       if(!saveLineMetadata())throw new Error("LINE 設定無法儲存，請檢查手機儲存空間");
+      await StoryPhone.flush();
+      bookClearLineFallback(StoryPhone,lineStoryStorageKey(LINE_LEGACY_STORAGE_KEY),LINE_CALL_CHARACTER_ID);
       if(lineActiveStoryId==="default"){
-        try{localStorage.removeItem(LINE_LEGACY_STORAGE_KEY)}catch(_){}
-        try{localStorage.removeItem("1206ashin_line_chat_v1")}catch(_){}
+        for(const key of [LINE_STORAGE_KEY,LINE_LEGACY_STORAGE_KEY,"1206ashin_line_chat_v1"])
+          bookClearLineFallback(StoryPhone,key,LINE_CALL_CHARACTER_ID);
       }
+      await StoryPhone.flush();
+      await clearStorySnapshotsForReset();
       scheduleLineIncomingCall();
       if(activeApp==="line")renderLine();
-      showToast("目前故事已徹底初始化！聊天、長期記憶、自建角色與角色群組、VOOM、約會與通話回放、共同時間軸、相簿及歌單都已清空；內建角色人設、玩家身份與關係設定已保留 ♡");
+      showToast("劇情已初始化，角色人設與通話紀錄已保留，相關存檔已清空。");
     }catch(error){
       console.error("1206 story initialization failed:",error);
       showToast(error.message||"初始化未完成，請稍後再試");
@@ -6858,7 +6913,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       roleCheckScope(turnOwnerKey);
       const response=queued&&!queued.retry&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(),historyRecallContext:historyRecallContext,voomContext:turnVoom})
+        body:JSON.stringify({...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(content),historyRecallContext:historyRecallContext,voomContext:turnVoom})
       });
       let data={};try{data=await response.json()}catch(_){}
       roleCheckScope(turnOwnerKey);
@@ -7630,7 +7685,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }
     document.addEventListener("visibilitychange",resume);
     window.addEventListener("pageshow",resume);
-    window.addEventListener("DOMContentLoaded",()=>{
+    (typeof phoneDOM==="undefined"?window:phoneDOM).addEventListener("DOMContentLoaded",()=>{
       const match=/^#novelJob=([a-f0-9]{32})$/.exec(window.location.hash);
       if(!match)return;
       try{history.replaceState(history.state,"",window.location.pathname+window.location.search)}catch{}
@@ -8306,7 +8361,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const affection=lineAffectionStart(id,{...last});
 
     return {...requestContext,...await linePersonaPayload([id],content),characterId:id,messages,
-      currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply(id),memories:id==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
+      currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply(id),memories:id==="chen"?lineChenMemoriesForPrompt(content):lineGroupMemoriesForPrompt(content),
       historyRecallContext,voomContext,groupContext:buildLineGroupSharedContext(content,id),
       lineAffection:affection?.intent||undefined,lineTransferTurn:transfer.lineTransferTurn?lastId:"",
       hasPendingLineTransfer:transfer.hasPendingLineTransfer,lineTransferAlreadyHandled:transfer.lineTransferAlreadyHandled,
@@ -8341,7 +8396,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const voomContext=await lineBandVoom(content,mentionedMembers,bandRecall);
     return {...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",
       messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,
-      currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),historyRecallContext,voomContext,groupMode:true,memories:lineGroupMemoriesForPrompt()};
+      currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),historyRecallContext,voomContext,groupMode:true,memories:lineGroupMemoriesForPrompt(content)};
   }
   async function lineReplyRoleSnapshot(roomId,lastId){
     const key=roleHistoryKey(roomId);
@@ -8551,7 +8606,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   window.addEventListener("pageshow",lineReturnReplyPage);
   document.addEventListener("visibilitychange",()=>document.hidden?lineLeaveReplyPage():lineReturnReplyPage());
   window.addEventListener("online",()=>{if(document.hidden)lineLeaveReplyPage()});
-  window.addEventListener("DOMContentLoaded",()=>lineReplyMailbox?.prune().catch(()=>{}),{once:true});
+  (typeof phoneDOM==="undefined"?window:phoneDOM).addEventListener("DOMContentLoaded",()=>lineReplyMailbox?.prune().catch(()=>{}),{once:true});
   function linePersonaKey(id){
     return roleKey()+"/persona-v1/"+encodeURIComponent(roleCanonicalId(id));
   }
@@ -8815,7 +8870,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineArmWindow(job);
     }
   }
-  window.addEventListener("DOMContentLoaded",lineResumeWindows,{once:true});
+  (typeof phoneDOM==="undefined"?window:phoneDOM).addEventListener("DOMContentLoaded",lineResumeWindows,{once:true});
   window.addEventListener("pageshow",lineResumeWindows);
   function lineDirectTyping(){
     if(!(lineHasQueued("dm:"+lineActiveCharacterId)||lineSending&&!lineQueuedSender))return "";
@@ -10856,7 +10911,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       body:JSON.stringify({
         ...requestContext,characterId,channelMode:igMode==="dm"?"instagram":"voom",voomOriginalPost:originalPost,messages:history,currentTime:getLineDeviceDateTime(),
         storySettings:{...lineStoryForReply(),interactionMode:"line"},
-        memories:!privateDM?[]:characterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),
+        memories:!privateDM?[]:characterId==="chen"?lineChenMemoriesForPrompt(prompt):lineGroupMemoriesForPrompt(prompt),
         groupContext:"",
         historyRecallContext:privateDM?lineExperience([memberId],prompt,{band:true,active:true,limit:4000}):"",
         voomContext,voomTurn,
@@ -11175,14 +11230,17 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     if(!value)return "";
     return new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"numeric",day:"numeric"}).format(new Date(value));
   }
+  function lineMemoryCards(memories,start=0){
+    const cards=memories.slice().sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).slice(start,start+50).map(item=>'<article class="line-memory-card"><div class="line-memory-card-top"><span class="line-memory-category">'+lineMemoryCategoryLabel(item.category)+'</span><span class="line-memory-date">'+(item.scope==="group"?"團員共享":"僅"+lineEscape(lineLeadName())+"知道")+' · '+lineMemoryDate(item.updatedAt||item.createdAt)+'</span></div><div class="line-memory-text">'+lineEscape(item.text)+'</div><div class="line-memory-card-actions"><button type="button" data-line-memory-action="edit" data-memory-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-memory-action="delete" data-memory-id="'+lineEscape(item.id)+'">刪除</button></div></article>').join("");
+    const next=start+50;
+    return cards+(next<memories.length?'<div class="line-memory-form-actions"><button type="button" class="line-memory-cancel" data-line-memory-action="older" data-start="'+next+'">顯示較早的記憶（還有 '+(memories.length-next)+' 條）</button></div>':"");
+  }
   function lineMemoriesPage(){
     const memories=normalizeLineMemories(lineStore.memories);
     const editing=memories.find(item=>item.id===lineMemoryEditingId)||null;
     const options=LINE_MEMORY_CATEGORIES.map(item=>'<option value="'+item.id+'" '+((editing?.category||"profile")===item.id?"selected":"")+'>'+item.label+'</option>').join("");
-    const cards=memories.slice().sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).map(item=>
-      '<article class="line-memory-card"><div class="line-memory-card-top"><span class="line-memory-category">'+lineMemoryCategoryLabel(item.category)+'</span><span class="line-memory-date">'+lineMemoryDate(item.updatedAt||item.createdAt)+'</span></div><div class="line-memory-text">'+lineEscape(item.text)+'</div><div class="line-memory-card-actions"><button type="button" data-line-memory-action="edit" data-memory-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-memory-action="delete" data-memory-id="'+lineEscape(item.id)+'">刪除</button></div></article>'
-    ).join("");
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同記憶</span></div><div class="line-memory-page"><div class="line-memory-intro"><strong>'+lineEscape(lineDisplayNameFor("chen"))+'記得的事</strong><p>把妳的喜好、重要約定和你們一起經歷的事情留在這裡。聊天、照片和 LINE 語音電話都會參考這些記憶。</p></div><form class="line-memory-form" id="lineMemoryForm"><div class="line-memory-form-title">'+(editing?"編輯這條記憶":"新增一條記憶")+'</div><label class="line-memory-label" for="lineMemoryCategory">記憶分類</label><select class="line-memory-select" id="lineMemoryCategory">'+options+'</select><label class="line-memory-label" for="lineMemoryText">記憶內容</label><textarea class="line-memory-textarea" id="lineMemoryText" maxlength="500" placeholder="例如：我不喜歡香菜；我們約好下次一起去看海">'+(editing?lineEscape(editing.text):"")+'</textarea><div class="line-memory-form-actions"><button class="line-memory-save" type="submit">'+(editing?"儲存修改":"加入共同記憶")+'</button>'+(editing?'<button class="line-memory-cancel" type="button" data-line-memory-action="cancel">取消</button>':"")+'</div><div class="line-memory-note">記憶只保存在這台裝置的瀏覽器。妳也可以在聊天中直接說「記住：……」，'+lineEscape(lineDisplayNameFor("chen"))+'就會把那件事加入記憶。</div></form><div class="line-memory-list-title"><span>已保存的記憶</span><span class="line-memory-count">'+memories.length+' / 100</span></div>'+(cards||'<div class="line-memory-empty">這裡還沒有共同記憶。<br>可以先新增一條，或在聊天時告訴'+lineEscape(lineDisplayNameFor("chen"))+'「記住：……」</div>')+'</div>';
+    const cards=lineMemoryCards(memories);
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同記憶</span></div><div class="line-memory-page"><div class="line-memory-intro"><strong>'+lineEscape(lineDisplayNameFor("chen"))+'記得的事</strong><p>把妳的喜好、重要約定和你們一起經歷的事情留在這裡。聊天、照片和 LINE 語音電話都會參考這些記憶。</p></div><form class="line-memory-form" id="lineMemoryForm"><div class="line-memory-form-title">'+(editing?"編輯這條記憶":"新增一條記憶")+'</div><label class="line-memory-label" for="lineMemoryCategory">記憶分類</label><select class="line-memory-select" id="lineMemoryCategory">'+options+'</select><label class="line-memory-label" for="lineMemoryText">記憶內容</label><textarea class="line-memory-textarea" id="lineMemoryText" maxlength="500" placeholder="例如：我不喜歡香菜；我們約好下次一起去看海">'+(editing?lineEscape(editing.text):"")+'</textarea><div class="line-memory-form-actions"><button class="line-memory-save" type="submit">'+(editing?"儲存修改":"加入共同記憶")+'</button>'+(editing?'<button class="line-memory-cancel" type="button" data-line-memory-action="cancel">取消</button>':"")+'</div><div class="line-memory-note">記憶只保存在這台裝置的瀏覽器。妳也可以在聊天中直接說「記住：……」，'+lineEscape(lineDisplayNameFor("chen"))+'就會把那件事加入記憶。</div></form><div class="line-memory-list-title"><span>已保存的記憶</span><span class="line-memory-count">'+memories.length+' 條</span></div>'+(cards||'<div class="line-memory-empty">這裡還沒有共同記憶。<br>可以先新增一條，或在聊天時告訴'+lineEscape(lineDisplayNameFor("chen"))+'「記住：……」</div>')+'</div>';
   }
   function lineTimelinePage(){
     const events=normalizeLineTimelineEvents(lineTimelineEvents).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
@@ -11326,11 +11384,13 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     lineState=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]});lineView="proactive-settings";saveLineMetadata();renderLine();
     scheduleLineProactiveMessages();
   }
-  function saveLineProactiveSettings(){
+  async function saveLineProactiveSettings(){
+    const previous=lineStore.proactiveSettings;
     const settings=normalizeLineProactiveSettings(lineStore.proactiveSettings);
     settings.characters["chen"].enabled=!!$("#lineProactiveEnabled")?.checked;
     lineStore.proactiveSettings=settings;
-    if(!saveLineMetadata())return;
+    if(!saveLineMetadata()){lineStore.proactiveSettings=previous;return}
+    try{await StoryPhone.flush()}catch{if(lineStore.proactiveSettings===settings)lineStore.proactiveSettings=previous;return}
     linePushRetryAt=0;
     renderLine();showToast("主動訊息設定已儲存");scheduleLineProactiveMessages();
   }
@@ -11386,7 +11446,33 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     if(lineTimelineEditingId===id){lineTimelineEditingId=null;lineTimelineFormOpen=false}
     renderLine();showToast("這段回憶已從時間軸移除");
   }
-  function saveLineMemory(){
+  async function announceLineMemorySaved(message){
+    const store=lineStore;
+    try{
+      if(!saveLineMetadata())throw Error();
+      await window.StoryPhone?.flush?.();
+      if(store===lineStore)showToast(message);
+    }catch{
+      if(store===lineStore)showToast("尚未確認共同記憶已儲存，請稍後重試");
+    }
+  }
+  async function persistLineMemories(next){
+    const store=lineStore,previous=store.memories;
+    store.memories=next;
+    try{
+      if(!saveLineMetadata())throw Error();
+      await window.StoryPhone?.flush?.();
+      return store===lineStore&&store.memories===next;
+    }catch{
+      // Do not roll a newer edit or a different player's save back.
+      if(store===lineStore&&store.memories===next){
+        store.memories=previous;
+        showToast("共同記憶未能儲存，請稍後重試");
+      }
+      return false;
+    }
+  }
+  async function saveLineMemory(){
     const category=$("#lineMemoryCategory")?.value||"profile";
     const scope=$("#lineMemoryScope")?.value==="group"?"group":"chen";
     const text=String($("#lineMemoryText")?.value||"").trim().slice(0,500);
@@ -11400,12 +11486,12 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
       else memories.push({roleOwner:rolePlayerScope(),id:"memory-"+now+"-"+Math.random().toString(36).slice(2,7),category,scope,text,createdAt:now,updatedAt:now});
     }else{
       if(memories.some(item=>item.text.toLocaleLowerCase()===text.toLocaleLowerCase())){showToast("這條記憶已經保存過了");return}
-      if(memories.length>=100){showToast("共同記憶已達 100 條上限，請先整理舊記憶");return}
-      memories.push({roleOwner:rolePlayerScope(),id:"memory-"+now+"-"+Math.random().toString(36).slice(2,7),category,text,createdAt:now,updatedAt:now});
+      memories.push({roleOwner:rolePlayerScope(),id:"memory-"+now+"-"+Math.random().toString(36).slice(2,7),category,scope,text,createdAt:now,updatedAt:now});
     }
-    lineStore.memories=normalizeLineMemories(memories);
+    const field=$("#lineMemoryText"),draft=field?.value;
+    if(!await persistLineMemories(memories))return;
+    if(field!==$("#lineMemoryText")||field?.value!==draft)return;
     lineMemoryEditingId=null;
-    saveLineMetadata();
     renderLine();
     showToast("共同記憶已保存");
   }
@@ -11416,13 +11502,14 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     renderLine();
     $("#lineMemoryText")?.focus();
   }
-  function deleteLineMemory(id){
+  async function deleteLineMemory(id){
     const item=normalizeLineMemories(lineStore.memories).find(memory=>memory.id===id);
     if(!item)return;
     if(!window.confirm("確定刪除這條共同記憶嗎？"))return;
-    lineStore.memories=normalizeLineMemories(lineStore.memories).filter(memory=>memory.id!==id);
+    const field=$("#lineMemoryText"),draft=field?.value;
+    if(!await persistLineMemories(normalizeLineMemories(lineStore.memories).filter(memory=>memory.id!==id)))return;
+    if(field!==$("#lineMemoryText")||field?.value!==draft)return;
     if(lineMemoryEditingId===id)lineMemoryEditingId=null;
-    saveLineMetadata();
     renderLine();
     showToast("這條記憶已刪除");
   }
@@ -11439,7 +11526,6 @@ async function appendLineVoomPrivateMessage(memberId,content,postId,storyId){
     else if(/我們|我们|一起|上次|第一次|約好|约好|那天/.test(memoryText))category="shared";
     const memories=normalizeLineMemories(lineStore.memories);
     if(memories.some(item=>item.text.toLocaleLowerCase()===lower))return false;
-    if(memories.length>=100)return false;
     const now=Date.now();
     memories.push({roleOwner:rolePlayerScope(),id:"memory-"+now+"-"+Math.random().toString(36).slice(2,7),category,text:memoryText,createdAt:now,updatedAt:now});
     lineStore.memories=normalizeLineMemories(memories);
@@ -11988,6 +12074,7 @@ function linePageHtml(){
       const previous=lineStore.avatar;
       lineStore.avatar=avatar;
       if(!saveLineMetadata()){lineStore.avatar=previous;return}
+      try{await StoryPhone.flush()}catch{if(lineStore.avatar===avatar)lineStore.avatar=previous;return}
       if(lineSocialSession?.token){
         try{
           const data=await lineSocialApi("/profile",{method:"POST",body:{displayName:lineSocialProfile?.displayName||"玩家",avatar}});
@@ -12335,7 +12422,7 @@ function linePageHtml(){
       const memoryCaptured=turnCharacterId==="chen"&&(payload.type==="text"||payload.type==="commerce")?(queued?queued.batch.map(m=>captureExplicitMemoryFromText(m.content)).some(Boolean):captureExplicitMemoryFromText(payload.content)):false;
       await lineSaveTurn(turnCharacterId,targetChat);
       advanceLineStoryYear(queued?.content??pending.content);
-      if(memoryCaptured)showToast(lineLeadName()+"已把這件事記進共同記憶");
+      if(memoryCaptured)await announceLineMemorySaved(lineLeadName()+"已把這件事記進共同記憶");
       linePendingMessage=null;
       const turnVoom=await lineVoomContextForPrompt(queued?.content??pending.content,turnCharacterId);
       checkTurn();
@@ -12345,7 +12432,7 @@ function linePageHtml(){
       const lineMoment=await globalThis.LineMomentUI?.prepare(turnCharacterId,pending,lineOwnedRows(targetChat.messages,turnCharacterId),storySettings,requestContext);
       checkTurn();
       const response=queued&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({...requestContext,...await linePersonaPayload([turnCharacterId],queued?.content??pending.content),lineMoment:lineMoment||undefined,lineCalendar:pending.calendarPending||undefined,lineAffection:affectionTurn?.intent||undefined,lineTransferTurn,hasPendingLineTransfer,lineTransferAlreadyHandled,gameShopPay:pending.commerce?.gameShop?.ask===true,characterId:turnCharacterId,messages:messages,currentTime:getLineDeviceDateTime(),
-          storySettings,memories:turnCharacterId==="chen"?lineChenMemoriesForPrompt():lineGroupMemoriesForPrompt(),groupContext:buildLineGroupSharedContext(queued?.content??pending.content,turnCharacterId),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:turnCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:!lineMoment&&shouldRequestOccasionalLineVoice(payload,moneyTurn)})});
+          storySettings,memories:turnCharacterId==="chen"?lineChenMemoriesForPrompt(queued?.content??pending.content):lineGroupMemoriesForPrompt(queued?.content??pending.content),groupContext:buildLineGroupSharedContext(queued?.content??pending.content,turnCharacterId),historyRecallContext:historyRecallContext,voomContext:turnVoom,requestSongRecommendation:turnCharacterId==="chen"&&payload.requestSongRecommendation===true,voiceRequested:!lineMoment&&shouldRequestOccasionalLineVoice(payload,moneyTurn)})});
       let data={};try{data=await response.json()}catch{}
       checkTurn();
       if(!response.ok)throw new Error(data.error||"訊息暫時沒有送達，請稍後再試");
@@ -12414,7 +12501,7 @@ function linePageHtml(){
       else if(parsedCommercePayment.payment)showToast("商品頁沒有可確認的 NT$ 價格，先不要猜金額喔");
       parsedCommerceSearch.searches.forEach((search,index)=>{const card=lineCreateCommerceSearchMessage(search,turnCharacterId,now+Math.max(replyParts.length,voiceMessages.length)+3+index);if(card)targetChat.messages.push({...card,roleOwner})});
       if(payload.sharedSongId){
-        try{const remembered=saveSharedSongInteraction(payload.sharedSongId,replyParts.join(" "));if(remembered)showToast("這首歌和"+lineLeadName()+"的回應已收進共同記憶 ♡")}catch(error){console.warn("Shared song memory skipped:",error)}
+        try{const remembered=saveSharedSongInteraction(payload.sharedSongId,replyParts.join(" "));if(remembered)await announceLineMemorySaved("這首歌和"+lineLeadName()+"的回應已收進共同記憶 ♡")}catch(error){console.warn("Shared song memory skipped:",error)}
       }
       if(payload.requestSongRecommendation){
         try{
@@ -12537,7 +12624,7 @@ function linePageHtml(){
     const db=await openLineCallHistoryDB();
     return lineWriteFixedRecord(db,"calls",id,previous=>{
       const backup=previous?.records??safeReadLineStorage(LINE_CALL_HISTORY_STORAGE_KEY+"::"+id)?.records;
-      return {id,records:lineMergeFixedRows(backup,records,LINE_CALL_CHARACTER_ID),updatedAt:Date.now()};
+      return {id,records:lineMergeFixedRows(backup,records,LINE_CALL_CHARACTER_ID,0),updatedAt:Date.now()};
     });
   }
   function normalizeLineCallHistoryRecord(record,index){
@@ -12545,6 +12632,7 @@ function linePageHtml(){
     const turns=Array.isArray(source.callRecording)?source.callRecording.slice(0,80):[];
     return {
       ...(typeof source.roleOwner==="string"?{roleOwner:source.roleOwner}:{}),
+      ...(Number.isFinite(source.memoryEpoch)?{memoryEpoch:source.memoryEpoch}:{}),
       id:String(source.id||("line-call-"+(Number(source.time)||Date.now())+"-"+(Number(index)||0))).slice(0,140),
       characterId:LINE_CALL_CHARACTER_ID,
       time:Number(source.time)||Date.now(),
@@ -12561,6 +12649,8 @@ function linePageHtml(){
   }
   async function saveLineCallHistory(){
     const id=lineCallHistoryStorageId();
+    if(lineCallHistoryError||!lineCallHistoryLoaded||lineCallHistoryLoadedId!==id)
+      throw Error("通話記錄尚未完整載入，請重新開啟後再試");
     try{
       await writeLineCallHistoryStore(id,lineCallHistory);
       try{localStorage.removeItem(LINE_CALL_HISTORY_STORAGE_KEY+"::"+id)}catch(_){}
@@ -12574,12 +12664,26 @@ function linePageHtml(){
       }));
       try{
         const key=lineCallHistoryFallbackKey();
-        const records=lineMergeFixedRows(safeReadLineStorage(key)?.records,textOnly,LINE_CALL_CHARACTER_ID);
+        const records=lineMergeFixedRows(safeReadLineStorage(key)?.records,textOnly,LINE_CALL_CHARACTER_ID,0);
         localStorage.setItem(key,JSON.stringify({records,updatedAt:Date.now()}));
         lineCallHistoryUsingFallback=true;
         return false;
       }catch(_){throw new Error("LINE 通話記錄儲存空間不足，這筆紀錄沒有保存")}
     }
+  }
+  // Keep playback independent of the story. Only calls made in this
+  // generation can add chat summaries or enter a model request. Older builds
+  // did not stamp calls, so their existing reset timestamp remains authoritative.
+  function lineCallInCurrentStory(record,reset){
+    return (!reset||Number(record.time)>reset)&&(record.memoryEpoch==null||record.memoryEpoch===reset);
+  }
+  async function prepareLineCallsForReset(){
+    // A legacy conversation can still own the only copy of a recording.
+    // Finish migrating it before clearing messages or advancing the boundary.
+    await hydrateLineCallHistory();
+    if(lineCallHistoryError||!lineCallHistoryLoaded||lineCallHistoryLoadedId!==lineCallHistoryStorageId())
+      throw Error("無法確認通話記錄，請重新開啟後再初始化");
+    if(lineCallActive||lineCallSending||phoneCallMode)throw Error("請先結束通話再初始化");
   }
   async function hydrateLineCallHistory(){
     const requestedKey=lineCallHistoryStorageId();
@@ -12596,7 +12700,7 @@ function linePageHtml(){
       try{
         const stored=await readLineCallHistoryStore(storageId);
         const fallbackKey=LINE_CALL_HISTORY_STORAGE_KEY+"::"+storageId;
-        const fallback=!stored&&(safeReadLineStorage(fallbackKey)?.records??linePriorFixedStorage(fallbackKey)?.records);
+        const fallback=!stored&&(safeReadLineStorage(fallbackKey)?.records??linePriorFixedStorage(fallbackKey,0)?.records);
         storedRecords=Array.isArray(stored?.records)?stored.records:Array.isArray(fallback)?fallback:[];
         lineCallHistoryUsingFallback=false;
       }catch(error){
@@ -12604,13 +12708,13 @@ function linePageHtml(){
         try{
           const fallbackKey=LINE_CALL_HISTORY_STORAGE_KEY+"::"+storageId;
           const saved=safeReadLineStorage(fallbackKey);
-          const fallback=saved?.records?saved:linePriorFixedStorage(fallbackKey)||{};
+          const fallback=saved?.records?saved:linePriorFixedStorage(fallbackKey,0)||{};
           storedRecords=Array.isArray(fallback.records)?fallback.records:[];
         }catch(_){storedRecords=[]}
       }
       const chatId=LINE_CALL_CHARACTER_ID;
       const chat=lineStore.chats[chatId]||(lineStore.chats[chatId]={remark:"",messages:[]});
-      storedRecords=lineOwnedRows(storedRecords,chatId);
+      storedRecords=lineOwnedRows(storedRecords,chatId,0);
       const messages=lineOwnedRows(chat.messages,chatId);
       const legacyCalls=messages.filter(message=>message&&message.type==="call"&&!message.callArchiveId);
       const migrated=legacyCalls.map((message,index)=>normalizeLineCallHistoryRecord({
@@ -12622,13 +12726,6 @@ function linePageHtml(){
         callRecording:message.callRecording||[],
         callAudioUnavailable:message.callAudioUnavailable
       },index));
-      if(legacyCalls.length){
-        chat.messages=messages.filter(message=>!legacyCalls.includes(message));
-        lineStore.chats[chatId]=chat;
-        if(lineActiveCharacterId===chatId)lineState=chat;
-        if(lineHistoryFallback)saveLineMetadata();
-        else await writeLineHistory(typeof lineStoryHistoryId==="function"?lineStoryHistoryId(chatId):chatId,chat.messages);
-      }
       const merged=[],seen=new Set();
       for(const record of migrated.concat(storedRecords)){
         const normalized=normalizeLineCallHistoryRecord(record,merged.length);
@@ -12638,10 +12735,13 @@ function linePageHtml(){
         merged.push(normalized);
       }
       lineCallHistory=merged.sort((a,b)=>b.time-a.time).slice(0,100);
-      const currentMessages=Array.isArray(chat.messages)?chat.messages:[];
+      // Do not replace embedded recordings with summaries on a failed write.
+      if(migrated.length)await writeLineCallHistoryStore(storageId,lineCallHistory);
+      const reset=lineStoryMemoryResetAt();
+      const currentMessages=lineOwnedRows(chat.messages,chatId);
       const existingSummaries=currentMessages.filter(message=>message&&message.type==="call"&&message.callArchiveId);
       const summaryByArchiveId=new Map(existingSummaries.map(message=>[String(message.callArchiveId),message]));
-      const missingSummaries=lineCallHistory.filter(record=>!summaryByArchiveId.has(String(record.id)));
+      const missingSummaries=lineCallHistory.filter(record=>lineCallInCurrentStory(record,reset)&&!summaryByArchiveId.has(String(record.id)));
       const nextSummaries=existingSummaries.slice();
       for(const record of missingSummaries){
         nextSummaries.push({
@@ -12666,7 +12766,6 @@ function linePageHtml(){
       lineCallHistoryLoaded=true;
       lineCallHistoryLoadedId=storageId;
       lineCallHistoryError="";
-      if(migrated.length)await saveLineCallHistory();
     })().catch(error=>{
       lineCallHistoryError=error.message||"LINE 通話記錄暫時無法載入";
       lineCallHistory=[];
@@ -12680,6 +12779,7 @@ function linePageHtml(){
   }
   async function appendLineCallHistoryRecord(record){
     await hydrateLineCallHistory();
+    if(lineCallHistoryError)throw Error(lineCallHistoryError);
     const normalized=normalizeLineCallHistoryRecord(record,lineCallHistory.length);
     lineCallHistory=[normalized,...lineCallHistory.filter(item=>item.id!==normalized.id)].sort((a,b)=>b.time-a.time).slice(0,100);
     const savedWithAudio=await saveLineCallHistory();
@@ -13550,7 +13650,7 @@ function linePageHtml(){
     lineCallStartedAt=0;
     const callRecording=snapshotLineCallRecording();
     const callTime=Date.now();
-    const callRecord={roleOwner:lineCallOwner,id:"line-call-"+callTime+"-"+lineCallHistory.length,characterId:LINE_CALL_CHARACTER_ID,time:callTime,callOutcome:callOutcome||"通話結束",callDurationSeconds:durationSeconds,callRecording:callRecording};
+    const callRecord={roleOwner:lineCallOwner,memoryEpoch:lineStoryMemoryResetAt(),id:"line-call-"+callTime+"-"+lineCallHistory.length,characterId:LINE_CALL_CHARACTER_ID,time:callTime,callOutcome:callOutcome||"通話結束",callDurationSeconds:durationSeconds,callRecording:callRecording};
     const callChat=lineStore.chats[LINE_CALL_CHARACTER_ID]||(lineStore.chats[LINE_CALL_CHARACTER_ID]={remark:"",messages:[]});
     callChat.messages=Array.isArray(callChat.messages)?callChat.messages:[];
     callChat.messages.push({roleOwner:lineCallOwner,id:"line-call-summary-"+callRecord.id,role:"assistant",type:"call",content:"通話結束",callOutcome:"通話結束",callDurationSeconds:durationSeconds,time:callTime,callArchiveId:callRecord.id});
@@ -14311,7 +14411,7 @@ function linePageHtml(){
   function appShell(title,body,actions){
     return '<div class="app-status-spacer"></div><div class="app-nav"><h2>'+title+'</h2><div>'+(actions||'')+'</div></div><div class="app-content">'+body+'</div><div class="app-homebar"></div>';
   }
-  document.addEventListener("DOMContentLoaded",()=>window.PhoneWallpaper?.restore(openWallpaperDB),{once:true});
+  phoneDOM.addEventListener("DOMContentLoaded",()=>window.PhoneWallpaper?.restore(openWallpaperDB),{once:true});
   const WALLPAPER_DB_NAME="1206ashin-phone-wallpapers";
   // Only the old LINE album already belonged to separate profiles. Migrate
   // just the matching records once, leaving camera rolls and originals intact.
@@ -15256,13 +15356,11 @@ function linePageHtml(){
     let index=song.memoryId?memories.findIndex(item=>item.id===song.memoryId):-1;
     if(index>=0){memories[index]={...memories[index],roleOwner:rolePlayerScope(),category:"shared",text:memoryText,updatedAt:now}}
     else{
-      song.memoryId="";
-      if(memories.length>=40){saveLinePlaylistSongs();return false}
       song.memoryId="memory-song-"+now+"-"+Math.random().toString(36).slice(2,7);
       memories.push({roleOwner:rolePlayerScope(),id:song.memoryId,category:"shared",text:memoryText,createdAt:now,updatedAt:now});
     }
     lineStore.memories=normalizeLineMemories(memories);
-    saveLineMetadata();saveLinePlaylistSongs();return true;
+    return saveLineMetadata()&&saveLinePlaylistSongs();
   }
   function openLineSharedPlaylist(){
     if(lineActiveCharacterId!=="chen"){showToast("共同歌單目前只開放給"+lineLeadName());return}
@@ -17328,7 +17426,7 @@ function bshopProductCard(id,item){
     }
     return weatherApp;
   }
-  document.addEventListener("DOMContentLoaded",prepareWeather,{once:true});
+  phoneDOM.addEventListener("DOMContentLoaded",prepareWeather,{once:true});
   function renderPhoneWeather(){
     const weather=prepareWeather();
     if(weather)weather.open();
@@ -17365,7 +17463,7 @@ function bshopProductCard(id,item){
     }
     engine.mount(appWindow);
   }
-  document.addEventListener("DOMContentLoaded",prepareClock,{once:true});
+  phoneDOM.addEventListener("DOMContentLoaded",prepareClock,{once:true});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){lineFlushPendingMessageNotifications();scheduleLineProactiveMessages()}});
   const datePlaces=["士林夜市","饒河街夜市","電影院","花蓮","墾丁","環島旅行"];
   let dateScene=null;
@@ -17791,7 +17889,7 @@ function bshopProductCard(id,item){
 
   function buildLineCallMemoryContext(characterId,query){
     const resetAt=lineStoryMemoryResetAt();
-    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&lineOwnsExperience(record.roleOwner)&&(!resetAt||Number(record.time||0)>=resetAt)&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
+    const records=(Array.isArray(lineCallHistory)?lineCallHistory:[]).filter(record=>record&&lineOwnsExperience(record.roleOwner)&&lineCallInCurrentStory(record,resetAt)&&record.characterId===characterId&&Array.isArray(record.callRecording)&&record.callRecording.some(turn=>turn&&String(turn.content||"").trim())).map((record,index)=>({record,index,score:crossSurfaceRecallScore(record.callRecording.map(turn=>String(turn.content||"")).join(" "),query)})).sort((a,b)=>b.score-a.score||Number(b.record.time||0)-Number(a.record.time||0)).slice(0,4).map(item=>item.record);
     return records.map(record=>{
       const turns=record.callRecording.slice(-10).map(turn=>(turn.role==="user"?"妳":lineCanonicalCharacterNameFor(characterId))+ "："+String(turn.content||"").replace(/\s+/g," ").slice(0,500)).join("\n").slice(-760);
       const duration=Math.max(0,Number(record.callDurationSeconds)||0);
@@ -18112,7 +18210,7 @@ function bshopProductCard(id,item){
         return [privateContext,buildLineCrossSurfaceMemoryContext(participantId,false,topic,false,true)];
       }).flat().filter(Boolean);
       if(participantIds.length===1&&id==="chen"){
-        const memories=lineChenMemoriesForPrompt().map(item=>item&&item.text?String(item.text).slice(0,260):"").filter(Boolean).slice(0,20);
+        const memories=lineChenMemoriesForPrompt(topic,20).map(item=>item&&item.text?String(item.text).slice(0,260):"").filter(Boolean).slice(0,20);
         if(memories.length)participantContext.push("【阿信與妳的個人長期記憶｜只有阿信知情】\n"+memories.join("\n"));
       }
       const sharedDateContext=participantIds.length>1?lineExperience(participantIds,topic,{limit:6000}):"";
@@ -18874,7 +18972,7 @@ function bshopProductCard(id,item){
     };
   }
   function xBadge(){if(window.XPhone)window.XPhone.badge(xEnvironment())}
-  document.addEventListener("DOMContentLoaded",xBadge,{once:true});
+  phoneDOM.addEventListener("DOMContentLoaded",xBadge,{once:true});
   // Reuse the active phone's partition and the same transaction as LINE Pay.
   function getGameCardScope(){return roleKey()+"|"+lineStoryMemoryResetAt()}
   function gameCardActive(){
@@ -19166,7 +19264,7 @@ function bshopProductCard(id,item){
         phone:"1206",store:StoryPhone.localStorage,name:linePlayerDisplayName(),
         avatar:lineStore.avatar,configured:hasPlayerApiSettings(),toast:showToast,
         ai:renderAISettings,wallpaper:renderWallpaperSettings,lock:lockPhone,
-        reset:initialize1206StoryProgress,
+        reset:()=>bookOperation(initialize1206StoryProgress).catch(e=>showToast(e.message)),
         profile:()=>{renderApp("line");openLineProfile()},
         alerts:()=>{
           if(!lineProactiveCharacterIsContact(person)){showToast("加入 LINE 好友後，即可設定主動訊息");return}
@@ -20547,7 +20645,16 @@ function bshopProductCard(id,item){
       const timelineAction=e.target.closest("[data-line-timeline-action]");
       if(timelineAction){const action=timelineAction.dataset.lineTimelineAction;if(action==="edit"){editLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="delete"){deleteLineTimelineEvent(timelineAction.dataset.timelineId);return;}if(action==="cancel"){lineTimelineEditingId=null;lineTimelineFormOpen=false;renderLine();return;}}
       const memoryAction=e.target.closest("[data-line-memory-action]");
-      if(memoryAction){const action=memoryAction.dataset.lineMemoryAction;if(action==="edit"){editLineMemory(memoryAction.dataset.memoryId);return;}if(action==="delete"){deleteLineMemory(memoryAction.dataset.memoryId);return;}if(action==="cancel"){lineMemoryEditingId=null;renderLine();return;}}
+      if(memoryAction){
+        const action=memoryAction.dataset.lineMemoryAction;
+        if(action==="older"){
+          memoryAction.parentElement.outerHTML=lineMemoryCards(normalizeLineMemories(lineStore.memories),Number(memoryAction.dataset.start));
+          return;
+        }
+        if(action==="edit"){editLineMemory(memoryAction.dataset.memoryId);return}
+        if(action==="delete"){deleteLineMemory(memoryAction.dataset.memoryId);return}
+        if(action==="cancel"){lineMemoryEditingId=null;renderLine();return}
+      }
       const adminAction=e.target.closest("[data-line-admin-action]");
       if(adminAction&&adminAction.dataset.lineAdminAction==="logout"){logoutLineCreator();return}
       const callAction=e.target.closest("[data-line-call-action]");
@@ -20896,7 +21003,7 @@ function bshopProductCard(id,item){
 
   // Only a successful switch in this tab returns directly to the new desktop.
   // Ordinary launches and refreshes still use the original lock screen.
-  window.addEventListener("DOMContentLoaded",()=>{
+  phoneDOM.addEventListener("DOMContentLoaded",()=>{
     const resume=StoryPhone.resume();
     if(window.PhoneBackup?.restored()){
       bookResumeDrafts();
@@ -20985,14 +21092,268 @@ function bshopProductCard(id,item){
       request.onerror=()=>reject(request.error||Error("無法讀取這份存檔"));
     });
   }
-  async function removeLineStorySaveSlot(id){
-    const db=await openLineStorySaveDB();
-    return new Promise((resolve,reject)=>{
-      const tx=db.transaction("saves","readwrite");
-      tx.objectStore("saves").delete(id);
-      tx.oncomplete=resolve;
-      tx.onerror=()=>reject(tx.error||new Error("刪除故事存檔失敗"));
+  // 1128 uses "main" as the source of every modern branch. Only branchId
+  // distinguishes its snapshots. An older standalone save may have no branch.
+  function bookStorySlot(row,id){
+    if(row.branch)return row.id===id;
+    if(row.branchId)return row.branchId===id;
+    return row.id===bookBeforeNewPrefix+id||row.sourceStoryId===id&&(LINE_STORY_SAVE_IS_1206||id!=="main");
+  }
+  async function deleteStoryRelatedData(phone,{reset=false}={}){
+    const app=LINE_STORY_SAVE_APP,multi=LINE_STORY_SAVE_IS_1206,id=phone.id,scope=rolePlayerScope();
+    const suffix=multi&&id!=="default"?"::story::"+id:"",store=phone.localStorage;
+    const owns=owner=>lineOwnsExperience(owner,scope);
+    const check=()=>{
+      StoryPhone.assertCurrent();
+      if(rolePlayerScope()!==scope||(reset?id!==StoryPhone.id:id===StoryPhone.id||multi&&id==="default"||!multi&&phone.device===StoryPhone.device))
+        throw Error("故事線或帳號已變更，請重新開啟後再試");
+    };
+    check();
+    // Open only existing stores. In particular, a pre-profile album may
+    // still hold an original in addition to the copy on the story phone.
+    async function visit(factory,name,table,change){
+      await new Promise((resolve,reject)=>{
+        const req=factory.open(name);
+        let missing=false,blocked=false;
+        req.onupgradeneeded=()=>{missing=true;req.transaction.abort()};
+        req.onblocked=()=>{blocked=true;reject(Error("請先關閉其他遊戲分頁再試"))};
+        req.onerror=e=>{if(missing){e.preventDefault();resolve()}else reject(req.error)};
+        req.onsuccess=()=>{
+          const db=req.result;
+          try{
+            if(blocked||!db.objectStoreNames.contains(table)){resolve();return}
+            check();
+            const tx=db.transaction(table,"readwrite"),target=tx.objectStore(table);
+            const rows=table==="accounts"?target.openKeyCursor():target.openCursor();
+            rows.onsuccess=()=>{
+              const cursor=rows.result;
+              if(!cursor)return;
+              try{
+                check();
+                if(change(cursor.value,cursor.key,cursor))target.delete(cursor.primaryKey);
+                cursor.continue();
+              }catch(e){tx.abort();reject(e)}
+            };
+            tx.oncomplete=resolve;
+            tx.onabort=()=>reject(tx.error||Error("未能清除這條故事的記憶"));
+          }catch(e){reject(e)}
+          finally{db.close()}
+        };
+      });
+    }
+    const roleScopes=lineOwnedScopes(scope);
+    const ig=app+":ig:v1:"+(multi?id+":":"");
+    function ownInstagram(key,log){
+      if(typeof key!=="string"||!key.startsWith(ig))return false;
+      const pattern=log?/^\d+:memory:[\w-]+$/:/^\d+$/;
+      const rest=key.slice(ig.length);
+      return owns(undefined)&&pattern.test(rest)||roleScopes.some(owner=>
+        rest.endsWith(":"+owner)&&pattern.test(rest.slice(0,-owner.length-1)));
+    }
+    // The iframe uses a global DB with the device prefix embedded in each key.
+    await visit(window.indexedDB,"phone-ig-v1","accounts",(_,key)=>{
+      const name=Array.isArray(key)?key[0]:key;
+      return typeof name==="string"&&name.startsWith(phone.prefix)&&ownInstagram(name.slice(phone.prefix.length),false);
     });
+    check();
+    function read(name){return JSON.parse(store.getItem(name)||"null")}
+    function trim(name,field,retain){
+      const old=read(name),items=field?old?.[field]:old;
+      if(!Array.isArray(items))return;
+      const keep=retain(items,old);
+      if(!keep.length)store.removeItem(name);
+      else if(items.length!==keep.length)store.setItem(name,JSON.stringify(field?{...old,[field]:keep}:keep));
+    }
+    for(const key of store.keys())if(ownInstagram(key,true))store.removeItem(key);
+    const journal=app+"-shared-journal-v1::story::"+(multi?id:"main");
+    trim(journal,"folders",(folders,state)=>{
+      const kept=folders.filter(f=>!owns(f.owner??state.legacyGuest??undefined));
+      const deleted=new Set(folders.filter(f=>!kept.includes(f)).map(f=>f.id));
+      for(const key of phone.sessionStorage.keys()){
+        if(!key.startsWith(journal+"/"))continue;
+        const [,kind,folder]=key.split("/");
+        if((kind==="draft"||kind==="comment")&&deleted.has(folder))phone.sessionStorage.removeItem(key);
+      }
+      return kept;
+    });
+    // The phone may contain an earlier linked guest slot. Resolve claims
+    // before dropping anything, so a different player's replays survive.
+    const base=app+"-date-v1"+(multi?"::story::"+id:""),claimKey="local-date-claims-v1/"+encodeURIComponent(base);
+    const claims=read(claimKey)?.records||[],reserved=dateReservedIds(claims,scope);
+    const sources=roleScopes.map(owner=>base+":"+owner);
+    if(owns(undefined))sources.push(base);
+    for(const source of sources){
+      const mine=row=>dateRecordAllowed(row,source,scope,reserved);
+      for(const key of [source,dateRelationshipMemoryKey(source)])if(mine(read(key)))store.removeItem(key);
+      trim(dateHistoryStorageKey(source),"",rows=>rows.filter(row=>!mine(row)));
+      store.removeItem(source+":finished-v1");
+    }
+    trim(claimKey,"records",rows=>rows.filter(row=>!row.roleOwner||!owns(row.roleOwner)));
+    if(reset)return;
+    await visit(phone.indexedDB,app+"-x-media-v1","shots",(_,key)=>typeof key==="string"&&
+      roleScopes.some(owner=>key.startsWith(roleKeyForStory(id,owner)+"/x-v1/")));
+    const belongs=row=>!multi||row.storyId===id;
+    const local=row=>row.roleOwner===undefined||owns(row.roleOwner);
+    await visit(phone.indexedDB,LINE_STORY_DOC_DB_NAME,"documents",row=>belongs(row)&&local(row));
+    const album=row=>row.album==="shared"&&belongs(row)&&local(row);
+    await visit(phone.indexedDB,WALLPAPER_DB_NAME,"photos",album);
+    if(multi&&phone.prefix)await visit(StoryPhone.forStory(StoryPhone.owner).indexedDB,WALLPAPER_DB_NAME,"photos",album);
+    await visit(phone.indexedDB,LINE_VOOM_DB_NAME+(multi?"::"+id:""),"posts",(row,key,cursor)=>{
+      if(owns(row.roleOwner))return true;
+      if(Array.isArray(row.comments)){
+        const comments=row.comments.filter(c=>c?.roleOwner===undefined||!owns(c.roleOwner));
+        if(comments.length!==row.comments.length)cursor.update({...row,comments});
+      }
+    });
+    const callId=LINE_CALL_CHARACTER_ID+suffix+"::call-history";
+    function otherCalls(list){
+      const mine=new Set(lineOwnedRows(list,LINE_CALL_CHARACTER_ID,0,phone));
+      return list.filter(item=>!mine.has(item));
+    }
+    await visit(phone.indexedDB,LINE_CALL_HISTORY_DB_NAME,"calls",(row,key,cursor)=>{
+      if(row.id!==callId||!Array.isArray(row.records))return false;
+      const records=otherCalls(row.records);
+      if(!records.length)return true;
+      if(records.length!==row.records.length)cursor.update({...row,records});
+    });
+    check();
+    trim(LINE_CALL_HISTORY_STORAGE_KEY+"::"+callId,"records",otherCalls);
+    for(const [key,field] of [[LINE_PLAYLIST_STORAGE_KEY,"songs"],[LINE_TIMELINE_STORAGE_KEY,"events"]])
+      trim(key+suffix,field,rows=>rows.filter(row=>!local(row)));
+  }
+  async function removeLineStorySaveSlot(id,mode="save"){
+    const reset=mode==="reset",story=mode==="story"||reset;
+    const db=await openLineStorySaveDB();
+    StoryPhone.assertCurrent();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("saves","readwrite"),request=tx.objectStore("saves").openCursor();
+      let found=reset||story&&LINE_STORY_SAVE_IS_1206;
+      request.onsuccess=()=>{
+        try{
+          const cursor=request.result;
+          if(!cursor){
+            if(!found)throw Error("找不到自己的故事或存檔，請重新整理");
+            return;
+          }
+          const row=cursor.value;
+          if(row.app===LINE_STORY_SAVE_APP&&lineOwnsSave(row)){
+            if(reset&&!LINE_STORY_SAVE_IS_1206&&row.id===id&&row.branch!==false&&!row.auto){
+              // 1128 keeps a live branch in the same table as snapshots.
+              // Keep only its routing information, never the old payload.
+              cursor.update({id,app:row.app,version:1,auto:false,branch:true,branchId:id,
+                livePhone:true,name:row.name,sourceStoryName:row.name,branchOf:row.branchOf,
+                roleOwner:rolePlayerScope(),createdAt:row.createdAt,updatedAt:Date.now()});
+            }else if(story?bookStorySlot(row,id):row.id===id&&!row.branch&&id!==StoryPhone.id){
+              if(!story||row.branch&&row.id===id)found=true;
+              cursor.delete();
+            }
+          }
+          cursor.continue();
+        }catch(error){tx.abort();reject(error)}
+      };
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||Error("刪除故事存檔失敗"));
+    });
+  }
+  async function clearStorySnapshotsForReset(){
+    await removeLineStorySaveSlot(StoryPhone.id,"reset");
+  }
+  // A local fallback can contain messages claimed by a different player.
+  // Keep their rows, even when purging the device's original story.
+  function bookClearLineFallback(phone,key,room){
+    const storage=phone.localStorage,raw=storage.getItem(key);
+    if(raw===null)return;
+    const previous=JSON.parse(raw);
+    function others(rows,id){
+      const mine=new Set(lineOwnedRows(rows,id,0,phone));
+      return Array.isArray(rows)?rows.filter(item=>!mine.has(item)):[];
+    }
+    if(Array.isArray(previous)){
+      const rows=others(previous,room);
+      if(rows.length)storage.setItem(key,JSON.stringify(rows));
+      else storage.removeItem(key);
+      return;
+    }
+    const keep={},chats=Object.create(null);
+    for(const field of ["memories","messages"]){
+      const rows=others(previous?.[field],field==="messages"?room:"");
+      if(rows.length)keep[field]=rows;
+    }
+    for(const [id,chat] of Object.entries(previous?.chats||{})){
+      const messages=others(chat?.messages,id);
+      if(messages.length)chats[id]={messages};
+    }
+    if(Object.keys(chats).length)keep.chats=chats;
+    if(Object.keys(keep).length)storage.setItem(key,JSON.stringify(keep));
+    else storage.removeItem(key);
+  }
+  async function bookClearLineRooms(phone){
+    const storage=phone.localStorage,keys=storage.keys(),id=phone.id;
+    const suffix=LINE_STORY_SAVE_IS_1206?"::story::"+id:"";
+    const roots=lineOwnedScopes().map(scope=>roleKeyForStory(id,scope));
+    // The first linked player can also read the old guest's room catalog.
+    // Never follow or erase a room another account already claimed.
+    if(lineOwnsExperience(undefined))roots.push(LINE_STORY_SAVE_APP+":role-friends:"+LINE_CALL_CHARACTER_ID+suffix+"::call-history");
+    for(const root of roots){
+      const prefix=root+"/",claims=prefix+"claimed/";
+      const foreign=new Set(keys.filter(k=>k.startsWith(claims)&&!roots.includes(storage.getItem(k))).map(k=>k.slice(claims.length)));
+      for(const key of keys){
+        if(!key.startsWith(prefix))continue;
+        const tail=key.slice(prefix.length);
+        if(foreign.has(tail)||foreign.has(tail.replace(/^claimed\//,"")))continue;
+        if(tail.startsWith("persona-v1/")){
+          for(const ref of linePersonaRefs(linePersonaValue(storage.getItem(key))))
+            await lineVoiceStore(phone,"delete",key+"/"+ref);
+        }
+        if(/^[\w-]+$|^(?:claimed|persona-v1|recall-v1|reply-unread-v1|text-windows-v1|x-v1)\//.test(tail))storage.removeItem(key);
+      }
+      if(foreign.size&&storage.getItem(root)){
+        const catalog=JSON.parse(storage.getItem(root));
+        for(const group of ["friends","groups"]){
+          for(const room of Object.keys(catalog[group]||{}))if(!foreign.has(room))delete catalog[group][room];
+        }
+        storage.setItem(root,JSON.stringify(catalog));
+      }else storage.removeItem(root);
+    }
+    for(const name of [LINE_STORAGE_KEY,LINE_LEGACY_STORAGE_KEY])
+      bookClearLineFallback(phone,name+suffix,LINE_CALL_CHARACTER_ID);
+    bookClearLineFallback(phone,LINE_STORY_SAVE_IS_1206?LINE_STORY_SAVE_APP+"_mayday_group_history::"+id:LINE_GROUP_STORAGE_KEY,"mayday");
+    await StoryPhone.withStore(phone,LINE_HISTORY_DB_NAME,"chats",db=>
+      lineStorySaveReplaceRecords(db,"chats",[],row=>(!suffix||String(row.id).endsWith(suffix))&&
+        lineOwnedRows(row.messages,lineFixedRoom(row.id),0,phone).length>0,phone));
+    phone.sessionStorage.removeItem(bookDraftKey);
+    // Suppress reads of unpartitioned legacy records on a secondary phone.
+    if(StoryPhone.secondary)storage.setItem(LINE_STORY_SAVE_IS_1206?
+      LINE_STORY_SAVE_APP+"-story-memory-reset-at-v1"+suffix:LINE_STORY_MEMORY_RESET_KEY,String(Date.now()));
+    await storage.flush();
+  }
+  async function deleteLineStory(id){
+    bookRequireIdle();
+    const multi=LINE_STORY_SAVE_IS_1206;
+    if(!id||multi&&id==="default")throw Error("無法刪除這條故事線");
+    if(id===StoryPhone.id)throw Error("請先切換至其他故事線");
+    const rows=await readLineStorySaveSlots();
+    const story=multi?lineStoryProfiles.find(p=>p.id===id):rows.find(r=>r.id===id&&r.branch);
+    if(!story)throw Error("找不到這條故事線");
+    const phone=StoryPhone.forStory(id);
+    if(!multi&&(phone.device===StoryPhone.device||rows.some(r=>r.id!==id&&r.branch&&StoryPhone.forStory(r.id).device===phone.device)))
+      throw Error("這條故事線和另一條故事共用資料，為保護另一條故事，暫時無法刪除");
+    const count=rows.filter(row=>!row.branch&&bookStorySlot(row,id)).length;
+    if(!window.confirm("確定刪除「"+story.name+"」？\n這條故事的聊天、記憶和相關存檔（手動、自動及備份共 "+count+" 份）都會清除，無法復原。其他故事會保留。"))return;
+    bookRequireIdle();
+    await deleteStoryRelatedData(phone);
+    StoryPhone.assertCurrent();
+    await bookClearLineRooms(phone);
+    await removeLineStorySaveSlot(id,"story");
+    if(multi){
+      const previous=lineStoryProfiles;
+      lineStoryProfiles=previous.filter(item=>item.id!==id);
+      if(!saveLineStoryProfiles()){
+        lineStoryProfiles=previous;
+        throw Error("未能更新故事清單，請重試");
+      }
+    }
+    showToast("已刪除故事、記憶與相關存檔");
   }
   function lineStorySaveCurrentStoryId(){return LINE_STORY_SAVE_IS_1206?lineActiveStoryId:"main"}
   function lineStorySaveCurrentStoryName(){
@@ -21129,6 +21490,7 @@ function bshopProductCard(id,item){
     if(typeof saveLineWallet==="function"&&saveLineWallet()===false)throw new Error("LINE 錢包沒有成功保存，這次沒有建立存檔");
     if(typeof saveLinePlaylistSongs==="function"&&saveLinePlaylistSongs()===false)throw new Error("共同歌單沒有成功保存，這次沒有建立存檔");
     if(typeof saveLineTimelineEvents==="function"&&saveLineTimelineEvents()===false)throw new Error("共同時間軸沒有成功保存，這次沒有建立存檔");
+    await window.StoryPhone?.flush?.();
   }
   window.PhoneBackup?.bind(run=>bookOperation(async()=>{
     bookRequireIdle();
@@ -21172,7 +21534,7 @@ function bshopProductCard(id,item){
     const callDb=await openLineCallHistoryDB();
     const callId=lineCallHistoryStorageId();
     const callRecords=(await lineStorySaveReadAllFromDb(callDb,"calls")).filter(item=>item.id===callId)
-      .map(row=>({...row,records:lineOwnedRows(row.records,LINE_CALL_CHARACTER_ID)}));
+      .map(row=>({...row,records:lineOwnedRows(row.records,LINE_CALL_CHARACTER_ID,0)}));
 
     const docsDb=await openLineStoryDocumentsDB(LINE_STORY_SAVE_IS_1206);
     const allDocs=await lineStorySaveReadAllFromDb(docsDb,"documents");
@@ -21248,6 +21610,7 @@ function bshopProductCard(id,item){
       applying=true;
       for(const [key] of previous)if(!changes.has(key))storage.removeItem(key);
       for(const [key,value] of changes)storage.setItem(key,value);
+      await window.StoryPhone?.flush?.();
       await replace(LINE_HISTORY_DB_NAME,"chats",(record.historyRecords||[]).filter(belongs),belongs);
       await replace(voom,"posts",record.voomPosts||[],()=>true);
       await replace(LINE_CALL_HISTORY_DB_NAME,"calls",(record.callRecords||[]).map(item=>({...item,id:callId})),item=>item.id===callId);
@@ -21259,6 +21622,7 @@ function bshopProductCard(id,item){
       if(applying){
         for(const key of changes.keys())storage.removeItem(key);
         for(const [key,value] of previous)storage.setItem(key,value);
+        await window.StoryPhone?.flush?.();
       }
       for(const [key,ref] of staged)lineDropVoice(phone,key,ref);
       throw error;
@@ -21365,11 +21729,13 @@ function bshopProductCard(id,item){
         const old=lineStore.storySettings;
         lineStore.storySettings=normalizeLineStorySettings(settings);
         if(!saveLineMetadata()){lineStore.storySettings=old;throw Error("儲存失敗，原本的設定已保留")}
+        try{await window.StoryPhone?.flush?.()}catch(e){lineStore.storySettings=old;throw e}
       }
     }catch(e){if(oldDocs)await bookWriteDocs(editor.id,oldDocs);throw e}
     if(editor.isNew){
       // Collecting the backup already flushed this phone's pending changes.
       phoneJournals?.invalidate();
+      await window.StoryPhone?.flush?.();
       return StoryPhone.enter(editor.id,settings.storyName,{backedUp:true});
     }
     if(!multi||editor.id===lineActiveStoryId){
@@ -21434,6 +21800,7 @@ function bshopProductCard(id,item){
     profile.phoneDataVersion=1;
     profile.updatedAt=Date.now();
     if(!saveLineStoryProfiles())throw Error("無法儲存故事設定");
+    await window.StoryPhone?.flush?.();
     StoryPhone.enter(targetId,profile.name);
   }
   function openLineStorySettings(){
@@ -21468,16 +21835,9 @@ function bshopProductCard(id,item){
       snapshot:(name,id)=>bookOperation(()=>bookSnapshot(name,id)),
       branch:name=>bookOperation(()=>bookCreateProfile(name)),
       restore:(id,switching)=>bookOperation(()=>bookRestore(id,switching)),
-      removeSave:id=>bookOperation(async()=>{
-        await removeLineStorySaveSlot(id);
-        if(!LINE_STORY_SAVE_IS_1206&&localStorage.getItem(STORY_BRANCH_KEY)===id)localStorage.removeItem(STORY_BRANCH_KEY);
-      }),
+      removeSave:id=>bookOperation(()=>removeLineStorySaveSlot(id)),
       switchProfile:id=>bookOperation(()=>switchLineStory(id)),
-      removeProfile:id=>bookOperation(async()=>{
-        if(LINE_STORY_SAVE_IS_1206)return deleteLineStory(id);
-        if(id===localStorage.getItem(STORY_BRANCH_KEY))throw Error("請先切換至其他故事線");
-        if(confirm("要刪除這條故事分支嗎？其他故事與存檔會保留"))await removeLineStorySaveSlot(id);
-      })
+      removeProfile:id=>bookOperation(()=>deleteLineStory(id))
     });
   }
 
@@ -21717,13 +22077,6 @@ function bshopProductCard(id,item){
     const templatesText=lineCreatorTemplateText(lineAdminConfig.storyTemplates);
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">創作者管理</span><button data-line-admin-action="logout" style="font-size:12px;color:#d05b5b">登出</button></div><div class="line-story-page"><div class="line-story-intro"><strong>全體玩家共用設定</strong><p>你在這裡修改的補充人設與官方劇情模板會套用到所有玩家的新對話。核心考古檔案本身仍由程式版本維護；不要放入任何玩家的私人身份或共同記憶。</p></div><form class="line-story-form" id="lineAdminConfigForm"><h3>'+lineEscape(lineLeadName())+'公共人設補充</h3>'+lineStoryArea("核心人設補充","creatorCharacterNotes",lineAdminConfig.characterNotes,"補充公開經歷、性格底層、創作習慣與不可 OOC 規則",6000)+lineStoryArea("全體共用演繹規則","creatorGlobalStoryRules",lineAdminConfig.globalStoryRules,"所有玩家的故事都會遵守的共同規則",4000)+'<h3 style="margin-top:20px">官方劇情模板</h3>'+lineStoryArea("每行一個模板：名稱｜關係｜世界觀｜劇情前提｜劇情規則","creatorStoryTemplates",templatesText,"例如：破鏡重圓｜分手後重新聯絡｜當代台北｜分開三年後在朋友聚會重逢｜信任需要慢慢修復",9000)+'<div class="line-story-form-actions"><button class="line-story-primary" type="submit">儲存並發布給所有玩家</button></div><div class="line-admin-status">'+lineEscape(lineAdminMessage||"修改會保存在 Cloudflare KV，所有新對話都會讀取最新版本。")+'</div></form></div>';
   }
-  async function deleteLineHistoryRecord(id){
-    try{
-      const db=await openLineHistoryDB();
-      const phone=StoryPhone.forStory(id.split("::story::")[1]);
-      await lineStorySaveReplaceRecords(db,"chats",[],r=>r.id===id,phone);
-    }catch(error){console.warn("Story history cleanup skipped:",error)}
-  }
   async function switchLineStory(storyId){
     if(storyId===lineActiveStoryId)return;
     if(!lineStoryProfiles.some(p=>p.id===storyId))throw Error("找不到這條故事線");
@@ -21736,32 +22089,8 @@ function bshopProductCard(id,item){
     if(!saveLineMetadata()||!saveLineWallet()||!saveLinePlaylistSongs()||!saveLineTimelineEvents())
       throw Error("未能儲存目前的手機，請檢查儲存空間");
     phoneJournals?.invalidate();
+    await window.StoryPhone?.flush?.();
     StoryPhone.enter(storyId,lineStoryProfiles.find(p=>p.id===storyId).name);
-  }
-  async function deleteLineStory(storyId){
-    const story=lineStoryProfiles.find(item=>item.id===storyId);
-    if(!story||storyId==="default")return;
-    if(!window.confirm("確定刪除「"+story.name+"」？這個故事的聊天、記憶和時間軸會一併從這台裝置刪除。"))return;
-    if(storyId===lineActiveStoryId)throw Error("請先切換至其他故事線");
-    await deleteLineHistoryRecord("chen::story::"+storyId);
-    await deleteLineHistoryRecord("mayday-group::story::"+storyId);
-    try{localStorage.removeItem("1206ashin_mayday_group_history::"+storyId)}catch(_){}
-    await deleteLineStoryDocumentsForStory(storyId);
-    try{const photos=await getPhotoRecords(false,true);for(const photo of photos){if(photo.album==="shared"&&photo.storyId===storyId)await removePhotoRecord(photo.id)}}catch(error){console.warn("Story shared photo cleanup skipped:",error)}
-    const branch=StoryPhone.forStory(storyId);
-    await StoryPhone.withStore(branch,LINE_VOOM_DB_NAME+"::"+storyId,"posts",
-      db=>lineStorySaveReplaceRecords(db,"posts",[],()=>true,branch));
-    lineStoryProfiles=lineStoryProfiles.filter(item=>item.id!==storyId);
-    try{
-      const suffix="::story::"+storyId;
-      const target=StoryPhone.forStory(storyId).localStorage;
-      for(const key of target.keys()){
-        if(key.startsWith(LINE_STORY_SAVE_APP+"-shared-journal-v1::story::"))continue;
-        if(key.startsWith(LINE_STORY_SAVE_APP+"-date-v1")&&!lineStorySaveLocalKeyAllowed(key,storyId))continue;
-        if(key.endsWith(suffix)||key.startsWith("1206ashin-date-v1"+suffix+":"))target.removeItem(key);
-      }
-    }catch(_){}
-    saveLineStoryProfiles();showToast("故事已刪除");
   }
   async function openLineCreatorAdmin(){
     lineView="creator-admin";lineAdminMessage="";renderLine();
@@ -21810,8 +22139,8 @@ function bshopProductCard(id,item){
     const memories=normalizeLineMemories(lineStore.memories),editing=memories.find(item=>item.id===lineMemoryEditingId)||null;
     const options=LINE_MEMORY_CATEGORIES.map(item=>'<option value="'+item.id+'" '+((editing?.category||"profile")===item.id?"selected":"")+'>'+item.label+'</option>').join("");
     const scopeOptions='<option value="chen" '+((editing?.scope||"chen")==="chen"?"selected":"")+'>只有'+lineEscape(lineLeadName())+'知道</option><option value="group" '+((editing?.scope||"chen")==="group"?"selected":"")+'>分享給五月天群聊與其他團員私聊</option>';
-    const cards=memories.slice().sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).map(item=>'<article class="line-memory-card"><div class="line-memory-card-top"><span class="line-memory-category">'+lineMemoryCategoryLabel(item.category)+'</span><span class="line-memory-date">'+(item.scope==="group"?"團員共享":"僅"+lineEscape(lineLeadName())+"知道")+' · '+lineMemoryDate(item.updatedAt||item.createdAt)+'</span></div><div class="line-memory-text">'+lineEscape(item.text)+'</div><div class="line-memory-card-actions"><button type="button" data-line-memory-action="edit" data-memory-id="'+lineEscape(item.id)+'">編輯</button><button type="button" data-line-memory-action="delete" data-memory-id="'+lineEscape(item.id)+'">刪除</button></div></article>').join("");
-    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同記憶</span></div><div class="line-memory-page"><div class="line-memory-intro"><strong>'+lineEscape(lineLeadName())+'記得的事</strong><p>記憶預設只有'+lineEscape(lineLeadName())+'能讀取。只有明確選擇「分享給五月天團員」的內容，才會提供給群聊和其他團員的私聊。</p></div><form class="line-memory-form" id="lineMemoryForm"><div class="line-memory-form-title">'+(editing?"編輯這條記憶":"新增一條記憶")+'</div><label class="line-memory-label" for="lineMemoryCategory">記憶分類</label><select class="line-memory-select" id="lineMemoryCategory">'+options+'</select><label class="line-memory-label" for="lineMemoryScope">誰可以知道</label><select class="line-memory-select" id="lineMemoryScope">'+scopeOptions+'</select><label class="line-memory-label" for="lineMemoryText">記憶內容</label><textarea class="line-memory-textarea" id="lineMemoryText" maxlength="500" placeholder="例如：我不喜歡香菜；我們約好下次一起去看海">'+(editing?lineEscape(editing.text):"")+'</textarea><div class="line-memory-form-actions"><button class="line-memory-save" type="submit">'+(editing?"儲存修改":"加入共同記憶")+'</button>'+(editing?'<button class="line-memory-cancel" type="button" data-line-memory-action="cancel">取消</button>':"")+'</div><div class="line-memory-note">聊天中說「記住：……」的內容預設只會保存給'+lineEscape(lineLeadName())+'。妳可以編輯記憶，再決定是否分享給其他團員。</div></form><div class="line-memory-list-title"><span>已保存的記憶</span><span class="line-memory-count">'+memories.length+' / 100</span></div>'+(cards||'<div class="line-memory-empty">這裡還沒有共同記憶。<br>可以先新增一條。</div>')+'</div>';
+    const cards=lineMemoryCards(memories);
+    return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">共同記憶</span></div><div class="line-memory-page"><div class="line-memory-intro"><strong>'+lineEscape(lineLeadName())+'記得的事</strong><p>記憶預設只有'+lineEscape(lineLeadName())+'能讀取。只有明確選擇「分享給五月天團員」的內容，才會提供給群聊和其他團員的私聊。</p></div><form class="line-memory-form" id="lineMemoryForm"><div class="line-memory-form-title">'+(editing?"編輯這條記憶":"新增一條記憶")+'</div><label class="line-memory-label" for="lineMemoryCategory">記憶分類</label><select class="line-memory-select" id="lineMemoryCategory">'+options+'</select><label class="line-memory-label" for="lineMemoryScope">誰可以知道</label><select class="line-memory-select" id="lineMemoryScope">'+scopeOptions+'</select><label class="line-memory-label" for="lineMemoryText">記憶內容</label><textarea class="line-memory-textarea" id="lineMemoryText" maxlength="500" placeholder="例如：我不喜歡香菜；我們約好下次一起去看海">'+(editing?lineEscape(editing.text):"")+'</textarea><div class="line-memory-form-actions"><button class="line-memory-save" type="submit">'+(editing?"儲存修改":"加入共同記憶")+'</button>'+(editing?'<button class="line-memory-cancel" type="button" data-line-memory-action="cancel">取消</button>':"")+'</div><div class="line-memory-note">聊天中說「記住：……」的內容預設只會保存給'+lineEscape(lineLeadName())+'。妳可以編輯記憶，再決定是否分享給其他團員。</div></form><div class="line-memory-list-title"><span>已保存的記憶</span><span class="line-memory-count">'+memories.length+' 條</span></div>'+(cards||'<div class="line-memory-empty">這裡還沒有共同記憶。<br>可以先新增一條。</div>')+'</div>';
   }
   function lineTimelinePage(){
     const events=normalizeLineTimelineEvents(lineTimelineEvents).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt),editing=lineTimelineEvents.find(item=>item.id===lineTimelineEditingId)||null;

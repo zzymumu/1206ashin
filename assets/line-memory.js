@@ -43,10 +43,10 @@
   const signature=part=>mark(part.map(m=>m.key).join(","));
   const locate=(part,pack,last)=>last>=pack.size-1&&pack.size>0&&pack.size<=40&&
     signature(part.slice(last-pack.size+1,last+1))===pack.sig;
-  // Keep the newest 60 batches verbatim. Earlier batches become a bounded
-  // index of outcomes and milestones, backed by the original local messages.
-  // Never merge signatures: a rollback can invalidate one span independently.
-  const fullBatches=60,archiveBatches=120;
+  // Keep the newest batches verbatim. Preserve a compact index of every
+  // older span, including its signature and any "forget" markers. Dropping a
+  // span here would bill for digesting those same messages over and over.
+  const fullBatches=60;
   function condensed(pack){
     if(pack.items.length<=2)return pack;
     const priority=["closed","promise","open","event","preference","fact","summary"];
@@ -62,9 +62,9 @@
     const normalize=room.fold||String;
     const rows=lines(room),index=new Map(rows.map((line,i)=>[line.key,i]));
     const done=new Set(),covered=new Set(),packs=[],facts=[],seen=new Set();
-    const archive=Array.isArray(saved.archive)?saved.archive.slice(-archiveBatches):[];
+    const archive=Array.isArray(saved.archive)?saved.archive:[];
     const noQuotes=new Set();
-    for(const pack of [...archive,...saved.packs.slice(-fullBatches)]){
+    for(const pack of [...archive,...saved.packs]){
       const last=index.get(pack?.end);
       if(last===undefined||!locate(rows,pack,last)||!Array.isArray(pack.items))continue;
       const suppressed=Array.isArray(pack.suppressed)?pack.suppressed.filter(n=>Number.isInteger(n)&&n>=0&&n<pack.size):[];
@@ -95,10 +95,11 @@
     // Manual digests run backwards, so insertion order isn't chronology.
     const position=new Map(state.rows.map((m,i)=>[m.key,i]));
     const ordered=state.packs.slice().sort((a,b)=>position.get(a.end)-position.get(b.end));
-    const archive=ordered.slice(-fullBatches-archiveBatches,-fullBatches).map(condensed);
+    const archive=ordered.slice(0,-fullBatches).map(condensed);
     const value={v:1,reset:room.reset,auto:state.auto,anchor:state.anchor,after:state.after,
       packs:ordered.slice(-fullBatches),...(archive.length?{archive}:{})};
     room.storage.setItem(room.key,JSON.stringify(value));
+    return room.storage.flush?.();
   }
   // Start with the newest unprocessed block. A second manual request can
   // work backwards. Automatic summaries only consume *new* messages.
@@ -169,6 +170,34 @@
       if(score>=6)return 6;
     }
     return score;
+  }
+  // Keep the whole player-authored collection on the device. Select only
+  // this audience's relevant facts for a turn. The Worker takes at most ten
+  // profile/relationship rows before considering preferences and events.
+  function selectShared(items,query,limit=48){
+    const keys=topicKeys(typeof query==="string"?query:"").slice(0,48);
+    const ranked=items.map((item,i)=>({item,i,score:topicScore(item.text,keys),
+      fixed:item.category==="relationship"||item.category==="profile",
+      at:item.updatedAt||item.createdAt||0}));
+    ranked.sort((a,b)=>b.score-a.score||b.at-a.at||b.i-a.i);
+    const picked=new Set();
+    // Reserve both relationship facts and preferences even in a long list
+    // of similar song memories. Keep recent corrections alongside old hits.
+    const basics=ranked.filter(r=>r.fixed).sort((a,b)=>b.score-a.score||
+      Number(b.item.category==="relationship")-Number(a.item.category==="relationship"));
+    for(const r of basics.slice(0,10))picked.add(r.item);
+    for(const category of ["preference","shared"]){
+      const rows=ranked.filter(r=>r.item.category===category);
+      for(const r of rows.slice(0,4))picked.add(r.item);
+      const latest=rows.reduce((a,b)=>!a||b.at>a.at?b:a,null);
+      if(latest)picked.add(latest.item);
+    }
+    for(const r of ranked){
+      if(picked.size>=limit)break;
+      if(!r.fixed)picked.add(r.item);
+    }
+    // Stable source order avoids churn in the model's cache prefix.
+    return items.filter(item=>picked.has(item)).slice(0,limit);
   }
   function queryTopics(s,query){
     const question=comparable(query).trim(),keys=topicKeys(s.normalize(query));
@@ -390,7 +419,9 @@
         return false;
       });
     }else return;
-    write(room,s);errors.delete(room.key);
+    const committed=write(room,s);
+    errors.delete(room.key);
+    return committed;
   }
   async function digest(room,auto=false){
     if(jobs.has(room.key)||auto&&(cooldown.get(room.key)||0)>Date.now())return;
@@ -438,13 +469,13 @@
         current.after=part.at(-1).at;
       }
       current.packs.push(pack);
-      write(live,current);cooldown.delete(room.key);
+      await write(live,current);cooldown.delete(room.key);
       return pack.items.length;
     }catch(error){
       cooldown.set(room.key,Date.now()+300000);
-      errors.set(room.key,error?.name==="QuotaExceededError"?"儲存空間不足，原有記憶已保留。":
+      errors.set(room.key,(error?.cause?.name||error?.name)==="QuotaExceededError"?"儲存空間不足，原有記憶已保留。":
         error?.name==="SettingsError"?"請先在設定中確認 AI 模型與金鑰。":"這次沒能整理，聊天與原有記憶都還在，稍後可以重試。");
     }finally{clearTimeout(timer);jobs.delete(room.key)}
   }
-  window.LineMemory=Object.freeze({context,view,edit,digest,topicKeys,topicScore});
+  window.LineMemory=Object.freeze({context,view,edit,digest,topicKeys,topicScore,selectShared});
 })();

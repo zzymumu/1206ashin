@@ -10,19 +10,26 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const phone=html.match(/data-phone="(\d+)"/)[1],other=phone==='1128'?'1206':'1128';
 const app=phone==='1128'?'1128hbd':'1206ashin';
 const key=app+':role-guest-v2',pw='祕密的海岸線123';
-function fixture(edition=phone,owner='guest:reader',secondary=false){
-  const store=new Map([[key+'/original','guest:reader']]);
-  const localStorage={
+function storage(store){
+  return {
     get length(){return store.size},key:i=>[...store.keys()][i],getItem:k=>store.get(k)??null,
     setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
   };
-  const win={addEventListener(){},crypto:webcrypto,localStorage,indexedDB:{cmp:(a,b)=>a<b?-1:a>b?1:0}};
+}
+function fixture(edition=phone,owner='guest:reader',secondary=false){
+  const store=new Map([[key+'/original','guest:reader']]);
+  const win={addEventListener(){},crypto:webcrypto,localStorage:storage(store),sessionStorage:storage(new Map()),
+    indexedDB:{cmp:(a,b)=>a<b?-1:a>b?1:0}};
+  const story={accountAtLaunch:()=>owner,secondary,id:edition==="1206"?"default":"main",prefix:""};
+  const doc={documentElement:{dataset:{phone:edition}}};
   // Expose the private storage adapters only inside the test instance.
-  const source=script.replace('window.PhoneBackup=Object.freeze','window.test={identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,relocate,validate,summary,addPendingNotes,listDatabases};window.PhoneBackup=Object.freeze');
-  Function('window','document','StoryPhone','navigator','crypto','File',source)(
-    win,{documentElement:{dataset:{phone:edition}}},{accountAtLaunch:()=>owner,secondary,id:edition==="1206"?"default":"main",prefix:""},{},webcrypto,File
-  );
-  return {...win.test,win,store,phoneBackup:win.PhoneBackup};
+  const source=script.replace('window.PhoneBackup=Object.freeze',`window.test={
+    identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,
+    relocate,validate,summary,addPendingNotes,listDatabases,collect,apply,
+    mockDatabases(fn){readDatabase=async()=>null;journal=fn}
+  };window.PhoneBackup=Object.freeze`);
+  Function('window','document','StoryPhone','navigator','crypto','File',source)(win,doc,story,{},webcrypto,File);
+  return {...win.test,win,store,story,doc,phoneBackup:win.PhoneBackup};
 }
 test('both directions live together in Settings and maintenance precedes game hydration',()=>{
   const settings=readFileSync(new URL('../assets/phone-settings.js',import.meta.url),'utf8');
@@ -115,6 +122,98 @@ function fromAccount(extra={}){
   return {version:1,phone,createdAt:Date.now(),includeSecrets:false,
     user:{owner:'player:writer',guest:'guest:old',secondary:false},local:[],session:[],dbs:[],...extra};
 }
+
+const meta=app+'_line_meta_v2'+(phone==='1206'?'::story::default':'');
+const branch=phone==='1128'?'phone-v1/'+app+'/encore/':'';
+const recall=branch+app+':role-friends:v2:player:reader:'+
+  (phone==='1206'?'chen::story::encore':'monster')+'::call-history/recall-v1/dm/ashin';
+test('LINE settings and recall stay in the v1 archive, isolated by account across stories',async()=>{
+  const f=fixture(phone,'player:reader',true);
+  f.mockDatabases();
+  const partition='phone-v1/'+app+'/@account/player%3Areader/';
+  const physical=new Map([[meta,'{}'],[recall.replace('reader','other'),'private']]);
+  let ready,flushed=false;
+  f.story.ready=new Promise(resolve=>{ready=resolve});
+  f.story.flush=async()=>{await Promise.resolve();physical.set(recall,'{"facts":["海邊"]}');flushed=true};
+  const pending=f.collect(false,()=>{},true);
+  await Promise.resolve();
+  assert.equal(flushed,false);
+  f.story.physicalStorage=storage(physical);
+  physical.set(partition+meta,JSON.stringify({memories:[
+    {roleOwner:'player:reader',text:'週末去海邊'},{roleOwner:'player:other',text:'private'}
+  ]}));
+  ready();
+  const snapshot=await pending;
+  f.validate(snapshot);
+  assert.equal(flushed,true);
+  assert.deepEqual(snapshot.dbs,[]);
+  assert.deepEqual(new Map(snapshot.local),new Map([
+    [partition+meta,'{"memories":[{"roleOwner":"player:reader","text":"週末去海邊"}]}'],
+    [recall,'{"facts":["海邊"]}']
+  ]));
+  f.story.flush=async()=>{throw Error('commit failed')};
+  await assert.rejects(f.collect(false,()=>{},true),/commit failed/);
+});
+
+test('a native quota error waits for earlier LINE writes before rollback starts',async()=>{
+  const f=fixture(phone,'player:reader'),physical=new Map();
+  const otherKey=app+'_story_profiles_v1';
+  f.story.physicalStorage={
+    ...storage(physical),
+    setItem(k,v){
+      if(k===otherKey)throw new DOMException('native quota','QuotaExceededError');
+      physical.set(k,v);
+    }
+  };
+  let committed=false;
+  f.story.flush=async()=>{await new Promise(resolve=>setImmediate(resolve));committed=true};
+  const previous=fromAccount({user:f.identity()});
+  const next={...previous,local:[[recall,'{}'],[otherKey,'{}']]};
+  await assert.rejects(f.apply(next,previous,()=>{}),{name:'QuotaExceededError'});
+  assert.equal(physical.get(recall),'{}');
+  assert.equal(committed,true);
+});
+
+test('a failed LINE commit restores the pre-image and keeps the journal until rollback is durable',async()=>{
+  const f=fixture(phone,'player:reader'),flag='phone-restore/'+phone;
+  const before='{"avatar":"here","displayName":"本機","memories":[{"text":"原本"}]}';
+  const physical=new Map([[meta,before],[recall,'{"old":true}']]);
+  f.story.physicalStorage=storage(physical);
+  const incoming=fromAccount({local:[[meta,'{"avatar":"away","memories":[{"text":"新"}]}']]});
+  const data=f.relocate(incoming,f.identity());
+  assert.equal(JSON.parse(data.local[0][1]).avatar,'here');
+  let journal={stage:'ready',token:'test',data};
+  f.store.set(flag,journal.token);
+  f.mockDatabases(async(action,value)=>{
+    if(action==='get')return structuredClone(journal);
+    journal=action==='put'?structuredClone(value):null;
+  });
+  const elements={};
+  f.doc.body={children:[],append(){}};
+  f.doc.createElement=name=>elements[name]={style:{},append(){}};
+  let commits=0;
+  f.story.flush=async()=>{
+    await Promise.resolve();
+    if(++commits===2)throw Error('import failed');
+    if(commits===3)throw Error('rollback failed');
+  };
+  await f.phoneBackup.resume();
+  assert.equal(commits,3);
+  assert.equal(elements.h2.textContent,'還原暫停');
+  assert.equal(journal.stage,'applying');
+  assert.equal(f.store.get(flag),'test');
+  assert.equal(f.phoneBackup.restored(),false);
+  // Simulate a reload seeing the interrupted import on disk.
+  physical.clear();
+  await f.phoneBackup.resume();
+  assert.equal(commits,4);
+  assert.equal(elements.h2.textContent,'已保留原本的資料');
+  assert.equal(journal,null);
+  assert.equal(f.store.has(flag),false);
+  assert.equal(physical.get(meta),before);
+  assert.equal(physical.get(recall),'{"old":true}');
+  assert.equal(f.store.has(meta),false);
+});
 test('old signed backups can be opened offline without a LINE ID, and recovery is separate from file decryption',async()=>{
   const f=fixture(),api=f.phoneBackup;
   let attempts=0;

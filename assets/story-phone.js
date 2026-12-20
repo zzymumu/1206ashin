@@ -17,6 +17,9 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     }
   }
   const raw=access("localStorage"), tab=access("sessionStorage"), factory=window.indexedDB;
+  const archive=window.LineArchive?.create(app,raw,factory);
+  const physicalStorage=archive?.storage||raw;
+  const flush=()=>archive?.flush()||Promise.resolve();
   const valid = id => typeof id === "string" && /^[\w-]{1,80}$/.test(id);
   // Bind the page to one account for its entire lifetime. Original data stays
   // in place. Other accounts have independent settings, backups and media.
@@ -120,8 +123,10 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       // must never visit a different phone or the internal routing keys.
       const keys = () => {
         const names = [];
-        for (let i=0; i<store.length; i++) {
-          const physical = store.key(i);
+        const all=store.keys?.();
+        const count=all?.length??store.length;
+        for (let i=0; i<count; i++) {
+          const physical = all?all[i]:store.key(i);
           if (physical == null)continue;
           const path=partition&&physical.startsWith(partition)?physical.slice(partition.length):physical;
           if(path.startsWith("phone-v1/")&&(!prefix||!path.startsWith(prefix)))continue;
@@ -134,20 +139,21 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
         }
         return names;
       };
-      let scan;
+      let scan,revision;
+      function list(){if(!scan||revision!==store.revision){scan=keys();revision=store.revision}return scan}
       function invalidate(){scan=null}
       return {
         getItem: name => store.getItem(key(name)),
         setItem(name,value){invalidate();store.setItem(key(name),value)},
         removeItem(name){invalidate();store.removeItem(key(name))},
-        keys, invalidate, key: i => (scan ||= keys())[i] ?? null,
-        get length(){return (scan ||= keys()).length}
+        keys, invalidate, flush, key: i => list()[i] ?? null,
+        get length(){return list().length}
       };
     }
     return {
       id, device, prefix,
-      legacyGet:name=>secondary?raw.getItem(legacyKey(name)):null,
-      localStorage:storage(raw), sessionStorage:storage(tab),
+      legacyGet:name=>secondary?physicalStorage.getItem(legacyKey(name)):null,
+      localStorage:storage(physicalStorage), sessionStorage:storage(tab),
       indexedDB:{
         open:(name,...args)=>factory.open(dbName(name),...args),
         deleteDatabase:name=>factory.deleteDatabase(dbName(name))
@@ -261,6 +267,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, physicalStorage, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();
