@@ -17,6 +17,7 @@ const part=(start,end)=>{
 const client=[
   part('  function loadLineSocialSession','  function saveLineSocialSession'),
   part('  function lineCallHistoryStorageId()', '  function lineCallHistoryFallbackKey()'),
+  part('  function lineRecallRoom(', '  function lineClearRecall('),
   part('  let roleRoomId=', '  const roleAvatarDrafts='),
   part('  function voomName(', '  function lineVoomComposerHtml('),
   part('  async function lineReplyRoleSnapshot(', '  // Prepare the turn in page memory.'),
@@ -25,7 +26,7 @@ const client=[
   part('  function crossSurfaceRecallScore(', '  function dateMemoryClean('),
   part('  function lineStorySaveLocalKeyAllowed(', '  async function lineStorySaveReadAllFromDb('),
   `({key:roleKey,hkey:roleHistoryKey,legacy:roleLegacyKey,history:id=>roleRead(roleHistoryKey(id),[]),catalog:roleCatalog,allowed:lineStorySaveLocalKeyAllowed,
-     snapshot:lineReplyRoleSnapshot,
+     snapshot:lineReplyRoleSnapshot,recallRoom:lineRecallRoom,
      recall:(id,q='',room=id)=>roleMemoryContext([id],q,room,true,900),
      send:(id,...args)=>{roleRoomId=id;return roleReply(...args)}})`
 ].join('\n');
@@ -77,6 +78,8 @@ function open(raw=new Store(),player='P1'){
     }};
   if(multi)ctx.lineStoryHistoryId=id=>StoryPhone.id==='default'?id:id+'::story::'+StoryPhone.id;
   const api=runInNewContext(client,ctx);
+  ctx.linePersonaPayload=async()=>({});
+  ctx.lineWitnessDateScenes=()=>[];
   return {...api,ctx,raw,storage,StoryPhone,
     put:(id,rows)=>storage.setItem(api.hkey(id),JSON.stringify(rows)),
     rows:id=>JSON.parse(storage.getItem(api.hkey(id))||'[]'),
@@ -125,7 +128,6 @@ test('an unaddressed outburst reaches the recent confidant without naming the pr
   cat.friends.fourth={...named('fourth'),name:'小四'};
   cat.friends.fifth={...named('fifth'),name:'小五'};
   cat.groups.g.members=[a,b,c,'fourth','fifth'];x.seed(cat);
-  x.ctx.linePersonaPayload=async()=>({});
   const exchange=['刚才被同事放鸽子了','在门口等多久了？','半小时','进来坐好不好','我进来了','先喝口水','嗯','在这陪你'];
   const direct=exchange.map((text,i)=>row(text,now-50000+i*1000,{speaker:i%2?'fifth':'user',privateMeta:'never forward'}));
   x.put('fifth',direct);
@@ -139,7 +141,7 @@ test('an unaddressed outburst reaches the recent confidant without naming the pr
   assert.doesNotMatch(JSON.stringify(snap),/never forward|includedRows|誤導的最新假對話/);
   assert.doesNotMatch(JSON.stringify(snap.transcript),/放鸽子/);
   x.put('g',[]);
-  for(const text of [outburst,'我真的服了','算了，回家！']){
+  for(const text of [outburst,'我真的服了','算了，回家！','我才不等了','我自己走了']){
     await x.send('g',text);
     assert.equal(prompt('fifth').split('放鸽子').length-1,1);
     assert.doesNotMatch(prompt('fifth'),/另一回事|never forward/);
@@ -152,35 +154,87 @@ test('an unaddressed outburst reaches the recent confidant without naming the pr
   x.put('g',[row(outburst,now,{id:'late'})]);
   x.put('fifth',direct.map(m=>({...m,time:m.time-31*60000})));
   x.put(b,[]);
-  assert.ok(!(await x.snapshot('g','late')).recallSpeakerIds.includes('fifth'));
+  assert.match((await x.snapshot('g','late')).memberMemories.fifth,/放鸽子/);
 });
-test('group tone stays per speaker in both foreground prompts and background snapshots',async()=>{
+test('a resolved disagreement remains private history, never an imposed mood',async()=>{
   const x=open();x.seed();
-  x.ctx.linePersonaPayload=async()=>({});
-  const angry=row('我真的生你的氣',Date.now()-4000);
-  for(const [chat,phrase] of [
-    [[angry],'克制'],
-    [[angry,row('我需要冷靜',Date.now()-3000)],'留空間'],
-    [[angry,row('對不起',Date.now()-2000,{speaker:a})],'還沒完全和好']
-  ]){
-    x.put(a,chat);
-    const text='晚安';
-    x.put('g',[row(text,15,{id:'last',visibleTo:[a,b]})]);
-    const snap=await x.snapshot('g','last');
-    assert.ok(snap.memberMemories[a]?.startsWith('【群內語氣】'));
-    assert.ok(snap.memberMemories[a].includes(phrase));
-    assert.doesNotMatch(JSON.stringify(snap.transcript),/群內語氣/);
-    assert.doesNotMatch(snap.memberMemories[b]||'',/群內語氣/);
-    await x.send('g',text);
-    assert.ok(prompt(a).includes(phrase));
-    assert.doesNotMatch(prompt(b),/群內語氣|生你的氣|我需要冷靜/);
-    assert.doesNotMatch(JSON.stringify(x.rows('g')),/群內語氣/);
-  }
-  await x.send(a,'你好');
-  assert.doesNotMatch(prompt(a),/群內語氣/);
-  x.put(a,[angry,row('我們和好了',Date.now())]);
-  await x.send('g','早安');
-  assert.doesNotMatch(prompt(a),/群內語氣/);
+  const then=Date.now()-18*86400000;
+  const conversation=['我真的生你的氣','對不起','我需要冷靜','好，等你準備好再聊','我們和好了','好呀'];
+  x.put(a,conversation.map((text,i)=>row(text,then+i,{speaker:i%2?a:'user'})));
+  x.put(b,[row('另一件小事',then+12),row('好喔',then+13,{speaker:b})]);
+  const history=Array.from({length:18},(_,i)=>row('其他話題'+i,then+50+i,{id:'p'+i}));
+  const text='那次生氣的事，還記得嗎？';
+  x.put('g',[...history,row(text,Date.now(),{id:'last',visibleTo:[a,b]})]);
+  const snap=await x.snapshot('g','last');
+  assert.ok(snap.memberMemories[a].startsWith('【你與玩家的共同經歷】\n'));
+  assert.match(snap.memberMemories[a],/生你的氣.*對不起.*我需要冷靜.*我們和好了/s);
+  assert.match(snap.memberMemories[b],/另一件小事/);
+  assert.doesNotMatch(snap.memberMemories[a],/另一件小事|群內語氣|還沒完全和好/);
+  assert.doesNotMatch(snap.memberMemories[b],/生你的氣|冷靜|我們和好了/);
+  assert.doesNotMatch(JSON.stringify(snap.transcript),/生你的氣|我們和好了|另一件小事/);
+  await x.send('g',text);
+  assert.match(prompt(a),/生你的氣.*我們和好了/);
+  assert.doesNotMatch(prompt(b),/生你的氣|冷靜|我們和好了/);
+  assert.doesNotMatch(JSON.stringify(x.rows('g')),/共同經歷|生你的氣|我們和好了/);
+});
+test('group memories reach a DM across days and only include delivered, witnessed messages',async()=>{
+  const x=open(),cat=catalog(),then=Date.now()-9*86400000;
+  cat.groups.g.joinedAt={[a]:then};x.seed(cat);
+  const group=['被同事放鸽子了','等很久嗎','一小時','先坐下','我坐下了','喝水','嗯','陪你'];
+  const hidden=[row('入群前的事',then-1),row('別帳號的事',then+9,{roleOwner:'player:Q'}),
+    row('撤回的事',then+10,{recalled:true}),row('刪掉的事',then+11,{deleted:true}),
+    row('未發的事',then+12,{lineQueued:true}),row('失敗的事',then+13,{deliveryStatus:'failed'}),
+    row('私下給乙的事',then+14,{visibleTo:[b]})];
+  x.put('g',[...group.map((text,i)=>row(text,then+i,{speaker:i%2?b:'user'})),...hidden]);
+  const forbidden=/入群前的事|別帳號的事|撤回的事|刪掉的事|未發的事|失敗的事|私下給乙的事/;
+  assert.doesNotMatch(x.recall(a,'那件事'),forbidden);
+  assert.doesNotMatch(JSON.stringify(x.recallRoom('role','g').rows),forbidden);
+  await x.send(a,'以后谁约我都不去了');
+  assert.match(prompt(a),/跨聊天室經歷.*放鸽子.*一小時.*陪你/);
+  assert.doesNotMatch(prompt(a),forbidden);
+  await x.send(c,'以后谁约我都不去了');
+  assert.doesNotMatch(prompt(c),/放鸽子|一小時/);
+  await x.send('g','還有人嗎？');
+  assert.doesNotMatch(prompt(a),forbidden);
+  assert.match(prompt(b),/私下給乙的事/);
+});
+test('a crowded room and long local digest cannot clip a changed private plan',async()=>{
+  const x=open(),cat=catalog(),then=Date.now()-7*86400000;
+  for(let i=0;i<18;i++){const id='p'+i;cat.friends[id]=named(id);cat.groups.g.members.push(id)}
+  x.seed(cat);
+  x.put(a,[row('約好要去月光海岸',then),row('約了就去沒關係',then+1,{speaker:a}),
+    ...Array.from({length:2},(_,i)=>row('啊'.repeat(211)+i,then+2+i)),row('最後變更改去大稻埕',then+4)]);
+  x.put('g',[row('月光海岸',Date.now(),{id:'q'})]);
+  x.ctx.LineMemory={};
+  x.ctx.lineRecallForPrompt=(_channel,_id,history)=>({rows:history,text:'群聊備忘'.repeat(1000)});
+  const {memberMemories}=await x.snapshot('g','q');
+  assert.ok(memberMemories[a].length<=900);
+  assert.match(memberMemories[a],/約好要去月光海岸.*最後變更改去大稻埕/s);
+  assert.match(memberMemories[a],/群聊備忘/);
+  assert.doesNotMatch(memberMemories[b],/月光海岸|大稻埕/);
+});
+test('different rooms are interleaved chronologically; date recollections stay with participants',async()=>{
+  const x=open(),cat=catalog(),then=Date.now()-86400000;
+  cat.groups.g.members=[c,'monster'];
+  cat.groups.h.members=[c,'monster'];x.seed(cat);
+  x.ctx.LINE_GROUP_MEMBERS=[{id:'monster',nickname:'怪獸'}];
+  x.ctx.lineVoomAcceptedMemberIds=()=>['monster'];
+  x.ctx.lineGroupMemberDisplayName=()=> '怪獸';
+  x.ctx.lineGroupMember=()=>({nickname:'怪獸'});
+  x.ctx.lineGroupMessages=[];
+  x.ctx.lineStore={chats:{monster:{messages:[
+    {time:then+2,role:'user',content:'臺北車站碰面',roleOwner:'player:P1'},
+    {time:then+4,role:'assistant',content:'最終決定去北投',roleOwner:'player:P1'}]}}};
+  x.put('g',[row('說好淡水集合',then+1),row('改到西門',then+3)]);
+  const order=/淡水集合.*臺北車站碰面.*改到西門.*北投/s;
+  assert.match(x.recall('monster','集合','h'),order);
+  x.ctx.lineWitnessDateScenes=id=>id==='monster'?[{time:then+5,score:5,text:'約會時去喝了琥珀奶茶'}]:[];
+  await x.send('h','昨天的琥珀奶茶呢？');
+  assert.match(prompt('monster'),order);
+  assert.match(prompt('monster'),/去喝了琥珀奶茶/);
+  assert.doesNotMatch(prompt(c),/去喝了琥珀奶茶|北投|臺北車站碰面/);
+  await x.send(c,'琥珀奶茶真的好喝');
+  assert.doesNotMatch(prompt(c),/去喝了琥珀奶茶|北投|臺北車站碰面/);
 });
 test('mixed groups use only the merchant when recalling legacy purchase notices',async()=>{
   const x=open(),cat=catalog();cat.groups.g.members=[a,'monster'];x.seed(cat);
@@ -305,7 +359,7 @@ test('mixed groups give legacy conversations only to the original fixed particip
     {id:'q',createdAt:72,author:'you',text:'其他帳號的留言',roleOwner:'player:P2',comments:[]}];
   x.ctx.lineStore={chats:{monster:{messages:[row('未歸戶的私聊'),row('怪獸的私聊',2,{roleOwner:'player:P1'})]}}};
   x.ctx.lineGroupMessages=[row('未歸戶的群聊'),row('怪獸看過的群聊',3,{roleOwner:'player:P1'})];
-  x.ctx.buildDateMemoryRecallContext=id=>id==='monster'?'怪獸的約會':'';
+  x.ctx.lineWitnessDateScenes=id=>id==='monster'?[{time:68,score:0,text:'怪獸的約會'}]:[];
   x.put(a,[row('個人行程')]);await x.send('g','週末 VOOM 留言');
   assert.match(prompt(a),/個人行程/);assert.doesNotMatch(prompt('monster'),/個人行程/);
   assert.doesNotMatch(prompt('monster'),/其他帳號的留言/);

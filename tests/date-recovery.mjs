@@ -15,7 +15,7 @@ const source=[
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
   part('  function dateBaseKey()', '  function renderDateApp()'),
   '({base:dateBaseKey,key:dateStorageKey,history:readDateHistoryRecords,ledger:dateClaimsKey,archive:archiveDateScene,',
-  'open:openDateApp,finish:finishDateScene,save:persistDate,recall:buildDateMemoryRecallContext,',
+  'open:openDateApp,finish:finishDateScene,save:persistDate,recall:buildDateMemoryRecallContext,witness:lineWitnessDateScenes,',
   'state:readDateRelationshipMemory,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload})'
 ].join('\n');
 const date=(archiveId,text=archiveId,extra={})=>({
@@ -148,4 +148,71 @@ test('story reset and storage failures never resurrect an older scene or overwri
   assert.equal(api.archive(date('new','new',{key:own,roleOwner:ctx.scope})),null);
   assert.equal(ctx.localStorage.getItem(own+':history-v1'),'malformed');
   assert.equal(warnings.length,2);
+});
+
+test('full replays survive the old 60-visit limit and a failed write leaves the current scene and all older visits intact',()=>{
+  const {api,ctx,own,seed,ids,get,warnings}=device();
+  seed(own,Array.from({length:74},(_,i)=>date('old'+i,'完整原文'+i,{endedAt:i+1})));
+  const scene=date('fresh','最新場景',{key:own,roleOwner:ctx.scope});
+  api.save(scene);ctx.full=true;
+  assert.equal(api.archive(scene),null);
+  assert.equal(ids().length,74);
+  assert.equal(get(own).turns[0].content,'最新場景');
+  assert.match(warnings[0],/空間/);
+  ctx.full=false;assert.ok(api.archive(scene));
+  assert.equal(ids().length,75);
+  assert.equal(api.history().find(r=>r.archiveId==='old0').turns[0].content,'完整原文0');
+  assert.ok(api.archive(scene));assert.equal(ids().length,75);
+});
+
+test('a date witness finds a clue deep in the dialogue, its reply, later change, and the actual ending',()=>{
+  const {api,seed,own}=device();
+  const turns=['雨'.repeat(7900)+'藍色渡輪票收在哪裡？'+'風'.repeat(2000),'交給櫃檯了。',
+    '繼續','海'.repeat(7100)+'後來改到週日下午，票已經退了。'+'燈'.repeat(400),
+    '我跟你說再見','夜'.repeat(6600)+'最後在月台互相揮手。'].map((content,i)=>({role:i%2?'assistant':'user',content}));
+  seed(own,[date('then','',{turns}),date('new','剛去買唱片',{endedAt:390})]);
+  const query='还记得蓝色渡轮票吗？';
+  const found=api.witness(alias,query,false);
+  assert.ok(found[0].score>0);assert.equal(found[0].time,300);
+  assert.equal(found[1].score,0);assert.equal(found[1].time,390);
+  assert.ok(found.every(r=>r.text.length<=600&&!/[\r\n]/.test(r.text)));
+  for(const text of [found[0].text,api.recall(lead,false,query,false)]){
+    for(const part of ['花蓮','藍色渡輪票','交給櫃檯','改到週日下午','最後在月台'])assert.ok(text.includes(part),part);
+  }
+  const recent=api.witness(lead,'還記得上次約會嗎？');
+  assert.equal(recent.length,1);assert.equal(recent[0].score,0);assert.match(recent[0].text,/買唱片/);
+});
+
+test('early personal and shared notes remain retrievable only by eligible witnesses, across scopes and resets',()=>{
+  const {api,ctx,own}=device();
+  const scene=date('both','兩人逛街',{key:own,roleOwner:ctx.scope,ids:[lead,'monster'],linePersonal:{}});
+  for(let i=0;i<23;i++)api.update(scene,{sceneSummary:i?'普通場景'+i:'紫藤隧道',characters:[
+    {characterId:lead,notableMemory:i?'其他想法'+i:'想買楓糖餅乾'},
+    {characterId:'monster',notableMemory:'他自己的秘密'}
+  ]});
+  scene.turns[0].summary='雲'.repeat(360)+'孔雀明信片';
+  scene.turns.push({role:'assistant',content:'回家',privateSummary:true,summary:'保密消息'});
+  const record=api.archive(scene);assert.ok(record);
+  for(const clue of ['紫藤隧道','孔雀明信片','楓糖餅乾']){
+    const [hit]=api.witness(lead,clue);
+    assert.ok(hit.score>0,clue);assert.ok(hit.text.includes(clue),clue);
+    assert.doesNotMatch(hit.text,/他自己的秘密|保密消息/);
+  }
+  assert.equal(api.witness('monster','楓糖餅乾')[0].score,0);
+  assert.doesNotMatch(api.witness('monster','楓糖餅乾')[0].text,/楓糖餅乾/);
+  assert.doesNotMatch(api.recall('',true,'楓糖餅乾',false,[lead,'monster']),/楓糖餅乾|他自己的秘密|保密消息/);
+  assert.equal(api.witness('unknown','紫藤隧道').length,0);
+  ctx.scope='player:bob';assert.equal(api.witness(lead,'紫藤隧道').length,0);
+  ctx.scope='player:alice';ctx.story='other';assert.equal(api.witness(lead,'紫藤隧道').length,0);
+  ctx.story='first';ctx.reset=record.endedAt;assert.equal(api.witness(lead,'紫藤隧道').length,0);
+});
+
+test('active witness uses completed turns only and can be excluded',()=>{
+  const {api,ctx,own}=device();
+  ctx.dateScene=date('active','一起聽現場',{key:own,roleOwner:ctx.scope,draft:'草稿',unfinished:{text:'未完成'},
+    linePersonal:{[lead]:{roleOwner:'player:bob',notes:['別人的秘密']}}});
+  assert.equal(api.witness(lead,'現場',false).length,0);
+  const [item]=api.witness(lead,'現場');
+  assert.match(item.text,/一起聽現場/);
+  assert.doesNotMatch(item.text,/草稿|未完成|別人的秘密/);
 });

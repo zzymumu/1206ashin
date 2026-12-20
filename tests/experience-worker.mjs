@@ -92,6 +92,65 @@ test('private tone ignores malformed fields, unknown speakers and unrelated chat
   assert.doesNotMatch(privateChat.prompt,/本輪個別語氣/);
 });
 
+test('a single band speaker remembers an ordinary changed plan across rooms without a stale mood',async t=>{
+  const send=provider(t);
+  const text='週一 私聊 玩家：我們和好了。原先約六點。\n'+ '舊'.repeat(860)+'\n週二 練團群 玩家：改成八點在藍色天橋碰面';
+  const body={...group,groupPrivateRecall:{id:'ashin',kind:'continuity',text},
+    groupPrivateMoods:[{id:'ashin',state:'tense'}]};
+  const respond=()=>({messages:[outsider,{...allowed,text:'改成八點在藍色天橋碰面。時間我記得'}]});
+  const result=await send(body,respond);
+  assert.match(result.prompt,/原先約六點[\s\S]*改成八點在藍色天橋碰面/);
+  assert.match(result.prompt,/以最新確認的內容為準/);
+  assert.doesNotMatch(result.prompt,/剛從私聊回到群組|本輪個別語氣|只供本輪發言者回想的私訊/);
+  assert.deepEqual(result.data.groupMessages,[{speaker:'ashin',text:'時間我記得'}]);
+  const open=await send({...body,groupRecallSpeakers:['ashin','masa']},respond);
+  assert.doesNotMatch(open.prompt,/原先約六點|改成八點在藍色天橋碰面/);
+  const hidden=await send({...body,groupPrivateRecall:{...body.groupPrivateRecall,text:text+'\n後來討論離婚'}},
+    ()=>({messages:[{...allowed,text:'離婚呢？'}]}));
+  assert.doesNotMatch(hidden.data.groupMessages[0].text,/離婚/);
+});
+
+test('custom group continuity is private to the same speaker and keeps the rest of a safe reply',async t=>{
+  const send=provider(t);
+  const memory='【你與玩家的共同經歷】\n私聊 玩家：上週六咖啡店的白色信封\n樂團群 玩家：後來說改週日了\n\n【其他回憶】電影院';
+  const body={roleFriendChat:true,roleGroup:true,members:[{id:'a',name:'小夏'},{id:'b',name:'阿德'}],
+    memberMemories:{a:memory},transcript:[{speaker:'user',text:'還照原來的嗎',visibleTo:['a','b']}]};
+  const reply=await send(body,()=>({replies:[{speaker:'a',text:'上週六咖啡店的白色信封。記得有改過'},
+    {speaker:'b',text:'我不清楚'}]}));
+  assert.equal(reply.count,2);
+  const requests=JSON.parse(reply.prompt).map(turn=>JSON.stringify(turn));
+  assert.equal(requests.filter(req=>req.includes('白色信封')).length,1);
+  assert.equal(requests.filter(req=>req.includes('以最新確認的內容為準')).length,1);
+  assert.doesNotMatch(reply.prompt,/剛從私聊回到群組/);
+  assert.equal(reply.data.roleReplies.find(row=>row.speaker==='a').text,'記得有改過');
+});
+
+test('direct chats keep cross-room changes once in the live context after the reusable prefix',async t=>{
+  const send=provider(t);
+  const history=Array.from({length:48},(_,i)=>({role:i%2?'assistant':'user',content:'日常聊天'+i}));
+  const messages=[...history,{role:'user',content:'到時還照舊嗎'}];
+  const make=change=>'【跨聊天室經歷】\n週一 五月天群 玩家：星期日約晚餐\n週二 私聊 玩家：'+change+'\n\n'+
+    '舊資料'.repeat(4200)+'最後補充';
+  for(const characterId of [lead,'stone']){
+    const direct=async change=>{
+      const result=await send({characterId,messages,historyRecallContext:make(change)},()=>'有啊，我記得');
+      const system=JSON.parse(result.prompt)[0].filter(m=>m.role==='system').map(m=>m.content);
+      assert.equal(system.length,2);
+      assert.doesNotMatch(system[0],/跨聊天室經歷|星期日約晚餐/);
+      assert.equal(system[1].split(change).length,2);
+      assert.match(system[1],/以最新確認的內容為準/);
+      assert.match(system[1],/最後補充/);
+      return system[0];
+    };
+    assert.equal(await direct('改約星期二'),await direct('改約星期四'));
+    for (const variant of [{apiConfig:{provider:'openai',apiKey:'offline-only',model:'offline'}},
+      {uploadedSimulatorMode:true,uploadedDocuments:[{text:'自訂角色卡'}]}]) {
+      const result=await send({characterId,messages,historyRecallContext:make('改在公園'),...variant},()=>'記得');
+      assert.equal(result.prompt.split('改在公園').length,2);
+    }
+  }
+});
+
 test('an empty, duplicate, or unknown speaker set cannot widen access', async t => {
   const send = provider(t);
   for (const ids of [null, [], ['monster','monster'], ['ashin','unknown'], 'monster']) {

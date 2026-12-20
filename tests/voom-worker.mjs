@@ -101,3 +101,45 @@ test('all five authors have distinct post directions without private-chat format
   assert.ok(custom.system.includes('自訂人設優先'));
   assert.ok(!custom.system.includes('照你自己的聯想走'));
 });
+
+test('VOOM posts, reactions and replies use only the author’s current public voice',async t=>{
+  const send=harness(t);
+  for(const id of [ash,'monster','masa','stone','guanyou']){
+    const other=id==='monster'?ash:'monster';
+    const linePersonas={
+      [id]:{personality:'慢熱、對細節很有耐心',style:'只用三五個字。私下叫她「小鹿」。',
+        worldbook:'提起日常喜歡先講聲音。\n秘密：玩家懷孕，暗號是藍橘子。\n【私密】\n明年要移居北海道。\n語氣：語尾停得很乾脆。'},
+      [other]:{style:'不屬於這位作者的口頭禪'}
+    };
+    const {system,status,data}=await send({...turn('post',id),linePersonas});
+    assert.equal(status,200,data.error);
+    for(const value of ['慢熱','三五個字','先講聲音','停得很乾脆','只寫一個新變化','當地時間'])assert.ok(system.includes(value),id+' '+value);
+    assert.doesNotMatch(system,/小鹿|藍橘子|明年要移居北海道|不屬於這位作者|人設相符時才參考這個角度/);
+  }
+  const linePersonas={[ash]:{style:'笑點都放在最後半句'}};
+  for(const kind of ['peer','reply','reaction']){
+    const extra={...turn(kind,ash),linePersonas,uploadedSimulatorMode:true,uploadedDocuments:[{name:'角色設定',text:'茶館的獨立設定'}]};
+    const {system,status}=await send(extra,kind==='reply'?'有夠準':JSON.stringify({comment:'有夠準'}));
+    assert.equal(status,200);
+    assert.match(system,/笑點都放在最後半句/);
+    assert.match(system,/茶館的獨立設定/);
+  }
+  const wrong=await send({...turn('post',ash),characterId:'stone',linePersonas});
+  assert.doesNotMatch(wrong.system,/笑點都放在最後半句/);
+});
+
+test('private names, dates and secrets cannot become public posts or comments, even when short',async t=>{
+  const send=harness(t);
+  const linePersonas={[lead]:{worldbook:'用日常短句。\n私下叫她「小鹿」。\n秘密：懷孕。'}};
+  for(const kind of ['post','reply','reaction','peer']){
+    for(const text of ['小鹿，今天很開心','懷孕了耶','車站北邊見']){
+      const extra={...turn(kind),linePersonas};
+      extra.voomTurn.recall='上次約會在車站北邊等人';
+      const out=await send(extra,kind==='post'||kind==='reply'?text:JSON.stringify({comment:text}));
+      assert.equal(out.status,502,text);
+      assert.equal(out.data.reply,undefined);
+    }
+  }
+  const safe=await send({...turn('reaction'),linePersonas},JSON.stringify({comment:'今天有風',privateMessage:'小鹿'}));
+  assert.equal(JSON.parse(safe.data.reply).privateMessage,'小鹿');
+});
