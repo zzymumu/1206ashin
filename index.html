@@ -2835,7 +2835,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/photos.css?v=20261213b">
   <link rel="stylesheet" href="assets/photo-sharing.css?v=20261213b">
   <script defer src="assets/photo-sharing.js?v=20261219pass1"></script>
-  <script defer src="assets/photos.js?v=20261216d"></script>
+  <script defer src="assets/photos.js?v=20261220secure1"></script>
   <link rel="stylesheet" href="assets/camera.css?v=20261213a">
   <script defer src="assets/camera.js?v=20261213a"></script>
   <link rel="stylesheet" href="assets/wallpaper.css?v=20261216lock1">
@@ -2881,8 +2881,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/line-moment-ui.js?v=20261220zoom1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
   <link rel="stylesheet" href="assets/app-appearance.css?v=20261219photo1">
-  <link rel="stylesheet" href="assets/phone-settings.css?v=20261217move1">
-  <script defer src="assets/phone-settings.js?v=20261219pass1"></script>
+  <link rel="stylesheet" href="assets/phone-settings.css?v=20261220secure1">
+  <link rel="stylesheet" href="assets/phone-security.css?v=20261220secure1">
+  <script src="assets/phone-security.js?v=20261220secure1" data-game="1206"></script>
+  <script defer src="assets/phone-settings.js?v=20261220secure1"></script>
   <script src="assets/app-appearance.js?v=20261216c1"></script>
 </head>
 <body>
@@ -2907,7 +2909,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       <div class="dynamic-island" aria-hidden="true"></div>
       <section class="lock-screen" id="lockScreen">
         <div class="lock-content">
-          <div class="lock-face"><div class="lock-date" id="lockDate">11月28日 星期六</div>
+          <div class="lock-face"><svg class="face-padlock" aria-hidden="true" viewBox="0 0 20 24"><path d="M5 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2.6" fill="none"/><rect x="2.7" y="9.3" width="14.6" height="12" rx="3.2" fill="currentColor"/></svg><div class="lock-date" id="lockDate">11月28日 星期六</div>
           <div class="lock-time" id="lockTime">9:41</div>
           <div class="weather-pill" id="lockWeatherPill"><span id="lockWeatherEmoji"></span><span id="lockWeatherLabel">選擇城市</span></div></div>
         </div>
@@ -2921,6 +2923,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       <section class="passcode-screen" id="passcodeScreen">
         <div class="pass-wrap">
         <div class="passcode-title">輸入密碼</div>
+        <button type="button" id="retryFaceID" aria-label="使用面容 ID 重試" hidden>
+          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 13V9Q4 4 9 4H13M27 4H31Q36 4 36 9V13M36 27V31Q36 36 31 36H27M13 36H9Q4 36 4 31V27M13 14V17M27 14V17M20 14V21Q20 23 18 23M13.5 26Q20 31 26.5 26"/>
+          </svg>
+        </button>
+        <div class="sys-check" role="status" aria-live="polite"><div class="sys-wheel"></div><span>面容 ID</span><button type="button" id="useGamePIN">使用密碼</button></div>
         <div class="passcode-subtitle">解鎖 iPhone</div>
         <div class="dots" id="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
         <div class="passcode-error" id="passcodeError">密碼錯誤，請再試一次</div>
@@ -3055,7 +3063,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   let entered="",activeApp=null,activeLineTab="home",toastTimer=null,phoneTab="favorites",phoneDialDigits="",phoneCallMode=null,phoneCurrentCallId="call_01",phoneCallFiles=[],phoneCallLineIndex=0,phoneCallStartedAt=0,phoneCallTimer=null,phoneCallAttemptTimer=null,phoneCallAttemptToken=0,phoneRingtoneAudio=null,phoneCallAudio=null,phoneCallMuted=false,phoneCallRecorded=false,phoneCallDirection="outgoing",phoneCallKeypadOpen=false,phoneCallAwaitingReply=false,phoneCallReplySent=false;
   let wallpaperDBPromise=null,wallpaperDBConnection=null;
   const wallpaperObjectUrls={lock:null,home:null};
-  const passcode="1206";
+  const phoneSecurity=window.PhoneSecurity;
   const iconSvg={
     "apple-store":`<img class="app-icon-image" src="assets/store/apple-store.webp" alt="" draggable="false">`,
     boutique:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ecrin-red" x1="0" x2=".35" y1="0" y2="1"><stop stop-color="#ac414a"/><stop offset=".55" stop-color="#832331"/><stop offset="1" stop-color="#570e21"/></linearGradient></defs><path fill="url(#ecrin-red)" d="M0 0h60v60H0z"/><g fill="none" stroke="#ffe8bc" stroke-width="1.55"><path d="M22.6 21v-3.5a7.4 7.4 0 1 1 14.8 0V21"/><path d="M14 19h32l2.2 27a2 2 0 0 1-2 2.2H13.8a2 2 0 0 1-2-2.2z"/></g><path fill="#ffe8bc" d="M22 25h15.5l.4 4.6h-.8Q36 26 33 26h-5v7h3.4q2 0 2-2.5h.8v6h-.8Q33 34 31.4 34H28v7.6h5c3 0 4.3-2 5.1-4h.9L37.8 43H22v-.8q2.5 0 2.5-1.8V27.6q0-1.8-2.5-1.8zM29 23.5l4.1-3.1 1.4 1.6-4.8 2z"/></svg>`,
@@ -3345,8 +3353,67 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function hapticFeedback(duration){
     try{if(navigator&&typeof navigator.vibrate==="function")navigator.vibrate(duration||8)}catch(_){}
   }
-  function showPasscode(){
+  let lockRequest=null, lockReady=false, lockTimer, pinBusy=false, lockRevision=0;
+  const lockHint=lockScreen.querySelector(".unlock-hint");
+  const normalHint=lockHint.textContent;
+  function showLockState(){
+    lockScreen.classList.toggle("secure-face",!!phoneSecurity?.enabled());
+  }
+  showLockState();
+  function resetLockCheck(){
+    showLockState();
+    lockRevision++;
+    pinBusy=false;
+    clearTimeout(lockTimer);
+    lockRequest?.abort();lockRequest=null;
+    lockReady=false;
+    lockScreen.classList.remove("key-accepted","key-pending");
+    lockHint.textContent=normalHint;
+    passcodeScreen.classList.remove("checking-device","key-accepted","shake");
+  }
+  function lockCheckActive(){
+    return passcodeScreen.classList.contains("visible") && !passcodeScreen.classList.contains("unlocking");
+  }
+  async function trySystemUnlock(fromLock=false){
+    if(lockRequest||pinBusy||!phoneSecurity?.enabled())return;
+    if(fromLock && (lockReady||activeApp||lockedCamera||homeScreen.classList.contains("visible")))return;
+    if(!fromLock && !lockCheckActive())return;
+    const current=lockRequest=new AbortController();
+    if(fromLock){
+      lockScreen.classList.add("key-pending");
+      lockHint.textContent="面容 ID";
+    }else{
+      passcodeScreen.classList.add("checking-device");
+    }
+    const ok=await phoneSecurity.authenticate(current.signal);
+    if(current!==lockRequest)return;
+    lockRequest=null;
+    if(fromLock){
+      lockScreen.classList.remove("key-pending");
+      if(document.hidden||activeApp||lockedCamera||homeScreen.classList.contains("visible")||lockCheckActive())return resetLockCheck();
+      if(!ok){resetLockCheck();showPasscode(false);return}
+      lockReady=true;
+      lockScreen.classList.add("key-accepted");
+      lockHint.textContent="向上滑動以打開";
+      hapticFeedback(8);
+      lockTimer=setTimeout(resetLockCheck,12000);
+      return;
+    }
+    if(document.hidden||!lockCheckActive())return resetLockCheck();
+    if(!ok){resetLockCheck();return}
+    pinBusy=true;
+    passcodeScreen.classList.add("key-accepted");
+    hapticFeedback(8);
+    lockTimer=setTimeout(()=>{if(lockCheckActive())finishUnlock()},260);
+  }
+  $("#retryFaceID").addEventListener("click",()=>trySystemUnlock());
+  $("#useGamePIN").addEventListener("click",resetLockCheck);
+  window.addEventListener("pagehide",()=>{resetLockCheck();entered="";updateDots()});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden && lockReady)resetLockCheck()});
+  function showPasscode(auto=true){
     if(passcodeScreen.classList.contains("visible"))return;
+    const authenticated=lockReady && phoneSecurity?.enabled();
+    resetLockCheck();
     lockScreen.style.display="block";
     lockScreen.classList.remove("lock-return");
     lockScreen.classList.add("lock-exit");
@@ -3360,8 +3427,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     passcodeScreen.classList.remove("closing","unlocking","shake");
     passcodeScreen.classList.add("visible");
     entered="";updateDots();$("#passcodeError").classList.remove("show");
+    if(authenticated)finishUnlock();
+    else if(auto===true && phoneSecurity?.enabled())trySystemUnlock();
   }
   function cancelPasscode(){
+    resetLockCheck();
     waitingForGallery=false;
     if(!passcodeScreen.classList.contains("visible"))return;
     passcodeScreen.classList.remove("visible","unlocking");
@@ -3384,45 +3454,63 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     entered="";updateDots();
   }
   function updateDots(){
+    const dots=$("#dots"),count=phoneSecurity?.length()||4;
+    if(dots.children.length!==count)dots.innerHTML='<i class="dot"></i>'.repeat(count);
+    $("#retryFaceID").hidden=!!entered || !phoneSecurity?.enabled();
     document.querySelectorAll("#dots .dot").forEach((dot,i)=>dot.classList.toggle("filled",i<entered.length));
     $("#deletePasscode").hidden=entered.length===0;
     $("#cancelPasscode").hidden=entered.length>0;
   }
-  function enterDigit(d){
-    if(entered.length>=4)return;
+  async function enterDigit(d){
+    if(!lockCheckActive() || pinBusy || lockRequest || !/^[0-9]$/.test(d))return;
+    const size=phoneSecurity?.length()||4;
+    if(entered.length>=size)return;
     entered+=d;updateDots();
-    if(entered.length===4){
-      if(entered===passcode){
-        if(waitingForGallery){
-          waitingForGallery=false;
-          passcodeScreen.classList.remove("visible","unlocking","closing","shake");
-          entered="";updateDots();
-          lockScreen.classList.remove("lock-exit","lock-return");
-          lockScreen.style.display="block";
-          openWallpaperStudio("gallery");
-          return;
-        }
-        $("#status").classList.add("show-time");
-        homeScreen.classList.add("visible");
-        getPhoneJournals()?.wake();
-        updateStatusForWallpaper("home");
-        passcodeScreen.classList.remove("closing");
-        passcodeScreen.classList.add("unlocking");
-        const onUnlock=e=>{
-          if(e.target!==passcodeScreen||e.animationName!=="passcodeUnlock")return;
-          passcodeScreen.classList.remove("visible","unlocking");
-          passcodeScreen.removeEventListener("animationend",onUnlock);
-          entered="";updateDots();
-        };
-        passcodeScreen.addEventListener("animationend",onUnlock);
-      }else{
-        $("#passcodeError").classList.add("show");
-        passcodeScreen.classList.add("shake");hapticFeedback(18);
-        setTimeout(()=>{entered="";updateDots();$("#passcodeError").classList.remove("show");passcodeScreen.classList.remove("shake")},650);
-      }
-    }
+    if(entered.length!==size)return;
+    const revision=lockRevision;
+    pinBusy=true;
+    let ok=false, warning="密碼錯誤，請再試一次";
+    try {ok=await phoneSecurity.verify(entered)}
+    catch {warning="無法驗證密碼，請重新整理"}
+    if(revision!==lockRevision || !lockCheckActive())return;
+    if(ok===true){finishUnlock();return}
+    $("#passcodeError").textContent=warning;
+    $("#passcodeError").classList.add("show");
+    passcodeScreen.classList.add("shake");hapticFeedback(18);
+    lockTimer=setTimeout(()=>{
+      pinBusy=false;entered="";updateDots();
+      $("#passcodeError").classList.remove("show");passcodeScreen.classList.remove("shake");
+    },650);
   }
-  function deleteDigit(){if(!entered.length)return;entered=entered.slice(0,-1);updateDots();$("#passcodeError").classList.remove("show")}
+  function deleteDigit(){
+    if(pinBusy||!entered.length)return;
+    entered=entered.slice(0,-1);updateDots();$("#passcodeError").classList.remove("show")
+  }
+  function finishUnlock(){
+    resetLockCheck();
+    if(waitingForGallery){
+      waitingForGallery=false;
+      passcodeScreen.classList.remove("visible","unlocking","closing","shake");
+      entered="";updateDots();
+      lockScreen.classList.remove("lock-exit","lock-return");
+      lockScreen.style.display="block";
+      openWallpaperStudio("gallery");
+      return;
+    }
+    $("#status").classList.add("show-time");
+    homeScreen.classList.add("visible");
+    getPhoneJournals()?.wake();
+    updateStatusForWallpaper("home");
+    passcodeScreen.classList.remove("closing");
+    passcodeScreen.classList.add("unlocking");
+    const onUnlock=e=>{
+      if(e.target!==passcodeScreen||e.animationName!=="passcodeUnlock")return;
+      passcodeScreen.classList.remove("visible","unlocking");
+      passcodeScreen.removeEventListener("animationend",onUnlock);
+      entered="";updateDots();
+    };
+    passcodeScreen.addEventListener("animationend",onUnlock);
+  }
   let touchStartX=0,touchStartY=null,lockMoved=false,suppressLockClick=false;
   function releaseLockDrag(){
     touchStartY=null;lockMoved=false;
@@ -3463,7 +3551,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   document.addEventListener("visibilitychange",releaseLockDrag);
   $("#lockScreen").addEventListener("click",e=>{
     if(suppressLockClick){suppressLockClick=false;return}
-    if(!e.target.closest("button"))showPasscode();
+    if(!e.target.closest("button")){
+      if(phoneSecurity?.enabled())trySystemUnlock(true);
+      else showPasscode();
+    }
   });
   $("#keypad").addEventListener("pointerdown",e=>{
     const b=e.target.closest(".key");if(!b)return;
@@ -3517,6 +3608,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   document.addEventListener("visibilitychange",cancelWallHold);
   lockScreen.addEventListener("contextmenu",e=>{if(!e.target.closest("button"))e.preventDefault()});
   function openLockCamera(){
+    resetLockCheck();
     cancelWallHold();waitingForGallery=false;
     if(activeApp||lockedCamera||passcodeScreen.classList.contains("visible")||homeScreen.classList.contains("visible"))return;
     lockedCamera=true;
@@ -15007,7 +15099,7 @@ function linePageHtml(){
   function phonePhotoAPI(){
     return {
       appWindow,openWallpaperDB,ensureStarterPhotos,newPhotoId,readBlobAsArrayBuffer,
-      wallpaper:handleWallpaperFile,verify:code=>code===passcode,
+      wallpaper:handleWallpaperFile,verify:code=>phoneSecurity.verify(code),pinLength:()=>phoneSecurity.length(),
       isStarter:id=>PHOTO_STARTER_SEEDS.some(item=>item.id===id),
       inStory:record=>record.album!=="shared"||(record.storyId||"default")===lineActiveStoryId
     };
@@ -19010,7 +19102,7 @@ function bshopProductCard(id,item){
     updateStatusForWallpaper("home");
   }
   window.__phoneGoHome=()=>goHome();
-  function lockPhone(){appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.XPhone?.close();window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
+  function lockPhone(){resetLockCheck();appWindow.querySelector(".pet-app-frame,.town-app-frame,.pier-app-frame")?.remove();window.LineAvatarCrop?.dismiss();window.PhoneWallpaper?.dismiss();waitingForGallery=false;lockedCamera=false;window.XPhone?.close();window.NovelSimulator?.close();window.DateBook?.unmount();window.StoryBook?.close?.();window.LineShare?.close();window.PhoneMaps?.close();weatherApp?.close();deviceClock?.unmount();closePhoneNotes();if(disposePhotos){disposePhotos();disposePhotos=null}if(activeApp==="voice-memos")window.VoiceMemoApp?.stop();releasePhoneCamera?.();appWindow.classList.remove("visible");window.AppAppearance?.enter(appWindow,null);homeScreen.classList.remove("visible");activeApp=null;$("#status").classList.remove("show-time");lockScreen.style.display="block";passcodeScreen.classList.remove("visible");entered="";updateDots();updateStatusForWallpaper("lock")}
   function launchApp(id){homeScreen.classList.remove("visible");renderApp(id)}
   // Derive list, picker and local search from the same set of accessible rooms.
   const lineCameraGlyph='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.6 6.6h2.9L9 4.1h6l1.5 2.5h2.9a2.6 2.6 0 0 1 2.5 2.6v8.1a2.6 2.6 0 0 1-2.6 2.6H4.7a2.6 2.6 0 0 1-2.6-2.6V9.2a2.6 2.6 0 0 1 2.5-2.6Z"/><circle cx="12" cy="13" r="4.05"/></svg>';

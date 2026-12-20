@@ -1,6 +1,7 @@
 // Settings is isolated from iOS. Radio switches only change the simulated phone.
 (() => {
   "use strict";
+  const facePath = "M5 10V8a3 3 0 0 1 3-3h2m10 0h2a3 3 0 0 1 3 3v2m0 10v2a3 3 0 0 1-3 3h-2m-10 0H8a3 3 0 0 1-3-3v-2m5.5-9.5V13m9-2.5V13m-4.3-2.5V16q0 1-1 1h-.5m-3 2q4.3 4 8.6 0";
   const tiles = (() => {
   // Each glyph is a separate image so both search and the list can reuse it.
   const blue = ["#50afff","#0088ff"], green = ["#72dd87","#34c759"];
@@ -46,6 +47,7 @@
       repeat(12,i=>rotate(30*i,'<ellipse cx="15" cy="10.3" rx="3.45" ry="5.95" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-width=".8" stroke-opacity=".87"/>'))+circle(15,15,2.22)),
     lock: tile(indigo,
       line("M10.36 14V11a4.64 4.64 0 0 1 9.28 0v3",2.15)+rect(7.55,12.9,14.9,10.9,2.55)),
+    security: tile(["#55e086","#10bb52"],line(facePath,1.8)),
     notifications: tile(red,
       path("M13.55 6.95a1.47 1.47 0 1 1 2.9 0c3.86.97 4.61 4.6 4.84 8.18.09 1.51.94 2.46 1.67 3.52.79 1.05.18 2.14-1.02 2.14H8.06c-1.2 0-1.81-1.09-1.02-2.14.73-1.06 1.58-2.01 1.67-3.52.23-3.58.98-7.21 4.84-8.18ZM12.37 22h5.26a2.7 2.7 0 0 1-5.26 0")),
     ai: tile(["#50cef5","#6f82ff","#a55aff","#fa59a6","#ff9273"],
@@ -88,7 +90,7 @@
   const labels = {
     account:"Apple 帳號", backup:"備份與移轉", ai:"AI 模型設定", flight:"飛航模式", wifi:"Wi-Fi", bluetooth:"藍牙",
     cell:"行動服務", hotspot:"個人熱點", battery:"電池", general:"一般", about:"關於本機",
-    display:"螢幕顯示與亮度", wallpaper:"背景圖片", lock:"鎖定螢幕", notifications:"通知",
+    display:"螢幕顯示與亮度", wallpaper:"背景圖片", lock:"鎖定螢幕", security:"面容 ID 與密碼", notifications:"通知",
     apps:"App", reset:"劇情初始化", profile:"LINE 個人資料", alerts:"LINE 主動訊息", time:"日期與時間"
   };
   const icons = {account:"general",about:"general",time:"general",profile:"apps",alerts:"notifications"};
@@ -100,10 +102,11 @@
     cell:"行動數據 流量 蜂窝网络",hotspot:"热点",battery:"电池 低耗電模式",general:"通用 general",
     about:"关于本机 裝置 名稱",display:"顯示與亮度 外觀 深色模式 淺色模式 显示与亮度 夜间 暗黑 深色 浅色 跟隨系統 跟随系统 自动 light dark system",
     wallpaper:"桌布 牆紙 墙纸 壁纸 壁紙 背景图片 主畫面 wallpaper",lock:"鎖屏 锁屏 锁定屏幕",
+    security:"Face ID Touch ID 臉部辨識 面容识别 人脸 面容ID与密码 改密碼 更改密碼 修改密码 变更密码 锁屏密码 鎖屏密碼 解鎖 解锁 通行密鑰 passcode",
     notifications:"LINE 訊息 消息",profile:"頭像 头像 暱稱 昵称",reset:"重置 清除 重設 剧情初始化",apps:"應用程式 软件"
   };
   const normalize = v => v.normalize("NFKC").toLowerCase().replace(/[\s-]/g,"");
-  const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","apps"],["backup","reset"]];
+  const groups = [["flight","wifi","bluetooth","cell","hotspot","battery"],["general","display","wallpaper","lock"],["notifications","security","apps"],["backup","reset"]];
   const sub = {backup:"general",about:"general",time:"general",profile:"account",alerts:"notifications"};
   const boolKeys = ["flight","wifi","bluetooth","cell","hotspot","lowPower","wifiBeforeFlight"];
   const appearanceLabels = {light:"淺色",dark:"深色",system:"跟隨系統"};
@@ -351,6 +354,198 @@
   }
 
 
+
+  function securityPage(host,page) {
+    const auth=window.PhoneSecurity, box=page.querySelector(".ps-security");
+    const title=page.querySelector(".ps-nav h2"), backButton=page.querySelector('[data-ps="back"]');
+    const face='<svg class="ps-face" width="70" height="70" viewBox="2 2 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="'+facePath+'"/></svg>';
+    const row=(id,label)=>'<button type="button" class="ps-row" data-sec="'+id+'">'+label+'</button>';
+    const note=msg=>'<p class="ps-info">'+msg+'</p>';
+    const section=rows=>'<div class="ps-section">'+rows+'</div>';
+    const find=s=>box.querySelector(s);
+    const codeLabels={gate:"輸入鎖定螢幕密碼",old:"輸入舊密碼",new:"輸入新密碼",repeat:"確認新密碼"};
+    const keys=["","", "ABC","DEF","GHI","JKL","MNO","PQRS","TUV","WXYZ"];
+    const keypad='<div class="ps-pin-pad" role="group" aria-label="數字鍵盤">'+
+      [1,2,3,4,5,6,7,8,9,0].map(n=>'<button type="button" data-digit="'+n+'" aria-label="'+n+'">'+n+'<small aria-hidden="true">'+keys[n]+'</small></button>').join("")+
+      '<button type="button" data-sec="delete" aria-label="刪除最後一位">'+path("M21 5H9L2 12l7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Zm-10 4 6 6m0-6-6 6",25)+'</button></div>';
+    let step="",digits="",old="",pending="",size=6,busy=false,closed=false,revision=0,enrollment;
+    const active=()=>!closed&&box.isConnected&&host.classList.contains("visible");
+    function render(key,heading,html){
+      revision++;
+      step=key;
+      digits="";
+      busy=false;
+      box.dataset.step=key;
+      title.textContent=heading;
+      box.innerHTML=html;
+      page.scrollTop=0;
+      backButton.setAttribute("aria-label",codeLabels[key]?"取消":"返回");
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+    }
+    const alertText='<p role="alert" class="ps-info"></p>';
+    function warn(message){
+      const error=find("[role=alert]");
+      error.textContent=message;
+      const marks=find(".ps-pin-dots");
+      if(marks && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+        marks.animate([0,9,-8,7,-4,0].map(x=>({transform:"translateX("+x+"px)"})),320);
+      }
+    }
+    function main(success=""){
+      pending=old="";
+      const on=auth.enabled();
+      const action='<button type="button" class="ps-row ps-switch" role="switch" aria-checked="'+on+'" data-sec="'+(on?"disable":"enable")+'"><span>解鎖 iPhone</span><i class="ps-toggle"></i></button>';
+      render("main",labels.security,
+        '<div class="ps-face-header">'+face+'<strong>面容 ID</strong><p>從鎖定畫面向上滑動，使用裝置的通行密鑰解鎖。</p></div>'+
+        '<h3>使用面容 ID 來執行以下操作</h3>'+section(action)+
+        note(on?"也可以輸入遊戲的鎖定螢幕密碼解鎖。":"裝置會決定使用面容 ID、Touch ID 或裝置密碼。")+
+        '<h3>鎖定螢幕密碼</h3>'+section(row("change","更改密碼"))+note("密碼只用於這部遊戲手機，與 LINE 和備份密碼分開。")+
+        alertText+'<div class="ps-sec-status" role="status"></div>');
+      if(success)find('[role="status"]').innerHTML=path("M5 12l4 4 10-10",19)+esc(success);
+    }
+    function intro(){
+      render("intro","設定面容 ID",
+        '<div class="ps-face-header">'+face+'<strong>使用通行密鑰解鎖</strong><p>接下來，請在系統視窗中建立通行密鑰。</p></div>'+
+        section('<div class="ps-sec-copy">由裝置使用面容 ID、Touch ID 或裝置密碼驗證身分。遊戲不會取得你的臉部資料、指紋或裝置密碼。</div>')+
+        note("新裝置需要重新設定。請記住遊戲的鎖定螢幕密碼，方便在驗證取消時解鎖。")+alertText+
+        '<button type="button" class="ps-enroll" data-sec="enroll" disabled>正在檢查裝置⋯</button>');
+      const rev=revision;
+      Promise.resolve().then(()=>auth.available()).catch(()=>false).then(ok=>{
+        if(!active()||rev!==revision)return;
+        const button=find(".ps-enroll");
+        button.disabled=!ok;
+        button.textContent=ok?"繼續":"無法設定面容 ID";
+        if(!ok)warn("目前的裝置或瀏覽器不支援通行密鑰。你仍可使用遊戲密碼解鎖。");
+      });
+    }
+    async function enroll(){
+      const rev=revision;
+      const button=find(".ps-enroll");
+      const controller=enrollment=new AbortController();
+      busy=button.disabled=true;
+      button.textContent="等待系統驗證⋯";
+      find("[role=alert]").textContent="";
+      try{
+        const done=await auth.enable(controller.signal);
+        if(!active()||rev!==revision)return;
+        if(done)main("已開啟解鎖");
+        else throw Error("未完成設定，請再試一次。");
+      }catch(e){
+        if(!active()||rev!==revision)return;
+        busy=button.disabled=false;
+        button.textContent="再試一次";
+        warn(e?.message||"未完成設定，請再試一次。");
+      }finally{if(controller===enrollment)enrollment=null}
+    }
+    const length=()=>step==="new"||step==="repeat"?size:auth.length();
+    function dots(){
+      const group=find(".ps-pin-dots");
+      group.setAttribute("aria-label","已輸入 "+digits.length+" 位，共 "+length()+" 位");
+      [...group.children].forEach((el,i)=>el.classList.toggle("ps-filled",i<digits.length));
+      find('[data-sec="delete"]').disabled=!digits;
+    }
+    function pin(next){
+      const hint=next==="new"?"請勿使用真實手機或銀行的密碼。":next==="repeat"?"再次輸入剛才設定的 "+size+" 位數密碼。":"請輸入目前的遊戲密碼。";
+      step=next;
+      render(next,next==="gate"?"輸入密碼":"更改密碼",
+        '<div class="ps-pin-copy"><strong>'+codeLabels[next]+'</strong>'+note(hint)+
+        '<div class="ps-pin-dots" aria-live="polite" role="img">'+'<i></i>'.repeat(length())+'</div>'+alertText+
+        (next==="new"?'<button type="button" data-sec="options">密碼選項</button>':'')+'</div>'+keypad);
+      dots();
+    }
+    function options(){
+      render("options","密碼選項",section([6,4].map(n=>row(n,n+" 位數密碼"+(n===size?path("M4 12l5 5 11-11",20):""))).join(""))+
+        note("選擇新密碼的位數。"));
+    }
+    async function digit(n){
+      if(busy||!codeLabels[step]||digits.length>=length())return;
+      find("[role=alert]").textContent="";
+      digits+=n;dots();
+      if(digits.length!==length())return;
+      if(step==="new"){pending=digits;pin("repeat");return}
+      if(step==="repeat"&&digits!==pending){
+        pending="";pin("new");warn("兩次密碼不相同，請重新設定。");return;
+      }
+      const rev=revision;
+      busy=true;
+      try{
+        if(step==="repeat"){
+          const saved=await auth.change(old,pending);
+          if(!active()||revision!==rev)return;
+          main(saved?"已更改密碼":"");
+          if(!saved)warn("無法更改密碼，請再試一次。");
+          return;
+        }
+        const ok=await auth.verify(digits);
+        if(!active()||revision!==rev)return;
+        if(!ok){
+          busy=false;digits="";dots();warn("密碼錯誤，請再試一次。");return;
+        }
+        if(step==="gate")main();
+        else{old=digits;size=6;pin("new")}
+      }catch(e){
+        if(!active()||revision!==rev)return;
+        if(step==="repeat")main();
+        else{busy=false;digits="";dots()}
+        warn(e?.message||"無法驗證密碼，請再試一次。");
+      }
+    }
+    function erase(){
+      if(!busy&&digits){digits=digits.slice(0,-1);dots()}
+    }
+    function click(e){
+      const b=e.target.closest("button");if(!b||b.disabled||busy||!active())return;
+      if(b.dataset.digit)return digit(b.dataset.digit);
+      switch(b.dataset.sec){
+        case "change":return pin("old");
+        case "enable":return intro();
+        case "disable":
+          try{auth.disable();main("已關閉解鎖")}
+          catch(e){warn(e?.message||"無法關閉解鎖。")}
+          return;
+        case "enroll":return enroll();
+        case "delete":return erase();
+        case "options":return options();
+        case "4":case "6":size=Number(b.dataset.sec);return pin("new");
+      }
+    }
+    function key(e){
+      if(!active()||e.isComposing||e.metaKey||e.altKey||e.ctrlKey)return;
+      if(e.key==="Escape")backButton.click();
+      else if(codeLabels[step]&&/^[0-9]$/.test(e.key)){if(!e.repeat)digit(e.key)}
+      else if(codeLabels[step]&&e.key==="Backspace")erase();
+      else return;
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+    function back(){
+      if(step==="main"||step==="gate")return false;
+      if(step==="repeat"&&busy)return true;
+      if(step==="options"){pin("new");return true}
+      enrollment?.abort();
+      main();return true;
+    }
+    function close(){
+      if(closed)return;
+      closed=true;
+      enrollment?.abort();
+      old=pending=digits="";
+      observer.disconnect();
+      window.removeEventListener("keydown",key,true);
+      window.removeEventListener("pagehide",close);
+      box.removeEventListener("click",click);
+      box.replaceChildren();
+    }
+    const observer=new MutationObserver(()=>{if(!active())close()});
+    observer.observe(host,{childList:true,attributes:true,attributeFilter:["class","data-app"]});
+    window.addEventListener("keydown",key,true);
+    window.addEventListener("pagehide",close);
+    box.addEventListener("click",click);
+    if(auth)pin("gate");
+    else render("gate",labels.security,note("無法載入鎖定螢幕設定，請重新整理。"));
+    return {back,close};
+  }
+
   function mount(host, env) {
     const appearance=window.AppAppearance;
     host.addEventListener("appearancechange",refreshAppearance);
@@ -397,6 +592,7 @@
       battery:()=>pack(toggle("lowPower","低耗電模式"))+text("此設定不會調整裝置亮度或限制背景活動。"),
       general:()=>pack(row("about"))+pack(row("time"))+pack(row("backup")+row("reset")),
       backup:()=>'<section class="ps-backup"></section>',
+      security:()=>'<section class="ps-security"></section>',
       about:()=>pack(info("名稱",title+" 的 iPhone")+info("機型名稱","iPhone · "+env.phone)+info("語言","繁體中文")),
       time:()=>pack(info("自動設定","開啟")+info("時區",esc(Intl.DateTimeFormat().resolvedOptions().timeZone||"裝置時區"))),
       display:()=>'<h3>外觀</h3>'+pack(
@@ -420,7 +616,7 @@
     const root=host.querySelector(".ps-root"),q=s=>root.querySelector(s);
     const page=q(".ps-page"),results=q(".ps-items"),input=q("input"),find=q(".ps-find"),bar=q(".ps-title");
     const history=[];
-    let current="", previousScroll=0, backupPage;
+    let current="", previousScroll=0, detailPage;
     const search = () => root.classList.contains("ps-searching");
     function restoreKeyboard(){
       root.style.removeProperty("--keyboard");
@@ -438,9 +634,10 @@
       bar.classList.toggle("ps-show",page.scrollTop>55);
     }
     function paint(pos=0){
-      backupPage?.close();backupPage=null;
+      detailPage?.close();detailPage=null;
       page.innerHTML=current?'<div class="ps-nav"><button aria-label="返回" data-ps="back">'+back+'</button><h2>'+labels[current]+'</h2></div>'+pages[current]():menu();
-      if(current==="backup")backupPage=transferPage(host,page,env.phone);
+      if(current==="backup")detailPage=transferPage(host,page,env.phone);
+      if(current==="security")detailPage=securityPage(host,page);
       bar.hidden=!!current;
       find.hidden=!!current;
       page.scrollTop=pos;
@@ -486,7 +683,7 @@
         return;
       }
       if(id==="back"){
-        if(backupPage?.back())return;
+        if(detailPage?.back())return;
         const entry=history.pop();
         if(entry){current=entry.id;paint(entry.pos)}
         return;

@@ -394,3 +394,52 @@ html[data-appearance="dark"] .ps-root .ps-backup {--pb-accent:#57a9ff;--pb-copy:
 .ps-root .pb-alert .ps-danger {color:var(--ps-red)}
 .ps-root .pb-alert .pb-button:active {background:var(--ps-press)}
 
+
+/* Face ID and the in-game passcode. Keep the numeric pad within the phone. */
+.ps-root .ps-page:has(.ps-security) {padding-bottom:calc(var(--ps-bottom) + 14px)}
+.ps-root .ps-page:has(.ps-security) h2:focus {outline:0}
+.ps-root .ps-security {--pin-blue:#006be0;--pin-fg:#656569}
+html[data-appearance=dark] .ps-root .ps-security {--pin-blue:#52aaff;--pin-fg:#acacb2}
+.ps-root .ps-security h3 {margin-top:25px;margin-bottom:7px}
+.ps-root .ps-security :is(.ps-info,h3) {font-size:14px;color:var(--pin-fg)}
+.ps-root .ps-security [role=alert] {color:var(--ps-red);text-align:center;overflow-wrap:anywhere}
+.ps-root .ps-sec-status {display:flex;align-items:center;justify-content:center;color:var(--pin-fg);gap:5px;font-size:15px}
+.ps-root .ps-sec-status svg {stroke-width:2.8;color:#26b959}
+.ps-root .ps-security :is([data-sec=change],[data-sec=options]) {color:var(--pin-blue)}
+.ps-root .ps-face-header {text-align:center;display:grid;justify-items:center;gap:10px;padding:16px 16px 8px}
+.ps-root .ps-face-header svg {color:#28b960;margin-bottom:5px}
+.ps-root .ps-face-header strong {letter-spacing:-.6px;line-height:1.2;font-size:25px;font-weight:650}
+.ps-root .ps-face-header p {margin:0;font-size:15px;color:var(--pin-fg);line-height:1.5}
+.ps-root .ps-security[data-step=intro] .ps-face-header {padding:clamp(24px,7cqh,62px) 10px 30px}
+.ps-root .ps-security[data-step=intro] .ps-face-header svg {width:88px;height:88px}
+.ps-root .ps-sec-copy {padding:18px 20px;font-size:16px;line-height:1.48}
+.ps-root .ps-enroll {width:100%;min-height:51px;margin-top:20px;padding:12px 20px;border-radius:27px;background:#0072ed;color:#fff;font-weight:600}
+.ps-root .ps-enroll:active {background:#005cbe}
+.ps-root .ps-security[data-step=options] svg {margin-left:auto;color:var(--pin-blue);stroke-width:2.5}
+.ps-root .ps-pin-copy {display:flex;flex-direction:column;align-items:center;min-height:clamp(192px,33cqh,320px);text-align:center;padding-top:clamp(10px,6cqh,54px)}
+.ps-root .ps-pin-copy strong {font-size:21px;font-weight:550;line-height:1.4}
+.ps-root .ps-pin-copy .ps-info {margin:6px 0 0;min-height:21px}
+.ps-root .ps-pin-dots {display:flex;gap:20px;padding:23px 0 10px}
+.ps-root .ps-pin-dots i {border:1.5px solid currentColor;border-radius:50%;width:13px;height:13px}
+.ps-root .ps-pin-dots .ps-filled {background:currentColor}
+.ps-root .ps-pin-copy button {padding:0 12px;min-height:44px;font-size:16px}
+.ps-root .ps-pin-pad {display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;row-gap:clamp(9px,1.5cqh,15px);width:min(93%,324px);margin:auto}
+.ps-root .ps-pin-pad button {display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:50%;width:clamp(48px,min(20cqw,10.2cqh),82px);aspect-ratio:1;font-size:clamp(25px,min(9cqw,5cqh),37px);font-weight:400;line-height:1;background:var(--ps-card)}
+.ps-root .ps-pin-pad small {color:inherit;line-height:1.45;min-height:1.45em;margin-right:-2px;letter-spacing:2px;font-size:10px;font-weight:600}
+.ps-root .ps-pin-pad [data-digit="0"] {grid-column:2}
+.ps-root .ps-pin-pad [data-digit="0"] small {display:none}
+.ps-root .ps-pin-pad [data-sec=delete] {background:none}
+.ps-root .ps-pin-pad button:active {background:var(--ps-press)}
+.ps-root .ps-pin-pad [data-sec=delete]:disabled {opacity:.22}
+@media (prefers-reduced-motion:no-preference){
+  .ps-root :is(.ps-sec-status,.ps-pin-copy,.ps-face-header) {animation:ps-pin-step .2s ease-out}
+  @keyframes ps-pin-step {from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+@container (height < 640px) {
+  .ps-root .ps-pin-copy {padding-top:0;min-height:158px}
+  .ps-root .ps-pin-dots {padding:13px 0 0}
+  .ps-root .ps-pin-pad button {width:clamp(44px,10cqh,64px)}
+}
+@container (height < 490px) and (width > 530px) {
+  .ps-root .ps-security:has(.ps-pin-pad) {display:grid;grid-template-columns:1fr 1fr;align-items:center}
+}

@@ -1,0 +1,37 @@
+/* Lock screen verification only. The native passkey dialog is owned by the OS. */
+#lockScreen .face-padlock{color:#fff;fill:currentColor;width:20px;height:24px;overflow:visible;margin-bottom:7px;filter:drop-shadow(0 1px 4px #0002)}
+#lockScreen .face-padlock path {transform-origin:5px 10px;transition:transform .26s cubic-bezier(.18,.85,.36,1.25)}
+#lockScreen.key-accepted .face-padlock path {transform:translateY(-3px) rotate(-24deg)}
+#lockScreen.key-pending .face-padlock {animation:sys-key-breathe 1.3s ease-in-out infinite alternate}
+#lockScreen:is(.key-pending,.key-accepted) .unlock-hint{opacity:1!important;animation:none!important}
+#passcodeScreen #retryFaceID {position:absolute;top:calc(22% - 60px);left:50%;transform:translateX(-50%);display:grid;place-items:center;color:white;background:none;width:48px;height:48px;padding:0;border:0;z-index:2}
+#passcodeScreen #retryFaceID[hidden],#passcodeScreen .sys-check {display:none}
+#passcodeScreen.checking-device :is(.passcode-title,.passcode-subtitle,#keypad,#dots,#passcodeError,#retryFaceID,.passcode-cancel,.passcode-delete){visibility:hidden;pointer-events:none}
+#passcodeScreen.checking-device .sys-check{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:white;font-size:19px;font-weight:550}
+#passcodeScreen .sys-wheel{width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:3px solid #ffffff45;border-top-color:white;animation:sys-wheel-turn .88s linear infinite}
+#passcodeScreen #useGamePIN {border:0;background:transparent;color:white;min-height:48px;font:inherit;font-size:17px;position:absolute;bottom:max(6%,calc(env(safe-area-inset-bottom) + 12px));padding:8px 18px}
+#passcodeScreen.key-accepted .sys-wheel{position:relative;background:#34c759;border-color:#34c759;animation:none}
+#passcodeScreen.key-accepted .sys-wheel::after{content:"";position:absolute;left:16px;top:8px;width:14px;height:26px;border:solid white;border-width:0 3px 3px 0;transform:rotate(45deg)}
+#passcodeScreen.key-accepted #useGamePIN{visibility:hidden}
+#screen #passcodeScreen #retryFaceID {top:calc(var(--pin-top,22%) - 58px)}
+@media (min-height:541px){
+  #screen>#lockScreen.secure-face .face-padlock{
+    display:block;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:16px;height:19px;margin:0 0 5px;
+  }
+}
+#screen>#lockScreen.secure-face :is(.lock-face,.face-padlock){overflow:visible}
+#screen>#lockScreen.secure-face .unlock-hint{
+  inset:auto 0 max(22px,calc(var(--phone-bottom,0px) + 3px))!important;clip-path:none;
+  width:auto;height:auto;text-align:center;font:550 13px/1.35 var(--phone-font);color:#fff;
+  text-shadow:0 1px 4px #0006;letter-spacing:normal;transform:none;opacity:1;animation:none;
+}
+@keyframes sys-key-breathe{to{opacity:.4}}
+@keyframes sys-wheel-turn{to{transform:rotate(1turn)}}
+@media (max-height:540px) {
+ #passcodeScreen #retryFaceID,#passcodeScreen .pass-wrap #retryFaceID{top:7px;left:23%}
+ #lockScreen .face-padlock{display:none}
+}
+@media (prefers-reduced-motion:reduce) {
+ #passcodeScreen .sys-wheel,#lockScreen.key-pending .face-padlock{animation:none}
+ #lockScreen .face-padlock path{transition:none}
+}

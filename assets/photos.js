@@ -1668,11 +1668,15 @@ function mount(api){
   }
   function collection(id){
     if(['hidden','trash'].includes(id)&&!unlocked.has(id)){
-      panel(title(id),'<p>輸入這部遊戲手機的解鎖碼</p><input autofocus type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" aria-label="遊戲解鎖碼" autocomplete="off" required>',
-        (_,data,layer)=>{
-          if(!api.verify(data.get('pin'))){
+      const digits=api.pinLength?.()===6?6:4;
+      panel(title(id),`<p role="status">輸入遊戲的 ${digits} 位數解鎖碼</p><input autofocus type="password" name="pin" inputmode="numeric" pattern="[0-9]{${digits}}" maxlength="${digits}" aria-label="遊戲解鎖碼" autocomplete="off" required>`,
+        async(_,data,layer)=>{
+          const field=layer.querySelector('input');
+          const verified=await api.verify(data.get('pin'));
+          if(dead||sheet!==layer||document.hidden)return;
+          if(verified!==true){
             layer.querySelector('p').textContent='解鎖碼錯誤，請再試一次';
-            const field=layer.querySelector('input');field.value='';field.focus();return;
+            field.value='';field.focus();return;
           }
           closeSheet();unlocked.add(id);collection(id);
         },'解鎖',true);return;
@@ -1831,6 +1835,7 @@ function mount(api){
     listen(window.visualViewport,'resize',keyboard);listen(window.visualViewport,'scroll',keyboard);
   }
   listen(document,'visibilitychange',()=>{
+    if(document.hidden&&sheet?.querySelector('input[name="pin"][type="password"]'))closeSheet();
     if(document.hidden&&unlocked.size){
       closeSheet();movie?.();closeViewer();selection=null;adding='';back();
     }
