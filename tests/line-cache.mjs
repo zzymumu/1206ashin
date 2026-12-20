@@ -65,7 +65,8 @@ try {
   assert.equal(log.cacheHitRatePercent,87.5);
   assert.deepEqual(first.messages.slice(0,65),changed.messages.slice(0,65));
   assert.deepEqual(changed.messages.at(-1),user('今天去哪'));
-  assert.match(system(changed),/12:15/);
+  assert.match(system(changed),/12:17/);
+  assert.doesNotMatch(system(changed),/12:15/);
   assert.match(system(changed),/今晚改去夜市/);
   assert.match(system(changed),/不喝牛奶/);
   assert.doesNotMatch(system(changed),/昨天約好去看海|咖啡無糖/);

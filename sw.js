@@ -166,6 +166,19 @@ self.addEventListener("push", event => {
     };
     if (icon) options.icon = icon;
     if (data.testCharacterId) return self.registration.showNotification(title, options);
+    // Don't replay last night's queued greeting on waking up or after travelling.
+    if (/^daily-(?:follow-)?\d+$/.test(String(data.id))) {
+      const now=Date.now();
+      if (Number(data.expires)>0 && Number(data.expires)<=now) return;
+      if (data.zone) {
+        try {
+          const stamp=zone=>new Intl.DateTimeFormat("en-GB",{
+            timeZone:zone,day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+          }).format(now);
+          if (stamp(data.zone)!==stamp(undefined)) return;
+        } catch { /* Expiry still protects devices without time zone support. */ }
+      }
+    }
     // The push payload is not an authority on local identity. An obsolete
     // follow-up or a queued daily for a different account must not be reassigned.
     const player=await linePushRoute("player").catch(()=>null);

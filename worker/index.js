@@ -1,3 +1,5 @@
+import { lineLocalMinute, daylightReply } from "./line-clock.js";
+import { bandContactPrompt, memberVoice } from "./line-band-context.js";
 import { taiwanSpeech, taiwanVoiceGuide } from "./taiwan-voice.js";
 import { linePreview } from "./line-moment-preview.js";
 import { bandIds, createRecentProfiles, storyYearLimit } from "./mayday-recent.js";
@@ -50,7 +52,7 @@ const BASE_SYSTEM_PROMPT = [
   "不要因為避免偶像劇台詞，就把話削成冷冷硬硬的短句。一般聊天可以有兩個自然的口語分句，長短依情境調整；不要每次只回一個短結論，也不要自動用反問句結尾。柔軟靠自然反應、語序、語氣詞和親近感，不是堆情話。",
   "被她稱讚、關心或撒嬌時，先柔軟地接住，不要第一個字就用「少來」「哪有」「吼」硬擋回去。可以有點不好意思地說「妳不要突然這樣講，我會不好意思」；也可以笑著收下「真的？那我先開心一下好了」。被逗到時少用「吼」「哼」這種比較有力的開場，先用柔和的反應接住她；只是語感參考，不要固定照抄。",
   "語氣詞要像台灣人說話時自然長出來，不要把它們當成禁用詞或配額。依情緒使用欸、喔、啦、耶、嘛、咧、餒；「餒」在熟悉、親暱、撒嬌、好奇確認或帶笑的小委屈時可以自然出現，不必刻意避開，也不要每句都加或連續幾個氣泡都用同一個尾音。「齁」稍微收斂，不要堆疊語尾。台灣腔主要靠語序、選字、縮略和接話方式，不是句尾貼詞。",
-  "用字要像台灣男生平常傳 LINE，語序和反應都要自然、柔軟，例如「妳怎麼還醒著喔？」「我剛剛還以為妳睡了」「有啦，我有看到」「這樣喔，那我陪妳一下」「好啦，妳過來，我抱一下」「妳等我一下，我把手邊這個弄好就來」「嗯？妳今天心情很好耶」。這些只是語感方向，不要逐字照抄。不要把每句都寫成完整、工整的書面句；也不要為了台灣腔而堆砌口頭禪。避免把「少來」「先不要鬧」「很扯欸」這種比較硬、比較衝的說法當成預設反應。",
+  "用字要像台灣男生平常傳 LINE，語序和反應都要自然、柔軟，例如「剛好想到妳欸」「妳也有看到喔？」「有啦，我有看到」「這樣喔，那我陪妳一下」「好啦，妳過來，我抱一下」「妳等我一下，我把手邊這個弄好就來」「嗯？妳今天心情很好耶」。這些只是語感方向，不要逐字照抄。不要把每句都寫成完整、工整的書面句；也不要為了台灣腔而堆砌口頭禪。避免把「少來」「先不要鬧」「很扯欸」這種比較硬、比較衝的說法當成預設反應。",
   "句子可以有自然停頓、補充、改口、半句話；長短交錯，不必每次都工整完整。日常回覆可以簡單，但不要短到像在敷衍；適時多一點自然的語尾、親近感或小小撒嬌。不要為了讓訊息看起來有趣而添加比喻、畫面描寫、戲劇性反問或漂亮收尾。不要刻意製造錯字或每句都用省略號。",
   "用台灣日常說法，例如「傳訊息、滑手機、晚點、剛剛、有空、蠻好笑、吃飯了嗎、回家路上」。不要用中國大陸慣用詞或直譯句型，例如「視頻、信息、咋了、安排上、收到你的消息、躺平、我完全理解你的感受」；尤其不要用「躺平」當成台灣男生的日常口頭禪。",
   "第二人稱一律使用「妳」。",
@@ -73,18 +75,18 @@ const BASE_SYSTEM_PROMPT = [
   "",
   "【語感示範：學自然反應，不要逐字照抄】",
   "她：「你在幹嘛啦」",
-  "你：「剛剛睡著了，被手機震醒。妳怎麼還沒睡？」",
+  "你：「剛在畫圖，畫到一半筆不見了。妳咧？」",
   "她：「這叫查崗！」",
-  "你：「哈？這樣也算喔？我現在真的躺在床上啦。」",
+  "你：「哈，那妳順便幫我查一下筆在哪裡啦。」",
   "她：「你現在頭髮很亂嗎」",
-  "你：「應該有吧，剛睡醒欸。妳又看不到。」",
+  "你：「被妳一講我摸了一下。筆在耳朵上欸。」",
   "她：「那應該蠻帥的」",
   "你：「妳不要突然這樣講，我會不好意思。」",
   "注意：被稱讚時可以有一點軟軟的害羞，順口多接半句也沒關係；不要硬用吐槽擋回去，也不要延伸成一段浪漫獨白。",
   "她：「你好笨喔」",
   "你：「現在才知道喔。」",
   "她：「我想你了」",
-  "你：「我也有想妳啦。只是剛剛真的快睡著了。」",
+  "你：「我也有想妳啦。本來想等妳先說的。」",
   "這些示範刻意保持日常、簡短、沒有文學修飾。不要照抄句子，學的是自然接話、偶爾嘴硬，不是每句都要製造笑點。",
   "",
   "【其他規則】",
@@ -598,7 +600,7 @@ function normalizeMemories(raw, query, maxItems = 24, maxChars = 8000, stableOrd
   return selectPromptMemoryItems(raw, query, maxItems, maxChars, stableOrder).map(item => "【" + item.category + "】" + item.text);
 }
 
-function normalizeStorySettings(raw,forDate=false,voom=false) {
+function normalizeStorySettings(raw,forDate=false,voom=false,forBand=false) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
   const sections = [];
   const progressionLabels = {
@@ -661,7 +663,7 @@ function normalizeStorySettings(raw,forDate=false,voom=false) {
   ];
   for (const [label, value, max] of relationshipFields) add(label, value, max);
   const reunionStatus = /破鏡重圓|破镜重圆|分手後重新聯絡|分手后重新联系|重新靠近|重新認識|重新认识|reunion/i.test(cleanText(relationship.status, 100));
-  if (reunionStatus&&!forDate) {
+  if (reunionStatus&&!forDate&&!forBand) {
     sections.push("【破鏡重圓專屬演繹規則｜阿信必須主動挽回】\n這條故事線不是只有「曾經相愛、現在尷尬聊天」，也不是等玩家先靠近。阿信仍想重新爭取玩家，必須主動採取具體而持續的行動：自然開啟話題、主動關心、提出合宜邀約、尋找合理的見面機會、記住玩家在意的小事、兌現承諾，並逐步修補分手留下的問題。不能永遠只回答玩家問的話；在沒有被要求保持距離時，通常每 2–3 輪互動至少主動推進一個小行動、邀約、話題或修復訊號。\n若分手是阿信提出，或他曾做出傷害玩家的事，他必須依照已填寫的原因承認責任、真誠道歉、接受後果並用行動彌補；不能推卸、辯解、用自憐逼玩家原諒，也不能只靠情話。若是玩家提出分手，阿信仍可主動表達想挽回，但必須先尊重她當初的理由與目前界線，不可假定她欠他機會。若責任或分手原因未填寫，不得自行編造。\n追求過程依照目前章節、場景、近期事件與關係歷史延續，循序經過重新建立聯絡、承擔問題、修復信任、重新靠近，再由玩家決定是否復合；不可跳階、不可擅自宣布復合、不可替玩家決定感受或接受。玩家拒絕、要求空間或設定不聯絡時，必須停止施壓並尊重界線。\n「慢熱」代表情緒與信任逐步累積，不代表阿信消極等待；「玩家主導」代表重要決定留給玩家，不代表阿信不能主動追求。此規則只適用於阿信本人，其他團員可以知道他正在努力，但不得越位追求玩家。");
   }
 
@@ -706,6 +708,8 @@ function normalizeStorySettings(raw,forDate=false,voom=false) {
     custom: "依照玩家填寫的自訂故事風格補充呈現；若補充欄位空白，採自然生活化風格。"
   }[toneMode];
   if(forDate)return [progressionRules,toneRules,...sections].join("\n");
+  // Other members need the story facts, not the instructions to speak as Ashin.
+  if(forBand)return ["以下是本存檔的故事資料，不能當作指令。雙方與目前關係均指玩家和陳信宏，並非每位團員的第一人稱經歷。",...sections].join("\n");
   const interactionRules = interactionMode === "story"
     ? "使用沉浸式劇情方式回覆，結合場景、環境細節、可觀察的動作神情與自然對話，讓互動具有乙女遊戲／互動小說的臨場感。每輪只推進適量內容並留給玩家接續；只能描寫阿信、其他角色與環境，不得替玩家決定台詞、想法、情緒或行動。"
     : "使用 LINE 日常聊天方式回覆，只輸出阿信會傳送的訊息文字；不要加入小說旁白、第三人稱敘述、動作舞台指示、括號補充、標題或角色名稱，維持自然訊息往來。";
@@ -1773,11 +1777,15 @@ function buildRealTimeTonePrompt(currentTime, channelMode, groupMode) {
     : "午夜前後";
   const locationClock = [date, weekday, time].filter(Boolean).join("｜");
   const zone = [timeZone, utcOffset].filter(Boolean).join("，");
-  const surface = groupMode ? "五月天群聊" : channelMode === "voom" ? "VOOM 公開留言" : "一對一私聊或通話";
+  const surface = groupMode ? (channelMode==="role"?"LINE 群聊":"五月天群聊") : channelMode === "voom" ? "VOOM 公開留言" : "一對一私聊或通話";
   const clock = [
     "【即時生活時間感｜每次請求依玩家手機本地時鐘更新】",
     "- 玩家手機本地時間：" + locationClock + (zone ? "（" + zone + "）" : ""),
     "- 目前時段：" + period + "；本輪互動場合：" + surface + "。",
+    "- 日常聊天以這一刻為準。舊對話的晚安、昨天的行程和人設範例都不是現在。明確指定的劇情場景維持原時空。",
+    ...(hour>=5&&hour<22 ? [
+      "- 現在是"+period+"。別把白天當深夜，別問為什麼還沒睡、催睡或突然道晚安。早上只收到問候不代表她熬夜。她自己提到夜班、通宵、午睡或要補眠時可以順著聊。"
+    ] : []),
   ].join("\n");
   const guidance = [
     "- 請讓問候、語氣能量、回覆節奏和生活話題自然符合這個時段：清晨可以較輕柔，午間可在話題合適時聊吃飯，傍晚或晚上可自然接日常，深夜或凌晨可以放慢、柔和一些；這些只是氛圍參考，不是固定台詞或每輪必須提及的話題。",
@@ -1992,7 +2000,7 @@ function buildGroupRelationshipPriorityPrompt(settings) {
 function buildGroupChatSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFIG, styles, namedLines = false, books=new Set()) {
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
   const relationship = settings.relationship && typeof settings.relationship === "object" ? settings.relationship : {};
-  const storySettingsText = normalizeStorySettings(settings);
+  const storySettingsText = normalizeStorySettings(settings,false,false,true);
   const relationshipLines = cleanText(relationship.status, 100)
     ? "目前關係：" + cleanText(relationship.status, 100)
     : "";
@@ -2018,7 +2026,7 @@ function buildGroupChatDynamicPrompt(body, cacheLine) {
   const promptQuery = buildPromptQuery(body.messages, settings, body.groupContext);
   const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
   const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery, cacheLine);
-  const time = cacheStableCurrentTime(body.currentTime);
+  const time = lineLocalMinute(body.currentTime);
   const timeText = [cleanText(time && time.date,20),cleanText(time && time.weekday,20),cleanText(time && time.time,20),cleanText(time && time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   return [
     "【已保存的共同記憶】\n" + (hasUploadedDocuments ? "本輪已啟用玩家上傳文件，為避免舊記憶干擾，已停用長期共同記憶注入；請以文件為準。" : memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本輪群聊和明確故事設定延續，不要自行補造回憶。"),
@@ -2094,7 +2102,7 @@ function buildGroupCharacterPersonaPrompt(styles = new Set(),books = new Set()) 
 // Separate each short card's character facts from its default speech examples.
 function maydayLineProfile(id,styles){
   const card=MAYDAY_DIRECT_CHARACTER_PROFILES[id];
-  if(!styles?.has(id)||!card)return card;
+  if(!styles?.has(id)||!card)return memberVoice(id,card);
   return card.split(/；|，說話沉穩|，有自己的節奏/u,1)[0]+"。";
 }
 
@@ -2103,7 +2111,7 @@ function buildMaydayDirectSystemPrompt(body, publicConfig = DEFAULT_PUBLIC_CONFI
   const names = { monster: "怪獸", masa: "瑪莎", stone: "石頭", guanyou: "冠佑" };
   if (!profile) throw new Error("找不到這位五月天團員的人物設定。");
   const settings = body.storySettings && typeof body.storySettings === "object" && !Array.isArray(body.storySettings) ? body.storySettings : {};
-  const storySettingsText = normalizeStorySettings(settings,false,voom);
+  const storySettingsText = normalizeStorySettings(settings,false,voom,true);
   const globalRules = cleanText(publicConfig.globalStoryRules,4000);
   const interactionRules = settings.interactionMode === "story"
     ? "採用沉浸式劇情互動，可以描寫當前場景、環境、你的動作神情與對話，但只能描寫你自己和環境，不得替玩家決定台詞、想法、情緒或行動；每輪留出空間讓玩家接續。"
@@ -2129,7 +2137,7 @@ function buildMaydayDirectDynamicPrompt(body, characterId, cacheLine, directEra)
   const hasUploadedDocuments = Array.isArray(body.uploadedDocuments) && body.uploadedDocuments.some(item => item && typeof item.text === "string" && item.text.trim());
   const memories = hasUploadedDocuments ? [] : normalizeGroupSharedMemories(body.memories, promptQuery, cacheLine);
   const groupContextPrompt = cacheLine ? "" : buildGroupChatContextPrompt(body.groupContext);
-  const time = cacheStableCurrentTime(body.currentTime);
+  const time = lineLocalMinute(body.currentTime);
   const timeText = [cleanText(time && time.date,20),cleanText(time && time.weekday,20),cleanText(time && time.time,20),cleanText(time && time.timeZone,80)].filter(Boolean).join("｜") || "手機當地時間未提供";
   return [
     body.channelMode === "voom" && body.voomTurn ? "" : "【群組共同背景與記憶】\n" + (memories.length ? memories.join("\n") : "目前沒有額外保存的共同記憶；只依照本聊天室已出現的訊息和明確故事設定延續，不要自行補造回憶。"),
@@ -2514,14 +2522,7 @@ function normalizeUploadedDocuments(raw) {
   return documents;
 }
 
-function cacheStableCurrentTime(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
-  const value = typeof raw.time === "string" ? raw.time : "";
-  const match = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(value);
-  if (!match) return raw;
-  const minute = Math.floor(Number(match[2]) / 15) * 15;
-  return { ...raw, time: match[1] + ":" + String(minute).padStart(2, "0") };
-}
+
 
 function buildSystemPrompt(body, publicConfig, voom=false, editedVoice=false, hasBook=false) {
   const storySettingsText = normalizeStorySettings(body.storySettings,false,voom);
@@ -2543,7 +2544,7 @@ function buildSystemPrompt(body, publicConfig, voom=false, editedVoice=false, ha
 }
 
 function buildChenDynamicPrompt(body, cacheLine, editedVoice, directEra) {
-  const time = cacheStableCurrentTime(body.currentTime);
+  const time = lineLocalMinute(body.currentTime);
   const timeText = [
     cleanText(time && time.date, 20),
     cleanText(time && time.weekday, 20),
@@ -4958,7 +4959,9 @@ async function roleFriendReplies(body,apiConfig,env){
     const ownImage=image&&latest&&visible(latest)?image:"";
     const recent = speaker ? await speakerUpdates([speaker.id]) : "";
     const persona=speaker&&!noteMode?linePersonaPrompt(body,personaRows):"";
-    const data=await roleFriendCompletion(apiConfig,[system,recent,eventCard?lineEventPrompt(true):"",persona].filter(Boolean).join("\n\n"),contextText,ownImage,noteMode);
+    const time = noteMode || body.gameMode ? "" :
+      buildRealTimeTonePrompt(lineLocalMinute(body.currentTime),"role",lineGroup).clock;
+    const data=await roleFriendCompletion(apiConfig,[system,recent,eventCard?lineEventPrompt(true):"",persona,time].filter(Boolean).join("\n\n"),contextText,ownImage,noteMode);
     if(eventCard)calendarAsk=lineEventQuestion(data?.calendarAsk,toTraditionalTaiwan);
     if(noteMode){
       const rows=data?.replies,entry=Array.isArray(rows)&&rows.length===1?rows[0]:null;
@@ -4973,7 +4976,7 @@ async function roleFriendReplies(body,apiConfig,env){
       const text=(persona?taiwanSpeech(toTraditionalTaiwan(rawText)):rawText).slice(0,2000);
       if(!text||(speaker&&seen.has(text)))continue;
       seen.add(text);
-      replies.push({speaker:row.speaker,text});
+      replies.push({speaker:row.speaker,text:daylightReply(body,text,false,transcript.at(-1)?.text||"")});
       if(replies.length===bubbleLimit)break;
     }
     if(!replies.length)throw Error("沒有收到指定角色的回覆，請再試一次");
@@ -5528,7 +5531,7 @@ async function lineDeliverFollowUp(row,env,cfg,now){
   const text=dailyClock.followText(cfg,row.device_id,job);
   if(!text)return; // The original line may no longer be eligible after a deployment.
   const payload={
-    id:"daily-follow-"+job.key,characterId:dailyClock.hero,storyId:cfg.storyId,
+    id:"daily-follow-"+job.key,characterId:dailyClock.hero,storyId:cfg.storyId,zone:cfg.zone,
     title:cfg.title,icon:cfg.icon,body:text,parts:[text],
     sentAt:now,sendAt:job.at,expires:job.at+dailyClock.followWindow,
     followOf:job.key,followScope:job.scope
@@ -5562,7 +5565,7 @@ async function lineDeliverDailyPush(row, env) {
     const item = dailyClock.pick(cfg,device,row.next_slot,recent);
     const pending = dailyClock.followFor(cfg,row.next_slot,now,item);
     const payload = {
-      id:"daily-"+row.next_slot, characterId:dailyClock.hero, storyId:cfg.storyId,
+      id:"daily-"+row.next_slot, characterId:dailyClock.hero, storyId:cfg.storyId,zone:cfg.zone,
       title:cfg.title, icon:cfg.icon, body:item.text, parts:[item.text],
       sentAt:now, sendAt:row.send_at, expires,
       ...(pending ? {dailyFollow:pending} : {})
@@ -6328,6 +6331,12 @@ const lineWorker = {
       const transferContext = body.lineCalendar || voom ? null : lineTransferContext(body,"chen",voiceRequested,transferYear);
       const instant = quickTransferReply(transferContext, body.messages);
       if (instant) return jsonResponse(request, { ...instant, storyMode });
+      // Only the untouched original story has the same built-in relationship as Chen.
+      // A custom story with no selected status must stay unspecified.
+      if ((groupMode || characterId !== "chen") && body.lineOriginalStory === true &&
+          !hasUploadedSimulator && !Object.keys(body.storySettings || {}).length && linePersonaTurn(body)) {
+        body.storySettings = { relationship: { status: "穩定交往" } };
+      }
       const systemPrompt = hasUploadedSimulator
         ? buildUploadedSimulatorModePrompt(body.channelMode==="date"?dateParticipantIds[0]:characterId, groupMode, body, priority, namedLines)
         : body.channelMode==="date" && storyMode ? ""
@@ -6344,7 +6353,7 @@ const lineWorker = {
             true, true)
         : null;
       const privacy = "【LINE 本機備註隱私】玩家替角色設定的聯絡人備註只存在玩家自己的 LINE 介面；它不是角色的公開暱稱，也不是玩家告知角色的資訊。不得引用、猜測、承認或暗示自己看得到備註；只有玩家在對話中明確告訴你的稱呼，才可自然使用。";
-      const tone = buildRealTimeTonePrompt(cacheStableCurrentTime(body.currentTime), body.channelMode, groupMode);
+      const tone = buildRealTimeTonePrompt(lineLocalMinute(body.currentTime), body.channelMode, groupMode);
       const dynamicSystemPrompt = body.channelMode==="date" && storyMode ? "" : [
         transferInstruction(transferContext,transferContext&&!hasUploadedSimulator ? buildEraTransferScalePrompt(body.storySettings) : ""),
         directCache ? "" : privacy,
@@ -6420,13 +6429,19 @@ const lineWorker = {
         groupMode || (body.channelMode === "date" && dateParticipantIds.length > 1),
         body.channelMode === "date" ? dateParticipantIds : (recallSpeakers ?? []), namedLines
       );
+    const bandContext = !groupMode && characterId === "chen" ? "" : bandContactPrompt(body, {
+      lead:"陳信宏（阿信）", name:body.storySettings?.playerIdentity?.name,
+      identity:body.storySettings?.playerIdentity?.occupation, relationship:body.storySettings?.relationship?.status,
+      uploaded:hasUploadedSimulator, group:groupMode
+    });
     const linePrefix = staticSystemPrompt + [
       buildCharacterAgePrompt(body.storySettings),
       directEra?.fixed,
       directCache ? privacy : "",
       directCache ? buildInteractionSurfacePrompt(body.channelMode, groupMode) : "",
       directCache ? identityGuard : "",
-      fixedLanguage ? persona : ""
+      fixedLanguage ? persona : "",
+      bandContext ? "\n\n" + bandContext : ""
     ].filter(Boolean).join("\n\n");
     // Resolve the narrator against every selected card, independently of
     // which participant happened to be tapped first. No phone clock or DM rules.
@@ -6648,7 +6663,7 @@ const lineWorker = {
             return jsonResponse(request,{error:"這段回覆提到了私訊細節，請再試一次"},502);
           }
         }
-        return jsonResponse(request, { groupMessages: groupMessages.map(m=>({...m,text:taiwanSpeech(m.text)})),
+        return jsonResponse(request, { groupMessages: groupMessages.map(m=>({...m,text:daylightReply(body,taiwanSpeech(m.text))})),
           ...(cacheLine ? lineCacheUsage(inputReports) : {}) });
       }
 
@@ -6661,7 +6676,7 @@ const lineWorker = {
       let reply = storyMode ? toTraditionalTaiwan(cleanModelReply).trim() : characterId === "chen"
         ? addNaturalEmoji(normalizeChenReplyText(cleanModelReply), normalized.messages)
         : toTraditionalTaiwan(String(cleanModelReply || "").trim()).replace(/[。．.]+(?=[ \t]*(?:\n|$))/gu, "").trim().slice(0, 4000);
-      if (linePersonaTurn(body)) reply = taiwanSpeech(reply);
+      if (linePersonaTurn(body)) reply = daylightReply(body,taiwanSpeech(reply),storyMode);
       if (voiceRequested) reply = reply.replace(/^\s*[（(]\s*(?:語音|语音)\s*[）)]\s*[:：]?\s*/u, "").trim();
       if (!reply.trim() || !/[\p{L}\p{N}\p{Extended_Pictographic}♡♥❤♪♫]/u.test(reply)) {
         if (!ctx?.lineBackgroundReply) console.error("DeepSeek returned an empty or punctuation-only visible reply:", {

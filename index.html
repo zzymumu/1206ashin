@@ -8152,6 +8152,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     // Never need a speech service credential or a second network call here.
     const {provider,apiKey,model,baseUrl,visionModel}=body.apiConfig;
     body.apiConfig={provider,apiKey,model,baseUrl,visionModel};
+    // A delayed reply can cross a minute, a day or a daylight-saving boundary.
+    if(Number.isFinite(job.due))body.currentTime=getLineDeviceDateTime(job.due);
     return body;
   }
   async function lineReplyDirectSnapshot(id,lastId){
@@ -11883,8 +11885,8 @@ function linePageHtml(){
       }
     }catch(error){showToast(error.message||"頭像設定失敗")}
   }
-  function getLineDeviceDateTime(){
-    const now=new Date();
+  function getLineDeviceDateTime(at=Date.now()){
+    const now=new Date(at);
     const pad=value=>String(value).padStart(2,"0");
     const offsetMinutes=-now.getTimezoneOffset();
     const offsetSign=offsetMinutes>=0?"+":"-";
@@ -21568,7 +21570,13 @@ function bshopProductCard(id,item){
     StoryPhone.assertCurrent();
     const settings=lineStoryProfiles.find(row=>row.id===target)?.storySettings||{};
     const uploadedDocuments=storyBookDocuments(docs,lineSettingsForChat(settings,chatId));
-    return {apiConfig,uploadedDocuments,uploadedSimulatorMode:uploadedDocuments.length>0};
+    // Keep a display name fallback out of other apps, custom rooms and the lead's chat.
+    const band=chatId==="group"||LINE_GROUP_MEMBERS.some(member=>member.id===chatId&&chatId!=="ashin");
+    const nickname=band&&!String(settings.playerIdentity?.name||"").trim()?linePlayerDisplayName():"";
+    return {apiConfig,uploadedDocuments,uploadedSimulatorMode:uploadedDocuments.length>0,
+      ...(chatId==="role"?{currentTime:getLineDeviceDateTime()}:{}),
+      lineNickname:nickname&&nickname!=="玩家"?nickname:undefined,
+      lineOriginalStory:band&&target==="default"&&!uploadedDocuments.length&&!Object.keys(settings).length||undefined};
   }
 
   function lineCreatorTemplateText(templates){
