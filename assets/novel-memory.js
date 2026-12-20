@@ -5,7 +5,8 @@
   const clean=(s,max)=>typeof s==="string"?s.trim().slice(0,max).replace(/[\uD800-\uDBFF]$/,""):"";
   const line=s=>clean(s,16000).replace(/\s+/g," ");
   const compact=(s,n)=>s.length<=n?s:clean(s,n-1)+"…";
-  const topic=value=>fold(line(value)).replace(/\s/g,"");
+  // A renamed separator does not revive an older, unresolved record.
+  const topic=value=>fold(line(value)).replace(/[\s・·｜|：:]/gu,"").replace(/^([\p{Script=Han}]{2,4})的(?=[\p{Script=Han}]{2,}$)/u,"$1");
 
   // Each accepted chapter owns its outcome and the facts that changed.
   // A missing/malformed optional field must not invalidate a playable response.
@@ -447,5 +448,5 @@
     }
     return 0;
   }
-  globalThis.NovelBooks.memory={changes,recentWindow,visibleChapter,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
+  globalThis.NovelBooks.memory={fold,changes,recentWindow,visibleChapter,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
 })();

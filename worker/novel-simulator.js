@@ -1,3 +1,5 @@
+import { motionConflict } from "./novel-motion.js";
+import { stopsFor, bridge, comparisonWindow, loopReason } from "./novel-continuity.js";
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult } from "./novel-stories.js";
 import "../assets/novel-memory.js";
@@ -41,6 +43,8 @@ const director = [
 
 const chapterRule=[
   sceneCraft,
+  "continuation.start 指示本章怎麼起筆。latestKeys 是剛才已發生的結果在 threads 中的索引，先核對其狀態，別把舊線索當新發現。earlier 只節錄章尾之前的動作，以之後實際發生的變化為準。雙視角分別接 handoff.end（女主）與 manEnd（男主），不能接在隊友彩蛋、未來或另一人的現場。",
+  "先在心裡排好場面，別照抄章尾。誰站在哪一側、坐著或躺著、面向哪裡、兩手各在做什麼？要改姿勢、騰手或跨越距離，先用一個自然的轉接動作。兩人接觸時，兩邊的動作要能同時成立。把玩家已明說的動作算進去，不另加她的反應。",
   "承接本局 recent 各視角最後的站位、物品去向和未完成的動作。分清誰擁有物品、誰知情。選項都要是玩家此時身處的位置、體力和已知資訊允許做的事。重寫從本輪之前接起，不帶入廢稿。",
   "一回合一章。number 是這次唯一的章號，turn 是已完成的章數。每次交付一章可一口氣讀完的連載小說。即使玩家只說一句、要求慢寫或快轉，或劇本另有短文、行數、字數要求，都依此章制。劇本的日期、行動點、場次與階段只用來控制故事內的進度。",
   "第一章讓讀者進入現場，透過一件具體的事看見人物想要什麼、遇到什麼阻礙。續章從 recent 最後的現場接起，先兌現 action 的後果，再展開新的因果。依本局前情銜接長線，讓先前一個細節在合適的時候改變當下，不複述摘要或重演上章。",
@@ -210,7 +214,7 @@ function readObject(data) {
   try { return JSON.parse(raw.slice(start,end+1)); } catch { return; }
 }
 
-function readChapter(row,input,convert,id,writing,issue,script) {
+function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
   if (!row) return;
   const years=id==="years"?yearsChapter(row,input,convert):null;
   if(id==="years"&&!years)return;
@@ -232,25 +236,32 @@ function readChapter(row,input,convert,id,writing,issue,script) {
     return;
   }
   const prose=chapter.views?.map(v=>v.text).join("\n")||chapter.scene;
-  const conflict=physicalConflict(prose,script);
-  if(conflict){
-    issue.motion=true;
-    issue.reason=conflict+"。維持原本的玩家行動，修正動作銜接。";
-    return;
+  // Validate each timeline on its own, including the joins after inserting prose.
+  const continuous=!input.jumpTo&&input.pace!=="skip"&&!input.transition&&
+    !/(?:起身|站起|扶起|轉身|轉過|放下|接過|接手|拿走|鬆開|放開|打開|推開|開門|走近|上前|靠近|走到|睜開|解開)/u.test(globalThis.NovelBooks.memory.fold(input.action));
+  for(const view of chapter.views||[{key:"scene",text:prose}]){
+    const previous=continuous?stops[view.key]:"";
+    const conflict=physicalConflict(view.text,script)||motionConflict(view.text,previous,script);
+    if(conflict){
+      issue.motion=true;
+      issue.reason=conflict+"。維持原本的玩家行動，修正動作銜接。";
+      return;
+    }
   }
   const headings=prose.match(/^\s*(?:#+\s*)?第\s*[零〇一二三四五六七八九十百千兩0-9０-９]+\s*章(?:[\s：:、]|$)/gm);
   if (headings?.length>1)return;
   // Reject a replay before it can become a fallback or change any progress.
-  // At a checkpoint the beginning of a long chapter may arrive separately.
-  const first=input.turn-input.recent.length+1;
-  const prior=input.openings?.length?input.recent.map((row,i)=>{
-    const start=input.openings.find(o=>o.n===first+i);
-    return start?{scene:start.text+"\n"+row.scene}:row;
-  }):input.recent;
+  const first=input.turn-prior.length+1;
   const replay=globalThis.NovelBooks.memory.repeated(prior,chapter,input.requiredContent);
   if(replay){
     issue.replay=true;
     issue.reason="上一稿重複了第 "+(first+replay-1)+" 章已讀過的內容。從 handoff.end 之後的第一個新反應重新寫。先給 action 一個具體結果，再讓這個結果改變接下來的局面。不要重引章尾、改寫舊段落或重置進度。";
+    return;
+  }
+  const loop=loopReason(chapter,input,stops);
+  if(loop){
+    issue.replay=true;
+    issue.reason=loop;
     return;
   }
   const changes=globalThis.NovelBooks.memory.changes(row.changes,convert);
@@ -296,26 +307,21 @@ function chapterBudget(book,writing){
 // Position a growing chronological prefix ahead of all per-turn changes.
 // The state here has already been projected by prepare() and storyContext().
 // Never serialize the raw request, an entire save, or any data from LINE.
-function chapterInput(manuscript,writing,state,worldbook,worldbookFixed){
+function chapterInput(manuscript,writing,state,worldbook,worldbookFixed,stops){
   const {plan,secret,notes,overview,checkpoints,timeline,recent,knowledge,periodLog,mail,threads,recall,action,...turn}=state;
   const fixed="本局劇本\n"+JSON.stringify(manuscript)+
     (writing.prompt?"\n文筆提示詞\n"+JSON.stringify(writing.prompt):"")+
     "\n本局進度與行動\n";
   // Anchor the live scene next to this choice, after potentially much older
   // recall. Only derive it from this branch, never from a discarded draft.
-  const last=recent.at(-1)?.scene;
-  const handoff=last?{
-    after:state.turn,
-    end:last.slice(-240).replace(/^[\uDC00-\uDFFF]/u,""),
-    closed:(threads||[]).filter(t=>t.status==="closed").slice(-6).map(t=>t.key)
-  }:undefined;
+  const {handoff,continuation}=bridge(state,stops);
   const reactionGuide=variedReactions(recent.map(row=>row.scene))||undefined;
   // The layout hint controls ordering only. Both paths use this request's
   // validated text exactly once, and omit the book immediately when disabled.
   const ordered={plan,secret,...(worldbookFixed?{worldbook}:{}),notes,chapterGuide:chapterGuide(writing),
     overview,checkpoints,timeline,recent,
     knowledge,periodLog,mail,threads,recall,...turn,...(worldbookFixed?{}:{worldbook}),
-    reactionGuide,handoff,action};
+    reactionGuide,continuation,handoff,action};
   return (retryGuide,expansion)=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide,expansion})});
 }
 
@@ -373,6 +379,7 @@ function expansionGuide({need,count,goal}){
   return [
     "本次只補寫同一章，以下輸出格式取代初稿格式。expansion.sections 是已經寫好的正文，保留原有段落和結尾。",
     "正文目前 "+count+" 字，目標 "+goal+" 字以上。可再寫約 "+need+" 字，內容完整優先。如果沒有新進展可寫，請回傳空的 insertions 陣列。",
+    "把插入點前一段的動作和下一段的起手連起來。原文已寫的反應、物品易手或換位都不可再演一次。若補段會把人物或物件留在下一段接不上的位置，省略該段。",
     "選擇有因果空間的位置，每個插入段要有前文沒有的新動作、回應、阻礙或線索，讓讀者看到它造成的具體變化，再接回原文。去掉這段若沒有少掉任何新資訊，就改寫。不得重播前情、同義改寫、堆疊景物或反覆描寫相同的感官、神態與心情。",
     "只使用該視角當下能知道的事。第一章若有 woman 視角，其第 0 段是固定開場，只可插在後續段落前。依 requiredStyle 寫作，遵守原文對話次數和固定開頭，保持同一回合、關係、選項及停點。別新增跨章事件、代替玩家選擇、重算進度、揭露祕密或續寫下一章。",
     '只在 checkpoint 為 true 時，另附 summary，依前文與本章完整補寫結果更新這一份前文概要。其餘情況只交 insertions。',
@@ -542,7 +549,9 @@ export async function novelTurn(raw, complete, convert, respond) {
     const deadline=Date.now()+320000;
     let budget=inspecting?4800:chapterBudget(manuscript.book,writing);
     if(!preparing&&state.checkpoint)budget=Math.min(8192,budget+1250);
-    const input=preparing?null:chapterInput(manuscript,writing,state,worldbook,raw.worldbookFixed===true);
+    const stops=preparing?null:stopsFor(state,manuscript.book,raw.viewStops);
+    const prior=preparing?null:comparisonWindow(raw,state);
+    const input=preparing?null:chapterInput(manuscript,writing,state,worldbook,raw.worldbookFixed===true,stops);
     let messages=inspecting?rolePrompt(manuscript,worldbook):planning?planPrompt({...manuscript,worldbook}):[
       {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
       input()
@@ -583,7 +592,7 @@ export async function novelTurn(raw, complete, convert, respond) {
       }
       const object=draft?insertNewProse(draft,response,state,convert,manuscript.book):response;
       const issue={};
-      const chapter = readChapter(object,{...state,overviewMode,mode:manuscript.mode},convert,manuscript.book,writing,issue,manuscript.script);
+      const chapter = readChapter(object,{...state,overviewMode,mode:manuscript.mode},convert,manuscript.book,writing,issue,manuscript.script,stops,prior);
       cacheUsage=addUsage(cacheUsage,data?.usage);
       const first=data?.choices?.[0];
       const blocked=!first||first.finish_reason==="content_filter"||first.message?.refusal;
@@ -609,7 +618,7 @@ export async function novelTurn(raw, complete, convert, respond) {
       if(issue.replay&&(attempt||blocked))return respond({error:"這一章仍有重複的情節，進度已保留。請再試一次。"},502);
       if(attempt&&issue.motion)return respond({error:"這一章的動作仍然接不上，進度已保留。請再試一次。"},502);
       if(attempt||blocked)break;
-      const reason=issue.replay?issue.reason:first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
+      const reason=issue.replay||issue.motion?issue.reason:first.finish_reason==="length"?"上次輸出被截斷。精簡附加欄位及摘要，留足篇幅給正文和 JSON 結尾。":
         !object?"上次 JSON 不完整。換段請用 \\n，勿輸出 JSON 以外的內容。":
         issue.reason||"上次未通過章節檢查。確認正文完整且有實質新進展，並核對本冊必填欄位、選項數與進度規則。";
       const retryGuide=reason+"請依原進度重新完整寫出第 "+state.number+" 章。"+lengthGuide(writing.words)+

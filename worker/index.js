@@ -6030,6 +6030,7 @@ const lineWorker = {
         service: "1206ashin-line-ai",
         lineMemory: PLAYER_AI_MAINTENANCE ? 0 : 1,
         chapterMemory: PLAYER_AI_MAINTENANCE ? 0 : 1,
+        chapterFlow: PLAYER_AI_MAINTENANCE ? 0 : 2,
         chapterCache: PLAYER_AI_MAINTENANCE ? 0 : 1,
         playerApiRequired: true,
         maintenance: PLAYER_AI_MAINTENANCE,

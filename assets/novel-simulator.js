@@ -184,7 +184,7 @@
   // usage figures and data from other books never enter a model request.
   const progressKeys={
     years:["phase","signed","recognized","date","time","place"],
-    stage:["week","event","total"],
+    stage:["week","event","total","place"],
     marriage:["round","step","when","place"],
     yellow:["mode","when","place","schedule","finances"],
     priest:["beat","ready","axes","privateRecord"],
@@ -256,6 +256,18 @@
           return [{n:history.length-8+i,text:beginning.slice(0,5000)}];
         });
         if(openings.length)input.openings=openings;
+      }
+      // Across a ten-chapter boundary, leave enough prose to check for a
+      // replay. These extra tails go only to the validator, never the model.
+      if(input.recent.length<3&&history.length>input.recent.length){
+        input.replayBefore=history.slice(-3,-input.recent.length).map(t=>t.scene.trim().slice(-3200));
+      }
+      // In the parallel story the last page may be a bonus scene. Send
+      // only the two accepted viewpoint endings, even if both were clipped.
+      if(book==="years"&&Array.isArray(last.views)){
+        input.viewStops=Object.fromEntries(last.views.filter(v=>
+          (v.key==="woman"||v.key==="man")&&typeof v.text==="string"
+        ).map(v=>[v.key,v.text.trim().slice(-420).replace(/^[\uDC00-\uDFFF]/u,"")]));
       }
       if(prior)input.overview=prior;
       else if(last.recap)input.recap=last.recap;

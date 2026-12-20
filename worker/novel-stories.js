@@ -102,19 +102,21 @@ export function storyContext(raw,state,book) {
     state.schedule=cut(old.schedule,1000);
     state.finances=cut(old.finances,240);
     state.finished=/^[【\[]?結束對話[】\]]?$/.test(state.action);
-    return '只可使用這五項好感，任何人每輪最多上升 1，沒有直接互動不能加分。附加 mode（獨處 daily、一對一 dialog、結束對話 farewell）、when、place、schedule（必須履行的日程與支線記錄）、finances（收支與結餘）。finished 為 true 時完整寫出對話收束的過程與餘波並切成 farewell，不替玩家決定去留。dialog 及 farewell 時 choices 一律留空，dialog 只寫對方這一次回應，在玩家需要接話之前，透過他的行動、處境的轉變和前事的後果把本章寫完整，不能替玩家接話。獨處時才有三個參考選項。'+privateMail;
+    return '只可使用這五項好感，任何人每輪最多上升 1，沒有直接互動不能加分。附加 mode（獨處 daily、一對一 dialog、結束對話 farewell）、when、place、schedule（必須履行的日程與支線記錄）、finances（收支與結餘）。沿用上章的時間、地點、收支與未完日程，依正文更新到章末。已完成、取消或改期的安排不得再次觸發，日程全部結清時 schedule 回傳空字串。finished 為 true 時完整寫出對話收束的過程與餘波並切成 farewell，不替玩家決定去留。dialog 及 farewell 時 choices 一律留空，dialog 只寫對方這一次回應，在玩家需要接話之前，透過他的行動、處境的轉變和前事的後果把本章寫完整，不能替玩家接話。獨處時才有三個參考選項。'+privateMail;
   }
   if(id==="stage"){
     // Two or three independent, playable events per week.
     const week=Math.max(1,Math.min(9999,Math.trunc(+old.week||1)));
     const move=old.event>=old.total && old.total>0;
+    if(state.turn)state.lastPlace=cut(old.place,80);
+    else state.openingExample="初遇可用凌晨四點二十七分台北電視台側門，男主替妳按住差點滑進水窪的資料，依身分調整。";
     state.week=move?week+1:week;
     state.event=move?1:Math.min(3,Math.max(1,Math.trunc(+old.event||0)+1));
     state.total=state.event===1?2+Math.floor(Math.random()*2):old.total===3?3:2;
     const v=state.stats.map(s=>s.value);
     state.stage=bands[stageOf(v[0])]?.[1];
     state.pressures=[v[2]<20&&"心情低落",v[4]<30&&"媒體曝光危機",v[1]>60&&"被認出",v[3]<500&&"經濟困難",v[5]>80&&"公司干預",v[6]>90&&"事業壓力過重"].filter(Boolean);
-    return "每章一個事件，依 week 與 event 安排。從第二章開始讓上章選擇的後果影響這次事件。核對 pressures，地點寫入 place。標題用 heading。選擇後至少兩項屬性合理變化，好感每回合最多上升 5，不跳階。初遇可用凌晨四點二十七分台北電視台側門，男主替妳按住差點滑進水窪的資料，依身分調整。所有成員姓名統一中文本名（英文藝名），男主以角色卡選擇為準。不得提早透露別人的內心或暗線。曝光時提供五個應對選項。"+privateMail;
+    return "每章一個事件，依 week 與 event 安排。只有第一章可參考 openingExample。續章從上章結尾與 lastPlace 接起，讓玩家的選擇改變這次事件，跨週或換地點也要交代緣由，不再重演初遇。核對 pressures，章末地點寫入 place。標題用 heading。選擇後至少兩項屬性合理變化，好感每回合最多上升 5，不跳階。所有成員姓名統一中文本名（英文藝名），男主以角色卡選擇為準。不得提早透露別人的內心或暗線。曝光時提供五個應對選項。"+privateMail;
   }
   state.lastTime=cut(old.when,60);
   state.lastPlace=cut(old.place,80);
@@ -123,7 +125,7 @@ export function storyContext(raw,state,book) {
   state.round=Math.max(1,Math.min(100000,Math.trunc(Number(old.round)||1)));
   state.step=step;
   state.secret=cut(raw.secret,400)||cut(book.cards.g0f5,400)||["在乎卻迴避爭執","因利益起步、事業至上","真心但不善承諾","另有約定，對感情猶豫"][Math.floor(4*Math.random())];
-  return 'number 為章號，round 為生活週期，同一週期可跨數章。依 step 寫出有轉折與結果的完整章節。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一生活週期的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一個生活週期的自由行動，給三個行動。每輪附上 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。手機由介面處理。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 個生活週期後才在情節裡暗示。在第 50 個生活週期前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
+  return 'number 為章號，round 為生活週期，同一週期可跨數章。依 step 寫出有轉折與結果的完整章節。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一生活週期的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一個生活週期的自由行動，給三個行動。從 lastTime、lastPlace 所在的現場接起，時間與地點改變時交代經過。每輪附上章末的 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。手機由介面處理。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 個生活週期後才在情節裡暗示。在第 50 個生活週期前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
 }
 
 export function readMail(row,convert) {
@@ -193,6 +195,13 @@ export function yearsChapter(obj,state,convert) {
   return {views,scene,facts,summary,events,progress};
 }
 
+// Only the immediately preceding accepted chapter supplies defaults. A model
+// omitting fields is not a reset. An explicitly cleared schedule stays cleared.
+function carry(value,limit,previous,convert) {
+  const current=cut(value,limit);
+  return current?convert(current):previous||"";
+}
+
 export function storyResult(id,row,state,chapter,convert) {
   if(id==="priest")return cloisterResult(row,state,chapter,convert);
   chapter.mail=readMail(row,convert);
@@ -206,17 +215,23 @@ export function storyResult(id,row,state,chapter,convert) {
     const mode=state.finished?"farewell":row.mode==="dialog"?"dialog":"daily";
     if(mode==="dialog")chapter.choices=[];
     if(mode==="farewell")chapter.choices=["繼續相處","提前離開","留聯絡方式","約好下次見面","試探拉扯","沉默告別"];
-    chapter.progress={mode,when:convert(cut(row.when,80)),place:convert(cut(row.place,80)),schedule:convert(cut(row.schedule,1000)),finances:convert(cut(row.finances,240))};
+    chapter.progress={mode,
+      when:carry(row.when,80,state.when,convert),
+      place:carry(row.place,80,state.place,convert),
+      schedule:row.schedule===""?"":carry(row.schedule,1000,state.schedule,convert),
+      finances:carry(row.finances,240,state.finances,convert)
+    };
   }else if(id==="stage"){
     const affection=chapter.stats.find(s=>s.name==="好感度");
     if(!affection||chapter.stats.length!==7)return false;
     const prior=state.stats.find(s=>s.name==="好感度").value;
     affection.value=Math.max(0,Math.min(Math.round(affection.value),prior+5));
-    chapter.progress={week:state.week,event:state.event,total:state.total,place:convert(cut(row.place,80)),stage:bands[stageOf(affection.value)][1]};
+    chapter.progress={week:state.week,event:state.event,total:state.total,place:carry(row.place,80,state.lastPlace,convert),stage:bands[stageOf(affection.value)][1]};
     if(chapter.ending&&state.week<12&&affection.value<91&&!/結局|收[束尾]|结束|結束/.test(state.action))return false;
   }else if(id==="marriage"){
     const next=state.step==="event"&&row.resolved===true;
-    chapter.progress={round:state.round+Number(next),step:next?"free":state.step,when:convert(cut(row.when,60)),place:convert(cut(row.place,80))};
+    chapter.progress={round:state.round+Number(next),step:next?"free":state.step,
+      when:carry(row.when,60,state.lastTime,convert),place:carry(row.place,80,state.lastPlace,convert)};
     chapter.secret=state.secret;
     chapter.posts=lines(row.posts,8).map(p=>convert(cut(p,500))).filter(Boolean);
     if(chapter.ending&&chapter.progress.round<50)return false;
