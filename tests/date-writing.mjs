@@ -177,6 +177,8 @@ test("date preferences cannot change another channel or override the uploaded ch
 test("preferences survive reopening, are scoped by story and player, and never enter the date transcript",async()=>{
   const section=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+1));
   const code=section("  function dateBaseKey()","  // The active slot")+
+    html.match(/  function lineMaydayCharacterId[^\n]+/)[0]+"\n"+
+    section("  function dateRecordParticipantIds(","  function dateRecordTimeLabel(")+
     section("  function dateWritingPreference()","  function dateOpeningMismatch(")+
     section("  async function sendDateTurn(","  const DRAW_GAME_STORAGE_KEY");
   const storage=new Map();
@@ -186,7 +188,7 @@ test("preferences survive reopening, are scoped by story and player, and never e
     activeApp:"date",dateScene:null,datePending:null,dateNavState:{},dateHistoryView:"plan",
     window:{DateBook:{plan:v=>{view=v},reader:v=>{view=v}}},rolePlayerScope:()=>player,
     lineStoryStorageKey:k=>k+"::story::"+story,localStorage:{getItem:k=>storage.get(story+k)??null,setItem:(k,v)=>storage.set(story+k,v)},
-    appWindow:{},datePlaces:[],LINE_CHARACTERS:[{id:lead}],dateRecordParticipantIds(){},dateRecordSummary(){},dateRecordTimeLabel(){},
+    appWindow:{},datePlaces:[],LINE_CHARACTERS:[{id:lead}],dateRecordSummary(){},dateRecordTimeLabel(){},
     hapticFeedback(){},goHome(){},readDateHistoryRecords:()=>[],lineOwnsExperience:()=>true,lineHistoryLoaded:true,
     lineApiRequestContext:async()=>({}),hydrateLineCallHistory:async()=>{},lineOwnedRows:()=>[],lineStore:{chats:{}},
     buildLineCrossSurfaceMemoryContext:()=>"",lineDisplayNameFor:()=>"甲",lineCanonicalCharacterNameFor:()=>"甲",

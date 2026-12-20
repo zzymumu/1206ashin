@@ -15,7 +15,7 @@ const source=[
   html.match(/  function lineMaydayCharacterId[^\n]+/)[0],
   part('  function dateBaseKey()', '  function renderDateApp()'),
   '({base:dateBaseKey,key:dateStorageKey,history:readDateHistoryRecords,ledger:dateClaimsKey,archive:archiveDateScene,',
-  'open:openDateApp,finish:finishDateScene,save:persistDate,recall:buildDateMemoryRecallContext,witness:lineWitnessDateScenes,',
+  'open:openDateApp,finish:finishDateScene,save:persistDate,recall:buildDateMemoryRecallContext,witness:lineWitnessDateScenes,outing:dateMatchOuting,',
   'state:readDateRelationshipMemory,update:saveDateRelationshipUpdates,payload:buildDateRelationshipMemoryPayload})'
 ].join('\n');
 const date=(archiveId,text=archiveId,extra={})=>({
@@ -215,4 +215,64 @@ test('active witness uses completed turns only and can be excluded',()=>{
   const [item]=api.witness(lead,'現場');
   assert.match(item.text,/一起聽現場/);
   assert.doesNotMatch(item.text,/草稿|未完成|別人的秘密/);
+});
+
+test('the visit roster outranks names in the dialogue and distinguishes repeated visits to the same venue',()=>{
+  const {api,ctx,own,seed}=device();
+  Object.assign(ctx.LINE_CHARACTERS[0],{nickname:'阿信'});
+  Object.assign(ctx.LINE_CHARACTERS[1],{nickname:'怪獸'});
+  const visit=(n,id,text,ids=[lead])=>date(id,text,{ids,createdAt:new Date(2026,3,n,9).getTime(),endedAt:new Date(2026,3,n,21).getTime()});
+  seed(own,[
+    visit(1,'early','第一次撿貝殼'),
+    visit(2,'pair','放了風箏',[alias,'monster']),
+    visit(3,'last','阿信說下次邀怪獸去看花。'),
+    visit(4,'other','看花了',['monster']),
+    {...visit(5,'foreign','不該讀到'),roleOwner:'player:bob'}
+  ]);
+  const active=ctx.dateScene={...visit(6,'active','現在正在等公車'),key:own,roleOwner:ctx.scope};
+  const history=[active,...api.history()];
+  const outing=(q,targets=[])=>api.outing(q,history,active,targets)?.archiveId;
+  assert.equal(outing('我上次跟谁去约会？'),'other');
+  assert.equal(outing('上回我跟誰約會？',[alias]),'last');
+  assert.equal(outing('還記得我跟怪兽和阿信那次花蓮約會嗎？'),'pair');
+  assert.equal(outing('第一次去花莲是跟谁？'),'early');
+  assert.equal(outing('4月2日我和谁约会了？'),'pair');
+  assert.equal(outing('2026-04-02 的約會還記得嗎？'),'pair');
+  assert.equal(outing('4月5号我和谁约会了？'),undefined);
+  assert.equal(outing('還記得花蓮那次嗎？',['monster',alias]),'pair');
+  assert.equal(outing('昨天真的很累'),undefined);
+  assert.equal(outing('明天想跟谁去约会？'),undefined);
+  assert.equal(outing('我在VOOM上回了谁？'),undefined);
+  assert.equal(outing('還記得花蓮那篇動態我回覆誰嗎？'),undefined);
+  assert.equal(outing('現在跟誰約會？'),'active');
+  assert.equal(outing('现在跟谁约会？'),'active');
+  const today=date('today','在公園',{createdAt:Date.now(),endedAt:Date.now()});
+  assert.equal(api.outing('今天跟誰約會？',[today],null)?.archiveId,'today');
+  assert.equal(api.outing('昨天跟誰約會？',[today],null),null);
+  assert.equal(outing('嗨，阿信'),undefined);
+  const pair=api.witness(lead,'上次跟怪兽一起去花莲的约会呢？');
+  assert.equal(pair.length,1);
+  assert.match(pair[0].text,/同行：妳、陳信宏、溫尚翊.*放了風箏/);
+  assert.doesNotMatch(pair[0].text,/邀怪獸|等公車|看花了|不該/);
+  assert.match(api.recall(alias,false,'我上次跟誰約會？',true),/同行：妳、陳信宏】[\s\S]*邀怪獸/);
+  assert.doesNotMatch(api.recall(alias,false,'我上次跟誰約會？',true),/放了風箏|等公車|看花了/);
+  assert.match(api.recall(lead,false,'4月2日我跟誰去了花蓮？',true),/放了風箏/);
+  assert.equal(api.witness('monster','4月1号去花莲跟谁约会了？').length,0);
+  ctx.reset=active.endedAt;
+  assert.equal(outing('上次跟谁约会？'),undefined);
+});
+
+test('a shared venue does not turn a witness of one date into a witness of another, even at identical times',()=>{
+  const {api,own,seed,ctx}=device();
+  const left=date('left','小提琴',{ids:[alias],roleOwner:ctx.scope});
+  const right=date('right','魚市場',{ids:['monster'],roleOwner:ctx.scope});
+  seed(own,[left,right]);
+  const all=api.history();
+  assert.equal(api.outing('上次跟誰約會？',all,null),null);
+  assert.equal(api.outing('還記得花蓮那次嗎？',all,null,['monster']).archiveId,'right');
+  assert.equal(api.outing('還記得花蓮那次嗎？',all,null,[lead,'monster']),null);
+  assert.doesNotMatch(api.recall(lead,false,'小提琴',false),/魚市場/);
+  assert.equal(api.recall('group',true,'還記得花蓮那次嗎？',false,[lead,'monster']),'');
+  ctx.scope='player:bob';
+  assert.equal(api.outing('還記得花蓮那次嗎？',all,null,[lead]),null);
 });

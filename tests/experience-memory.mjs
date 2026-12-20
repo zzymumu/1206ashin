@@ -642,3 +642,145 @@ test('an unreadable optional room cannot erase the remaining private and date hi
   ctx.lineStore.chats[ash].messages=[{time:100,roleOwner,role:'user',content:'剛買黑膠'}];
   assert.match(api.witness(ash,'黑膠').text,/花蓮[\s\S]*剛買黑膠/);
 });
+
+function publicThread(){
+  const fixture=setup(),{ctx,roleOwner}=fixture;
+  Object.assign(ctx.LINE_GROUP_MEMBERS[0],{name:'溫尚翊',nickname:'怪獸'});
+  Object.assign(ctx.LINE_GROUP_MEMBERS[1],{name:'陳信宏',nickname:'阿信'});
+  const first={id:'first',author:'monster',createdAt:117,roleOwner,text:'臺北散步',comments:[
+    {id:'a',time:118,author:'ashin',text:'窗邊那桌呢'},
+    {id:'p',time:119,author:'you',parentId:'a',text:'幫你留好了'},
+    {id:'c',time:120,author:'monster',parentId:'p',text:'那我也去'}]};
+  ctx.lineVoomPosts=[first];
+  return {...fixture,first};
+}
+test('who I replied to is distinct from the post author and a later commenter, without a VOOM keyword',async()=>{
+  const {api,ctx,roleOwner}=publicThread();
+  ctx.lineStore.chats.monster.messages=[{role:'user',content:'我在想吃火鍋',time:121,roleOwner}];
+  for(const q of ['我刚回复过谁呀','我剛回了誰','我回复谁了','我上次评论的是谁的动态呀']){
+    const band=api.band(q,[]);
+    const content=await api.bandVoom(q,[],band);
+    assert.match(content,/玩家回覆阿信的留言[^。\n]*怪獸/);
+    assert.match(content,/幫你留好了/);
+    assert.doesNotMatch(content,/火鍋/);
+    assert.equal(band.privateRecall,undefined);
+    assert.deepEqual([...band.groupRecallSpeakers],['monster','ashin']);
+  }
+  const content=await api.voom('我在你那条动态下面回复了谁？','monster');
+  assert.match(content,/玩家回覆阿信的留言[^。\n]*怪獸/);
+  assert.match(content,/怪獸（.*回覆 玩家）「那我也去」/);
+});
+test('an earlier reply to a named person outranks newer comments and a mention in the wrong thread',async()=>{
+  const {api,ctx,roleOwner}=publicThread();
+  for(let i=0;i<28;i++)ctx.lineVoomPosts.unshift({id:'post'+i,roleOwner,author:'ashin',createdAt:200+i,text:'一個下午'+i,
+    comments:[{id:'x',time:300+i,author:'monster',text:'要喝什麼'},
+      {id:'y',parentId:'x',time:400+i,author:'you',text:'我跟阿信都喝茶'+i}]});
+  for(const q of ['我给阿信回过什么','我在VOOM回覆陳信宏的那句','我回你什么来着']){
+    const text=await api.voom(q,ash);
+    assert.match(text.split('\n\n')[0],/玩家回覆阿信的留言[^。\n]*怪獸[\s\S]*幫你留好了/);
+  }
+  const now=await api.voom('我最后回了谁',ash);
+  assert.match(now.split('\n\n')[0],/玩家回覆怪獸的留言[^。\n]*阿信[\s\S]*喝茶27/);
+  const all=await api.voom('我在VOOM回过哪些人',ash);
+  assert.match(all,/幫你留好了/);
+  assert.match(all,/喝茶27/);
+  assert.ok(all.length<=2850);
+});
+test('the actual parent, reply and acknowledgement survive a tight date budget and long posts',async()=>{
+  const {api,ctx,first,roleOwner,key}=publicThread();
+  first.text='今天'.repeat(399);
+  first.comments[0].text='窗邊那桌呢'+'甲'.repeat(220);
+  first.comments[1].text='幫你留好了'+'乙'.repeat(220);
+  first.comments[2].text='那我也去'+'丙'.repeat(220);
+  const small=await api.voom('刚才我回复了谁',ash,false,'',400,true);
+  assert.ok(small.length<=400);
+  assert.match(small,/玩家回覆阿信的留言[^。\n]*怪獸[\s\S]*幫你留好了/);
+  const scene={id:ash,ids:[ash,'monster'],place:'咖啡店',key,roleOwner,createdAt:125,turns:[{role:'assistant',content:'有人進來'}]};
+  ctx.dateScene=scene;
+  await api.turn(scene,'我刚刚回了谁呀？');
+  const text=ctx.dateBody.dateVoom.text;
+  assert.match(text,/玩家回覆阿信的留言[^。\n]*怪獸[\s\S]*窗邊那桌呢[\s\S]*幫你留好了[\s\S]*那我也去/);
+  assert.ok(text.length<=1550);
+});
+test('direct comments are on the post, self-comments and missing parents do not invent a recipient',async()=>{
+  const {api,ctx,first}=publicThread();
+  first.comments=[{id:'top',time:130,author:'you',text:'留位置給我'}];
+  assert.match(await api.voom('我刚刚回复谁',ash),/玩家回覆怪獸的貼文/);
+  first.comments[0].parentId='gone';
+  const unknown=await api.voom('我回誰',ash);
+  assert.match(unknown,/原留言已不存在/);
+  assert.doesNotMatch(unknown,/玩家回覆怪獸/);
+  first.comments.unshift({id:'gone',time:129,author:'ashin',roleOwner:'player:q',text:'秘密'});
+  assert.doesNotMatch(await api.voom('我回誰',ash),/玩家回覆阿信|秘密/);
+  first.author='you';delete first.comments[1].parentId;
+  assert.doesNotMatch(await api.voom('我回了谁',ash),/玩家回覆(?:阿信|怪獸|玩家)/);
+  ctx.lineVoomPosts=[];
+  assert.equal(await api.voom('我回了谁',ash),'');
+});
+
+test('a private outing stays with the attendee, even after the player publicly answers that friend',async()=>{
+  const {api,ctx,roleOwner,first,key,save}=publicThread();
+  save(key+':history-v1',[{
+    key,roleOwner,ids:[ash],archiveId:'quiet',place:'藍莓農場',endedAt:201,
+    turns:[{role:'user',content:'買了兩盒果醬'},{role:'assistant',content:'在木橋邊合照'}],
+    linePersonal:{[ash]:{feeling:'悄悄準備戒指'}}
+  }]);
+  const hidden=/藍莓農場|果醬|木橋|戒指/;
+  assert.match(api.private(ash,false,'我上次跟谁约会了'),/藍莓農場/);
+  assert.doesNotMatch(api.private('monster',false,'我上次跟谁约会了'),hidden);
+  const addressed=api.band('@怪獸 我上次跟谁约会了',[{id:'monster'}]);
+  assert.doesNotMatch(JSON.stringify(addressed),hidden);
+  const routed=api.band('我上次跟谁约会了',[]);
+  assert.deepEqual([...routed.groupRecallSpeakers],['ashin']);
+  assert.doesNotMatch(routed.text,/悄悄準備戒指/);
+  await api.social('monster','一般留言',[],false,false,'',first);
+  assert.doesNotMatch(JSON.stringify(ctx.socialBody),hidden);
+  assert.match(ctx.socialBody.voomTurn.recall,/MAYDAY/);
+  assert.match(await api.voom('我回了谁','monster'),/玩家回覆阿信的留言/);
+  // A disclosure supplies only the player's own words; it does not grant access to the replay.
+  ctx.lineGroupMessages.push({role:'user',roleOwner,time:220,content:'我跟阿信一起出去約會了'});
+  const informed=api.private('monster',false,'我和谁约会了');
+  assert.match(informed,/我跟阿信一起出去約會了/);
+  assert.doesNotMatch(informed,hidden);
+  await api.social('monster','一般留言',[],false,false,'',first);
+  assert.match(ctx.socialBody.voomTurn.recall,/我跟阿信一起出去約會了/);
+  assert.doesNotMatch(JSON.stringify(ctx.socialBody),hidden);
+  const date={id:'monster',ids:['monster'],key,roleOwner,place:'河邊',createdAt:230,turns:[]};
+  ctx.dateScene=date;
+  await api.turn(date,'我剛在動態回誰，還記得嗎');
+  assert.match(ctx.dateBody.dateVoom.text,/玩家回覆阿信的留言/);
+  assert.match(ctx.dateBody.dateParticipantContext,/我跟阿信一起出去約會了/);
+  assert.doesNotMatch(JSON.stringify(ctx.dateBody),hidden);
+});
+test('everyone with feed access can recall who received a public reply, including a different comment on the same post',async()=>{
+  const {api,ctx,first}=publicThread();
+  const everyone=ctx.LINE_GROUP_MEMBERS.map(p=>p.id);
+  ctx.lineVoomAcceptedMemberIds=()=>everyone;
+  for(const id of everyone)assert.match(await api.voom('我回过谁',id),/玩家回覆阿信的留言/);
+  const later={id:'follow',parentId:'c',author:'you',time:122,text:'那我剛才回過誰呀？'};
+  first.comments.push(later);
+  await api.social('monster','回覆我',[],false,false,'',first,later);
+  assert.match(ctx.socialBody.voomContext,/玩家回覆阿信的留言[\s\S]*幫你留好了/);
+  assert.doesNotMatch(ctx.socialBody.voomContext,/那我剛才回過誰/);
+  ctx.lineVoomAcceptedMemberIds=()=>['monster'];
+  assert.equal(await api.voom('我回过谁','stone'),'');
+});
+test('a list of recipients survives a short context and excludes mentions, likes and follow-up speakers',async()=>{
+  const {api,ctx,roleOwner}=publicThread();
+  const friends=ctx.LINE_GROUP_MEMBERS.map(p=>p.id);
+  ctx.lineVoomAcceptedMemberIds=()=>friends;
+  for(const [i,id] of ['stone','masa','monster'].entries())ctx.lineVoomPosts.push({
+    id:'t'+i,author:id,roleOwner,createdAt:150+i,text:'新專輯'.repeat(200),
+    comments:[{id:'z'+i,time:160+i,author:'you',text:'跟冠佑去買票'.repeat(40)}]
+  });
+  const short=await api.voom('我在VOOM回過哪些人',ash,false,'',405,true);
+  assert.ok(short.length<=405);
+  const roster=short.match(/玩家回覆過的對象：([^。]+)/)?.[1]||'';
+  for(const name of ['怪獸','阿信','stone','masa'])assert.ok(roster.includes(name),name);
+  assert.doesNotMatch(roster,/guanyou|冠佑/);
+});
+test('talking about returning home cannot consume the private group handoff',()=>{
+  const {api,ctx,roleOwner}=publicThread();
+  ctx.lineStore.chats[ash].messages=[{roleOwner,time:250,role:'user',content:'我还在生气'}];
+  assert.match(api.band('我刚回了家，越想越气',[]).privateRecall.text,/还在生气/);
+});

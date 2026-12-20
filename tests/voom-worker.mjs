@@ -143,3 +143,19 @@ test('private names, dates and secrets cannot become public posts or comments, e
   const safe=await send({...turn('reaction'),linePersonas},JSON.stringify({comment:'今天有風',privateMessage:'小鹿'}));
   assert.equal(JSON.parse(safe.data.reply).privateMessage,'小鹿');
 });
+
+test('a reply on a nested comment keeps its recipient distinct from the poster, even without an older feed',async t=>{
+  const send=harness(t);
+  const fact='玩家回覆石頭的留言，原貼文作者瑪莎，內文提到阿信';
+  for(const voomContext of ['', '【VOOM 公開互動】'+fact]){
+    const request={...turn('reply','stone'),voomContext,messages:[{role:'user',content:fact}]};
+    request.voomTurn.recall='約會｜故宮（同行：妳、石頭、冠佑）';
+    const {system,publicText,status}=await send(request);
+    assert.equal(status,200);
+    assert.equal(system.split('直接回覆的對象').length-1,1);
+    assert.match(system,/同行名單/);
+    assert.match(system,/只.*公開/);
+    assert.match(publicText,/回覆石頭的留言/);
+    assert.doesNotMatch(publicText,/故宮/);
+  }
+});

@@ -444,3 +444,72 @@ test('custom group protects the current private exchange only for its actual rec
   assert.doesNotMatch(dm.prompt,/本輪未公開離婚|剛從私聊回到群組/);
   assert.equal(dm.data.roleReplies[0].text,'我們在談離婚');
 });
+
+test('public reply targets survive a busy thread in private, story, band and same-audience date turns',async t=>{
+  const send=provider(t);
+  const cue='玩家回覆瑪莎的留言（發文者：石頭），「我替你留位子」';
+  const voomContext='【VOOM 公開互動】'+cue+'\n'+'石頭發文「散場」\n'.repeat(600)+'IRRELEVANT-TAIL';
+  const actions=[
+    [{characterId:lead},()=>'我記得'],
+    [{characterId:'stone',storySettings:{interactionMode:'story',outputMode:'story'}},()=>'風從前門吹進來'],
+    [group,()=>({messages:[allowed]})],
+    [{...scene,dateVoom:{ids:participants,text:voomContext}},dateAnswer]
+  ];
+  for(const [body,respond] of actions){
+    const {prompt}=await send({...body,voomContext},respond);
+    assert.equal(prompt.split(cue).length-1,1);
+    assert.match(prompt,/直接回覆的對象/);
+    assert.match(prompt,/同行名單/);
+    assert.doesNotMatch(prompt,/IRRELEVANT-TAIL/);
+  }
+});
+
+test('role groups use recipient facts only in the right actor’s prompt, independently of their DM',async t=>{
+  const send=provider(t);
+  const members=[{id:'monster',name:'怪獸'},{id:'stone',name:'石頭'}];
+  const memory='【你與玩家的共同經歷】\n昨天 約會｜同行：妳、怪獸。茶具店\n\n'+'前情\n'.repeat(1400)+
+    '\n\n【VOOM 公開互動】玩家回覆阿信的留言，發文者瑪莎';
+  const {prompt}=await send({roleFriendChat:true,roleGroup:true,members,memberMemories:{monster:memory},
+    transcript:[{speaker:'user',text:'我回的是誰啦？',visibleTo:['monster','stone']}]},
+    ()=>({replies:members.map(p=>({speaker:p.id,text:'剛到啊'}))}));
+  const calls=JSON.parse(prompt).map(call=>JSON.stringify(call));
+  assert.equal(calls.length,2);
+  const mine=calls.find(call=>call.includes('茶具店'));
+  assert.match(mine,/玩家回覆阿信的留言/);
+  assert.match(mine,/直接回覆的對象/);
+  assert.doesNotMatch(calls.find(call=>call!==mine),/茶具店|回覆阿信的留言|直接回覆的對象/);
+});
+
+test('a long solo-date recall keeps the witnesses and the latest revision, never a malformed cast',async t=>{
+  const send=provider(t);
+  const cue='約會｜茶山（同行：妳、瑪莎、石頭）';
+  const extra={...scene,memories:[{category:'shared',text:'PRIVATE_TICKET'}],dateParticipants:[lead],dateParticipantContext:'【跨聊天室經歷】\n'+cue+'\n\n'+
+    '回憶'.repeat(5200)+'改成週五',dateVoom:{ids:[lead],text:'公開留言處'}};
+  const {prompt}=await send(extra,dateAnswer);
+  assert.match(prompt,/茶山（同行：妳、瑪莎、石頭）/);
+  assert.match(prompt,/改成週五/);
+  assert.match(prompt,/提到某人/);
+  for(const dateParticipants of [[lead,lead],[lead,'unknown'],['unknown']]){
+    const bad=await send({...extra,dateParticipants},dateAnswer);
+    assert.doesNotMatch(bad.prompt,/茶山|改成週五|公開留言處|PERSONAL_BOND|PRIVATE_TICKET/);
+  }
+});
+
+test('a changed public recipient refreshes the live prompt without changing the private conversation or reusable prefix',async t=>{
+  const send=provider(t);
+  const messages=Array.from({length:49},(_,i)=>({role:i%2?'assistant':'user',content:i===48?'剛剛我是在回誰？':'聊天'+i}));
+  const report=async(target,variant={})=>{
+    const voomContext='【VOOM 公開互動】玩家回覆'+target+'的留言，發文者石頭';
+    const result=await send({characterId:lead,messages,voomContext,...variant},()=>'嗯');
+    const request=JSON.parse(result.prompt)[0];
+    const system=request.filter(m=>m.role==='system');
+    assert.equal(system.map(m=>m.content).join('').split(voomContext).length,2);
+    assert.deepEqual(request.filter(m=>m.role!=='system'),messages);
+    return system;
+  };
+  const first=await report('瑪莎'),next=await report('冠佑');
+  assert.equal(first.length,2);
+  assert.deepEqual(first[0],next[0]);
+  assert.doesNotMatch(next[1].content,/玩家回覆瑪莎/);
+  for(const provider of ['openai','custom'])await report('瑪莎',{apiConfig:{provider,baseUrl:'https://example.org/v1',apiKey:'offline-only',model:'offline'}});
+});
