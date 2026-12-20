@@ -10,7 +10,8 @@ const {items,photo,price:quote,range,swatch}=window.LuxuryCatalog;
 test("boutique covers, swatches and all size/color quotes are distinct and valid",()=>{
   const covers=new Set(), loaded=new Map();
   const read = file => JSON.parse(readFileSync(new URL('../assets/ecrin/'+file+'.json',import.meta.url),'utf8'));
-  const sources = read("sources");
+  const sources = {...read("sources"),...read("looks-sources")};
+  const seen=new Set();
   const ids=new Set(), categories=new Map(), labels=new Set(), brands=new Set();
   let variants=0,choices=0;
   for(const i of items){
@@ -44,21 +45,36 @@ test("boutique covers, swatches and all size/color quotes are distinct and valid
     for(const c of i.colors){
       variants++;
       assert.match(swatch(c),/^#[a-f\d]{6}$/i);
-      const {batch,key,exact,color}=photo(i,c);
-      assert.equal(exact,color===c);
-      assert.equal(key,exact && c!==main.color ? id+"_"+i.colors.indexOf(c) : id);
-      if(!exact)continue;
-      assert.match(batch,/^set-[0-9a-f]{12}$/);
-      if(!loaded.has(batch))loaded.set(batch,read(batch));
-      const data=loaded.get(batch)[key];
-      assert(data && !covers.has(data),key+" missing or repeated photograph");
-      covers.add(data);
-      const bytes=Buffer.from(data,"base64");
-      assert.equal(bytes.toString("ascii",0,4),"RIFF");
-      assert.equal(bytes.toString("ascii",8,12),"WEBP");
-      assert.equal(bytes.length,bytes.readUInt32LE(4)+8);
-      assert.match(sources[key].page,/^https?:\/\//);
-      assert.match(sources[key].image,/^https:\/\//);
+      for(const s of [undefined,...i.sizes]) {
+        const {batch,key,exact,color}=photo(i,c,s);
+        assert.equal(exact,color===c);
+        assert(i.colors.includes(color),id);
+        assert(key===id||key.startsWith(id+"_"),key);
+        if(i.arrival)assert(exact,key);
+        if(seen.has(key))continue;
+        seen.add(key);
+        if(batch.startsWith("looks-")){
+          if(!loaded.has(batch))loaded.set(batch,read(batch));
+          const record=loaded.get(batch)[key];
+          assert.equal(record.image,sources[key].image,key);
+          assert.match(sources[key].page,/^https?:\/\//);
+          for(const url of [record.image,...record.alternates])assert.match(url,/^https:\/\//);
+          assert(!covers.has(record.image),key);
+          covers.add(record.image);
+          continue;
+        }
+        assert.match(batch,/^set-[0-9a-f]{12}$/);
+        if(!loaded.has(batch))loaded.set(batch,read(batch));
+        const data=loaded.get(batch)[key];
+        assert(data && !covers.has(data),key+" missing or repeated photograph");
+        covers.add(data);
+        const bytes=Buffer.from(data,"base64");
+        assert.equal(bytes.toString("ascii",0,4),"RIFF");
+        assert.equal(bytes.toString("ascii",8,12),"WEBP");
+        assert.equal(bytes.length,bytes.readUInt32LE(4)+8);
+        assert.match(sources[key].page,/^https?:\/\//);
+        assert.match(sources[key].image,/^https:\/\//);
+      }
     }
   }
   assert.equal(covers.size,Object.keys(sources).length);
@@ -136,6 +152,13 @@ test("each featured colorway has a matching photo and other finishes are labelle
     assert.equal(new Set(p.colors.map(c=>photo(p,c).key)).size,p.colors.length);
   }
   const sg=items.find(i=>i.id==="gibson-sg");
-  const fallback=photo(sg,sg.colors[1]);
-  assert(!fallback.exact && fallback.color===sg.colors[0]);
+  assert(photo(sg,sg.colors[1]).exact);
+  assert(items.some(p=>p.colors.some(c=>!photo(p,c).exact)));
+  assert(items.filter(p=>p.arrival).length>=215);
+  assert(items.filter(p=>p.brand==="Jimmy Choo"&&p.heel).length>=10);
+  for (const g of ["男","女"]) for(const cat of ["服裝","鞋履"]) {
+    assert(items.filter(p=>p.gender===g&&p.category===cat&&p.arrival).length>=12);
+  }
+  const nord=items.find(p=>p.id==="nord-stage");
+  assert.equal(new Set(nord.sizes.map(s=>photo(nord,nord.colors[0],s).key)).size,3);
 });

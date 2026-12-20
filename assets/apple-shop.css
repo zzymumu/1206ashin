@@ -1,0 +1,164 @@
+/* Apple Store · phone shell insets are owned by the host. */
+html #screen #appWindow:has(>.apple-shop){--edge-top:#fff;--edge-bottom:var(--edge-top);background:var(--edge-top)}
+html[data-appearance="dark"] #screen #appWindow:has(>.apple-shop){--edge-top:#000;--status-tint:transparent}
+html #screen #appWindow:has(>.apple-shop)>:is(.app-status-spacer,.app-homebar){background:var(--edge-top)}
+.apple-shop{
+  --bg:#fff;--ink:#1d1d1f;--sub:#68686f;--blue:#0066cc;--action:#0071e3;--line:#dedee2;
+  --soft:#f5f5f7;--raised:#fff;--glass:rgba(255,255,255,.91);--gap:clamp(14px,5cqw,26px);
+  flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;isolation:isolate;container-type:size;
+  color:var(--ink);background:var(--bg);font:15px/1.36 -apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC",sans-serif;
+  -webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums
+}
+html[data-appearance=dark] .apple-shop{
+  --bg:#000;--ink:#f5f5f7;--sub:#aaaab0;--blue:#52a9ff;--action:#0071e3;--line:#38383a;
+  --soft:#1c1c1e;--raised:#2c2c2e;--glass:rgba(28,28,30,.93);color-scheme:dark
+}
+.apple-shop *{box-sizing:border-box}
+.apple-shop :where(h1,h2,h3,p,ol,article){margin:0}
+.apple-shop :where(button,input,select){
+  margin:0;min-width:0;border:0;border-radius:0;background:none;color:inherit;padding:0;font:inherit;
+  appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent
+}
+.apple-shop :where(button,select){cursor:pointer;touch-action:manipulation}
+.apple-shop :is(button,input,select):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.apple-shop button:active{opacity:.66}
+.apple-shop button:disabled{opacity:.4;cursor:default}
+.apple-shop svg{display:block;flex:none}
+.apple-shop :where(b,strong){font-weight:600}
+.apple-shop :where(p,small){color:var(--sub)}
+.apple-shop small{font-size:13px;display:block}
+.apple-shop h1{font-size:clamp(28px,8.6cqw,35px);font-weight:700;line-height:1.15;letter-spacing:-.035em}
+.apple-shop h2{font-size:22px;font-weight:650;letter-spacing:-.02em}
+.ash-title{display:flex;flex:none;min-height:64px;padding:10px calc(var(--gap) - 5px) 10px var(--gap);align-items:center;justify-content:space-between;gap:4px}
+.ash-title.ash-compact{min-height:50px;display:grid;grid-template-columns:44px 1fr 44px;padding:3px 8px;text-align:center}
+.ash-compact h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:17px}
+.ash-title .ash-icon,.ash-mark{display:grid;width:44px;height:44px;place-items:center;color:var(--blue)}
+.ash-icon[data-ash=orders]{border-radius:50%;background:radial-gradient(circle closest-side,var(--soft) 80%,transparent 84%)}
+.ash-scroll{flex:1;min-height:0;position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:20px;overflow-wrap:anywhere;scrollbar-width:none}
+.ash-scroll::-webkit-scrollbar,.ash-stage::-webkit-scrollbar,.ash-rail::-webkit-scrollbar{display:none}
+.ash-heading{margin:18px var(--gap) 12px}
+.ash-art{display:grid;place-items:center;width:100%;min-width:0;overflow:hidden;aspect-ratio:1}
+.ash-art img{display:block;width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;mix-blend-mode:multiply}
+.ash-art img[hidden]{display:none}
+.ash-art.ash-failed{font-size:12px;text-align:center;color:#56565a}
+html[data-appearance=dark] .apple-shop .ash-art{background:#f5f5f7;border-radius:13px}
+/* The gallery scrolls horizontally independently of the product list. */
+.ash-stage{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:12px;margin:6px var(--gap) 0;border-radius:24px;scrollbar-width:none}
+.ash-stage .ash-feature{flex:none;width:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;flex-direction:column;background:linear-gradient(170deg,#e3edf6,#f5f7fa 65%);color:#161617;border-radius:24px;padding:clamp(20px,4cqh,34px) 12px 12px}
+.ash-stage .ash-feature:nth-child(2){background:linear-gradient(165deg,#dcdbe6,#f5f5f7)}
+.ash-stage .ash-feature:nth-child(3){background:linear-gradient(165deg,#ebdfda,#faf8f6)}
+.ash-stage .ash-feature:nth-child(4){background:linear-gradient(165deg,#e1ebe4,#f7f9f7)}
+.ash-feature>b{font-size:clamp(23px,7.4cqw,32px);line-height:1.14;letter-spacing:-.035em;font-weight:680}
+.ash-feature>b+span{font-size:16px;font-weight:500;margin:6px 0;max-width:96%}
+.ash-feature small{color:#424245;font-size:14px}
+.ash-feature em{margin:14px 0 10px;font-style:normal;font-size:14px;letter-spacing:.02em;padding:7px 19px;background:var(--action);color:white;border-radius:40px}
+.apple-shop .ash-feature .ash-art{aspect-ratio:auto;height:clamp(132px,min(61cqw,34cqh),276px);background:transparent!important;margin:auto 0 2px;isolation:auto}
+.ash-pages{display:flex;justify-content:center;margin:3px 0 0}
+.ash-pages button{width:20px;height:27px;display:grid;place-items:center}
+.ash-pages button:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.2}
+.ash-pages button[aria-pressed=true]:after{opacity:1}
+.ash-pages+.ash-heading{margin-top:6px}
+.ash-rail{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 var(--gap) 10px}
+.ash-rail button{flex:none;display:flex;flex-direction:column;align-items:center;gap:9px;white-space:nowrap;font-size:13px;font-weight:500}
+.ash-rail .ash-art{width:clamp(75px,22cqw,106px);padding:8px;border-radius:18px;background:var(--soft)}
+.ash-categories{margin:0 var(--gap)}
+.ash-categories button{display:grid;grid-template-columns:clamp(64px,21cqw,98px) 1fr auto;align-items:center;gap:17px;width:100%;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);font-size:18px}
+.ash-categories .ash-art{padding:5px}
+.ash-categories svg,.ash-record svg{color:var(--sub)}
+.ash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:6px var(--gap)}
+.ash-grid article{position:relative;display:flex;border-radius:19px;background:var(--soft)}
+.ash-grid .ash-tile{width:100%;display:flex;align-items:center;flex-direction:column;text-align:center;padding:36px 10px 17px}
+.ash-grid .ash-mark{position:absolute;right:0;top:0}
+.ash-tile .ash-art{margin:0 0 12px;padding:6px}
+.ash-tile b{line-height:1.2;margin-bottom:6px;font-size:clamp(14px,4.1cqw,18px);letter-spacing:-.02em}
+.ash-tile small{margin-top:auto}
+.ash-dots{display:flex;justify-content:center;align-items:center;height:10px;margin-bottom:11px;gap:4px}
+.ash-dots i,.ash-swatches i{display:block;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 .5px #0002,inset 0 1px 2px #0002}
+.ash-input{margin:0 var(--gap) 15px;display:flex;gap:7px;align-items:center;background:var(--soft);border-radius:15px;padding:0 12px}
+.ash-input input{flex:1;height:42px;font-size:16px;user-select:text;-webkit-user-select:text}
+.ash-input svg{color:var(--sub)}
+.ash-view,.ash-inner{padding:6px var(--gap)}
+.ash-view>.ash-art{height:clamp(152px,min(72cqw,39cqh),340px);aspect-ratio:auto;background:var(--soft);border-radius:19px;padding:14px;margin-bottom:24px}
+.ash-view h1{font-size:clamp(25px,7.5cqw,34px)}
+.ash-view p{margin-top:6px}
+.ash-view h2{font-size:19px;margin:24px 0 11px}
+.ash-view h2 span{color:var(--sub);font-weight:500}
+.ash-swatches{display:flex;flex-wrap:wrap;gap:4px}
+.ash-swatches button{border:2px solid transparent;border-radius:50%;padding:4px;width:46px;height:46px}
+.ash-swatches i{width:100%;height:100%}
+.ash-swatches button[aria-pressed=true]{border-color:var(--blue)}
+.ash-options{display:grid;gap:11px}
+.ash-options button{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%;min-height:66px;box-shadow:inset 0 0 0 1px var(--sub);padding:14px 16px;border-radius:13px;text-align:left}
+.ash-options button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
+.ash-options b{font-size:17px}
+.ash-options span{margin-left:auto;font-size:14px}
+.ash-empty{display:grid;text-align:center;justify-items:center;align-content:center;gap:8px;min-height:65cqh;padding:28px}
+.ash-empty p{font-size:15px}
+.ash-empty .ash-primary{margin-top:14px}
+.ash-row{display:grid;grid-template-columns:24% minmax(0,1fr);position:relative;padding:18px 0;gap:6px 14px;align-items:start;border-bottom:1px solid var(--line)}
+.ash-row .ash-thumb{width:100%}
+.ash-thumb .ash-art{padding:6px}
+.ash-row>div{font-size:17px;font-weight:600;min-width:0;grid-column:2}
+.ash-row .ash-brand,.ash-row small,.ash-note{font-size:13px;font-weight:400;color:var(--sub)}
+.ash-row small{margin-top:4px}
+.ash-row .ash-remove{position:absolute;left:0;top:calc(22cqw + 16px);width:24%;height:35px;color:var(--blue);font-size:14px}
+.ash-row:has(.ash-remove){min-height:calc(22cqw + 64px)}
+.ash-sum,.ash-recipient,.ash-progress h3,.ash-record>small,.ash-record>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ash-sum{margin-top:11px;font-size:15px;flex-wrap:wrap}
+.ash-sum strong{margin-left:auto}
+.ash-step,.ash-recipient>span,.ash-progress button{display:flex;align-items:center;gap:7px}
+.ash-step{background:var(--soft);border-radius:28px;min-height:36px;gap:2px;font-size:15px;font-weight:500}
+.ash-step button{display:grid;place-items:center;width:36px;height:36px;color:var(--blue)}
+.ash-step span{min-width:19px;text-align:center}
+.ash-total{padding-top:10px;font-size:17px;font-weight:600}
+.ash-payment{margin-top:20px;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ash-note{margin:19px 0}
+.ash-recipient{border-radius:15px;padding:3px 14px;min-height:54px;background:var(--soft)}
+.ash-recipient>span{flex:none;font-weight:550}
+.ash-recipient select{margin-left:auto;flex:1;max-width:60%;height:44px;text-align:right;text-align-last:right;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ash-recipient>svg{width:15px;color:var(--sub)}
+.ash-paid{display:grid;justify-items:center;gap:5px;text-align:center;margin:6px 0 22px}
+.ash-paid svg{border:2px solid #30b05b;border-radius:50%;color:#30b05b;width:50px;height:50px;padding:6px;margin-bottom:5px}
+.ash-progress{padding:16px 0 0;border-bottom:1px solid var(--line)}
+.ash-progress button{font-size:14px;color:var(--blue);font-weight:400;min-height:38px}
+.ash-progress ol{list-style:none;display:grid;gap:0;padding:12px 0 12px 7px}
+.ash-progress li{position:relative;border-left:2px solid var(--line);padding:0 0 14px 17px;line-height:1.2;color:var(--sub)}
+.ash-progress li:before{content:"";position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.ash-progress li.ash-done{color:var(--ink);border-color:var(--blue)}
+.ash-progress li.ash-done:before{background:var(--blue)}
+.ash-progress li:last-child{border-color:transparent}
+.ash-progress small{margin-top:3px}
+.ash-inner button.ash-record{width:100%;text-align:left;border-radius:18px;background:var(--soft);padding:15px;margin-bottom:13px}
+.ash-record>small{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap}
+.ash-record>small span{color:var(--blue)}
+.ash-record .ash-art{width:21%;flex:none;padding:4px}
+.ash-record>span>span{flex:1;min-width:0;font-weight:600}
+.ash-record>span small{font-weight:400;margin-top:5px}
+.apple-shop nav,.apple-shop footer{flex:none;display:flex;align-items:center;justify-content:space-between}
+.apple-shop footer{gap:12px;padding:12px var(--gap);border-top:1px solid var(--line);background:var(--bg)}
+.apple-shop footer>span{display:grid;min-width:0;gap:2px}
+.apple-shop footer strong{font-size:clamp(14px,4.2cqw,18px)}
+.apple-shop .ash-primary{border-radius:26px;min-height:46px;padding:10px 20px;background:var(--action);color:#fff;font-size:16px;font-weight:500}
+.apple-shop footer .ash-primary{flex:1;max-width:54%}
+.apple-shop footer .ash-primary:only-child{max-width:none}
+.apple-shop nav{border:1px solid #8882;margin:6px clamp(8px,3cqw,16px) 2px;padding:4px;border-radius:42px;background:var(--glass);box-shadow:0 4px 22px #00000014,0 0 3px #0000000d;z-index:1}
+.apple-shop nav button{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;min-height:50px;border-radius:34px;font-size:clamp(10px,2.85cqw,12px);font-weight:500;white-space:nowrap}
+.apple-shop nav button[aria-current=page]{color:var(--blue);background:var(--soft)}
+html[data-appearance=dark] .apple-shop nav button[aria-current=page]{background:var(--raised)}
+.apple-shop nav span{position:relative}
+.apple-shop nav sup{position:absolute;background:#ff3b30;color:white;border-radius:20px;min-width:16px;line-height:16px;font-size:10px;padding:0 4px;left:65%;top:-5px}
+@container (max-width:340px){
+  .apple-shop .ash-grid{gap:9px}
+  .apple-shop .ash-step button{width:33px}
+  .apple-shop .ash-title{padding-block:5px}
+  .apple-shop .ash-title{min-height:54px}
+  .apple-shop .ash-compact{min-height:48px}
+  .apple-shop footer .ash-primary{padding-inline:12px;font-size:15px}
+  .apple-shop .ash-row{column-gap:10px}
+}
+@container (min-width:560px){
+  .apple-shop .ash-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .apple-shop .ash-inner,.apple-shop .ash-view{width:min(100%,530px);margin:auto}
+  .apple-shop .ash-row .ash-remove{top:128px}
+  .apple-shop .ash-row:has(.ash-remove){min-height:175px}
+}

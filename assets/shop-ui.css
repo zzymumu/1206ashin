@@ -251,3 +251,8 @@
 .rs-stay-rail button.on{color:#fff;background:#17171b}
 .rs-zoom .rs-stay-pic{height:min(80svh,140cqw);aspect-ratio:auto}
 .retail .rs-zoom .rs-stay-pic img:not([hidden]){height:100%;aspect-ratio:auto}
+
+.retail .rs-sort .rs-sort-price{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.retail .rs-sort .rs-price-order{flex:none;width:9px;height:16px;stroke:none;fill:#a3a3a7}
+.retail .rs-price-order path.selected{fill:var(--bshop-brand)}
+.retail .rs-stay-date{padding:6px 14px 10px;color:#777;font-size:12px}

@@ -2809,14 +2809,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/iphone.css?v=20261216crystal2">
   <link rel="stylesheet" href="assets/pocket-pay.css?v=20261219pass1">
   <link rel="stylesheet" href="assets/pay-notices.css?v=20261219sms2">
-  <link rel="stylesheet" href="assets/boutique.css?v=20261219pay1">
+  <link rel="stylesheet" href="assets/boutique.css?v=20261220store1">
   <script src="assets/game-cards.js?v=20261219pass1"></script>
   <script src="assets/pocket-pay.js?v=20261219pass1"></script>
   <link rel="stylesheet" href="assets/partner-invite.css?v=20261219pass1">
   <script src="assets/partner-invite.js?v=20261219intent1"></script>
   <script src="assets/pay-notices.js?v=20261219shop1"></script>
-  <script src="assets/luxury-catalog.js?v=20261219pass1"></script>
-  <script src="assets/boutique.js?v=20261219pass1"></script>
+  <script src="assets/luxury-catalog.js?v=20261220store1"></script>
+  <link rel="stylesheet" href="assets/apple-shop.css?v=20261220store1">
+  <script defer src="assets/apple-products.js?v=20261220store1"></script>
+  <script defer src="assets/apple-shop.js?v=20261220store1"></script>
+  <script src="assets/boutique.js?v=20261220store1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
   <link rel="stylesheet" href="assets/novel-simulator.css?v=20261218overview1">
@@ -2860,12 +2863,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script defer src="assets/date-writing.js?v=20261215w1"></script>
   <script defer src="assets/date-story.js?v=20261218recall3"></script>
   <script defer src="assets/date-ui.js?v=20261218recall3"></script>
-  <link rel="stylesheet" href="assets/shop-ui.css?v=20261220sr1">
-  <script defer src="assets/stayreal.js?v=20261220sr1"></script>
+  <link rel="stylesheet" href="assets/shop-ui.css?v=20261220store1">
+  <script defer src="assets/stayreal.js?v=20261220store1"></script>
   <script defer src="assets/shop-catalog.js?v=20261220sr1"></script>
-  <script defer src="assets/shop-ui.js?v=20261220sr1"></script>
+  <script defer src="assets/shop-ui.js?v=20261220store1"></script>
   <link rel="stylesheet" href="assets/home-screen.css?v=20261216shift1">
-  <script defer src="assets/home-screen.js?v=20261219pay1"></script>
+  <script defer src="assets/home-screen.js?v=20261220store1"></script>
   <link rel="stylesheet" href="./assets/maps/maps.css?v=1">
   <link rel="stylesheet" href="assets/line-share.css?v=20261215p2">
   <script src="assets/line-poll.js?v=20261215p2"></script>
@@ -3054,6 +3057,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   const wallpaperObjectUrls={lock:null,home:null};
   const passcode="1206";
   const iconSvg={
+    "apple-store":`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="ash-blue" x2="0" y2="1"><stop stop-color="#33baf6"/><stop offset="1" stop-color="#0474e7"/></linearGradient></defs><rect width="60" height="60" rx="13" fill="url(#ash-blue)"/><path d="M22.7 18v-2.4a7.3 7.3 0 0 1 14.6 0V18" stroke="white" stroke-width="2.2" fill="none"/><path d="M16.5 17h27a3 3 0 0 1 3 3l1.1 25.5a3 3 0 0 1-3 3.2H15.4a3 3 0 0 1-3-3.2L13.5 20a3 3 0 0 1 3-3Z" fill="#fff"/><path fill="#168feb" d="M30.2 28.1c-.1-2.7 2-4.9 4.3-5.1.2 2.4-1.9 5-4.3 5.1Zm6.6 5.9c0 2.2 1.5 3.6 2.6 4.1-.5 1.8-2.6 5.6-4.7 5.6-1.6 0-2.2-1-4.1-1-1.8 0-2.6 1-4.1 1-2.6 0-6.2-6.2-5.4-10.5.6-3.1 2.8-4.8 5.3-4.8 1.6 0 2.9 1.1 4.1 1.1 1.1 0 2.8-1.2 4.6-1.2 1.6 0 3.3.8 4.2 2.1-1.3.7-2.5 2-2.5 3.6Z"/></svg>`,
     boutique:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ecrin-red" x1="0" x2=".35" y1="0" y2="1"><stop stop-color="#ac414a"/><stop offset=".55" stop-color="#832331"/><stop offset="1" stop-color="#570e21"/></linearGradient></defs><path fill="url(#ecrin-red)" d="M0 0h60v60H0z"/><g fill="none" stroke="#ffe8bc" stroke-width="1.55"><path d="M22.6 21v-3.5a7.4 7.4 0 1 1 14.8 0V21"/><path d="M14 19h32l2.2 27a2 2 0 0 1-2 2.2H13.8a2 2 0 0 1-2-2.2z"/></g><path fill="#ffe8bc" d="M22 25h15.5l.4 4.6h-.8Q36 26 33 26h-5v7h3.4q2 0 2-2.5h.8v6h-.8Q33 34 31.4 34H28v7.6h5c3 0 4.3-2 5.1-4h.9L37.8 43H22v-.8q2.5 0 2.5-1.8V27.6q0-1.8-2.5-1.8zM29 23.5l4.1-3.1 1.4 1.6-4.8 2z"/></svg>`,
     date:'<span class="date-icon" aria-hidden="true"><img src="assets/date-icon.webp" alt="" draggable="false"></span>',
     phone:`<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="phoneBgNew" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#68ed82"/><stop offset=".55" stop-color="#39d765"/><stop offset="1" stop-color="#1db94f"/></linearGradient></defs><rect width="60" height="60" rx="16" fill="url(#phoneBgNew)"/><path d="M18.1 12.5c-2.2 0-5.5 3.7-5.5 6.4 0 12.1 16.4 28.5 28.5 28.5 2.8 0 6.4-3.3 6.4-5.5 0-.7-.3-1.2-.9-1.7l-7.2-5.8c-.9-.7-2-.6-2.8.2l-3.1 3.1c-4.1-1.8-9.3-7-11.1-11.1l3.1-3.1c.8-.8.9-1.9.2-2.8l-5.8-7.2c-.5-.6-1-.9-1.8-1Z" fill="#fff"/></svg>`,
@@ -3111,6 +3115,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     {id:"safari",name:"Safari",icon:"safari"},
     {id:"wallet",name:"钱包",icon:"wallet"},
     {id:"boutique",name:"ÉCRIN 精品",icon:"boutique"},
+    {id:"apple-store",name:"Apple Store",icon:"apple-store"},
     {id:"hungrypanda",name:"熊貓外賣",icon:"hungrypanda"},{id:"meituan",name:"美團外賣",icon:"meituan"},{id:"shopee",name:"蝦皮購物",icon:"shopee"},{id:"taobao",name:"淘寶",icon:"taobao"},
     {id:"messages",name:"信息",icon:"messages"}
   ];
@@ -18669,7 +18674,7 @@ function bshopProductCard(id,item){
       active:()=>gameCardActive()&&activeApp===id&&scope===getGameCardScope()};
   }
   function gameOrder(shop,order){
-    const boutique=shop==="boutique",cfg=boutique?{label:"ÉCRIN"}:BRAND_COMMERCE_CONFIG[shop];
+    const boutique=shop==="boutique"||shop==="apple-store",cfg=boutique?{label:shop==="apple-store"?"Apple Store":"ÉCRIN"}:BRAND_COMMERCE_CONFIG[shop];
     const amount=boutique?order.total:shopWalletAmount(shop,order.total);
     const items=order.items;
     const summary=items.map(i=>[i.brand,i.name,i.color,i.size||i.variant].filter(Boolean).join(" ")+" × "+(i.qty||i.quantity||1)).join("、");
@@ -18686,7 +18691,7 @@ function bshopProductCard(id,item){
     toastEl.classList.remove("show");
     return window.PocketPay.present(appWindow,ctx,{...data,confirm:cardId=>withGameWalletLock(()=>{
       if(!ctx.active())return null;
-      if(shop!=="boutique"){
+      if(shop!=="boutique"&&shop!=="apple-store"){
         const current=gameShopRead(BRAND_COMMERCE_STORAGE_PREFIX+shop)?.orders?.find(o=>o.id===order.id);
         if(current?.status!=="pending"||JSON.stringify(gameOrder(shop,current))!==JSON.stringify(data)){
           showToast("訂單已變更，請重新確認");return null;
@@ -18695,9 +18700,10 @@ function bshopProductCard(id,item){
       return gameCards.capture(data,cardId);
     })});
   }
-  function openBoutique(){
-    const key=BRAND_COMMERCE_STORAGE_PREFIX+"boutique",ctx=gameCardContext("boutique");
-    window.Boutique.open(appWindow,{...ctx,recipients:gameRecipients,load:()=>gameShopRead(key),
+  function openBoutique(shop="boutique"){
+    const key=BRAND_COMMERCE_STORAGE_PREFIX+shop,ctx=gameCardContext(shop);
+    const storefront=shop==="apple-store"?window.AppleShop:window.Boutique;
+    storefront.open(appWindow,{...ctx,recipients:gameRecipients,load:()=>gameShopRead(key),
       save:state=>{
         if(!ctx.active())return false;
         try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}
@@ -18705,7 +18711,7 @@ function bshopProductCard(id,item){
       pay:order=>{
         const person=gameRecipients().find(p=>p.id===order.recipientId);
         if(order.recipientId&&!person){showToast("請重新選擇收件人");return null}
-        return gameCardCheckout("boutique",{...order,recipientName:person?.name||""});
+        return gameCardCheckout(shop,{...order,recipientName:person?.name||""});
       },
       tracking:id=>gameCards.tracking(gameCards.ledger().find(r=>r.id===id))
     });
@@ -18952,6 +18958,7 @@ function bshopProductCard(id,item){
     }
     if(id==="wallet"){window.PocketPay.open(appWindow,{...gameCardContext(id),openPartner});return}
     if(id==="boutique"){openBoutique();return}
+    if(id==="apple-store"){openBoutique("apple-store");return}
     if(id==="calendar"){renderCalendarApp();return;}
     if(id==="photos"){renderPhotos();return;}
     if(id==="camera"){renderDeviceCamera();return}

@@ -32,9 +32,10 @@
   const code = id => String(id).replace(/-/g,"").slice(-10).toUpperCase();
   const newId = () => crypto.randomUUID?.() ||
     Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,"0")).join("");
-  const scriptMap = Object.fromEntries("纹紋 苏蘇 浅淺 宝寶 爱愛 马馬 儿兒 园園 经經 罗羅 维維 萝蘿 尔爾 绸綢 凯凱 铂鉑 仑侖 结結 围圍 装裝 编編 绒絨 绣繡 乐樂 团團 设設 备備 电電 贝貝 钢鋼 风風 夹夾 钱錢 领領 链鏈 表錶 运運 动動 项項 环環 饰飾 丝絲 钻鑽 黄黃 红紅 绿綠 蓝藍 号號 单單 带帶 衬襯 裤褲 连連 长長 织織 针針 麦麥 键鍵 盘盤 机機 调調 铜銅 钹鈸".split(" ").map(pair => [...pair]));
+  const scriptMap = Object.fromEntries("妆妝 笔筆 兰蘭 玛瑪 镜鏡 纹紋 苏蘇 浅淺 宝寶 爱愛 马馬 儿兒 园園 经經 罗羅 维維 萝蘿 尔爾 绸綢 凯凱 铂鉑 仑侖 结結 围圍 装裝 编編 绒絨 绣繡 乐樂 团團 设設 备備 电電 贝貝 钢鋼 风風 夹夾 钱錢 领領 链鏈 表錶 运運 动動 项項 环環 饰飾 丝絲 钻鑽 黄黃 红紅 绿綠 蓝藍 号號 单單 带帶 衬襯 裤褲 连連 长長 织織 针針 麦麥 键鍵 盘盤 机機 调調 铜銅 钹鈸".split(" ").map(pair => [...pair]));
   const normalize = value => value.normalize("NFKD").toLowerCase().replace(/[\s.'’&·-]|[\u0300-\u036f]/g, "").replace(/[\u3400-\u9fff]/g,c => scriptMap[c] || c);
   const aliases = {
+    jimmychoo:"周仰傑 周仰杰 吉米周 JimmyCho", yvessaintlaurent:"YSL 聖羅蘭 圣罗兰", giorgioarmani:"Armani 阿瑪尼 阿玛尼", tomford:"TF 湯姆福特 汤姆福特", charlottetilbury:"CT", cledepeaubeaute:"肌膚之鑰 肌肤之钥 CPB", givenchy:"紀梵希 纪梵希",
     hermes:"愛馬仕 爱马仕", chanel:"香奈兒 香奈儿", dior:"迪奧 迪奥", louisvuitton:"LV 路易威登 路易斯威登",
     gucci:"古馳 古驰", cartier:"卡地亞 卡地亚", prada:"普拉達 普拉达", rolex:"勞力士 劳力士",
     celine:"思琳 賽琳", saintlaurent:"YSL 聖羅蘭 圣罗兰", loewe:"羅意威 罗意威", bvlgari:"寶格麗 宝格丽 Bulgari", gibson:"吉普森 吉他 Guitar",
@@ -49,6 +50,27 @@
   const sweet = "chanel-pearl-crush hermes-kelly-doll rtw-dressbow shoe-bowflat silk-pinkrose dior-amour rtw-petal chanel-heart shoe-satin rtw-camellia silk-bow miu-beau rtw-rosette chanel-pearl-square rtw-bowcard shoe-petal gucci-heart rtw-rosecard rtw-heart rtw-lace shoe-pearl silk-lily prada-crystal chanel-pearl-vanity lv-loop dior-lady miu-wander".split(" ");
   const collection = "甜美系";
   const family = "童裝";
+  const groups = {
+    "服裝":["男裝","女裝"], "鞋履":["女鞋","高跟鞋","男鞋"], "男士用品":["男裝","男鞋"],
+    "男裝":["男鞋","男士用品"], "女裝":["女鞋","高跟鞋"], "高跟鞋":["女鞋","男鞋","鞋履"],
+    "女鞋":["高跟鞋","男鞋","鞋履"], "男鞋":["女鞋","高跟鞋","鞋履"]
+  };
+  function termsFor(p) {
+    const tags = p.arrival?["新品"]:[];
+    if(p.gender && !childStyle(p)){
+      if(p.category==="服裝") tags.push(p.gender+"裝");
+      if(p.category==="鞋履") tags.push(p.gender+"鞋");
+      if(p.gender==="男") tags.push("男士用品");
+    }
+    if(p.heel) tags.push("高跟鞋");
+    if(p.category==="珠寶") tags.push("首飾","飾品");
+    if(p.category==="彩妝") {
+      tags.push("美妝","化妝品");
+      if(/唇膏|唇萃/.test(p.name)) tags.push("口紅");
+      if(/唇蜜|唇萃/.test(p.name)) tags.push("唇釉");
+    }
+    return tags;
+  }
   const classics = "經典包款";
   const heading = group => group==="絲巾"?"圍巾":group;
   // Preset colors and sizes in this edit use the same variant prices as the bag.
@@ -114,7 +136,44 @@
         clearTimeout(this.retry);
       }
       async loadPhoto(retries = 2) {
-        const {batch,key,label} = this.dataset;
+        const {batch,key,label,item,selected} = this.dataset;
+        if (batch.startsWith("looks-")) {
+          const fallback = async () => {
+            if (!this.isConnected) return;
+            const alternate = window.LuxuryCatalog.cover(item);
+            if (!alternate || alternate.key===key) {
+              this.textContent="照片暫時無法載入";
+              return;
+            }
+            const warning = this.parentElement.querySelector(".bq-sample") || document.createElement("span");
+            warning.className="bq-sample";
+            warning.dataset.fallback="true";
+            warning.textContent="實拍 "+alternate.color;
+            this.after(warning);
+            const note = this.closest(".bq-detail")?.querySelector(".bq-reference");
+            if (note) note.textContent="實拍色為"+alternate.color+"，選購色為"+selected;
+            Object.assign(this.dataset,{key:alternate.key,batch:alternate.batch,label:alternate.color});
+            this.loadPhoto();
+          };
+          try {
+            const record=(await loadCollection(batch))[key];
+            if (!this.isConnected) return;
+            const sources=[record.image,...record.alternates||[]];
+            const img=new Image();
+            img.referrerPolicy="no-referrer";
+            img.decoding="async";
+            img.alt=label;
+            const next=()=>{
+              if (!this.isConnected) return;
+              if (!sources.length) { fallback(); return; }
+              img.src=sources.shift();
+            };
+            img.onerror=next;
+            img.onload=()=>{ if(this.isConnected) this.replaceChildren(img); };
+            next();
+          } catch { fallback(); }
+          return;
+        }
         try {
           const bytes = (await loadCollection(batch))[key];
           if (!bytes) throw Error("Missing product photo");
@@ -143,27 +202,31 @@
     };
     const catalog = new Map(items.map(p => [p.id, p]));
     const brands = [...new Set(items.map(p => p.brand))].sort((a,b) => a.localeCompare(b, "en"));
-    const categories = [...new Set(items.map(p => p.category))].sort((a,b) => {
-      const rank = x => ({"包款":1, "樂團器材":3, "服裝":4, "鞋履":5, "絲巾":2})[x] || 6;
+    const tags = new Map(items.map(p=>[p.id,termsFor(p)]));
+    const categories = [...new Set([...items.map(p => p.category),...Object.keys(groups)])].sort((a,b) => {
+      const rank = x => ({"包款":1, "珠寶":2, "彩妝":3, "鞋履":4, "絲巾":5, "服裝":6, "男士用品":7, "樂團器材":8})[x] || 9;
       return rank(a) - rank(b);
     });
-    categories.splice(1,0,collection);
-    categories.unshift(classics);
+    categories.splice(8,0,classics,collection);
+    categories.unshift("新品");
     if(!categories.includes(family))categories.push(family);
     const highlights = [...iconic.keys()].map(id=>catalog.get(id)).filter(Boolean);
     const sweetEdit = sweet.map(id=>catalog.get(id)).filter(Boolean);
-    const matchesGroup = (p,name) => !name || (name===classics ? iconic.has(p.id) : name===collection ? sweet.includes(p.id) : name===family ? childStyle(p) : p.category===name);
+    const matchesGroup = (p,name) => !name || (name===classics ? iconic.has(p.id) : name===collection ? sweet.includes(p.id) : name===family ? childStyle(p) : p.category===name || tags.get(p.id).includes(name));
     // Mix collections on the opening screen while retaining catalog order within a category.
     const edit = ["chanel-pearl-crush","hermes-kelly-doll","hermes-garden","gibson-les-paul","dior-lady","lv-speedy","chanel-classic",
       "rtw-dressbow","shoe-bowflat","silk-heritage","rtw-trench","shoe-horsebit","vca-vintage","hermes-birkin",
       "gibson-j45","rtw-tweed","gucci-jackie"]
       .map(id => catalog.get(id)).filter(Boolean);
-    const selection = [...new Set([...edit,...items])];
+    const recent = items.filter(p=>p.arrival);
+    const byRelease = [...recent,...items.filter(p=>!p.arrival)];
+    const selection = [...new Set([...edit.slice(0,2),...recent.slice(0,8),...edit,...byRelease])];
     const seasonal = ["silk-heritage","silk-logomania","silk-pinkrose","silk-bcheck","silk-scarfgg","silk-cocowrap",
       "rtw-trench","rtw-waterloo","rtw-dressbow","rtw-chelsea","rtw-castleford","rtw-camden"];
-    const wardrobe = [...new Set([...seasonal.map(id=>catalog.get(id)).filter(Boolean),...items])];
+    const wardrobe = [...new Set([...recent,...seasonal.map(id=>catalog.get(id)).filter(Boolean),...items])];
     const keywords = new Map(items.map(p => [p.id, normalize([
       p.name,p.brand,aliases[normalize(p.brand)],p.category,...p.colors,...p.sizes,p.description,
+      ...tags.get(p.id),p.gender==="男"?"男士 男生 男款":p.gender==="女"?"女士 女生 女款":"",
       styles[p.id],iconic.get(p.id)?.title,iconic.has(p.id)?"經典包款":"",accessory(p),/羊絨|喀什米爾|cashmere/i.test(p.name+p.description)?"羊絨 喀什米爾 Cashmere":"",p.colors.some(c=>c.includes("粉"))?"粉色 粉紅":"",sweet.includes(p.id)?"甜美系 少女心 少女系 女孩":"",
       childStyle(p)?"童裝 兒童 寶寶 女童 嬰兒 小女孩 kids baby":"",
       p.id==="chanel-19"?"19bag":p.id==="chanel-22"?"22bag":"",
@@ -178,7 +241,7 @@
         const prefix=brandKeys.find(k=>k.length>1&&term.startsWith(k)&&term.length>k.length);
         const rest=prefix?term.slice(prefix.length):term;
         const tokens=rest.replace(/^的/,"").replace(/(?:中號|小號|大號)/g,k=>" "+k[0]+"型").replace(/([^0-9])([0-9]+)/g,"$1 $2")
-          .replace(/(童裝|兒童|寶寶|小女孩|少女|女童|粉色|粉紅|蝴蝶結|迷你|風衣|羊絨|格紋|針織|圍巾|絲巾|流蘇)/g," $1 ");
+          .replace(/(童裝|兒童|寶寶|小女孩|少女|女童|粉色|粉紅|蝴蝶結|迷你|風衣|羊絨|格紋|針織|圍巾|絲巾|流蘇|男裝|女裝|男鞋|女鞋|高跟鞋|彩妝|口紅|男士|女士|男生|女生|男款|女款)/g," $1 ");
         return [prefix,...tokens.split(/\s+/)].filter(Boolean);
       });
     }
@@ -222,11 +285,11 @@
       return {...row,name,brand,category,price:unitPrice(row)};
     });
     const badge = n => n ? `<sup>${n > 99 ? "99+" : n}</sup>` : "";
-    const photo = (p, color) => {
-      const view = picture(p,color);
+    const photo = (p, color, size) => {
+      const view = picture(p,color,size);
       const label = [p.brand,p.name,view.color].join(" ");
-      const hint = view.exact ? "" : '<span class="bq-sample">配色參考</span>';
-      return `<span class="bq-art"><ecrin-photo data-key="${view.key}" data-batch="${view.batch}" data-label="${esc(label)}"></ecrin-photo>${hint}</span>`;
+      const hint = view.exact ? "" : ' <span class="bq-sample">實拍 '+esc(view.color)+'</span>';
+      return `<span class="bq-art"><ecrin-photo data-key="${view.key}" data-item="${p.id}" data-selected="${esc(color||view.color)}" data-batch="${view.batch}" data-label="${esc(label)}"></ecrin-photo>${hint}</span>`;
     };
     const dot = color => `<i style="background:${esc(swatch(color))}"></i>`;
     function heart(p) {
@@ -261,13 +324,15 @@
       button(action, label, value, cls, "", `aria-pressed="${selected === value}"`);
     function rail() {
       const mark = page.brand || page.sort;
+      const related = groups[page.category] || [];
+      const sub = related.length ? `<div class="bq-related">${related.map(c=>choice("category",c,c,page.category)).join("")}</div>` : "";
       return `<div class="bq-tools"><div class="bq-rail">${["",...categories].map(c =>
         choice("category",c,esc(heading(c) || "全部"),page.category)).join("")}</div>
-        ${button("filter",icon("filter"),"","bq-icon"+(mark ? " bq-mark" : ""),"篩選與排序")}</div>`;
+        ${button("filter",icon("filter"),"","bq-icon"+(mark ? " bq-mark" : ""),"篩選與排序")}</div>${sub}`;
     }
     function filtered(view) {
       const terms = searchTerms(view.query || "");
-      let source = items;
+      let source = byRelease;
       if (view.category === classics) source=highlights;
       else if (view.category === collection) source=sweetEdit;
       else if (view.name === "edit" && !view.category && !view.brand) source=selection;
@@ -300,7 +365,7 @@
         const pick=iconic.get(p.id);
         const label=esc(pick.title), spec=esc(pick.color+"　"+pick.size);
         const cost=money(price(p,pick.color,pick.size));
-        const body=photo(p,pick.color)+`<strong>${label}</strong><small>${spec}</small><span>${cost}</span>`;
+        const body=photo(p,pick.color,pick.size)+`<strong>${label}</strong><small>${spec}</small><span>${cost}</span>`;
         return '<article>'+button("classic",body,p.id,"bq-tile")+heart(p)+'</article>';
       };
       return [...new Set(highlights.map(p=>p.brand))].map((brand,index)=>
@@ -325,22 +390,22 @@
       const p = catalog.get(page.id);
       const values = p.sizes.map(s => price(p,page.color,s));
       const bySize = new Set(values).size > 1;
-      const sizeLabel = p.category === "香氛" ? "容量" : p.category === "樂團器材" ? "規格" : "尺寸";
+      const sizeLabel = p.category === "彩妝" ? "規格" : p.category === "香氛" ? "容量" : p.category === "樂團器材" ? "規格" : "尺寸";
       const sizeOptions = p.sizes.map((s,i) =>
         choice("size",s,esc(s) + (bySize ? `<small>${money(values[i])}</small>` : ""),page.size)).join("");
-      const view = picture(p,page.color);
-      const reference = view.exact ? "" : `<small class="bq-reference">照片為${esc(view.color)}，所選顏色為${esc(page.color)}</small>`;
-      return `<article class="bq-detail">${photo(p,page.color)}${heart(p)}
+      const view = picture(p,page.color,page.size);
+      const reference = view.exact ? "" : `<small class="bq-reference">實拍色為${esc(view.color)}，選購色為${esc(page.color)}</small>`;
+      return `<article class="bq-detail">${photo(p,page.color,page.size)}${heart(p)}
         <div class="bq-inner">${reference}${button("showBrand",esc(p.brand)+icon("next",13),p.brand,"bq-brand")}
         <h2>${esc(p.name)}</h2><div class="bq-price" aria-live="polite">${money(unitPrice(page))}</div>
-        <h3>顏色 <span>${esc(page.color)}</span></h3>
+        <h3>${p.category === "彩妝" ? "色號" : "顏色"} <span>${esc(page.color)}</span></h3>
         <div class="bq-colors">${p.colors.map(c => button("color",dot(c),c,"",c,'aria-pressed="'+(c === page.color)+'"')).join("")}</div>
         <h3>${sizeLabel}</h3><div class="bq-options${bySize ? " bq-priced" : ""}">${sizeOptions}</div>
         <p>${esc(p.description)}</p></div></article>`;
     }
     function row(line, index, editable) {
       const p = catalog.get(line.id);
-      const thumb = p ? button("inspect",photo(p,line.color),index,"bq-thumb",line.name) : "";
+      const thumb = p ? button("inspect",photo(p,line.color,line.size),index,"bq-thumb",line.name) : "";
       const stepper = `<div class="bq-step">${button("minus",icon("minus",17),index,"","減少數量",line.qty === 1 ? "disabled" : "")}
         <span>${line.qty}</span>${button("plus",icon("plus",17),index,"","增加數量")}</div>`;
       return `<article class="bq-row">${thumb}<div><b class="bq-brand">${esc(line.brand)}</b>
@@ -387,7 +452,7 @@
       return '<div class="bq-inner">'+state.orders.map((o,i) => {
         const first = o.items[0], p = catalog.get(first.id);
         return button("receipt",`<small>${date(o.at)}<span>${esc(env.tracking?.(o.id)?.label || "已付款")}</span></small>
-          <span>${p ? photo(p,first.color) : ""}<span>${esc(first.name)}<small>${o.recipientId ? "送給 "+esc(o.recipientName)+"　·　" : ""}共 ${count(o.items)} 件　·　${money(o.total)}</small></span>${icon("next",17)}</span>`,i,"bq-record");
+          <span>${p ? photo(p,first.color,first.size) : ""}<span>${esc(first.name)}<small>${o.recipientId ? "送給 "+esc(o.recipientName)+"　·　" : ""}共 ${count(o.items)} 件　·　${money(o.total)}</small></span>${icon("next",17)}</span>`,i,"bq-record");
       }).join("")+'</div>';
     }
     function body() {

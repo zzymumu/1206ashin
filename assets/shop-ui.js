@@ -58,7 +58,7 @@
       const variants=p.photos.flatMap(v=>p.sizes.map(s=>v.color+" ／ "+s));
       return {id:p.id, name:/stayreal/i.test(p.name)?p.name:stayName+" "+p.name,
         storeName:stayName, currency:"CNY", price:p.price, variants, gameItem:true, category:p.category,
-        desc:[p.section, p.photos.map(r=>r.color).join("、"),p.sizes.join("、")].join("　·　")+(new Set(p.photos.map(r=>r.image)).size<p.photos.length?"　·　多色合照":""),
+        desc:[p.note,p.section, p.photos.map(r=>r.color).join("、"),p.sizes.join("、")].filter(Boolean).join("　·　")+(new Set(p.photos.map(r=>r.image)).size<p.photos.length?"　·　多色合照":""),
         keywords:["STAYREAL 阿信 潮牌 不二良 陳信宏 陈信宏",p.section,p.tags].join(" ")};
     });
   }
@@ -127,7 +127,7 @@
       return `<nav class="rs-tabs">${tabs.map(([p,i,t])=>btn("tab",`<span>${!sg&&p==="home"&&s.page==="home"?'<b>淘</b>':icon(i,23)}${p==="cart"?badge():""}</span>${t}`,p,s.page===p?"on":"")).join("")}</nav>`;
     }
     function card(p) {
-      const ai=p.catalogSource==="ai-simulated", label=ai?"AI 推薦":p.via==="import"?"已匯入":p.sold>7200?(sg?"熱銷":"人氣"):"";
+      const ai=p.catalogSource==="ai-simulated", label=lookbook.get(p.id)?.latest?"12 月新品":ai?"AI 推薦":p.via==="import"?"已匯入":p.sold>7200?(sg?"熱銷":"人氣"):"";
       const sold=Number.isFinite(p.sold)&&p.sold?`${(p.sold>999?(Math.floor(p.sold/100)/10)+"千":p.sold)}${sg?" 已售":"人付款"}`:"";
       return `<article class="rs-card">${btn("product",`<span class="rs-img">${pic(p)}${label?`<em>${label}</em>`:""}</span>
         <span class="rs-info"><span class="rs-name">${esc(p.name)}</span><span class="rs-cardmeta">${price(p)}<small>${sold}</small></span>
@@ -140,16 +140,21 @@
     const cat=name=>btn("category",`<span>${pic(tile(goods.departments[name]))}</span>${name}`,name);
     const section=(title,target)=>`<div class="rs-heading"><b>${title}</b>${nav(target,"看全部"+icon("next",15))}</div>`;
     const brandRows = sg?[]:all.filter(p=>lookbook.has(p.id));
-    const brandSections = ["全部",...new Set(brandRows.map(p=>lookbook.get(p.id).section))];
+    const brandSections = ["全部","12 月新品","近期在售",...new Set(brandRows.map(p=>lookbook.get(p.id).section))];
     function brandBanner() {
       if(!brandRows.length)return "";
       const peek=brandRows.slice(0,3).map(p=>pic(p)).join("");
-      return btn("shop",`<span><b>STAYREAL</b><small>潮流選物　進店逛逛 ›</small></span><i>${peek}</i>`,stayName,"rs-stay","進入 STAYREAL 店鋪");
+      return btn("shop",`<span><b>STAYREAL</b><small>12 月上新　進店逛逛 ›</small></span><i>${peek}</i>`,stayName,"rs-stay","進入 STAYREAL 店鋪");
     }
     function brandPage(){
       const selected=filter.brandSection||"全部";
-      const rows=brandRows.filter(p=>selected==="全部"||lookbook.get(p.id).section===selected);
-      return `<div class="rs-stay-rail">${brandSections.map(x=>choice("staySection",x,x,x===selected)).join("")}</div>`+results(rows);
+      const rows=brandRows.filter(p=>{
+        const entry=lookbook.get(p.id);
+        if(selected==="12 月新品")return entry.latest;
+        if(selected==="近期在售")return entry.current;
+        return selected==="全部"||entry.section===selected;
+      });
+      return `<div class="rs-stay-rail">${brandSections.map(x=>choice("staySection",x,x,x===selected)).join("")}</div>${selected==="近期在售"?'<div class="rs-stay-date">依 12 月 20 日品牌商城上架資料整理</div>':""}`+results(rows);
     }
     function stayOptions(p){
       const row=lookbook.get(p.id);
@@ -194,9 +199,16 @@
       if(filter.sort==="rating")rows.sort((a,b)=>(b.stars||0)-(a.stars||0));
       return rows;
     }
+    function priceSort(sort){
+      const ascending=sort==="up", descending=sort==="down";
+      const mark=`<svg class="rs-price-order" aria-hidden="true" viewBox="0 0 10 16" width="10" height="16">
+        <path class="${ascending?"selected":""}" d="M1.1 6.7 5 1.7l3.9 5Z"/>
+        <path class="${descending?"selected":""}" d="M1.1 9.3 5 14.3l3.9-5Z"/></svg>`;
+      return btn("sort","價格"+mark,ascending?"down":"up","rs-sort-price"+(ascending||descending?" on":""),ascending?"價格由低到高，點按改為由高到低":descending?"價格由高到低，點按改為由低到高":"按價格由低到高排序");
+    }
     function results(items){
       const f=filter.sort,rows=sortRows(items);
-      return `<div class="rs-sort">${choice("sort","綜合","default",f==="default")}${choice("sort","銷量","sales",f==="sales")}${choice("sort","評價","rating",f==="rating")}${choice("sort","價格"+(f==="up"?"↑":f==="down"?"↓":"↕"),f==="up"?"down":"up",["down","up"].includes(f))}${choice("filters",icon("filter",15)+"篩選","",filter.low||filter.high)}${btn("layout",icon(filter.list?"grid":"list",18),"","","切換顯示方式")}</div>
+      return `<div class="rs-sort">${choice("sort","綜合","default",f==="default")}${choice("sort","銷量","sales",f==="sales")}${choice("sort","評價","rating",f==="rating")}${priceSort(f)}${choice("filters",icon("filter",15)+"篩選","",filter.low||filter.high)}${btn("layout",icon(filter.list?"grid":"list",18),"","","切換顯示方式")}</div>
       <div class="rs-caption">站內商品 · ${rows.length} 件${filter.low||filter.high?btn("reset","清除篩選"):""}</div>`+(rows.length?grid(rows,filter.list):empty("沒有符合的商品","換個關鍵字或調整價格範圍"));
     }
     function platformRows(){
@@ -461,7 +473,7 @@
         case "use-link":return openImport(v);
         case "sort":filter.sort=v;return render(0);
         case "layout":filter.list=!filter.list;break;
-        case "reset":filter=filters();sheet="";return render(0);
+        case "reset":filter={...filters(),brandSection:filter.brandSection};sheet="";return render(0);
         case "product":return productPage(v);
         case "fav":ui.favorites=ui.favorites.includes(v)?ui.favorites.filter(k=>k!==v):favesOrRecent(ui.favorites,v,200);saveUI();break;
         case "variant":s.selectedVariant=v;break;

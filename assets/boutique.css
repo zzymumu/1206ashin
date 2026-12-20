@@ -194,3 +194,9 @@ html[data-appearance="dark"] .boutique {
 .bq-house .bq-tile strong{font-size:14px;font-weight:550}
 .bq-house .bq-tile small{font-size:12px;line-height:1.5;color:var(--sub);margin:2px 0 4px}
 .bq-house .bq-tile>span:last-child{font-size:13px;margin-top:auto}
+
+.bq-related{display:flex;gap:9px;padding:12px var(--gutter) 0}
+.bq-related button{padding:0 16px;min-height:37px;border:1px solid var(--line);border-radius:22px;font-size:13px;color:var(--wine);background:var(--shade)}
+.bq-reference{padding:8px 12px;color:var(--wine);background:var(--shade);border-radius:6px}
+.bq-detail .bq-art{position:relative}
+.bq-detail .bq-sample[data-fallback]{display:block;position:absolute;bottom:4px;left:8px;right:8px;font-size:12px;text-align:center;color:#442e24;background:#fffaf1ee;border-radius:6px;padding:5px}
