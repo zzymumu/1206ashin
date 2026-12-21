@@ -405,5 +405,11 @@
       if(event.key?.includes(api.scope())||event.key?.includes('wallet'))update();
     });
   }
-  window.PayNotices={bind,notify,delivered,open};
+  function reset(){
+    activeBanner?.remove();
+    activeBanner=null;destination=null;
+    pending.length=0;seen.clear();
+    if(api)badge();
+  }
+  window.PayNotices={bind,notify,delivered,open,reset};
 })();
