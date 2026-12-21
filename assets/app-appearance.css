@@ -878,7 +878,7 @@ html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-cover{backgrou
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-link,.nv-imprint span,.nv-title i,.nv-from-start,.nv-writing>header button:last-child){color:#c9ccc4}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-lede,.nv-field){color:var(--ink)}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(details.nv-form,dl){border-color:var(--fine)}
-html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-soft,.nv-phone){background:var(--soft);border-color:#535750}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-soft{background:var(--soft);border-color:#535750}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-primary,.nv-send){background:#c9c9bd;color:#171915}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(button,summary):focus-visible{outline-color:#99c8ea}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(textarea,input)::placeholder{color:#a1a59d}
@@ -904,7 +904,7 @@ html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-mine>div{backg
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line{background:#1a1a1a}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line small{color:#aaa}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line>div{background:#2a2a2a;color:#fff}
-html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-line.nv-mine>div,.nv-letter.is-line.is-self .nv-letter-text){background:#6de67b;color:#000}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line.nv-mine>div{background:#6de67b;color:#000}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-alert{background:#3d2623;color:#ffb6a7}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait{background:#141514ed}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait svg{color:#96c4e0}

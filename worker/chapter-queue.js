@@ -30,7 +30,7 @@ async function read(row,id,token){
   return {state:row.state};
 }
 
-export async function chapterEndpoint(request,env,respond,hash,validApi){
+export async function chapterEndpoint(request,env,respond,hash,validApi,retiredAction){
   if(request.method!=="POST")return respond({error:"Method not allowed"},405);
   const db=env?.DB;
   if(!db)return respond({state:"unavailable"},503);
@@ -56,7 +56,10 @@ export async function chapterEndpoint(request,env,respond,hash,validApi){
     }
     const old=await lookup(db,id,owner);
     if(op==="status"||old)return respond(await read(old,id,token),200);
-    if(op!=="start"||novelSimulator?.task!=="turn")return respond({error:"請重新開啟這一局"},400);
+    if(op!=="start")return respond({error:"請重新開啟這一局"},400);
+    const retired=retiredAction(novelSimulator);
+    if(retired)return respond({error:retired},410);
+    if(novelSimulator?.task!=="turn")return respond({error:"請重新開啟這一局"},400);
     let valid=false;
     try{valid=!!validApi(apiConfig)}catch{}
     if(!valid)return respond({error:"請到設定確認 API Key 與模型名稱"},400);

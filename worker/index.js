@@ -8,7 +8,7 @@ import { lineTransferContext, quickTransferReply, transferInstruction, parseLine
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
-import { novelTurn } from "./novel-simulator.js";
+import { novelTurn, retiredNovelAction } from "./novel-simulator.js";
 import { lineMemory } from "./line-memory.js";
 import { voomAction, voomResponse, privateEcho, voomAttribution, voomWindow } from "./voom.js";
 import { xFanTurn } from "./x-fans.js";
@@ -6056,7 +6056,7 @@ const lineWorker = {
 
     if (url.pathname === "/novel-job") {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return new Response("Forbidden",{status:403});
-      return chapterEndpoint(request,env,(data,status)=>jsonResponse(request,data,status),linePushSha256,normalizePlayerApiConfig);
+      return chapterEndpoint(request,env,(data,status)=>jsonResponse(request,data,status),linePushSha256,normalizePlayerApiConfig,retiredNovelAction);
     }
     if (url.pathname.startsWith("/push/")) return await handleLinePushRequest(request, env, url, request.headers.get("Origin") || "", (data, status) => jsonResponse(request, data, status), ctx);
 
@@ -6289,6 +6289,9 @@ const lineWorker = {
     // single-attempt and keep the novel independent of LINE history.
     if (novelRequest) {
       if (request.headers.get("Origin") !== corsHeaders(request)["Access-Control-Allow-Origin"]) return jsonResponse(request,{error:"Forbidden"},403);
+      // Reject obsolete controls before a heartbeat can commit a 200 response.
+      const retired=retiredNovelAction(body.novelSimulator);
+      if(retired)return jsonResponse(request,{error:retired},410);
       const turn=novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {
         ...(["roles","summarize"].includes(body.novelSimulator?.task)&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
         maxTokens, jsonMode:true, singleAttempt:optionalExpansion, disableThinking:true, timeoutMs, signal:AbortSignal.timeout(timeoutMs)

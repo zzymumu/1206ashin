@@ -38,8 +38,9 @@ test("only witnessed changes enter a new cast snapshot, and closed business cann
   assert.equal(state.castState,undefined);
   assert.match(system,/不代答/);
   assert.deepEqual(chapter.castState,{through:1,people:[{...role,n:1}]});
-  const out=await invoke(follow(chapter.castState,{storyControl:{lead:true,initiative:"active"}}),{...next,changes:[closure]});
-  assert.equal(out.state.storyControl.lead,true);
+  const out=await invoke(follow(chapter.castState,{storyControl:{initiative:"active"}}),{...next,changes:[closure]});
+  assert.deepEqual(out.state.storyControl,{initiative:"active"});
+  assert.doesNotMatch(out.system,/lead 為 true|privateReplies/);
   assert.deepEqual(out.state.beatFocus.scene,{who:"阿言",thread:open.key});
   assert.equal(out.state.castState.people[0].want,role.want);
   assert.equal(out.chapter.castState.people[0].want,undefined);
@@ -138,7 +139,7 @@ test("the addressee outranks a negated contact, a departed actor and an unrelate
 
 test("directing stays behind the scenes, handles malformed fields and never preempts a player's action",async()=>{
   const object={...role,n:1,extra:"UNRELATED_CHANNEL_21"};
-  const storyControl={initiative:"active",direction:"前".repeat(420),anchors:"後".repeat(815),lead:true,extra:"UNRELATED_CHANNEL_21"};
+  const storyControl={initiative:"active",direction:"前".repeat(420),anchors:"後".repeat(815),lead:false,extra:"UNRELATED_CHANNEL_21"};
   const x=await invoke(follow({through:1,people:[object]},{action:"我把報紙遞給阿言",storyControl}),next);
   assert.deepEqual(x.state.storyControl,{initiative:"active",direction:"前".repeat(400),anchors:"後".repeat(800)});
   assert.equal(x.state.action,"我把報紙遞給阿言");
@@ -192,60 +193,35 @@ test("a custom-story message belongs to this run, channel and recipient only",as
   invalid.push({...message,status:"已撤回"},{...message,hidden:true},{...message,deleted:true});
   const out=await invoke(initial,{...first,mail:[message,...invalid]});
   assert.equal(out.chapter.mail.length,1);
-  const action="【劇中私訊｜第1章第1則｜Instagram｜阿言】回覆「看得到招牌嗎？」：門口見";
+  const action="我看著門外的招牌";
   const packet=follow(out.chapter.castState,{action,mail:[...out.chapter.mail,...invalid.slice(0,2)]});
-  const sent=await invoke(packet,{...next,mail:[{...message,self:true,original:"門口見"}]});
-  assert.equal(sent.state.action,action);
-  assert.deepEqual(sent.state.privateReplies,[{chapter:1,index:1,app:"Instagram",to:"阿言"}]);
-  assert.deepEqual(sent.state.mail.map(m=>m.text),[message.original]);
-  assert.doesNotMatch(JSON.stringify(sent),/UNRELATED_CHANNEL_21/);
-  assert.equal(sent.chapter.mail,undefined);
+  const read=await invoke(packet,{...next,mail:[{...message,self:true,original:"門口見"}]});
+  assert.equal(read.state.action,action);
+  assert.equal(read.state.privateReplies,undefined);
+  assert.deepEqual(read.state.mail.map(m=>m.text),[message.original]);
+  assert.doesNotMatch(JSON.stringify(read),/UNRELATED_CHANNEL_21/);
+  assert.equal(read.chapter.mail,undefined);
   const empty=await invoke({...initial,mail:[message]},next);
   assert.equal(empty.state.mail,undefined);
 });
 
-test("a free turn can interleave a chosen action and separate replies without echoing them or merging recipients",async()=>{
-  const firstReply="【劇中私訊｜第1章第1則｜LINE｜阿言】回覆「看得到招牌嗎？」：門口見";
-  const otherReply="【劇中私訊｜第1章第2則｜Instagram｜小安】回覆「南門開了」：我在北門";
-  const action="我把車票收進口袋；"+firstReply+"\n"+otherReply+"\n仍在門邊等";
-  const packet={...builtIn("marriage"),turn:1,action,progress:{step:"free"},
-    recent:[{scene:first.scene}],storyControl:{lead:true},storyMemory:{threads:[{...open,n:1}]}};
-  const bubble={app:"LINE",sender:"我",original:"門口見",self:true,view:"scene"};
-  const out=await invoke(packet,{...next,mail:[
-    bubble,{...bubble,app:"Instagram",original:"북문 앞",translation:"我在北門"},
-    {...bubble,self:false,sender:"阿言"},{...bubble,app:"Instagram"}
-  ]});
-  assert.equal(out.state.action,action);
-  assert.deepEqual(out.state.privateReplies,[
-    {chapter:1,index:1,app:"LINE",to:"阿言"},{chapter:1,index:2,app:"Instagram",to:"小安"}
-  ]);
-  assert.equal(out.state.beatFocus,undefined);
-  assert.equal(out.state.storyControl.lead,undefined);
-  assert.match(out.system,/收件人彼此不互通/);
-  assert.deepEqual(out.chapter.mail.map(m=>[m.app,m.sender]),[["LINE","阿言"],["Instagram","我"]]);
-  const malformed=await invoke({...packet,action:firstReply.replace("第1章","第2章")},next);
-  assert.equal(malformed.state.privateReplies,undefined);
-});
-
-test("new LINE and legacy phone replies stay on the story phone, independently of Instagram",async()=>{
+test("legacy references remain readable as history only, without resending or replacing a player action",async()=>{
   const old="【劇中私訊｜第1章第1則｜KakaoTalk｜阿言】回覆「到哪了？」：門口見";
   const bubble={sender:"阿言",app:"KakaoTalk",original:"到哪了？",view:"scene"};
   for(const base of [initial,builtIn("marriage")]){
-    const packet={...base,turn:1,action:old,recent:[{scene:first.scene,action:old}],progress:{step:"free"},
+    const packet={...base,turn:1,action:"我把車票收進口袋",recent:[{scene:first.scene,action:old}],progress:{step:"free"},
       mail:[bubble,{...bubble,app:"Instagram"}],storyMemory:{recall:[{n:1,text:"玩家行動　"+old}]}};
-    const reply={...next,mail:[
-      {...bubble,self:true,sender:"我",original:"門口見"},
-      {...bubble,original:"到門口了"},{...bubble,app:"LINE",original:"過馬路時當心"},
-      {...bubble,app:"Instagram",original:"照片已收到"}
-    ]};
-    const out=await invoke(packet,reply);
-    assert.match(out.system,/私訊預設用 LINE/);
+    const before=structuredClone(packet);
+    const out=await invoke(packet,{...next,mail:[
+      {...bubble,original:"到門口了"},{...bubble,app:"Instagram",original:"照片已收到"}
+    ]});
     assert.doesNotMatch(JSON.stringify(out),/KakaoTalk/);
-    assert.equal(out.state.action,old.replace("KakaoTalk","LINE"));
-    assert.deepEqual(out.state.privateReplies,[{chapter:1,index:1,app:"LINE",to:"阿言"}]);
+    assert.equal(out.state.action,packet.action);
+    assert.equal(out.state.recent[0].action,old.replace("KakaoTalk","LINE"));
+    assert.equal(out.state.privateReplies,undefined);
+    assert.equal(out.state.continuation.private,undefined);
     assert.deepEqual(out.state.mail.map(m=>m.app),["LINE","Instagram"]);
-    assert.deepEqual(out.chapter.mail.map(m=>m.app),["LINE","LINE","Instagram"]);
-    assert.equal(packet.action,old);
-    assert.equal(packet.mail[0].app,"KakaoTalk");
+    assert.deepEqual(out.chapter.mail.map(m=>m.app),["LINE","Instagram"]);
+    assert.deepEqual(packet,before);
   }
 });

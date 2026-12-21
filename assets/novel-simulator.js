@@ -29,8 +29,7 @@
     menu:"M4 6h16M4 12h16M4 18h16",plus:"M12 4v16M4 12h16",send:"M12 20V4M5 11l7-7 7 7",
     list:"M3 5h3v3H3zM10 6.5h11M3 11h3v3H3zM10 12.5h11M3 17h3v3H3zM10 18.5h11",
     grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-    arrow:"M3 12h18m-7-7 7 7-7 7",down:"m5 9 7 7 7-7",
-    phone:"M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 18h4"
+    arrow:"M3 12h18m-7-7 7 7-7 7",down:"m5 9 7 7 7-7"
   };
   const glyph=(key,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -279,12 +278,9 @@
     }).join("\n");
     return tagPins({...control,anchors},pins);
   }
-  function requestControl(value,lead){
+  function requestControl(value){
     const {initiative,ongoing,once,anchors}=controlOf(value);
-    return {initiative,direction:[ongoing&&"本局："+ongoing,once&&"本章："+once].filter(Boolean).join("\n"),anchors,lead:lead===true};
-  }
-  function canLead(t){
-    return !!t&&!t.ending&&t.progress?.step!=="free"&&!["dialog","farewell"].includes(t.progress?.mode);
+    return {initiative,direction:[ongoing&&"本局："+ongoing,once&&"本章："+once].filter(Boolean).join("\n"),anchors};
   }
   // Only a prefix actually inserted by this reader is replaceable. A typed
   // sentence can begin with the same words, even with the same separator.
@@ -312,7 +308,7 @@
       notes:last.notesAtTurn||"",writing:last.writingAtTurn||null,
       storyControl:{...controlOf(last.storyAtTurn),once:""},
       ...(undone?.choiceAtTurn&&!undone.ledByCast?{draftChoice:undone.choiceAtTurn}:{}),
-      draft:undone&&!undone.ledByCast?String(undone.action||"").slice(0,1200):""};
+      draft:undone&&!undone.ledByCast?visibleAction(undone.action||"").slice(0,1200):""};
   }
 
   function priorCast(raw,turn){
@@ -327,7 +323,7 @@
     });
     if(people.length)return {through:turn,people};
   }
-  function submission(run,task,shelfWriting,jumpTo,lead=false){
+  function submission(run,task,shelfWriting,jumpTo){
     const {book,history}=run;
     const last=history.at(-1);
     const input={task,book,mode:run.mode,turn:history.length,
@@ -340,7 +336,7 @@
     }
     const prior=window.NovelBooks.memory?.overviews?.(history,book).at(-1);
     if(task!=="plan"){
-      input.storyControl=requestControl(run.storyControl,lead&&canLead(last)&&run.draft==="繼續"&&!jumpTo);
+      input.storyControl=requestControl(run.storyControl);
       const cast=priorCast(last?.castState,input.turn);
       if(cast)input.castState=cast;
     }
@@ -355,22 +351,8 @@
     input.notes=run.notes;
     input.requiredContent=run.requiredContent||"";
     input.requiredStyle=run.requiredStyle||"";
-    input.action=lineAction(run.draft);
-    // A pasted or manually edited reference must still match the message
-    // received on this branch. A quoted line may be older than mail's window.
-    if(input.action?.includes("【劇中私訊｜")){
-      for(const line of input.action.split("\n")){
-        const ref=line.match(/(?:^|；)(【劇中私訊｜第(\d+)章第(\d+)則｜.*?】回覆「[^」]*」：)(.+)$/u);
-        if(!ref){
-          if(/(?:^|；)【劇中私訊｜/u.test(line))throw problem("這則私訊的引用不完整，請回劇中手機重新選擇。");
-          continue;
-        }
-        const n=Number(ref[2]),index=Number(ref[3]);
-        const t=history[n-1],source=t&&inboxMail(t)[index-1];
-        if(!source||source.self||replyLabel({...source,n,index})!==ref[1]||!ref[4].trim())
-          throw problem("這則私訊已不在目前的故事裡，請回劇中手機重新選擇。");
-      }
-    }
+    input.action=run.draft;
+    if(input.action?.includes("【劇中私訊｜"))throw problem("劇中私訊已停用，請改用一般文字描述行動");
     input.memoryInterval=10;
     input.recent=window.NovelBooks.recentChapters(history,input.turn,10);
     if(jumpTo)input.jumpTo=jumpTo;
@@ -471,81 +453,31 @@
       return `<div class="nv-meter"><span>${esc(s.name)}</span><b>${esc(s.value.toLocaleString("zh-TW"))}</b>${diff?`<em class="${diff<0?"nv-down":""}">${diff>0?"+":""}${diff}</em>`:""}<i><u style="width:${Math.min(100,Math.max(0,percent))}%"></u></i>${diff&&s.reason?`<small>${esc(s.reason)}</small>`:""}</div>`
     }).join("")}</div></details>`;
   }
-  // The phone belongs to this playthrough. A printed parallel viewpoint
-  // is readable in the novel, but it isn't the player's inbox.
   // Convert only the channel in a serialized reply. Keep quoted text and free writing intact.
   const lineAction=text=>window.NovelBooks.memory.normalizeReplyRefs(text);
+  function visibleAction(text){
+    return lineAction(String(text)).replace(/(^|；)【劇中私訊｜第\d+章第\d+則｜(LINE|Instagram)｜([^｜】\r\n]{1,40})】回覆「[^」\r\n]+」：([^\r\n]+)/gmu,
+      (_,prefix,app,sender,body)=>(prefix?"\n":"")+"在 "+app+" 回覆"+sender+"「"+body+"」");
+  }
   // Direct messages belong to the accepted chapter in this particular save.
   // A fork can replay the prefix without copying a later conversation.
   function directMail(t,n){
     return (Array.isArray(t?.phoneLog)?t.phoneLog:[]).filter(m=>
       m&&["LINE","Instagram"].includes(m.app)&&typeof m.peer==="string"&&m.peer.trim()&&
       typeof m.text==="string"&&m.text.trim()&&typeof m.self==="boolean"&&
-      !m.deleted&&!m.hidden&&!m.recalled&&!m.unsent&&!m.failed
-    ).map(m=>({...m,n,original:m.text,sender:m.self?"我":m.peer,to:m.self?m.peer:""}));
+      !m.deleted&&!m.hidden&&!m.recalled&&!m.unsent&&!m.failed&&!m.withdrawn&&
+      (!m.view||m.view==="scene"||m.view==="woman")&&
+      !/撤回|收回|未傳送|傳送失敗|草稿|unsent|deleted/iu.test(m.status||"")
+    ).map(m=>({...m,n}));
   }
-  function chatInput(run,app,peer,rows){
-    const info=window.NovelContacts?.context(run,peer)||{};
-    const input={task:"line",book:run.book,turn:run.history.length,title:run.title?.slice(0,80),app,peer,
-      player:info.player||"",scene:info.scene||"",relation:info.relation||"",
-      thread:rows.slice(-20).map(m=>({n:m.n,self:!!m.self,text:m.original.slice(0,1200),
-        ...(m.self&&m.quote?{quote:m.quote.slice(0,800)}:{})}))};
-    // Send just the speaker's public manner of speaking, never a manuscript,
-    // plan, writing instructions, other viewpoints, or unsent story action.
-    const traits={
-      marriage:[["g0f2","g0f1"]],
-      years:[["g1f0","g1f3","g1f4"],["g2f0","g2f3"]],
-      priest:[["g1f0","g1f6","g1f7"],["g2f0","g2f2","g2f3"]]
-    }[run.book]?.find(([key])=>run.cards?.[key]?.trim()===peer);
-    if(traits)input.cards=select(run.cards,traits);
-    if(!run.book){
-      const era=run.script?.slice(0,600).match(/(?:\d{4}年(?:代)?|[一二三四五六七八九][〇零○十]年代|古代|古風|民國初年|日治時期|現代)/u)?.[0];
-      if(era)input.era=era;
-      const settings=roles.answers(run.roleSheet,run.roleValues);
-      const named=settings.filter(f=>/^(姓名|名字|角色名|稱號)$/u.test(f.name));
-      input.roleSettings=settings.filter(f=>{
-        if(!/^(姓名|名字|角色名|稱號|個性|性格|語氣|口吻|口頭禪|說話習慣|說話方式|說話風格)$/u.test(f.name))return false;
-        const matches=named.filter(g=>g.role===f.role);
-        return matches.length?matches.length===1&&matches[0].value===peer:f.role===peer;
-      });
-    }
-    return input;
-  }
-  function inboxMail(t){
-    return window.NovelBooks.memory.visibleMail(t).filter(m=>
-      m&&["Instagram","LINE"].includes(m.app)&&typeof m.original==="string"&&m.original.trim()&&
-      typeof m.sender==="string"&&m.sender.trim()&&
-      (Array.isArray(t.views)?m.view==="woman":(!m.view||m.view==="woman"||m.view==="scene")));
-  }
-  const inboxLine=(value,size)=>Array.from(value.replace(/[\s\u0000-\u001f]+/gu," ").trim()).slice(0,size).join("");
-  function replyLabel(m){
-    const sender=inboxLine(m.sender,40).replace(/[｜【】]/gu," ");
-    const quote=inboxLine(m.original,72).replace(/「/gu,"『").replace(/」/gu,"』");
-    return `【劇中私訊｜第${m.n}章第${m.index}則｜${m.app}｜${sender}】回覆「${quote}」：`;
-  }
-  // Rebuild only from accepted actions whose quoted source still belongs
-  // to this branch. A draft, abandoned revision or later chapter cannot leak in.
-  function inboxChapters(history){
-    const chapters=[];
-    for(const [i,t] of history.entries()){
-      const n=i+1;
-      const rows=inboxMail(t).map((m,j)=>({...m,n,index:j+1}));
-      const sent=[];
-      for(const line of lineAction(String(t.action||"")).split("\n")){
-        const ref=line.match(/(?:^|；)(【劇中私訊｜第(\d+)章第(\d+)則｜.*?】回覆「[^」]*」：)(.+)$/u);
-        if(!ref)continue;
-        const source=chapters[Number(ref[2])-1]?.rows[Number(ref[3])-1];
-        if(!source||source.self||replyLabel(source)!==ref[1])continue;
-        const original=ref[4].trim();
-        if(!original)continue;
-        const echo=rows.find(m=>m.self&&!m.to&&m.app===source.app&&
-          (m.original.trim()===original||typeof m.translation==="string"&&m.translation.trim()===original));
-        if(echo)echo.to=source.sender;
-        else sent.push({app:source.app,n,self:true,sender:"我",to:source.sender,original});
-      }
-      chapters.push({n,rows,sent,posts:Array.isArray(t.posts)?t.posts:[]});
-    }
-    return chapters;
+  // Only the original chapter may display its saved conversations. No send controls.
+  function chapterExtras(t,i){
+    const log=directMail(t,i+1);
+    const posts=Array.isArray(t.posts)?t.posts:[];
+    const archive=log.length?`<details class="nv-form"><summary>本章舊對話 · ${log.length} 則</summary>${messages(log.map(m=>({
+      ...m,sender:m.self?"我 → "+m.peer:m.peer,original:m.quote?"「"+m.quote+"」\n"+m.text:m.text
+    })))}</details>`:"";
+    return archive+(posts.length?`<details class="nv-form"><summary>本章動態 · ${posts.length} 則</summary>${posts.map(p=>`<div class="nv-post">${esc(p)}</div>`).join("")}</details>`:"");
   }
   function messages(list) {
     return list.map(m=>`<div class="nv-chat ${m.app==="LINE"?"nv-line":""} ${m.self?"nv-mine":""}">
@@ -555,7 +487,7 @@
   let jobs;
   function acceptChapter(run,job,body){
     if(!body?.chapter?.scene)throw problem("未取得完整章節，行動已保留");
-    const {action,jumpTo,requiredContent,storyAtTurn,ledByCast}=run.chapterAction;
+    const {action,jumpTo,requiredContent,storyAtTurn}=run.chapterAction;
     const source={history:job.redraft?run.history.slice(0,-1):run.history};
     const input={writing:{words:job.words},pace:run.pace,requiredContent,requiredStyle:run.requiredStyle||""};
     const label=chapterLabel(source.history.length+1);
@@ -565,7 +497,7 @@
       const duplicate=window.NovelBooks.memory.repeated(source.history,body.chapter,input.requiredContent);
       if(duplicate)throw problem("這一章重複了"+chapterLabel(duplicate)+"的段落，進度已保留。請再試一次");
     }
-    const chapter={...body.chapter,action,storyAtTurn:controlOf(storyAtTurn),ledByCast:ledByCast===true,paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
+    const chapter={...body.chapter,action,storyAtTurn:controlOf(storyAtTurn),paceAtTurn:input.pace,...(jumpTo?{jumpTo}:{}),notesAtTurn:run.notes,
       requiredContentAtTurn:input.requiredContent,repeatContentAtTurn:!!run.repeatContent,requiredStyleAtTurn:input.requiredStyle,
       writingAtTurn:run.writing||null};
     if(chapter){
@@ -647,7 +579,7 @@
     root.addEventListener("focusin",update);root.addEventListener("focusout",update);
     cleanup=()=>{
       rememberPlace();
-      alive=false;serial++;controller?.abort();linePending?.ctrl.abort();unfollow();
+      alive=false;serial++;controller?.abort();unfollow();
       window.visualViewport?.removeEventListener("resize",update);
       window.visualViewport?.removeEventListener("scroll",update);
       window.removeEventListener("resize",update);
@@ -1184,9 +1116,8 @@
       if(["setup","roles","review","journal"].includes(view))
         body=(current()?.ending?"":storyButton())+worldButton()+body;
 
-      const waitSlot=["reader","phone","phone-reply"].includes(view)?'<div data-line-wait hidden role="status"></div>':"";
-      root.innerHTML=header+waitSlot+'<div role="alert" class="nv-alert" hidden></div><div class="nv-scroll">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':"");
-      waitingNotice();keyboard();
+      root.innerHTML=header+'<div role="alert" class="nv-alert" hidden></div><div class="nv-scroll">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':"");
+      keyboard();
     }
     function report(msg){
       if(!visible())return;
@@ -1549,26 +1480,22 @@
       if(run.book==="yellow")return `<small>${esc(p.when)}　${esc(p.place)}</small><div class="nv-date">${esc(p.mode==="dialog"?"近距離對話":p.mode==="farewell"?"對話結束":"日常快轉")}${p.finances?" · "+esc(p.finances):""}</div>`;
       return "";
     }
-    function visibleAction(text){
-      return lineAction(String(text)).replace(/(^|；)【劇中私訊｜第\d+章第\d+則｜(LINE|Instagram)｜([^｜】\r\n]{1,40})】回覆「[^」\r\n]+」：([^\r\n]+)/gmu,
-        (_,prefix,app,sender,body)=>(prefix?"\n":"")+"在 "+app+" 回覆"+sender+"「"+body+"」");
-    }
-    function article(t,i,preview=false){
+    function article(t,i){
       const msg=window.NovelBooks.memory.visibleMail(t);
       const showOverview=(i+1)%10===0&&t.summary&&(t.summaryThrough===i+1||run.book==="years"&&t.summaryThrough==null);
       const prev=i?run.history[i-1].stats:run.stats;
       const parts=t.views?t.views.map(v=>`<h3>${esc(v.label)}</h3><small>${dateLine(v)}</small><div class="nv-prose">${prose(v.text)}</div>${messages(msg.filter(m=>m.view===v.key))}`).join("")+messages(msg.filter(m=>!t.views.some(v=>v.key===m.view))):
-        `<div class="nv-prose">${prose(t.scene)}</div>${run.book!=="marriage"||preview?messages(msg):""}`;
+        `<div class="nv-prose">${prose(t.scene)}</div>${messages(msg)}`;
       const header=`<div class="nv-meta">${chapterLabel(i+1)}<span>${chapterSize(t).total.toLocaleString("en-US")} 字</span></div>${details(t)}`;
       return `<article>
         <div class="nv-scene">${cover(run.book)}</div>
         <div class="nv-chapter">${header}${t.ending||t.heading?`<h2>${esc(t.ending||t.heading)}</h2>`:""}</div>
         ${meters(t.stats,prev,false)}
-        ${t.ledByCast?'<div class="nv-lead-caption">這一次，由角色先行動</div>':t.action?`<div class="nv-action">${esc(visibleAction(t.action))}</div>`:""}
+        ${t.action&&!t.ledByCast?`<div class="nv-action">${esc(visibleAction(t.action))}</div>`:""}
         ${parts}
         ${t.events?.map(e=>`<div class="nv-tip">${e.kind==="week"?"本週事件":"本月意外"} · ${esc(e.date)}<p>${esc(e.cause)}　${esc(e.result)}</p></div>`).join("")||""}
         ${showOverview?`<details class="nv-form" ${run.book==="years"?"open":""}><summary>前文概要 · 截至${chapterLabel(i+1)}</summary><div class="nv-prose">${prose(t.summary)}</div>${summaryUsage(t.summaryUsage)}</details>`:""}
-        ${preview?"":phoneButton()}</article>`;
+        ${chapterExtras(t,i)}</article>`;
     }
     function reader(place){
       view="reader";editions=[];scrolls=[];
@@ -1591,14 +1518,14 @@
         ${actionsForTurn.length?`<h3>${multi?"下一章 · 自由行動可選三項":"下一章，妳想怎麼做？"}</h3>`:""}
         ${actionsForTurn.map((c,i)=>button("choose",`<b>${String.fromCharCode(65+i)}</b><span>${esc(c)}</span>`,"nv-choice"+(picks.includes(c)?" nv-picked":""),i)).join("")}
         ${run.book==="yellow"?yellowControls(t):""}</div>`;
-      const actions=button("open-phone",glyph("phone",21),"nv-round","","劇中手機，傳 LINE")+tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","章節目錄與設定");
+      const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","章節目錄與設定");
       const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}本章已存</small>
         ${t.ending?"":jumpButton()}${button("rewrite",glyph("rewrite",16)+"重寫本章","nv-link")}</div>`;
       page(nav(run.title,"library",actions),article(t,run.history.length-1)+(t.ending?"":storyButton())+worldButton()+controlsForTurn+
-        (canLead(t)?button("lead",glyph("arrow",17)+"讓角色先行動","nv-let-lead","","讓角色先行動，開始下一章"):"")+options+
+        options+
         (!env.configured()?configure():""),controls);
       const reply=find("[data-input]");
-      if(reply){reply.value=lineAction(place?.draft??run.draft??"");grow(reply)}
+      if(reply){reply.value=visibleAction(place?.draft??run.draft??"");grow(reply)}
 
     }
     function journalSettings(){
@@ -1727,216 +1654,8 @@
         ${i?button("read",glyph("back",15)+"上一章","nv-link",i-1):""}
         ${earlier?button("read","下一章"+glyph("next",15),"nv-link nv-later",i+1):""}</nav>`;
       page(nav(run.title,"journal",button("font","Aa","nv-round nv-size","","切換文字大小")),
-        article(run.history[i],i,true)+browse,
+        article(run.history[i],i)+browse,
         button("reader","回到最新進度","nv-primary")+(earlier?button("fork","從這章另開一局","nv-soft",i):""));
-    }
-    function phoneButton(){
-      const count=inboxMail(current()).length+(current().posts?.length||0)+directMail(current(),run.history.length).length;
-      return button("phone",glyph("phone",18)+"劇中手機"+
-        `<small>${count?"本章 "+count+" 則":"主動傳 LINE"}</small>`+glyph("next",14),"nv-phone");
-    }
-    const peerName=name=>window.NovelContacts?.canonical(name,run)||String(name||"").trim();
-    const validPeer=name=>name&&name.length<=80&&!/[\u0000-\u001f]|^(?:我|自己|玩家|妳|你|me|you)$/iu.test(name);
-    const peerOf=m=>peerName(m.self?m.to:m.sender);
-    const mailChannel=app=>`<span class="nv-channel${app==="LINE"?" is-line":""}">${esc(app)}</span>`;
-    function mailBubble(m){
-      const name=m.self?(m.to?"我 → "+m.to:"我"):m.sender;
-      const reply=!m.self&&validPeer(peerOf(m))?
-        button("phone-reply","回覆","nv-link",m.n+"."+m.index,"回覆"+m.sender+"第"+m.n+"章第"+m.index+"則私訊"):"";
-      return `<div class="nv-letter${m.app==="LINE"?" is-line":""}${m.self?" is-self":""}">
-        <div class="nv-letter-by"><strong>${esc(name)}</strong>${mailChannel(m.app)}</div>
-        <div class="nv-letter-text">${esc(m.original)}${translation(m)}</div>
-        <div class="nv-letter-foot"><small>${esc([m.time,m.status].filter(Boolean).join(" · "))}</small>${reply}</div>
-      </div>`;
-    }
-    const translation=m=>m.translation&&m.original!==m.translation?`<p>${esc(m.translation)}</p>`:"";
-    let phoneTab="",phoneTop=0,room,linePending;
-    const lineDrafts=new Map();
-    const avatar=name=>`<span aria-hidden="true" class="nv-line-avatar" style="--tone:${name.codePointAt(0)%6*58+15}">${esc([...name][0])}</span>`;
-    function chatRows(chapters,app,peer){
-      return chapters.flatMap(c=>[...c.sent,...c.rows,...c.direct]).filter(m=>m.app===app&&peerOf(m)===peer);
-    }
-    function mailChapters(){
-      return inboxChapters(run.history).map((c,i)=>({...c,direct:directMail(run.history[i],c.n)}));
-    }
-    function contacts(chapters,app){
-      const latest=new Map();
-      for(const c of chapters){
-        for(const m of [...c.sent,...c.rows,...c.direct]){
-          const name=peerOf(m);
-          if(m.app!==app||!validPeer(name))continue;
-          latest.delete(name);latest.set(name,m);
-        }
-      }
-      const people=app==="LINE"?(window.NovelContacts?.suggest(run)||[]).filter(name=>!latest.has(name)&&validPeer(name)):[];
-      function contact(name,m){
-        const preview=m?(m.self?"我　":"")+m.original:"";
-        return button("line-open",avatar(name)+`<span><strong>${esc(name)}</strong>${m?`<small>${esc(preview.slice(0,120))}</small>`:""}</span>`+
-          (m?`<small>${chapterLabel(m.n)}</small>`:"")+glyph("next",15),"nv-contact",name,"傳訊息給"+name);
-      }
-      return (app==="LINE"?`<div class="nv-new-line"><input data-line-peer aria-label="劇中角色姓名" maxlength="80" placeholder="輸入劇中角色的名字" autocomplete="off" enterkeyhint="go">
-        ${button("line-new",glyph("edit",20)+"聊天","","","開啟 LINE 對話")}</div>`:"")+
-        (latest.size?`<div class="nv-people"><h2>最近聊天</h2>${[...latest].reverse().map(([name,m])=>contact(name,m)).join("")}</div>`:"")+
-        (people.length?`<div class="nv-people"><h2>劇中聯絡人</h2>${people.map(name=>contact(name)).join("")}</div>`:"")+
-        (app==="LINE"?'<p class="nv-line-note">可以先傳訊息，聊天不會推進章節。</p>':"");
-    }
-    function phone(app="",position=0){
-      const opening=view==="reader";
-      view="phone";room=null;
-      const chapters=mailChapters();
-      const tabs=["","LINE","Instagram"];
-      if(run.book==="marriage"||chapters.some(t=>t.posts.length))tabs.push("動態");
-      const recent=chapters.some(t=>t.rows.length||t.sent.length||t.direct.length);
-      if(opening&&!app&&!recent)app="LINE";
-      phoneTab=app;
-      const body=app==="LINE"?contacts(chapters,app):
-        (app==="Instagram"?contacts(chapters,app):"")+
-        chapters.slice().reverse().map(t=>{
-          const entries=app==="動態"?t.posts.map(p=>`<div class="nv-post">${esc(p)}</div>`):
-            t.sent.concat(t.rows,t.direct.map((m,i)=>({...m,index:"d"+i}))).filter(m=>!app||m.app===app).map(mailBubble);
-          return entries.length?`<section class="nv-mail"><h2>${chapterLabel(t.n)}</h2>${entries.join("")}</section>`:"";
-        }).join("");
-      const start=!app?button("phone",glyph("edit",18)+"傳 LINE 給劇中角色"+glyph("next",14),"nv-line-start","LINE"):"";
-      page(nav("劇中手機","reader"),`<div class="nv-styles nv-inbox-tabs" role="group" aria-label="頻道">${tabs.map(a=>
-        `<button type="button" data-nv="phone" data-value="${a}" aria-pressed="${app===a}">${a||"私訊"}</button>`).join("")}</div>
-        ${start}${body||(!app?"":`<p class="nv-note">${app==="動態"?"還沒有動態":"還沒有收到私訊"}</p>`)}`,
-        button("reader","回到故事","nv-primary"));
-      find(".nv-scroll").scrollTop=position;
-      find("[data-line-peer]")?.addEventListener("keydown",e=>{
-        if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();find("[data-nv=line-new]").click()}
-      });
-    }
-    function replyTo(key){
-      const [chapter,index]=key.split(".");
-      const c=mailChapters()[Number(chapter)-1];
-      const m=index.startsWith("d")?c?.direct[Number(index.slice(1))]:c?.rows[Number(index)-1];
-      if(m&&!m.self)openRoom(m.app,peerOf(m),m.original);
-    }
-    function openRoom(app,name,quote=""){
-      const peer=peerName(name);
-      if(!validPeer(peer)||peer===window.NovelContacts?.context(run,peer).player)throw problem("請輸入對方的角色名字");
-      phoneTop=find(".nv-scroll").scrollTop;
-      view="phone-reply";
-      const key=JSON.stringify([run.id,app,peer]);
-      room={key,app,peer,quote};
-      page(nav(peer,"phone-cancel",button("reader","回到故事","nv-link")),
-        `<div class="nv-line-room">${mailChannel(app)}</div><div data-line-feed role="log" aria-live="polite"></div>`,
-        `<div class="nv-line-compose"><div data-line-quote hidden></div>
-          <div><textarea data-phone-draft rows="1" maxlength="1200" aria-label="傳訊息給${esc(peer)}" placeholder="輸入訊息"></textarea>
-          ${button("phone-send",glyph("send",21),"nv-line-send","","傳送")}</div></div>`);
-      const input=find("[data-phone-draft]"),activeRoom=room;
-      input.value=lineDrafts.get(key)||"";
-      input.addEventListener("input",()=>{
-        if(input.value)lineDrafts.set(key,input.value);else lineDrafts.delete(key);
-        grow(input);find(".nv-alert").hidden=true;
-      });
-      input.addEventListener("compositionstart",()=>{activeRoom.composing=true});
-      input.addEventListener("compositionend",()=>{activeRoom.composing=false});
-      grow(input);paintRoom();
-    }
-    function paintRoom(error=""){
-      const {peer,app,quote,key}=room;
-      const rows=chatRows(mailChapters(),app,peer);
-      const last=rows.at(-1);
-      const waiting=linePending?.key===key;
-      const retry=!linePending&&last?.self&&last.id&&last.n===run.history.length;
-      const feed=find("[data-line-feed]");
-      feed.innerHTML=rows.map((m,i)=>{
-        const divider=(!i||m.n!==rows[i-1].n)?`<div class="nv-line-divider">${chapterLabel(m.n)}</div>`:"";
-        return divider+`<div class="nv-line-row${m.self?" mine":""}">${m.self?"":avatar(peer)}
-          <div class="nv-line-bubble${m.self?" is-self":""}">${m.quote?`<blockquote>${esc(m.quote)}</blockquote>`:""}${esc(m.original)}${translation(m)}</div>
-          ${m.time?`<small>${esc(m.time)}</small>`:""}</div>`;
-      }).join("")+(!rows.length?`<div class="nv-line-intro">${avatar(peer)}<strong>${esc(peer)}</strong><span>傳一句話，開始你們的對話</span></div>`:"")+
-        (waiting?`<div class="nv-line-row">${avatar(peer)}<span class="nv-line-dots" role="status" aria-label="正在輸入"><i></i><i></i><i></i></span>
-          ${button("line-cancel","停止等待","nv-line-retry")}</div>`:
-        retry?`<div class="nv-line-issue">${esc(error||"訊息已送出，還沒收到回覆。")}${button("line-retry","重新取得回覆","nv-line-retry")}</div>`:"");
-      const tag=find("[data-line-quote]");
-      tag.hidden=!quote;
-      tag.innerHTML=quote?`<span><strong>${esc(peer)}</strong>${esc(quote)}</span>${button("line-unquote",glyph("close",18),"nv-round","","取消引用")}`:"";
-      find("[data-nv=phone-send]").disabled=!!linePending;
-      const scroll=find(".nv-scroll");
-      scroll.scrollTop=scroll.scrollHeight;
-    }
-    function waitingNotice(){
-      const spot=find("[data-line-wait]");
-      if(!spot)return;
-      spot.hidden=!linePending||room?.key===linePending.key;
-      if(!spot.hidden)spot.innerHTML=`<span>正在等${esc(linePending.peer)}回覆</span>${button("line-cancel","停止等待","nv-link")}`;
-    }
-    function showPhoneUpdate(pending,error){
-      if(!visible()||pending.runId!==run?.id)return;
-      waitingNotice();
-      if(view==="phone-reply"){
-        if(room.key===pending.key)paintRoom(error);
-        else find("[data-nv=phone-send]").disabled=false;
-      }else if(view==="phone"){
-        const field=find("[data-line-peer]"),focused=field&&field===document.activeElement;
-        const name=field?.value;
-        phone(phoneTab,find(".nv-scroll").scrollTop);
-        const next=find("[data-line-peer]");
-        if(next&&name)next.value=name;
-        if(next&&focused)next.focus({preventScroll:true});
-      }
-      if(room?.key!==pending.key)env.toast?.(error||pending.peer+"傳來了訊息");
-    }
-    async function saveBubble(message){
-      const t=current();
-      const chapter={...t,phoneLog:[...(t.phoneLog||[]),message]};
-      // Short lock around IndexedDB only. The reader remains accessible while
-      // waiting for the model. Pessimistic UI on failure keeps the draft.
-      busy=true;
-      try{
-        await persist({...run,history:[...run.history.slice(0,-1),chapter]});
-      }finally{busy=false}
-    }
-    async function sendChat(retry){
-      if(linePending||room.composing)return;
-      if(!env.configured())throw problem("請先在設定中連接 AI 模型，再傳送訊息。");
-      const {app,peer,key,quote}=room;
-      const field=find("[data-phone-draft]");
-      const n=run.history.length;
-      let sent;
-      if(retry){
-        sent=chatRows(mailChapters(),app,peer).at(-1);
-        if(!sent?.self||!sent.id||sent.n!==n)return;
-      }else{
-        const text=field.value.trim();
-        if(!text)throw problem("請先輸入訊息");
-        if(text.length>1200)throw problem("每則訊息最多 1,200 字");
-        sent={id:crypto.randomUUID(),n,app,peer,self:true,text,...(quote?{quote:quote.slice(0,800)}:{})};
-        field.readOnly=true;
-        try{await saveBubble(sent)}finally{field.readOnly=false}
-        if(!visible())return;
-        field.value="";grow(field);lineDrafts.delete(key);room.quote="";
-      }
-      const ctrl=new AbortController();
-      const pending=linePending={ctrl,key,peer,runId:run.id,rev:run.rev};
-      const timer=setTimeout(()=>ctrl.abort(),60000);
-      const stale=()=>!visible()||linePending!==pending||run?.id!==pending.runId||run.rev!==pending.rev;
-      let issue="";
-      try{
-        find(".nv-alert").hidden=true;
-        paintRoom();
-        const packet=chatInput(run,app,peer,chatRows(mailChapters(),app,peer));
-        const response=await env.request(packet,ctrl.signal);
-        const data=await response.json();
-        if(stale())return;
-        if(!response.ok&&typeof data?.error==="string"&&data.error.length<=120)throw problem("訊息已送出。"+data.error);
-        if(ctrl.signal.aborted||!response.ok||typeof data?.reply!=="string"||!data.reply.trim()){
-          throw problem("訊息已送出，暫時無法取得回覆。");
-        }
-        if(view==="reader")collect();
-        await saveBubble({id:crypto.randomUUID(),replyTo:sent.id,n,app,peer,self:false,text:data.reply.trim()});
-      }catch(e){
-        issue=ctrl.signal.aborted?"訊息已保留，尚未取得回覆。":
-          e?.explain?e.message:"訊息已送出，連線暫時中斷。";
-      }finally{
-        clearTimeout(timer);
-        if(linePending===pending){
-          linePending=null;
-          showPhoneUpdate(pending,issue);
-        }
-      }
     }
     function rulesPanel(){
       return '<div class="nv-form"><h3>開局規則</h3><p>A 很反感妳曾越過他的生活界線，他並不知道自己匿名關注的成人創作者就是妳。線上與現實的認知分開記錄</p><p>五人各自累積好感，關係進展緩慢。近距離對話時，章末留給妳回覆。獨處時可快轉。妳的課業、工作、收支和約定會跟著時間推進</p><p>人物皆為成年虛構角色，親密情節淡出</p></div>';
@@ -1955,11 +1674,10 @@
       const actionsForTurn=choicesFor(t);
       const choices=actionsForTurn.length?`<div class="nv-preview-choices"><h3>這一版的選項</h3>
         ${actionsForTurn.map((s,i)=>`<p>${String.fromCharCode(65+i)}　${esc(s)}</p>`).join("")}</div>`:"";
-      const posts=(t.posts||[]).map(p=>`<div class="nv-form">${esc(p)}</div>`).join("");
       const tabs=editions.map((_,i)=>button("edition",i?"版本 "+(i+1):"原版",i===index?"nv-selected":"",i)).join("");
       page(nav("挑選版本","keep",button("font","Aa","nv-round nv-size","","切換文字大小")),
         `<p class="nv-version-note">重寫${chapterLabel(run.history.length)}，採用後才會更新存檔</p>`+
-          article(t,run.history.length-1,true)+posts+choices,
+          article(t,run.history.length-1)+choices,
         button("rewrite",glyph("rewrite",16)+"再寫一版","nv-soft")+
         (index?button("keep","保留原版","nv-soft")+button("adopt","採用這版","nv-primary"):button("keep","保留原版","nv-primary")));
       const bar=document.createElement("div");
@@ -1978,7 +1696,7 @@
         readerTop=find(".nv-scroll").scrollTop;
         editions=[current()];edition=0;scrolls=[];
       }else scrolls[edition]=find(".nv-scroll").scrollTop;
-      return generate("rewrite",current().action||"",current().jumpTo||"");
+      return generate("rewrite",visibleAction(current().action||""),current().jumpTo||"");
     }
     function dismissPreview(){
       // A result delivered in a hidden tab is kept for notifications.
@@ -1992,7 +1710,7 @@
       busy=true;
       try{
         const storyControl=controlAfterRewrite(run,choice);
-        // Rewriting prose does not unsend a conversation on the independent phone.
+        // Adopting a rewrite must preserve the original chapter’s saved conversations.
         const accepted=current().phoneLog?.length?{...choice,phoneLog:current().phoneLog}:choice;
         await persist({...run,storyControl,chapterCandidate:undefined,chapterAction:undefined,draft:"",draftChoice:"",draftPicks:[],...afterChapter(choice),history:[...run.history.slice(0,-1),accepted]});
         if(!visible())return;
@@ -2044,7 +1762,7 @@
             // The same chapter is still open. Its selections are separate
             // from the free text, so retrying combines each action only once.
             const reply=find("[data-input]");
-            reply.value=lineAction(run.draft||"");
+            reply.value=visibleAction(run.draft||"");
             grow(reply);
           }
           report(event.error);
@@ -2076,7 +1794,7 @@
     }
     function showSaved(item,r){
       run=item;
-      if(run.draft)run.draft=lineAction(run.draft);
+      if(run.draft)run.draft=visibleAction(run.draft);
       picks=current()?.progress?.step==="free"&&Array.isArray(item.draftPicks)?item.draftPicks.slice(0,3):[];
       readerTop=0;
       const place=takePlace(item);
@@ -2096,7 +1814,7 @@
       else if(!run.book)run.atRoles&&run.roleSheet?roleForm():setup();
       else run.plan?review():setup();
     }
-    async function generate(task,action="",jumpTo="",lead=false){
+    async function generate(task,action="",jumpTo=""){
       if(!env.configured())throw problem("請先在設定連接 AI 模型，妳的劇本可以先儲存");
       if(action.length>1200)throw problem("請把這次的行動縮短至 1,200 字內");
       const pending=jobs?.byRun(run.id);
@@ -2120,7 +1838,7 @@
         // the next chapter. The current setup survives keeping or adopting it.
         const storyAtTurn=controlOf(redraft?current().storyAtTurn:run.storyControl);
         source.storyControl=storyAtTurn;
-        const input=submission(source,redraft?"turn":task,shelfWriting,jumpTo,redraft?current().ledByCast:lead);
+        const input=submission(source,redraft?"turn":task,shelfWriting,jumpTo);
         if(redraft){
           input.rewrite=++attempt;
           input.requiredContent||=run.rewriteContent||"";
@@ -2133,9 +1851,9 @@
           // A foreground or background error must restore the reader's
           // own input, not turn selected actions into extra typed text.
           const draftPicks=current()?.progress?.step==="free"?picks.slice(0,3):[];
-          const draft=redraft||jumpTo||lead||draftPicks.length?run.draft:find("[data-input]")?.value||action;
+          const draft=redraft||jumpTo||draftPicks.length?run.draft:find("[data-input]")?.value||action;
           await persist({...run,draft,draftPicks,
-            chapterAction:{requestId:crypto.randomUUID(),action,jumpTo,requiredContent:input.requiredContent,storyAtTurn,ledByCast:input.storyControl.lead,
+            chapterAction:{requestId:crypto.randomUUID(),action,jumpTo,requiredContent:input.requiredContent,storyAtTurn,
               ...(!redraft&&jumpTo?{retryTarget:jumpTo}:{})}});
           if(!valid())return;
           const job=jobs.start(run,input,redraft);
@@ -2198,20 +1916,7 @@
         unfollow();stop();return;
       }
       if(busy||!visible()||find(".nv-writing"))return;
-      if(a==="line-cancel"&&linePending){
-        const pending=linePending;
-        linePending=null;pending.ctrl.abort();
-        showPhoneUpdate(pending,"訊息已保留，尚未取得回覆。");
-        return;
-      }
-      if(linePending&&!["reader","phone","open-phone","phone-reply","phone-cancel","line-open","line-new","line-unquote","phone-send","font","choose"].includes(a))
-        return env.toast?.("請等對方回覆，或點「停止等待」再繼續。");
       if(a==="story"&&run&&["reader","journal","setup","review","roles"].includes(view))return storyPanel(el);
-      if(a==="lead"&&view==="reader"&&canLead(current())){
-        collect();
-        if(run.draft.trim()||picks.length)throw problem("還有沒送出的行動。送出或清空後，就能讓角色先行動");
-        return generate("turn","繼續","",true);
-      }
       if(a==="writing")return writingEditor(el);
       if(a==="worldbooks"&&run)return worldPanel(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
@@ -2358,19 +2063,12 @@
         if(run.book==="yellow"&&!find(".nv-accept input").checked)throw problem("請先確認角色和規則，再進入劇情");
         return generate("turn");
       }
-      if(a==="phone-reply"&&view==="phone")return replyTo(v);
-      if(a==="phone-cancel"&&view==="phone-reply")return phone(phoneTab,phoneTop);
-      if(a==="line-new"&&view==="phone")return openRoom("LINE",find("[data-line-peer]").value);
-      if(a==="line-open"&&view==="phone")return openRoom(phoneTab||"LINE",v);
-      if(a==="line-unquote"&&view==="phone-reply"){room.quote="";paintRoom();return}
-      if((a==="phone-send"||a==="line-retry")&&view==="phone-reply")return sendChat(a==="line-retry");
-      if(a==="open-phone")a="phone";
-      if(a==="phone"||a==="journal"){
+      if(a==="journal"){
         if(view==="reader"){rememberPlace();readerTop=find(".nv-scroll").scrollTop;collect()}
-        return a==="phone"?phone(v):journal();
+        return journal();
       }
       if(a==="reader"||a==="notes"){
-        if(visible()){room=null;reader();find(".nv-scroll").scrollTop=readerTop}
+        if(visible()){reader();find(".nv-scroll").scrollTop=readerTop}
         return;
       }
       if(a==="read")return readChapter(Number(v));
@@ -2392,11 +2090,6 @@
         return;
       }
       if(a==="restart")return replay(run);
-      // An instant choice would replace a queued private reply entirely.
-      if(view==="reader"&&(a==="jump"||a==="choose"&&current().progress?.step!=="free")&&
-         find("[data-input]")?.value.includes("【劇中私訊｜")){
-        throw problem("行動欄還有私訊，請先送出或移除，再直接選擇其他行動");
-      }
       if(a==="choose"){
         const choices=choicesFor(current()),option=choices[Number(v)];
         if(!option)return;
@@ -2423,7 +2116,6 @@
       if(a==="send"){
         collect();
         const value=run.draft.trim();
-        if(run.book==="marriage"&&/^[【\[]?手機[】\]]?$/.test(value)){readerTop=find(".nv-scroll").scrollTop;run.draft="";return phone()}
         const action=picks.concat(value).filter(Boolean).join("；");
         if(!action)throw problem("請先選擇行動或寫下妳的回覆");
         return generate("turn",action);

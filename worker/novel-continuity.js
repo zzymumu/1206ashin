@@ -81,10 +81,6 @@ export function bridge(state,stops){
   const voice=lastVoice(end),other=lastVoice(handoff.manEnd);
   if(voice)continuation.askedBy=voice;
   if(other)continuation.manAskedBy=other;
-  if(state.privateReplies?.length&&!action&&!jumpRequested(state))
-    continuation.start="玩家只回了劇中私訊。先接收件人的回應或等待的後果，現場的人聽不見訊息，也不代表玩家回答了現場的問題。";
-  if(state.privateReplies?.length&&action)
-    continuation.private="把現場行動與私訊分開寫。先接現場反應，訊息只給指定收件人；兩者不同人時，不要讓收件人突然出現在現場。";
   return {handoff,continuation};
 }
 

@@ -62,7 +62,7 @@ export function finishPlan(book,obj,convert) {
 }
 
 export const {storyMailApp,normalizeReplyRefs}=globalThis.NovelBooks.memory;
-const privateMail='劇中手機的私訊預設用 LINE，只有 Instagram 私訊使用 Instagram，沿用原收件人與平台。兩者僅限本局，不讀寫劇本外的聊天。發生私訊時回傳 mail 陣列，每個獨立氣泡為 {"app":"LINE","sender":"發送者","self":false,"time":"時間","original":"原文","translation":"翻譯","status":"已讀或未讀等","view":"man 或 woman 或 scene"}。韓語須有中文翻譯，依實際閱讀過程呈現，未傳送的話不記入。沒有時傳空陣列。';
+const privateMail='章節內出現的私訊預設用 LINE，只有 Instagram 私訊使用 Instagram，沿用原收件人與平台。兩者僅限本局，不讀寫劇本外的聊天。發生私訊時回傳 mail 陣列，每個獨立氣泡為 {"app":"LINE","sender":"發送者","self":false,"time":"時間","original":"原文","translation":"翻譯","status":"已讀或未讀等","view":"man 或 woman 或 scene"}。韓語須有中文翻譯，依實際閱讀過程呈現，未傳送的話不記入。沒有時傳空陣列。';
 const yearsFormat=[
   "本冊專屬格式優先。女主用「你」，男主限知只稱她「妻子」。用 views 取代 scene，各視角的 text 以換行分段，共同構成一章，合計達到整章篇幅。每個視角帶來另外一人無法提供的新發展，讓動作或物件串起兩條線，避免重述同一段經過。每個視角都是含 date、time、place、text 的物件，日期 YYYY-MM-DD，時間 HH:MM。",
   'JSON 附加欄位 "views":{"future":{},"man":{},"woman":{},"bonus":{}},"phase":1,"signed":false,"recognized":false,"facts":[{"who":"男主","what":"資訊","via":"具體來源","when":"取得時間","certainty":"確認或懷疑或推測或待確認"}],"events":[{"kind":"week 或 month","date":"YYYY-MM-DD","place":"地點","people":"參與者","cause":"獨特起因和衝突","result":"玩家決定、各人的知情範圍與後續影響"}],"summary":"階段摘要"',
@@ -155,7 +155,7 @@ export function storyContext(raw,state,book) {
   state.round=Math.max(1,Math.min(100000,Math.trunc(Number(old.round)||1)));
   state.step=step;
   state.secret=cut(raw.secret,400)||cut(book.cards.g0f5,400)||["在乎卻迴避爭執","因利益起步、事業至上","真心但不善承諾","另有約定，對感情猶豫"][Math.floor(4*Math.random())];
-  return 'number 為章號，round 為生活週期，同一週期可跨數章。依 step 寫出有轉折與結果的完整章節。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一生活週期的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一個生活週期的自由行動，給三個行動。從 lastTime、lastPlace 所在的現場接起，時間與地點改變時交代經過。每輪附上章末的 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。手機由介面處理。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 個生活週期後才在情節裡暗示。在第 50 個生活週期前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
+  return 'number 為章號，round 為生活週期，同一週期可跨數章。依 step 寫出有轉折與結果的完整章節。free 尚在自由行動階段，提供可一起選的三項行動，各用一點。event 接續玩家安排，進入同一生活週期的隨機事件。事件結束時才輸出 resolved:true，先交代後果再進入下一個生活週期的自由行動，給三個行動。從 lastTime、lastPlace 所在的現場接起，時間與地點改變時交代經過。每輪附上章末的 when（日期時間）、place、resolved、posts（可見動態與推播字串陣列）、mail。訊息與動態只供閱讀，勿提示開啟手機或另行傳訊。角色卡指定感情基礎優先於 secret，secret 永遠不直接顯示，20 個生活週期後才在情節裡暗示。在第 50 個生活週期前不可結局。涉及家庭計畫的機率只作虛構遊戲設定，不能當作醫療建議。重要決定交由玩家。'+privateMail;
 }
 
 export function readMail(row,convert) {

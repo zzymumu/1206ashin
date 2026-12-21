@@ -1,9 +1,9 @@
 import { affirmativeDirections } from "./novel-replay.js";
 import { sceneConflict,liveAction } from "./novel-scene.js";
-import { prepareInitiative, initiativeGuide, beatFocus, nextCast, suppressEcho } from "./novel-initiative.js";
+import { prepareInitiative, initiativeGuide, beatFocus, nextCast } from "./novel-initiative.js";
 import { motionConflict } from "./novel-motion.js";
 import { cleanProse } from "./novel-prose.js";
-import { lineMessages, lineReply, phoneLog, phoneGuide, filterSentMail } from "./novel-line.js";
+import { phoneLog, phoneGuide, filterSentMail } from "./novel-line.js";
 import { stopsFor, bridge, jumpRequested, comparisonWindow, loopReason, openingReason, insertionCutsScene } from "./novel-continuity.js";
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult, readMail, storyMailApp, normalizeReplyRefs } from "./novel-stories.js";
@@ -321,7 +321,6 @@ function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
       const incoming=customInbox(row,convert).filter(m=>!m.self);
       if(incoming.length)chapter.mail=incoming;
     }
-    suppressEcho(chapter,input,id);
   }
   filterSentMail(chapter,input);
   // A new client accepts exactly one overview per completed group of ten.
@@ -579,29 +578,6 @@ function providerError(status){
     "AI 服務暫時沒有回應，請稍後再試";
 }
 
-// Foreground only. A private reply has no chapter preparation, retries,
-// progress, narrative memory, provider diagnostics or other response fields.
-async function lineTurn(raw,complete,convert,respond){
-  const messages=lineMessages(raw);
-  if(!messages)return respond({error:"請確認劇中聯絡人與要傳送的訊息"},400);
-  try{
-    const upstream=await complete(messages,768,40000,true);
-    if(!upstream.ok){
-      await upstream.body?.cancel().catch(()=>{});
-      return respond({error:providerError(upstream.status)},502);
-    }
-    const data=await upstream.json(),first=data?.choices?.[0];
-    if(first?.finish_reason!=="content_filter"&&!first?.message?.refusal){
-      const reply=lineReply(readObject(data)?.reply,raw.peer,convert);
-      if(reply)return respond({reply},200);
-    }
-  }catch(error){
-    if(["AbortError","TimeoutError"].includes(error?.name)||error?.code==="PLAYER_API_TIMEOUT")
-      return respond({error:"這次等候回覆逾時，請稍後再試"},504);
-  }
-  return respond({error:"暫時沒收到完整回覆，請稍後再試"},502);
-}
-
 // Repairs use the ten accepted chapters and the previous public overview.
 // They have no manuscript, world books, choices, private ledger or LINE context.
 async function summarize(raw,complete,convert,respond){
@@ -632,9 +608,18 @@ async function summarize(raw,complete,convert,respond){
   return respond({error:"未能整理前文概要，正文與進度已保留，可稍後再試"},502);
 }
 
+// Reject commands from cached readers before any model call. Old actions in
+// accepted chapters remain part of their history, never a new command.
+export function retiredNovelAction(raw) {
+  if(raw?.task==="line"||raw?.storyControl?.lead===true||
+    (typeof raw?.action==="string"&&raw.action.includes("【劇中私訊｜")))
+    return "這個劇本殺功能已移除，請重新整理後選擇行動或自由輸入";
+}
+
 // The caller supplies the game's normal provider transport, never its LINE context.
 export async function novelTurn(raw, complete, convert, respond, active) {
-  if(raw?.task==="line")return lineTurn(raw,complete,convert,respond);
+  const retired=retiredNovelAction(raw);
+  if(retired)return respond({error:retired},410);
   if(raw?.task==="summarize")return summarize(raw,complete,convert,respond);
   let prepared;
   try { prepared=prepare(raw); } catch { prepared=null; }

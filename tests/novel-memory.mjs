@@ -348,7 +348,7 @@ test("explicit chapter lookup survives long archives and does not expose narrato
   assert.doesNotMatch(JSON.stringify(excerpts(run.history)),/更改月台編號/);
 });
 
-test("the chapter and quotation in a private reply do not ask to replay the chapter",async()=>{
+test("a saved private reply does not trigger a new reply or replay a chapter from its quotation",async()=>{
   const run=runOf(14);
   run.history[0]={action:"我決定跟小趙去北投",scene:"小趙約我在旅館等他。",changes:[pledge],
     mail:[{app:"LINE",sender:"小原",original:"第二章的菜單選哪一道？",view:"scene"}]};
@@ -361,14 +361,18 @@ test("the chapter and quotation in a private reply do not ask to replay the chap
   for(const app of ["KakaoTalk","LINE","Instagram"]){
     run.history[0].mail[0].app=app;
     const ref="【劇中私訊｜第1章第1則｜"+app+"｜小原】回覆「第二章的菜單選哪一道？」：";
-    run.draft="放好雨傘；"+ref+"拉麵";
+    const prior="放好雨傘；"+ref+"拉麵";
+    run.history.at(-1).action=prior;
+    run.draft="撐開雨傘";
     const {state}=await capture(pack(run));
-    assert.equal(state.action,run.draft.replace("KakaoTalk","LINE"));
-    assert.equal(state.privateReplies[0].chapter,1);
+    assert.equal(state.action,run.draft);
+    assert.equal(state.recent.at(-1).action,prior.replace("KakaoTalk","LINE"));
+    assert.equal(run.history.at(-1).action,prior);
+    assert.equal(state.privateReplies,undefined);
     assert.doesNotMatch(JSON.stringify(state.recall||[]),/北投|旅館|電影院|木盒|open/);
-    run.draft="我去找雾港地图\n"+ref+"拉麵";
+    run.draft="我去找雾港地图";
     assert.match(JSON.stringify(pack(run).storyMemory.recall),/霧港地圖/);
-    run.draft=ref+"再看看第三章";
+    run.draft="再看看第三章";
     const recall=pack(run).storyMemory.recall;
     assert.ok(recall.some(t=>t.n===3));
     assert.ok(recall.every(t=>t.n!==1&&t.n!==2));

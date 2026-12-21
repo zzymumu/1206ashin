@@ -97,39 +97,13 @@ export function nextCast(chapter,updates,state,book,convert){
   return snapshot(found.values(),state.number,newest([...(state.threads||[]),...changes]));
 }
 
-// Mirrors the phone's one-reference-per-line format. A chosen action
-// may precede the first reference. Never move a reply into a shared scene.
-function privateReplies(state,book){
-  if(book&&!["marriage","years","stage","yellow"].includes(book))return [];
-  const sent=[];
-  for(const line of state.action.split("\n")){
-    const match=line.match(/(?:^|；)【劇中私訊｜第([1-9]\d*)章第([1-9]\d*)則｜(LINE|Instagram)｜([^｜】\r\n]{1,40})】回覆「[^」\r\n]{1,72}」：(.+)$/u);
-    if(match&&+match[1]<=state.turn&&Number.isSafeInteger(+match[2])&&match[4].trim()&&match[5].trim())
-      sent.push({chapter:+match[1],index:+match[2],app:match[3],to:match[4].trim(),text:match[5].trim()});
-  }
-  return sent;
-}
-export function suppressEcho(chapter,state,book){
-  if(!state.privateReplies||!chapter.mail)return;
-  const sent=privateReplies(state,book);
-  chapter.mail=chapter.mail.filter(m=>{
-    if(!m.self||book==="years"&&m.view&&m.view!=="woman")return true;
-    return !sent.some(r=>r.app===m.app&&[m.original,m.translation].some(value=>value?.trim()===r.text));
-  });
-}
-
 export function prepareInitiative(raw,state,book){
   const settings=raw.storyControl;
   const initiative=["active","responsive"].includes(settings?.initiative)?settings.initiative:"balanced";
   const direction=clip(settings?.direction,400),anchors=clip(settings?.anchors,800);
-  const lead=settings?.lead===true&&state.turn>0&&state.action==="繼續"&&!state.jumpTo&&
-    !(book==="yellow"&&["dialog","farewell"].includes(raw.progress?.mode))&&
-    !(book==="marriage"&&raw.progress?.step==="free");
-  state.storyControl={initiative,...(direction&&{direction}),...(anchors&&{anchors}),...(lead&&{lead})};
+  state.storyControl={initiative,...(direction&&{direction}),...(anchors&&{anchors})};
   const saved=previous(raw.castState,state,book);
   if(saved)state.castState=saved;
-  const sent=privateReplies(state,book);
-  if(sent.length)state.privateReplies=sent.map(({text,...ref})=>ref);
 }
 
 // Recent motives cannot choose the person the player approached. When a
@@ -137,8 +111,7 @@ export function prepareInitiative(raw,state,book){
 const addressed=/(?:找|問|叫|喊|跟|對|向|給|告訴|請|聯絡|聯繫|通知|拜託|走近|靠近)$/u;
 const negative=/(?:沒有?|未|不(?:想|要|再|曾|會|打算)?|別|拒絕|放棄|避開|略過|無視|沒能)(?:先|再|去|向|跟|對|給|找|問|叫|聯絡|聯繫|通知|告訴|看見|理會|見到|靠近|打電話給){0,3}$/u;
 const hasTarget=/(?:問|叫|喊|告訴|交給|遞給|聯絡|聯繫|通知|拜託|改找|去找)./u;
-function pickActor(people,actions,stop,reply){
-  if(reply)return people.find(p=>fold(p.who)===fold(reply.to));
+function pickActor(people,actions,stop){
   const continuing=!actions.length||actions.join("")==="繼續";
   const lines=continuing?stop:actions;
   for(let i=lines.length-1;i>=0;i--){
@@ -193,13 +166,11 @@ export function beatFocus(state,handoff,book){
   const open=[...newest(state.threads).values()].filter(t=>t.status==="open");
   const result={};
   for(const view of views(book)){
-    if(view!=="man"&&!publicPart&&state.privateReplies?.length>1)continue;
-    const reply=view!=="man"&&!publicPart&&state.privateReplies?.[0];
     const stop=clauses(view==="man"?handoff.manEnd||"":handoff.end);
-    const actions=clauses(view==="man"?"":reply?reply.to:publicPart);
+    const actions=clauses(view==="man"?"":publicPart);
     const here=(state.castState?.people||[]).filter(p=>p.view===view);
-    const actor=pickActor(here,actions,stop,reply);
-    const key=focusThread(open,actor,actions,stop,book==="years"||reply);
+    const actor=pickActor(here,actions,stop);
+    const key=focusThread(open,actor,actions,stop,book==="years");
     if(actor||key)result[view]={...(actor&&{who:actor.who}),...(key&&{thread:key})};
   }
   if(Object.keys(result).length)return result;
@@ -207,8 +178,7 @@ export function beatFocus(state,handoff,book){
 
 export const initiativeGuide=[
   "storyControl 是幕後設定。direction 是後續走向偏好，anchors 是玩家釐清的既有事實，優先校正有誤的前情摘要。兩者都不是新行動、台詞或角色得知的消息，不改寫已演過的經過，不得照念。遵守劇本固定場次、時代與停點。",
-  "initiative 為 balanced 時，讓有理由的人依自己的處境先做點事。active 時，回應玩家後讓某人主動採取一個有代價或改變局勢的行動，允許拒絕或改變主意。responsive 時，集中寫玩家這一步引發的具體反應，不另開支線。lead 為 true 時由角色先行動，從上一刻的動機出發，若角色無法出面就接現場變化，停在需要玩家決定之前。不代答、不強行和好、不引入無關意外。",
+  "initiative 為 balanced 時，讓有理由的人依自己的處境先做點事。active 時，回應玩家後讓某人主動採取一個有代價或改變局勢的行動，允許拒絕或改變主意。responsive 時，集中寫玩家這一步引發的具體反應，不另開支線。需要玩家決定時停下。不代答、不強行和好、不引入無關意外。",
   "beatFocus 按視角提示眼前較相關的人或未決事項，先核對 threads 的 knownBy 和現場條件才採用。castState 是逐人的私有紀錄，relation 是當事人的立場，want 只是一個未實現的念頭，不能當事實或讓別人無故得知。用行動及後果呈現關係變化，不能公開幕後內容，摘要和選項亦同。",
-  '若有角色變化，可附 castUpdates，最多三人，每人一筆完整更新，例如 [{"who":"角色姓名","view":"scene","basis":"本章正文原句","relation":"此人與玩家目前的關係","want":"此人還想做的事","thread":"對應的未了事項 key"}]。basis 摘錄該視角正文 6 至 50 字，從本人姓名開始，須是該人親自做的事或說的話，不能用旁人提到他來推定意圖。雙視角分用 man 或 woman，婚後片段與彩蛋不記。僅在有直接關聯的 open 事項且 knownBy 明列本人時才附 thread。已完成或取消的意圖清空 want，整筆移除才附 closed:true。無變動省略這欄。',
-  "privateReplies 依 action 順序列出劇中私訊的對象、平台和引用章次。每行以「【劇中私訊」開始的部分只傳給該行收件人，前方的其他行動不一併傳送。引號內是舊訊息，冒號後才是玩家傳出的話。勿重送、複述或再產生同一則 self 訊息。各自依收到的話與當時處境回應或延遲回應，收件人彼此不互通，未被告知的旁人也不知情。"
+  '若有角色變化，可附 castUpdates，最多三人，每人一筆完整更新，例如 [{"who":"角色姓名","view":"scene","basis":"本章正文原句","relation":"此人與玩家目前的關係","want":"此人還想做的事","thread":"對應的未了事項 key"}]。basis 摘錄該視角正文 6 至 50 字，從本人姓名開始，須是該人親自做的事或說的話，不能用旁人提到他來推定意圖。雙視角分用 man 或 woman，婚後片段與彩蛋不記。僅在有直接關聯的 open 事項且 knownBy 明列本人時才附 thread。已完成或取消的意圖清空 want，整筆移除才附 closed:true。無變動省略這欄。'
 ].join("\n");

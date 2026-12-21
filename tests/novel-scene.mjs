@@ -27,9 +27,9 @@ async function invoke(input,...scenes){
   return {...out,calls};
 }
 
-test("a private reply is not a public answer, a time skip or a change of posture",async()=>{
+test("a question about tomorrow does not change the time or free a hand",async()=>{
   const input=packet("他左手拿著手電筒，右手拎著紙箱。",
-    "【劇中私訊｜第1章第1則｜LINE｜小鹿】回覆「放下紙箱，明天再來？」：好");
+    "我問他，明天再來嗎？");
   const result=await invoke(input,"他又伸出另一隻手摸了摸妳的頭。"+valid,valid);
   assert.equal(result.calls.length,2);
   const {continuation,action}=result.calls[0];
@@ -37,7 +37,7 @@ test("a private reply is not a public answer, a time skip or a change of posture
   assert.equal(continuation.askedBy,undefined);
   assert.equal((await invoke(packet(),valid)).calls[0].continuation.askedBy,"阿言");
   assert.equal(continuation.firstRecent,1);
-  assert.match(continuation.start,/私訊/);
+  assert.equal(continuation.private,undefined);
   assert.match(result.calls[1].retryGuide,/兩手/);
   assert.equal(result.body.chapter.scene,valid);
 });
@@ -84,25 +84,38 @@ test("do not turn a pronoun into a guessed speaker or confuse an explicit return
   assert.equal(detachedInsert("與此同時，另一座城市的病房裡，護士剛剛值完大夜。"),true);
   assert.equal(detachedInsert("「與此同時你在哪？」他把照片放下。"),false);
 });
-test("a message removed from this branch cannot direct a later scene, but a genuine old reply still can",()=>{
+test("the reader rejects even a matching old reply as a new action and preserves historical mail",()=>{
   const run=fresh("","尋找失蹤的攝影師","失物");
   const message={app:"LINE",sender:"小鹿",original:"妳在哪？"};
   run.mode="off";
   run.history=[{scene:before,mail:[message]},...Array.from({length:13},()=>({scene:valid}))];
-  run.draft="回到屋裡；【劇中私訊｜第1章第1則｜LINE｜小鹿】回覆「妳在哪？」：門口";
   const send=()=>submission(run,"turn",()=>window.NovelBooks.writingPreference());
-  assert.equal(send().action,run.draft);
-  message.sender="阿言"; assert.throws(send,/私訊/);
-  message.sender="小鹿";message.recalled=true;assert.throws(send,/私訊/);
+  for(const app of ["LINE","Instagram","KakaoTalk"]){
+    run.history[0].mail=[{...message,app}];
+    run.draft="回到屋裡；【劇中私訊｜第1章第1則｜"+app+"｜小鹿】回覆「妳在哪？」：門口";
+    assert.throws(send,/私訊/);
+    assert.deepEqual(run.history[0].mail,[{...message,app}]);
+    run.history[0].mail[0].sender="阿言";
+    assert.throws(send,/私訊/);
+    run.history[0].mail[0]={...message,app,recalled:true};
+    assert.throws(send,/私訊/);
+  }
 });
 
-
-test("writing privately to another character must not displace the person approached in the room",async()=>{
-  const action="我問阿言底片在哪；【劇中私訊｜第1章第1則｜LINE｜小鹿】回覆「到哪了？」：車站";
+test("a stale private reply cannot start a generation and old messages cannot redirect the current choice",async()=>{
+  const action="我問阿言底片在哪";
+  const old=action+"；【劇中私訊｜第1章第1則｜LINE｜小鹿】回覆「到哪了？」：車站";
   const people=["阿言","小鹿"].map(who=>({who,n:1,view:"scene",basis:who+"看過了底片",relation:"正在排查當夜行程"}));
-  const result=await invoke(packet("阿言看過了底片。小鹿看過了底片。",action,{castState:{through:1,people}}),valid);
+  const input=packet("阿言看過了底片。小鹿看過了底片。",old,{castState:{through:1,people}});
+  const refused=await invoke(input,valid);
+  assert.equal(refused.calls.length,0);
+  assert.ok(refused.status>=400&&refused.status<500);
+  input.action=action;
+  input.recent[0].action=old;
+  const result=await invoke(input,valid);
   const turn=result.calls[0];
   assert.equal(turn.beatFocus.scene.who,"阿言");
-  assert.equal(turn.privateReplies[0].to,"小鹿");
-  assert.match(turn.continuation.private,/現場/);
+  assert.equal(turn.privateReplies,undefined);
+  assert.equal(turn.continuation.private,undefined);
+  assert.equal(result.body.chapter.scene,valid);
 });
