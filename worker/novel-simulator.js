@@ -126,8 +126,9 @@ export function worldbookLayerError(raw){
   if(raw.worldbook!==undefined||raw.worldbookFixed!==undefined||!Array.isArray(layers)||layers.length>128)return error;
   let length=0;
   for(const [i,row] of layers.entries()){
-    if(!bookPositions.has(row?.position)||!Number.isInteger(row.priority)||row.priority<0||row.priority>999||
-      typeof row.text!=="string"||row.enabled===false||row.disabled===true)return error;
+    if(!bookPositions.has(row?.position)||typeof row.text!=="string"||row.enabled===false||row.disabled===true)return error;
+    if(!Number.isInteger(row.priority)||row.priority<0||row.priority>99)
+      return "世界書優先級請填 0～99 的整數，若仍顯示舊範圍，請重新整理";
     length+=row.text.length+(i?2:0);
     if(length>8000||!bookText(row.text))return error;
   }

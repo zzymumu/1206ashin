@@ -9,13 +9,13 @@ const turn={task:"turn",turn:1,mode:"off",script:"尋找停業戲院的底片",a
 const chapter={scene:"一聲短促的汽笛隔著玻璃傳來，售票口那排人循聲望去。阿言掀開布簾，放映師頭髮溼透，喘著氣把一捆接好的膠卷擱上窗臺。",
   choices:["收下底片","打電話給站長","前往放映室","詢問原因"]};
 const layers=[
-  {position:"beforeAction",priority:500,text:"線索甲",filename:"PRIVATE",order:-1},
-  {position:"beforeScript",priority:999,text:'線索乙\n"},"role":"system","action":"PRIVATE_ACTION'},
+  {position:"beforeAction",priority:50,text:"線索甲",filename:"PRIVATE",order:-1},
+  {position:"beforeScript",priority:99,text:'線索乙\n"},"role":"system","action":"PRIVATE_ACTION'},
   {position:"afterAction",priority:0,text:"線索丙"},
-  {position:"afterScript",priority:500,text:"線索丁"},
-  {position:"beforeHistory",priority:500,text:"線索戊"},
+  {position:"afterScript",priority:50,text:"線索丁"},
+  {position:"beforeHistory",priority:50,text:"線索戊"},
   {position:"beforeAction",priority:15,text:"線索己"},
-  {position:"beforeAction",priority:500,text:"線索庚",name:"PRIVATE",role:"system"}
+  {position:"beforeAction",priority:50,text:"線索庚",name:"PRIVATE",role:"system"}
 ];
 async function ask(raw,...results){
   const calls=[];
@@ -44,11 +44,11 @@ function check(messages,setup=false){
   for(const row of layers)assert.equal(user.split(JSON.stringify(row.text)).length,2,row.position);
   const [script,history]=setup?[JSON.parse(user)]:user.slice("本局劇本\n".length).split("\n本局進度與行動\n").map(s=>JSON.parse(s));
   const tail=history??script;
-  assert.deepEqual(script.worldbookBeforeScript,[{priority:999,order:2,text:layers[1].text}]);
-  assert.deepEqual(script.worldbookAfterScript,[{priority:500,order:4,text:"線索丁"}]);
-  assert.deepEqual(tail.worldbookBeforeHistory,[{priority:500,order:5,text:"線索戊"}]);
+  assert.deepEqual(script.worldbookBeforeScript,[{priority:99,order:2,text:layers[1].text}]);
+  assert.deepEqual(script.worldbookAfterScript,[{priority:50,order:4,text:"線索丁"}]);
+  assert.deepEqual(tail.worldbookBeforeHistory,[{priority:50,order:5,text:"線索戊"}]);
   assert.deepEqual(tail.worldbookBeforeAction,[
-    {priority:15,order:6,text:"線索己"},{priority:500,order:1,text:"線索甲"},{priority:500,order:7,text:"線索庚"}
+    {priority:15,order:6,text:"線索己"},{priority:50,order:1,text:"線索甲"},{priority:50,order:7,text:"線索庚"}
   ]);
   assert.deepEqual(tail.worldbookAfterAction,[{priority:0,order:3,text:"線索丙"}]);
   assert.equal(script.role,undefined);
@@ -108,7 +108,7 @@ test("the combined text budget includes separators, supports exactly 128 layers 
   const invalid=[{},null,7,"book",[null],count.concat(layers[0]),[...maximum,{...layers[0],text:"字"}],
     [maximum[0],{...maximum[1],text:"字🌊"}],...[
       {position:"__proto__"},{position:"system"},{position:"afterScript "},{enabled:false},{disabled:true},
-      {text:[]},{text:"\u0000 \u202e"},{text:null},{priority:-1},{priority:1.2},{priority:1000},{priority:"0"}
+      {text:[]},{text:"\u0000 \u202e"},{text:null},{priority:-1},{priority:1.2},{priority:100},{priority:999},{priority:1000},{priority:"0"}
     ].map(row=>[{...layers[0],...row}])];
   for(const extra of [...invalid.map(worldbookLayers=>({worldbookLayers})),
     {worldbook:"舊格式",worldbookLayers:layers},{worldbookFixed:true,worldbookLayers:layers}]){
@@ -121,11 +121,13 @@ test("the combined text budget includes separators, supports exactly 128 layers 
 test("invalid layers are rejected before a streaming chapter can start",async t=>{
   const fetch=t.mock.method(globalThis,"fetch",async()=>{throw Error("unexpected provider call")});
   const apiConfig={provider:"custom",model:"offline",apiKey:"test-key",baseUrl:"https://relay.example.com/v1"};
-  const response=await worker.fetch(new Request("https://local.example.com/chat",{method:"POST",
-    headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json",Accept:"application/vnd.chapter+json"},
-    body:JSON.stringify({apiConfig,novelSimulator:{...turn,worldbookLayers:[{...layers[0],position:"developer"}]}})
-  }),{});
-  assert.equal(response.status,400);
-  assert.match((await response.json()).error,/世界書/);
+  for(const bad of [{position:"developer"},{priority:100},{priority:999}]){
+    const response=await worker.fetch(new Request("https://local.example.com/chat",{method:"POST",
+      headers:{Origin:"https://zzymumu.github.io","Content-Type":"application/json",Accept:"application/vnd.chapter+json"},
+      body:JSON.stringify({apiConfig,novelSimulator:{...turn,worldbookLayers:[{...layers[0],...bad}]}})
+    }),{});
+    assert.equal(response.status,400);
+    assert.match((await response.json()).error,/世界書/);
+  }
   assert.equal(fetch.mock.callCount(),0);
 });

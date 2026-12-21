@@ -6292,6 +6292,7 @@ const lineWorker = {
       // Reject obsolete controls before a heartbeat can commit a 200 response.
       const retired=retiredNovelAction(body.novelSimulator);
       if(retired)return jsonResponse(request,{error:retired},410);
+      // Check the 0–99 world book priority before streaming a novel response.
       const invalidLayers=worldbookLayerError(body.novelSimulator);
       if(invalidLayers)return jsonResponse(request,{error:invalidLayers},400);
       const turn=novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {

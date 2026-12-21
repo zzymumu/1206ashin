@@ -220,15 +220,30 @@
     ["beforeHistory","前文之前"],["beforeAction","玩家行動前"],["afterAction","玩家行動後"]
   ];
   const positionOf=b=>worldPositions.some(([id])=>b.position===id)?b.position:"auto";
-  const priorityOf=b=>Number.isInteger(b.priority)&&b.priority>=0&&b.priority<=999?b.priority:100;
+  const defaultPriority=50;
+  const validPriority=value=>Number.isInteger(value)&&value>=0&&value<=99;
+  const priorityOf=b=>validPriority(b.priority)?b.priority:defaultPriority;
+  // Project old three-digit priorities into the remaining upper range.
+  // Keep valid values intact. Reading a save never writes it back.
+  function currentWorldBooks(books){
+    const highest=books.reduce((n,b)=>validPriority(b.priority)?Math.max(n,b.priority):n,-1);
+    const start=Math.min(99,Math.max(defaultPriority,highest+1));
+    return books.map(b=>{
+      const p=b.priority;
+      if(validPriority(p)||p===undefined)return b;
+      const priority=Number.isInteger(p)&&p>=100&&p<=999
+        ? start+Math.round((p-100)*(99-start)/899) : defaultPriority;
+      return {...b,priority};
+    });
+  }
   function worldInput(run,query){
     const nextChapter=run.history.length+1;
-    const active=activeBooks(run).filter(b=>!Number.isSafeInteger(b.fromChapter)||b.fromChapter<=nextChapter);
+    const active=currentWorldBooks(run.worldbooks||[]).filter(b=>b.enabled===true).filter(b=>!Number.isSafeInteger(b.fromChapter)||b.fromChapter<=nextChapter);
     if(!active.length)return {};
     const reader=globalThis.LineWorldBook;
     if(!reader?.selectBooks)throw problem("世界書尚未載入，請重新整理後再試");
     // Preserve the existing cached prompt and excerpt selection for untouched saves.
-    if(active.every(b=>positionOf(b)==="auto"&&priorityOf(b)===100)){
+    if(active.every(b=>positionOf(b)==="auto"&&priorityOf(b)===defaultPriority)){
       const texts=active.map(b=>b.text);
       const worldbook=reader.selectBooks(texts,query);
       return texts.reduce((size,s)=>size+s.length+2,-2)===worldbook.length
@@ -641,7 +656,7 @@
     let bookDefaults={files:[],rev:0};
     function newStory(...args){
       const item=fresh(...args);
-      if(bookDefaults.files.length)item.worldbooks=bookDefaults.files.map(b=>({...b,fromChapter:1}));
+      if(bookDefaults.files.length)item.worldbooks=currentWorldBooks(bookDefaults.files).map(b=>({...b,fromChapter:1}));
       return item;
     }
     // Tempo belongs to the active run. A destination is a one-off direction, never character dialogue.
@@ -776,7 +791,7 @@
       const get=q=>dialog.querySelector(q);
       const pane=get("[data-world-pane]");
       const first=global?1:run.history.length+1;
-      let files=books.map(b=>b.priority===undefined||b.priority===priorityOf(b)?b:{...b,priority:100});
+      let files=currentWorldBooks(books);
       let changed=false,reading=false;
       pane.innerHTML=`
         <p class="nv-scope">${global?"書架預設 · 新開一局時自動帶入，既有存檔不變":"本局專用 · 新開啟的書從"+chapterLabel(first)+"生效，已發生的劇情不變"}</p>
@@ -788,7 +803,7 @@
         <details class="nv-world-info"><summary>怎麼選位置和優先級？</summary>
           <p>位置決定 AI 在哪裡讀到這本書。背景設定可以放在劇本前，提醒角色當下反應的內容可以放在玩家行動後</p>
           <p>自動會把完整設定放在前文之前，依情境選讀的長文放在行動附近。開局還沒有前文或行動時，這些設定會接在劇本後</p>
-          <p>優先級可填 0～999，預設 100。設定衝突時數字大的優先，同分時以清單下方的書為準</p>
+          <p>優先級可填 0～99，預設 ${defaultPriority}。設定衝突時數字大的優先，同分時以清單下方的書為準</p>
           <p>每次最多選讀 8,000 字。自訂位置或優先級時，最多選入 128 本，優先級高的書先分配篇幅，同級共享。關閉後不再送出該書的內容</p>
         </details>
         <p role="status" aria-live="polite"></p>`;
@@ -802,11 +817,11 @@
           <button type="button" data-world-remove="${i}" aria-label="移除 ${esc(b.name)}">${glyph("bin",18)}</button>
           <div class="nv-world-fields">
             <label>注入位置<select data-world-position="${i}" aria-label="${esc(b.name)} 注入位置">${worldPositions.map(([id,name])=>`<option value="${id}"${positionOf(b)===id?" selected":""}>${name}</option>`).join("")}</select></label>
-            <label>優先級<input type="number" inputmode="numeric" min="0" max="999" step="1" data-world-priority="${i}" aria-label="${esc(b.name)} 優先級" value="${esc(b.priority??100)}"></label>
+            <label>優先級<input type="number" inputmode="numeric" min="0" max="99" step="1" data-world-priority="${i}" aria-label="${esc(b.name)} 優先級" value="${esc(b.priority??defaultPriority)}"></label>
           </div>
         </section>`).join("");
       }
-      const valid=()=>!reading&&!files.some(b=>b.priority!==undefined&&b.priority!==priorityOf(b));
+      const valid=()=>!reading&&files.every(b=>b.priority===undefined||validPriority(b.priority));
       function edit(event){
         const el=event.target;
         const field=el.hasAttribute("data-world-position")?"position":"priority";
@@ -817,8 +832,8 @@
         if(book[field]===value)return;
         files[index]={...book,[field]:value};
         changed=true;
-        if(field==="priority")el.setAttribute("aria-invalid",String(priorityOf(files[index])!==value));
-        report(valid()?"":"優先級請填 0～999 的整數");
+        if(field==="priority")el.setAttribute("aria-invalid",String(!validPriority(value)));
+        report(valid()?"":"優先級請填 0～99 的整數");
       }
       list.addEventListener("input",edit);
       list.addEventListener("change",edit);
@@ -835,7 +850,7 @@
           if(!confirm("要從"+(global?"書架預設":"這一局")+"移除「"+item.name+"」嗎？"))return;
           files.splice(index,1);
         }
-        changed=true;paint();report(valid()?"":"優先級請填 0～999 的整數");
+        changed=true;paint();report(valid()?"":"優先級請填 0～99 的整數");
         get('[data-world-toggle="'+index+'"]')?.focus({preventScroll:true});
       });
       input.addEventListener("change",async e=>{
@@ -853,7 +868,7 @@
             try{text=await reader.readFile(file)}
             catch(err){throw problem(file.name+" · "+(err.message||"讀取失敗"))}
             const i=next.findIndex(b=>b.name===file.name),old=next[i];
-            const book=setWorldBook({position:"auto",priority:100,...old,name:file.name,text},old?.enabled??true,first-1);
+            const book=setWorldBook({position:"auto",priority:defaultPriority,...old,name:file.name,text},old?.enabled??true,first-1);
             if(old)next[i]=book;else next.push(book);
           }
           files=next;changed=true;paint();status.textContent="已讀取 "+uploads.length+" 本，儲存後生效";
@@ -1154,7 +1169,7 @@
         }
         if(cmd!=="apply")return;
         if(!worlds.valid()){
-          switchPane(true);reportWorld("優先級請填 0～999 的整數");
+          switchPane(true);reportWorld("優先級請填 0～99 的整數");
           get('[data-world-priority][aria-invalid="true"]')?.focus();return;
         }
         const preference=writingPreference({style,prompt:field.value,words:readWords(),emotion,balance});
@@ -1371,9 +1386,9 @@
     function hasSetupChanges(){
       if(run.rev)return false;
       if(run.storyControl)return true;
-      const worlds=run.worldbooks||[];
-      if(worlds.length!==bookDefaults.files.length||worlds.some((b,i)=>{
-        const old=bookDefaults.files[i];
+      const worlds=run.worldbooks||[],defaults=currentWorldBooks(bookDefaults.files);
+      if(worlds.length!==defaults.length||worlds.some((b,i)=>{
+        const old=defaults[i];
         return b.name!==old.name||b.text!==old.text||b.enabled!==old.enabled||
           priorityOf(b)!==priorityOf(old)||positionOf(b)!==positionOf(old);
       }))return true;

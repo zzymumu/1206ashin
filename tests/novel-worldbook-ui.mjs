@@ -83,13 +83,15 @@ test("world book controls survive replacement and reopening without touching the
   await tap("resume");
   await field.fill(draft);
   await openBooks();
+  assert.deepEqual(await setting("priority",0).evaluate(el=>[el.min,el.max,el.step]),["0","99","1"]);
   assert.equal(await setting("position",0).inputValue(),"auto");
-  assert.equal(await setting("priority",0).inputValue(),"100");
+  assert.equal(await setting("priority",0).inputValue(),"50");
   assert.equal(await setting("toggle",0).getAttribute("aria-checked"),"true");
   assert.deepEqual(await setting("position",0).locator("option").evaluateAll(rows=>rows.map(r=>r.value).sort()),
     ["afterAction","afterScript","auto","beforeAction","beforeHistory","beforeScript"]);
   const filename="不應傳給模型".repeat(6)+".txt";
   await upload([filename,"尚待更新"],["暫停.txt","DISABLED_BOOK"]);
+  assert.equal(await setting("priority",1).inputValue(),"50");
   await setting("toggle",2).click();
   await ready();
   assert.equal(await setting("toggle",2).getAttribute("aria-checked"),"false");
@@ -97,7 +99,7 @@ test("world book controls survive replacement and reopening without touching the
     await page.evaluate(value=>document.documentElement.dataset.appearance=value,theme);
     assert.ok(await panel.locator(".nv-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   }
-  for(const [index,position,priority] of [[0,"beforeScript",0],[1,"afterAction",999]]){
+  for(const [index,position,priority] of [[0,"beforeScript",0],[1,"afterAction",99]]){
     await setting("position",index).selectOption(position);
     await ready();
     await setting("priority",index).fill(String(priority));
@@ -108,14 +110,15 @@ test("world book controls survive replacement and reopening without touching the
   assert.equal(first.draft,draft);
   assert.deepEqual(first.history,history);
   assert.deepEqual(first.worldbooks.map(b=>[b.name,b.enabled,b.position,b.priority]).slice(0,2),
-    [[legacy.name,true,"beforeScript",0],[filename,true,"afterAction",999]]);
+    [[legacy.name,true,"beforeScript",0],[filename,true,"afterAction",99]]);
   assert.equal(first.worldbooks[2].enabled,false);
   await page.evaluate(()=>{NovelSimulator.close();enter()});
   await tap("resume");
   assert.equal(await field.inputValue(),draft);
   await openBooks();
   assert.equal(await setting("position",1).inputValue(),"afterAction");
-  assert.equal(await setting("priority",1).inputValue(),"999");
+  assert.equal(await setting("priority",0).inputValue(),"0");
+  assert.equal(await setting("priority",1).inputValue(),"99");
   assert.equal(await setting("toggle",2).getAttribute("aria-checked"),"false");
   await upload([filename,"海風是船長的暱稱。"],["暫停.txt","STILL_DISABLED"]);
   const replacement=await save();
@@ -127,7 +130,7 @@ test("world book controls survive replacement and reopening without touching the
   assert.equal(request.worldbook,undefined);
   assert.deepEqual(request.worldbookLayers.sort((a,b)=>a.priority-b.priority),[
     {text:legacy.text,position:"beforeScript",priority:0},
-    {text:"海風是船長的暱稱。",position:"afterAction",priority:999}
+    {text:"海風是船長的暱稱。",position:"afterAction",priority:99}
   ]);
   assert.doesNotMatch(JSON.stringify(request),/不應傳給模型|尚待更新|STILL_DISABLED|DISABLED_BOOK|舊檔.txt/);
   await openBooks();
@@ -151,7 +154,7 @@ test("shelf defaults seed new manuscripts only and remain independent of later i
   await upload(["山城.txt","霧散之前不開車。"]);
   await setting("position",0).selectOption("beforeHistory");
   await ready();
-  await setting("priority",0).fill("300");
+  await setting("priority",0).fill("30");
   assert.deepEqual(await save(),old);
 
   await page.evaluate(()=>{NovelSimulator.close();enter()});
@@ -167,7 +170,7 @@ test("shelf defaults seed new manuscripts only and remain independent of later i
   await openBooks();
   assert.equal(await setting("toggle",0).getAttribute("aria-checked"),"true");
   assert.equal(await setting("position",0).inputValue(),"beforeHistory");
-  assert.equal(await setting("priority",0).inputValue(),"300");
+  assert.equal(await setting("priority",0).inputValue(),"30");
   await setting("toggle",0).click();
   await ready();
   await save();
@@ -184,7 +187,7 @@ test("shelf defaults seed new manuscripts only and remain independent of later i
   await tap("library");
   await openBooks();
   assert.equal(await setting("toggle",0).getAttribute("aria-checked"),"true");
-  assert.equal(await setting("priority",0).inputValue(),"300");
+  assert.equal(await setting("priority",0).inputValue(),"30");
   assert.deepEqual((await save()).worldbooks,[legacy]);
   assert.deepEqual(errors,[]);
 });
@@ -200,28 +203,30 @@ test("the two settings tabs keep unsaved edits together, reject invalid prioriti
   await page.locator("#nv-target-words").fill("1300");
   await tap("worldbooks");
   assert.equal(await setting("position",0).inputValue(),"beforeAction");
-  for(const invalid of ["-1","1000","2.5",""]){
+  for(const invalid of ["-1","100","999","1000","2.5",""]){
     await setting("priority",0).fill(invalid);
     await panel.locator("[data-world-done]").click();
-    await panel.locator('[role="alert"]:visible').waitFor();
+    const warning=panel.locator('[role="alert"]:visible');
+    await warning.waitFor();
+    assert.match(await warning.innerText(),/0\D+99(?!\d)/);
     assert.deepEqual(await page.evaluate(()=>db.get(id)),before);
   }
-  await setting("priority",0).fill("201");
+  await setting("priority",0).fill("21");
   await panel.locator('[data-pen="cancel"]').click();
   assert.equal(await field.inputValue(),"先進站");
   assert.deepEqual(await page.evaluate(()=>db.get(id)),before);
 
   await openBooks();
   assert.equal(await setting("position",0).inputValue(),"auto");
-  assert.equal(await setting("priority",0).inputValue(),"100");
+  assert.equal(await setting("priority",0).inputValue(),"50");
   await tap("pen-tab");
   assert.notEqual(await page.locator("#nv-target-words").inputValue(),"1300");
   await page.locator("#nv-target-words").fill("1400");
   await tap("worldbooks");
-  await setting("priority",0).fill("231");
+  await setting("priority",0).fill("23");
   const saved=await save();
   assert.equal(saved.writing.words,1400);
-  assert.equal(saved.worldbooks[0].priority,231);
+  assert.equal(saved.worldbooks[0].priority,23);
   assert.equal(saved.draft,"先進站");
   assert.deepEqual(errors,[]);
 });
