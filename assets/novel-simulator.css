@@ -483,3 +483,70 @@ html #screen #appWindow.visible:has(>.nv-app){
  .nv-app .nv-initiative button{font-size:13px}
  .nv-app .nv-story-open small{font-size:11px}
 }
+
+/* The chapter phone is always reachable, even before the first incoming message. */
+.nv-app[data-view=reader]>header{grid-template-columns:44px minmax(0,1fr) auto}
+.nv-app [data-nv=open-phone]{position:relative;color:#148554}
+html[data-appearance=dark] .nv-app [data-nv=open-phone]{color:#6bdd95}
+@container novel (max-width:380px){
+  .nv-app[data-view=reader]>header{padding-inline:4px;grid-template-columns:38px minmax(0,1fr) auto}
+  .nv-app[data-view=reader]>header .nv-round{width:38px}
+}
+.nv-app .nv-line-start,.nv-app .nv-new-line{width:100%;display:flex;gap:10px;align-items:center;margin:14px 0}
+.nv-app .nv-line-start{padding:13px 14px;background:var(--soft);border-radius:14px;font-weight:500;font-size:14px;justify-content:flex-start}
+.nv-app .nv-line-start svg:first-child{color:#06b450}
+.nv-app .nv-line-start svg:last-child{margin-left:auto;color:var(--muted)}
+.nv-app .nv-new-line input[data-line-peer]{flex:1;border-radius:14px;min-height:44px;padding:9px 13px}
+.nv-app .nv-new-line button{flex:none;background:#078847;color:white;border-radius:14px;min-height:44px;padding:0 13px;font-size:14px}
+.nv-app .nv-people h2{font:600 13px/1.5 var(--sans);margin:22px 0 7px;color:var(--muted)}
+.nv-app button.nv-contact{display:flex;width:100%;gap:12px;min-height:63px;text-align:left;letter-spacing:0}
+.nv-app .nv-contact+.nv-contact{border-top:1px solid var(--fine)}
+.nv-app .nv-contact>span:nth-child(2){flex:1;min-width:0}
+.nv-app .nv-contact :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-app .nv-contact>svg{color:var(--muted)}
+.nv-app .nv-line-note{margin-top:24px;text-align:center}
+.nv-app .nv-line-avatar{display:grid;place-items:center;flex:none;width:42px;aspect-ratio:1;border-radius:50%;color:hsl(var(--tone) 30% 26%);background:linear-gradient(145deg,hsl(var(--tone) 54% 94%),hsl(var(--tone) 41% 77%));font-weight:600}
+.nv-app[data-view=phone-reply]{--line-sky:#9cb7db;--line-label:#283e57;--line-in:#fff;--line-out:#8ee779}
+html[data-appearance=dark] .nv-app[data-view=phone-reply]{--line-sky:#191919;--line-label:#d0d1d3;--line-in:#2c2c2e;--line-out:#72df81}
+.nv-app[data-view=phone-reply]>header{grid-template-columns:44px 1fr auto;background:var(--line-sky);padding:3px 10px 3px 2px}
+.nv-app[data-view=phone-reply]>header h1{font:600 17px/1.4 var(--sans);text-align:left;letter-spacing:.01em}
+.nv-app[data-view=phone-reply]>header .nv-link{font-size:14px;color:var(--line-label);padding:0 5px}
+.nv-app[data-view=phone-reply] .nv-scroll{background:var(--line-sky);padding:0 10px 14px;overflow-anchor:none}
+.nv-app .nv-line-room{display:flex;justify-content:center;gap:9px;align-items:center;font-size:12px;color:var(--line-label);margin:4px 0 19px}
+.nv-app .nv-line-room .nv-channel{color:inherit;font-size:12px}
+.nv-app .nv-line-intro{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:14cqh;color:var(--line-label);font-size:14px}
+.nv-app .nv-line-intro .nv-line-avatar{width:68px;font-size:25px;margin-bottom:7px}
+.nv-app .nv-line-intro strong{font-size:19px}
+.nv-app .nv-line-divider{margin:17px auto 12px;width:fit-content;padding:3px 11px;border-radius:20px;background:#17294459;color:white;font-size:11px}
+html[data-appearance=dark] .nv-app .nv-line-divider{background:#303033}
+.nv-app .nv-line-row{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
+.nv-app .nv-line-row.mine{flex-direction:row-reverse}
+.nv-app .nv-line-row .nv-line-avatar{width:32px;font-size:13px}
+.nv-app .nv-line-row small{align-self:flex-end;color:var(--line-label);font-size:11px}
+.nv-app .nv-line-bubble,.nv-app .nv-line-dots{background:var(--line-in);max-width:73%;min-width:0;padding:8px 13px;font:400 16px/1.45 var(--sans);white-space:pre-wrap;border-radius:4px 19px 19px;color:var(--ink);user-select:text;-webkit-user-select:text}
+.nv-app .nv-line-bubble.is-self{border-radius:19px 4px 19px 19px;background:var(--line-out);color:#101611}
+.nv-app .nv-line-bubble :is(blockquote,p){font-size:13px;opacity:.76}
+.nv-app .nv-line-bubble blockquote{border-left:3px solid #0004;padding-left:7px;margin:1px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nv-app .nv-line-dots{display:flex;gap:5px;padding:14px 17px}
+.nv-app .nv-line-dots i{width:6px;height:6px;border-radius:100%;background:#9098a1}
+@media (prefers-reduced-motion:no-preference){
+  .nv-app .nv-line-dots i{animation:nv-typing 1.15s ease-in-out infinite}
+  .nv-app .nv-line-dots i:nth-child(2){animation-delay:.15s}
+  .nv-app .nv-line-dots i:nth-child(3){animation-delay:.3s}
+}
+@keyframes nv-typing{0%,60%,100%{opacity:.45}30%{opacity:1;transform:translateY(-3px)}}
+.nv-app .nv-line-retry{font-size:13px;min-height:38px;padding:0 9px;color:var(--line-label);text-decoration:underline}
+.nv-app .nv-line-issue{text-align:right;color:var(--line-label);font-size:13px}
+.nv-app [data-line-wait]{display:flex;flex:none;min-width:0;gap:8px;align-items:center;justify-content:space-between;background:var(--soft);padding:0 var(--pad);font-size:13px}
+.nv-app [data-line-wait] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-app [data-line-wait] button{flex:none}
+.nv-app[data-view=phone-reply]>footer{padding:8px 12px 6px;border:0}
+.nv-app .nv-line-compose{width:100%;min-width:0}
+.nv-app .nv-line-compose>div{display:flex;gap:9px;align-items:flex-end}
+.nv-app .nv-line-compose [data-line-quote]{align-items:center;padding:0 0 6px 8px;justify-content:space-between;font-size:13px}
+.nv-app [data-line-quote] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.nv-app [data-line-quote] strong{display:block;color:var(--ink)}
+.nv-app .nv-line-compose textarea[data-phone-draft]{flex:1;min-height:40px;max-height:112px;padding:8px 15px;resize:none;border-radius:20px;line-height:22px;field-sizing:fixed}
+.nv-app .nv-line-send{flex:none;background:#1772e8;color:white;width:40px;height:40px;border-radius:100%}
+.nv-app .nv-line-send:disabled{opacity:.42}
+.nv-app .nv-line-send svg{stroke-width:2.3}

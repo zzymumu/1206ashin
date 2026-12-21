@@ -3,6 +3,7 @@ import { sceneConflict,liveAction } from "./novel-scene.js";
 import { prepareInitiative, initiativeGuide, beatFocus, nextCast, suppressEcho } from "./novel-initiative.js";
 import { motionConflict } from "./novel-motion.js";
 import { cleanProse } from "./novel-prose.js";
+import { lineMessages, lineReply, phoneLog, phoneGuide, filterSentMail } from "./novel-line.js";
 import { stopsFor, bridge, jumpRequested, comparisonWindow, loopReason, openingReason, insertionCutsScene } from "./novel-continuity.js";
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
 import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult, readMail, storyMailApp, normalizeReplyRefs } from "./novel-stories.js";
@@ -218,6 +219,7 @@ function prepare(raw) {
       extra+=" roleSettings 是玩家已確認的本局角色設定，只套用到各自的角色和欄位。沿用原稿固定條件，直接採用已填的選擇，不重抽、不重問，也不讓其他角色無故知情。沒填的部分依原稿處理。";
     }
   }
+  phoneLog(raw,state,manuscript.book);
   if(Number.isSafeInteger(raw.rewrite)&&raw.rewrite>0){
     const emphasis=[
       "從另一個合乎現場的細節切入，換一種有因果的回應。",
@@ -321,6 +323,7 @@ function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
     }
     suppressEcho(chapter,input,id);
   }
+  filterSentMail(chapter,input);
   // A new client accepts exactly one overview per completed group of ten.
   // Values volunteered for ordinary chapters are discarded, including recap.
   if(input.overviewMode||input.storyControl){
@@ -361,7 +364,7 @@ function chapterBudget(book,writing){
 
 // Position a growing chronological prefix ahead of all per-turn changes.
 // The state here has already been projected by prepare() and storyContext().
-// Never serialize the raw request, an entire save, or any data from LINE.
+// Never serialize the raw request, an entire save, or the main phone's LINE data.
 function chapterInput(manuscript,writing,state,worldbook,worldbookFixed,stops){
   const {plan,secret,notes,overview,checkpoints,timeline,recent,knowledge,periodLog,mail,threads,recall,action,...turn}=state;
   const fixed="本局劇本\n"+JSON.stringify(manuscript)+
@@ -529,7 +532,7 @@ function addUsage(previous,usage){
 
 function publicSummary(row,prose,convert,chapter,state){
   const digest=globalThis.NovelBooks.memory.overviewText(convert(text(row?.summary,3001)));
-  if(!digest||/castState|castUpdates|storyControl|beatFocus|privateReplies/i.test(digest))return "";
+  if(!digest||/castState|castUpdates|storyControl|beatFocus|privateReplies|phoneLog/i.test(digest))return "";
   const body=normalize(prose),summary=normalize(digest);
   const plainOverview=s=>globalThis.NovelBooks.memory.fold(s).replace(/[\s\p{P}]/gu,"");
   if(state?.overview?.text&&plainOverview(digest)===plainOverview(state.overview.text))return "";
@@ -539,7 +542,7 @@ function publicSummary(row,prose,convert,chapter,state){
   if(!Array.from(words,m=>m[1]).some(pair=>body.includes(pair)))return "";
   // Do not publish copies of non-public fields or of unchosen options.
   const privateData=[chapter?.secret,chapter?.progress?.privateRecord,
-    ...(chapter?.choices||[])];
+    ...(chapter?.choices||[]),...(state?.phoneLog||[]).map(m=>m.text)];
   if(state?.storyControl){
     const settings=[state.storyControl.direction,state.storyControl.anchors].filter(Boolean);
     const hidden=settings.flatMap(s=>s.split(/[\n\r]+/u).map(v=>v.replace(/^本[局章][：:]/u,"")));
@@ -567,6 +570,36 @@ function publicSummary(row,prose,convert,chapter,state){
     }
   }
   return digest;
+}
+
+function providerError(status){
+  return status===401||status===403?"請到設定確認 API Key 和模型權限":
+    status===429?"模型目前忙碌或額度不足，請稍後再試":
+    status===400||status===413?"模型無法接收這次內容，請檢查模型設定或縮短劇本":
+    "AI 服務暫時沒有回應，請稍後再試";
+}
+
+// Foreground only. A private reply has no chapter preparation, retries,
+// progress, narrative memory, provider diagnostics or other response fields.
+async function lineTurn(raw,complete,convert,respond){
+  const messages=lineMessages(raw);
+  if(!messages)return respond({error:"請確認劇中聯絡人與要傳送的訊息"},400);
+  try{
+    const upstream=await complete(messages,768,40000,true);
+    if(!upstream.ok){
+      await upstream.body?.cancel().catch(()=>{});
+      return respond({error:providerError(upstream.status)},502);
+    }
+    const data=await upstream.json(),first=data?.choices?.[0];
+    if(first?.finish_reason!=="content_filter"&&!first?.message?.refusal){
+      const reply=lineReply(readObject(data)?.reply,raw.peer,convert);
+      if(reply)return respond({reply},200);
+    }
+  }catch(error){
+    if(["AbortError","TimeoutError"].includes(error?.name)||error?.code==="PLAYER_API_TIMEOUT")
+      return respond({error:"這次等候回覆逾時，請稍後再試"},504);
+  }
+  return respond({error:"暫時沒收到完整回覆，請稍後再試"},502);
 }
 
 // Repairs use the ten accepted chapters and the previous public overview.
@@ -601,6 +634,7 @@ async function summarize(raw,complete,convert,respond){
 
 // The caller supplies the game's normal provider transport, never its LINE context.
 export async function novelTurn(raw, complete, convert, respond, active) {
+  if(raw?.task==="line")return lineTurn(raw,complete,convert,respond);
   if(raw?.task==="summarize")return summarize(raw,complete,convert,respond);
   let prepared;
   try { prepared=prepare(raw); } catch { prepared=null; }
@@ -636,7 +670,7 @@ export async function novelTurn(raw, complete, convert, respond, active) {
     const prior=preparing?null:comparisonWindow(raw,state);
     const input=preparing?null:chapterInput(manuscript,writing,state,worldbook,raw.worldbookFixed===true,stops);
     let messages=inspecting?rolePrompt(manuscript,worldbook):planning?planPrompt({...manuscript,worldbook}):[
-      {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
+      {role:"system",content:director+"\n僅使用這份劇本與本局資料，不沿用局外的人物設定、關係或經歷。recent 是依時間排序的已發生章節，recap 補充前情。若有 retryGuide，依其要求修正本章。"+"\n"+proseDirection(manuscript.book,writing.style)+"\n"+extra+"\n"+paceRule+"\n"+chapterRule+(state.phoneLog?"\n"+phoneGuide:"")+"\n以下為虛構成人故事，親密互動須尊重雙方明確意願。"},
       input()
     ];
     if(!preparing||worldbook)messages[0].content+="\n"+worldbookGuide;
@@ -658,11 +692,7 @@ export async function novelTurn(raw, complete, convert, respond, active) {
         const status = upstream.status;
         await upstream.body?.cancel().catch(()=>{});
         if(draft)return deliver(draft.chapter);
-        const error = status === 401 || status === 403 ? "請到設定確認 API Key 和模型權限" :
-          status === 429 ? "模型目前忙碌或額度不足，請稍後再試" :
-          status === 400 || status === 413 ? "模型無法接收這次內容，請檢查模型設定或縮短劇本" :
-          "AI 服務暫時沒有回應，請稍後再試";
-        return respond({error},502);
+        return respond({error:providerError(status)},502);
       }
       let data;
       try { data=await upstream.json(); }
