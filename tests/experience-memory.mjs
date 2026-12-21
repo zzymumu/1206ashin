@@ -784,3 +784,116 @@ test('talking about returning home cannot consume the private group handoff',()=
   ctx.lineStore.chats[ash].messages=[{roleOwner,time:250,role:'user',content:'我还在生气'}];
   assert.match(api.band('我刚回了家，越想越气',[]).privateRecall.text,/还在生气/);
 });
+
+function bandChat(){
+  const fixture=setup(),{ctx,roleOwner,save,key}=fixture;
+  const lead=multi?'ashin':'monster',dm=multi?'chen':'monster',now=Date.now();
+  for(const [i,name] of ['怪獸','阿信','瑪莎','石頭','冠佑'].entries())ctx.LINE_GROUP_MEMBERS[i].nickname=name;
+  ctx.LINE_GROUP_MEMBERS[2].name='蔡昇晏';
+  const row=(content,time,role='user',extra={})=>({content,time,role,roleOwner,...extra});
+  save(key+':history-v1',[]);
+  ctx.lineStore.chats={[dm]:{messages:[row('我想吃火鍋，那件藍色毛衣放哪裡',now-3000),row('在紫色行李箱裡',now-2000,'assistant')]}};
+  ctx.lineVoomAcceptedMemberIds=()=>[lead];
+  ctx.lineVoomPosts=[{id:'p',roleOwner,createdAt:now-1000,author:lead,text:'我想吃火鍋，老店有包廂',comments:[]}];
+  const prior=[row('晚餐呢',now),row('還沒吃',now+1,'assistant',{speakerId:lead})];
+  return {...fixture,lead,row,prior,now};
+}
+
+test('ordinary band chat stays open after a DM and after the lead speaks, even with overlapping DM and VOOM words',async()=>{
+  const {ctx,api,prior,lead}=bandChat();
+  for(const q of ['大家誰要吃宵夜','我想吃火鍋','我想喝奶茶','谁还醒着','你们在干嘛','有人嗎','我也是','真的嗎','剛剛下雨了','晚餐吃什麼','哈哈哈','我好餓\n誰要一起吃']){
+    for(const history of [[],prior]){
+      const recall=api.band(q,[],null,history);
+      const voom=await api.bandVoom(q,[],recall);
+      assert.equal(recall.groupRecallSpeakers,undefined,q);
+      assert.equal(recall.privateRecall,undefined,q);
+      assert.doesNotMatch(JSON.stringify({recall,voom}),/行李箱|包廂/);
+    }
+  }
+  const dm=api.band('我們私聊說過的藍色毛衣呢',[],null,prior);
+  assert.deepEqual([...dm.groupRecallSpeakers],[lead]);
+  assert.match(dm.privateRecall.text,/行李箱/);
+  assert.doesNotMatch(dm.text,/行李箱/);
+  const post=api.band('剛剛的火鍋貼文',[],null,prior);
+  assert.match(await api.bandVoom('剛剛的火鍋貼文',[],post),/包廂/);
+  assert.deepEqual([...post.groupRecallSpeakers],[lead]);
+  assert.equal(ctx.lineStore.chats[multi?'chen':'monster'].messages.length,2);
+});
+
+test('asking for company is an open invitation, asking who went on a past date keeps its witnesses',()=>{
+  const {api,key,save,now,roleOwner,prior}=bandChat();
+  save(key+':history-v1',[{key,roleOwner,ids:['stone'],place:'夜市',archiveId:'night',endedAt:now-300,
+    turns:[{role:'assistant',content:'我們買了炸芋頭'}],memoryNotes:['買了炸芋頭']}]);
+  for(const q of ['誰要跟我去吃飯','谁陪我去夜市','大家要不要一起去','有沒有人要陪我出去','誰要一起去']){
+    const call=api.band(q,[],null,prior);
+    assert.equal(call.groupRecallSpeakers,undefined,q);
+    assert.doesNotMatch(JSON.stringify(call),/炸芋頭|行李箱/);
+  }
+  const trip=api.band('我上次跟誰去夜市約會',[],null,prior);
+  assert.deepEqual([...trip.groupRecallSpeakers],['stone']);
+  assert.match(trip.text,/炸芋頭/);
+});
+
+test('foreground delivery and delayed snapshots agree on participation, mentions and private follow-ups',async()=>{
+  const {api,ctx,prior,row,lead,now}=bandChat();
+  const leadName=multi?'阿信':'怪獸';
+  const sent=[],alerts=[];
+  const fetch=async(url,options)=>{
+    sent.push(JSON.parse(options.body));
+    return Response.json({groupMessages:[
+      {speaker:'masa',text:'我也要吃'}, {speaker:'stone',text:'哪一家？'}, {speaker:lead,text:'我來訂位'}
+    ]});
+  };
+  Object.assign(ctx,{
+    lineGroupSending:false,lineGroupLoadedStoryId:ctx.lineActiveStoryId,linePushReady:false,
+    lineApiRequestContext:async()=>({apiConfig:{provider:'deepseek'}}),linePersonaPayload:async()=>({}),
+    lineChatFetch:fetch,lineAiFetch:fetch,lineQuotedGroupContext:()=>'',lineReplayResponse:()=>null,
+    saveLineGroupHistory:async()=>true,hasPlayerApiSettings:()=>true,lineRefreshBand(){},lineGroupSetComposerBusy(){},
+    lineGroupMember:id=>ctx.LINE_GROUP_MEMBERS.find(p=>p.id===id),lineMessagePreview:m=>m.content,
+    buildLineHistoryRecallContext:()=>'',advanceLineStoryYear(){},lineAutoStickerForReply:()=>null,
+    stripLineStickerEcho:s=>s,lineParseCommercePaymentMarker:text=>({text}),lineParseCommerceSearchMarkers:text=>({text,searches:[]}),
+    lineCreateCommercePaymentMessage:()=>null,lineNotifyReply:(room,list)=>alerts.push([room,...list])
+  });
+  const send=runInNewContext((multi?part('  function lineGroupApiContent(','  function lineGroupSetComposerBusy('):'')+
+    part('  async function sendLineGroupPayload(','  async function sendLineGroupMessage(')+'\nsendLineGroupPayload',ctx);
+  const run=async(content,history=prior,replyTo=null)=>{
+    const last=row(content,now+2,'user',{id:'tail',lineQueued:true,replyTo});
+    ctx.lineGroupMessages=[...history,last];
+    const background=await api.snapshot('tail');
+    delete last.lineQueued;
+    await send(last,{prior:history,text:content,prompt:content});
+    assert.equal(sent.length,1);
+    const foreground=sent.pop();
+    assert.deepEqual(foreground,JSON.parse(JSON.stringify(background)));
+    const visible=ctx.lineGroupMessages.slice(history.length+1);
+    const [room,...notified]=alerts.pop();
+    assert.equal(room,'band');
+    assert.equal(notified.length,visible.length);
+    assert.doesNotMatch(JSON.stringify([visible,notified]),/群聊接話|本輪艾特|行李箱|包廂/);
+    return {body:foreground,speakers:visible.map(m=>m.speakerId),prompt:foreground.messages.at(-1).content};
+  };
+  const ordinary=await run('大家誰要吃宵夜');
+  assert.deepEqual(ordinary.speakers,['masa','stone',lead]);
+  assert.doesNotMatch(JSON.stringify(ordinary.body),/groupRecallSpeakers|groupPrivateRecall|行李箱|包廂/);
+  assert.match(ordinary.prompt,/群聊接話[^\n]*瑪莎、石頭、冠佑/);
+  assert.ok(!ordinary.prompt.split('【群聊接話】')[1].split('\n')[0].includes(leadName));
+  const changed=await run('我想吃火鍋',[...prior,row('好',now+1,'assistant',{speakerId:'masa'})]);
+  assert.ok(!changed.prompt.split('【群聊接話】')[1].split('\n')[0].includes('瑪莎'));
+  for(const s of ['@瑪莎','＠玛莎','@蔡昇晏']){
+    const mention=await run(s+' 要不要一起吃');
+    assert.match(mention.prompt,/玩家本輪艾特.*瑪莎/);
+    assert.doesNotMatch(mention.prompt,/群聊接話/);
+    assert.doesNotMatch(JSON.stringify(mention.body),/行李箱/);
+  }
+  const quoted=await run('那大家誰要一起吃',prior,{role:'assistant',speakerId:lead});
+  assert.deepEqual(quoted.speakers,['masa','stone',lead]);
+  assert.doesNotMatch(JSON.stringify(quoted.body),/groupRecallSpeakers|groupPrivateRecall|行李箱/);
+  assert.match(quoted.prompt,/群聊接話.*其他團員/);
+  for(const quote of [null,{role:'assistant',speakerId:lead}]){
+    const personal=await run('我們私聊講過的藍色毛衣',prior,quote);
+    assert.deepEqual(personal.speakers,[lead]);
+    assert.deepEqual(personal.body.groupRecallSpeakers,[lead]);
+    assert.match(personal.body.groupPrivateRecall.text,/行李箱/);
+    assert.doesNotMatch(personal.prompt,/群聊接話|行李箱/);
+  }
+});

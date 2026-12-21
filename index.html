@@ -6978,26 +6978,22 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const groupRecall=globalThis.LineMemory&&lineRecallForPrompt("band","mayday",prior,content);
     const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",groupRecall?groupRecall.rows.concat(turnRows.at(-1)):turnRows);
 
-    const mentionText=content+(payload&&payload.stickerLabel?" "+payload.stickerLabel:"");
-    const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
-    const bandRecall=lineBandRecall(content,mentionedMembers,pending.replyTo,prior);
-    const historyRecallContext=[buildLineHistoryRecallContext(lineBandPromptRows(turnRows),content,"五月天群聊","五月天團員",1500),groupRecall?.text,bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
-    const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
-    const apiMessages=messages.slice();
-    const replyContext=(queued?"":lineQuotedGroupContext(pending));
-    if(mentionInstruction||replyContext){
-      const lastUserIndex=apiMessages.map(item=>item.role).lastIndexOf("user");
-      if(lastUserIndex>=0){
-        const target=apiMessages[lastUserIndex];
-        apiMessages[lastUserIndex]={...target,content:Array.isArray(target.content)?[{type:"text",text:mentionInstruction+replyContext},...target.content]:mentionInstruction+replyContext+target.content};
-      }
-    }
     try{
-      const turnVoom=await lineBandVoom(content,mentionedMembers,bandRecall);
+      const {bandRecall,voomContext,instruction}=await lineBandTurn(content,pending.replyTo,prior,payload?.stickerLabel);
+      const historyRecallContext=[buildLineHistoryRecallContext(lineBandPromptRows(turnRows),content,"五月天群聊","五月天團員",1500),groupRecall?.text,bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
+      const apiMessages=messages.slice();
+      const replyContext=(queued?"":lineQuotedGroupContext(pending));
+      if(instruction||replyContext){
+        const lastUserIndex=apiMessages.map(item=>item.role).lastIndexOf("user");
+        if(lastUserIndex>=0){
+          const target=apiMessages[lastUserIndex];
+          apiMessages[lastUserIndex]={...target,content:Array.isArray(target.content)?[{type:"text",text:instruction+replyContext},...target.content]:instruction+replyContext+target.content};
+        }
+      }
       roleCheckScope(turnOwnerKey);
       const response=queued&&!queued.retry&&lineReplayResponse(pending.id)||await lineAiFetch(lineAiEndpoint("chat"),{
         method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
-        body:JSON.stringify({...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(content),historyRecallContext:historyRecallContext,voomContext:turnVoom})
+        body:JSON.stringify({...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",groupMode:true,messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),memories:lineGroupMemoriesForPrompt(content),historyRecallContext:historyRecallContext,voomContext})
       });
       let data={};try{data=await response.json()}catch(_){}
       roleCheckScope(turnOwnerKey);
@@ -8522,7 +8518,51 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     return {time,score,text,dmTime,userTime};
   }
 
+  function lineBandNameFold(value){
+    return lineRecallFold(value).replace(/兽/g,"獸").replace(/陈/g,"陳").replace(/温/g,"溫").replace(/玛/g,"瑪").replace(/刘/g,"劉").replace(/锦/g,"錦");
+  }
+  function lineBandNames(member){
+    return [member.nickname,member.name,lineGroupMemberDisplayName(member.id)].filter(n=>typeof n==="string"&&n.trim()).map(n=>lineBandNameFold(n.trim()));
+  }
+  // Both the foreground and the queued notification must use the final
+  // audience, including any restrictions imposed by a recalled VOOM thread.
+  async function lineBandTurn(query,replyTo,prior,label=""){
+    const text=lineBandNameFold(query+" "+label);
+    const mentions=LINE_GROUP_MEMBERS.filter(p=>lineBandNames(p).some(name=>text.includes("@"+name)));
+    const bandRecall=lineBandRecall(query,mentions,replyTo,prior);
+    const voomContext=await lineBandVoom(query,mentions,bandRecall);
+    const named=LINE_GROUP_MEMBERS.find(p=>lineBandNames(p).some(n=>n.length>=2&&text.trimStart().startsWith(n)));
+    const quoted=replyTo?.role==="assistant"&&LINE_GROUP_MEMBERS.find(p=>p.id===replyTo.speakerId);
+    let instruction="";
+    if(mentions.length){
+      instruction="【玩家本輪艾特】請先讓被點名的"+mentions.map(m=>m.nickname).join("、")+"本人接話。多人被點名時至少一位先回，其他有資格發言的團員可以順著聊，別照抄 @ 符號。\n";
+    }else if(!bandRecall.groupRecallSpeakers&&(named||quoted)){
+      instruction="【群聊接話】先接住玩家對"+(named||quoted).nickname+"說的話，其他團員也可以順著公開的內容自然接話。\n";
+    }else if(!bandRecall.groupRecallSpeakers){
+      // Use only public, delivered speech, never another story or a private chat.
+      const recent=lineBandPromptRows(prior.slice(-24)).filter(m=>m.role==="assistant"&&roleRecallable(m,false)&&
+        (!m.type||m.type==="text"||m.type==="voice")&&!["failed","reply-failed","pending","sending"].includes(m.deliveryStatus)).slice(-4);
+      const quiet=LINE_GROUP_MEMBERS.filter(p=>!recent.some(m=>m.speakerId===p.id));
+      instruction="【群聊接話】不用等玩家點名。通常讓兩三位有話想說的團員自然搭話，也可以接彼此的話、吐槽或補充。不必每次都由同一人先回，也不用輪流報到。"+
+        (recent.length&&quiet.length?"這輪優先讓最近較少說話的"+quiet.map(p=>p.nickname).join("、")+"之中最有共鳴的一位加入。":"")+"\n";
+    }
+    return {bandRecall,voomContext,instruction};
+  }
+  // A recent conversation or a few matching words alone do not make a
+  // group message private. Require a reference back to a particular exchange.
+  function lineBandIntent(query){
+    const text=lineRecallFold(query).trim();
+    const past=/記得|還記|記不記|回憶|上(?:一次|次|回|週|周)|之前|先前|那天|那次|那回|[說聊提約去]過|說好|約好|答應/.test(text);
+    const invitation=!past&&!/昨天|前天|[剛刚][才剛刚]|去了|去過/.test(text)&&
+      /(?:[誰谁]|有人|[你妳][們们]|各位|大家).{0,8}(?:一起|跟我|陪我|要去|想去|要不要|要來|要来)|(?:要不要|想不想|有沒有人).{0,6}(?:去|約會|出遊)/.test(text);
+    const publicCall=invitation||/大家|各位|[你妳][們们]|有人|[誰谁](?:要|想|還|在|有|能|可以|來|来|會)/.test(text);
+    const follow=/(?:那|這|这)件事|(?:我|你|妳)(?:剛才|刚才|剛剛|刚刚)(?:是認真|是认真|說的|講的|讲的)|還算數|還算数|你答應我/.test(text);
+    const reaction=/越想越[氣煩烦難难]|還在生氣|還[沒没]和好|再也不想見|以後.{0,12}都不|又放我鴿子|又失約/.test(text);
+    const topic=/的事|那[個个件張本場次]|[放藏]哪|在哪[裡里]|後[來来]呢|改到哪/.test(text);
+    return {invitation,recall:!publicCall&&(past||topic||follow),reaction:!publicCall&&reaction,follow};
+  }
   function lineBandRecall(query,mentions,replyTo,prior=[]){
+    const intent=lineBandIntent(query);
     const all=LINE_GROUP_MEMBERS.map(p=>p.id),named=mentions.map(p=>p.id);
     const common=()=>({text:lineExperience(all,query,{room:"mayday",band:false,active:true,limit:3600})});
     const text=lineRecallFold(query);
@@ -8531,11 +8571,9 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const privateCue=/私聊|私訊|私信|私下|單獨聊|单独聊|密你|密我/.test(text);
     const recentCue=/剛剛|剛才|刚刚|刚才/.test(text)&&/(?:跟你|跟妳|對你|對妳|你跟我|妳跟我|我們|我们)(?:說|聊|提|講|讲|約|答應)/.test(text);
     const targets=new Set(named);
-    const foldName=value=>lineRecallFold(value).replace(/兽/g,"獸").replace(/陈/g,"陳").replace(/温/g,"溫").replace(/玛/g,"瑪").replace(/刘/g,"劉");
-    const direct=foldName(text.trim().replace(/^@/,""));
+    const direct=lineBandNameFold(text.trim().replace(/^@/,""));
     for(const member of LINE_GROUP_MEMBERS){
-      const names=[member.nickname,member.name,lineGroupMemberDisplayName(member.id)];
-      if(names.some(n=>typeof n==="string"&&n.trim().length>=2&&(direct.startsWith(foldName(n.trim()))||direct.includes("@"+foldName(n.trim())))))targets.add(member.id);
+      if(lineBandNames(member).some(n=>n.length>=2&&(direct.startsWith(n)||direct.includes("@"+n))))targets.add(member.id);
     }
     if(replyTo?.role==="assistant"&&all.includes(replyTo.speakerId))targets.add(replyTo.speakerId);
     // Only one actor can receive their private timeline in a band request.
@@ -8543,8 +8581,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const [target]=targets,cache=new Map();
     function handoff(){
       if(!direct||targets.size>1||(!target&&text.includes("@")))return null;
-      const pivot=/^(?:大家)?(?:早安|午安|晚安|早上好|嗨|你好|哈囉|換個話題|换个话题|換個話題吧|聊點別的)[呀啦啊嗎吧!！。～~?？\s]*$/i.test(text);
-      if(!target&&pivot)return null;
+      // Quoting a group message or opening with a name alone is public.
+      if(!named.length&&!privateCue&&!recentCue&&!intent.recall&&!intent.reaction)return null;
       const choices=(target?[target]:all).map(id=>({id,...lineWitnessContext(id,query,{room:"mayday",cache})}))
         .filter(c=>c.text&&(!privateCue||c.dmTime)&&(target||c.userTime||c.score))
         .sort((a,b)=>b.score-a.score||b.userTime-a.userTime||b.time-a.time);
@@ -8552,10 +8590,12 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(!best)return null;
       if(!target){
         if(other&&other.score===best.score&&other.userTime===best.userTime)return null;
-        const follows=/剛才|剛剛|刚才|刚刚|那件|這件|这件|還是|還沒|繼續|接著|算了|受夠|受够|憑什麼|凭什么|怎麼辦|這樣|这样|我(?:真|不|想|就|還|还|說|说|已|才|要|怎|有|受|快|也|到|再|都|沒|没|又|氣|气|很)|誰|谁|又來|又来|算數|算数|後來|后来|真的|煩|烦|瘋|疯|氣死|气死/.test(text);
-        const changedRoom=!lineOwnedRows(prior,"mayday").some(m=>m.role==="user"&&roleRecallable(m,false)&&Number(m.time)>=best.time);
-        if(!best.score&&!privateCue&&!recentCue&&!follows&&!changedRoom)return null;
-        if(!best.score&&!privateCue&&!recentCue&&!follows&&/^(大家|各位|有人|請問|请问)/.test(text))return null;
+        if(!privateCue&&!recentCue&&!best.score){
+          // A clear reaction can follow a switch from a DM without repeating
+          // any words. Once the group has moved on, do not revive it by recency.
+          if(!intent.follow&&!intent.reaction)return null;
+          if(lineBandPromptRows(prior).some(m=>m.role==="user"&&roleRecallable(m,false)&&Number(m.time)>=best.time))return null;
+        }
         // A private question without a name still needs a unique witness.
         if(privateCue&&choices.length>1&&other.score===best.score)return null;
       }
@@ -8570,7 +8610,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     cache.set("witness/archive/dates",outings.slice());
     const active=currentDateForRecall();
     if(active?.turns?.length)outings.unshift(active);
-    const r=dateMatchOuting(query,outings,active,[...targets]);
+    const r=!intent.invitation&&dateMatchOuting(query,outings,active,[...targets]);
     if(r){
       const ids=dateRecordParticipantIds(r).map(roleCanonicalId);
       const speakers=targets.size?[...targets]:ids;
@@ -8697,20 +8737,16 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const groupRecall=globalThis.LineMemory&&lineRecallForPrompt("band","mayday",prior,content);
     const messages=buildLineGroupApiHistory(requestContext.apiConfig.provider==="deepseek",groupRecall?groupRecall.rows.concat(turnRows.at(-1)):turnRows);
 
-    const mentionText=content;
-    const mentionedMembers=LINE_GROUP_MEMBERS.filter(member=>[member.nickname,lineGroupMemberDisplayName(member.id)].some(name=>mentionText.includes("@"+name)));
-    const bandRecall=lineBandRecall(content,mentionedMembers,last.replyTo,prior);
+    const {bandRecall,voomContext,instruction}=await lineBandTurn(content,last.replyTo,prior);
     const historyRecallContext=[buildLineHistoryRecallContext(lineBandPromptRows(turnRows),content,"五月天群聊","五月天團員",1500),groupRecall?.text,bandRecall.text].filter(Boolean).join("\n\n").slice(-12000);
-    const mentionInstruction=mentionedMembers.length?"【玩家本輪艾特】玩家明確點名："+mentionedMembers.map(member=>member.nickname).join("、")+"。請讓至少一位被點名的成員優先回應；其他人可以自然插話，但不要忽略艾特。不要把 @ 符號照抄到回覆中。\n":"";
     const apiMessages=messages.slice();
-    if(mentionInstruction){
+    if(instruction){
       const lastUserIndex=apiMessages.map(item=>item.role).lastIndexOf("user");
       if(lastUserIndex>=0){
         const target=apiMessages[lastUserIndex];
-        apiMessages[lastUserIndex]={...target,content:Array.isArray(target.content)?[{type:"text",text:mentionInstruction},...target.content]:mentionInstruction+target.content};
+        apiMessages[lastUserIndex]={...target,content:Array.isArray(target.content)?[{type:"text",text:instruction},...target.content]:instruction+target.content};
       }
     }
-    const voomContext=await lineBandVoom(content,mentionedMembers,bandRecall);
     return {...requestContext,...await linePersonaPayload(LINE_GROUP_MEMBERS.map(p=>p.id),content),characterId:"group",
       messages:apiMessages,groupRecallSpeakers:bandRecall.groupRecallSpeakers,groupPrivateRecall:bandRecall.privateRecall,
       currentTime:getLineDeviceDateTime(),storySettings:lineStoryForReply("group"),historyRecallContext,voomContext,groupMode:true,memories:lineGroupMemoriesForPrompt(content)};
@@ -11088,6 +11124,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(!canSee.length)return "";
     if(canSee.length!==audience.length&&(recall.groupRecallSpeakers||named.length))return "";
     const narrow=!recall.groupRecallSpeakers&&canSee.length!==LINE_GROUP_MEMBERS.length;
+    // A matching phrase in a friends-only post must not silence non-contacts.
+    if(narrow&&!lineMentionsVoom(query)&&!lineBandIntent(query).recall)return "";
     const thread=await lineVoomContextForPrompt(query,canSee,false,"",2850,narrow);
     if(!thread)return "";
     if(narrow)recall.groupRecallSpeakers=canSee;
