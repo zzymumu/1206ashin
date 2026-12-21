@@ -2835,7 +2835,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/boutique.js?v=20261220shade1"></script>
   <script src="assets/iphone.js?v=20261216crystal2"></script>
   <script src="assets/writing-viewport.js?v=20261215k1"></script>
-  <script defer src="assets/retire-chapters.js?v=20261221reset1"></script>
+  <script defer src="assets/legacy-save-check.js?v=20261221inspect1"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261221reset2">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -2889,7 +2889,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/line-moments.js?v=7"></script>
   <script src="assets/line-moment-ui.js?v=20261220zoom1"></script>
   <script defer src="./assets/maps/maps.js?v=1-dark1"></script>
-  <link rel="stylesheet" href="assets/app-appearance.css?v=20261221reset2">
+  <link rel="stylesheet" href="assets/app-appearance.css?v=20261221inspect1">
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261220face2">
   <link rel="stylesheet" href="assets/phone-security.css?v=20261220secure1">
   <script src="assets/phone-security.js?v=20261220face2" data-game="1206"></script>
@@ -19916,10 +19916,19 @@ function bshopProductCard(id,item){
           ${iconSvg.simulator}
           <h1>劇本殺</h1>
           <p>重新製作中</p>
-          <button type="button">回到主畫面</button>
+          <div class="script-check" role="status" aria-live="polite" aria-atomic="true">
+            <small>只在這台裝置統計筆數，不會上傳或更動資料</small>
+          </div>
+          <button type="button" data-check-saves>檢查舊存檔</button>
+          <button type="button" data-check-home>回到主畫面</button>
         </section>
         <div class="app-homebar"></div>`;
-      appWindow.querySelector(".script-placeholder button").onclick=()=>goHome();
+      const check=appWindow.querySelector("[data-check-saves]"),status=appWindow.querySelector(".script-check");
+      check.onclick=()=>{
+        if(!window.checkLegacySaves){status.textContent="檢查功能尚未載入，請稍後重新開啟遊戲";return}
+        window.checkLegacySaves(check,status);
+      };
+      appWindow.querySelector("[data-check-home]").onclick=()=>goHome();
       return;
     }
     if(id==="story-book"){

@@ -861,7 +861,7 @@ html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing input:check
 html[data-appearance="dark"] #appWindow[data-app="date"] .dt-sample {color:#d9c8b3;border-left-color:var(--dt-focus)}
 html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing [role=alert] {color:#ffac93}
 
-/* Keep the desktop icon and a single way back while the app is rebuilt. */
+/* Desktop placeholder and on-demand, device-only legacy record counts. */
 #appWindow[data-app="simulator"]{
   --paper:#faf7f0;--ink:#193f42;--edge-top:var(--paper);--edge-bottom:var(--paper);
   background:var(--paper);color:var(--ink)
@@ -869,9 +869,16 @@ html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing [role=alert
 html[data-appearance="dark"] #appWindow[data-app="simulator"]{
   --paper:#161c1c;--ink:#f6f1e6;background:var(--paper);color:var(--ink)
 }
-.script-placeholder{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center;justify-content:center;overflow:auto}
+.script-placeholder{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center;justify-content:center;justify-content:safe center;overflow:auto;padding:20px 18px;text-align:center}
 .script-placeholder svg{width:76px;height:76px;flex:none}
 .script-placeholder h1{margin:18px 0 6px;font:600 25px/1.4 "Songti TC","Noto Serif TC",serif;letter-spacing:.1em;padding-left:.1em}
 .script-placeholder p{margin:0;font-size:15px;letter-spacing:.08em;opacity:.78}
-.script-placeholder button{margin:32px 0 0;background:var(--ink);color:var(--paper);border:0;border-radius:24px;min-height:44px;padding:0 24px;font-size:15px;cursor:pointer}
+.script-check{width:min(100%,320px);margin:26px 0 20px;text-wrap:pretty;line-height:1.55;font-size:15px}
+.script-check strong,.script-check span,.script-check small{display:block}
+.script-check strong{font-size:18px;margin:0 0 6px}
+.script-check span{font-variant-numeric:tabular-nums;font-weight:500;margin-bottom:12px}
+.script-check small{font-size:13px;opacity:.8}
+.script-placeholder button{flex:none;min-width:158px;margin:0;background:var(--ink);color:var(--paper);border:0;border-radius:24px;min-height:44px;padding:0 24px;font-size:15px;cursor:pointer}
 .script-placeholder button:active{opacity:.75}
+.script-placeholder button:disabled{opacity:.65;cursor:wait}
+.script-placeholder button[data-check-home]{margin-top:8px;color:var(--ink);background:transparent}
