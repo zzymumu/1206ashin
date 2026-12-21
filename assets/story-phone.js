@@ -106,7 +106,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
       return name.startsWith(app+":role-friends:v2:")||name.startsWith(app+":ig:v1:")||
         name.startsWith(app+"-date-v1")&&bound&&name.includes(":"+bound)||
         name.startsWith(app+"-shared-journal-v1::story::")||
-        name.startsWith("local-date-claims-v1/")||name.startsWith("local-fixed-claims-v1/")||name.startsWith(app+"-novel-");
+        name.startsWith("local-date-claims-v1/")||name.startsWith("local-fixed-claims-v1/");
     }
     function key(name){
       if(shared.has(name))return name===selection||name===profileKey||name===app+"_player_api_v1"?partition+name:name;
@@ -115,7 +115,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     function dbName(name){
       const rows=name===app+"-line-history"||name===app+"-line-calls"||
         name===app+"-line-voom"||name.startsWith(app+"-line-voom::")||
-        name===app+"-x-media-v1"||name===app+"-novel-simulator-v1";
+        name===app+"-x-media-v1";
       return (rows?"":partition)+legacyDb(name);
     }
     function storage(store) {

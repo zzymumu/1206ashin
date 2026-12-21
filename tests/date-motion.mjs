@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {motionConflict} from "../worker/novel-motion.js";
+import {motionConflict} from "../worker/date-motion.js";
 
 test("literal actions are checked across adjacent clauses, paragraphs and a chapter seam",()=>{
   for(const [prev,next,reason] of [

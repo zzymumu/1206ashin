@@ -25,7 +25,7 @@ function fixture(edition=phone,owner='guest:reader',secondary=false){
   // Expose the private storage adapters only inside the test instance.
   const source=script.replace('window.PhoneBackup=Object.freeze',`window.test={
     identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,
-    relocate,validate,summary,addPendingNotes,listDatabases,collect,apply,restoredTables,
+    relocate,validate,summary,addPendingNotes,listDatabases,collect,apply,
     mockDatabases(fn){readDatabase=async()=>null;journal=fn}
   };window.PhoneBackup=Object.freeze`);
   Function('window','document','StoryPhone','navigator','crypto','File',source)(win,doc,story,{},webcrypto,File);
@@ -123,56 +123,78 @@ function fromAccount(extra={}){
     user:{owner:'player:writer',guest:'guest:old',secondary:false},local:[],session:[],dbs:[],...extra};
 }
 
-const novelDB=app+'-novel-simulator-v1';
-test('restoring v1 into v2 rebuilds distinct custom originals and keeps every source save and rollback copy',()=>{
-  const f=fixture(),name='phone-v1/'+app+'/encore/'+novelDB;
-  const scripts=[' 車站\r\n天亮 ','車站\n天亮','另一份原稿','內建','   ','過長'.repeat(30001)];
-  const runs=scripts.map((script,i)=>[String(i),{id:String(i),book:i===3?'years':'',script,history:[{scene:'原文'+i}]}]);
-  const shelf=runs.map(([id,{book}])=>[id,{id,book,title:' 舊車票 ',updated:10+Number(id)}]);
-  const v1={name,version:1,stores:[{name:'runs',entries:runs},{name:'shelf',entries:shelf}]};
-  const before=structuredClone(v1),archive=fromAccount({dbs:[v1]});
-  f.validate(archive);
-  const kind=f.dbPath(name,archive.user).k;
-  assert.equal(kind,novelDB);
-  assert.equal(f.restoredTables(kind,v1,1),v1.stores);
-  assert.equal(f.restoredTables(app+'-phone-wallpapers',v1,2),v1.stores);
-  assert.equal(f.restoredTables(kind,null,2),undefined);
-  const tables=f.restoredTables(kind,v1,2);
-  const entries=key=>tables.find(t=>t.name===key).entries;
-  assert.deepEqual(v1,before);
-  assert.deepEqual(entries('runs'),before.stores[0].entries);
-  assert.deepEqual(entries('shelf').slice(0,shelf.length),before.stores[1].entries);
-  const additions=new Map(entries('shelf').slice(shelf.length));
-  assert.equal(additions.size,2);
-  const texts=entries('originals').map(([id,row])=>{
-    assert.match(id,/^original-/);
-    assert.equal(row.id,id);
-    const info=additions.get(id);
-    assert.deepEqual(info,{id,kind:'original',title:row.title,size:row.script.length,updated:info.updated});
-    return [row.title,row.script,info.updated];
-  });
-  assert.deepEqual(texts,[['舊車票','另一份原稿',12],['舊車票','車站\n天亮',11]]);
-  // A v2 user can remove the original while retaining active playthroughs.
-  const v2={name,version:2,stores:[...v1.stores,{name:'originals',entries:[]}]};
-  assert.equal(f.restoredTables(kind,v2,2),v2.stores);
+const novelDB=app+'-novel-simulator-v1',writing=novelDB+'-writing',receipt='chapter-receipts-v1/'+novelDB;
+const prefix='phone-v1/'+app+'/encore/';
+function oldLibrary(version=2,name=novelDB){
+  const stores=[
+    {name:'runs',entries:[['a',{id:'a',history:[{scene:'discard'}],worldBooks:['discard']}]]},
+    {name:'shelf',entries:[['a',{id:'a',title:'discard'}]]}
+  ];
+  if(version===2)stores.push({name:'originals',entries:[['b',{id:'b',script:'discard'}]]});
+  return {name,version,stores};
+}
+test('new exports never open the old reader or include writing preferences or chapter receipts',async()=>{
+  const f=fixture(phone,'player:next',true),s=f.identity();
+  const part='phone-v1/'+app+'/@account/player%3Anext/';
+  const keep=prefix+app+'-date-v1:player:next:writing-v1';
+  for(const k of [writing,prefix+writing,part+prefix+receipt,receipt])f.store.set(k,'discard');
+  f.store.set(keep,'{}');
+  f.mockDatabases();
+  const missing=await f.listDatabases(s,[[prefix+writing,'discard']]);
+  assert.ok(![...missing].some(k=>k.endsWith(novelDB)));
+  f.win.indexedDB.databases=async()=>[oldLibrary(1),oldLibrary(2,prefix+novelDB),{name:app+'-line-history'}];
+  const names=await f.listDatabases(s,[]);
+  assert.ok(names.has(app+'-line-history'));
+  assert.ok(![...names].some(k=>k.endsWith(novelDB)));
+  assert.equal(f.dbPath(novelDB,s),undefined);
+  assert.equal(f.dbPath(prefix+novelDB,s),undefined);
+  const archive=await f.collect(false,()=>{},true);
+  assert.deepEqual(archive.local,[[keep,'{}']]);
+  assert.equal(f.store.get(prefix+writing),'discard'); // export is read-only
 });
-test('backup counts original manuscripts separately and moves the exact shelf, roles and chapter prose',()=>{
-  const f=fixture(phone,'guest:next',true);
-  const name=novelDB,author='player:writer',script='guest:old',roleSheet={synopsis:author};
-  const run={id:'a',script,roleSheet,originalId:'b',draft:author,history:[{scene:author,action:script}]};
-  const data=fromAccount({local:[[name+'-writing','{ "prompt": "guest:old" }']],dbs:[{name,version:2,stores:[
-    {name:'runs',entries:[['a',run]]},
-    {name:'shelf',entries:[['a',{id:'a',preview:author}],['b',{id:'b',kind:'original',title:script}]]},
-    {name:'originals',entries:[['b',{id:'b',script,title:script,roleSheet}]]}
-  ]}]});
-  f.validate(data);
-  const {counts}=f.summary(data);
-  assert.equal(counts.劇本殺存檔,1);
-  assert.equal(counts.劇本殺原稿,1);
-  const moved=f.relocate(structuredClone(data),f.identity());
-  assert.deepEqual(moved.dbs,data.dbs);
-  assert.deepEqual(moved.local,data.local);
-  assert.deepEqual(f.summary(moved),f.summary(data));
+test('encrypted legacy archives restore LINE and story slots without either reader schema or embedded preferences',async()=>{
+  const f=fixture(),note=[app+':phone-note:1',JSON.stringify({text:writing})];
+  const save={id:'a',roleOwner:'player:writer',localStorageEntries:[note,[writing,'discard'],[prefix+receipt,'discard']]};
+  const data=fromAccount({
+    local:[[writing,'discard'],[prefix+writing,'discard'],[receipt,'discard'],note],session:[[prefix+receipt,'discard']],
+    dbs:[oldLibrary(1),oldLibrary(2,prefix+novelDB),
+      {name:app+'-story-saves-v1',version:1,stores:[{name:'saves',entries:[['a',save]]}]},
+      {name:app+'-line-history',version:1,stores:[{name:'chats',entries:[['c',{id:'c',messages:[{text:'keep'}]}]]}]}]
+  });
+  const {plain,metadata}=f.serialize(data),file=await f.crypt(plain,pw,()=>{},metadata);
+  const ticket=await f.phoneBackup.inspect({phone,password:pw,file});
+  assert.equal(ticket.summary.counts['LINE 訊息'],1);
+  assert.equal(ticket.summary.counts.劇情存檔,1);
+  assert.equal(ticket.summary.counts.本機資料項目,3);
+  let journal;
+  f.mockDatabases(async(action,value)=>{if(action==='put')journal=value});
+  f.phoneBackup.bind(run=>run());
+  await f.phoneBackup.restore({phone,backup:ticket});
+  assert.deepEqual(journal.data.local,[note]);
+  assert.deepEqual(journal.data.session,[]);
+  assert.deepEqual(journal.data.dbs.map(db=>db.name),[app+'-story-saves-v1',app+'-line-history']);
+  assert.deepEqual(journal.data.dbs[0].stores[0].entries[0][1].localStorageEntries,[note]);
+  assert.ok(!JSON.stringify(journal.data).includes('discard'));
+  for(const bad of [oldLibrary(2,'other-'+novelDB),oldLibrary(3),{...oldLibrary(),stores:[]}]){
+    assert.throws(()=>f.validate(fromAccount({dbs:[bad]})));
+  }
+});
+test('an interrupted legacy restore rolls back LINE without reviving either copy of the reader',async()=>{
+  const f=fixture(),user=f.identity(),flag='phone-restore/'+phone;
+  const snapshot=text=>fromAccount({user,local:[[meta,text],[prefix+writing,'discard'],[receipt,'discard']],dbs:[oldLibrary(2)]});
+  let journal={stage:'applying',token:'test',data:snapshot('{"chats":{}}'),old:snapshot('{"avatar":"keep"}')};
+  f.store.set(flag,journal.token);
+  f.mockDatabases(async action=>{
+    if(action==='get')return structuredClone(journal);
+    if(action==='delete')journal=null;
+  });
+  f.doc.body={children:[],append(){}};
+  f.doc.createElement=()=>({style:{},append(){}});
+  await f.phoneBackup.resume();
+  assert.equal(journal,null);
+  assert.equal(f.store.get(meta),'{"avatar":"keep"}');
+  assert.equal(f.store.has(prefix+writing),false);
+  assert.equal(f.store.has(receipt),false);
 });
 
 const meta=app+'_line_meta_v2'+(phone==='1206'?'::story::default':'');
