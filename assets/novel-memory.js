@@ -6,7 +6,7 @@
   const line=s=>clean(s,16000).replace(/\s+/g," ");
   const compact=(s,n)=>s.length<=n?s:clean(s,n-1)+"…";
   // A renamed separator does not revive an older, unresolved record.
-  const topic=value=>fold(line(value)).replace(/[\s・·｜|：:]/gu,"").replace(/^([\p{Script=Han}]{2,4})的(?=[\p{Script=Han}]{2,}$)/u,"$1");
+  const topic=value=>fold(line(value)).replace(/[\s\p{P}|]/gu,"").replace(/^([\p{Script=Han}]{2,4})的(?=[\p{Script=Han}]{2,})/u,"$1");
 
   // Each accepted chapter owns its outcome and the facts that changed.
   // A missing/malformed optional field must not invalidate a playable response.
@@ -21,7 +21,8 @@
     const found=new Map();
     if(Array.isArray(rows))for(const row of rows.slice(0,6)){
       const item=change(row,convert);
-      if(item)found.set(topic(item.key),item);
+      const key=item&&topic(item.key);
+      if(key)found.set(key,item);
     }
     return [...found.values()];
   }
@@ -46,7 +47,13 @@
         rows.push({n,...item});
         left-=cost;
       }
-      if(rows.length)result[field]=rows.sort((a,b)=>a.n-b.n);
+      rows.sort((a,b)=>a.n-b.n);
+      if(field==="threads"){
+        // A queued older client may send both states. Filter before the
+        // handoff derives its closed list, including a later reopening.
+        const latest=new Map(rows.map(r=>[topic(r.key),r]));
+        if(rows.length)result.threads=rows.filter(r=>latest.get(topic(r.key))===r);
+      }else if(rows.length)result[field]=rows;
     }
     return result;
   }
@@ -57,7 +64,16 @@
   const consequence=/履行|完成|兌現|兑现|解開|解开|取消|告一段落|放棄|放弃|拒絕|拒绝|歸還|归还|交還|交还|分手|和好|澄清|真相|證實|证实|揭穿|揭曉|揭晓|失效|作廢|作废/;
   const evidence=/暗號|暗号|線索|线索|目擊|目击|鑰匙|钥匙|藏在|下落|證物|证物|口供|監視器|监视器|失蹤|失踪|遺書|遗书/;
   const important=s=>consequence.test(s)?3:durable.test(s)?2:evidence.test(s)?1:0;
-  const actionOf=t=>/^(繼續|继续|開始第一章|开始第一章)$/.test(line(t.action))?"":line(t.action);
+  // A phone reference points to one message, not an instruction to revisit
+  // its entire chapter. Don't search by the quoted sender's words either.
+  // The original reference is still part of the action delivered to the story.
+  function actionText(value,showRecipient=false){
+    return normalizeReplyRefs(clean(value,1200)).replace(
+      /(^|；)【劇中私訊｜第\d+章第\d+則｜(LINE|Instagram)｜([^｜】\r\n]{1,40})】回覆「[^」\r\n]{1,72}」：/gmu,
+      (_,start,app,to)=>start+(showRecipient?app+" 私訊給"+to+"：":" ")
+    );
+  }
+  const actionOf=t=>/^(繼續|继续|開始第一章|开始第一章)$/.test(line(t.action))?"":line(actionText(t.action,true));
   function passage(value){
     const sentences=clean(value,16000).match(/[^\n\r。！？!?]+[。！？!?]*[」』”]*/g)||[];
     let best="",score=0;
@@ -74,11 +90,30 @@
     const begin=Math.floor(width*.38);
     return clean(value,begin)+"…"+value.slice(begin+1-width).replace(/^[\uDC00-\uDFFF]/,"");
   }
+  // Normalize the virtual channel at input/output boundaries. Never read
+  // the main phone's message store or rewrite the player's original words.
+  function storyMailApp(value){
+    const app=clean(value,24);
+    if(/^(?:LINE|Kakao(?:\s*Talk)?|카카오톡)$/iu.test(app))return "LINE";
+    return /^(?:Instagram|IG)$/iu.test(app)?"Instagram":"";
+  }
+  function normalizeReplyRefs(value){
+    if(typeof value!=="string")return value;
+    return value.replace(/(【劇中私訊｜第\d+章第\d+則｜)([^｜\r\n]{1,24})(?=｜)/gu,
+      (_,prefix,app)=>prefix+(storyMailApp(app)||app));
+  }
   // Only accepted, visible material may enter an overview repair.
   // Old drafts could attach a message to a scene that wasn't printed.
   // Never surface it later as a memory or an unlabelled message.
   function visibleMail(t){
-    const rows=Array.isArray(t?.mail)?t.mail:[];
+    const rows=(Array.isArray(t?.mail)?t.mail:[]).filter(m=>m&&typeof m.original==="string"&&
+      !m.hidden&&!m.deleted&&!m.recalled&&!m.unsent&&!m.withdrawn&&
+      !/撤回|收回|未傳送|傳送失敗|草稿|unsent|deleted/i.test(m.status||""))
+      // Read old playthroughs as LINE without rewriting the saved message or its text.
+      .map(m=>{
+        const app=storyMailApp(m.app);
+        return app&&app!==m.app?{...m,app}:m;
+      });
     if(!Array.isArray(t?.views))return rows;
     const visible=new Set(t.views.map(v=>v?.key));
     return rows.filter(m=>m&&(!m.view||m.view==="scene"||visible.has(m.view)));
@@ -139,12 +174,12 @@
     const choice=action?"行動「"+action+"」 ":"";
     const summary=stored(t);
     if(summary){
-      const result=!summary.startsWith("已結・")&&updates.some(c=>c.status==="closed")?"已結・":"";
+      const result=!summary.startsWith("已結・")&&updates.length&&updates.every(c=>c.status==="closed")?"已結・":"";
       return choice+result+outcome(summary,width-choice.length-result.length);
     }
     if(updates.length){
       // Put a resolution first so it survives a tight timeline budget.
-      const status={open:"待續",closed:"已結",fact:"紀錄"};
+      const status={open:"當時待續",closed:"已結",fact:"紀錄"};
       const ordered=updates.slice().sort((a,b)=>Number(b.status==="closed")-Number(a.status==="closed"));
       const facts=ordered.map(c=>status[c.status]+"・"+c.fact+"（"+c.knownBy+"）").join("、");
       return compact(choice+facts,width);
@@ -210,7 +245,9 @@
         const matches=new Set();
         terms(label+text,word=>{if(query.has(word))matches.add(word)});
         const direct=asked.has(n);
-        if(!matches.size&&!direct)continue;
+        // A single incidental bigram ("玻璃", "走過") is not a reason to
+        // import a previous scene. Explicit short questions still qualify.
+        if(!direct&&matches.size<2&&![...matches].some(word=>query.get(word)>1))continue;
         for(const word of matches)frequency.set(word,(frequency.get(word)||0)+1);
         hits.push({n,text:label+text,matches,direct,digest});
         if(start+330>=s.length)break;
@@ -265,7 +302,17 @@
     // steps avoid changing the cached prefix with every newly accepted turn.
     const tail=Math.min(end,8),past=end-tail,limit=maxPast-8;
     const width=[144,112,88,70,56,46,42].find(w=>Math.min(past,limit)*w+tail*maxLine<=timelineBudget);
-    const query=search([clean(action,1200),clean(jumpTo,120),clean(required,2000)].join(" "),recent.at(-1)?.scene.slice(-180)||"");
+    const views=history.at(-1)?.views;
+    const sceneCue=book==="years"&&Array.isArray(views)
+      ?views.filter(v=>v?.key==="woman"||v?.key==="man").map(v=>line(v.text).slice(-180)).join("\n")
+      :recent.at(-1)?.scene.slice(-180)||"";
+    const query=search([actionText(action),clean(jumpTo,120),clean(required,2000)].join(" "),sceneCue);
+    // Resolve keys against the full accepted branch before ranking excerpts.
+    // An old promise can be quoted, but its "open" flag must not come back.
+    const records=history.map(t=>changes(t.changes));
+    records.forEach((rows,i)=>{
+      for(const c of rows)latest.set(topic(c.key),{n:i+1,...c});
+    });
     // With very long histories choose a landmark in each interval, favouring
     // old promises and discoveries. All chapters are still searched below.
     const anchors=new Map();
@@ -279,12 +326,11 @@
     for(let i=past;i<end;i++)anchors.set(limit+i-past,i);
     for(const i of anchors.values()){
       if(i<covered)continue;
-      timeline.push({n:i+1,text:moment(history[i],changes(history[i].changes),i<past?width:maxLine)});
+      timeline.push({n:i+1,text:moment(history[i],records[i],i<past?width:maxLine)});
     }
     const sent=new Map(timeline.map(row=>[row.n,row.text]));
     for(const [i,t] of history.entries()){
-      const n=i+1,updates=changes(t.changes);
-      for(const c of updates)latest.set(topic(c.key),{n,...c});
+      const n=i+1,updates=records[i];
       const index=(label,s)=>query.index(n,label,s);
       const old=i<end;
       const summary=stored(t);
@@ -292,7 +338,7 @@
       // remains in the current block, including a clipped opening.
       if(summary&&(query.asked.has(n)||(old&&!sent.get(n)?.includes(summary))))
         query.index(n,"本章摘要　",summary,true);
-      if(old)index("玩家行動　",t.action);
+      if(old)for(const part of actionText(t.action,true).split("\n"))index("玩家行動　",part);
       if(n<covered&&n%10===0&&query.asked.has(n)&&(book==="years"||t.summaryThrough===n))index("前文概要　",t.summary);
       // Recent scenes already arrive verbatim except for the front of long
       // chapters. Also search side records that can overflow their own windows.
@@ -316,7 +362,11 @@
           }
         }else index("正文　",old?t.scene:clean(t.scene,16000).slice(0,-3200));
       }
-      if(old)for(const c of updates)index("當章紀錄　",c.key+"｜"+c.fact+"｜"+c.knownBy+"｜"+c.status);
+      if(old)for(const c of updates){
+        const newest=latest.get(topic(c.key));
+        const status=newest.n===n?c.status:"舊紀錄，第"+newest.n+"章"+(newest.status==="closed"?"已結":"已更新");
+        index("當章紀錄　",c.key+"｜"+c.fact+"｜"+c.knownBy+"｜"+status);
+      }
       if(book==="years"){
         for(const f of t.facts||[]){
           const source=[f.who,f.certainty,f.when].map(line).filter(Boolean).join("｜");
@@ -325,8 +375,9 @@
         for(const e of t.events||[])index("事件　",[e.date,e.place,e.people,e.cause,e.result].map(line).join("｜"));
       }
       if(book==="marriage")for(const post of t.posts||[])index("動態　",post);
-      if(["years","marriage","yellow","stage"].includes(book)){
+      if(!book||["years","marriage","yellow","stage"].includes(book)){
         for(const m of visibleMail(t)){
+          if(!book&&(!["LINE","Instagram"].includes(m.app)||m.view&&m.view!=="scene"))continue;
           const source=[m.view,m.status,m.sender,m.time].map(line).filter(Boolean).join("｜");
           index("私訊 "+compact(source,45)+"　",[m.original,m.translation].map(line).filter(Boolean).join("｜"));
         }
@@ -341,7 +392,7 @@
     // without reusing any of the wording in the original promise.
     const relevant=new Set();
     for(const {n} of recall){
-      for(const c of changes(history[n-1].changes))relevant.add(topic(c.key));
+      for(const c of records[n-1])relevant.add(topic(c.key));
     }
     // Returning only the newest open threads drops every resolved
     // mystery from a busy book. Pick a few matches first, then
@@ -460,5 +511,5 @@
     }
     return 0;
   }
-  globalThis.NovelBooks.memory={fold,changes,recentWindow,visibleChapter,visibleMail,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
+  globalThis.NovelBooks.memory={storyMailApp,normalizeReplyRefs,fold,changes,recentWindow,visibleChapter,visibleMail,overviewText,overviews,overviewInput,searchOverviews,build,read,excerpts,repeated};
 })();

@@ -25,7 +25,7 @@ function fixture(edition=phone,owner='guest:reader',secondary=false){
   // Expose the private storage adapters only inside the test instance.
   const source=script.replace('window.PhoneBackup=Object.freeze',`window.test={
     identity,serialize,crypt,localPath,dbPath,localValue,includeRow,visibleValue,journalMedia,
-    relocate,validate,summary,addPendingNotes,listDatabases,collect,apply,
+    relocate,validate,summary,addPendingNotes,listDatabases,collect,apply,restoredTables,
     mockDatabases(fn){readDatabase=async()=>null;journal=fn}
   };window.PhoneBackup=Object.freeze`);
   Function('window','document','StoryPhone','navigator','crypto','File',source)(win,doc,story,{},webcrypto,File);
@@ -122,6 +122,58 @@ function fromAccount(extra={}){
   return {version:1,phone,createdAt:Date.now(),includeSecrets:false,
     user:{owner:'player:writer',guest:'guest:old',secondary:false},local:[],session:[],dbs:[],...extra};
 }
+
+const novelDB=app+'-novel-simulator-v1';
+test('restoring v1 into v2 rebuilds distinct custom originals and keeps every source save and rollback copy',()=>{
+  const f=fixture(),name='phone-v1/'+app+'/encore/'+novelDB;
+  const scripts=[' 車站\r\n天亮 ','車站\n天亮','另一份原稿','內建','   ','過長'.repeat(30001)];
+  const runs=scripts.map((script,i)=>[String(i),{id:String(i),book:i===3?'years':'',script,history:[{scene:'原文'+i}]}]);
+  const shelf=runs.map(([id,{book}])=>[id,{id,book,title:' 舊車票 ',updated:10+Number(id)}]);
+  const v1={name,version:1,stores:[{name:'runs',entries:runs},{name:'shelf',entries:shelf}]};
+  const before=structuredClone(v1),archive=fromAccount({dbs:[v1]});
+  f.validate(archive);
+  const kind=f.dbPath(name,archive.user).k;
+  assert.equal(kind,novelDB);
+  assert.equal(f.restoredTables(kind,v1,1),v1.stores);
+  assert.equal(f.restoredTables(app+'-phone-wallpapers',v1,2),v1.stores);
+  assert.equal(f.restoredTables(kind,null,2),undefined);
+  const tables=f.restoredTables(kind,v1,2);
+  const entries=key=>tables.find(t=>t.name===key).entries;
+  assert.deepEqual(v1,before);
+  assert.deepEqual(entries('runs'),before.stores[0].entries);
+  assert.deepEqual(entries('shelf').slice(0,shelf.length),before.stores[1].entries);
+  const additions=new Map(entries('shelf').slice(shelf.length));
+  assert.equal(additions.size,2);
+  const texts=entries('originals').map(([id,row])=>{
+    assert.match(id,/^original-/);
+    assert.equal(row.id,id);
+    const info=additions.get(id);
+    assert.deepEqual(info,{id,kind:'original',title:row.title,size:row.script.length,updated:info.updated});
+    return [row.title,row.script,info.updated];
+  });
+  assert.deepEqual(texts,[['舊車票','另一份原稿',12],['舊車票','車站\n天亮',11]]);
+  // A v2 user can remove the original while retaining active playthroughs.
+  const v2={name,version:2,stores:[...v1.stores,{name:'originals',entries:[]}]};
+  assert.equal(f.restoredTables(kind,v2,2),v2.stores);
+});
+test('backup counts original manuscripts separately and moves the exact shelf, roles and chapter prose',()=>{
+  const f=fixture(phone,'guest:next',true);
+  const name=novelDB,author='player:writer',script='guest:old',roleSheet={synopsis:author};
+  const run={id:'a',script,roleSheet,originalId:'b',draft:author,history:[{scene:author,action:script}]};
+  const data=fromAccount({local:[[name+'-writing','{ "prompt": "guest:old" }']],dbs:[{name,version:2,stores:[
+    {name:'runs',entries:[['a',run]]},
+    {name:'shelf',entries:[['a',{id:'a',preview:author}],['b',{id:'b',kind:'original',title:script}]]},
+    {name:'originals',entries:[['b',{id:'b',script,title:script,roleSheet}]]}
+  ]}]});
+  f.validate(data);
+  const {counts}=f.summary(data);
+  assert.equal(counts.劇本殺存檔,1);
+  assert.equal(counts.劇本殺原稿,1);
+  const moved=f.relocate(structuredClone(data),f.identity());
+  assert.deepEqual(moved.dbs,data.dbs);
+  assert.deepEqual(moved.local,data.local);
+  assert.deepEqual(f.summary(moved),f.summary(data));
+});
 
 const meta=app+'_line_meta_v2'+(phone==='1206'?'::story::default':'');
 const branch=phone==='1128'?'phone-v1/'+app+'/encore/':'';

@@ -347,3 +347,81 @@ test("explicit chapter lookup survives long archives and does not expose narrato
   assert.equal(excerpts(run.history,"月台編號").length,0);
   assert.doesNotMatch(JSON.stringify(excerpts(run.history)),/更改月台編號/);
 });
+
+test("the chapter and quotation in a private reply do not ask to replay the chapter",async()=>{
+  const run=runOf(14);
+  run.history[0]={action:"我決定跟小趙去北投",scene:"小趙約我在旅館等他。",changes:[pledge],
+    mail:[{app:"LINE",sender:"小原",original:"第二章的菜單選哪一道？",view:"scene"}]};
+  run.history[1].scene="一間早已歇業的電影院。";
+  run.history[2].scene="黑板上貼著一張霧港地圖。";
+  run.history[5].changes=[settled];
+  run.history[9].summaryThrough=10;
+  run.history[9].summary="一行人在車站碰面，保管的物品已經送回。離開後，妳沿著山路繼續前行，來到碼頭。";
+  run.history.at(-1).scene="背後的風停了。";
+  for(const app of ["KakaoTalk","LINE","Instagram"]){
+    run.history[0].mail[0].app=app;
+    const ref="【劇中私訊｜第1章第1則｜"+app+"｜小原】回覆「第二章的菜單選哪一道？」：";
+    run.draft="放好雨傘；"+ref+"拉麵";
+    const {state}=await capture(pack(run));
+    assert.equal(state.action,run.draft.replace("KakaoTalk","LINE"));
+    assert.equal(state.privateReplies[0].chapter,1);
+    assert.doesNotMatch(JSON.stringify(state.recall||[]),/北投|旅館|電影院|木盒|open/);
+    run.draft="我去找雾港地图\n"+ref+"拉麵";
+    assert.match(JSON.stringify(pack(run).storyMemory.recall),/霧港地圖/);
+    run.draft=ref+"再看看第三章";
+    const recall=pack(run).storyMemory.recall;
+    assert.ok(recall.some(t=>t.n===3));
+    assert.ok(recall.every(t=>t.n!==1&&t.n!==2));
+    run.draft="回想第一章發生的事";
+    assert.match(JSON.stringify(pack(run).storyMemory.recall),/北投|旅館/);
+  }
+});
+
+test("a superseded clue keeps its original words without reviving the former status",async()=>{
+  const run=runOf(14);
+  run.history[0].changes=[{...pledge,key:"阿原・木盒"}];
+  const closed={...settled,key:"阿原／木盒",fact:"取消寄放，已當面歸還"};
+  run.history[5].changes=[closed];
+  run.history[9].summaryThrough=10;
+  run.history[9].summary="一行人在車站碰面，保管的物品已經送回。離開後，妳沿著山路繼續前行，來到碼頭。";
+  run.draft="我想起第一章的木盒，阿原當時怎麼答應的？";
+  const {state}=await capture(pack(run));
+  assert.deepEqual(state.threads,[{...closed,n:6}]);
+  assert.deepEqual(state.handoff.closed,[closed.key]);
+  assert.equal(state.beatFocus,undefined);
+  const old=state.recall.find(t=>t.n===1&&t.text.includes(pledge.fact));
+  assert.match(old.text,/第6章已結/);
+  assert.doesNotMatch(old.text,/open/);
+  const other={...pledge,key:"小禾・木盒"};
+  run.history[11].changes=[other];
+  assert.deepEqual(pack(run).storyMemory.threads,[{...closed,n:6},{...other,n:12}]);
+  const branch=pack({...run,history:run.history.slice(0,4)});
+  assert.deepEqual(branch.storyMemory.threads,[{n:1,...run.history[0].changes[0]}]);
+  assert.doesNotMatch(JSON.stringify(branch),/取消寄放/);
+  const legacy=pack(run);
+  const reopened={...pledge,n:14,key:"阿原：木盒",fact:"雙方同意重新寄放"};
+  legacy.storyMemory.threads.unshift(reopened);
+  const fresh=(await capture(legacy)).state;
+  assert.deepEqual(fresh.threads,[{...other,n:12},reopened]);
+  assert.deepEqual(fresh.handoff.closed,[]);
+});
+
+test("an incidental overlap or a bonus scene cannot redirect a continuation",async()=>{
+  const run=runOf(20,"years");
+  Object.assign(run.history[19],{summaryThrough:20,summary:"一行人在車站碰面，保管的物品已經送回。離開後，妳沿著山路繼續前行，來到碼頭。"});
+  run.history[0].scene="那年在霧港燈塔藏了望遠鏡。";
+  run.history[1].scene="玻璃窗邊的失物招領箱。";
+  run.history[2].scene="薄荷綠雨傘在月台等妳。";
+  const last=run.history.at(-1);
+  last.views=[
+    {key:"woman",label:"女主視角",text:"玻璃碎了，薄荷綠雨傘掉到地上。"},
+    {key:"man",label:"男主視角",text:"他回頭張望。"},
+    {key:"bonus",label:"隊友彩蛋",text:"霧港燈塔的燈又亮了。"}
+  ];
+  last.scene=last.views.map(v=>v.text).join("\n");
+  const {state}=await capture(pack(run));
+  assert.match(JSON.stringify(state.recall),/薄荷綠雨傘/);
+  assert.doesNotMatch(JSON.stringify(state.recall),/望遠鏡|失物招領箱/);
+  run.draft="去霧港燈塔";
+  assert.match(JSON.stringify(pack(run).storyMemory.recall),/望遠鏡/);
+});

@@ -901,9 +901,10 @@ html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter i{backgr
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter u{background:#8cb3ca}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-chat>div{background:#302f38;color:#eeeef6}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-mine>div{background:#5343b0;color:#fff}
-html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao{background:#192229}
-html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao>div{background:#313e48;color:#f1f2f5}
-html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-kakao.nv-mine>div{background:#dec759;color:#221e0e}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line{background:#1a1a1a}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line small{color:#aaa}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line>div{background:#2a2a2a;color:#fff}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-line.nv-mine>div,.nv-letter.is-line.is-self .nv-letter-text){background:#6de67b;color:#000}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-alert{background:#3d2623;color:#ffb6a7}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait{background:#141514ed}
 html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait svg{color:#96c4e0}

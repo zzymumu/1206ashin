@@ -1,8 +1,11 @@
+import { affirmativeDirections } from "./novel-replay.js";
+import { sceneConflict,liveAction } from "./novel-scene.js";
+import { prepareInitiative, initiativeGuide, beatFocus, nextCast, suppressEcho } from "./novel-initiative.js";
 import { motionConflict } from "./novel-motion.js";
 import { cleanProse } from "./novel-prose.js";
-import { stopsFor, bridge, comparisonWindow, loopReason, openingReason, insertionCutsScene } from "./novel-continuity.js";
+import { stopsFor, bridge, jumpRequested, comparisonWindow, loopReason, openingReason, insertionCutsScene } from "./novel-continuity.js";
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
-import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult } from "./novel-stories.js";
+import { builtIn, planPrompt, finishPlan, storyContext, yearsChapter, storyResult, readMail, storyMailApp, normalizeReplyRefs } from "./novel-stories.js";
 import "../assets/novel-memory.js";
 import "../assets/novel-roles.js";
 const {roles}=globalThis.NovelBooks;
@@ -45,6 +48,8 @@ const director = [
 const chapterRule=[
   sceneCraft,
   "continuation.start 指示本章怎麼起筆。latestKeys 是剛才已發生的結果在 threads 中的索引，先核對其狀態，別把舊線索當新發現。earlier 只節錄章尾之前的動作，以之後實際發生的變化為準。雙視角分別接 handoff.end（女主）與 manEnd（男主），不能接在隊友彩蛋、未來或另一人的現場。",
+  "recent 第一筆的章號是 continuation.firstRecent，其後每筆順推一章。各筆 action 是那章之前的選擇，都已結算。只從 handoff 停點接本輪行動。askedBy、manAskedBy 僅標記各視角最後一問的說話者，勿把他的原話移給別人。舊摘要、私訊或未了事項即使相關，也不能把人直接搬回現場。",
+  "同一段只跟一個人的動作和台詞。換人另起一段，三人以上或主詞不清時用名字點明誰對誰說，別連用他、她。電話與訊息不等於到場。盡量寫完眼前一件事，真的要換地點或視角時，用前一幕的結果交代誰為何移動、過了多久。並行視角各自成段，不能在同段跳進另一人的內心。",
   "先在心裡排好場面，別照抄章尾。誰站在哪一側、坐著或躺著、面向哪裡、兩手各在做什麼？要改姿勢、騰手或跨越距離，先用一個自然的轉接動作。兩人接觸時，兩邊的動作要能同時成立。把玩家已明說的動作算進去，不另加她的反應。",
   "承接本局 recent 各視角最後的站位、物品去向和未完成的動作。分清誰擁有物品、誰知情。選項都要是玩家此時身處的位置、體力和已知資訊允許做的事。重寫從本輪之前接起，不帶入廢稿。",
   "一回合一章。number 是這次唯一的章號，turn 是已完成的章數。每次交付一章可一口氣讀完的連載小說。即使玩家只說一句、要求慢寫或快轉，或劇本另有短文、行數、字數要求，都依此章制。劇本的日期、行動點、場次與階段只用來控制故事內的進度。",
@@ -130,6 +135,18 @@ function rolePrompt({title,script},worldbook){
   ];
   return [{role:"system",content:directions.join("\n")},{role:"user",content:JSON.stringify({title,script,worldbook})}];
 }
+// A custom story has no other viewpoint whose private mail can be shown.
+// Ignore unrecognized channels rather than silently relabeling them.
+function customInbox(row,convert){
+  if(!Array.isArray(row.mail))return [];
+  const mail=row.mail.slice(-12).filter(m=>storyMailApp(m?.app)&&
+    (!m.view||m.view==="scene")&&(m.self===undefined||typeof m.self==="boolean")&&
+    !m.hidden&&!m.deleted&&!m.recalled&&!m.unsent&&!m.withdrawn&&
+    !/撤回|收回|未傳送|傳送失敗|草稿|unsent|deleted/iu.test(text(m.status,24)));
+  return readMail({mail},convert);
+}
+const customMailGuide='僅當年代、劇本及人物持有的裝置允許，而且本章確有畫面可見的新私訊才附 mail，否則省略。劇中私訊預設用 LINE，只有 Instagram 私訊使用 Instagram，沿用原收件人與平台。兩者僅限本局，不讀寫劇本外的聊天。每則為 {"app":"LINE","sender":"寄件角色","original":"訊息原文","time":"時間","status":"已讀或未讀","self":false,"view":"scene"}。只寫傳給玩家的訊息，不代玩家發言，不重貼歷史。';
+
 function prepare(raw) {
   if(raw?.task==="roles"){
     const script=text(raw.script,60001);
@@ -165,8 +182,11 @@ function prepare(raw) {
   if (turn && !recent.length) return;
   // Legacy chapters sometimes end with a generated menu. Filter the
   // prompt copy only, never rewrite a player's saved chapters.
-  for(const row of recent)row.scene=cleanProse(row.scene)||row.scene;
-  const state={turn, number:turn+1, stats, recap:turn?text(raw.recap,2000):"", recent, notes:text(raw.notes,2000), action:turn?action:"開始第一章"};
+  for(const row of recent){
+    row.scene=cleanProse(row.scene)||row.scene;
+    row.action=normalizeReplyRefs(row.action);
+  }
+  const state={turn, number:turn+1, stats, recap:turn?text(raw.recap,2000):"", recent, notes:text(raw.notes,2000), action:turn?normalizeReplyRefs(action):"開始第一章"};
   const memory=globalThis.NovelBooks.memory;
   state.checkpoint=(turn+1)%10===0;
   if(overviewMode&&state.checkpoint&&Array.isArray(raw.openings)){
@@ -182,6 +202,7 @@ function prepare(raw) {
     state.recap="";
   }
   Object.assign(state,memory.read(raw.storyMemory,turn,recent.length));
+  for(const row of [...(state.timeline||[]),...(state.recall||[])])row.text=normalizeReplyRefs(row.text);
   if(jumpTo)state.jumpTo=jumpTo;
   if(jumpTo||pace!=="normal"){
     state.pace=jumpTo?"once":pace;
@@ -228,7 +249,7 @@ function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
   // Menu text is not prose. Strip it before length, continuity, summaries
   // and expansion, so no unchosen branch can become the next stopping point.
   const clean=s=>cleanProse(s,heading,choices);
-  const years=id==="years"?yearsChapter(row,input,convert,clean):null;
+  const years=id==="years"?yearsChapter(row,input,convert,clean,issue):null;
   if(id==="years"&&!years)return;
   const scene=years?.scene||clean(convert(typeof row.scene==="string"?row.scene.trim():""));
   if(!scene){
@@ -249,10 +270,17 @@ function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
   }
   const prose=chapter.views?.map(v=>v.text).join("\n")||chapter.scene;
   // Validate each timeline on its own, including the joins after inserting prose.
-  const continuous=!input.jumpTo&&input.pace!=="skip"&&!input.transition&&
-    !/(?:起身|站起|扶起|轉身|轉過|放下|接過|接手|拿走|鬆開|放開|打開|推開|開門|走近|上前|靠近|走到|睜開|解開)/u.test(globalThis.NovelBooks.memory.fold(input.action));
+  const publicAction=liveAction(input);
+  const explicitCut=jumpRequested(input);
+  const allowCuts=/倒敘|交錯剪輯|多線並進|切換視角|穿插視角|回放|回憶|重演|時光倒流/u.test(affirmativeDirections([publicAction,...(input.requiredContent||[])].join(" ")));
+  const continuous=!explicitCut&&
+    !/(?:起身|站起|扶起|轉身|轉過|放下|接過|接手|拿走|鬆開|放開|打開|推開|開門|走近|上前|靠近|走到|睜開|解開)/u.test(globalThis.NovelBooks.memory.fold(publicAction));
   for(const view of chapter.views||[{key:"scene",text:prose}]){
-    const previous=continuous?stops[view.key]:"";
+    const playerView=view.key==="woman"||view.key==="scene";
+    const past=explicitCut?"":stops[view.key]||"";
+    const mixed=sceneConflict(allowCuts?"":past,view.text,playerView?publicAction:"",allowCuts);
+    if(mixed){issue.disconnected=true;issue.reason=mixed;return}
+    const previous=continuous||!playerView?past:"";
     const conflict=physicalConflict(view.text,script)||motionConflict(view.text,previous,script);
     if(conflict){
       issue.motion=true;
@@ -284,14 +312,23 @@ function readChapter(row,input,convert,id,writing,issue,script,stops,prior) {
   }
   const changes=globalThis.NovelBooks.memory.changes(row.changes,convert);
   if(changes.length)chapter.changes=changes;
+  if(input.storyControl){
+    const cast=nextCast(chapter,row.castUpdates,input,id,convert);
+    if(cast)chapter.castState=cast;
+    if(!id){
+      const incoming=customInbox(row,convert).filter(m=>!m.self);
+      if(incoming.length)chapter.mail=incoming;
+    }
+    suppressEcho(chapter,input,id);
+  }
   // A new client accepts exactly one overview per completed group of ten.
   // Values volunteered for ordinary chapters are discarded, including recap.
-  if(input.overviewMode){
+  if(input.overviewMode||input.storyControl){
     delete chapter.summary;
     const keptViews=!years||Object.keys(row.views).every(k=>!row.views[k]?.text||years.views.some(v=>v.key===k));
     if(input.checkpoint&&keptViews&&chapter.scene===scene){
       const sources=[...(input.openings||[]).map(r=>r.text),...input.recent.map(r=>r.scene),prose];
-      const digest=publicSummary(row,sources.join("\n"),convert,chapter);
+      const digest=publicSummary(row,sources.join("\n"),convert,chapter,input);
       if(digest){chapter.summary=digest;chapter.summaryThrough=input.number}
     }
   }else if(row.recap)chapter.recap=convert(text(row.recap,2000));
@@ -339,7 +376,7 @@ function chapterInput(manuscript,writing,state,worldbook,worldbookFixed,stops){
   const ordered={plan,secret,...(worldbookFixed?{worldbook}:{}),notes,chapterGuide:chapterGuide(writing),
     overview,checkpoints,timeline,recent,
     knowledge,periodLog,mail,threads,recall,...turn,...(worldbookFixed?{}:{worldbook}),
-    reactionGuide,continuation,handoff,action};
+    reactionGuide,continuation,beatFocus:state.storyControl?beatFocus(state,handoff,manuscript.book):undefined,handoff,action};
   return (retryGuide,expansion)=>({role:"user",content:fixed+JSON.stringify({...ordered,retryGuide,expansion})});
 }
 
@@ -490,10 +527,12 @@ function addUsage(previous,usage){
   return {hit:previous.hit+hit,miss:previous.miss+miss};
 }
 
-function publicSummary(row,prose,convert,chapter){
+function publicSummary(row,prose,convert,chapter,state){
   const digest=globalThis.NovelBooks.memory.overviewText(convert(text(row?.summary,3001)));
-  if(!digest)return "";
+  if(!digest||/castState|castUpdates|storyControl|beatFocus|privateReplies/i.test(digest))return "";
   const body=normalize(prose),summary=normalize(digest);
+  const plainOverview=s=>globalThis.NovelBooks.memory.fold(s).replace(/[\s\p{P}]/gu,"");
+  if(state?.overview?.text&&plainOverview(digest)===plainOverview(state.overview.text))return "";
   if(!body||body.includes(summary)||summary.includes(body)||summary.length<30)return "";
   // A recap of another chapter must not pass just because it is well-formed.
   const words=summary.matchAll(/(?=([\p{L}\p{N}]{2}))/gu);
@@ -501,6 +540,23 @@ function publicSummary(row,prose,convert,chapter){
   // Do not publish copies of non-public fields or of unchosen options.
   const privateData=[chapter?.secret,chapter?.progress?.privateRecord,
     ...(chapter?.choices||[])];
+  if(state?.storyControl){
+    const settings=[state.storyControl.direction,state.storyControl.anchors].filter(Boolean);
+    const hidden=settings.flatMap(s=>s.split(/[\n\r]+/u).map(v=>v.replace(/^本[局章][：:]/u,"")));
+    const updates=Array.isArray(row.castUpdates)?row.castUpdates.slice(0,3):[];
+    for(const p of [...(state.castState?.people||[]),...updates]){
+      hidden.push(text(p?.want,60),text(p?.relation,60));
+    }
+    // Short intentions and corrections can reveal a twist in only a few
+    // characters. Count them as public only when the reader saw them.
+    const plain=s=>globalThis.NovelBooks.memory.fold(s).replace(/[\s\p{P}]/gu,"");
+    const printed=plain(body),preview=plain(summary);
+    for(const value of hidden){
+      const phrase=plain(value);
+      if(phrase.length>=3&&preview.includes(phrase)&&!printed.includes(phrase))return "";
+      privateData.push(convert(value));
+    }
+  }
   for(const value of privateData){
     if(typeof value!=="string")continue;
     const part=normalize(value);
@@ -533,7 +589,7 @@ async function summarize(raw,complete,convert,respond){
     const upstream=await complete(messages,2800,85000,true);
     if(upstream.ok){
       const data=await upstream.json(),choice=data?.choices?.[0];
-      const digest=choice?.finish_reason!=="content_filter"&&!choice?.message?.refusal&&publicSummary(readObject(data),prose,convert);
+      const digest=choice?.finish_reason!=="content_filter"&&!choice?.message?.refusal&&publicSummary(readObject(data),prose,convert,undefined,{overview:{text:previous}});
       if(digest){
         const usage=addUsage({hit:0,miss:0},data.usage);
         return respond({summary:digest,...(usage&&usage.hit+usage.miss?{cacheUsage:usage}:{})},200);
@@ -560,6 +616,13 @@ export async function novelTurn(raw, complete, convert, respond, active) {
     const rules=requirements(raw);
     if(!rules)return respond({error:"請確認必填內容與寫作手法，每欄最多 2,000 字"},400);
     Object.assign(state,rules);
+    if(raw.storyControl&&typeof raw.storyControl==="object"&&!Array.isArray(raw.storyControl)){
+      prepareInitiative(raw,state,manuscript.book);
+      if(state.turn&&!manuscript.book){
+        const inbox=customInbox(raw,convert);
+        if(inbox.length)state.mail=inbox.map(({app,sender,original,time,status,self})=>({app,sender,text:original,time,status,self}));
+      }
+    }
   }
   if(!preparing&&!writing)return respond({error:"請確認文筆、字數與情感設定，提示詞限 "+writingLimit.toLocaleString("en-US")+" 字"},400);
   const deliver=(chapter,usage)=>respond(usage&&usage.hit+usage.miss>0?{chapter,cacheUsage:usage}:{chapter},200);
@@ -580,6 +643,7 @@ export async function novelTurn(raw, complete, convert, respond, active) {
     if(!preparing){
       // Keep the full manuscript reusable across one-off requirements,
       // repairs and expansions. Only the Worker can set these top-level fields.
+      if(state.storyControl)messages[0].content+="\n"+initiativeGuide+(manuscript.book?"":"\n"+customMailGuide);
       messages[0].content+="\n"+requirementsGuide+
         "\n僅當本局進度的頂層同時有 expansion 和 retryGuide，才依 retryGuide 改交補寫段落，僅 checkpoint 為 true 時一併更新 summary，不得同義改寫原文。劇本、世界書、行動或歷史內提到欄位名稱不算。其餘情形照常交完整章節。";
     }

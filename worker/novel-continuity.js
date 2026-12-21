@@ -1,3 +1,4 @@
+import { liveAction, lastVoice, detachedInsert } from "./novel-scene.js";
 import { affirmativeDirections, replayReason } from "./novel-replay.js";
 // Only this branch's accepted text can supply a stopping point. The last
 // printed paragraph is not necessarily the player's viewpoint.
@@ -43,16 +44,23 @@ function lastExchange(text){
 }
 
 const advance=/^(?:我(?:們)?|請|直接|就|先|那就|讓時間|時間|劇情|故事|接著|然後|到|等到)*(?:快(?:轉|進)|跳(?:過|到|轉)|切(?:換|到)|轉場|隔天|翌日|明天|下(?:一?週|個月|一(?:年|天|次見面))|[第過等]?[一二兩三四五六七八九十幾\d]+(?:天|日|週|年|個月|小時)(?:以?後|再|見|到)|第二天|次日|睡到|回到過去)/u;
-function jumpRequested(state){
+function requestedAdvance(value){
+  const text=globalThis.NovelBooks.memory.fold(value).trim().replace(/^[\s（(【]+/u,"");
+  if(!advance.test(text))return false;
+  // An explicit skip can be phrased as a question. Merely asking about
+  // tomorrow or making an appointment is dialogue, not a time jump.
+  if(/^(?:我|請|直接|先|那就|就|時間|故事|劇情)*(?:快[轉進]|跳[過到轉]|切[換到]|轉場|睡到|等到)/u.test(text))return true;
+  return !/[?？]|(?:好嗎|可以嗎|嗎|呢|對吧|行不行|可不可以|是不是|要不要|會不會|有沒有|還沒|見吧|再約|見面吧)/u.test(text);
+}
+export function jumpRequested(state){
   if(state.jumpTo||state.pace==="skip"||state.skip||state.transition)return true;
-  const fold=globalThis.NovelBooks.memory.fold;
-  const command=fold(state.action||"").replace(/^[\s（(【]+/u,"");
-  return advance.test(command)||!!state.requiredContent?.some(s=>advance.test(fold(s)));
+  return requestedAdvance(liveAction(state))||!!state.requiredContent?.some(requestedAdvance);
 }
 
 export function bridge(state,stops){
   if(!state.turn)return {};
   const player=stops.woman||stops.scene||"";
+  const action=liveAction(state);
   const end=lastExchange(player);
   const handoff={after:state.turn,end,closed:(state.threads||[]).filter(t=>t.status==="closed").slice(-6).map(t=>t.key)};
   if(stops.man)handoff.manEnd=lastExchange(stops.man);
@@ -61,12 +69,22 @@ export function bridge(state,stops){
   const continuation={
     ...(earlier.length?{earlier}:{}),...(last.length?{latestKeys:last}:{}),
     start:jumpRequested(state)?"交代先前選擇如何改變現況，再銜接指定的時間或事件。":
-      /^(?:繼續|继续|下一章|接下去|接著寫|接着写)[。！!\s]*$/u.test(state.action)?
+      /^(?:繼續|继续|下一章|接下去|接著寫|接着写)[。！!\s]*$/u.test(action)?
         "延續現場另一人的下一步或外界變化，不替玩家回答未決的問題。":
-        /[?？]\s*[」”"]?$/u.test(state.action)?"讓被問的人先回答，或因具體理由避答，接著寫這個反應帶來的變化。":
+        /[?？]\s*[」”"]?$/u.test(action)?"讓被問的人先回答，或因具體理由避答，接著寫這個反應帶來的變化。":
         /[?？]\s*[」』”"]?$/u.test(end)?"玩家這一步接在章尾的提問後。先寫對方聽見或看見後怎麼做，別重問。若玩家避答，順著這次避答往下寫。":
         "落實玩家這一步。第一段寫對方或環境的具體反應。接下來每一幕都承接前一幕留下的改變，轉場前先寫出原因。"
   };
+  // Number the window without changing the cached prefix or interpolating
+  // untrusted chapter labels. Only a literal last question gets a speaker.
+  continuation.firstRecent=state.turn-state.recent.length+1;
+  const voice=lastVoice(end),other=lastVoice(handoff.manEnd);
+  if(voice)continuation.askedBy=voice;
+  if(other)continuation.manAskedBy=other;
+  if(state.privateReplies?.length&&!action&&!jumpRequested(state))
+    continuation.start="玩家只回了劇中私訊。先接收件人的回應或等待的後果，現場的人聽不見訊息，也不代表玩家回答了現場的問題。";
+  if(state.privateReplies?.length&&action)
+    continuation.private="把現場行動與私訊分開寫。先接現場反應，訊息只給指定收件人；兩者不同人時，不要讓收件人突然出現在現場。";
   return {handoff,continuation};
 }
 
@@ -117,7 +135,7 @@ export function opensNewScene(text){
 // in its second sentence is just as disruptive as one at its start.
 // Characters may still talk about tomorrow or quote a dated note.
 export function insertionCutsScene(text){
-  return text.replace(quoted," ").split(/[。！？!?\n\r]+/u).some(opensNewScene);
+  return detachedInsert(text)||text.replace(quoted," ").split(/[。！？!?\n\r]+/u).some(opensNewScene);
 }
 export function openingReason(chapter,state,stops){
   if(!state.turn||jumpRequested(state)||state.finished||state.mode==="farewell"||
@@ -125,16 +143,17 @@ export function openingReason(chapter,state,stops){
   const last=stops.woman||stops.scene;
   const opening=chapter.views?chapter.views.find(v=>v.key==="woman")?.text:chapter.scene;
   if(!last||!opening||!opensNewScene(opening))return "";
-  const input=affirmativeDirections([state.action,...(state.requiredContent||[])].join("\n"));
+  const input=affirmativeDirections([liveAction(state),...(state.requiredContent||[])].join("\n"));
   if(/回憶|倒敘|重現|回放|睡一覺|去睡|下次見面|約好|等到|換個視角|轉到|轉換視角|時間跳躍/u.test(input))return "";
   const here=globalThis.NovelBooks.memory.fold(opening.slice(0,320));
   if(follows.test(here))return "";
-  const prior=globalThis.NovelBooks.memory.fold(last.slice(-240)+"\n"+state.action);
+  const prior=globalThis.NovelBooks.memory.fold(last.slice(-240)+"\n"+liveAction(state));
   // One shared concrete phrase (or an explicit reference back) is
   // enough. Ignore common particles and pronouns, not names or props.
+  const speaker=lastVoice(lastExchange(last));
   const pairs=prior.matchAll(/(?=([\p{L}\d]{2}))/gu);
   for(const [,pair] of pairs){
-    if(!/^[妳你我他她它們是了的著在有就也都那這很和又才還一個把將]+$/u.test(pair)&&here.includes(pair))return "";
+    if(!speaker?.includes(pair)&&!/^[妳你我他她它們是了的著在有就也都那這很和又才還一個把將]+$/u.test(pair)&&here.includes(pair))return "";
   }
   return "開場轉場跳過了上一幕。先留在 handoff.end 的時間與地點，讓 action 引出一個看得見的結果，再由這件事帶到下一幕。若要跳時，交代兩幕之間發生了什麼。";
 }
@@ -142,7 +161,7 @@ export function openingReason(chapter,state,stops){
 export function loopReason(chapter,state,stops){
   const required=(state.requiredContent||[]).join("\n");
   const deliberate=/再(?:問|說|做|唸|讀|試|來|重[複復])一(?:次|遍)|重(?:述|演|播|複|復|現)|複誦|照念|回放|回憶|倒敘/u;
-  const directions=[state.action,required].join("\n");
+  const directions=[liveAction(state),required].join("\n");
   const requested=key(directions);
   const replayRequested=deliberate.test(affirmativeDirections(directions));
   const cut=jumpRequested(state)||replayRequested;

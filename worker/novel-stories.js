@@ -1,4 +1,5 @@
 import "../assets/novel-books.js";
+import "../assets/novel-memory.js";
 import {cloisterContext,cloisterResult} from "./novel-cloister.js";
 import {rules} from "./novel-rules.js";
 const {books, fields, bands, phases}=globalThis.NovelBooks;
@@ -60,16 +61,40 @@ export function finishPlan(book,obj,convert) {
   return plan ? {cards:result,plan} : null;
 }
 
-const privateMail='發生私訊時回傳 mail 陣列，每個獨立氣泡為 {"app":"KakaoTalk 或 Instagram","sender":"發送者","self":false,"time":"時間","original":"原文","translation":"翻譯","status":"已讀或未讀等","view":"man 或 woman 或 scene"}。韓語須有中文翻譯，依實際閱讀過程呈現，未傳送的話不記入。沒有時傳空陣列。';
+export const {storyMailApp,normalizeReplyRefs}=globalThis.NovelBooks.memory;
+const privateMail='劇中手機的私訊預設用 LINE，只有 Instagram 私訊使用 Instagram，沿用原收件人與平台。兩者僅限本局，不讀寫劇本外的聊天。發生私訊時回傳 mail 陣列，每個獨立氣泡為 {"app":"LINE","sender":"發送者","self":false,"time":"時間","original":"原文","translation":"翻譯","status":"已讀或未讀等","view":"man 或 woman 或 scene"}。韓語須有中文翻譯，依實際閱讀過程呈現，未傳送的話不記入。沒有時傳空陣列。';
 const yearsFormat=[
   "本冊專屬格式優先。女主用「你」，男主限知只稱她「妻子」。用 views 取代 scene，各視角的 text 以換行分段，共同構成一章，合計達到整章篇幅。每個視角帶來另外一人無法提供的新發展，讓動作或物件串起兩條線，避免重述同一段經過。每個視角都是含 date、time、place、text 的物件，日期 YYYY-MM-DD，時間 HH:MM。",
   'JSON 附加欄位 "views":{"future":{},"man":{},"woman":{},"bonus":{}},"phase":1,"signed":false,"recognized":false,"facts":[{"who":"男主","what":"資訊","via":"具體來源","when":"取得時間","certainty":"確認或懷疑或推測或待確認"}],"events":[{"kind":"week 或 month","date":"YYYY-MM-DD","place":"地點","people":"參與者","cause":"獨特起因和衝突","result":"玩家決定、各人的知情範圍與後續影響"}],"summary":"階段摘要"',
   "第 1 回合先 future 婚後片段、man 穿越醒來、woman 和朋友吃飯。女主的固定台詞由程式加在 woman 開頭，從朋友的回答寫起。後續通常只有 man、woman。兩人各自標明時間地點，woman 的時鐘是本局當下。未經 player 明確要求絕不增加其他視角。",
+  "viewClocks 分別記下上章 man、woman 的時地。男主從 man 與 handoff.manEnd 接下去，女主從 woman 與 handoff.end 接下去。兩人可以不同時、不同地，各自不得倒退。行動緊接時可以是同一分鐘。換地點要留出交通時間。婚後片段與彩蛋不當作兩人當下的時間、位置或共同經歷。私訊和他人視角不能代替親身得知的過程。",
   "phase 只能按 1、2、3、4 循序推進。signed 僅在現場已拍隊友且男主親見的當回合為 true，此回合才輸出 bonus 隊友彩蛋。絕不提前透露隊友也穿越。下一回合才進入階段二。兩人經驗證已相認才設定 recognized。允許玩家主動要求收束。",
   "facts 只列本輪新增或修正的重要知情紀錄，每一人分開。每輪檢查 knowledge、先前摘要與目前時空。answers、私訊和旁觀視角不可跨人物洩漏。選項只用女主能知道的內容，必須剛好三項。",
   "events 只列本輪實際發生的週事件與月意外，不提前劇透。每週一至週日和每自然月分開，依 periodLog 檢查。週日、月末或跨期時補齊未完成者，不得與固定行程合併。時間跳得太遠分段推進。每期各一件，衝突和解法不能重複。random 為本輪隨機數，幫助選擇合理時機。",
   "當 checkpoint 為 true，務必在 summary 依第十七條寫完整階段摘要，寫給玩家看的摘要不提前揭開彩蛋。其他回合不寫 summary。"
 ].join("\n");
+
+// Older clients supplied only the player's progress. Recover a missing
+// viewpoint only from an unambiguous header in the last accepted chapter.
+// Never guess from another chapter, a flash-forward, or the bonus section.
+function previousViewClocks(raw,state){
+  const saved={};
+  const scene=state.recent?.at(-1)?.scene||"";
+  const headers=[...scene.matchAll(/^(男主視角(?: · 醒來)?|女主視角) (\d{4}-\d\d-\d\d) (\d\d:\d\d) ([^\r\n]{1,65})\r?\n/gmu)];
+  for(const key of ["man","woman"]){
+    const view=raw.viewClocks?.[key];
+    let c=clock(view?.key&&view.key!==key?null:view);
+    if(key==="woman"&&validClock(state.clock))c=state.clock;
+    if(!validClock(c)){
+      const rows=headers.filter(m=>m[1].startsWith(key==="man"?"男主":"女主"));
+      if(rows.length!==1)continue;
+      const [,,date,time,place]=rows[0];
+      c=clock({date,time,place});
+    }
+    if(validClock(c))saved[key]=c;
+  }
+  return saved;
+}
 
 export function storyContext(raw,state,book) {
   const id=book.book;
@@ -78,7 +103,7 @@ export function storyContext(raw,state,book) {
   if(id==="years"||id==="stage")state.plan=cut(raw.plan,3500);
   if(state.turn&&["years","stage","marriage","yellow"].includes(id)){
     const mail=lines(raw.mail,12).map(m=>({
-      app:cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original),
+      app:storyMailApp(m?.app)||cut(m?.app,20),sender:cut(m?.sender,40),text:cut(m?.original),
       view:cut(m?.view,10),self:m?.self===true,time:cut(m?.time,40),status:cut(m?.status,24)
     }));
     if(mail.length)state.mail=mail;
@@ -89,6 +114,11 @@ export function storyContext(raw,state,book) {
     state.signed=old.signed===true;
     state.recognized=old.recognized===true;
     state.clock=clock(old);
+    if(state.turn){
+      const clocks=previousViewClocks(raw,state);
+      if(clocks.man||clocks.woman)state.viewClocks=clocks;
+      if(clocks.woman)state.clock=clocks.woman;
+    }
     state.checkpoint=now%10===0;
     if(raw.memoryInterval!==10)state.checkpoints=lines(state.turn&&raw.checkpoints,4).map(v=>cut(v,3000));
     state.knowledge=lines(state.turn&&raw.knowledge,80).map(f=>({who:cut(f?.who,50),what:cut(f?.what),when:cut(f?.when,60),via:cut(f?.via,150),certainty:cut(f?.certainty,15)}));
@@ -130,10 +160,10 @@ export function storyContext(raw,state,book) {
 
 export function readMail(row,convert) {
   return lines(row?.mail,24).map(m=>({
-    app:m?.app==="KakaoTalk"?"KakaoTalk":"Instagram",sender:convert(cut(m?.sender,40)),
+    app:m?.app?storyMailApp(m.app):"LINE",sender:convert(cut(m?.sender,40)),
     self:m?.self===true,time:cut(m?.time,40),original:cut(m?.original,800),
     translation:convert(cut(m?.translation,800)),status:convert(cut(m?.status,24)),view:cut(m?.view,10)
-  })).filter(m=>m.original&&m.sender);
+  })).filter(m=>m.app&&m.original&&m.sender);
 }
 
 function periods(state,today,entries,convert) {
@@ -161,7 +191,7 @@ function periods(state,today,entries,convert) {
     weekDone:known.has("week"+weekStart(today)),monthDone:known.has("month"+today.slice(0,7))};
 }
 
-export function yearsChapter(obj,state,convert,clean=s=>s) {
+export function yearsChapter(obj,state,convert,clean=s=>s,issue={}) {
   const first=!state.turn;
   const signed=!first&&!state.signed&&obj.signed===true;
   let phase=state.phase;
@@ -180,8 +210,20 @@ export function yearsChapter(obj,state,convert,clean=s=>s) {
     views.push({...c,place:convert(c.place),key,label,text});
   }
   const woman=views.find(v=>v.key==="woman");
-  if(first&&views[0].date.slice(0,4)<=views[1].date.slice(0,4))return;
-  if(state.clock.date&&woman.date+woman.time<state.clock.date+state.clock.time)return;
+  if(first&&views.slice(1).some(v=>views[0].date.slice(0,4)<=v.date.slice(0,4))){
+    issue.disconnected=true;
+    issue.reason="婚後片段的年份須晚於男主醒來與女主用餐的年份，兩人的當下均在穿越之後。";
+    return;
+  }
+  for(const v of views){
+    if(v.key!=="man"&&v.key!=="woman")continue;
+    const before=v.key==="woman"?state.clock:state.viewClocks?.man;
+    if(before?.date&&v.date+v.time<before.date+before.time){
+      issue.disconnected=true;
+      issue.reason=v.label+"的時間早於上章停點。只按這一人的上一幕往後寫，不套用另一人的時地。回憶放在正文，視角日期與時間保留在當下。";
+      return;
+    }
+  }
   const calendar=periods(state,woman.date,obj.events,convert);
   if(!calendar)return;
   const facts=lines(obj.facts,24).map(f=>({

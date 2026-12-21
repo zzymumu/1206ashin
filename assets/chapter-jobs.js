@@ -5,16 +5,26 @@ window.createChapterJobs=function(env,db,accept){
   const active=new Set(),watchers=new Map(),committing=new Set();
   const ttl=86400000;
   let selected="",timer;
-  const list=()=>{
+  // A tab may outlive an account change. Do not poll, notify or write until
+  // the page's bound phone is current again. Guest adoption follows the phone.
+  const phone=window.StoryPhone;
+  const owner=()=>phone?.accountAtLaunch?.();
+  function current(){
+    try{phone?.assertCurrent?.();return !phone?.leaving}catch{return false}
+  }
+  const mine=r=>r.owner===undefined||r.owner===owner()||phone?.owns?.(r.owner)===true;
+  const all=()=>{
     let rows;
     try{rows=JSON.parse(store.getItem(key)||"[]")}catch{return []}
     if(!Array.isArray(rows))return [];
     return rows.filter(r=>r&&typeof r.id==="string"&&typeof r.run==="string"&&Date.now()-r.time<ttl);
   };
+  const list=()=>current()?all().filter(mine):[];
   const read=id=>list().find(r=>r.id===id);
   const byRun=runId=>list().find(r=>r.run===runId);
   const update=(r,drop=false)=>{
-    const rows=list().filter(t=>t.run!==r.run);
+    if(!current()||!mine(r))return;
+    const rows=all().filter(t=>t.run!==r.run||!mine(t));
     if(!drop)rows.push(r);
     store.setItem(key,JSON.stringify(rows));
   };
@@ -27,7 +37,7 @@ window.createChapterJobs=function(env,db,accept){
   const note=(r,text)=>watchers.get(r.id)?.fn({text});
   const pending=id=>{const r=read(id);return !!r&&!r.done};
   function deliver(watch,result){
-    if(!watch||watchers.get(watch.r.id)!==watch)return;
+    if(!watch||!current()||!mine(watch.r)||watchers.get(watch.r.id)!==watch)return;
     watchers.delete(watch.r.id);
     watch.fn(document.hidden?{...result,hidden:true}:result);
   }
@@ -35,6 +45,7 @@ window.createChapterJobs=function(env,db,accept){
   // the saved chapter ID, never the next request's reply or the provider.
   async function syncReader(watch){
     const {r}=watch;
+    if(!current()||!mine(r))return;
     const last=read(r.id);
     if(last){
       if(last.done)deliver(watch,last);
@@ -44,7 +55,7 @@ window.createChapterJobs=function(env,db,accept){
     watch.checking=true;
     let item;
     try{item=await db.get(r.run)}catch{}
-    if(window.StoryPhone?.leaving||watchers.get(r.id)!==watch)return;
+    if(!current()||!mine(r)||watchers.get(r.id)!==watch)return;
     const replaced=byRun(r.run);
     const matched=!replaced&&item?.receivedChapter===r.id;
     const error=matched?"":(replaced||item&&item.rev!==r.rev)?
@@ -52,7 +63,7 @@ window.createChapterJobs=function(env,db,accept){
     deliver(watch,{done:true,item,error});
   }
   function syncReaders(){
-    if(window.StoryPhone?.leaving)return;
+    if(!current())return;
     for(const watch of watchers.values())void syncReader(watch);
   }
   function announce(r){
@@ -62,13 +73,17 @@ window.createChapterJobs=function(env,db,accept){
   }
   function publish(r,error,item){
     if(!pending(r.id))return;
-    const result={run:r.run,id:r.id,done:true,time:Date.now(),redraft:r.redraft,error};
+    const result={run:r.run,id:r.id,owner:r.owner,done:true,time:Date.now(),redraft:r.redraft,error};
     update(result);
     void send(r,"ack");
     const show=watchers.get(r.id);
     if(show)deliver(show,{done:true,error,item});
     else announce(result);
   }
+  // The same run and revision may belong to a different branch after an
+  // import. Legacy receipts match only legacy actions without a request ID.
+  const matches=(r,item)=>item?.id===r.run&&item.rev===r.rev&&
+    item.chapterAction?.requestId===r.requestId;
   async function acceptReply(r,body){
     if(!pending(r.id)||committing.has(r.id))return;
     if(body?.error)return publish(r,body.error);
@@ -76,7 +91,7 @@ window.createChapterJobs=function(env,db,accept){
     if(!pending(r.id))return;
     if(!item)return erase(r);
     if(item.receivedChapter===r.id)return publish(r,"",item);
-    if(item.rev!==r.rev)return publish(r,"這一局已有新進度，已保留較新的存檔");
+    if(!matches(r,item))return publish(r,"這一局已有新進度，已保留較新的存檔");
     let next;
     try{next=accept(item,r,body)}
     catch(e){
@@ -86,7 +101,9 @@ window.createChapterJobs=function(env,db,accept){
     committing.add(r.id);
     try{
       note(r,"正在儲存這一章…");
-      const stored=await db.save({...next,receivedChapter:r.id});
+      // Recheck the same guard in the IndexedDB write transaction. The
+      // local receipt token never goes into the book or its backup.
+      const stored=await db.save({...next,receivedChapter:r.id},false,{requestId:r.requestId});
       publish(r,"",stored);
     }finally{committing.delete(r.id)}
   }
@@ -131,7 +148,7 @@ window.createChapterJobs=function(env,db,accept){
         }catch{}
         if(!pending(r.id))return;
         response=await env.post({...command(r,"start"),...start,...(tracked?{push}:{})});
-        if(!pending(r.id)){if(!read(r.id))void send(r,"cancel");return}
+        if(!pending(r.id)){if(current()&&mine(r)&&!read(r.id))void send(r,"cancel");return}
         // Only an explicit refusal *before* enqueue permits a direct request.
         // A lost acknowledgement always goes to the receipt endpoint.
         if(response?.state==="unavailable"&&env.direct)return await foreground(r,start);
@@ -159,7 +176,7 @@ window.createChapterJobs=function(env,db,accept){
     }
   }
   function wake(){
-    if(window.StoryPhone?.leaving)return;
+    if(!current())return;
     syncReaders();
     for(const r of list()){
       if(r.done)announce(r);
@@ -167,19 +184,20 @@ window.createChapterJobs=function(env,db,accept){
     }
   }
   function start(run,input,redraft){
+    if(!current())throw Object.assign(Error("帳號或故事已切換，請重新開啟劇本殺"),{explain:true});
     const previous=byRun(run.id);
-    if(previous&&!previous.done)return previous;
-    if(previous)erase(previous);
+    if(previous&&!previous.done&&matches(previous,run))return previous;
+    if(previous){erase(previous);if(!previous.done)void send(previous,"cancel")}
     const apiConfig=env.settings();
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
-    const r={id:crypto.randomUUID().replace(/-/g,""),token,run:run.id,rev:run.rev,
+    const r={id:crypto.randomUUID().replace(/-/g,""),token,run:run.id,rev:run.rev,owner:owner(),requestId:run.chapterAction?.requestId,
       redraft,time:Date.now(),words:input.writing.words};
     update(r);
     void poll(r,{apiConfig,novelSimulator:input});
     return r;
   }
   function cancel(r){
-    if(!r||committing.has(r.id))return false;
+    if(!r||!current()||!mine(r)||committing.has(r.id))return false;
     if(read(r.id)){erase(r);if(!r.done)void send(r,"cancel")}
     watchers.delete(r.id);
     return true;

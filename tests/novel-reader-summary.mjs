@@ -141,7 +141,9 @@ test("rewrites, forks and later checkpoints use the accepted history as their cl
     assert.ok(!JSON.stringify(sent).includes(second));
     assert.deepEqual(list(branch),n>10?[{through:10,text:first}]:[]);
   }
-  const {calls,chapter}=await invoke(packet(historyOf(29)),[answer(30)]);
+  const third="阿原與妳已經找到木盒，兩人帶著底片到照相館，拿到新洗的照片後準備聯絡阿嬤。";
+  const {calls,chapter}=await invoke(packet(historyOf(29)),[{...answer(30),summary:third}]);
+  assert.equal(chapter.summary,third);
   assert.equal(state(calls[0]).checkpoint,true);
   assert.equal(chapter.summaryThrough,30);
   assert.deepEqual(history,snapshot);
@@ -259,4 +261,13 @@ test("the tenth turn includes clipped openings from this block and ignores older
   assert.ok(!JSON.stringify(sent).includes(hidden));
   const ordinary=await invoke({...packet(history.slice(0,-1)),openings:fake},[answer(19)]);
   assert.equal(state(ordinary.calls[0]).openings,undefined);
+});
+
+test("a stale overview cannot advance its chapter number, even during manual repair",async()=>{
+  const same={...answer(30),summary:second.replaceAll("。","！")};
+  const {chapter}=await invoke(packet(historyOf(29)),[same]);
+  assert.equal(chapter.scene,same.scene);
+  assert.equal(chapter.summaryThrough,undefined);
+  assert.equal(chapter.summary,undefined);
+  await invoke({task:"summarize",through:30,previous:second,chapters:chapters(30)},[same],502);
 });

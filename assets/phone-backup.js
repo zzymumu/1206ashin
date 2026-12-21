@@ -211,6 +211,7 @@ function localPath(name,s,secrets,session=false){
   }
   return p;
 }
+const novelDB=app+"-novel-simulator-v1";
 const schema=new Map([
   [app+"-line-history",[1,{chats:"id"}]],
   [app+"-line-calls",[1,{calls:"id"}]],
@@ -220,14 +221,14 @@ const schema=new Map([
   [app+"-line-personas-v1",[1,{voices:"id"}]],
   [app+"-phone-wallpapers",[2,{wallpapers:null,photos:"id"}]],
   [app+":phone-note:attachments",[1,{images:null}]],
-  [app+"-novel-simulator-v1",[2,{runs:"id",shelf:"id",originals:"id"}]],
+  [novelDB,[2,{runs:"id",shelf:"id",originals:"id"}]],
   [app+"-x-media-v1",[1,{shots:"id"}]],
   ["shared-photos:"+app,[1,{albums:"id",images:"id"}]],
   [ig,[1,{accounts:null}]]
 ]);
 if(phone==="1128")schema.set(app+"-music-library-v1",[2,{library:null,auth:null}]);
 function sharedDb(k){
-  return k===ig||[app+"-line-history",app+"-line-calls",app+"-line-voom",app+"-x-media-v1",app+"-novel-simulator-v1"].includes(k);
+  return k===ig||[app+"-line-history",app+"-line-calls",app+"-line-voom",app+"-x-media-v1",novelDB].includes(k);
 }
 function dbPath(name,s){
   const p=path(name,s);
@@ -600,6 +601,7 @@ function summary(data){
       case "documents":add("故事文件",rows.length);break;
       case "saves":add("劇情存檔",rows.length);break;
       case "runs":add("劇本殺存檔",rows.length);break;
+      case "originals":add("劇本殺原稿",rows.length);break;
     }
   }
   add("本機資料項目",data.local.length+data.session.length+data.dbs.reduce((n,db)=>n+db.stores.reduce((a,t)=>a+t.entries.length,0),0));
@@ -684,7 +686,7 @@ function relocate(data,target){
     if(Array.isArray(rows))for(const row of rows)if(row&&typeof row==="object")row[field]??=target.owner;
   }
   function localRecord(k,raw,name){
-    if(k===apiKey||k.startsWith(notePrefix)||k===app+":phone-notes-settings")return raw;
+    if(k===apiKey||k===novelDB+"-writing"||k.startsWith(notePrefix)||k===app+":phone-notes-settings")return raw;
     if(k.startsWith(journalPrefix)){
       // Only the folder carries account ownership. Keep text, comment
       // threads, member IDs, checklist state and quoted drafts verbatim.
@@ -766,6 +768,9 @@ function relocate(data,target){
   for(const db of data.dbs){
     const p=dbPath(db.name,source);
     db.name=(sharedDb(p.k)?"":accountPrefix(target))+p.bare;
+    // The shelf, originals and runs reference each other, never login IDs.
+    // Even an exact account-shaped string may be part of the author's text.
+    if(p.k===novelDB)continue;
     for(const tab of db.stores){
       const ig=tab.name==="accounts",rows=new Map();
       const primary=id=>active(Array.isArray(id)?id[0]:id);
@@ -807,20 +812,45 @@ function setupStores(db,spec){
     if(name==="originals")table.createIndex("byTitle","title");
   }
 }
+// A v1 restore into an existing v2 library skips the reader's upgrade event.
+// Mirror its original collection in the same write as the runs and shelf.
+// A v2 archive may intentionally omit deleted originals. Leave it untouched.
+function restoredTables(kind,next,version){
+  if(kind!==novelDB||next?.version!==1||version!==2)return next?.stores;
+  const runs=next.stores.find(t=>t.name==="runs"),byId=new Map(runs.entries);
+  const shelf=next.stores.find(t=>t.name==="shelf").entries.slice();
+  const originals=[],seen=new Map();
+  const queue=shelf.filter(([,row])=>!row.book).sort((a,b)=>a[1].updated-b[1].updated);
+  for(const [id,row] of queue.reverse()){
+    const run=byId.get(id);
+    if(run?.book||typeof run?.script!=="string"||run.script.length>60000)continue;
+    const script=run.script.trim().replace(/\r\n?/g,"\n");
+    if(!script)continue;
+    const title=String(row.title||"").trim().slice(0,80)||"未命名劇本";
+    if(!seen.has(title))seen.set(title,new Set());
+    if(seen.get(title).has(script))continue;
+    seen.get(title).add(script);
+    const original="original-"+crypto.randomUUID();
+    originals.push([original,{id:original,title,script}]);
+    shelf.push([original,{id:original,kind:"original",title,size:script.length,updated:row.updated||Date.now()}]);
+  }
+  return [runs,{name:"shelf",entries:shelf},{name:"originals",entries:originals}];
+}
 // One transaction per database. Avoid clearing shared databases or stores,
 // even when restoring a backup with no entries in this particular store.
 async function writeDatabase(name,next,previous,s){
   const databaseName=name;
-  const {spec}=dbPath(name,s);
+  const {spec,k}=dbPath(name,s);
   const db=await open(name,Math.max(next?.version||1,previous?.version||1),db=>setupStores(db,spec));
   try{
     assertDB(db,spec);
+    const tables=restoredTables(k,next,db.version);
     const names=storesFor(spec,db.version).map(([key])=>key);
     await transact(db,names,"readwrite",tx=>{
       for(const name of names){
         const st=tx.objectStore(name),field=shareField(name);
         const rows=new Map();
-        for(const [id,value] of next?.stores.find(tab=>tab.name===name)?.entries||[]){
+        for(const [id,value] of tables?.find(tab=>tab.name===name)?.entries||[]){
           const row=visibleValue(name,value,s);
           rows.set(JSON.stringify(id),[id,row]);
         }
