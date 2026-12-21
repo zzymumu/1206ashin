@@ -23,6 +23,21 @@
       ]
     },
     {
+      "id": "ashin-20261220-shanghai-thanks",
+      "member": "ashin",
+      "date": "2026-12-20",
+      "published": "2026-12-20",
+      "text": "阿信在上海首場《昨日重現》活動後發文，感謝在攝氏3度的寒天趕來的各地歌迷，約大家跨年再到電影院一起唱到2027年。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5378351239795984.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "ashin-20261219-radish-cake-cinema",
       "member": "ashin",
       "date": "2026-12-19",
@@ -1390,6 +1405,30 @@
       ]
     },
     {
+      "id": "monster-20260704-plane-stage-memory",
+      "member": "monster",
+      "date": "2026-07-04",
+      "published": "2026-07-05",
+      "text": "怪獸在大巨蛋回顧2000年《十萬青年站出來》巡演，最記得當時開唱有飛機從上方飛過。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2460"
+      ]
+    },
+    {
+      "id": "monster-20260703-crowd-score",
+      "member": "monster",
+      "date": "2026-07-03",
+      "published": "2026-07-04",
+      "text": "怪獸依照石頭提議替大巨蛋的尖叫聲打了60分，阿信說一萬分就唱〈愛你一萬年〉，怪獸聽完歡呼只加了2分，最後大家真的唱了。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2458"
+      ],
+      "to": [
+        "stone",
+        "ashin"
+      ]
+    },
+    {
       "id": "monster-20260531-guitar",
       "member": "monster",
       "date": "2026-05-31",
@@ -1465,6 +1504,19 @@
       ]
     },
     {
+      "id": "guanyou-20260430-leaning-joke",
+      "member": "guanyou",
+      "date": "2026-04-30",
+      "published": "2026-04-30",
+      "text": "冠佑在北京鳥巢看怪獸朝左右觀眾彎腰，哪邊歡呼較大就往哪邊彎，便打趣他是不是閃到腰了。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2403"
+      ],
+      "to": [
+        "monster"
+      ]
+    },
+    {
       "id": "masa-20260401-candle",
       "member": "masa",
       "date": "2026-04-01",
@@ -1507,6 +1559,19 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5267054271924625.html"
+      ]
+    },
+    {
+      "id": "stone-20260122-accusefive-collab-report",
+      "member": "stone",
+      "date": "2026-01-22",
+      "published": "2026-01-22",
+      "text": "石頭與瑪莎合作告五人〈快樂的事記不起〉，官方公開兩人曾在艾比路錄音室即興合奏，石頭彈帶切分節奏的吉他，瑪莎負責貝斯。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2346"
+      ],
+      "to": [
+        "masa"
       ]
     },
     {
@@ -1659,6 +1724,31 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5233901932906702.html"
+      ]
+    },
+    {
+      "id": "monster-20251113-number-one-solo",
+      "member": "monster",
+      "date": "2025-11-13",
+      "published": "2025-11-13",
+      "text": "怪獸在微博分享〈叫我第一名〉的Solo，還附了一個戴墨鏡的表情。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5232638605920194.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "monster-20251013-tiger-live-guitar",
+      "member": "monster",
+      "date": "2025-10-13",
+      "published": "2025-10-15",
+      "text": "怪獸特地來公司陪蕭秉治直播，彈吉他讓他唱〈天使〉與〈外人〉，兩人還聊起六年前巡演時和台下觀眾不到一公尺的距離。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2269"
       ]
     },
     {
@@ -1880,6 +1970,36 @@
       ]
     },
     {
+      "id": "monster-20250106-rainproof-guitar",
+      "member": "monster",
+      "date": "2025-01-06",
+      "published": "2025-01-06",
+      "text": "怪獸回憶和歌迷淋雨一起唱歌的時光，笑說自己和歌迷都能淋雨，只有他的吉他不防水。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5119851176398526.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20241125-shanghai-song-requests",
+      "member": "masa",
+      "date": "2024-11-25",
+      "published": "2024-11-25",
+      "text": "瑪莎在上海11場巡演結束後發文說點歌時間很有趣，謝謝大家關注〈被廝守〉，還笑說唱完已沒力氣逛街了。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5104440142987714.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20241024-account-joke",
       "member": "masa",
       "date": "2024-10-24",
@@ -1887,6 +2007,21 @@
       "text": "瑪莎突然在微博問大家，貼文到底要怎麼發，才不會看起來像被盜帳號或仿冒帳號。",
       "sources": [
         "https://www.sina.cn/news/detail/5093034117828945.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20240930-jonathan-lee-listening",
+      "member": "masa",
+      "date": "2024-09-30",
+      "published": "2024-09-30",
+      "text": "瑪莎分享李宗盛《有歌之年》的演出，笑說自己沒上班的時候就想聽別人唱歌，還特別謝謝大哥。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5084097354926035.html"
       ],
       "social": {
         "platform": "weibo",
@@ -1955,6 +2090,21 @@
       }
     },
     {
+      "id": "monster-20231104-k6-guitar-call",
+      "member": "monster",
+      "date": "2023-11-04",
+      "published": "2023-11-04",
+      "text": "怪獸分享劉家凱的個人專輯，回想自己某次剛下演唱會舞台就接到他的電話，不知不覺答應一起彈吉他。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4964374278309991.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "repost"
+      }
+    },
+    {
       "id": "masa-20230720-shenyang-cable-joke",
       "member": "masa",
       "date": "2023-07-20",
@@ -1981,6 +2131,21 @@
       "social": {
         "platform": "weibo",
         "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230704-hush-golden-melody",
+      "member": "masa",
+      "date": "2023-07-04",
+      "published": "2023-07-04",
+      "text": "瑪莎在HUSH拿到金曲獎最佳華語男歌手後，以製作人身分感謝所有參與專輯的夥伴，說當晚沒哭，事後靜下來回想才感動落淚。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4919595892475550.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
         "action": "post"
       }
     },
@@ -2059,6 +2224,16 @@
       "text": "石頭在外送合作的公開訪談中分享宵夜偏好，喜歡酥脆的油條配豆漿。",
       "sources": [
         "https://www.bin-music.com.tw/news/1577"
+      ]
+    },
+    {
+      "id": "stone-20210120-only-mv-piano-report",
+      "member": "stone",
+      "date": "2021-01-20",
+      "published": "2021-01-20",
+      "text": "石頭在1月20日公開的訪談中談到演出告五人〈唯一〉MV，為詮釋彈琴場面向老師請教，還買了電鋼琴練習，片中的手寫字也由他親筆寫下。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1307"
       ]
     }
   ]
