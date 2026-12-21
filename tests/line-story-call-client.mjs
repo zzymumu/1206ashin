@@ -7,7 +7,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const lead=html.includes('data-phone="1128"')?'monster':'chen';
 const hour=3600000;
 function fn(name){
-  const start=html.search(new RegExp('^ +(?:async )?function '+name+'\\(','m'));
+  const start=name==='lineMessageRow'?html.lastIndexOf('  function lineMessageRow('):html.search(new RegExp('^ +(?:async )?function '+name+'\\(','m'));
   assert.notEqual(start,-1,name);
   const eol=html.indexOf('\n',start);
   return html.slice(start,html[eol-1]==='}'?eol:html.indexOf('\n  }',eol)+4);
@@ -16,6 +16,8 @@ const source=[
   html.match(/const lineWindowKey=.*?;/)[0],
   ...['normalizeLineCallSettings','lineOwnsExperience','lineOwnedRows','lineProactiveLegacyCooldownDelay',
     'lineStoryCallEligible','lineQueueStoryCall','lineTryStoryCall','lineClearIncomingCall','lineIncomingCallHtml',
+    'lineUnansweredIncoming','lineCallSummary','lineLogIncomingResult','lineSaveIncomingChat',
+    'lineDeclineText','lineReplyToDecline','lineProactiveCorpusStage','lineCallLogRowHtml','lineMessageRow','lineMessagePreview',
     'showLineIncomingCall','finishLineIncomingCall','acceptLineIncomingCall','lineIsInDoNotDisturb',
     'lineDoNotDisturbEndDelay','scheduleLineIncomingCall','startLineVoiceCall','requestLineCallGreeting',
     ...(lead==='chen'?['scheduleLineIncomingCallCore']:[])].map(fn)
@@ -69,6 +71,12 @@ function phone(){
     getLineDeviceDateTime:noop,lineMonsterVoiceMemoriesForPrompt:()=>[],lineChenVoiceMemoriesForPrompt:()=>[],
     lineStorySettingsForApi:()=>({}),lineStoryForReply:()=>({}),lineExperience:()=>'',buildLineApiHistory:rows=>rows,
     async requestLineCallApi(url,data){requests.push(data);return {reply:'我在，慢慢講。'}},
+    lineView:'chat',activeLineTab:'chat',crypto,archives:[],alerts:[],saves:[],lineIcons:{call:'phone'},
+    lineMessageTime:()=> '12:05',lineCharacterAvatarHtml:()=>'<img>',lineHasQueued:()=>false,
+    lineAddCharacterUnread:()=>{},lineRefreshDirect:noop,lineMonsterMemoriesForPrompt:()=>[],lineChenMemoriesForPrompt:()=>[],
+    async appendLineCallHistoryRecord(row){c.archives.push(row)},
+    async lineSaveTurn(id,chat){assert.equal(id,lead);c.saves.push(chat.messages.slice())},
+    lineShowCharacterMessageNotification(id,text,force,count){c.alerts.push([id,text,force,count])},
     messages,rings,toasts,requests,
     turn(){
       const row={role:'user',roleOwner:c.rolePlayerScope(),type:'text',content:'我剛從醫院出來',time:now,id:'m'+(++serial)};
@@ -211,4 +219,100 @@ test('a scheduled slot due during a story ring is fulfilled once, without a seco
     assert.equal(c.rings.length,2);
     assert.ok(c.lineRingingContext.storyTurn);
   }
+});
+
+test('declining from another room records the caller, then posts just one scoped text',async()=>{
+  for(const story of [true,false]){
+    const c=phone();
+    c.lineStore.chats.other={messages:[]};
+    c.messages.push({role:'user',roleOwner:'player:b',content:'other owner',time:c.Date.now()},
+      {role:'user',roleOwner:'player:a',content:'withdrawn',withdrawn:true,time:c.Date.now()});
+    if(story){c.queue();c.advance()}else{c.turn();c.showLineIncomingCall()}
+    c.finishLineIncomingCall('declined');
+    c.finishLineIncomingCall('declined');
+    c.finishLineIncomingCall('missed');
+    const card=c.messages.at(-1);
+    assert.equal(c.saves.length,1);
+    assert.equal(c.archives.length,1);
+    assert.equal(c.archives[0].callRecording.length,0);
+    assert.equal(c.archives[0].roleOwner,'player:a');
+    assert.equal(card.callArchiveId,c.archives[0].id);
+    assert.equal(c.lineMessagePreview(card),'已拒絕');
+    const markup=c.lineMessageRow(card,3);
+    assert.match(markup,/declined.*已拒絕.*語音通話.*12:05/);
+    assert.doesNotMatch(markup,/00:00|通話結束/);
+    assert.equal(c.requests.length,0);
+    c.advance(4500);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(c.requests.length,1);
+    const req=c.requests[0];
+    assert.equal(req.characterId,lead);
+    assert.equal(req.voiceReplyMode,false);
+    assert.equal(req.lineStoryCallEligible,false);
+    assert.equal(req.storySettings[lead==='monster'?'outputMode':'interactionMode'],'line');
+    assert.equal(req.messages.at(-1).content.includes('剛才私聊'),story);
+    assert.match(req.messages.at(-1).content,/沒接通/);
+    assert.match(JSON.stringify(req.messages),/我剛從醫院出來/);
+    assert.doesNotMatch(JSON.stringify(req.messages),/other owner|withdrawn/);
+    assert.equal(c.messages.at(-1).callReactionId,card.callArchiveId);
+    assert.equal(c.messages.at(-1).role,'assistant');
+    assert.equal(c.saves.length,2);
+    assert.deepEqual(c.alerts,[[lead,'我在，慢慢講',false,1]]);
+    assert.equal(c.lineStore.chats.other.messages.length,0);
+    assert.equal(c.lineActiveCharacterId,'other');
+    c.advance(41000);
+    assert.equal(c.archives.length,1);
+    assert.equal(c.alerts.length,1);
+  }
+});
+
+test('letting it ring or disabling incoming calls never sends a rejection response',async()=>{
+  for(const disable of [false,true]){
+    const c=phone();
+    c.queue();c.advance();
+    if(disable)c.finishLineIncomingCall('disabled');
+    c.advance(50000);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(c.archives.length,disable?0:1);
+    assert.equal(c.requests.length,0);
+    assert.equal(c.alerts.length,0);
+    if(!disable){
+      const row=c.messages.at(-1);
+      assert.match(c.lineMessageRow(row,2),/missed.*未接來電/);
+      assert.equal(c.lineMessagePreview(row),'未接來電');
+    }
+  }
+});
+
+test('stale responses do not cross owners, stories, resets, new texts or redials',async()=>{
+  for(const change of [c=>c.lineFixedOwner='player:b',c=>c.story='two',c=>c.reset=1,
+    c=>c.turn(),c=>c.lineCallActive=true,c=>c.StoryPhone.leaving=true,c=>c.lineHasQueued=()=>true]){
+    for(const before of [true,false]){
+      const c=phone();
+      let release;
+      c.requestLineCallApi=()=>new Promise(r=>{release=r});
+      c.queue();c.advance();c.finishLineIncomingCall('declined');
+      if(before)change(c);
+      c.advance(4100);
+      assert.equal(!!release,!before);
+      if(!before){change(c);release({reply:'too late'})}
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(c.alerts.length,0);
+      assert.equal(c.saves.length,1);
+      assert.ok(!c.messages.some(m=>m.callReactionId));
+    }
+  }
+});
+
+test('outages, control markers and repeated text use a different short local reply',async()=>{
+  const c=phone();
+  for(const value of [null,'[[LINE_CALL_NOW]]','（來電事件）']){
+    c.requestLineCallApi=async()=>{if(value===null)throw Error('offline');return {reply:value}};
+    c.queue();c.advance();c.finishLineIncomingCall('declined');c.advance(4000);
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  const texts=c.alerts.map(a=>a[1]);
+  assert.equal(new Set(texts).size,3);
+  assert.ok(texts.every(text=>text.length>2&&!/來電事件|LINE_CALL_NOW|。/.test(text)));
+  assert.notEqual(c.lineDeclineText(texts.at(-1),c.messages,'friends'),texts.at(-1));
 });

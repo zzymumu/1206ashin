@@ -87,3 +87,26 @@ test('embedded calls must be archived before clearing, with no silent loss on fa
   assert.equal(after.prompt(),'');
   assert.equal(after.chat.messages.length,0);
 });
+
+test('unanswered calls rebuild exactly once, keep their status, and never displace audio',async()=>{
+  const db={row:{records:Array.from({length:100},(_,i)=>record('saved-'+i,i+1))}};
+  const d=device(db,150);
+  await d.load();
+  for(const [i,callOutcome] of ['已拒絕','未接來電'].entries()){
+    await d.append({id:'ring-'+i,roleOwner:owner,memoryEpoch:150,characterId:lead,
+      callOutcome,time:200+i,callRecording:[],callDurationSeconds:0});
+  }
+  const reloaded=device(db,150);
+  await reloaded.load();
+  assert.equal(reloaded.ctx.lineCallHistory.filter(row=>row.callRecording.length).length,100);
+  assert.equal(reloaded.chat.messages.length,2);
+  assert.equal(reloaded.chat.messages[0].content,'已拒絕');
+  assert.equal(reloaded.chat.messages[1].callOutcome,'未接來電');
+  assert.equal(reloaded.prompt(),'');
+  const reopened=device(db,150,reloaded.chat.messages);
+  await reopened.load();
+  assert.equal(reopened.chat.messages.length,2);
+  const reset=device(db,250);
+  await reset.load();
+  assert.equal(reset.chat.messages.length,0);
+});

@@ -407,6 +407,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .line-call-log-title{font-size:12px;font-weight:650}
 .line-call-log-duration{margin-left:auto;color:#6f7a82;font-size:12px;font-variant-numeric:tabular-nums}
 .line-call-log-time{font-size:9px;color:#78858e}
+.line-root .line-call-log-row.line-unanswered{padding:0;gap:6px;align-items:flex-end;flex-wrap:nowrap}
+.line-root .line-unanswered.declined{flex-direction:row-reverse}
+.line-root .line-unanswered .line-message-avatar{align-self:flex-start;margin-right:2px}
+.line-call-notice{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:min(208px,62%);min-width:0;padding:12px 14px;border-radius:18px;background:var(--line-bubble,#fff);color:var(--line-ink,#131416)}
+.declined .line-call-notice{background:var(--line-own,#91e674);color:var(--line-on-own,#131416)}
+.line-call-notice-icon{display:grid;place-items:center;flex:none;border-radius:50%;width:42px;height:42px;background:#80808024}
+.declined .line-call-notice-icon{background:#0000000e}
+.line-call-notice-icon svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+.line-call-notice strong,.line-call-notice small{display:block;line-height:1.38}
+.line-call-notice strong{font-size:16px;font-weight:600}
+.line-call-notice small{font-size:12px;opacity:.72;margin-top:1px}
+.line-root .line-unanswered .line-call-log-time{white-space:nowrap;margin-bottom:2px}
 .line-call-history-page{box-sizing:border-box;padding:12px 14px 88px;max-width:760px;margin:0 auto}
 .line-call-history-count{padding:4px 2px 12px;color:#87919a;font-size:11px}
 .line-call-history-item{display:flex;flex-direction:column;gap:11px;padding:14px 13px;margin:0 0 11px;border:1px solid #e9edf0;border-radius:16px;background:#fff;box-shadow:0 2px 8px #273b4b08}
@@ -6164,8 +6176,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const historyMessages=Array.isArray(sourceMessages)?sourceMessages:lineState.messages;
     const messageLimit=Number.isFinite(Number(maxMessages))?Math.max(2,Math.min(600,Math.floor(Number(maxMessages)))):600;
     const charLimit=Number.isFinite(Number(maxChars))?Math.max(1000,Math.min(90000,Math.floor(Number(maxChars)))):90000;
-    historyMessages.filter(message=>message.type!=="call"&&message.type!=="transfer"&&!["failed","pending","sending"].includes(message.deliveryStatus)&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
-      const content=lineApiContent(message);
+    historyMessages.filter(message=>(message.type!=="call"||message.callOutcome==="已拒絕"||message.callOutcome==="未接來電")&&message.type!=="transfer"&&!["failed","pending","sending"].includes(message.deliveryStatus)&&!isLineVoiceScaffoldMessage(message)).forEach(message=>{
+      const content=message.type==="call"
+        ?(message.callOutcome==="已拒絕"?"（你打給她的 LINE 來電被按掉，沒有接通，原因不明）":"（你打給她的 LINE 來電響到逾時，沒有接通）")
+        :lineApiContent(message);
       // A first-ever purchase alert or delivery can precede the player's first text.
       // Give this event a neutral opening so the user-first history filter keeps it.
       if(message.role==="assistant"&&(message.purchaseNotice||message.purchaseContext)&&
@@ -7048,6 +7062,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(message.type==="music")return "分享了一首歌 ♫";
     if(message.type==="sticker")return "貼圖";
     if(message.type==="voice")return "語音訊息";
+    if(message.type==="call"&&lineUnansweredIncoming(message))return message.callOutcome;
     if(message.type==="call")return (message.callOutcome||"語音通話")+" · "+formatLineCallDuration(message.callDurationSeconds);
     if(message.type==="transfer")return "轉帳 NT$ "+lineFormatTWD(message.transfer?.amount||0);
     if(message.type==="commerce")return "分享了商品："+String(message.commerce?.title||"商品連結");
@@ -13054,6 +13069,19 @@ function linePageHtml(){
       return {id,records:lineMergeFixedRows(backup,records,LINE_CALL_CHARACTER_ID,0),updatedAt:Date.now()};
     });
   }
+  function lineUnansweredIncoming(record){
+    return record.callOutcome==="已拒絕"||record.callOutcome==="未接來電";
+  }
+  function lineCallSummary(record){
+    return {roleOwner:record.roleOwner??rolePlayerScope(),id:"line-call-summary-"+record.id,role:"assistant",type:"call",
+      content:lineUnansweredIncoming(record)?record.callOutcome:"通話結束",callOutcome:record.callOutcome||"通話結束",
+      callDurationSeconds:record.callDurationSeconds,time:record.time,callArchiveId:record.id};
+  }
+  // Unanswered rings must not evict recordings from the existing 100-call archive.
+  function lineRecentCalls(rows){
+    let unanswered=0,other=0;
+    return rows.sort((a,b)=>b.time-a.time).filter(row=>lineUnansweredIncoming(row)?++unanswered<=100:++other<=100);
+  }
   function normalizeLineCallHistoryRecord(record,index){
     const source=record&&typeof record==="object"?record:{};
     const turns=Array.isArray(source.callRecording)?source.callRecording.slice(0,80):[];
@@ -13161,7 +13189,7 @@ function linePageHtml(){
         seen.add(signature);
         merged.push(normalized);
       }
-      lineCallHistory=merged.sort((a,b)=>b.time-a.time).slice(0,100);
+      lineCallHistory=lineRecentCalls(merged);
       // Do not replace embedded recordings with summaries on a failed write.
       if(migrated.length)await writeLineCallHistoryStore(storageId,lineCallHistory);
       const reset=lineStoryMemoryResetAt();
@@ -13170,19 +13198,7 @@ function linePageHtml(){
       const summaryByArchiveId=new Map(existingSummaries.map(message=>[String(message.callArchiveId),message]));
       const missingSummaries=lineCallHistory.filter(record=>lineCallInCurrentStory(record,reset)&&!summaryByArchiveId.has(String(record.id)));
       const nextSummaries=existingSummaries.slice();
-      for(const record of missingSummaries){
-        nextSummaries.push({
-          roleOwner:record.roleOwner??rolePlayerScope(),
-          id:"line-call-summary-"+record.id,
-          role:"assistant",
-          type:"call",
-          content:"通話結束",
-          callOutcome:record.callOutcome||"通話結束",
-          callDurationSeconds:record.callDurationSeconds,
-          time:record.time,
-          callArchiveId:record.id
-        });
-      }
+      for(const record of missingSummaries)nextSummaries.push(lineCallSummary(record));
       if(legacyCalls.length||missingSummaries.length){
         chat.messages=currentMessages.filter(message=>!message||message.type!=="call"||!!message.callArchiveId).filter(message=>!message||message.type!=="call").concat(nextSummaries).sort((a,b)=>(Number(a.time)||0)-(Number(b.time)||0));
         lineStore.chats[chatId]=chat;
@@ -13204,11 +13220,12 @@ function linePageHtml(){
     });
     return lineCallHistoryLoading;
   }
-  async function appendLineCallHistoryRecord(record){
+  async function appendLineCallHistoryRecord(record,scope){
     await hydrateLineCallHistory();
+    if(scope&&(StoryPhone.leaving||scope!==lineWindowKey()||record.roleOwner!==rolePlayerScope()))return;
     if(lineCallHistoryError)throw Error(lineCallHistoryError);
     const normalized=normalizeLineCallHistoryRecord(record,lineCallHistory.length);
-    lineCallHistory=[normalized,...lineCallHistory.filter(item=>item.id!==normalized.id)].sort((a,b)=>b.time-a.time).slice(0,100);
+    lineCallHistory=lineRecentCalls([normalized,...lineCallHistory.filter(item=>item.id!==normalized.id)]);
     const savedWithAudio=await saveLineCallHistory();
     if(!savedWithAudio&&normalized.callRecording.some(turn=>lineCallRecordingAudioSegments(turn.audio).length>0)){
       showToast("通話文字已保存，但瀏覽器儲存空間無法保存原聲");
@@ -13228,7 +13245,8 @@ function linePageHtml(){
     const playbackActive=lineCallRecordPlaybackMessageIndex===index;const replayLabel=playbackActive&&lineCallRecordPlaybackState==="loading"?"準備中…":playbackActive&&lineCallRecordPlaybackState==="playing"?"Ⅱ 暫停回放":playbackActive&&lineCallRecordPlaybackState==="paused"?"▶ 繼續回放":"▶ 播放角色原聲";const replay=hasAudio?'<button type="button" class="line-call-history-replay" data-line-call-record-play="'+index+'"'+(playbackActive&&lineCallRecordPlaybackState==="loading"?" disabled":"")+'">'+replayLabel+'</button>':(record.callAudioUnavailable?'<span class="line-call-history-no-audio">角色原聲未保存</span>':"");
     const date=record.time?new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(record.time)):"時間不詳";
     const status=record.callOutcome||"已接通";
-    return '<article class="line-call-history-item"><div class="line-call-history-head">'+lineCharacterAvatarHtml(characterId,"line-call-history-avatar")+'<div class="line-call-history-copy"><strong class="line-call-history-name">'+lineEscape(lineDisplayNameFor(characterId))+'</strong><span class="line-call-history-date">'+lineEscape(date)+'</span></div><strong class="line-call-history-duration">'+formatLineCallDuration(record.callDurationSeconds)+'</strong></div><div class="line-call-history-status">'+lineIcons.call+'<span>語音通話</span><span>·</span><strong>'+lineEscape(status)+'</strong></div><div class="line-call-history-actions">'+replay+'</div>'+details+'</article>';
+    const duration=lineUnansweredIncoming(record)?"":'<strong class="line-call-history-duration">'+formatLineCallDuration(record.callDurationSeconds)+'</strong>';
+    return '<article class="line-call-history-item"><div class="line-call-history-head">'+lineCharacterAvatarHtml(characterId,"line-call-history-avatar")+'<div class="line-call-history-copy"><strong class="line-call-history-name">'+lineEscape(lineDisplayNameFor(characterId))+'</strong><span class="line-call-history-date">'+lineEscape(date)+'</span></div>'+duration+'</div><div class="line-call-history-status">'+lineIcons.call+'<span>語音通話</span><span>·</span><strong>'+lineEscape(status)+'</strong></div><div class="line-call-history-actions">'+replay+'</div>'+details+'</article>';
   }
   function lineCallHistoryPage(){
     const loadedForCurrentStory=lineCallHistoryLoaded&&lineCallHistoryLoadedId===lineCallHistoryStorageId();
@@ -13237,6 +13255,14 @@ function linePageHtml(){
   }
 
   function lineCallLogRowHtml(message,index){
+    if(lineUnansweredIncoming(message)){
+      const declined=message.callOutcome==="已拒絕";
+      const avatar=declined?"":lineCharacterAvatarHtml(LINE_CALL_CHARACTER_ID,"line-message-avatar");
+      return '<div class="line-call-log-row line-unanswered '+(declined?'declined':'missed')+'">'+avatar+
+        '<div class="line-call-notice"><span class="line-call-notice-icon" aria-hidden="true">'+lineIcons.call+'</span>'+
+        '<span><strong>'+lineEscape(message.callOutcome)+'</strong><small>語音通話</small></span></div>'+
+        '<span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
+    }
     const title="通話結束";
     return '<div class="line-call-log-row"><div class="line-call-log-card"><span class="line-call-log-icon">'+lineIcons.call+'</span><span class="line-call-log-title">'+title+'</span><span class="line-call-log-duration">'+formatLineCallDuration(message.callDurationSeconds)+'</span></div><span class="line-call-log-time">'+lineMessageTime(message.time)+'</span></div>';
   }
@@ -13513,11 +13539,12 @@ function linePageHtml(){
   }
 
 
-    async function requestLineCallApi(url,payload,timeoutMs,fallbackMessage){
+    async function requestLineCallApi(url,payload,timeoutMs,fallbackMessage,options){
     const controller=new AbortController();
     const timeoutId=setTimeout(()=>controller.abort(),timeoutMs||25000);
     try{
-      const requestPayload=url===LINE_API_URL?{...payload,...await linePersonaPayload([payload.characterId||LINE_CALL_CHARACTER_ID],payload.messages?.at(-1)?.content),...await lineApiRequestContext(lineActiveStoryId)}:payload;
+      const requestPayload=url===LINE_API_URL?{...payload,...await linePersonaPayload([payload.characterId||LINE_CALL_CHARACTER_ID],options?.query??payload.messages?.at(-1)?.content),...await lineApiRequestContext(lineActiveStoryId)}:payload;
+      if(options?.current&&!options.current())return;
       const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestPayload),signal:controller.signal});
       let data={};try{data=await response.json()}catch(_){}
       if(!response.ok)throw new Error(data.error||fallbackMessage||"連線暫時不穩定，請再試一次");
@@ -13672,10 +13699,93 @@ function linePageHtml(){
       lineStore.callSettings=settings;
       saveLineMetadata();
     }
-    if(outcome==="declined")showToast("妳拒接了"+lineLeadName()+"的來電");
-    if(outcome==="missed")showToast(lineLeadName()+"的來電未接聽");
+    if(outcome==="declined"||outcome==="missed")lineLogIncomingResult(context,outcome);
     if(outcome!=="accepted")scheduleLineIncomingCall();
     return context;
+  }
+  // A ring belongs to the caller's DM even when the player has another app open.
+  function lineLogIncomingResult(context,outcome){
+    const id=LINE_CALL_CHARACTER_ID,chat=lineStore.chats[id],owner=rolePlayerScope();
+    if(!lineHistoryLoaded||lineFixedOwner!==owner||!Array.isArray(chat?.messages))return;
+    try{roleCheckScope(roleKey())}catch{return}
+    const time=Date.now(),declined=outcome==="declined";
+    const record={roleOwner:owner,memoryEpoch:lineStoryMemoryResetAt(),characterId:id,
+      id:"line-incoming-"+crypto.randomUUID(),time,callOutcome:declined?"已拒絕":"未接來電",callDurationSeconds:0,callRecording:[]};
+    const summary=lineCallSummary(record);
+    chat.messages.push(summary);
+    if(lineActiveCharacterId===id)lineState=chat;
+    lineSaveIncomingChat(chat,context.scope);
+    appendLineCallHistoryRecord(record,context.scope).catch(error=>{
+      if(context.scope===lineWindowKey()&&!StoryPhone.leaving)showToast(error.message||"通話記錄未能儲存");
+    });
+    const viewing=activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id&&!document.hidden;
+    if(!declined&&!viewing)lineAddCharacterUnread(id,1);
+    if(viewing)lineRefreshDirect(id,true);
+    else if(declined&&activeApp==="line"&&lineView==="tabs"&&["home","chat"].includes(activeLineTab))renderLine();
+    if(declined){
+      if(!viewing)showToast("妳拒接了"+lineLeadName()+"的來電");
+      setTimeout(()=>lineReplyToDecline(chat,summary,context).catch(error=>console.warn("LINE 來電回覆未完成",error)),1800+Math.floor(Math.random()*1600));
+    }else if(!viewing)showToast(lineLeadName()+"的來電未接聽");
+  }
+  function lineSaveIncomingChat(chat,scope){
+    const id=LINE_CALL_CHARACTER_ID;
+    lineSaveTurn(id,chat).catch(()=>{
+      if(StoryPhone.leaving||scope!==lineWindowKey()||lineStore.chats[id]!==chat)return;
+      lineHistoryFallback=true;
+      saveLineMetadata();
+    });
+  }
+  function lineDeclineText(raw,rows,stage){
+    const recent=new Set(rows.filter(m=>m.role==="assistant").slice(-16).map(m=>m.content));
+    const text=typeof raw==="string"?raw.trim().replace(/^[「『“"]|[」』”"]$/g,"").replace(/[。.\s]+$/u,"").replace(/\s*\n+\s*/g," "):"";
+    if(text&&text.length<=80&&/\p{L}/u.test(text)&&!recent.has(text)&&
+       !/[\[\]{}【】<>*]|^(?:[（(]|旁白|系統|玩家|AI[：:]|(?:溫尚翊|陳信宏|怪獸|阿信)[：:])|來電事件|只輸出|提示詞|我再打|再撥給妳|妳真的很會欸|(?:已拒絕|未接來電|通話結束)$/u.test(text))return text;
+    const close=stage==="romantic"||stage==="dating";
+    const quiet=stage==="conflict"||stage==="reunion";
+    const choices=quiet?["我留個訊息就好，妳有空再看","那我先不打了，晚點再聊","不用急著回，等妳想說再說"]:
+      close?["剛剛有一點想聽妳的聲音，現在換妳用看的了","本來想跟妳說聲嗨，結果變成打字版的嗨了","好吧，今天的想念先用寄的 ☺️","那我小小聲打字給妳"]:
+      ["啊，好像挑錯時間了，妳先忙","那我用打的好了，妳方便再看就好","沒什麼急事，晚點再聊也可以","哈囉先放這裡，等妳有空再收"];
+    const fresh=choices.filter(t=>!recent.has(t));
+    const pool=fresh.length?fresh:choices.filter(t=>t!==rows.findLast(m=>m.role==="assistant")?.content);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  async function lineReplyToDecline(chat,summary,context){
+    const id=LINE_CALL_CHARACTER_ID;
+    // If she has already replied, the ordinary DM will see the event and answer it.
+    const current=()=>{
+      if(StoryPhone.leaving||lineStorySaveBusy||context.scope!==lineWindowKey()||lineFixedOwner!==summary.roleOwner||
+         lineStore.chats[id]!==chat||chat.messages.at(-1)?.id!==summary.id||Date.now()-summary.time>90000||
+         lineCallActive||lineCallConnecting||lineIncomingCallActive||lineHasQueued("dm:"+id)||!lineProactiveCharacterIsContact(id))return false;
+      try{roleCheckScope(roleKey());return true}catch{return false}
+    };
+    if(!current())return;
+    const rows=lineOwnedRows(chat.messages,id).filter(m=>
+      (!m.type||m.type==="text"||m.type==="story")&&!m.lineQueued&&!m.unsent&&!m.withdrawn&&!m.deleted&&!m.recalled&&!m.imageData&&!m.stickerImageData&&
+      !["pending","sending","failed","reply-failed"].includes(m.deliveryStatus)&&
+      (m.visibleTo===undefined||roleVisible(null,roleCanonicalId(id),m))).slice(-40);
+    const storySettings={...lineStoryForReply(id),interactionMode:"line"};
+    const query=rows.findLast(m=>m.role==="user")?.content||"";
+    let reply;
+    try{
+      const messages=buildLineApiHistory(rows,24,5500);
+      const prompt="（來電事件，不是她說的話。你剛主動打給她，她按掉了來電，沒接通。你不知道原因。"+
+        (context.storyTurn?"接著剛才私聊裡讓你想打電話的那件事，用打字把想說的重點說出來。":"依照你們的關係和最近的聊天，像平常一樣改用打字找她，沒線索就不要硬編來意。")+
+        "如果她已說過在做什麼就順著那件事，別再問她是不是在忙。別責怪、追問原因、催回電或重撥。台灣口語溫柔自然，可以俏皮，不要刻意撒嬌。只傳一則簡短的繁體 LINE 文字，稱她用「妳」，不用句號、旁白、動作、署名或通話狀態，和上次的反應要有變化。）";
+      if(messages.at(-1)?.role==="user")messages.at(-1).content+="\n"+prompt;
+      else messages.push({role:"user",content:prompt});
+      const data=await requestLineCallApi(LINE_API_URL,{characterId:id,messages,currentTime:getLineDeviceDateTime(),
+        storySettings,memories:lineChenMemoriesForPrompt(query,12),proactiveVoiceEligible:false,voiceRequested:false,
+        lineStoryCallEligible:false,voiceReplyMode:false},18000,"這次訊息未能送達",{current,query});
+      reply=data?.reply;
+    }catch{} // An unavailable model should still leave a short text, never a retry loop.
+    if(!current())return;
+    const content=lineDeclineText(reply,rows,lineProactiveCorpusStage(storySettings,id));
+    chat.messages.push({roleOwner:summary.roleOwner,id:"line-reply-"+summary.callArchiveId,
+      role:"assistant",type:"text",content,time:Date.now(),callReactionId:summary.callArchiveId});
+    if(lineActiveCharacterId===id)lineState=chat;
+    lineSaveIncomingChat(chat,context.scope);
+    lineRefreshDirect(id);
+    lineShowCharacterMessageNotification(id,content,false,1);
   }
   async function acceptLineIncomingCall(){
     if(!lineIncomingCallActive||lineCallConnecting)return;
@@ -22844,7 +22954,7 @@ function bshopProductCard(id,item){
     return '<div class="line-voom-comment">'+avatar+'<div class="line-voom-comment-copy"><div><strong>'+lineEscape(name)+'</strong><span>'+lineVoomDateLabel(comment.time)+'</span></div>'+replyLabel+'<p>'+lineEscape(comment.text)+'</p><div class="line-voom-comment-actions"><button type="button" class="line-voom-comment-reply-button" data-voom-action="reply-comment" data-post-id="'+lineEscape(postId)+'" data-comment-id="'+lineEscape(comment.id)+'">回覆</button></div></div></div>';
   }
   function lineMessageRow(message,index){
-    if(message.type==="call")return "";
+    if(message.type==="call")return lineUnansweredIncoming(message)?lineCallLogRowHtml(message,index):"";
     const mine=message.role==="user";
     const meta=lineMessageTime(message.time);
     const avatar=mine
