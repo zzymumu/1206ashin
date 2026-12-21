@@ -861,24 +861,50 @@ html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing input:check
 html[data-appearance="dark"] #appWindow[data-app="date"] .dt-sample {color:#d9c8b3;border-left-color:var(--dt-focus)}
 html[data-appearance="dark"] #appWindow[data-app="date"] .dt-writing [role=alert] {color:#ffac93}
 
-/* Desktop placeholder and on-demand, device-only legacy record counts. */
-#appWindow[data-app="simulator"]{
-  --paper:#faf7f0;--ink:#193f42;--edge-top:var(--paper);--edge-bottom:var(--paper);
-  background:var(--paper);color:var(--ink)
-}
+/* Interactive Fiction. Carry the reader's warm paper through both safe areas. */
 html[data-appearance="dark"] #appWindow[data-app="simulator"]{
-  --paper:#161c1c;--ink:#f6f1e6;background:var(--paper);color:var(--ink)
+  --nv-paper:#141514;--edge-top:var(--nv-paper)!important;--edge-bottom:var(--nv-paper)!important;
+  --status-tint:transparent!important;background:var(--nv-paper)!important;
 }
-.script-placeholder{display:flex;flex-direction:column;flex:1;min-height:0;align-items:center;justify-content:center;justify-content:safe center;overflow:auto;padding:20px 18px;text-align:center}
-.script-placeholder svg{width:76px;height:76px;flex:none}
-.script-placeholder h1{margin:18px 0 6px;font:600 25px/1.4 "Songti TC","Noto Serif TC",serif;letter-spacing:.1em;padding-left:.1em}
-.script-placeholder p{margin:0;font-size:15px;letter-spacing:.08em;opacity:.78}
-.script-check{width:min(100%,320px);margin:26px 0 20px;text-wrap:pretty;line-height:1.55;font-size:15px}
-.script-check strong,.script-check span,.script-check small{display:block}
-.script-check strong{font-size:18px;margin:0 0 6px}
-.script-check span{font-variant-numeric:tabular-nums;font-weight:500;margin-bottom:12px}
-.script-check small{font-size:13px;opacity:.8}
-.script-placeholder button{flex:none;min-width:158px;margin:0;background:var(--ink);color:var(--paper);border:0;border-radius:24px;min-height:44px;padding:0 24px;font-size:15px;cursor:pointer}
-.script-placeholder button:active{opacity:.75}
-.script-placeholder button:disabled{opacity:.65;cursor:wait}
-.script-placeholder button[data-check-home]{margin-top:8px;color:var(--ink);background:transparent}
+html[data-appearance="dark"] #appWindow[data-app="simulator"]>:is(.app-status-spacer,.app-homebar){background:var(--nv-paper)!important}
+html[data-appearance="dark"] #appWindow[data-app="simulator"]>.app-homebar:after{background:#f2efe8}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-app{
+  --ink:#e5e2d9;--muted:#b1b2aa;--fine:#3b3d39;--rule:#777b75;--soft:#242624;--red:#f59882;
+  background:var(--nv-paper);color-scheme:dark;
+}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-app,.nv-writing)>:is(header,footer){background:var(--nv-paper)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-writing,.nv-chat){background:var(--nv-paper)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-cover{background:var(--soft)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-link,.nv-imprint span,.nv-title i,.nv-from-start,.nv-writing>header button:last-child){color:#c9ccc4}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-lede,.nv-field){color:var(--ink)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(details.nv-form,dl){border-color:var(--fine)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-soft,.nv-phone){background:var(--soft);border-color:#535750}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-primary,.nv-send){background:#c9c9bd;color:#171915}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(button,summary):focus-visible{outline-color:#99c8ea}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(textarea,input)::placeholder{color:#a1a59d}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-writing #nv-target-words{background:var(--soft)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(select,textarea,input:not([type=checkbox]),#nv-target-words):focus{
+  background:#2d302c;border-color:#99b4a7;
+}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-writing #nv-target-words[aria-invalid=true]{border-color:var(--red)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-tuning-options button{color:var(--ink)}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-tuning-options button[aria-pressed=true]{background:#25494a;border-color:#71aba9;color:#dbf4ee}
+
+/* Chapter text, choices, feedback and messages inside the story. */
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-tip,.nv-action){background:#202a2d;color:#d1dee1;border-color:#7f9ca6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] blockquote{border-color:#78919c}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-choice b{color:#e5aa9b}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-picked{background:#233841;border-color:#83afc3}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-picked b{color:#a8d7eb}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter em:not(.nv-down){color:#80c6a6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter i{background:#393f3b}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-meter u{background:#8cb3ca}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-chat>div{background:#302f38;color:#eeeef6}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-mine>div{background:#5343b0;color:#fff}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line{background:#1a1a1a}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line small{color:#aaa}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-line>div{background:#2a2a2a;color:#fff}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] :is(.nv-line.nv-mine>div,.nv-letter.is-line.is-self .nv-letter-text){background:#6de67b;color:#000}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-alert{background:#3d2623;color:#ffb6a7}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait{background:#141514ed}
+html[data-appearance="dark"] #appWindow[data-app="simulator"] .nv-wait svg{color:#96c4e0}

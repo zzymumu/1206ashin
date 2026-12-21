@@ -31,15 +31,17 @@ test("installed iOS keyboard offset cannot displace the writing panel or hide it
   viewport.height=852;viewport.offsetTop=0;fit();
   assert.equal(classes.size,0);assert.equal(props.size,0);
 });
-test("browser viewport intersects the actual phone frame and the date editor uses the helper",()=>{
+test("browser viewport intersects the actual phone frame and both editors use the helper",()=>{
   const {viewport,props,fit}=fixture(false);
   viewport.offsetTop=104;fit();
   assert.equal(props.get("--writing-top"),"40px");
   assert.equal(props.get("--writing-height"),"480px");
   assert(html.includes("assets/writing-viewport.js?"));
-  assert(html.indexOf("assets/writing-viewport.js?")<html.indexOf("assets/date-ui.js?"));
-  assert.match(read("assets/date-ui.js"),/window\.fitWritingViewport\(/);
-  assert.match(read("assets/date-ui.css"),/height:var\(--writing-height\)/);
+  for(const name of ["date-ui","novel-simulator"]){
+    assert(html.indexOf("assets/writing-viewport.js?")<html.indexOf("assets/"+name+".js?"));
+    assert.match(read("assets/"+name+".js"),/window\.fitWritingViewport\(/);
+    assert.match(read("assets/"+name+".css"),/height:var\(--writing-height\)/);
+  }
 });
 
 test("a delayed iPhone resize makes room immediately, then respects the candidate bar and keyboard dismissal",()=>{

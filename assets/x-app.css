@@ -64,7 +64,7 @@ html #screen #appWindow[data-app="x"]>.app-homebar:after{background:var(--xt)}
 .xx-avatar:is(.xx-night,.xx-bus,.xx-cinema,.xx-sea,.xx-tower),.xx-cover:is(.xx-sea,.xx-night),.xx-img:is(.xx-night,.xx-bus,.xx-cinema,.xx-sea,.xx-tower){background-image:url(date-places.webp);background-size:201% 301%}
 .xx-night{background-position:left top}.xx-sea{background-position:right center}.xx-cinema{background-position:left center}.xx-tower{background-position:left bottom}.xx-bus{background-position:right bottom}
 .xx-coffee{background-image:url(market/cappuccino.webp)}
-.xx-stage{background-image:url(x-stage.webp)}
+.xx-stage{background-image:url(novel-scenes/stage.webp)}
 .xx-pink{background:radial-gradient(ellipse at 72% 30%,#fff8dd 9%,transparent 10%),linear-gradient(155deg,#8e79ae,#f9aaa1 45%,#fed6a5 58%,#8b7183 60%,#423044)}
 .xx-blue{background:radial-gradient(ellipse at 67% 24%,#f9e7b4 7%,transparent 8%),linear-gradient(166deg,#283f72,#9bbede 62%,#2f516d 63%,#0e1b30)}
 .xx-red{background:repeating-radial-gradient(circle,#f6d2a2 0 4%,#c63633 5% 26%,#1b1a1f 27% 37%,#333138 38% 39%)}

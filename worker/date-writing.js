@@ -1,5 +1,5 @@
 import { sceneCraft, variedReactions, physicalConflict } from "./scene-continuity.js";
-import { motionConflict } from "./date-motion.js";
+import { motionConflict } from "./novel-motion.js";
 import "../assets/date-writing.js";
 
 const {preference,styles,lengths}=globalThis.DateWriting;
