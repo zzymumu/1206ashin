@@ -8,7 +8,7 @@ import { lineTransferContext, quickTransferReply, transferInstruction, parseLine
 import { characterBallots, socialPollRequest, socialPollStates } from "./line-polls.js";
 import { dateCast, dateEvidence } from "./date-cast.js";
 import { dateOptions, dateManuscriptMessages, finishDate } from "./date-writing.js";
-import { novelTurn, retiredNovelAction } from "./novel-simulator.js";
+import { novelTurn, retiredNovelAction, worldbookLayerError } from "./novel-simulator.js";
 import { lineMemory } from "./line-memory.js";
 import { voomAction, voomResponse, privateEcho, voomAttribution, voomWindow } from "./voom.js";
 import { xFanTurn } from "./x-fans.js";
@@ -6292,6 +6292,8 @@ const lineWorker = {
       // Reject obsolete controls before a heartbeat can commit a 200 response.
       const retired=retiredNovelAction(body.novelSimulator);
       if(retired)return jsonResponse(request,{error:retired},410);
+      const invalidLayers=worldbookLayerError(body.novelSimulator);
+      if(invalidLayers)return jsonResponse(request,{error:invalidLayers},400);
       const turn=novelTurn(body.novelSimulator, (messages,maxTokens,timeoutMs,optionalExpansion) => callPlayerApi(apiConfig, messages, {
         ...(["roles","summarize"].includes(body.novelSimulator?.task)&&apiConfig.provider==="deepseek"?{temperature:0.2}:{}),
         maxTokens, jsonMode:true, singleAttempt:optionalExpansion, disableThinking:true, timeoutMs, signal:AbortSignal.timeout(timeoutMs)

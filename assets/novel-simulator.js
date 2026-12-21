@@ -118,7 +118,7 @@
       const req=id?runs.get(id):shelf.getAll();
       // Resolve renamed built-ins by stable ID without rewriting saves or changing imported titles.
       const currentTitle=row=>row?.book?{...row,title:bookOf(row.book)?.title||row.title}:row;
-      req.onsuccess=()=>done(id?currentTitle(req.result):req.result.map(currentTitle));
+      req.onsuccess=()=>done(id?currentTitle(req.result):req.result.filter(row=>row.kind!=="worldbooks").map(currentTitle));
     });
     // Check and write in the same transaction. Another tab may have advanced or deleted the run.
     const save=(item,remove=false,receipt=null)=>transact("readwrite",(runs,shelf,done,fail)=>{
@@ -157,7 +157,20 @@
         done();
       };
     },"originals");
-    return {get,save,collectOriginal,original,rememberSheet};
+    // Non-playable shelf metadata. Keep one independent default per phone
+    // and owner without changing the DB version or rewriting existing saves.
+    const settingsId="worldbooks:"+JSON.stringify([window.StoryPhone?.id,window.StoryPhone?.accountAtLaunch?.()]);
+    const defaults=(files,revision)=>transact(files?"readwrite":"readonly",(runs,shelf,done,fail)=>{
+      const req=shelf.get(settingsId);
+      req.onsuccess=()=>{
+        const record=req.result||{id:settingsId,kind:"worldbooks",rev:0,files:[]};
+        if(!files)return done(record);
+        if(record.rev!==revision)return fail("書架的世界書已在其他分頁更新，請重新開啟設定");
+        const next={id:settingsId,kind:"worldbooks",rev:revision+1,files};
+        shelf.put(next);done(next);
+      };
+    });
+    return {get,save,collectOriginal,original,rememberSheet,defaults};
   }
 
   function fresh(book="",script="",title=""){
@@ -202,16 +215,53 @@
   function setWorldBook(book,enabled,turn){
     return enabled?{...book,enabled:true,fromChapter:turn+1}:{...book,enabled:false};
   }
+  const worldPositions=[
+    ["auto","自動"],["beforeScript","劇本前"],["afterScript","劇本後"],
+    ["beforeHistory","前文之前"],["beforeAction","玩家行動前"],["afterAction","玩家行動後"]
+  ];
+  const positionOf=b=>worldPositions.some(([id])=>b.position===id)?b.position:"auto";
+  const priorityOf=b=>Number.isInteger(b.priority)&&b.priority>=0&&b.priority<=999?b.priority:100;
   function worldInput(run,query){
     const nextChapter=run.history.length+1;
     const active=activeBooks(run).filter(b=>!Number.isSafeInteger(b.fromChapter)||b.fromChapter<=nextChapter);
     if(!active.length)return {};
-    if(!globalThis.LineWorldBook?.selectBooks)throw problem("世界書尚未載入，請重新整理後再試");
-    const texts=active.map(b=>b.text);
-    const worldbook=globalThis.LineWorldBook.selectBooks(texts,query);
-    // Only complete books stay fixed. Never freeze a cue-dependent excerpt.
-    return texts.reduce((size,s)=>size+s.length+2,-2)===worldbook.length
-      ? {worldbook,worldbookFixed:true} : {worldbook};
+    const reader=globalThis.LineWorldBook;
+    if(!reader?.selectBooks)throw problem("世界書尚未載入，請重新整理後再試");
+    // Preserve the existing cached prompt and excerpt selection for untouched saves.
+    if(active.every(b=>positionOf(b)==="auto"&&priorityOf(b)===100)){
+      const texts=active.map(b=>b.text);
+      const worldbook=reader.selectBooks(texts,query);
+      return texts.reduce((size,s)=>size+s.length+2,-2)===worldbook.length
+        ? {worldbook,worldbookFixed:true} : {worldbook};
+    }
+    // Budget higher priorities first. Within each priority share the space
+    // equally, returning any unused portion from shorter books to longer ones.
+    const rows=active.map((b,i)=>({i,priority:priorityOf(b),position:positionOf(b),text:b.text}))
+      .filter(row=>typeof row.text==="string"&&row.text.trim())
+      .sort((a,b)=>b.priority-a.priority||b.i-a.i).slice(0,128);
+    const selected=[];
+    let left=8000;
+    for(let start=0;start<rows.length&&left>0;){
+      let end=start+1;
+      while(end<rows.length&&rows[end].priority===rows[start].priority)end++;
+      const group=rows.slice(start,end).sort((a,b)=>a.text.length-b.text.length);
+      for(const [i,row] of group.entries()){
+        const remaining=group.length-i;
+        const limit=Math.floor((left+2)/remaining)-2;
+        if(limit<1)continue;
+        const full=row.text.length<=limit;
+        const text=full?row.text:limit<80?row.text.slice(0,limit).replace(/[\uD800-\uDBFF]$/u,""):
+          reader.selectStyle(row.text,query,limit);
+        if(!text.replace(/[\u0000-\u001f\u007f-\u009f\u2066-\u2069]/gu,"").trim())continue;
+        const position=row.position==="auto"?(full?"beforeHistory":"beforeAction"):row.position;
+        selected.push({i:row.i,priority:row.priority,position,text});
+        left-=text.length+2;
+      }
+      start=end;
+    }
+    // Preserve book order as the global tie breaker, including across positions.
+    const worldbookLayers=selected.sort((a,b)=>a.i-b.i).map(({i,...layer})=>layer);
+    return worldbookLayers.length?{worldbookLayers}:{};
   }
   // Only the selected chapter can update this notebook. Keep one-turn
   // direction separate from action, dialogue and the persistent correction.
@@ -587,7 +637,13 @@
     };
     const nav=(title,action="home",end="")=>`<header>${button(action,glyph(action==="home"?"home":"back",22),"nv-round","",action==="home"?"回桌面":"返回")}<h1>${esc(title)}</h1><div>${end}</div></header>`;
     const writingKey=env.dbName+"-writing";
-    const writingButton=()=>button("writing","文筆","nv-round nv-pen","","本局文筆");
+    const writingButton=()=>button("writing","設定","nv-round nv-pen","","設定");
+    let bookDefaults={files:[],rev:0};
+    function newStory(...args){
+      const item=fresh(...args);
+      if(bookDefaults.files.length)item.worldbooks=bookDefaults.files.map(b=>({...b,fromChapter:1}));
+      return item;
+    }
     // Tempo belongs to the active run. A destination is a one-off direction, never character dialogue.
     const speeds=[
       ["slow","慢寫","放慢時間，細寫動作、對白和心境的變化"],
@@ -715,112 +771,101 @@
       });
       paint();get("[data-cancel]").focus?.({preventScroll:true});
     }
-    function worldLabel(){
-      const files=run.worldbooks||[];
-      return files.length?"已開啟 "+activeBooks(run).length+" / "+files.length+" 本":"上傳或管理";
-    }
-    const worldButton=()=>button("worldbooks",glyph("books",18)+"世界書<small>"+worldLabel()+"</small>"+glyph("next",14),"nv-world-open");
-    function worldPanel(opener){
-      const dialog=document.createElement("section");
-      dialog.className="nv-writing nv-worldbooks";
-      dialog.setAttribute("role","dialog");
-      dialog.setAttribute("aria-modal","true");
-      dialog.setAttribute("aria-label","本局世界書");
-      dialog.innerHTML=`<header><span></span><h1>本局世界書</h1><button type="button" data-world-done>完成</button></header>
-        <div class="nv-scroll">
-          <p class="nv-world-help">開啟後從下一章生效，重寫更早的章節也不會套用。長文會依情境選讀。關閉後不再讀取，已發生的劇情會保留。</p>
-          <div class="nv-section"><h2>世界書</h2><small data-world-count></small></div>
-          <div data-world-list></div>
-          <input hidden multiple type="file" data-world-files aria-label="選擇世界書" accept=".json,.txt,.md,.markdown,.doc,.docx,application/json,text/plain,text/markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-          <button type="button" class="nv-soft" data-world-add>${glyph("plus",17)}上傳世界書</button>
-          <p class="nv-writing-help">可一次選取多份 DOC、DOCX、TXT、MD 或 JSON，每份上限 2 MB。新檔案預設開啟，同名檔會更新內容並保留開關。${run.rev?"":"本局儲存後會一併保留。"}</p>
-          <p role="status" aria-live="polite"></p><p role="alert" hidden></p>
-        </div>`;
+    // The two tabs edit one draft. Nothing in a save changes before Apply.
+    function worldEditor(dialog,global,books,report){
       const get=q=>dialog.querySelector(q);
-      const list=get("[data-world-list]"),input=get("[data-world-files]"),status=get("[role=status]"),error=get("[role=alert]");
-      const siblings=Array.from(root.children);
-      siblings.forEach(el=>el.setAttribute("inert",""));
-      root.append(dialog);
-      let saving=false;
+      const pane=get("[data-world-pane]");
+      const first=global?1:run.history.length+1;
+      let files=books.map(b=>b.priority===undefined||b.priority===priorityOf(b)?b:{...b,priority:100});
+      let changed=false,reading=false;
+      pane.innerHTML=`
+        <p class="nv-scope">${global?"書架預設 · 新開一局時自動帶入，既有存檔不變":"本局專用 · 新開啟的書從"+chapterLabel(first)+"生效，已發生的劇情不變"}</p>
+        <div class="nv-section"><h2>${global?"書架世界書":"本局世界書"}</h2><small data-world-count></small></div>
+        <div data-world-list></div>
+        <input hidden multiple type="file" data-world-files aria-label="選擇世界書" accept=".json,.txt,.md,.markdown,.doc,.docx,application/json,text/plain,text/markdown,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <button type="button" class="nv-soft" data-world-add>${glyph("plus",17)}上傳世界書</button>
+        <p class="nv-writing-help">支援 DOC、DOCX、TXT、MD 和 JSON，每份上限 2 MB。同名檔會更新內容，保留原本的開關、位置和優先級</p>
+        <details class="nv-world-info"><summary>怎麼選位置和優先級？</summary>
+          <p>位置決定 AI 在哪裡讀到這本書。背景設定可以放在劇本前，提醒角色當下反應的內容可以放在玩家行動後</p>
+          <p>自動會把完整設定放在前文之前，依情境選讀的長文放在行動附近。開局還沒有前文或行動時，這些設定會接在劇本後</p>
+          <p>優先級可填 0～999，預設 100。設定衝突時數字大的優先，同分時以清單下方的書為準</p>
+          <p>每次最多選讀 8,000 字。自訂位置或優先級時，最多選入 128 本，優先級高的書先分配篇幅，同級共享。關閉後不再送出該書的內容</p>
+        </details>
+        <p role="status" aria-live="polite"></p>`;
+      const input=get("[data-world-files]"),list=get("[data-world-list]"),status=get("[role=status]");
       function paint(){
-        opener.querySelector("small").textContent=get("[data-world-count]").textContent=worldLabel();
-        list.innerHTML=(run.worldbooks||[]).map((b,i)=>`<div class="nv-world-row">
-          <div><strong>${esc(b.name)}</strong><small>${b.enabled?(Number.isSafeInteger(b.fromChapter)?"從"+chapterLabel(b.fromChapter)+"生效":"已開啟"):"已關閉"}</small></div>
+        const count=files.filter(b=>b.enabled).length;
+        get("[data-world-count]").textContent=files.length?"已開啟 "+count+" / "+files.length+" 本":"尚未上傳";
+        list.innerHTML=files.map((b,i)=>`<section class="nv-world-row">
+          <div><strong>${esc(b.name)}</strong><small>${!b.enabled?"已關閉":global?"新開局時開啟":Number.isSafeInteger(b.fromChapter)?"從"+chapterLabel(b.fromChapter)+"生效":"已開啟"}</small></div>
           <button type="button" data-world-toggle="${i}" role="switch" aria-checked="${!!b.enabled}" aria-label="${esc(b.name)}"><span></span></button>
           <button type="button" data-world-remove="${i}" aria-label="移除 ${esc(b.name)}">${glyph("bin",18)}</button>
-        </div>`).join("");
+          <div class="nv-world-fields">
+            <label>注入位置<select data-world-position="${i}" aria-label="${esc(b.name)} 注入位置">${worldPositions.map(([id,name])=>`<option value="${id}"${positionOf(b)===id?" selected":""}>${name}</option>`).join("")}</select></label>
+            <label>優先級<input type="number" inputmode="numeric" min="0" max="999" step="1" data-world-priority="${i}" aria-label="${esc(b.name)} 優先級" value="${esc(b.priority??100)}"></label>
+          </div>
+        </section>`).join("");
       }
-      function exit(){
-        if(saving)return;
-        dialog.remove();
-        siblings.forEach(el=>el.removeAttribute("inert"));
-        opener.focus({preventScroll:true});update();
+      const valid=()=>!reading&&!files.some(b=>b.priority!==undefined&&b.priority!==priorityOf(b));
+      function edit(event){
+        const el=event.target;
+        const field=el.hasAttribute("data-world-position")?"position":"priority";
+        const index=Number(el.dataset.worldPosition??el.dataset.worldPriority);
+        const book=files[index];
+        if(!book||reading)return;
+        const value=field==="priority"?(el.value===""?"":el.valueAsNumber):el.value;
+        if(book[field]===value)return;
+        files[index]={...book,[field]:value};
+        changed=true;
+        if(field==="priority")el.setAttribute("aria-invalid",String(priorityOf(files[index])!==value));
+        report(valid()?"":"優先級請填 0～999 的整數");
       }
-      async function apply(build,index){
-        if(saving)return;
-        saving=true;error.hidden=true;
-        status.textContent="正在更新世界書";
-        dialog.setAttribute("aria-busy","true");
-        try{
-          const worldbooks=await build();
-          if(!visible()||!dialog.isConnected)return;
-          if(view==="reader")collect();
-          const next={...run,worldbooks};
-          // A cached blank sheet belongs to its manuscript. A run-specific
-          // analysis must not become the default for another playthrough.
-          if(!run.book&&!run.history.length&&run.roleSheet)next.refreshRoles=true;
-          if(run.rev)await persist(next);
-          else run=next;
-          if(!visible()||!dialog.isConnected)return;
-          paint();
-          if(index!=null)get('[data-world-toggle="'+index+'"]')?.focus({preventScroll:true});
-          status.textContent=run.rev?"本局世界書已儲存":"已套用到這一局";
-          const note=find("[data-analysis-note]");
-          if(note&&run.refreshRoles)note.textContent=analysisNotice(false);
-        }catch(e){
-          status.textContent="";
-          error.textContent=e.explain?e.message:"更新失敗，原本的世界書已保留";
-          error.hidden=false;
-        }finally{saving=false;dialog.removeAttribute("aria-busy")}
-      }
-      dialog.addEventListener("keydown",e=>{
-        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();exit()}
-      });
-      dialog.addEventListener("click",e=>{
-        e.stopPropagation();
+      list.addEventListener("input",edit);
+      list.addEventListener("change",edit);
+      pane.addEventListener("click",e=>{
         const btn=e.target.closest("button");
-        if(!btn||saving)return;
-        if(btn.hasAttribute("data-world-done"))return exit();
+        if(!btn||reading)return;
         if(btn.hasAttribute("data-world-add"))return input.click();
         const toggle=btn.hasAttribute("data-world-toggle");
         const index=Number(toggle?btn.dataset.worldToggle:btn.dataset.worldRemove);
-        const files=run.worldbooks||[],item=files[index];
+        const item=files[index];
         if(!item)return;
-        if(!toggle&&!confirm("要從這一局移除「"+item.name+"」嗎？"))return;
-        apply(()=>toggle?files.map(b=>b===item?setWorldBook(b,!b.enabled,run.history.length):b):files.filter(b=>b!==item),index);
+        if(toggle)files[index]=setWorldBook(item,!item.enabled,first-1);
+        else{
+          if(!confirm("要從"+(global?"書架預設":"這一局")+"移除「"+item.name+"」嗎？"))return;
+          files.splice(index,1);
+        }
+        changed=true;paint();report(valid()?"":"優先級請填 0～999 的整數");
+        get('[data-world-toggle="'+index+'"]')?.focus({preventScroll:true});
       });
-      input.addEventListener("change",e=>{
+      input.addEventListener("change",async e=>{
         e.stopPropagation();
         const uploads=Array.from(input.files);input.value="";
-        if(!uploads.length||saving)return;
-        apply(async()=>{
+        if(!uploads.length||reading)return;
+        reading=true;dialog.setAttribute("aria-busy","true");list.inert=true;
+        status.textContent="正在讀取世界書";report("");
+        try{
           const reader=globalThis.LineWorldBook;
           if(!reader?.readFile)throw problem("世界書尚未載入，請重新整理後再試");
-          let files=run.worldbooks||[];
-          // Commit the selection as one unit. A failed read cannot replace an existing book.
+          const next=files.slice();
           for(const file of uploads){
             let text;
             try{text=await reader.readFile(file)}
             catch(err){throw problem(file.name+" · "+(err.message||"讀取失敗"))}
-            const enabled=files.find(b=>b.name===file.name)?.enabled??true;
-            files=files.filter(b=>b.name!==file.name);
-            files.push(setWorldBook({name:file.name,text},enabled,run.history.length));
+            const i=next.findIndex(b=>b.name===file.name),old=next[i];
+            const book=setWorldBook({position:"auto",priority:100,...old,name:file.name,text},old?.enabled??true,first-1);
+            if(old)next[i]=book;else next.push(book);
           }
-          return files;
-        });
+          files=next;changed=true;paint();status.textContent="已讀取 "+uploads.length+" 本，儲存後生效";
+        }catch(e){
+          status.textContent="";
+          report(e.explain?e.message:"讀取失敗，原本的世界書已保留");
+        }finally{
+          reading=false;list.inert=false;dialog.removeAttribute("aria-busy");
+        }
       });
       paint();
-      get("[data-world-done]").focus({preventScroll:true});
+      return {valid,get reading(){return reading},get changed(){return changed},get files(){return files}};
     }
     function pacePanel(opener,once){
       const reading=view==="reader", canJump=reading&&!current().ending;
@@ -935,7 +980,7 @@
       }catch{return writingPreference()}
     }
     // Keep the form, its scroll position, consent checkbox and any unsent reply in place.
-    function writingEditor(opener){
+    function settingsEditor(opener){
       if(find(".nv-writing"))return;
       const global=view==="library";
       const custom=global?null:run.writing&&writingPreference(run.writing);
@@ -945,13 +990,19 @@
       dialog.className="nv-writing";
       dialog.setAttribute("role","dialog");
       dialog.setAttribute("aria-modal","true");
-      dialog.setAttribute("aria-label",global?"書架文筆設定":"本局文筆設定");
+      dialog.setAttribute("aria-label",global?"書架設定":"本局設定");
       dialog.innerHTML=`<header>
         <button type="button" data-pen="cancel">取消</button>
-        <h1>${global?"文筆設定":"本局文筆"}</h1>
+        <h1>設定</h1>
         <button type="button" data-pen="reset">${global?"還原預設":"沿用書架"}</button>
       </header>
+      <div class="nv-setting-tabs" role="group" aria-label="設定項目">
+        <button type="button" data-nv="pen-tab" aria-pressed="true">${glyph("edit",16)}文筆</button>
+        <button type="button" data-nv="worldbooks" aria-pressed="false">${glyph("books",17)}世界書</button>
+      </div>
       <div class="nv-scroll">
+        <div data-world-pane hidden></div>
+        <div data-pen-pane>
         <p class="nv-scope" aria-live="polite"></p>
         <div class="nv-styles" role="group" aria-label="敘事風格">${writingStyles.map(s=>
           `<button type="button" data-style="${s.id}">${s.label}</button>`).join("")}</div>
@@ -983,12 +1034,30 @@
         </div>
         <textarea id="nv-writing-prompt" rows="5" maxlength="${writingLimit}" placeholder="可以寫妳喜歡的敘事方式、想少用的詞，也可以貼一小段喜歡的文字"></textarea>
         <p class="nv-writing-help">可填 2,000 字，留空就用上方的風格。寫正文時，妳選的模型會收到提示詞，劇本視角和互動規則照舊</p>
+        </div>
       </div>
       <footer><p role="alert" hidden></p>
-        <button type="button" class="nv-primary" data-pen="apply">${global?"儲存為書架預設":"套用到這一局"}</button>
+        <button type="button" class="nv-primary" data-pen="apply" data-world-done>${global?"儲存為書架預設":"套用到這一局"}</button>
       </footer>`;
       const get=q=>dialog.querySelector(q);
       const field=get("textarea"), apply=get('[data-pen="apply"]'), alert=get('[role="alert"]');
+      const scroll=get(".nv-scroll"),tabs=get(".nv-setting-tabs"),positions=[0,0];
+      const reportWorld=message=>{alert.hidden=!message;alert.textContent=message};
+      const worlds=worldEditor(dialog,global,global?bookDefaults.files:run.worldbooks||[],reportWorld);
+      function switchPane(world){
+        const next=Number(world);
+        const previous=Number(get("[data-pen-pane]").hidden);
+        positions[previous]=scroll.scrollTop;
+        get("[data-pen-pane]").hidden=world;
+        get("[data-world-pane]").hidden=!world;
+        get('[data-pen="reset"]').hidden=world;
+        tabs.querySelector('[data-nv="pen-tab"]').setAttribute("aria-pressed",String(!world));
+        tabs.querySelector('[data-nv="worldbooks"]').setAttribute("aria-pressed",String(world));
+        dialog.classList.toggle("nv-worldbooks",world);
+        scroll.scrollTop=positions[next];
+        alert.hidden=true;
+        update();
+      }
       const target=get("#nv-target-words");
       target.value=initial.words||"";
       field.value=initial.prompt;
@@ -1007,7 +1076,7 @@
         const label=get("[data-length]");
         label.hidden=!hasText;
         label.textContent=field.value.length.toLocaleString("en-US")+" / "+writingLimit.toLocaleString("en-US");
-        get(".nv-scope").textContent=global?"用於這個書架的新故事和沿用預設的存檔":
+        get("[data-pen-pane] .nv-scope").textContent=global?"用於這個書架的新故事和沿用預設的存檔":
           (follow?"沿用書架預設":"這一局專用")+" · "+(run.history.length?"續寫或重寫時生效":"從第一章生效");
         alert.hidden=true;
       }
@@ -1020,7 +1089,7 @@
       function showTarget(){
         const words=readWords(),invalid=!Number.isFinite(words);
         target.setAttribute("aria-invalid",String(invalid));
-        apply.disabled=saving||invalid;
+        apply.disabled=saving;
         for(const b of dialog.querySelectorAll("[data-words]")){
           b.setAttribute("aria-pressed",String(Number(b.dataset.words)===words));
         }
@@ -1052,7 +1121,8 @@
       dialog.addEventListener("click",async e=>{
         e.stopPropagation();
         const el=e.target.closest("button");
-        if(!el||saving)return;
+        if(!el||saving||worlds.reading)return;
+        if(el.dataset.nv==="worldbooks"||el.dataset.nv==="pen-tab")return switchPane(el.dataset.nv==="worldbooks");
         if(el.hasAttribute("data-words")){
           const words=Number(el.dataset.words);
           if(words!==readWords())follow=false;
@@ -1083,24 +1153,51 @@
           follow=false;count();field.focus();return;
         }
         if(cmd!=="apply")return;
+        if(!worlds.valid()){
+          switchPane(true);reportWorld("優先級請填 0～999 的整數");
+          get('[data-world-priority][aria-invalid="true"]')?.focus();return;
+        }
         const preference=writingPreference({style,prompt:field.value,words:readWords(),emotion,balance});
-        if(!preference){alert.hidden=false;alert.textContent="請確認每章字數與文筆提示詞長度";return}
+        if(!preference||!Number.isFinite(readWords())){
+          switchPane(false);alert.hidden=false;alert.textContent="請確認每章字數與文筆提示詞長度";
+          (Number.isFinite(readWords())?field:target).focus();return;
+        }
         saving=true;apply.disabled=true;field.readOnly=target.readOnly=true;
         try{
-          if(global)env.preferences.setItem(writingKey,JSON.stringify(preference));
-          else{
+          scroll.inert=true;
+          if(global){
+            const changed=JSON.stringify(initial)!==JSON.stringify(preference);
+            const before=changed?env.preferences.getItem(writingKey):null;
+            const value=JSON.stringify(preference);
+            if(changed)env.preferences.setItem(writingKey,value);
+            try{
+              if(worlds.changed)bookDefaults=await db.defaults(worlds.files,bookDefaults.rev);
+            }catch(err){
+              if(changed&&env.preferences.getItem(writingKey)===value){
+                if(before==null)env.preferences.removeItem(writingKey);
+                else env.preferences.setItem(writingKey,before);
+              }
+              throw err;
+            }
+          }else{
             if(view==="reader"||view==="roles")collect();
-            const writing=follow?null:preference;
-            if(run.rev)await persist({...run,writing});
-            else run.writing=writing;
+            const next={...run,writing:follow?null:preference};
+            if(worlds.changed){
+              next.worldbooks=worlds.files;
+              if(!run.book&&!run.history.length&&run.roleSheet)next.refreshRoles=true;
+            }
+            if(run.rev)await persist(next);
+            else run=next;
+            const note=find("[data-analysis-note]");
+            if(note&&run.refreshRoles)note.textContent=analysisNotice(false);
           }
         }catch(err){
-          alert.textContent=err.explain?err.message:"文筆設定未儲存，請確認裝置的儲存空間後重試";
+          alert.textContent=err.explain?err.message:"設定未儲存，請確認裝置的儲存空間後重試";
           alert.hidden=false;return;
-        }finally{saving=false;field.readOnly=target.readOnly=false;showTarget()}
+        }finally{scroll.inert=false;saving=false;field.readOnly=target.readOnly=false;showTarget()}
         if(visible()){
           exit();
-          env.toast?.(global?"書架文筆已儲存":follow?"已沿用書架文筆":"已套用本局文筆");
+          env.toast?.(global?"書架設定已儲存":"已套用本局設定");
         }
       });
       preview();
@@ -1114,7 +1211,7 @@
       root.dataset.view=view;
       root.dataset.book=run?.book||"";
       if(["setup","roles","review","journal"].includes(view))
-        body=(current()?.ending?"":storyButton())+worldButton()+body;
+        body=(current()?.ending?"":storyButton())+body;
 
       root.innerHTML=header+'<div role="alert" class="nv-alert" hidden></div><div class="nv-scroll">'+body+'</div>'+(foot?'<footer>'+foot+'</footer>':"");
       keyboard();
@@ -1141,9 +1238,9 @@
     const filePicker='<input hidden type="file" accept=".txt,.md,.markdown,.csv,.json,.docx,.pdf" aria-label="選擇劇本檔案">';
     // Originals deliberately skip replay(), which restores preferences for an existing player.
     const openOriginal=item=>{
-      run=fresh("",item.script,item.title);
+      run=newStory("",item.script,item.title);
       run.originalId=item.id;
-      run.roleSheet=roles.sheet(item.roleSheet);
+      if(!activeBooks(run).length)run.roleSheet=roles.sheet(item.roleSheet);
       baseline=item;
       catalogTop=0;
       setup();
@@ -1180,7 +1277,7 @@
     function library() {
       view="library";
       page(`<header class="nv-catalog-nav">${button("home",glyph("home",20),"nv-round","","回桌面")}
-        <span class="nv-series">${button("writing",glyph("edit",16)+"文筆設定","nv-link")}</span>
+        <span class="nv-series">${button("writing",glyph("edit",16)+"設定","nv-link")}</span>
         ${button("shelf",glyph("books",18)+"我的書架","nv-link")}</header>`,
         `<div class="nv-imprint"><h1>劇本殺</h1><i>文庫</i><span aria-hidden="true">Interactive Fiction</span></div>
         ${rows.length?`<div class="nv-latest"><div class="nv-section"><h2>接著讀</h2>${button("shelf","全部進度 "+glyph("next",14),"nv-link")}</div>${slide(rows[0],0)}</div>`:""}
@@ -1273,7 +1370,13 @@
     }
     function hasSetupChanges(){
       if(run.rev)return false;
-      if(run.worldbooks?.length||run.storyControl)return true;
+      if(run.storyControl)return true;
+      const worlds=run.worldbooks||[];
+      if(worlds.length!==bookDefaults.files.length||worlds.some((b,i)=>{
+        const old=bookDefaults.files[i];
+        return b.name!==old.name||b.text!==old.text||b.enabled!==old.enabled||
+          priorityOf(b)!==priorityOf(old)||positionOf(b)!==positionOf(old);
+      }))return true;
       if(roles.answers(run.roleSheet,run.roleValues).length)return true;
       if((run.pace&&run.pace!=="normal")||run.writing||run.player||Object.values(run.cards).some(Boolean))return true;
       if(run.book)return false;
@@ -1363,7 +1466,7 @@
         const sheet=res.ok&&roles.sheet(body?.roleSheet);
         if(!sheet?.synopsis)throw problem(body?.error||"AI 沒有回傳完整的角色設定");
         if(!fillSheet(sheet,false))return;
-        if(item.originalId&&!input.worldbook){
+        if(item.originalId&&!input.worldbook&&!input.worldbookLayers){
           // This optional cache never includes a player's answers or progress.
           await db.rememberSheet(item,sheet).catch(()=>{});
           if(!valid())return;
@@ -1521,7 +1624,7 @@
       const actions=tempoButton()+writingButton()+button("font","Aa","nv-round nv-size","","切換文字大小")+button("journal",glyph("menu"),"nv-round","","章節目錄與設定");
       const controlsForTurn=`<div class="nv-turn-tools"><small>${glyph("check",14)}本章已存</small>
         ${t.ending?"":jumpButton()}${button("rewrite",glyph("rewrite",16)+"重寫本章","nv-link")}</div>`;
-      page(nav(run.title,"library",actions),article(t,run.history.length-1)+(t.ending?"":storyButton())+worldButton()+controlsForTurn+
+      page(nav(run.title,"library",actions),article(t,run.history.length-1)+(t.ending?"":storyButton())+controlsForTurn+
         options+
         (!env.configured()?configure():""),controls);
       const reply=find("[data-input]");
@@ -1538,7 +1641,7 @@
     function journal(){
       view="journal";
       const h=run.history,p=current().progress;
-      page(nav("章節目錄與設定","reader"),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
+      page(nav("章節目錄與設定","reader",writingButton()),`<div class="nv-section"><h2>${esc(run.title)}</h2>${button("restart","另開一局","nv-link")}</div>
         ${h.length>1?button("reconsider",glyph("rewrite",16)+"回到上一章，換個選擇","nv-reconsider"):""}
         <details class="nv-form" data-memory><summary>本局記憶</summary>
           <p>每 10 章，AI 會把新進展與先前的故事整理成一份前文概要${current().ending?"":"。下一份會在"+chapterLabel((Math.floor(h.length/10)+1)*10)+"完成後出現"}</p>
@@ -1882,10 +1985,10 @@
     }
 
     function replay(item){
-      run={...fresh(item.book,item.script,item.title),cards:{...item.cards},player:item.player,writing:item.writing||null,
+      run={...newStory(item.book,item.script,item.title),cards:{...item.cards},player:item.player,writing:item.writing||null,
         ...(["","years"].includes(item.book)?{stats:structuredClone(item.stats),mode:item.mode}:{})};
       if(run.book==="yellow")run.stats=initial("yellow",run.cards.g1f0);
-      if(!run.book&&item.roleSheet&&!item.sheetWithBooks){
+      if(!run.book&&item.roleSheet&&!item.sheetWithBooks&&!activeBooks(run).length){
         run.roleSheet=item.roleSheet;run.roleValues={...item.roleValues};run.localSheet=item.localSheet;
         return roleForm();
       }
@@ -1896,7 +1999,7 @@
       if(!book)return;
       if(view==="library")catalogTop=find(".nv-scroll").scrollTop;
       const index=books.indexOf(book),next=books[(index+1)%books.length];
-      run=fresh(id);view="intro";
+      run=newStory(id);view="intro";
       const credit=[book.by,["stage","yellow"].includes(id)?"五月天平行世界 · 純屬虛構":""].filter(Boolean).join("　");
       page(nav("劇情簡介","library"),
         `<section class="nv-preview" aria-labelledby="nv-book-title">
@@ -1917,8 +2020,12 @@
       }
       if(busy||!visible()||find(".nv-writing"))return;
       if(a==="story"&&run&&["reader","journal","setup","review","roles"].includes(view))return storyPanel(el);
-      if(a==="writing")return writingEditor(el);
-      if(a==="worldbooks"&&run)return worldPanel(el);
+      if((a==="writing"&&view==="library")||["book","paste","original","replay","restart"].includes(a)){
+        busy=true;
+        try{bookDefaults=await db.defaults()}finally{busy=false}
+        if(!visible())return;
+      }
+      if(a==="writing")return settingsEditor(el);
       const alert=find(".nv-alert");if(alert)alert.hidden=true;
       if(a==="summarize"&&view==="journal")return fillSummaries(v);
       if(a==="pace"&&["setup","roles","review","reader"].includes(view))return pacePanel(el,false);
@@ -1989,7 +2096,7 @@
       }
       if(a==="upload"){serial++;find("input[type=file]").click();return}
       if(a==="book"){serial++;return beginBook(v)}
-      if(a==="paste"){serial++;run=fresh();return setup()}
+      if(a==="paste"){serial++;run=newStory();return setup()}
       if(["resume","remove","replay"].includes(a)){
         const row=rows[Number(v)];
         if(a==="remove"){
@@ -2156,8 +2263,10 @@
         try{
           const item=await extract(file,env);
           if(token!==serial||!visible())return;
+          bookDefaults=await db.defaults();
+          if(token!==serial||!visible())return;
           if(item.script.length>60000){
-            run=item;setup();
+            run=newStory("",item.script,item.title);setup();
             report("原稿超過 60,000 字，請分段或縮短後再收錄");
             return;
           }
