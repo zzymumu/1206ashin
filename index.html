@@ -10,8 +10,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/line-archive.js?v=20261220safe1"></script>
-<script src="assets/story-phone.js?v=20261220safe1"></script>
+<script src="assets/line-archive.js?v=20261221home1"></script>
+<script src="assets/story-phone.js?v=20261221home1"></script>
 <script src="assets/phone-backup.js?v=20261221shelves1"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
 <script src="assets/line-memory.js?v=20261221recall2"></script>
@@ -2973,23 +2973,51 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   if(window.StoryPhone?.ready&&window.PhoneBackup?.recovering){window.PhoneBackup.resume();return}
   const phoneDOM=new EventTarget();
   const parsed=new Promise(ok=>document.addEventListener("DOMContentLoaded",ok,{once:true}));
+  let stage="script";
   try{
     if(!window.StoryPhone?.ready)throw Error();
+    stage="archive";
     await StoryPhone.ready;
+    stage="session";
     StoryPhone.assertCurrent();
-  }catch{
-    // A missing script or inaccessible database must never cause an empty save.
-    const note=document.createElement("p"),retry=document.createElement("button");
-    note.textContent="暫時無法讀取 LINE 記憶。請關閉其他遊戲分頁再試，請勿清除網站資料。";
+  }catch(error){
+    // Show only a fixed diagnostic, never a storage key, user ID or raw error.
+    const messages={
+      script:"啟動檔未完整載入，請確認網路連線後重試",
+      session:"帳號或故事線已切換，請重新讀取目前的進度",
+      BlockedError:"記憶庫正在使用中，請關閉其他 1206 分頁後重試",
+      TimeoutError:"開啟記憶庫逾時，請稍後再試",
+      SecurityError:"無法使用瀏覽器儲存空間，請確認網站資料設定",
+      QuotaExceededError:"裝置儲存空間不足，請先釋出手機空間",
+      ConflictError:"讀取時有其他頁面更新了資料，請關閉其他 1206 分頁後重試",
+      VersionError:"記憶庫版本較新，請重新載入最新版遊戲",
+      ArchiveRecordError:"有一筆 LINE 資料無法確認，已暫停載入以保護存檔",
+      ArchiveMissingError:"找不到之前的 LINE 記憶庫，已暫停建立新存檔",
+      archive:"暫時無法讀取記憶庫，請稍後再試"
+    };
+    const known=["AbortError","InvalidStateError","UnknownError","NotReadableError","NotFoundError"];
+    const code=stage==="archive"&&(Object.prototype.hasOwnProperty.call(messages,error?.name)||known.includes(error?.name))?error.name:stage;
+    const home=navigator.standalone===true||window.matchMedia?.("(display-mode: standalone)")?.matches;
+    if(home){
+      messages.BlockedError="記憶庫正在使用中，請從 App 切換器關閉 1206，再點原圖示重開";
+      messages.TimeoutError="記憶庫尚未回應，請留在這個畫面重新讀取";
+      messages.ConflictError="讀取時資料有更新，請從 App 切換器關閉 1206，再點原圖示重開";
+    }
+    const title=document.createElement("strong"),note=document.createElement("p"),retry=document.createElement("button"),hint=document.createElement("small");
+    title.textContent="1206 暫時無法啟動";
+    note.textContent=messages[code]||messages.archive;
+    hint.textContent=(home?"請保留原圖示與網站資料 · 1206 主畫面 / ":"請勿清除網站資料 · 1206 / ")+code;
     retry.textContent="重新讀取";retry.onclick=()=>location.reload();
-    document.body.style.cssText="padding:12vh 24px;background:#101014;color:white;font:17px/1.6 system-ui;display:block";
-    retry.style.cssText="font:inherit;padding:10px 18px;border-radius:20px";
-    document.body.replaceChildren(note,retry);
+    document.body.style.cssText="box-sizing:border-box;padding:18vh 28px 32px;background:#101014;color:white;font:17px/1.6 system-ui;display:block;overflow:auto";
+    title.style.cssText="font-size:22px";
+    hint.style.cssText="display:block;margin:24px 0;color:#c1c1c8";
+    retry.style.cssText="font:inherit;padding:10px 18px;border-radius:20px;background:white;color:#135fa9";
+    document.body.replaceChildren(title,note,hint,retry);
     return;
   }
   parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
   window.addEventListener("linearchiveerror",event=>showToast(event.detail));
-  if(StoryPhone.archiveWarning)setTimeout(()=>{if(StoryPhone.archiveWarning)showToast(StoryPhone.archiveWarning)},3000);
+  setTimeout(()=>{if(StoryPhone.archiveWarning)showToast(StoryPhone.archiveWarning)},3000);
   const OWNER_TEST_MODE = new URLSearchParams(window.location.search).get("owner-test") === "1";
   const OWNER_TEST_SESSION_KEY = "1206ashin_owner_test_session_v1";
   const OWNER_TEST_WORKER_BASE = "https://1206ashin-line-ai.332128272.workers.dev";

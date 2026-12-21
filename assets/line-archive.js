@@ -15,7 +15,8 @@ window.LineArchive = (() => {
       return name.startsWith(app+":role-friends:v2:")&&!name.endsWith("/line-affection-v1")&&
         /::call-history\/(?:recall-v1\/(?:dm|band|role)\/[^/]+|[\w-]{1,64})$/.test(name);
     }
-    const committed=new Map(),pending=new Map(),legacy=new Map();
+    const committed=new Map(),pending=new Map(),legacy=new Map(),preserved=new Map();
+    let readPreserved=false;
     let db,active=false,writing=null,failure=null,scan=null,revision=0;
     function reason(error) {
       if(error?.name==="QuotaExceededError")return "裝置儲存空間不足，請先備份並釋出空間，請勿清除網站資料。";
@@ -26,15 +27,37 @@ window.LineArchive = (() => {
       window.dispatchEvent(new CustomEvent("linearchiveerror",{detail:message}));
     }
     function conflict(){return new DOMException("Stored LINE data changed","ConflictError")}
+    function recordError(){return new DOMException("Invalid LINE archive record","ArchiveRecordError")}
+    // Only trust a readable, committed copy on a split between releases.
+    // Never merge transcripts or revive facts from before a story reset.
+    function readable(key,value){
+      try{
+        const data=JSON.parse(value);
+        if(key.includes("::call-history/recall-v1/"))return data?.v===1&&Array.isArray(data.packs);
+        if(key.includes("::call-history/"))return Array.isArray(data);
+        return !!data&&typeof data==="object"&&!Array.isArray(data)&&
+          (Array.isArray(data.memories)||!!data.chats&&typeof data.chats==="object"||
+           !!data.storySettings&&typeof data.storySettings==="object");
+      }catch{return false}
+    }
     function connect(){
       return new Promise((resolve,reject)=>{
-        let expired=false;
+        let expired=false,blocked=false,failed;
         const req=factory.open(dbName,1);
-        function stop(){expired=true;clearTimeout(timer);reject(Error("無法開啟 LINE 記憶庫"))}
-        const timer=setTimeout(stop,10000);
-        req.onblocked=stop;
-        req.onerror=stop;
-        req.onupgradeneeded=()=>req.result.createObjectStore("records");
+        function stop(error){expired=true;clearTimeout(timer);reject(error)}
+        const timer=setTimeout(()=>stop(new DOMException("Opening LINE archive",blocked?"BlockedError":"TimeoutError")),10000);
+        // A blocked request can still succeed when the other page closes.
+        req.onblocked=()=>{blocked=true};
+        req.onerror=()=>stop(failed||req.error||new DOMException("Opening LINE archive","UnknownError"));
+        req.onupgradeneeded=()=>{
+          if(expired){req.transaction.abort();return}
+          try{
+            // A previously migrated phone must not silently create a blank
+            // archive when the browser fails to find its original database.
+            if(raw.getItem(migrated))throw new DOMException("Missing LINE archive","ArchiveMissingError");
+            req.result.createObjectStore("records");
+          }catch(error){failed=error;req.transaction.abort()}
+        };
         req.onsuccess=()=>{
           clearTimeout(timer);
           if(expired){req.result.close();return}
@@ -47,16 +70,34 @@ window.LineArchive = (() => {
     function load(){
       return new Promise((ok,no)=>{
         const tx=db.transaction("records","readonly");
+        let failed,timer,expired=false;
         const req=tx.objectStore("records").openCursor();
+        // Bound inactivity rather than the total time for a large saved game.
+        function watch(){
+          clearTimeout(timer);
+          timer=setTimeout(()=>{
+            expired=true;
+            try{tx.abort()}catch{}
+            no(new DOMException("Reading LINE archive","TimeoutError"));
+          },15000);
+        }
+        watch();
         req.onsuccess=()=>{
+          if(expired)return;
           const c=req.result;
           if(!c)return;
-          if(!managed(c.key)||typeof c.value!=="string"){tx.abort();return}
-          committed.set(c.key,c.value);
-          c.continue();
+          try{
+            if(!managed(c.key)||typeof c.value!=="string")throw recordError();
+            committed.set(c.key,c.value);
+            watch();
+            c.continue();
+          }catch(error){failed=error;tx.abort()}
         };
-        tx.oncomplete=ok;
-        tx.onabort=()=>no(tx.error||Error("無法讀取 LINE 記憶庫"));
+        tx.oncomplete=()=>{clearTimeout(timer);ok()};
+        tx.onabort=()=>{
+          clearTimeout(timer);
+          no(failed||tx.error||new DOMException("Reading LINE archive","AbortError"));
+        };
       });
     }
     // Compare and write in one transaction, including across different tabs.
@@ -75,7 +116,7 @@ window.LineArchive = (() => {
             try{
               if(req.result!==committed.get(key)&&req.result!==(value??undefined))throw conflict();
               const local=raw.getItem(key);
-              if(local!==null&&local!==legacy.get(key))throw conflict();
+              if(preserved.has(key)?local!==preserved.get(key):local!==null&&local!==legacy.get(key))throw conflict();
               if(value===null)store.delete(key);else store.put(value,key);
             }catch(error){failed=error;tx.abort()}
           };
@@ -86,30 +127,35 @@ window.LineArchive = (() => {
       for(const [key,value] of batch){
         if(value===null)committed.delete(key);else committed.set(key,value);
         if(pending.get(key)===value)pending.delete(key);
-        if(legacy.has(key)){
+        if(legacy.has(key)||(value===null&&preserved.has(key))){
           // A killed migration may leave an identical old copy. Never remove
-          // an edited old copy or reclaim space before IDB has committed.
-          try{if(raw.getItem(key)===legacy.get(key))raw.removeItem(key)}catch{}
+          // a divergent copy on load or save. An explicit deletion must also
+          // remove its unchanged local counterpart so it cannot reappear.
+          const prior=legacy.get(key)??preserved.get(key);
+          try{if(raw.getItem(key)===prior)raw.removeItem(key)}catch{}
           legacy.delete(key);
+          preserved.delete(key);
         }
       }
       try{if(!raw.getItem(migrated))raw.setItem(migrated,"1")}catch{}
       invalidate();
     }
-    async function init(){
-      try{db=await connect();await load()}
-      catch(error){
-        // Do not start the game with empty in-memory records if a previous
-        // archive may be temporarily inaccessible.
-        if(factory||raw.getItem(migrated)||committed.size)throw error;
-        return;
-      }
+    async function hydrate(){
+      db=await connect();
+      await load();
       for(let i=0;i<raw.length;i++){
         const key=raw.key(i);
         if(!managed(key))continue;
         const value=raw.getItem(key);
         if(value===null)continue;
-        if(committed.has(key)&&value!==committed.get(key))throw conflict();
+        if(committed.has(key)&&value!==committed.get(key)){
+          // A pre-migration tab can recreate this exact physical key after
+          // migration. Pin its bytes for the existing concurrent-write guard,
+          // but exclude it from migration, enumeration and ordinary cleanup.
+          if(!readable(key,committed.get(key)))throw recordError();
+          preserved.set(key,value);
+          continue;
+        }
         legacy.set(key,value);
       }
       if(legacy.size){
@@ -123,12 +169,44 @@ window.LineArchive = (() => {
       }
       active=true;invalidate();
     }
+    // iOS can launch or resume a Home Screen app while its page is hidden.
+    // Do not spend the open timeout or the retry on a suspended page.
+    function foreground(){
+      return new Promise(resolve=>{
+        function check(){
+          if(document.hidden)return;
+          document.removeEventListener("visibilitychange",check);
+          resolve();
+        }
+        document.addEventListener("visibilitychange",check);
+        check();
+      });
+    }
+    async function init(){
+      const home=window.navigator?.standalone===true||window.matchMedia?.("(display-mode: standalone)")?.matches;
+      if(!factory){
+        if(home||raw.getItem(migrated))throw new DOMException("Missing LINE storage","SecurityError");
+        return;
+      }
+      for(let attempt=0;;attempt++){
+        if(home&&document.hidden)await foreground();
+        try{return await hydrate()}
+        catch(error){
+          db?.close();db=null;
+          committed.clear();legacy.clear();preserved.clear();
+          if(attempt||!["AbortError","InvalidStateError","UnknownError","TimeoutError","NotReadableError","ConflictError"].includes(error?.name))throw error;
+          // Retry one complete snapshot, never the tail of an interrupted read.
+          await new Promise(resolve=>setTimeout(resolve,350));
+        }
+      }
+    }
     function invalidate(){scan=null;revision++}
     const ready=init();
     ready.catch(()=>{}); // the boot and backup paths handle initialization errors
     function getItem(key){
       if(!active||!managed(key))return raw.getItem(key);
       if(pending.has(key))return pending.get(key);
+      if(preserved.has(key))readPreserved=true;
       return committed.get(key)??legacy.get(key)??null;
     }
     const keys=()=>{
@@ -186,7 +264,10 @@ window.LineArchive = (() => {
       keys,key:i=>(scan||=keys())[i]??null,get length(){return (scan=keys()).length},
       get revision(){return revision},flush
     };
-    return {storage,ready,flush,get warning(){return failure?reason(failure):""}};
+    return {storage,ready,flush,get warning(){
+      if(failure)return reason(failure);
+      return readPreserved?"已載入 LINE 記憶庫，內容不同的舊版資料已留在本機，未合併":"";
+    }};
   }
   return {create};
 })();
