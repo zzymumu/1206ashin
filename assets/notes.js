@@ -534,39 +534,57 @@ function mount({appWindow:app,prefix,reminder,signature,photos,haptic,fromWidget
       handle(b.dataset.na,b.dataset.k||'');
     }else if(!edit)closeSwipe();
   });
+  // Safari can pan over the page. The installed phone stays at the top,
+  // even when WebKit reports a keyboard-sized offset in the visual viewport.
+  function sharedViewport(rect,v,installed){
+    if(!v||!v.height||v.scale>=1.06)return null;
+    const offset=Math.max(0,v.offsetTop||0);
+    // In a compressed portrait viewport both gaps can exceed the height
+    // reported between them. Its lower edge still identifies the keyboard.
+    const compressed=rect.height>rect.width&&rect.top>=0&&
+      Math.min(offset,rect.bottom-offset-v.height)>v.height;
+    const top=installed||compressed?0:offset;
+    const bottom=(compressed?offset:top)+v.height;
+    const covered=Math.max(0,top-rect.top)+Math.max(0,rect.bottom-bottom);
+    return covered>105&&bottom>rect.top&&top<rect.bottom?{top,bottom}:null;
+  }
   function viewport(){
     if(!alive())return;
     const v=window.visualViewport,rect=app.getBoundingClientRect(),isTyping=root.contains(document.activeElement);
+    const editor=overlay.classList.contains('nt-jneditor');
+    if(editor||one('.jn-commentbox')){
+      const pane=editor?overlay:stage;
+      const frame=isTyping&&sharedViewport(rect,v,document.documentElement.classList.contains('ios-home-launch'));
+      root.style.marginBottom=root.style.marginTop='';
+      app.classList.toggle('nt-keyboard',!!frame);
+      // Measure the unshrunk parent after hiding the Home bar. Changing
+      // only the reader keeps its toolbar and input outside the scroller.
+      const box=root.getBoundingClientRect();
+      const top=(frame?Math.max(0,Math.round(frame.top-box.top)):0)+'px';
+      const bottom=(frame?Math.max(0,Math.round(box.bottom-frame.bottom)):0)+'px';
+      if(pane.style.getPropertyValue('--jn-top')!==top||pane.style.getPropertyValue('--jn-bottom')!==bottom){
+        pane.style.setProperty('--jn-top',top);
+        pane.style.setProperty('--jn-bottom',bottom);
+        if(!editor&&frame)journal?.reveal();
+      }
+      return !!frame;
+    }
     const inset=isTyping&&v&&v.scale<1.06?Math.round(rect.bottom-v.offsetTop-v.height):0;
     const shift=isTyping&&v&&v.scale<1.06?Math.max(0,Math.round(v.offsetTop-rect.top)):0;
     const keyboard=inset+shift>105;
     app.classList.toggle('nt-keyboard',keyboard);
-    // The shared editor fills the visible part of the phone. Keep its host at
-    // natural size so Safari panning and the keyboard never consume height twice.
-    const editor=overlay.classList.contains('nt-jneditor');
-    if(editor||one('.jn-commentbox')){
-      const pane=editor?overlay:stage;
-      root.style.marginBottom=root.style.marginTop='';
-      const box=root.getBoundingClientRect();
-      const top=keyboard?Math.max(0,Math.round(v.offsetTop-box.top)):0;
-      const bottom=keyboard?Math.max(0,Math.round(box.bottom-v.offsetTop-v.height)):0;
-      // In portrait, WebKit can report the keyboard shift above *and*
-      // below the editor. If both exceed the remaining viewport while the
-      // phone's top is still on screen, trust the keyboard edge only.
-      const doubleShift=keyboard&&rect.height>rect.width&&box.top>=0&&Math.min(top,bottom)>v.height;
-      pane.style.setProperty('--jn-top',(doubleShift?0:top)+'px');
-      pane.style.setProperty('--jn-bottom',bottom+'px');
-      if(!editor&&keyboard)journal?.reveal();
-      return;
-    }
     root.style.marginBottom=keyboard?Math.max(inset,0)+'px':'';
     root.style.marginTop=keyboard?shift+'px':'';
     if(keyboard)edit?.reveal();
   }
-  for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,viewport,{signal,passive:true});
-  window.addEventListener('resize',viewport,{signal,passive:true});
-  root.addEventListener('focusin',()=>requestAnimationFrame(viewport));
-  root.addEventListener('focusout',()=>requestAnimationFrame(viewport));
+  // Recheck after the Chinese candidate bar settles, including iOS opens
+  // that omit the last visualViewport event. Stop on app unmount.
+  if(window.watchWritingViewport)window.watchWritingViewport(root,viewport,signal);
+  else{
+    for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,viewport,{signal,passive:true});
+    window.addEventListener('resize',viewport,{signal,passive:true});
+    for(const event of ['focusin','focusout'])root.addEventListener(event,()=>requestAnimationFrame(viewport));
+  }
   root.addEventListener('keydown',e=>{
     if(e.isComposing)return;
     if(e.key==='Escape'){

@@ -236,12 +236,18 @@ function attach(j,ui){
       saveDraft();
     }
     function reveal(){
-      if(!input||document.activeElement!==input||!quoted)return;
+      if(!input||document.activeElement!==input)return;
+      if(!quoted){
+        if(thread.querySelector('.jn-comment'))scrollEnd();
+        return;
+      }
       const row=Array.from(thread.querySelectorAll('.jn-answer')).find(b=>b.dataset.k===quoted.id)?.closest('.jn-comment');
       if(!row)return;
       const bounds=page.getBoundingClientRect(),line=row.getBoundingClientRect();
-      if(line.bottom>bounds.bottom-12)page.scrollTop+=line.bottom-bounds.bottom+12;
-      else if(line.top<bounds.top+8)page.scrollTop+=line.top-bounds.top-8;
+      // A long reply cannot fit both edges. Keep its start in view instead
+      // of oscillating between its first and last line on keyboard resizes.
+      if(line.height>bounds.height-20||line.top<bounds.top+8)page.scrollTop+=line.top-bounds.top-8;
+      else if(line.bottom>bounds.bottom-12)page.scrollTop+=line.bottom-bounds.bottom+12;
     }
     function post(){
       const text=input?.value.trim();
@@ -266,6 +272,7 @@ function attach(j,ui){
         to.onchange=saveDraft;
       }
       quote(n.comments?.find(c=>c.id===draft?.replyTo&&available.some(m=>c.by===m.id)));
+      input.onfocus=reveal;
       input.oninput=saveDraft;
       input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();post()}};
     }
@@ -283,7 +290,7 @@ function attach(j,ui){
       if(previous!==signature){
         const follow=!!previous&&page.scrollHeight-page.clientHeight-page.scrollTop<65;
         previous=signature;thread.innerHTML=discussion(fresh,item,members);
-        if(follow)scrollEnd();
+        if(follow&&!(quoted&&document.activeElement===input))scrollEnd();
       }
       if(item.unread&&!document.hidden)change(list=>{
         const entry=list.find(x=>x.id===f.id)?.notes.find(x=>x.id===item.id);

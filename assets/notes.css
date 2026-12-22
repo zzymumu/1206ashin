@@ -396,3 +396,9 @@ html[data-appearance="light"] .nt-root .jn-answer,html[data-appearance="light"] 
   .jn-target,.jn-to{min-height:28px}
   .nt-root .jn-entry{padding-block:2px;min-height:40px}
 }
+
+/* Keep the first and last lines clear of the glass bars on short screens. */
+@container jn-reader (height < 245px){
+  .nt-root .nt-stage>.jn-paper{padding-block:4px}
+  .nt-root .nt-stage>.nt-nav:before,.nt-root .nt-stage>.jn-paper+.nt-bottom:before{inset:0}
+}
