@@ -5,6 +5,10 @@ const field = id => '<input class="line-story-input" id="'+id+'" autocapitalize=
 function layout(edition) {
   const group = edition==="1206" ? '<div class="ai-row"><label for="playerTtsGroupId">Group ID</label>'+field("playerTtsGroupId")+'placeholder="選填"></div>' : '';
   return `<div class="line-story-page ai-page">
+    <div class="ai-scopes" role="group" aria-label="選擇要設定的 API">
+      <button type="button" data-api-scope="novel">劇本殺</button>
+      <button type="button" data-api-scope="other">LINE,IG及其他</button>
+    </div>
     <section class="ai-summary">
       <div class="ai-profile">
         <span class="ai-logo" aria-hidden="true">
@@ -16,10 +20,11 @@ function layout(edition) {
         <div><strong data-ai-provider></strong><span data-active-model></span></div>
       </div>
     </section>
+    <p class="ai-scope-note" role="status" data-scope-note></p>
     <form id="playerApiForm">
       <div data-model-service></div>
       <section>
-        <h3>語音服務<span>選填</span></h3>
+        <h3>語音服務<span>共用設定・選填</span></h3>
         <div class="ai-group">
           <div class="ai-row ai-select"><label for="playerTtsProvider">服務商</label>
             <select id="playerTtsProvider"><option value="gulugulu">GuluGulu／FuwaFuwa</option><option value="minimax">MiniMax</option></select>
@@ -48,7 +53,7 @@ function layout(edition) {
   </div>`;
 }
 
-function mount(form, saved, normalize, requestList) {
+function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestList) {
   const host = form.querySelector("[data-model-service]");
   host.innerHTML = `
     <section>
@@ -98,26 +103,25 @@ function mount(form, saved, normalize, requestList) {
   const get = id => host.querySelector("#" + id);
   const provider = get("playerApiProvider"), base = get("playerApiBaseUrl"), key = get("playerApiKey");
   const chat = get("playerApiModel"), vision = get("playerApiVisionModel"), temperature = get("playerApiTemperature"), temperatureValue = get("playerApiTemperatureValue");
-  temperature.value = String(saved.temperature ?? 0.9);
   function updateTemperatureLabel() {
     temperatureValue.textContent=String(+temperature.value);
     temperature.style.setProperty("--fill", (50 * temperature.value) + "%");
   }
-  updateTemperatureLabel(); temperature.addEventListener("input",updateTemperatureLabel);
+  temperature.addEventListener("input",updateTemperatureLabel);
   const load = get("relayLoad"), status = get("relayStatus"), picker = get("relayPicker");
   const search = get("relaySearch"), results = get("relayResults");
   const choices = host.querySelectorAll("[data-pick]");
   const page = form.closest(".line-story-page");
   const cache = page.querySelector("[data-ds-cache]");
-  const name = {deepseek:"DeepSeek", openai:"OpenAI", custom:"中轉站"}[saved.provider];
-  const connected = !!(saved.apiKey && saved.model);
-  page.querySelector("[data-ai-provider]").textContent = connected ? name : "連接 AI 服務";
+  const scopes = page.querySelectorAll("[data-api-scope]");
+  const clearButton = form.querySelector('[data-ai-api-action="clear"]');
+  const testButton = form.querySelector('[data-ai-api-action="test"]');
   const model = page.querySelector("[data-active-model]");
-  model.textContent = connected ? saved.model : "使用自己的 API Key";
-  model.classList.toggle("is-active",connected);
+  form.sharing = !other;
+  form.apiDrafts = scopeDrafts;
   const voice=form.querySelector("#playerTtsProvider"),mini=form.querySelector("[data-minimax]");
   for(const el of form.querySelectorAll('[id^="playerTts"]')){
-    const value=saved[el.id.slice(6).replace(/^T/,"t")];
+    const value=novel[el.id.slice(6).replace(/^T/,"t")];
     if(value!=null)el.value=String(value);
   }
   const voiceKey=form.querySelector("#playerTtsApiKey"),voiceButton=form.querySelector("[data-voice-key]");
@@ -136,11 +140,7 @@ function mount(form, saved, normalize, requestList) {
     voiceKey.type=voiceKey.type==="password"?"text":"password";
     voiceButton.setAttribute("aria-label",voiceKey.type==="password"?"顯示語音金鑰":"隱藏語音金鑰");
   });
-  // Keep the original behavior of legacy custom URLs that had no /v1.
-  const initial = {...saved};
-  if (saved.provider === "custom") initial.baseUrl = relayEndpoints(saved.baseUrl)?.base || saved.baseUrl;
-  const drafts = new Map([[saved.provider, initial]]);
-  let active, target, pending, boundOrigin;
+  let active, target, pending, boundOrigin, drafts;
   let models = [];
 
   function notice(text, error = false) {
@@ -173,7 +173,7 @@ function mount(form, saved, normalize, requestList) {
     base.readOnly = !custom;
     host.querySelectorAll("[data-relay]").forEach(el => el.hidden = !custom);
     host.querySelector('label[for="playerApiBaseUrl"]').textContent = custom ? "中轉站網址" : "API 網址";
-    if (cache) cache.hidden = value !== "deepseek";
+    if (cache) cache.hidden = form.apiScope !== "other" || value !== "deepseek";
     base.value = draft.baseUrl;
     key.value = draft.apiKey;
     boundOrigin = key.value ? origin() : "";
@@ -181,10 +181,50 @@ function mount(form, saved, normalize, requestList) {
     hideKey();
     chat.value = draft.model;
     vision.value = draft.visionModel;
-    temperature.value = String(draft.temperature ?? saved.temperature ?? 0.85);
+    temperature.value = String(draft.temperature ?? 0.85);
     updateTemperatureLabel();
   }
-  switchProvider(saved.provider);
+  function switchScope(next) {
+    if (form.apiScope === next) return;
+    if (active) {
+      drafts.set(active, {apiKey:key.value, baseUrl:base.value, model:chat.value, visionModel:vision.value, temperature:temperature.value});
+      scopeDrafts.set(form.apiScope, {provider:active, drafts});
+      active = null;
+    }
+    testButton.apiCheck?.abort();
+    testButton.disabled = false;
+    testButton.textContent = "檢查連線";
+    voiceKey.type = "password";
+    voiceButton.setAttribute("aria-label","顯示語音金鑰");
+    form.apiScope = next;
+    for (const button of scopes) button.setAttribute("aria-pressed", String(button.dataset.apiScope === next));
+
+    // Display the current route, but never pre-fill a new override with the shared key.
+    const isOther = next === "other";
+    const current = isOther && other ? other : novel;
+    const connected = !!(current.apiKey && current.model);
+    const name = {deepseek:"DeepSeek", openai:"OpenAI", custom:"中轉站"}[current.provider];
+    page.querySelector("[data-ai-provider]").textContent = connected ? name : "連接 AI 服務";
+    model.textContent = connected ? current.model : "使用自己的 API Key";
+    model.classList.toggle("is-active",connected);
+    page.querySelector("[data-scope-note]").textContent = isOther
+      ? other ? "LINE、IG、X、購物、備忘錄等 App 使用這組 API。"
+              : "目前與劇本殺共用。填好下方資料，按右上角 ✓ 就能分開使用。"
+      : other ? "這組 API 只用於劇本殺的解析、開局與續寫。"
+              : "目前所有 App 共用這組 API。要分開使用，請點「LINE,IG及其他」。";
+    clearButton.hidden = isOther && !other;
+    clearButton.textContent = isOther ? "清除這組設定，改用劇本殺的 API" : "清除劇本殺的 API 設定";
+
+    const profile = isOther ? other || normalize({}) : novel;
+    const initial = {...profile};
+    if (profile.provider === "custom") initial.baseUrl = relayEndpoints(profile.baseUrl)?.base || profile.baseUrl;
+    const previous = scopeDrafts.get(next);
+    scopeDrafts.delete(next);
+    drafts = previous?.drafts || new Map([[profile.provider, initial]]);
+    switchProvider(previous?.provider || profile.provider);
+  }
+  scopes.forEach(button => button.addEventListener("click", () => switchScope(button.dataset.apiScope)));
+  switchScope(scope);
   provider.addEventListener("change", () => switchProvider(provider.value));
   base.addEventListener("input", () => {
     resetList();

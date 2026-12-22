@@ -140,3 +140,22 @@ html[data-appearance=dark] #screen #appWindow[data-app=settings] .ai-page{
   box-shadow:0 0 0 .5px #0001,0 1px 4px #0002,0 2px 9px #0002
 }
 #playerApiTemperature::-moz-range-thumb{background:#fff;width:30px;height:21px;border-radius:15px;border:0;box-shadow:0 1px 5px #0003}
+
+/* The two destinations keep independent provider, model and key drafts. */
+.ai-page .ai-scopes{
+  display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:2px;margin:0 0 14px;
+  background:rgba(118,118,128,.14);border-radius:14px
+}
+#screen #appWindow .ai-page .ai-scopes button{
+  border:0;background:none;box-shadow:none;min-width:0;min-height:40px;padding:0 4px;
+  font:500 15px/1.25 -apple-system,BlinkMacSystemFont,sans-serif;
+  border-radius:11px;color:var(--ps-ink);white-space:nowrap;cursor:pointer;touch-action:manipulation
+}
+#screen #appWindow .ai-page .ai-scopes button[aria-pressed=true]{
+  font-weight:600;background:#fff;box-shadow:0 1px 4px #0002,0 0 0 .5px #0000000a
+}
+html[data-appearance=dark] #screen #appWindow .ai-page .ai-scopes button[aria-pressed=true]{background:#545458}
+#screen #appWindow .ai-page .ai-scope-note{
+  margin:8px 16px 0;color:var(--ai-detail);font-size:13px;line-height:1.45;text-align:left
+}
+#screen #appWindow .ai-page #playerApiForm button.ai-action[hidden],.ai-page [data-ds-cache][hidden]{display:none}

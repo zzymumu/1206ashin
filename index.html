@@ -17,8 +17,8 @@
 <script src="assets/line-memory.js?v=20261221recall2"></script>
 <script src="assets/line-memory-view.js?v=20261220safe1"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
-<link rel="stylesheet" href="assets/relay-settings.css?v=20261220ui1">
-<script type="module" src="assets/relay-settings.js?v=20261220ui1"></script>
+<link rel="stylesheet" href="assets/relay-settings.css?v=20261222profiles1">
+<script type="module" src="assets/relay-settings.js?v=20261222profiles1"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
 <script src="assets/line-proactive-corpus.js?v=20261217tw"></script>
 <script src="assets/line-proactive-daily.js?v=20261217tw"></script>
@@ -7779,7 +7779,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     db:StoryPhone.indexedDB,dbName:"1206ashin-novel-simulator-v1",
     preferences:StoryPhone.localStorage,
     settings(){
-      const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
+      const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings("novel");
       return {provider,model,baseUrl,apiKey};
     },
     push(){
@@ -20029,9 +20029,9 @@ function bshopProductCard(id,item){
         visible:()=>activeApp==="simulator"&&!StoryPhone.leaving,
         home:goHome,settings:()=>{renderApp("settings");renderAISettings()},
         extract:file=>extractLineStoryDocumentText(file,true),
-        configured:hasPlayerApiSettings,
+        configured:()=>hasPlayerApiSettings("novel"),
         request:(novelSimulator,signal)=>{
-          const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings();
+          const {provider,model,baseUrl,apiKey}=loadPlayerApiSettings("novel");
           return fetch(lineAiEndpoint("chat"),{method:"POST",signal,redirect:"error",cache:"no-store",
             headers:lineAiHeaders({"Content-Type":"application/json",Accept:"application/vnd.chapter+json"}),
             body:JSON.stringify({apiConfig:{provider,model,baseUrl,apiKey},novelSimulator})});
@@ -22750,22 +22750,72 @@ function bshopProductCard(id,item){
     const clean=(key,max)=>typeof value[key]==="string"?value[key].trim().slice(0,max):"";
     return {provider,apiKey:clean("apiKey",512),baseUrl:provider==="deepseek"?"https://api.deepseek.com":provider==="openai"?"https://api.openai.com/v1":clean("baseUrl",500),model:clean("model",120)||(provider==="deepseek"?"deepseek-v4-pro":provider==="openai"?"gpt-4.1-mini":""),visionModel:clean("visionModel",120)||(provider==="deepseek"?"deepseek-flash":""),temperature:Math.min(2,Math.max(0,Number.isFinite(Number(value.temperature))?Number(value.temperature):0.85)),ttsApiKey:clean("ttsApiKey",512),ttsVoiceId:clean("ttsVoiceId",256),ttsGroupId:clean("ttsGroupId",128),ttsProvider:value.ttsProvider==="minimax"?"minimax":"gulugulu",ttsBaseUrl:clean("ttsBaseUrl",120)||"https://api.minimax.io",ttsModel:clean("ttsModel",80)||"speech-2.8-turbo",ttsSpeed:Math.min(2,Math.max(0.5,Number(value.ttsSpeed)||0.85))};
   }
-  function loadPlayerApiSettings(){try{return normalizePlayerApiSettings(JSON.parse(localStorage.getItem(PLAYER_API_STORAGE_KEY)||"{}"))}catch(_){return normalizePlayerApiSettings({})}}
-  function hasPlayerApiSettings(){const config=loadPlayerApiSettings();return !!(config.apiKey&&config.model)}
-  function savePlayerApiSettingsRecord(config){try{localStorage.setItem(PLAYER_API_STORAGE_KEY,JSON.stringify(normalizePlayerApiSettings(config)));
-      lineRestageWindows();return true}catch(_){showToast("API 設定無法儲存，請檢查這台裝置的瀏覽器儲存空間");return false}}
+  // Both profiles share the existing account-scoped secret record. Only project
+  // the selected model into a request, never the stored record or its other key.
+  function playerModelFields(raw){
+    const {provider,apiKey,baseUrl,model,visionModel,temperature}=normalizePlayerApiSettings(raw);
+    return {provider,apiKey,baseUrl,model,visionModel,temperature};
+  }
+  function playerVoiceFields(raw){
+    const {ttsApiKey,ttsVoiceId,ttsGroupId,ttsProvider,ttsBaseUrl,ttsModel,ttsSpeed}=normalizePlayerApiSettings(raw);
+    return {ttsApiKey,ttsVoiceId,ttsGroupId,ttsProvider,ttsBaseUrl,ttsModel,ttsSpeed};
+  }
+  function readPlayerApiRecord(){
+    const record=JSON.parse(localStorage.getItem(PLAYER_API_STORAGE_KEY)||"{}");
+    return record&&typeof record==="object"&&!Array.isArray(record)?record:{};
+  }
+  function loadPlayerApiSettings(scope="other"){
+    try{
+      const record=readPlayerApiRecord();
+      if(scope==="novel")return playerModelFields(record);
+      // Only an absent override means sharing. A failed request never changes providers.
+      const model=Object.hasOwn(record,"other")?record.other:record;
+      return {...playerModelFields(model),...playerVoiceFields(record)};
+    }catch(_){return normalizePlayerApiSettings({})}
+  }
+  function hasPlayerApiSettings(scope){
+    const config=loadPlayerApiSettings(scope);
+    return !!(config.apiKey&&config.model);
+  }
+  function savePlayerApiSettingsRecord(scope,config){
+    const previous=loadPlayerApiSettings();
+    try{
+      const record=readPlayerApiRecord();
+      if(scope==="other"){
+        if(config)record.other=playerModelFields(config);
+        else delete record.other;
+      }else{
+        Object.assign(record,playerModelFields(config));
+      }
+      if(config)Object.assign(record,playerVoiceFields(config));
+      localStorage.setItem(PLAYER_API_STORAGE_KEY,JSON.stringify(record));
+    }catch(_){
+      showToast("API 設定無法儲存，請檢查這台裝置的瀏覽器儲存空間");
+      return false;
+    }
+    const current=loadPlayerApiSettings();
+    if(["provider","baseUrl","apiKey","model","visionModel","temperature"].some(key=>current[key]!==previous[key])){
+      lineRestageWindows();
+      scheduleLineIncomingCall();
+      scheduleLineProactiveMessages();
+    }
+    return true;
+  }
   function playerApiFormConfig(){
     if(!$("#playerApiForm")?.prepareService?.(showToast))return null;
     return normalizePlayerApiSettings({provider:$("#playerApiProvider")?.value||"deepseek",apiKey:$("#playerApiKey")?.value||"",baseUrl:$("#playerApiBaseUrl")?.value||"",model:$("#playerApiModel")?.value||"",visionModel:$("#playerApiVisionModel")?.value||"",temperature:$("#playerApiTemperature")?.value||"0.85",ttsApiKey:$("#playerTtsApiKey")?.value||"",ttsVoiceId:$("#playerTtsVoiceId")?.value||"",ttsGroupId:$("#playerTtsGroupId")?.value||"",ttsProvider:$("#playerTtsProvider")?.value||"gulugulu",ttsBaseUrl:$("#playerTtsBaseUrl")?.value||"https://api.minimax.io",ttsModel:$("#playerTtsModel")?.value||"speech-2.8-turbo",ttsSpeed:$("#playerTtsSpeed")?.value||"0.85"})}
-  function renderAISettings(){
+  function renderAISettings(scope="novel",drafts=new Map()){
     if(!window.RelaySettings){showToast("模型設定尚未載入，請重新整理再試");return}
-    const config=loadPlayerApiSettings();
+    let record;
+    try{record=readPlayerApiRecord()}catch(_){showToast("無法讀取 API 設定，請確認裝置儲存空間");return}
+    const novel=normalizePlayerApiSettings(record);
+    const other=Object.hasOwn(record,"other")?playerModelFields(record.other):null;
     const body=window.RelaySettings.layout("1206");
     appWindow.innerHTML=appShell("AI 模型設定",body,'<button class="nav-action" aria-label="返回設定" data-ai-api-action="back">設定</button>');
     appWindow.querySelector(".app-nav").insertAdjacentHTML("beforeend",
       '<button class="ai-done" type="submit" form="playerApiForm" aria-label="儲存 API 設定"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="m5 12 4.6 4.6L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></svg></button>');
     const form=$("#playerApiForm");
-    form.prepareService=window.RelaySettings.mount(form,config,normalizePlayerApiSettings,(apiConfig,signal)=>
+    form.prepareService=window.RelaySettings.mount(form,{novel,other,scope,drafts},normalizePlayerApiSettings,(apiConfig,signal)=>
       fetch(lineAiEndpoint("models"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),
         body:JSON.stringify({apiConfig}),signal,redirect:"error"}));
   }
@@ -22774,29 +22824,37 @@ function bshopProductCard(id,item){
     if(!config)return;
     if(!config.apiKey||!config.model){showToast("請先填入 API Key 和模型名稱");return}
     const button=appWindow.querySelector('[data-ai-api-action="test"]');
-    if(button){button.disabled=true;button.textContent="檢查中…"}
+    const controller=new AbortController();
+    button.apiCheck=controller;
+    button.disabled=true;
+    button.textContent="檢查中…";
     try{
       const {provider,baseUrl,apiKey,model}=config;
-      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{provider,baseUrl,apiKey,model,temperature:config.temperature}}),redirect:"error"});
+      const response=await fetch(lineAiEndpoint("test-api"),{method:"POST",headers:lineAiHeaders({"Content-Type":"application/json"}),body:JSON.stringify({apiConfig:{provider,baseUrl,apiKey,model,temperature:config.temperature}}),signal:controller.signal,redirect:"error"});
       let data={};try{data=await response.json()}catch(_){}
-      if(!button?.isConnected||$("#playerApiProvider").value!==provider||$("#playerApiKey").value.trim()!==apiKey||
+      if(controller.signal.aborted||!button.isConnected||$("#playerApiProvider").value!==provider||$("#playerApiKey").value.trim()!==apiKey||
         $("#playerApiBaseUrl").value!==baseUrl||$("#playerApiModel").value.trim()!==model)return;
       if(!response.ok||data.ok!==true)throw new Error(data.error||"API 連線失敗，請檢查設定");
       showToast("連線成功！模型："+(data.model||config.model));
-    }catch(error){showToast(error.message||"API 連線失敗，請稍後再試")}
-    finally{if(button){button.disabled=false;button.textContent="檢查連線"}}
+    }catch(error){if(!controller.signal.aborted&&button.isConnected)showToast(error.message||"API 連線失敗，請稍後再試")}
+    finally{if(button.apiCheck===controller){button.apiCheck=null;button.disabled=false;button.textContent="檢查連線"}}
   }
   function savePlayerApiSettings(){
-    const config=playerApiFormConfig();
+    const form=$("#playerApiForm"),config=playerApiFormConfig();
     if(!config)return;
     if(!config.apiKey||!config.model){showToast("請填入 API Key 和模型名稱");return}
-    if(!savePlayerApiSettingsRecord(config))return;
-    renderAISettings();scheduleLineIncomingCall();scheduleLineProactiveMessages();showToast("自己的 API 設定已儲存 ♡");
+    if(!savePlayerApiSettingsRecord(form.apiScope,config))return;
+    renderAISettings(form.apiScope,form.apiDrafts);
+    showToast(form.apiScope==="other"?"已儲存 LINE,IG及其他 的 API":"已儲存劇本殺的 API");
   }
   function clearPlayerApiSettings(){
-    if(!window.confirm("要清除這台裝置儲存的 API Key 和模型設定嗎？聊天記錄與故事存檔不會受到影響。"))return;
-    try{localStorage.removeItem(PLAYER_API_STORAGE_KEY)}catch(_){}
-    renderAISettings();scheduleLineIncomingCall();scheduleLineProactiveMessages();showToast("本機 API 設定已清除");
+    const form=$("#playerApiForm"),other=form.apiScope==="other";
+    const message=other?"清除「LINE,IG及其他」的獨立設定，改用劇本殺的 API？":
+      "清除劇本殺的 API？"+(form.sharing?"目前共用這組 API 的其他 App 也會停用 AI。":"其他 App 的獨立 API 會保留。");
+    if(!window.confirm(message+"語音設定、聊天記錄與存檔都會保留。"))return;
+    if(!savePlayerApiSettingsRecord(form.apiScope,null))return;
+    renderAISettings(form.apiScope,form.apiDrafts);
+    showToast(other?"已改為共用劇本殺的 API":"已清除劇本殺的 API");
   }
 
   function openLineStoryDocumentsDB(forceReopen){
