@@ -3,6 +3,21 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261221-jay-ice-cream",
+      "member": "ashin",
+      "date": "2026-12-21",
+      "published": "2026-12-21",
+      "text": "阿信在上海《昨日重現》首輪盛典前發文分享周杰倫請客吃冰淇淋，笑說電影、音樂和冰品一次就能享受，跨年組合很豪華。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5378595237400354.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "monster-20261220-maydayland-exhibit-report",
       "member": "monster",
       "date": "2026-12-20",
@@ -137,21 +152,6 @@
       ]
     },
     {
-      "id": "ashin-20261215-mute",
-      "member": "ashin",
-      "date": "2026-12-15",
-      "published": "2026-12-15",
-      "text": "阿信在《昨日重現》首映前提醒觀眾把手機調成靜音，人可別跟著靜音，還預告四月天要陪大家唱",
-      "social": {
-        "platform": "weibo",
-        "account": "1265020392",
-        "action": "post"
-      },
-      "sources": [
-        "https://www.sina.cn/news/detail/5376371192760063.html"
-      ]
-    },
-    {
       "id": "monster-20261215-taipei-screening-live",
       "member": "monster",
       "date": "2026-12-15",
@@ -239,6 +239,21 @@
       "text": "阿信在大巨蛋對歌迷說，想在接下來樂團休息的兩年裡，牢牢記住大家的模樣。",
       "sources": [
         "https://www.bin-music.com.tw/news/2594"
+      ]
+    },
+    {
+      "id": "ashin-20261215-mute",
+      "member": "ashin",
+      "date": "2026-12-15",
+      "published": "2026-12-15",
+      "text": "阿信在《昨日重現》首映前提醒觀眾把手機調成靜音，人可別跟著靜音，還預告四月天要陪大家唱",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/5376371192760063.html"
       ]
     },
     {
@@ -434,6 +449,73 @@
       ]
     },
     {
+      "id": "ashin-20261206-opening-gift",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在生日個唱用〈當每顆星星〉開場，笑說大家替他慶生讓他害羞得想鑽地洞，台下的歌迷才是他的生日禮物",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-band-songs",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在個唱首唱〈棠棣賦〉，接著選唱和團員一起創作的歌，從〈香水〉一路唱到〈轉眼〉",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-glasses",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信和方Q、阿蘭、王士榛及AJ同台，打趣說組樂團一定得有個戴眼鏡的人",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-star-ride",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信在個唱坐上飛天星儀車，一邊繞場一邊唱〈恆星不忘〉",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-dance-crew",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信為個唱跟著幾位老師密集練舞，唱〈福爾摩斯〉和〈黑暗騎士〉等歌時帶著十六位舞者上陣",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585"
+      ]
+    },
+    {
+      "id": "ashin-20261206-solo-rehearsal-appreciation",
+      "member": "ashin",
+      "date": "2026-12-06",
+      "published": "2026-12-07",
+      "text": "阿信說獨自彩排才知道平時熟悉的夥伴有多珍貴，怪獸、冠佑特地到場觀看他的生日個唱，阿信也謝謝兩位兄弟讓自己心情放鬆。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2585",
+        "https://www.mirrormedia.mg/story/20261206-90ent-203007",
+        "https://news.nextapple.com/entertainment/20261206/FF4BDA8610214121161C80F24959C11B",
+        "https://stars.udn.com/star/story/10092/9923710"
+      ],
+      "to": [
+        "monster",
+        "guanyou"
+      ]
+    },
+    {
       "id": "monster-20261206-ashin-concert",
       "member": "monster",
       "date": "2026-12-06",
@@ -502,73 +584,6 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5373202926935211.html"
-      ]
-    },
-    {
-      "id": "ashin-20261206-opening-gift",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信在生日個唱用〈當每顆星星〉開場，笑說大家替他慶生讓他害羞得想鑽地洞，台下的歌迷才是他的生日禮物",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585"
-      ]
-    },
-    {
-      "id": "ashin-20261206-band-songs",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信在個唱首唱〈棠棣賦〉，接著選唱和團員一起創作的歌，從〈香水〉一路唱到〈轉眼〉",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585"
-      ]
-    },
-    {
-      "id": "ashin-20261206-glasses",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信和方Q、阿蘭、王士榛及AJ同台，打趣說組樂團一定得有個戴眼鏡的人",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585"
-      ]
-    },
-    {
-      "id": "ashin-20261206-star-ride",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信在個唱坐上飛天星儀車，一邊繞場一邊唱〈恆星不忘〉",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585"
-      ]
-    },
-    {
-      "id": "ashin-20261206-dance-crew",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信為個唱跟著幾位老師密集練舞，唱〈福爾摩斯〉和〈黑暗騎士〉等歌時帶著十六位舞者上陣",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585"
-      ]
-    },
-    {
-      "id": "ashin-20261206-solo-rehearsal-appreciation",
-      "member": "ashin",
-      "date": "2026-12-06",
-      "published": "2026-12-07",
-      "text": "阿信說獨自彩排才知道平時熟悉的夥伴有多珍貴，怪獸、冠佑特地到場觀看他的生日個唱，阿信也謝謝兩位兄弟讓自己心情放鬆。",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2585",
-        "https://www.mirrormedia.mg/story/20261206-90ent-203007",
-        "https://news.nextapple.com/entertainment/20261206/FF4BDA8610214121161C80F24959C11B",
-        "https://stars.udn.com/star/story/10092/9923710"
-      ],
-      "to": [
-        "monster",
-        "guanyou"
       ]
     },
     {
@@ -1347,31 +1362,6 @@
       ]
     },
     {
-      "id": "stone-20260712-wind-power",
-      "member": "stone",
-      "date": "2026-07-12",
-      "published": "2026-07-12",
-      "text": "石頭在大巨蛋午場說工作人員提醒省電，冠佑吐槽他根本沒電，他自稱靠風力續航，怪獸作勢吹氣幫他充電，阿信笑問前兩天的風是不是已經吹夠了。",
-      "to": [
-        "guanyou",
-        "monster",
-        "ashin"
-      ],
-      "sources": [
-        "https://www.bin-music.com.tw/news/2465"
-      ]
-    },
-    {
-      "id": "monster-20260712-first-band-name",
-      "member": "monster",
-      "date": "2026-07-12",
-      "published": "2026-07-12",
-      "text": "怪獸在大巨蛋午場想起1997年七號公園的第一次正式以五月天為名的演出，還記得當天是白天表演，剛取好團名讓他很興奮。",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2465"
-      ]
-    },
-    {
       "id": "stone-20260712-fusion-joke",
       "member": "stone",
       "date": "2026-07-12",
@@ -1402,6 +1392,31 @@
       "text": "冠佑在大巨蛋一日雙場的晚場透露自己趁空檔在後台瞇了一下，笑稱台上有五尾活龍，想陪歌迷一路唱到底。",
       "sources": [
         "https://www.bin-music.com.tw/news/2466"
+      ]
+    },
+    {
+      "id": "stone-20260712-wind-power",
+      "member": "stone",
+      "date": "2026-07-12",
+      "published": "2026-07-12",
+      "text": "石頭在大巨蛋午場說工作人員提醒省電，冠佑吐槽他根本沒電，他自稱靠風力續航，怪獸作勢吹氣幫他充電，阿信笑問前兩天的風是不是已經吹夠了。",
+      "to": [
+        "guanyou",
+        "monster",
+        "ashin"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2465"
+      ]
+    },
+    {
+      "id": "monster-20260712-first-band-name",
+      "member": "monster",
+      "date": "2026-07-12",
+      "published": "2026-07-12",
+      "text": "怪獸在大巨蛋午場想起1997年七號公園的第一次正式以五月天為名的演出，還記得當天是白天表演，剛取好團名讓他很興奮。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2465"
       ]
     },
     {
@@ -1504,6 +1519,16 @@
       ]
     },
     {
+      "id": "monster-20260501-gibson-ambassador",
+      "member": "monster",
+      "date": "2026-05-01",
+      "published": "2026-05-01",
+      "text": "怪獸正式成為Gibson全球品牌大使，官方也公開他的兩款Epiphone簽名琴，分別是五月天藍色的電吉他與酒紅色J-45木吉他。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2404"
+      ]
+    },
+    {
       "id": "guanyou-20260430-leaning-joke",
       "member": "guanyou",
       "date": "2026-04-30",
@@ -1529,6 +1554,26 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5283007742348059.html"
+      ]
+    },
+    {
+      "id": "stone-20260329-music-communication",
+      "member": "stone",
+      "date": "2026-03-29",
+      "published": "2026-03-30",
+      "text": "石頭在香港成團紀念日演出想起製作人小馬老師談過音樂與靈魂的交流，覺得此刻不必透過言語，就能和台下觀眾心意相通。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2383"
+      ]
+    },
+    {
+      "id": "monster-20260329-birthday-wishes-to-fans",
+      "member": "monster",
+      "date": "2026-03-29",
+      "published": "2026-03-30",
+      "text": "怪獸在香港成團紀念日請歌迷不必特地趕來祝五月天生日快樂，無論身在哪裡都感謝大家，把生日願望送給歌迷，祝大家平安幸福。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2383"
       ]
     },
     {
@@ -1752,6 +1797,19 @@
       ]
     },
     {
+      "id": "masa-20251005-video-tag-joke",
+      "member": "masa",
+      "date": "2025-10-05",
+      "published": "2025-10-06",
+      "text": "瑪莎在高雄超犀利趴請歌迷上傳影片標記缺席的石頭，怪獸幽默地補充，希望大家標記時特別註明他們沒有那麼開心。",
+      "to": [
+        "monster"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2259"
+      ]
+    },
+    {
       "id": "guanyou-20251004-sensitive-greeting",
       "member": "guanyou",
       "date": "2025-10-04",
@@ -1895,6 +1953,39 @@
       ]
     },
     {
+      "id": "ashin-20250629-masa-errands",
+      "member": "ashin",
+      "date": "2025-06-29",
+      "published": "2025-06-29",
+      "text": "阿信在大巨蛋拿Energy的新歌〈馬上去〉諧音逗瑪莎，笑說買便當、飲料和咖啡總找最年輕的團員，瑪莎無奈說已被使喚兩週。",
+      "to": [
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2175"
+      ]
+    },
+    {
+      "id": "guanyou-20250628-mv-rehearsal-memories",
+      "member": "guanyou",
+      "date": "2025-06-28",
+      "published": "2025-06-29",
+      "text": "冠佑在5525加1台北大巨蛋首演分享，練團時想起往年每首歌拍攝MV的苦樂，彷彿跟著一首首歌曲倒帶回到當初相遇的時候。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2172"
+      ]
+    },
+    {
+      "id": "masa-20250628-reuse-props",
+      "member": "masa",
+      "date": "2025-06-28",
+      "published": "2025-06-29",
+      "text": "瑪莎在台北大巨蛋5525加1首演拿環場客機道具開玩笑，說五月天向來節儉，原本用過的道具到了新版還能再用一遍。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2172"
+      ]
+    },
+    {
       "id": "masa-20250625-bass-seventh",
       "member": "masa",
       "date": "2025-06-25",
@@ -1922,6 +2013,19 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5179662820970895.html"
+      ]
+    },
+    {
+      "id": "stone-20250620-recording-documentary",
+      "member": "stone",
+      "date": "2025-06-20",
+      "published": "2025-06-20",
+      "text": "石頭與瑪莎合作告五人的錄音花絮於6月20日公開，兩人和雲安搖擺拍手吶喊，石頭欣賞告五人用自己世代的旋律與文字表達想法。",
+      "to": [
+        "masa"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2161"
       ]
     },
     {
@@ -2234,6 +2338,16 @@
       "text": "石頭在1月20日公開的訪談中談到演出告五人〈唯一〉MV，為詮釋彈琴場面向老師請教，還買了電鋼琴練習，片中的手寫字也由他親筆寫下。",
       "sources": [
         "https://www.bin-music.com.tw/news/1307"
+      ]
+    },
+    {
+      "id": "guanyou-20200801-prank-call",
+      "member": "guanyou",
+      "date": "2020-08-01",
+      "published": "2020-08-01",
+      "text": "冠佑在鼓鼓的簽票會接到現場連線電話，鼓鼓故意假裝是汽車貸款推銷員捉弄師兄，隨後揭曉身分並邀請他去看演唱會。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1217"
       ]
     }
   ]
