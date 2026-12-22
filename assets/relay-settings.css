@@ -1,4 +1,4 @@
-#appWindow #playerApiForm [data-model-service] [hidden] {display:none}
+#screen #appWindow .ai-page #playerApiForm [hidden] {display:none !important}
 #playerApiForm [data-model-service] {min-width:0}
 #playerApiForm .relay-row {display:flex;align-items:center;gap:9px}
 #appWindow #playerApiForm .relay-row input {flex:1;min-width:0}

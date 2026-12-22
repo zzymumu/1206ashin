@@ -17,8 +17,8 @@
 <script src="assets/line-memory.js?v=20261221recall2"></script>
 <script src="assets/line-memory-view.js?v=20261220safe1"></script>
 <script src="assets/line-worldbook.js?v=20261217shelf"></script>
-<link rel="stylesheet" href="assets/relay-settings.css?v=20261222profiles1">
-<script type="module" src="assets/relay-settings.js?v=20261222profiles1"></script>
+<link rel="stylesheet" href="assets/relay-settings.css?v=20261222novel2">
+<script type="module" src="assets/relay-settings.js?v=20261222novel2"></script>
 <script type="module" src="assets/voice-memos.js?v=20261216c1"></script>
 <script src="assets/line-proactive-corpus.js?v=20261217tw"></script>
 <script src="assets/line-proactive-daily.js?v=20261217tw"></script>
@@ -22777,17 +22777,30 @@ function bshopProductCard(id,item){
     const config=loadPlayerApiSettings(scope);
     return !!(config.apiKey&&config.model);
   }
-  function savePlayerApiSettingsRecord(scope,config){
+  function savePlayerApiSettingsRecord(scope,config,sharedExtras=false){
     const previous=loadPlayerApiSettings();
     try{
       const record=readPlayerApiRecord();
       if(scope==="other"){
-        if(config)record.other=playerModelFields(config);
-        else delete record.other;
+        if(!config)delete record.other;
+        else{
+          if(sharedExtras){
+            const shared=playerModelFields(record);
+            if(Object.hasOwn(record,"other")||!shared.apiKey||shared.provider!==config.provider||shared.baseUrl!==config.baseUrl){
+              showToast("API 設定已變更，請重新開啟設定");return false;
+            }
+            record.visionModel=playerModelFields(config).visionModel;
+          }else record.other=playerModelFields(config);
+          Object.assign(record,playerVoiceFields(config));
+        }
       }else{
-        Object.assign(record,playerModelFields(config));
+        // A chapter draft can predate a shared image edit. Preserve that edit
+        // unless the provider changes, in which case use its own default.
+        const current=playerModelFields(record);
+        const fields=playerModelFields({...config,visionModel:""});
+        if(config&&fields.provider===current.provider&&fields.baseUrl===current.baseUrl)delete fields.visionModel;
+        Object.assign(record,fields);
       }
-      if(config)Object.assign(record,playerVoiceFields(config));
       localStorage.setItem(PLAYER_API_STORAGE_KEY,JSON.stringify(record));
     }catch(_){
       showToast("API 設定無法儲存，請檢查這台裝置的瀏覽器儲存空間");
@@ -22842,10 +22855,10 @@ function bshopProductCard(id,item){
   function savePlayerApiSettings(){
     const form=$("#playerApiForm"),config=playerApiFormConfig();
     if(!config)return;
-    if(!config.apiKey||!config.model){showToast("請填入 API Key 和模型名稱");return}
-    if(!savePlayerApiSettingsRecord(form.apiScope,config))return;
+    if(!form.sharedExtras&&(!config.apiKey||!config.model)){showToast("請填入 API Key 並選擇模型");return}
+    if(!savePlayerApiSettingsRecord(form.apiScope,config,form.sharedExtras))return;
     renderAISettings(form.apiScope,form.apiDrafts);
-    showToast(form.apiScope==="other"?"已儲存 LINE,IG及其他 的 API":"已儲存劇本殺的 API");
+    showToast(form.sharedExtras?"已儲存圖片和語音設定":form.apiScope==="other"?"已儲存 LINE,IG及其他 的 API":"已儲存劇本殺的 API");
   }
   function clearPlayerApiSettings(){
     const form=$("#playerApiForm"),other=form.apiScope==="other";

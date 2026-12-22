@@ -23,8 +23,8 @@ function layout(edition) {
     <p class="ai-scope-note" role="status" data-scope-note></p>
     <form id="playerApiForm">
       <div data-model-service></div>
-      <section>
-        <h3>語音服務<span>共用設定・選填</span></h3>
+      <section data-voice-service hidden>
+        <h3>語音服務<span>選填</span></h3>
         <div class="ai-group">
           <div class="ai-row ai-select"><label for="playerTtsProvider">服務商</label>
             <select id="playerTtsProvider"><option value="gulugulu">GuluGulu／FuwaFuwa</option><option value="minimax">MiniMax</option></select>
@@ -56,7 +56,10 @@ function layout(edition) {
 function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestList) {
   const host = form.querySelector("[data-model-service]");
   host.innerHTML = `
-    <section>
+    <div class="ai-group" data-override hidden>
+      <button type="button" id="relayOverride" class="ai-action"></button>
+    </div>
+    <section data-connection>
       <h3>模型服務</h3>
       <div class="ai-group">
         <div class="ai-row ai-select"><label for="playerApiProvider">API 服務商</label>
@@ -68,15 +71,15 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
         </div>
         <button type="button" id="relayLoad" class="ai-action">讀取可用模型</button>
       </div>
-      <p class="relay-note" data-relay>可貼上 HTTPS 網域或完整的 /chat/completions 網址。請使用信任的中轉站及專用金鑰，聊天內容和傳給角色的圖片會傳送至該站。</p>
-      <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
+      <p class="relay-note" data-relay></p>
       <p class="ai-foot">使用自己的 API Key，費用由服務商計算。</p>
     </section>
     <section>
-      <h3>模型與回覆</h3>
+      <h3 data-model-heading></h3>
+      <p class="relay-note" id="relayStatus" role="status" aria-live="polite"></p>
       <div class="ai-group">
-        <div class="ai-row ai-pick"><label for="playerApiModel">聊天模型</label>${field("playerApiModel")}maxlength="120" placeholder="選擇模型" readonly tabindex="-1" required>
-          <button type="button" data-pick="playerApiModel" aria-label="選擇聊天模型" aria-haspopup="dialog"></button>
+        <div class="ai-row ai-pick"><label for="playerApiModel"></label>${field("playerApiModel")}maxlength="120" placeholder="選擇模型" readonly tabindex="-1" required>
+          <button type="button" data-pick="playerApiModel" aria-haspopup="dialog"></button>
         </div>
         <div class="ai-row ai-pick"><label for="playerApiVisionModel">圖片理解</label>${field("playerApiVisionModel")}maxlength="120" placeholder="沿用聊天模型" readonly tabindex="-1">
           <button type="button" data-pick="playerApiVisionModel" aria-label="選擇圖片理解模型，留空則沿用聊天模型" aria-haspopup="dialog"></button>
@@ -87,7 +90,7 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
           <div aria-hidden="true"><span>穩定</span><span>多變</span></div>
         </div>
       </div>
-      <p class="ai-foot" id="playerTemperatureHint">調低時，角色對同一句話的回覆會比較一致。調高時，回覆更有變化，偶爾也會離題。模型不支援時，這項設定不會生效。</p>
+      <p class="ai-foot" id="playerTemperatureHint"></p>
     </section>
     <dialog id="relayPicker" aria-labelledby="relayTitle">
       <div class="relay-header">
@@ -120,14 +123,16 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
   form.sharing = !other;
   form.apiDrafts = scopeDrafts;
   const voice=form.querySelector("#playerTtsProvider"),mini=form.querySelector("[data-minimax]");
-  for(const el of form.querySelectorAll('[id^="playerTts"]')){
-    const value=novel[el.id.slice(6).replace(/^T/,"t")];
+  const voiceService=form.querySelector("[data-voice-service]");
+  const voiceFields=voiceService.querySelectorAll('[id^="playerTts"]');
+  for(const el of voiceFields){
+    const value=scopeDrafts.get("voice")?.[el.id] ?? novel[el.id.slice(6).replace(/^T/,"t")];
     if(value!=null)el.value=String(value);
   }
   const voiceKey=form.querySelector("#playerTtsApiKey"),voiceButton=form.querySelector("[data-voice-key]");
   function voiceMode(){
     mini.hidden=voice.value!=="minimax";
-    mini.querySelectorAll("input,select").forEach(el=>el.disabled=mini.hidden);
+    for(const el of voiceFields) el.disabled=voiceService.hidden || (mini.hidden && mini.contains(el));
     form.querySelector("[data-voice-hint]").textContent=mini.hidden
       ?"不設定語音服務也能使用文字聊天。"
       :"請輸入 MiniMax 提供的音色 ID，語速範圍為 0.5 至 2.0。"+(mini.querySelector("#playerTtsGroupId")?"若有 Group ID，請一併填寫。":"");
@@ -135,7 +140,6 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
     voiceButton.setAttribute("aria-label","顯示語音金鑰");
   }
   voice.addEventListener("change",voiceMode);
-  voiceMode();
   voiceButton.addEventListener("click",()=>{
     voiceKey.type=voiceKey.type==="password"?"text":"password";
     voiceButton.setAttribute("aria-label",voiceKey.type==="password"?"顯示語音金鑰":"隱藏語音金鑰");
@@ -184,9 +188,26 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
     temperature.value = String(draft.temperature ?? 0.85);
     updateTemperatureLabel();
   }
+  // When the apps share a key, let them edit vision and speech without creating
+  // an override. Only the saved provider can receive a shared model list request.
+  const canShare = !other && !!(novel.apiKey && novel.model);
+  if (other) {
+    scopeDrafts.delete("separate");
+    scopeDrafts.delete("sharedVision");
+  }
+  const override = get("relayOverride");
+  const modelLabel = host.querySelector('label[for="playerApiModel"]');
+  const modelPicker = host.querySelector('[data-pick="playerApiModel"]');
   function switchScope(next) {
-    if (form.apiScope === next) return;
-    if (active) {
+    const isOther = next === "other";
+    const shared = isOther && canShare && !scopeDrafts.get("separate");
+    if (form.apiScope === next && form.sharedExtras === shared) return;
+    if (form.apiScope === "other" && !isOther) {
+      scopeDrafts.set("voice", Object.fromEntries([...voiceFields].map(el => [el.id, el.value])));
+    }
+    if (form.sharedExtras) {
+      scopeDrafts.set("sharedVision", {provider:novel.provider, baseUrl:novel.baseUrl, value:vision.value});
+    } else if (active) {
       drafts.set(active, {apiKey:key.value, baseUrl:base.value, model:chat.value, visionModel:vision.value, temperature:temperature.value});
       scopeDrafts.set(form.apiScope, {provider:active, drafts});
       active = null;
@@ -194,13 +215,32 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
     testButton.apiCheck?.abort();
     testButton.disabled = false;
     testButton.textContent = "檢查連線";
-    voiceKey.type = "password";
-    voiceButton.setAttribute("aria-label","顯示語音金鑰");
     form.apiScope = next;
+    form.sharedExtras = shared;
+    if (isOther) scopeDrafts.delete("voice");
+    voiceService.hidden = !isOther;
+    voiceMode();
+    vision.closest(".ai-row").hidden = !isOther;
+    vision.disabled = !isOther;
+    host.querySelector("[data-override]").hidden = !isOther || !canShare;
+    override.textContent = shared ? "設定獨立 API" : "返回共用設定";
+    host.querySelector("[data-connection]").hidden = shared;
+    key.disabled = shared;
+    chat.closest(".ai-row").hidden = shared;
+    temperature.closest(".ai-range").hidden = shared;
+    get("playerTemperatureHint").hidden = shared;
+    testButton.hidden = shared;
+    host.querySelector("[data-model-heading]").textContent = shared ? "圖片設定" : isOther ? "模型與回覆" : "劇本生成";
+    modelLabel.textContent = isOther ? "聊天模型" : "劇本模型";
+    modelPicker.setAttribute("aria-label", "選擇" + modelLabel.textContent);
+    get("playerTemperatureHint").textContent = isOther
+      ? "調低時，角色對同一句話的回覆會比較一致。調高時，回覆更有變化，偶爾也會離題。模型不支援時，這項設定不會生效。"
+      : "調低時，劇情發展較穩定。調高時，情節和寫法會更有變化。模型不支援時，這項設定不會生效。";
+    host.querySelector("[data-relay]").textContent = "可貼上 HTTPS 網域或完整的 /chat/completions 網址。請使用信任的中轉站及專用金鑰，" +
+      (isOther ? "聊天內容和傳給角色的圖片會傳送至該站。" : "劇本和遊戲內容會傳送至該站。" + (other ? "" : "共用這組 API 的 App 也會將文字和圖片傳送至該站。"));
     for (const button of scopes) button.setAttribute("aria-pressed", String(button.dataset.apiScope === next));
 
     // Display the current route, but never pre-fill a new override with the shared key.
-    const isOther = next === "other";
     const current = isOther && other ? other : novel;
     const connected = !!(current.apiKey && current.model);
     const name = {deepseek:"DeepSeek", openai:"OpenAI", custom:"中轉站"}[current.provider];
@@ -209,12 +249,26 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
     model.classList.toggle("is-active",connected);
     page.querySelector("[data-scope-note]").textContent = isOther
       ? other ? "LINE、IG、X、購物、備忘錄等 App 使用這組 API。"
-              : "目前與劇本殺共用。填好下方資料，按右上角 ✓ 就能分開使用。"
-      : other ? "這組 API 只用於劇本殺的解析、開局與續寫。"
-              : "目前所有 App 共用這組 API。要分開使用，請點「LINE,IG及其他」。";
+              : shared ? "目前與劇本殺共用 API，可直接調整圖片和語音設定。"
+              : "填好下方資料，按右上角 ✓ 就能分開使用。"
+      : other ? "這組 API 只用於劇本解析、開局與續寫。"
+              : "這組 API 用於劇本解析、開局與續寫。其他 App 預設共用，可在「LINE,IG及其他」分開設定。";
     clearButton.hidden = isOther && !other;
     clearButton.textContent = isOther ? "清除這組設定，改用劇本殺的 API" : "清除劇本殺的 API 設定";
 
+    if (shared) {
+      resetList();
+      active = null;
+      provider.value = novel.provider;
+      base.value = novel.baseUrl;
+      key.value = chat.value = boundOrigin = "";
+      hideKey();
+      const draft = scopeDrafts.get("sharedVision");
+      vision.value = draft?.provider === novel.provider && draft.baseUrl === novel.baseUrl ? draft.value : novel.visionModel;
+      scopeDrafts.delete("sharedVision");
+      if (cache) cache.hidden = novel.provider !== "deepseek";
+      return;
+    }
     const profile = isOther ? other || normalize({}) : novel;
     const initial = {...profile};
     if (profile.provider === "custom") initial.baseUrl = relayEndpoints(profile.baseUrl)?.base || profile.baseUrl;
@@ -223,6 +277,10 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
     drafts = previous?.drafts || new Map([[profile.provider, initial]]);
     switchProvider(previous?.provider || profile.provider);
   }
+  override.addEventListener("click", () => {
+    scopeDrafts.set("separate", form.sharedExtras);
+    switchScope("other");
+  });
   scopes.forEach(button => button.addEventListener("click", () => switchScope(button.dataset.apiScope)));
   switchScope(scope);
   provider.addEventListener("change", () => switchProvider(provider.value));
@@ -293,7 +351,7 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
   }
   function choose(input) {
     target = input;
-    get("relayTitle").textContent = input === chat ? "選擇聊天模型" : "選擇圖片理解模型";
+    get("relayTitle").textContent = input === chat ? modelPicker.getAttribute("aria-label") : "選擇圖片理解模型";
     search.value = "";
     filter();
     picker.showModal();
@@ -316,11 +374,14 @@ function mount(form, {novel,other,scope,drafts:scopeDrafts}, normalize, requestL
   load.addEventListener("click", () => requestModels(chat));
   async function requestModels(input) {
     if (pending || !prepare(msg => notice(msg, true))) return;
-    if (!key.value.trim()) { notice("請先填入 API Key", true); return; }
+    if ((form.sharedExtras && input !== vision) || (form.apiScope === "novel" && input === vision)) return;
+    if (!form.sharedExtras && !key.value.trim()) { notice("請先填入 API Key", true); return; }
     if (active === "custom" && !base.value.trim()) { notice("請先填入中轉站網址", true); return; }
     const controller = pending = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20000);
-    const apiConfig = {provider:active, baseUrl:base.value, apiKey:key.value};
+    const apiConfig = form.sharedExtras
+      ? {provider:novel.provider, baseUrl:novel.baseUrl, apiKey:novel.apiKey}
+      : {provider:active, baseUrl:base.value, apiKey:key.value};
     load.disabled = true;
     load.textContent = "讀取中…";
     notice("");

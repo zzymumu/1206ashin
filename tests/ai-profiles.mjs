@@ -118,3 +118,31 @@ test("no implicit cross-provider fallback, including incomplete or failed saves"
   assert.equal(onlyOther.novel.configured(),false);
   assert.equal(onlyOther.hasPlayerApiSettings(),true);
 });
+
+test("chapter drafts cannot overwrite image or voice edits, even with a shared key",()=>{
+  const p=phone({...legacy,visionModel:"old-image"});
+  const draft=p.loadPlayerApiSettings();
+  const edits={...draft,apiKey:"",visionModel:"new-image",ttsVoiceId:"new-voice",ttsSpeed:1.1};
+  assert.equal(p.savePlayerApiSettingsRecord("other",edits,true),true);
+  assert.equal(p.read().other,undefined);
+  assert.equal(p.read().apiKey,legacy.apiKey);
+  assert.equal(p.savePlayerApiSettingsRecord("novel",{...draft,model:"new-chapters"}),true);
+  assert.equal(p.read().model,"new-chapters");
+  assert.equal(p.read().visionModel,"new-image");
+  assert.equal(p.read().ttsVoiceId,"new-voice");
+  assert.equal(p.read().ttsSpeed,1.1);
+  assert.equal(p.read().ttsApiKey,legacy.ttsApiKey);
+  assert.equal(p.savePlayerApiSettingsRecord("other",apps),true);
+  const before=p.read();
+  assert.equal(p.savePlayerApiSettingsRecord("other",edits,true),false);
+  assert.deepEqual(p.read(),before);
+});
+
+test("an image choice is scoped to its provider and cannot cross a relay change",()=>{
+  const p=phone(apps);
+  assert.equal(p.savePlayerApiSettingsRecord("novel",{...apps,baseUrl:"https://another.invalid/v1"}),true);
+  assert.equal(p.read().visionModel,"");
+  assert.equal(p.savePlayerApiSettingsRecord("other",apps,true),false);
+  assert.equal(p.read().baseUrl,"https://another.invalid/v1");
+  assert.equal(p.read().other,undefined);
+});
