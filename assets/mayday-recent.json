@@ -1270,19 +1270,55 @@
       ]
     },
     {
+      "id": "ashin-20261024-forever-shanghai-taipei-dates",
+      "member": "ashin",
+      "date": "2026-10-24",
+      "published": "2026-10-24",
+      "text": "阿信與言承旭、吳建豪、周渝民的《恆星之城》巡演當時公布後續上海場預定11月20日至22日、台北場11月28日及29日開唱。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2548"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-11-20",
+          "2026-11-21",
+          "2026-11-22",
+          "2026-11-28",
+          "2026-11-29"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "ashin-20261022-forever-album",
+      "member": "ashin",
+      "date": "2026-10-22",
+      "published": "2026-10-22",
+      "text": "阿信發文介紹由他擔任製作人的F FOREVER新專輯，收錄十首限定版本歌曲，並謝謝劉宇寧加入同名主打曲的演唱。",
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      },
+      "sources": [
+        "https://sina.cn/news/detail/5356962713698817.html"
+      ]
+    },
+    {
       "id": "ashin-20261021-slow-days",
       "member": "ashin",
       "date": "2026-10-21",
       "published": "2026-10-21",
       "text": "阿信寫巡演結束後終於能慢慢吃飯、多睡一會兒，也覺得五個人能各過生活、再聚時仍有彼此的位置很幸福",
       "social": {
-        "platform": "threads",
-        "account": "ashin_ig",
+        "platform": "weibo",
+        "account": "1265020392",
         "action": "post"
       },
       "sources": [
-        "https://www.nownews.com/news/6885216",
-        "https://www.mirrormedia.mg/story/20261020-90ent-010744"
+        "https://www.sina.cn/news/detail/5356255480906991.html"
       ]
     },
     {
@@ -2044,6 +2080,19 @@
       ]
     },
     {
+      "id": "stone-20250615-cockroach-prop",
+      "member": "stone",
+      "date": "2025-06-15",
+      "published": "2025-06-17",
+      "text": "石頭在哈爾濱演出看到歌迷的蟑螂點歌牌，被怪獸鼓勵克服害怕的東西，想起以前在練團室放塑膠蟑螂，最後忘記是假的反而嚇到撞門。",
+      "to": [
+        "monster"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/2157"
+      ]
+    },
+    {
       "id": "masa-20250615-deadman-bass",
       "member": "masa",
       "date": "2025-06-15",
@@ -2102,6 +2151,36 @@
         "account": "2661627953",
         "action": "post"
       }
+    },
+    {
+      "id": "stone-20241124-shanghai-food-wish",
+      "member": "stone",
+      "date": "2024-11-24",
+      "published": "2024-11-25",
+      "text": "石頭在上海巡演尾場聊到一直為演出保留體力，沒吃到多少上海美食，希望下回有機會再嚐嚐。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1987"
+      ]
+    },
+    {
+      "id": "monster-20241124-shanghai-photo-sleeves",
+      "member": "monster",
+      "date": "2024-11-24",
+      "published": "2024-11-25",
+      "text": "怪獸在上海尾場翻看手機裡第一天演出的照片，發現從無袖穿到長袖，感嘆半個月的演出像過了好久。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1987"
+      ]
+    },
+    {
+      "id": "guanyou-20241124-shanghai-two-weeks",
+      "member": "guanyou",
+      "date": "2024-11-24",
+      "published": "2024-11-25",
+      "text": "冠佑在上海11場巡演尾場感嘆兩週時間一下子就過了，希望下次和歌迷相聚的時間能再長一點。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1987"
+      ]
     },
     {
       "id": "masa-20241024-account-joke",
@@ -2192,6 +2271,29 @@
         "account": "2661627953",
         "action": "post"
       }
+    },
+    {
+      "id": "monster-20231116-accusefive-winter-clothes",
+      "member": "monster",
+      "date": "2023-11-16",
+      "published": "2023-11-17",
+      "text": "怪獸在上海場被告五人犬青注意到團員穿冬衣，笑說第一場照平常穿上台冷得受不了，差點就沒有第二場。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1751"
+      ]
+    },
+    {
+      "id": "ashin-20231116-accusefive-big-tree",
+      "member": "ashin",
+      "date": "2023-11-16",
+      "published": "2023-11-17",
+      "text": "阿信見告五人巡演成功，打趣說和冠佑一直等他們長成大樹，到時冠佑就在樹下搖樹，接著兩團一起唱〈愛人錯過〉。",
+      "to": [
+        "guanyou"
+      ],
+      "sources": [
+        "https://www.bin-music.com.tw/news/1751"
+      ]
     },
     {
       "id": "monster-20231104-k6-guitar-call",
@@ -2328,6 +2430,51 @@
       "text": "石頭在外送合作的公開訪談中分享宵夜偏好，喜歡酥脆的油條配豆漿。",
       "sources": [
         "https://www.bin-music.com.tw/news/1577"
+      ]
+    },
+    {
+      "id": "masa-20220304-lego-holiday-mood",
+      "member": "masa",
+      "date": "2022-03-04",
+      "published": "2022-03-04",
+      "text": "瑪莎過完年快一個月仍提不起勁開工，發文問大家是不是也一樣，還自嘲懶到只想玩樂高。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/4743092189532486.html"
+      ]
+    },
+    {
+      "id": "masa-20210715-lego-cleaning",
+      "member": "masa",
+      "date": "2021-07-15",
+      "published": "2021-07-15",
+      "text": "瑪莎分享拼樂高很開心，清理積灰和找地方擺卻讓他傷腦筋，打算先整理幾件大型作品再看能否和歌迷互動。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/4659270958976138.html"
+      ]
+    },
+    {
+      "id": "masa-20210617-lego-guess",
+      "member": "masa",
+      "date": "2021-06-17",
+      "published": "2021-06-17",
+      "text": "瑪莎以前買樂高總想著改天有空再拼，終於等到有時間動手，發影片讓歌迷猜自己正在拼哪一組。",
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      },
+      "sources": [
+        "https://www.sina.cn/news/detail/4649204632787419.html"
       ]
     },
     {
