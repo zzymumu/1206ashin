@@ -3,6 +3,75 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "masa-20261223-private-playlist",
+      "member": "masa",
+      "date": "2026-12-23",
+      "published": "2026-12-23",
+      "text": "瑪莎轉發《我的私房歌》企劃，宣布公開自己珍藏的歌曲，也提到《女也》與五月天大電影的音樂分享。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5379267324286302.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "repost"
+      }
+    },
+    {
+      "id": "monster-20261221-shanghai-screening-live",
+      "member": "monster",
+      "date": "2026-12-21",
+      "published": "2026-12-23",
+      "text": "怪獸、瑪莎、冠佑和阿信於12月20日、21日完成上海《昨日重現》兩場盛典，映中現身問候，還乘腕龍、三角龍登台唱歌，石頭未出席。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2603"
+      ],
+      "to": [
+        "masa",
+        "guanyou",
+        "ashin"
+      ]
+    },
+    {
+      "id": "masa-20261221-shanghai-warm-clothes",
+      "member": "masa",
+      "date": "2026-12-21",
+      "published": "2026-12-23",
+      "text": "瑪莎在上海第二場聽阿信說兩天都不冷，立刻吐槽他穿得很厚，阿信笑著說手腳雖冷但歌迷的熱情讓他心裡暖，還提醒大家保暖。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2603"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "monster-20261221-shanghai-frozen-fingers",
+      "member": "monster",
+      "date": "2026-12-21",
+      "published": "2026-12-23",
+      "text": "怪獸在上海第二場聊到首場彈五首歌手指就凍麻了，阿信前一晚還特地關心他，第二天他多穿了衣服，笑說手指終於靈活了。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2603"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "masa-20261221-shanghai-hair-continuity",
+      "member": "masa",
+      "date": "2026-12-21",
+      "published": "2026-12-23",
+      "text": "瑪莎聊電影裡頭髮長短不同，笑說導演怕他剪頭髮破壞連戲，卻不管別人換琴，怪獸接話說他的頭髮跟冠佑的膝蓋一樣重要。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2603"
+      ],
+      "to": [
+        "monster"
+      ]
+    },
+    {
       "id": "ashin-20261221-jay-ice-cream",
       "member": "ashin",
       "date": "2026-12-21",
@@ -1320,6 +1389,36 @@
       "sources": [
         "https://www.sina.cn/news/detail/5356255480906991.html"
       ]
+    },
+    {
+      "id": "ashin-20261021-boom-world-noisy",
+      "member": "ashin",
+      "date": "2026-10-21",
+      "published": "2026-10-21",
+      "text": "阿信分享自己製作、怪星 BOOM 演唱、郁采真作詞作曲的戲劇主題曲〈世界好吵啊〉，笑說這次的舞蹈好像自己也學得會。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5356593168517723.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261018-spot-differences",
+      "member": "ashin",
+      "date": "2026-10-18",
+      "published": "2026-10-18",
+      "text": "阿信在微博故事標註影視颶風，邀歌迷挑戰找不同，還故意賣關子說有些細節連 Tim 都未必能發現。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5355430680989551.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "story"
+      }
     },
     {
       "id": "monster-20260809-tolaku",
