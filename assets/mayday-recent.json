@@ -3,6 +3,63 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261224-global-film-releases",
+      "member": "ashin",
+      "date": "2026-12-24",
+      "published": "2026-12-24",
+      "text": "阿信、怪獸、瑪莎、石頭、冠佑主演的《昨日重現》海外上映日公布，12月31日新加坡、馬來西亞、印尼，2027年1月29日澳洲、丹麥、紐西蘭、英國，2月6日或7日德國，未公告團員出席。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5379671702634784.html"
+      ],
+      "to": [
+        "monster",
+        "masa",
+        "stone",
+        "guanyou"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-31",
+          "2027-01-29",
+          "2027-02-06",
+          "2027-02-07"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "ashin-20261224-shan-ni-recording-recollection",
+      "member": "ashin",
+      "date": "2026-12-24",
+      "published": "2026-12-24",
+      "text": "阿信當年錄〈雌雄同體〉時，休息結束後常讓配唱製作人陳珊妮到處找人。她12月23日推出翻唱版，隔日公開訪談回憶他皺巴巴的T恤也很令人印象深刻。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2605"
+      ]
+    },
+    {
+      "id": "masa-20261223-white-ann-cover",
+      "member": "masa",
+      "date": "2026-12-23",
+      "published": "2026-12-24",
+      "text": "瑪莎作曲的〈最重要的小事〉由白安以電子曲風重唱並於12月23日上線。白安笑說曾把唱錯歌詞的版本傳給瑪莎聽，他也沒發現，她最後重錄修正。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2605"
+      ]
+    },
+    {
+      "id": "ashin-20261223-yuqi-swallowtail-cover",
+      "member": "ashin",
+      "date": "2026-12-23",
+      "published": "2026-12-24",
+      "text": "阿信創作的〈燕尾蝶〉由宋雨琦重新演唱，收錄於《女也 Herstory 2 with Mayday》，12月23日正式上線。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2605"
+      ]
+    },
+    {
       "id": "masa-20261223-private-playlist",
       "member": "masa",
       "date": "2026-12-23",
@@ -1421,6 +1478,100 @@
       }
     },
     {
+      "id": "ashin-20261012-li-xian-miss-you",
+      "member": "ashin",
+      "date": "2026-10-12",
+      "published": "2026-10-12",
+      "text": "阿信發文分享與李現合唱〈突然好想你〉的演出，也公布恆星之城11月20至22日上海場將於10月20日預售，11月28、29日台北場則於10月13日釋票。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5353313927174278.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261009-li-xian-song-reflection",
+      "member": "ashin",
+      "date": "2026-10-09",
+      "published": "2026-10-09",
+      "text": "阿信分享與李現合唱〈那些女孩教我的事〉的演出，感嘆有些歌要長大才聽得懂，祝福歌迷曾經想念的人能過得安好。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5352063816434330.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261008-li-xian-rehearsal",
+      "member": "ashin",
+      "date": "2026-10-08",
+      "published": "2026-10-08",
+      "text": "阿信發文回憶和李現相約錄音室練唱，李現提及五月天從無名高地走到鳥巢，他便拿李現演出的《去有風的地方》呼應這次合作。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5351555330998820.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261008-guangzhou-ticket-reopen",
+      "member": "ashin",
+      "date": "2026-10-08",
+      "published": "2026-10-08",
+      "text": "阿信與言承旭、吳建豪、周渝民預定10月17日、18日在廣州舉辦恆星之城，官方10月8日公告退票於10月9日13時58分重新開賣。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5351806386831608.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-10-17",
+          "2026-10-18"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "ashin-20261007-beijing-forever-live",
+      "member": "ashin",
+      "date": "2026-10-07",
+      "published": "2026-10-09",
+      "text": "阿信與言承旭、吳建豪、周渝民於10月6日、7日在北京鳥巢開唱，打趣自己五個月前才在這裡見過歌迷，另外三人倒是久違了。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2535"
+      ]
+    },
+    {
+      "id": "ashin-20261007-beijing-new-song-chorus",
+      "member": "ashin",
+      "date": "2026-10-07",
+      "published": "2026-10-09",
+      "text": "阿信與言承旭、吳建豪、周渝民在北京鳥巢唱當時尚未發行的〈今夜讓我帶你高飛遠走〉時，意外發現許多觀眾已經會跟著合唱。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2535"
+      ]
+    },
+    {
+      "id": "ashin-20261007-li-xian-duet",
+      "member": "ashin",
+      "date": "2026-10-07",
+      "published": "2026-10-09",
+      "text": "阿信在北京鳥巢邀李現擔任個人舞台驚喜嘉賓，兩人合唱〈那些女孩教我的事〉、〈突然好想你〉，李現感嘆自己從台下歌迷到台上合唱花了五個月。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2535"
+      ]
+    },
+    {
       "id": "monster-20260809-tolaku",
       "member": "monster",
       "date": "2026-08-09",
@@ -1576,6 +1727,17 @@
       "to": [
         "stone",
         "ashin"
+      ]
+    },
+    {
+      "id": "stone-20260701-fragrance-press-conference",
+      "member": "stone",
+      "date": "2026-07-01",
+      "published": "2026-07-01",
+      "text": "石頭在台北松菸舉辦自創香氛品牌感官體驗記者會，想透過氣味向歌迷傳遞創作感受，坦言投入的成本還沒仔細算過。被問到新專輯時希望大家先休息。",
+      "sources": [
+        "https://news.nextapple.com/entertainment/20260701/CDA9658869DB6406178FE088ED937C7A",
+        "https://news.tvbs.com.tw/entertainment/3245962"
       ]
     },
     {
