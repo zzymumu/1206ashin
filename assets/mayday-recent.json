@@ -3,6 +3,21 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261225-blue-whale-vlog",
+      "member": "ashin",
+      "date": "2026-12-25",
+      "published": "2026-12-25",
+      "text": "阿信轉發Tim潘子的五月天大電影Vlog，分享看了李現、Tim和Links拍攝藍鯨的影片，深受他們對自然與生命的熱情感動，也謝謝三人來參加電影首輪。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5380132203136551.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "repost"
+      }
+    },
+    {
       "id": "ashin-20261224-global-film-releases",
       "member": "ashin",
       "date": "2026-12-24",
@@ -1572,6 +1587,77 @@
       ]
     },
     {
+      "id": "ashin-20261005-ray-pianist-joke-report",
+      "member": "ashin",
+      "date": "2026-10-05",
+      "published": "2026-10-05",
+      "text": "阿信邀黃霆睿在杭州恆星之城共演鋼琴，10月5日官方公開的花絮提到，有歌迷想讓黃霆睿全程參加巡演，阿信留言笑說歌迷再爬牆就不讓他跟。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2532"
+      ]
+    },
+    {
+      "id": "ashin-20261002-beijing-taipei-ticket-announcement",
+      "member": "ashin",
+      "date": "2026-10-02",
+      "published": "2026-10-02",
+      "text": "阿信與言承旭、吳建豪、周渝民預定10月6日、7日北京鳥巢及11月28日、29日台北大巨蛋開唱。官方公布北京10月3日13時58分第三輪售票，台北10月4日14時全面開賣。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5349704110180672.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-10-06",
+          "2026-10-07",
+          "2026-11-28",
+          "2026-11-29"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "ashin-20260927-hangzhou-flagship-live",
+      "member": "ashin",
+      "date": "2026-09-27",
+      "published": "2026-10-01",
+      "text": "阿信與言承旭、吳建豪、周渝民於9月26日、27日在杭州首演恆星之城旗艦版，四人換上黑色勁裝，帶來新舞台、全新個人演出與環場的逐星號。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2530"
+      ]
+    },
+    {
+      "id": "ashin-20260927-hangzhou-solo-first",
+      "member": "ashin",
+      "date": "2026-09-27",
+      "published": "2026-10-05",
+      "text": "阿信在杭州恆星之城的個人舞台換上全新視訊，首次獨自在台上演唱〈那些女孩教我的事〉，鼓勵台下歌迷不必當任何人的配角。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2532"
+      ]
+    },
+    {
+      "id": "ashin-20260926-hangzhou-new-song",
+      "member": "ashin",
+      "date": "2026-09-26",
+      "published": "2026-10-01",
+      "text": "阿信與言承旭、吳建豪、周渝民於杭州首場搶先演唱蕭秉治為他們創作的〈今夜讓我帶你高飛遠走〉，當時歌曲還未正式發行。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2530"
+      ]
+    },
+    {
+      "id": "ashin-20260926-hangzhou-harlem-duet",
+      "member": "ashin",
+      "date": "2026-09-26",
+      "published": "2026-10-01",
+      "text": "阿信與言承旭、吳建豪、周渝民邀庾澄慶到杭州助陣，一起合唱〈第一時間〉和〈情非得已〉。阿信親自送他下台時，哈林笑稱自己一來雨就停了。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2530"
+      ]
+    },
+    {
       "id": "monster-20260809-tolaku",
       "member": "monster",
       "date": "2026-08-09",
@@ -1648,6 +1734,29 @@
       ]
     },
     {
+      "id": "monster-20260712-grasshopper-introduction",
+      "member": "monster",
+      "date": "2026-07-12",
+      "published": "2026-07-13",
+      "text": "怪獸在大巨蛋晚場聽阿信打趣華語樂團裡應該沒人比五月天相處得更久，接話介紹出道41年的草蜢登場，兩團隨後一起演出。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2466"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "stone-20260712-5555-future-stage",
+      "member": "stone",
+      "date": "2026-07-12",
+      "published": "2026-07-13",
+      "text": "石頭在大巨蛋安可時聊到想像中的老年版5555演唱會，表示就算到時需要坐輪椅，也要登台繼續演出。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2466"
+      ]
+    },
+    {
       "id": "stone-20260712-fusion-joke",
       "member": "stone",
       "date": "2026-07-12",
@@ -1713,6 +1822,16 @@
       "text": "怪獸在大巨蛋回顧2000年《十萬青年站出來》巡演，最記得當時開唱有飛機從上方飛過。",
       "sources": [
         "https://www.bin-music.com.tw/news/2460"
+      ]
+    },
+    {
+      "id": "masa-20260703-fans-passage-of-time",
+      "member": "masa",
+      "date": "2026-07-03",
+      "published": "2026-07-04",
+      "text": "瑪莎在大巨蛋首場打趣巡演從2023年底唱到現在，陪著跑巡演的歌迷有人已發片，也有人換了好幾個交往對象，感嘆時間過得很快。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2458"
       ]
     },
     {
@@ -2069,6 +2188,42 @@
       ]
     },
     {
+      "id": "ashin-20251116-yuqi-shanghai-duet",
+      "member": "ashin",
+      "date": "2025-11-16",
+      "published": "2025-11-18",
+      "text": "阿信、怪獸、瑪莎、石頭、冠佑在上海巡演尾場邀宋雨琦同台，一起合唱〈後來的我們〉及她的歌曲〈Radio〉，宋雨琦表示五位團員都想認作大哥哥。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2296"
+      ],
+      "to": [
+        "monster",
+        "masa",
+        "stone",
+        "guanyou"
+      ]
+    },
+    {
+      "id": "ashin-20251116-yuqi-dance-lesson",
+      "member": "ashin",
+      "date": "2025-11-16",
+      "published": "2025-11-18",
+      "text": "阿信在上海巡演尾場被宋雨琦當場教跳〈M.O.〉，他現學現跳後，宋雨琦笑著邀他加入自己的團體當舞蹈擔當。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2296"
+      ]
+    },
+    {
+      "id": "guanyou-20251116-shanghai-crowd-before-show",
+      "member": "guanyou",
+      "date": "2025-11-16",
+      "published": "2025-11-18",
+      "text": "冠佑在上海六場巡演的最後一場分享，自己還沒登上舞台就先聽到歌迷熱烈的歡呼聲，已經感受到大家的熱情。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2296"
+      ]
+    },
+    {
       "id": "monster-20251113-number-one-solo",
       "member": "monster",
       "date": "2025-11-13",
@@ -2163,6 +2318,21 @@
       "sources": [
         "https://www.sina.cn/news/detail/5200756806524554.html"
       ]
+    },
+    {
+      "id": "monster-20250808-august-photo-diary",
+      "member": "monster",
+      "date": "2025-08-08",
+      "published": "2025-08-08",
+      "text": "怪獸分享八月的生活照，記下巡演中的汗水、雨天、吉他、舞台光束與打濕的紙花，笑稱自己的生活照十分樸實。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5197517303846903.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
     },
     {
       "id": "masa-20250808-talking-again",
