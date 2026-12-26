@@ -40,7 +40,8 @@ window.LineArchive = (() => {
            !!data.storySettings&&typeof data.storySettings==="object");
       }catch{return false}
     }
-    function connect(){
+    let missingMarker=null;
+    function connect(authorizeCreation){
       return new Promise((resolve,reject)=>{
         let expired=false,blocked=false,failed;
         const req=factory.open(dbName,1);
@@ -49,12 +50,21 @@ window.LineArchive = (() => {
         // A blocked request can still succeed when the other page closes.
         req.onblocked=()=>{blocked=true};
         req.onerror=()=>stop(failed||req.error||new DOMException("Opening LINE archive","UnknownError"));
-        req.onupgradeneeded=()=>{
+        req.onupgradeneeded=event=>{
           if(expired){req.transaction.abort();return}
           try{
             // A previously migrated phone must not silently create a blank
             // archive when the browser fails to find its original database.
-            if(raw.getItem(migrated))throw new DOMException("Missing LINE archive","ArchiveMissingError");
+            const stamp=raw.getItem(migrated);
+            if(authorizeCreation){
+              // Only this upgrade transaction can establish that the archive
+              // is still absent. Never delete a database or lift the marker.
+              if(event.oldVersion!==0||!stamp||stamp!==missingMarker)throw conflict();
+              authorizeCreation();
+            }else if(stamp){
+              if(event.oldVersion===0)missingMarker=stamp;
+              throw new DOMException("Missing LINE archive","ArchiveMissingError");
+            }
             req.result.createObjectStore("records");
           }catch(error){failed=error;req.transaction.abort()}
         };
@@ -66,6 +76,17 @@ window.LineArchive = (() => {
           resolve(handle);
         };
       });
+    }
+    async function rebuildMissing(assertCurrent){
+      // A failed session remains read-only. Boot again through the usual
+      // validation and migration path, including if an old DB reappeared.
+      if(!missingMarker||active||typeof assertCurrent!=="function")throw conflict();
+      assertCurrent();
+      const handle=await connect(assertCurrent);
+      try{
+        if(!handle.objectStoreNames.contains("records"))throw recordError();
+        missingMarker=null;
+      }finally{handle.close()}
     }
     function load(){
       return new Promise((ok,no)=>{
@@ -264,7 +285,7 @@ window.LineArchive = (() => {
       keys,key:i=>(scan||=keys())[i]??null,get length(){return (scan=keys()).length},
       get revision(){return revision},flush
     };
-    return {storage,ready,flush,get warning(){
+    return {storage,ready,flush,rebuildMissing,get warning(){
       if(failure)return reason(failure);
       return readPreserved?"已載入 LINE 記憶庫，內容不同的舊版資料已留在本機，未合併":"";
     }};

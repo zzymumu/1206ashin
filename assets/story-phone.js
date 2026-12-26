@@ -200,6 +200,13 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     if(!currentAccount())throw Error("帳號已切換，請重新開啟 LINE");
     if (leaving || current() !== initial) throw Error("故事已切換，請重新開啟遊戲");
   }
+  async function rebuildMissingArchive(){
+    // The account, story and backup state can change while the prompt is up.
+    await archive.rebuildMissing(()=>{
+      assertCurrent();
+      if(raw.getItem("phone-restore/1206"))throw new DOMException("Restore pending","ConflictError");
+    });
+  }
   function alias(target) {
     if (target !== active && valid(target)) raw.setItem(marker+"@alias/"+target, here.device || "original");
   }
@@ -267,6 +274,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, physicalStorage, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, physicalStorage, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

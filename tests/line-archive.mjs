@@ -6,7 +6,7 @@ import {test} from "node:test";
 let chromium;
 try{({chromium}=createRequire(import.meta.url)("playwright"))}catch{}
 const game=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8").match(/data-phone="(\d+)"/)[1];
-const options={headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']};
+const options={headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']};
 async function run(browser,g) {
  const c=await browser.newContext({serviceWorkers:'block'}), p=await c.newPage();
  const app=g==='1128'?'1128hbd':'1206ashin',meta=app+'_line_meta_v2'+(g==='1128'?'':'::story::default');
@@ -161,3 +161,69 @@ test("Home Screen launch waits for visibility before retrying, and never starts 
   assert.equal(opens,2);
   await assert.rejects(archive.flush(),{name:"SecurityError"});
 });
+
+test("missing archive requires confirmation, preserves other data and rechecks for a returning database",
+  {skip:!chromium||!fs.existsSync(options.executablePath)},async()=>{
+    const browser=await chromium.launch(options);
+    const file=path=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
+    const html=file("index.html");
+    const start=html.indexOf("(async function(){\n  if(window.StoryPhone?.ready");
+    const end=html.indexOf("  parsed.then(()=>phoneDOM.dispatchEvent",start);
+    assert.ok(start>=0&&end>start);
+    const doc='<html data-phone="1206"><meta charset="utf-8">'+
+      ["line-archive","story-phone","phone-backup"].map(name=>'<script>'+file("assets/"+name+".js")+'</script>').join("")+
+      '<body><script>'+html.slice(start,end)+'document.body.textContent="ready";})();</script></body></html>';
+    const marker="phone-v1/1206ashin/@line-archive",db="1206ashin-line-archive-v1";
+    const meta="1206ashin_line_meta_v2::story::default",value='{"memories":[{"text":"local"}]}';
+    const saved={[marker]:"1","1128hbd_line_meta_v2":"keep","1206ashin_player_api_v1":"existing"};
+    try{
+      for(const mode of ["create","returned","restore","changed"]){
+        const context=await browser.newContext({serviceWorkers:"block"});
+        const page=await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.route("**/*",r=>r.fulfill({body:r.request().url().endsWith("/game")?doc:"seed",contentType:"text/html;charset=utf-8"}));
+        await page.goto("https://fixture.test/seed");
+        await page.evaluate(keys=>Object.assign(window.localStorage,keys),saved);
+        await page.goto("https://fixture.test/game");
+        const button=page.getByRole("button",{name:"重建 LINE 記憶庫"});
+        const missing=()=>page.evaluate(async name=>!(await window.indexedDB.databases()).some(d=>d.name===name),db);
+        await button.waitFor();
+        assert.ok(await missing());
+        page.once("dialog",d=>d.dismiss());
+        await button.click();
+        assert.ok(await missing());
+        assert.ok(await button.isEnabled());
+        if(mode==="returned"){
+          await page.evaluate(({db,meta,value})=>new Promise((yes,no)=>{
+            const req=window.indexedDB.open(db,1);
+            req.onupgradeneeded=()=>req.result.createObjectStore("records").put(value,meta);
+            req.onsuccess=()=>{req.result.close();yes()};
+            req.onerror=()=>no(req.error);
+          }),{db,meta,value});
+        }
+        if(mode==="restore"||mode==="changed"){
+          await page.evaluate(key=>window.localStorage.setItem(key,"changed"),mode==="restore"?"phone-restore/1206":marker);
+          page.once("dialog",d=>d.accept());
+          await button.click();
+          await page.getByRole("status").filter({hasText:"請關閉其他 1206 分頁後重試"}).waitFor();
+          assert.ok(await missing());
+        }else{
+          page.once("dialog",d=>d.accept());
+          await button.click();
+          await page.getByText("ready",{exact:true}).waitFor();
+          assert.equal(await page.evaluate(key=>StoryPhone.physicalStorage.getItem(key),meta),mode==="returned"?value:null);
+          assert.deepEqual(await page.evaluate(()=>({...window.localStorage})),saved);
+          if(mode==="create"){
+            await page.evaluate(async({meta,value})=>{
+              StoryPhone.physicalStorage.setItem(meta,value);
+              await StoryPhone.flush();
+            },{meta,value});
+            await page.reload();
+            await page.getByText("ready",{exact:true}).waitFor();
+            assert.equal(await page.evaluate(key=>StoryPhone.physicalStorage.getItem(key),meta),value);
+          }
+        }
+        await context.close();
+      }
+    }finally{await browser.close()}
+  });

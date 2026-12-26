@@ -10,8 +10,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
-<script src="assets/line-archive.js?v=20261221home1"></script>
-<script src="assets/story-phone.js?v=20261221home1"></script>
+<script src="assets/line-archive.js?v=20261226rebuild1"></script>
+<script src="assets/story-phone.js?v=20261226rebuild1"></script>
 <script src="assets/phone-backup.js?v=20261221shelves1"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
 <script src="assets/line-memory.js?v=20261221recall2"></script>
@@ -3024,7 +3024,41 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     title.style.cssText="font-size:22px";
     hint.style.cssText="display:block;margin:24px 0;color:#c1c1c8";
     retry.style.cssText="font:inherit;padding:10px 18px;border-radius:20px;background:white;color:#135fa9";
-    document.body.replaceChildren(title,note,hint,retry);
+    if(code==="ArchiveMissingError"&&typeof StoryPhone.rebuildMissingArchive==="function"){
+      const panel=document.createElement("main"),detail=document.createElement("p"),rebuild=document.createElement("button");
+      panel.style.cssText="position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:calc(10vh + env(safe-area-inset-top,0px)) max(24px,calc(50vw - 210px)) calc(32px + env(safe-area-inset-bottom,0px));background:#101014;color:white;text-align:left;touch-action:pan-y";
+      title.textContent="1206 找不到 LINE 記憶庫";
+      note.setAttribute("role","status");
+      note.textContent="請先回到原本遊玩的瀏覽器或桌面圖示，點「重新讀取」。如果仍然回到這裡，可以重建記憶庫繼續玩。";
+      note.style.cssText="margin:14px 0";
+      detail.textContent="重建只會補建缺少的記憶庫，無法找回已刪除的內容。有備份檔的話，進入遊戲後可到「設定 → 備份與移轉 → 從檔案還原」。";
+      detail.style.cssText="font-size:15px;color:#c1c1c8;margin:0 0 22px";
+      retry.style.cssText="display:block;width:100%;min-height:48px;border:0;border-radius:14px;font:600 17px system-ui;background:#fff;color:#121216";
+      rebuild.style.cssText=retry.style.cssText+";margin-top:12px;background:#292931;color:#a4ceff";
+      rebuild.textContent="重建 LINE 記憶庫";
+      hint.style.cssText="display:block;margin-top:24px;color:#b7b7bf;overflow-wrap:anywhere;font-size:13px";
+      rebuild.onclick=async()=>{
+        if(rebuild.disabled||!window.confirm("確定重建這台裝置的 1206 LINE 記憶庫嗎？\n\n已刪除的聊天或記憶無法靠重建找回。若找到原本的記憶庫，就會直接讀取，不會覆寫。"))return;
+        retry.disabled=rebuild.disabled=true;
+        note.textContent="正在重新檢查記憶庫，請保持此頁面開啟";
+        try{
+          await StoryPhone.rebuildMissingArchive();
+          location.reload();
+        }catch(reason){
+          const name=reason?.name;
+          note.textContent=(["BlockedError","TimeoutError","SecurityError","QuotaExceededError","ConflictError","VersionError","ArchiveRecordError"].includes(name)
+            ?messages[name]:"暫時無法重建，請保留網站資料並重新讀取");
+          retry.disabled=false;
+        }
+      };
+      panel.append(title,note,detail,retry,rebuild,hint);
+      // Deferred lock-screen scripts still query the original nodes at DOMContentLoaded.
+      for(const child of document.body.children){
+        child.inert=true;
+        child.style.setProperty("display","none","important");
+      }
+      document.body.append(panel);
+    }else document.body.replaceChildren(title,note,hint,retry);
     return;
   }
   parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
