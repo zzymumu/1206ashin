@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/line-archive.js?v=20261226rebuild1"></script>
-<script src="assets/story-phone.js?v=20261227return3"></script>
+<script src="assets/story-phone.js?v=20261227story5"></script>
 <script src="assets/phone-backup.js?v=20261227return3"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
 <script src="assets/line-memory.js?v=20261221recall2"></script>
@@ -3064,21 +3064,22 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   // Resolve old registrations after the archive opens, before any app
   // reads defaults or writes to the phone. New signups already have a link.
   try{
-    const raw=window.localStorage,app="1206ashin",key=app+":role-guest-v2",flag=key+"/auto-phone-v1";
+    const raw=window.localStorage,app="1206ashin",key=app+":role-guest-v2",flag=key+"/auto-phone-v2";
     const me=StoryPhone.accountAtLaunch();
     if(me&&!raw.getItem(flag)&&!raw.getItem(key+"/previous-phone-v1")){
       if(!me?.startsWith("player:")||StoryPhone.localScope(me)!==me||raw.getItem(key)){
         raw.setItem(flag,"done");
       }else{
-        await import("./assets/guest-recovery.js?v=20261227origin4");
+        await import("./assets/guest-recovery.js?v=20261227story5");
         const session=()=>JSON.parse(raw.getItem(app+"_player_social_v1")||"null");
-        if(await window.GuestRecovery.resumeOnUpgrade({app,phone:StoryPhone,session}))return;
+        if(await window.GuestRecovery.resumeOnUpgrade({app,phone:StoryPhone,session,
+          onUnresolved:message=>setTimeout(()=>showToast(message,6500),3000)}))return;
       }
     }
   }catch(error){
     // Leave a network or storage failure retryable. Never reset a phone.
     const message=error?.phoneCheck?error.message:"暫時無法確認註冊前的進度，請保留資料，連網後重新開啟。";
-    setTimeout(()=>showToast(message),3000);
+    setTimeout(()=>showToast(message,6500),3000);
   }
   parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
   window.addEventListener("linearchiveerror",event=>showToast(event.detail));
@@ -3295,7 +3296,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       lineUpdateAppUnreadBadge();
     }
   },{once:true});
-  function showToast(message){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),1800)}
+  function showToast(message,duration=1800){toastEl.textContent=message;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),duration)}
   const phoneTimeFormat=new Intl.DateTimeFormat("zh-TW",{hour:"numeric",minute:"2-digit",hourCycle:"h23"});
   const phoneDatePartsFormat=new Intl.DateTimeFormat("zh-TW",{month:"numeric",day:"numeric",weekday:"short"});
   function readTimelineEventsForPhone(){
@@ -6203,7 +6204,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
               !StoryPhone.secondary||StoryPhone.localScope(player)!==player){
             try{raw.setItem(marker,"done")}catch{}
           }else{
-            await import("./assets/guest-recovery.js?v=20261227origin4");
+            await import("./assets/guest-recovery.js?v=20261227story5");
             await window.GuestRecovery.recover({
               app:LINE_STORY_SAVE_APP,phone:StoryPhone,open:openLineHistoryDB,
               session:()=>lineSocialExpired?null:lineSocialSession,
@@ -22478,7 +22479,7 @@ function bshopProductCard(id,item){
     await window.StoryPhone?.flush?.();
   }
   window.inspectPreviousPhone=async()=>{
-    await import("./assets/guest-recovery.js?v=20261227origin4");
+    await import("./assets/guest-recovery.js?v=20261227story5");
     const option=await window.GuestRecovery.inspectPhone({
       app:LINE_STORY_SAVE_APP,phone:StoryPhone,session:()=>lineSocialSession
     });

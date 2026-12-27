@@ -53,7 +53,7 @@ window.GuestRecovery=(()=>{
     }
     // Search only explicitly partitioned guests in this edition. The original
     // phone, unlabelled histories and all account partitions are off limits.
-    function sources(user){
+    function sources(user,wholePhone=false){
       const links=decode(raw.getItem(guestKey+"/linked-players")??"{}");
       const original=raw.getItem(guestKey+"/original"),first=raw.getItem(guestKey+"/first-player");
       if(!original||!first||!manual&&first===user.me||!links||Array.isArray(links)||typeof links!=="object"||links[user.me])return [];
@@ -68,6 +68,13 @@ window.GuestRecovery=(()=>{
         visited.add(token);
         const owner="guest:"+match[1],base=prefix+token+"/";
         if(reserved.has(owner))continue;
+        if(wholePhone){
+          const candidates=stories(owner,base,user);
+          if(candidates.length)found.push(candidates);
+          if(found.length>1)break;
+          continue;
+        }
+        // Retain the original, single-story scope for the earlier text copy.
         const story=raw.getItem(base+app+(multi?"_active_story_v1":"_active_story_branch_v1"))||root;
         if(!/^[\w-]{1,80}$/.test(story))continue;
         if(multi&&story!==root){
@@ -77,7 +84,7 @@ window.GuestRecovery=(()=>{
         const device=phone.forStory(story).prefix,local=base+(multi?"":device);
         const metaKey=local+app+"_line_meta_v2"+(multi?"::story::"+story:"");
         const meta=decode(store.getItem(metaKey)??(multi&&story===root?store.getItem(local+app+"_line_meta_v2"):null));
-        if(!(meta?.chats||manual&&Array.isArray(meta?.memories))||nickname(meta.displayName)!==user.name)continue;
+        if(!meta?.chats||nickname(meta.displayName)!==user.name)continue;
         const reset=Number(raw.getItem(local+app+(multi?"-story-memory-reset-at-v1::story::"+story:"_story_memory_reset_at_v1")));
         if(!Number.isFinite(reset)||reset<0||reset>=user.at)continue;
         found.push({owner,story,device,local,meta,reset});
@@ -91,7 +98,7 @@ window.GuestRecovery=(()=>{
       // Older versions also used the unprefixed address for some claims.
       return [src.device+key,key].every(k=>{
         const claims=decode(raw.getItem(k)??"[]");
-        return Array.isArray(claims)&&claims.every(c=>c&&typeof c==="object"&&"source" in c&&c.source!==src.owner);
+        return Array.isArray(claims)&&claims.every(c=>c&&typeof c==="object"&&"source" in c&&c.source!==src.owner&&!(src.duplicateOf&&c.source===null));
       });
     }
     function previousChat(src,room){
@@ -106,6 +113,34 @@ window.GuestRecovery=(()=>{
         !row.purchaseNotice&&!row.purchaseContext&&!row.visibleTo&&
         !["failed","reply-failed","sending","pending"].includes(row.deliveryStatus);
     }
+    // Each 1206 phone has its own story catalog. The last open story can
+    // be empty even when another live story still owns the guest's progress.
+    // The shared history database is never an authority for choosing a phone.
+    function stories(owner,base,user,first){
+      const selected=raw.getItem(base+app+"_active_story_v1")||root;
+      const profiles=decode(raw.getItem(base+app+"_story_profiles_v1"))?.profiles;
+      const ids=new Set([root]);
+      if(Array.isArray(profiles))for(const item of profiles.slice(0,20)){
+        if(typeof item?.id==="string"&&/^[\w-]{1,48}$/.test(item.id))ids.add(item.id);
+      }
+      const result=[];
+      for(const story of ids){
+        const resetKey=base+app+"-story-memory-reset-at-v1::story::"+story;
+        const reset=Number(raw.getItem(resetKey));
+        // Never bypass a reset by jumping to a different story.
+        if(!Number.isFinite(reset)||reset<0||reset>=user.at){
+          if(story===selected)return [];
+          continue;
+        }
+        const metaKey=base+app+"_line_meta_v2";
+        const meta=decode(store.getItem(metaKey+"::story::"+story)??(story===root?store.getItem(metaKey):null));
+        if(!first&&(!(meta?.chats||Array.isArray(meta?.memories))||nickname(meta.displayName)!==user.name))continue;
+        if(first&&Array.isArray(meta?.memories)&&meta.memories.some(m=>m?.roleOwner===first))return [];
+        const device=phone.forStory(story).prefix;
+        result.push({owner,local:base,device,story,selected,reset,meta:meta||{},duplicateOf:first});
+      }
+      return result.sort((a,b)=>Number(b.story===selected)-Number(a.story===selected));
+    }
     // The first of two concurrent registrations used to take the original
     // guest. Only a signed-in, server-verified pair can use that guest here.
     // Do not sign in to the interrupted account or expose its player rows.
@@ -114,19 +149,10 @@ window.GuestRecovery=(()=>{
       if(!phone.secondary||first===user.me||!/^player:p_[a-f0-9]{32}$/.test(first)||
           !/^player:p_[a-f0-9]{32}$/.test(user.me)||!uuid.test(encodeURIComponent(owner))||
           raw.getItem(guestKey+"/primary-signup-v1"))return;
-      const story=raw.getItem(app+(multi?"_active_story_v1":"_active_story_branch_v1"))||root;
-      if(!/^[\w-]{1,80}$/.test(story))return;
-      if(multi&&story!==root){
-        const profiles=decode(raw.getItem(app+"_story_profiles_v1"))?.profiles;
-        if(story.length>48||!Array.isArray(profiles)||!profiles.slice(0,20).some(p=>p?.id===story))return;
-      }
-      const device=phone.forStory(story).prefix,local=multi?"":device;
-      const metaKey=local+app+"_line_meta_v2"+(multi?"::story::"+story:"");
-      const meta=decode(store.getItem(metaKey)??(multi&&story===root?store.getItem(app+"_line_meta_v2"):null));
-      const key=local+app+(multi?"-story-memory-reset-at-v1::story::"+story:"_story_memory_reset_at_v1");
-      const reset=Number(raw.getItem(key));
-      if(!meta||nickname(meta.displayName)!==user.name||!Number.isFinite(reset)||reset<0||reset>=user.at)return;
-      if(Array.isArray(meta.memories)&&meta.memories.some(m=>m?.roleOwner===first))return;
+      const links=decode(raw.getItem(guestKey+"/linked-players")??"{}");
+      if(!links||typeof links!=="object"||Array.isArray(links)||links[user.me]||Object.values(links).includes(owner))return;
+      const candidates=stories(owner,"",user,first);
+      if(!candidates.length)return;
       if(store.keys().some(k=>k.includes(app+":role-friends:v2:"+first+":")&&
          (/::call-history$|\/persona-v1\/|\/recall-v1\//.test(k))))return;
       // Older iOS releases support AbortController but not AbortSignal.timeout.
@@ -153,7 +179,70 @@ window.GuestRecovery=(()=>{
           "無法連線核對註冊記錄。請保留資料，連網後重新開啟遊戲。";
         throw Object.assign(new Error(message),{phoneCheck:true});
       }finally{clearTimeout(timer)}
-      return {owner,story,local,device,meta,reset,duplicateOf:first,resetKey:key};
+      return candidates;
+    }
+    // Inspect only a candidate's own registered stories. Prefer the active
+    // one, then the unique most recent eligible story on that same phone.
+    async function resolveStory(candidates,user){
+      const db=await readHistory(app+"-line-history");
+      let best,tied=false;
+      try{
+        for(const src of candidates){
+          if(!rooms.every(room=>unclaimed(src,room)))return {reason:"other"};
+          let last=0,messages=0,memories=0,authored=false;
+          // Unlabelled old rows belong to the original phone only. They can
+          // never identify an unbound secondary guest. For the original we
+          // also require the server's paired-registration check and no claims.
+          function evidence(row,stamp){
+            if(!row||!Number.isFinite(stamp)||stamp<=src.reset||
+               row.deleted||row.unsent||row.withdrawn||row.recalled)return false;
+            const legacy=src.duplicateOf&&row.roleOwner===undefined&&(src.meta.chats||Array.isArray(src.meta.memories));
+            if(row.roleOwner!==src.owner&&!legacy)return false;
+            // Device timestamps can be ahead of the registration server.
+            if(stamp>user.at+(src.duplicateOf&&row.roleOwner===src.owner?300000:0))return false;
+            last=Math.max(last,stamp);
+            return true;
+          }
+          if(Array.isArray(src.meta.memories))for(const m of src.meta.memories)
+            if(evidence(m,m?.createdAt??m?.updatedAt))memories++;
+          const suffix=src.story===root?"":"::story::"+src.story;
+          for(const room of rooms){
+            const record=await readRoom(db,room+suffix);
+            const rows=record===undefined?previousChat(src,room):record?.messages;
+            if(Array.isArray(rows))for(const m of rows){
+              if(src.duplicateOf&&m?.roleOwner===src.duplicateOf)return {reason:"other"};
+              if(!evidence(m,m?.time))continue;
+              if(m.role==="user"||m.speaker==="user")authored=true;
+              messages++;
+            }
+          }
+          // An assistant greeting is not proof of a player's activity.
+          // Check their custom friends and groups even after such a greeting.
+          if(!authored&&!memories){
+            const key=app+":role-friends:v2:"+src.owner+":chen"+suffix+"::call-history";
+            const catalog=decode(store.getItem(key));
+            for(const entries of [catalog?.friends,catalog?.groups]){
+              for(const [id,room] of Object.entries(entries||{})){
+                if(room?.id!==id||!/^[\w-]{1,64}$/.test(id)||store.getItem(key+"/claimed/"+id))continue;
+                const rows=decode(store.getItem(key+"/"+id));
+                if(!Array.isArray(rows))continue;
+                for(const m of rows){
+                  if(!m||m.speaker!=="user"&&m.role!=="user"||
+                     m.roleOwner!==undefined&&m.roleOwner!==src.owner)continue;
+                  if(evidence({...m,roleOwner:src.owner},m.time)){messages++;authored=true}
+                }
+              }
+            }
+          }
+          if(!last||automatic&&!authored&&!memories)continue;
+          const current=src.story===src.selected;
+          if(!best||current||!best.current&&last>best.summary.last){
+            best={src,current,summary:{last,messages,memories}};
+            tied=false;
+          }else if(!best.current&&last===best.summary.last)tied=true;
+        }
+      }finally{db?.close()}
+      return tied?{reason:"multiple"}:best||{reason:"missing"};
     }
     async function inspectPhone(){
       const key=guestKey+"/previous-phone-v1",old=raw.getItem(key);
@@ -168,85 +257,47 @@ window.GuestRecovery=(()=>{
            phone.localScope(me)!==(prior.active?prior.guest:me))fail();
         return offer(prior.guest,!prior.active,undefined,prior.primary===true,prior.duplicateOf);
       }
-      if(automatic&&Number(phone.localStorage.getItem(resetKey))!==0)return none("reset");
-      const list=sources(user);
-      // On the first phone the physical desktop is already shared, but
-      // previous builds changed the owner key for recall, personas and IG.
-      if(!list.length&&raw.getItem(guestKey+"/first-player")===me&&!phone.secondary){
+      const activeReset=app+"-story-memory-reset-at-v1::story::"+phone.id;
+      if(automatic&&Number(phone.localStorage.getItem(activeReset))!==0)return none("reset");
+      const first=raw.getItem(guestKey+"/first-player");
+      // The first player already uses the same physical phone. Its old
+      // owner-specific recall and persona keys may still be under the guest.
+      if(first===me&&!phone.secondary){
         const guest=raw.getItem(guestKey+"/original");
-        if(uuid.test(encodeURIComponent(guest))&&
-           store.keys().some(k=>!k.includes("/@account/")&&
-              (k.startsWith(app+":")||k.startsWith("phone-v1/"+app+"/"))&&
-              (k.includes(app+":role-friends:v2:"+guest+":")||k.includes(app+":ig:v1:"+phone.id+":"+guest+":"))))
+        const hasRole=scope=>store.keys().some(k=>!k.includes("/@account/")&&
+          (k.startsWith(app+":")||k.startsWith("phone-v1/"+app+"/"))&&
+          (k.includes(app+":role-friends:v2:"+scope+":")||k.includes(app+":ig:v1:"+phone.id+":"+scope+":")));
+        if(uuid.test(encodeURIComponent(guest))&&hasRole(guest)&&(!automatic||!hasRole(me)))
           return offer(guest,true,undefined,true);
+        if(automatic)return none("first");
       }
-      if(list.length>1)return none("multiple");
-      const src=list[0]||await duplicateSource(user);
-      if(!src)return none(raw.getItem(guestKey+"/first-player")===me?"first":"missing");
-      if(!rooms.every(room=>unclaimed(src,room)))return none("other");
-      // Evidence must come from this exact guest, before this registration.
-      // Memories survive even if the user had cleared the chat window.
-      let last=0,messages=0,memories=0,authored=false;
-      function evidence(row,stamp){
-        if(row?.roleOwner!==src.owner||!Number.isFinite(stamp)||stamp<=src.reset||stamp>user.at||
-           row.deleted||row.unsent||row.withdrawn||row.recalled)return false;
-        last=Math.max(last,stamp);
-        return true;
-      }
-      if(Array.isArray(src.meta.memories))for(const m of src.meta.memories)
-        if(evidence(m,m?.createdAt??m?.updatedAt))memories++;
-      const db=await readHistory((multi?"":src.device)+app+"-line-history");
-      try{
-        for(const room of rooms){
-          const key=room+(multi&&src.story!==root?"::story::"+src.story:"");
-          const record=await readRoom(db,key);
-          const rows=record===undefined?previousChat(src,room):record?.messages;
-          if(Array.isArray(rows))for(const m of rows){
-            if(src.duplicateOf&&m?.roleOwner===src.duplicateOf)return none("other");
-            if(!evidence(m,m?.time))continue;
-            if(m.role==="user"||m.speaker==="user")authored=true;
-            messages++;
-          }
-        }
-      }finally{db?.close()}
-      // Custom role chats live under the guest's own catalog. Older
-      // versions identified the owner in the key, not on every row.
-      if(!last){
-        const suffix=multi&&src.story!==root?"::story::"+src.story:"";
-        const key=(multi?"":src.device)+app+":role-friends:v2:"+src.owner+":"+
-          (multi?"chen":"monster")+suffix+"::call-history";
-        const catalog=decode(store.getItem(key));
-        for(const entries of [catalog?.friends,catalog?.groups]){
-          for(const [id,room] of Object.entries(entries||{})){
-            if(room?.id!==id||!/^[\w-]{1,64}$/.test(id)||store.getItem(key+"/claimed/"+id))continue;
-            const rows=decode(store.getItem(key+"/"+id));
-            if(!Array.isArray(rows))continue;
-            for(const m of rows){
-              if(!m||m.speaker!=="user"||m.roleOwner!==undefined&&m.roleOwner!==src.owner)continue;
-              if(evidence({...m,roleOwner:src.owner},m.time)){messages++;authored=true}
-            }
-          }
-        }
-      }
-      if(!last||automatic&&!authored&&!memories)return none("missing");
-      return offer(src.owner,true,{last,messages,memories},!!src.duplicateOf,src.duplicateOf);
-      function offer(guest,active,summary,primary=false,duplicateOf){
+      // A verified interrupted registration takes precedence over another
+      // unbound guest with the same display name.
+      const pair=await duplicateSource(user);
+      const list=pair?[pair]:sources(user,true);
+      if(list.length!==1)return none(list.length?"multiple":first===me?"first":"missing");
+      const match=await resolveStory(list[0],user);
+      if(!match.src)return {...none(match.reason),paired:!!pair};
+      const src=match.src;
+      return offer(src.owner,true,match.summary,!!src.duplicateOf,src.duplicateOf,src);
+      function offer(guest,active,summary,primary=false,duplicateOf,source){
         function select(){
           const now=login(),links=decode(raw.getItem(guestKey+"/linked-players")??"{}");
           if(raw.getItem(key)!==old||now.me!==me||now.token!==user.token||now.at!==user.at||
-             now.name!==user.name||!links||links[me]||Object.values(links).includes(guest)||
+             now.name!==user.name||!links||typeof links!=="object"||Array.isArray(links)||links[me]||Object.values(links).includes(guest)||
              (primary?(duplicateOf||me)!==raw.getItem(guestKey+"/first-player")||guest!==raw.getItem(guestKey+"/original"):
              guest===raw.getItem(guestKey+"/original")))fail();
-          if(!prior&&duplicateOf&&(Number(raw.getItem(src.resetKey))!==src.reset||
-             !rooms.every(room=>unclaimed(src,room))||sources(now).length))fail();
-          if(!prior&&!primary){
-            const found=sources(now);
-            if(found.length!==1||found[0].owner!==guest||found[0].story!==src.story||found[0].reset!==src.reset||
-               !rooms.every(room=>unclaimed(found[0],room)))fail();
+          if(source){
+            const groups=duplicateOf?[stories(guest,"",now,duplicateOf)]:sources(now,true);
+            const same=groups.length===1&&groups[0].find(c=>c.owner===guest&&c.story===source.story&&
+              c.selected===source.selected&&c.reset===source.reset);
+            if(!same||!rooms.every(room=>unclaimed(same,room)))fail();
           }
+          const landing=prior?.landing??(source&&source.story!==source.selected?
+            {story:source.story,from:source.selected}:undefined);
           // A single atomic pointer write. On quota failure neither phone
           // changes. No data is deleted when switching back.
-          raw.setItem(key,JSON.stringify({player:me,guest,active,primary,duplicateOf}));
+          raw.setItem(key,JSON.stringify({player:me,guest,active,primary,duplicateOf,landing}));
           phone.changeAccount();
         }
         return {active,primary:primary&&!duplicateOf,summary,select};
@@ -351,7 +402,7 @@ window.GuestRecovery=(()=>{
   }
   async function resumeOnUpgrade(options){
     const {app,phone,session}=options,raw=window.localStorage;
-    const base=app+":role-guest-v2/",marker=base+"auto-phone-v1";
+    const base=app+":role-guest-v2/",marker=base+"auto-phone-v2";
     async function run(){
       if(raw.getItem(marker)||raw.getItem(base+"previous-phone-v1"))return false;
       phone.assertCurrent();
@@ -366,6 +417,12 @@ window.GuestRecovery=(()=>{
         return true;
       }
       raw.setItem(marker,"done");
+      if(option.paired){
+        const message=option.reason==="missing"?
+          "已核對重複註冊，這個入口尚未讀到可恢復的舊進度。請保留圖示和網站資料。":
+          "已核對重複註冊，舊進度的歸屬仍不明確。兩邊的資料都已保留。";
+        options.onUnresolved?.(message);
+      }
       return false;
     }
     return navigator.locks?navigator.locks.request(app+"_player_social_v1",{ifAvailable:true},

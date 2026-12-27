@@ -237,3 +237,42 @@ for(const prior of ["primary","secondary","missing-first"]){
   assert.equal(open().localStorage.getItem("test-setting"),"on");
 }
 console.log("Guest registration, stale responses, storage rollback and linked phone isolation passed");
+
+// An old empty selector may point to a different story than the one with
+// the recovered data. Keep the device layout stable and honor a later choice.
+if(profile){
+  const raw=new Storage(),tab=new Storage(),key=app+":role-guest-v2";
+  const route=key+"/previous-phone-v1",guest="guest:88888888-8888-4888-8888-888888888888";
+  const first="player:p_"+"a".repeat(32),id="p_"+"b".repeat(32);
+  raw.setItem(key+"/original",guest);
+  raw.setItem(key+"/first-player",first);
+  raw.setItem(app+"_player_social_v1",JSON.stringify({token:"test",profile:{id}}));
+  raw.setItem(app+"_story_profiles_v1",JSON.stringify({profiles:[{id:root},{id:"trip"},{id:"other"}]}));
+  raw.setItem(route,JSON.stringify({guest,player:"player:"+id,primary:true,duplicateOf:first,
+    active:true,landing:{from:root,story:"trip"}}));
+  raw.setItem("phone-v1/"+app+"/trip/example","old story");
+  raw.setItem("example","first story");
+  function launch(){
+    const window={localStorage:raw,sessionStorage:tab,indexedDB:{open:name=>({name})},addEventListener(){}};
+    vm.runInNewContext(source,{window,document:{documentElement:{dataset:{phone:game}}},location:{reload(){}}});
+    return window.StoryPhone;
+  }
+  const restored=launch(),stale=launch();
+  assert.equal(restored.id,"trip");
+  assert.equal(restored.localStorage.getItem("example"),"old story");
+  assert.equal(raw.getItem(selection),null);
+  for(const fail of [route,selection]){
+    raw.fail=fail;
+    assert.throws(()=>restored.enter("other"));
+    assert.equal(launch().id,"trip");
+    restored.assertCurrent();
+  }
+  raw.fail=null;
+  restored.enter(root);
+  assert.throws(()=>stale.assertCurrent());
+  assert.equal(launch().id,root);
+  assert.equal(launch().localStorage.getItem("example"),"first story");
+  assert.equal(JSON.parse(raw.getItem(route)).landing,undefined);
+  launch().enter("trip");
+  assert.equal(launch().localStorage.getItem("example"),"old story");
+}

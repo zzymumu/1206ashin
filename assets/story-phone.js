@@ -97,6 +97,10 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   function currentAccount(){
     if(bound!==account())return !bound&&!first&&account().startsWith("guest:");
     // A second tab can change phones without changing the social login.
+    if(previous?.active&&previous.landing){
+      const now=previousPhone(bound)?.landing;
+      if(now?.story!==previous.landing.story||now?.from!==previous.landing.from)return false;
+    }
     return !bound.startsWith("player:")||linkedGuestFor(bound)===linked&&primaryGuest(bound)===primary;
   }
   function bindGuest(session,registration){
@@ -141,7 +145,11 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     return bound;
   }
   const initial = current();
-  let active = initial;
+  // A recovered phone can have an empty current story. Open its saved
+  // story without overwriting the guest's selector. A later manual switch wins.
+  const landing=profiles&&previous?.active&&previous.landing;
+  const redirected=landing?.from===initial&&valid(landing.story);
+  let active = redirected ? landing.story : initial;
   if (!valid(active)) active = root;
   if (profiles && active !== root) {
     try {
@@ -151,7 +159,8 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   }
   // On the first transition, leave all previously unscoped storage in place.
   // The active story owns it. This also keeps large photos out of localStorage.
-  const owner = raw.getItem(ownerKey) || (secondary ? root : active);
+  const originalStory = redirected && valid(initial) ? initial : active;
+  const owner = raw.getItem(ownerKey) || (secondary ? root : originalStory);
   // Do not reassign an older unprefixed phone when a different player signs in.
   if(!secondary&&!raw.getItem(ownerKey)&&active!==root)try{raw.setItem(ownerKey,owner)}catch{}
   const followKey=app+"_line_push_device_v1_follow_v1";
@@ -302,7 +311,13 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     if (!valid(target)) throw Error("找不到這條故事線");
     try {
       if (!raw.getItem(ownerKey)) raw.setItem(ownerKey,owner);
-      raw.setItem(physicalSelection,target);
+      if(landing){
+        const before=raw.getItem(priorKey),route=previousPhone(bound);
+        delete route.landing;
+        raw.setItem(priorKey,JSON.stringify(route));
+        try{raw.setItem(physicalSelection,target)}
+        catch(error){raw.setItem(priorKey,before);throw error}
+      }else raw.setItem(physicalSelection,target);
     } catch {
       throw Error("沒有足夠空間切換故事，原本的手機已保留");
     }

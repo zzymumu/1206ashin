@@ -15,22 +15,38 @@ const game=fs.readFileSync(path.join(root,"index.html"),"utf8").match(/data-phon
 const app=game==="1128"?"1128hbd":"1206ashin",character=game==="1128"?"monster":"chen";
 const avatar="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
-async function seed({app,character,game,profile,avatar,mode}){
+const pairModes=["retry","duplicate","different","first-active","renamed","legacy","legacy-claimed","clock-skew","branch"];
+async function seed({app,character,game,profile,avatar,mode,pair}){
   const marker="phone-v1/"+app+"/@account/",key=app+":role-guest-v2",at=profile.createdAt;
   const guest="guest:"+crypto.randomUUID(),player="player:"+profile.id;
-  const pair=["duplicate","different","first-active","retry"].includes(mode);
+  const legacy=mode==="legacy"||mode==="legacy-claimed";
+  const skew=mode==="clock-skew";
+  const story=mode==="branch"?"story-"+crypto.randomUUID():"default";
+  const suffix=mode==="branch"?"::story::"+story:"";
   const first=pair?"player:p_"+"a".repeat(32):"player:first";
   const rootOwner=["first","original"].includes(mode);
   const partition=owner=>rootOwner&&owner===player||pair&&owner===guest?"":marker+encodeURIComponent(owner)+"/";
   const meta=app+"_line_meta_v2"+(game==="1206"?"::story::default":"");
   const desktop=game+":phone-desktop:v1",note=app+":phone-note:reminder";
   localStorage.setItem(key+"/first-player",rootOwner?player:first);
-  // Exercise the earlier chat-only upgrade and manual fallback independently.
-  if(!pair&&mode!=="automatic")localStorage.setItem(key+"/auto-phone-v1","done");
+  // These phones have already tried v1. Only v2 can retry the old signup.
+  if(pair)localStorage.setItem(key+"/auto-phone-v1","done");
+  if(!pair&&mode!=="automatic")localStorage.setItem(key+"/auto-phone-v2","done");
   localStorage.setItem(key+"/original",mode==="original"||pair?guest:"guest:old");
   localStorage.setItem(key+"/continued-v1","done");
   localStorage.setItem(app+"_player_social_v1",JSON.stringify({token:"fixture",profile}));
   if(mode==="claimed")localStorage.setItem(key+"/linked-players",JSON.stringify({"player:else":guest}));
+  if(mode==="legacy-claimed")localStorage.setItem("local-fixed-claims-v1/"+app+"/default/ashin",
+    JSON.stringify([{source:null,owner:"player:else",until:at}]));
+  if(mode==="branch"){
+    // The selector pointed at an empty story when the old signup happened.
+    localStorage.setItem("phone-v1/"+app+"/@owner","default");
+    localStorage.setItem(app+"_active_story_v1","default");
+    localStorage.setItem(meta,JSON.stringify({displayName:profile.displayName,chats:{},memories:[]}));
+    localStorage.setItem(app+"_story_profiles_v1",JSON.stringify({profiles:[
+      {id:"default",name:"原本的故事"},{id:story,name:"旅行的故事",createdAt:at-600000,storySettings:{}}
+    ]}));
+  }
   async function put(name,store,record){
     await new Promise((resolve,reject)=>{
       const req=indexedDB.open(name,store==="photos"?2:1);
@@ -48,25 +64,31 @@ async function seed({app,character,game,profile,avatar,mode}){
     });
   }
   async function create(owner,label,time,slot){
-    const prefix=partition(owner),role=app+":role-friends:v2:"+owner+":"+character+"::call-history";
+    const prefix=partition(owner),branch=owner===guest&&mode==="branch";
+    const device=prefix+(branch?"phone-v1/"+app+"/"+story+"/":"");
+    const role=app+":role-friends:v2:"+owner+":"+character+(branch?suffix:"")+"::call-history";
     const friend="custom-"+slot,persona=role+"/persona-v1/"+(character==="chen"?"ashin":character);
     const recall=role+"/recall-v1/dm/"+character;
     const save=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
-    save(prefix+desktop,{v:1,items:[{kind:"app",id:"line",at:slot},{kind:"app",id:"settings",at:3}],hidden:[]});
-    save(prefix+note,{text:label+"的備忘錄",updatedAt:time});
+    save(device+desktop,{v:1,items:[{kind:"app",id:"line",at:slot},{kind:"app",id:"settings",at:3}],hidden:[]});
+    save(device+note,{text:label+"的備忘錄",updatedAt:time});
     save(prefix+app+"_player_api_v1",{fixture:label});
-    save(prefix+meta,{displayName:profile.displayName,avatar:owner===guest?avatar:"",activeCharacterId:character,
-      chats:{[character]:{remark:"",unreadCount:0}},memories:[{id:"one",category:"shared",roleOwner:owner,
+    // Avoid providing a second source of evidence in the legacy and clock tests.
+    const chatOnly=owner===guest&&(legacy||skew);
+    save(prefix+(branch?app+"_line_meta_v2"+suffix:meta),{
+      displayName:owner===guest&&mode==="renamed"?"登記前的名字":profile.displayName,
+      avatar:owner===guest?avatar:"",activeCharacterId:character,
+      chats:{[character]:{remark:"",unreadCount:0}},memories:chatOnly?[]:[{id:"one",category:"shared",roleOwner:owner,
         text:label+"的共同記憶",scope:character,createdAt:time,updatedAt:time}]});
     save(role,{friends:{[friend]:{id:friend,name:label+"的朋友",personality:label+"的朋友設定"}},groups:{}});
-    save(role+"/"+friend,[{roleOwner:owner,role:"user",content:label+"的私人留言",time}]);
+    save(role+"/"+friend,[{roleOwner:owner,role:chatOnly?"assistant":"user",content:label+"的私人留言",time}]);
     save(persona,{version:2,personality:label+"的人設",style:label+"的習慣",books:[]});
     save(recall,{v:1,reset:0,auto:false,packs:[{items:[{text:label+"的角色記憶"}]}]});
-    await put(prefix+app+"-phone-wallpapers","photos",{id:"photo-fixture",album:"library",createdAt:time,
+    await put(device+app+"-phone-wallpapers","photos",{id:"photo-fixture",album:"library",createdAt:time,
       title:label+"的相片",blob:new Blob([Uint8Array.from(atob(avatar.split(",")[1]),c=>c.charCodeAt(0))],{type:"image/png"})});
     return {owner,prefix,label,slot,role,friend,persona,recall};
   }
-  const current=await create(player,"新帳號",at+60000,0);
+  const current=await create(player,"新帳號",at+(skew?360000:60000),0);
   const prior=mode==="missing"?null:await create(guest,"原訪客",at-60000,2);
   if(mode==="custom"||mode==="empty"){
     const key=prior.prefix+meta,source=JSON.parse(localStorage.getItem(key));
@@ -86,10 +108,17 @@ async function seed({app,character,game,profile,avatar,mode}){
   const row=(roleOwner,content,delta,role="user")=>({id:crypto.randomUUID(),roleOwner,role,content,
     time:at+delta,type:"text",replyTo:null,reactions:[]});
   const messages=[row(mode==="first-active"?first:"player:first","其他玩家的聊天內容",-900000)];
-  if(prior&&mode!=="empty"&&mode!=="custom")messages.push(row(guest,"原訪客在車站旁買了兩張車票",-300000),row(guest,"記得帶著相機一起去旅行",-240000,"assistant"));
-  messages.push(row(player,"新帳號的對話也要留下來",60000));
-  await put(app+"-line-history","chats",{id:character,messages,updatedAt:at+60000});
-  return {app,character,desktop,note,meta,key,current,prior,messages,first,pair};
+  if(prior&&mode!=="empty"&&mode!=="custom"){
+    const old=[row(guest,"原訪客在車站旁買了兩張車票",skew?298000:-300000),
+      row(guest,"記得帶著相機一起去旅行",skew?299000:-240000,"assistant")];
+    if(legacy)for(const m of old)delete m.roleOwner;
+    messages.push(...old);
+  }
+  const fresh=row(player,"新帳號的對話也要留下來",skew?360000:60000);
+  if(suffix)await put(app+"-line-history","chats",{id:character,messages:[fresh],updatedAt:fresh.time});
+  else messages.push(fresh);
+  await put(app+"-line-history","chats",{id:character+suffix,messages,updatedAt:messages.at(-1).time});
+  return {app,character,desktop,note,meta:suffix?app+"_line_meta_v2"+suffix:meta,key,current,prior,messages,first,pair,story,suffix};
 }
 
 // Read through the phone's normal storage routing. Do not create missing DBs.
@@ -109,7 +138,10 @@ async function inspect({data,expected}){
   });
   const session=JSON.parse(window.localStorage.getItem(app+"_player_social_v1"));
   const photo=await get(app+"-phone-wallpapers","photos","photo-fixture");
-  const history=await get(app+"-line-history","chats",character);
+  const history=await get(app+"-line-history","chats",character+data.suffix);
+  if(data.suffix&&StoryPhone.id!==data.story)throw Error("Expected the original non-default story");
+  if(data.suffix&&window.localStorage.getItem(app+"_active_story_v1")!=="default")
+    throw Error("Recovery must not replace the original story selector");
   return {standalone:navigator.standalone,token:session.token,id:session.profile.id,owner:StoryPhone.accountAtLaunch(),
     scope:StoryPhone.localScope(data.current.owner),line:read(desktop)?.items.find(x=>x.id==="line")?.at,
     column:document.querySelector('#homeScreen .hd-cell[data-key="line"]')?.style.gridColumnStart,
@@ -132,7 +164,8 @@ async function run(browser,mode){
     page.on("pageerror",e=>errors.push(e.message));
     page.on("dialog",d=>{prompts.push(d.type());return accept?d.accept():d.dismiss()});
     const checks=[];
-    const profile={id:["duplicate","different","first-active","retry"].includes(mode)?"p_"+"b".repeat(32):"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-120000};
+    const pair=pairModes.includes(mode);
+    const profile={id:pair?"p_"+"b".repeat(32):"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-600000};
     await context.route("**/*",route=>{
       const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
       if(url.hostname==="phone.test"){
@@ -160,7 +193,7 @@ async function run(browser,mode){
       return route.fulfill({json,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"POST,GET,OPTIONS"}});
     });
     await page.goto("https://phone.test/seed");
-    const data=await page.evaluate(seed,{app,character,game,profile,avatar,mode});
+    const data=await page.evaluate(seed,{app,character,game,profile,avatar,mode,pair});
     const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
     async function unlock(){
       await page.locator('#homeScreen [data-app="settings"]').first().waitFor({state:"attached"});
@@ -179,7 +212,8 @@ async function run(browser,mode){
       assert.equal(state.column,String((mode==="original"?data.current.slot:expected.slot)+1));
       assert.equal(state.note,label+"的備忘錄");
       assert.equal(state.api,data.current.label,"never use another device's API settings");
-      assert.deepEqual(state.memory,mode==="custom"&&expected===data.prior?[]:[label+"的共同記憶"]);
+      const noMemory=["custom","legacy","clock-skew"].includes(mode)&&expected===data.prior;
+      assert.deepEqual(state.memory,noMemory?[]:[label+"的共同記憶"]);
       assert.equal(state.avatar,mode!=="original"&&expected===data.prior?avatar:"");
       assert.equal(state.friend,expected.label+"的朋友");
       assert.equal(state.custom,expected.label+"的私人留言");
@@ -189,7 +223,7 @@ async function run(browser,mode){
       assert.ok(state.size>0);
       // Shared stores append the active owner's block on flush. Keep each
       // owner's own sequence and the full set of rows intact.
-      const byOwner=(a,b)=>a[0].localeCompare(b[0]);
+      const byOwner=(a,b)=>(a[0]??"").localeCompare(b[0]??"");
       assert.deepEqual(state.rows.sort(byOwner),data.messages.map(m=>[m.roleOwner,m.role,m.content,m.time]).sort(byOwner));
       assert.deepEqual(uploads,[],"do not upload the prior phone's avatar");
       assert.deepEqual(errors,[]);
@@ -203,7 +237,9 @@ async function run(browser,mode){
       await room.click();
       await page.locator("#lineMessageInput").waitFor();
       const text=await page.locator(".line-message-row").allTextContents();
-      const expectedRows=data.messages.filter(m=>m.roleOwner===expected.owner||mode==="original"&&[data.current.owner,data.prior.owner].includes(m.roleOwner));
+      const expectedRows=data.messages.filter(m=>m.roleOwner===expected.owner||
+        mode==="legacy"&&m.roleOwner===undefined||
+        mode==="original"&&[data.current.owner,data.prior.owner].includes(m.roleOwner));
       assert.equal(text.length,expectedRows.length);
       expectedRows.forEach((m,i)=>assert.ok(text[i].includes(m.content)));
       await assertPhone(expected);
@@ -245,13 +281,13 @@ async function run(browser,mode){
         const screen=await page.locator(".ps-backup").innerText();
         assert.doesNotMatch(screen,/正在檢查|關閉其他遊戲分頁|private failure/);
         assert.deepEqual(await protectedValues(),before);
-        assert.equal(await page.evaluate(key=>window.localStorage.getItem(key+"/auto-phone-v1"),data.key),null);
+        assert.equal(await page.evaluate(key=>window.localStorage.getItem(key+"/auto-phone-v2"),data.key),null);
       }
       assert.equal(checks.length,3);
       await page.reload({waitUntil:"commit"});
     }
     if(data.pair||mode==="automatic"){
-      const expected=["different","first-active"].includes(mode)?data.current:data.prior;
+      const expected=["different","first-active","legacy-claimed"].includes(mode)?data.current:data.prior;
       for(let attempt=0;attempt<2;attempt++){
         if(attempt)await page.reload({waitUntil:"commit"});
         await page.waitForFunction(owner=>window.StoryPhone?.localScope(StoryPhone.accountAtLaunch())===owner&&
@@ -313,6 +349,6 @@ test("Switching to a previous Home Screen phone preserves both local profiles",{
 },async t=>{
   const browser=await chromium.launch({headless:true,executablePath,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
   try{
-    for(const mode of ["retry","automatic","duplicate","different","first-active","first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
+    for(const mode of [...pairModes,"automatic","first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
   }finally{await browser.close()}
 });
