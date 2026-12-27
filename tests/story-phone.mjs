@@ -184,3 +184,55 @@ console.log('Pre-creation backups, retention and failed refresh passed');
   assert.ok(!anonymous.owns("player:a")&&!anonymous.owns("player:b"));
 }
 console.log("Player changes, stale tabs, independent story catalogs, local data and media passed");
+
+// An in-place registration must not change the physical phone. Include the
+// legacy case where /original exists but the first-player marker is absent.
+for(const prior of ["primary","secondary","missing-first"]){
+  const raw=new Storage(),tab=new Storage(),login=app+"_player_social_v1",key=app+":role-guest-v2";
+  const links=key+"/linked-players",guest="guest:current",player="player:registered";
+  const next={token:"test",profile:{id:"registered"}},primary=prior==="primary";
+  let reloads=0;
+  function open(){
+    const window={localStorage:raw,sessionStorage:tab,indexedDB:{open:name=>({name})},addEventListener(){}};
+    vm.runInNewContext(source,{window,document:{documentElement:{dataset:{phone:game}}},location:{reload(){reloads++}}});
+    return window.StoryPhone;
+  }
+  raw.setItem(key,"current");
+  raw.setItem(key+"/original",primary?guest:"guest:original");
+  if(prior==="secondary")raw.setItem(key+"/first-player","player:original");
+  raw.setItem(links,JSON.stringify({"player:unrelated":"guest:other"}));
+  const phone=open(),stale=open();
+  phone.localStorage.setItem("test-setting","on");
+  phone.forStory("another").localStorage.setItem("test-setting","also on");
+  const photo=app+"-phone-wallpapers",db=phone.indexedDB.open(photo).name;
+  const before=[...raw.data];
+  if(!primary)assert.throws(()=>phone.bindGuest(next,false));
+  for(const fail of [primary?key+"/first-player":links,login]){
+    raw.fail=fail;
+    assert.throws(()=>phone.bindGuest(next,true),/quota/);
+    assert.deepEqual([...raw.data],before);
+    assert.equal(phone.accountAtLaunch(),guest);
+    assert.equal(phone.localStorage.getItem("test-setting"),"on");
+  }
+  raw.fail=null;
+  phone.bindGuest(next,true);
+  assert.equal(raw.getItem(key),null);
+  assert.equal(raw.getItem(key+"/first-player"),primary?player:prior==="secondary"?"player:original":null);
+  assert.equal(reloads,0);
+  assert.throws(()=>stale.bindGuest({token:"other",profile:{id:"other"}},true),/帳號/);
+  for(const active of [phone,open()]){
+    assert.equal(active.accountAtLaunch(),player);
+    assert.equal(active.localScope(player),primary?player:guest);
+    assert.equal(active.linkedGuestFor("player:unrelated"),"guest:other");
+    assert.equal(active.secondary,!primary);
+    assert.ok(active.owns(guest)&&!active.owns("guest:original")&&!active.owns("guest:other"));
+    assert.equal(active.localStorage.getItem("test-setting"),"on");
+    assert.equal(active.forStory("another").localStorage.getItem("test-setting"),"also on");
+    assert.equal(active.indexedDB.open(photo).name,db);
+  }
+  raw.setItem(login,JSON.stringify({token:"other",profile:{id:"unrelated"}}));
+  assert.equal(open().localStorage.getItem("test-setting"),null);
+  raw.setItem(login,JSON.stringify(next));
+  assert.equal(open().localStorage.getItem("test-setting"),"on");
+}
+console.log("Guest registration, stale responses, storage rollback and linked phone isolation passed");

@@ -1,0 +1,170 @@
+// Exercise the real lock screen, LINE form and IndexedDB on an isolated origin.
+// All requests are intercepted. No accounts are created on the live service.
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+let chromium;
+try { ({chromium}=createRequire(import.meta.url)("playwright")); } catch {}
+const executablePath=process.env.CHROMIUM_PATH||"/usr/bin/chromium";
+const root=fileURLToPath(new URL("../",import.meta.url));
+const game=fs.readFileSync(path.join(root,"index.html"),"utf8").match(/data-phone="(\d+)"/)[1];
+const app=game==="1128"?"1128hbd":"1206ashin";
+const character=game==="1128"?"monster":"chen";
+
+async function seed({app,character,secondary}){
+  const key=app+":role-guest-v2",guest=crypto.randomUUID();
+  localStorage.setItem(key,guest);
+  localStorage.setItem(key+"/original",secondary?"guest:older":"guest:"+guest);
+  if(secondary)localStorage.setItem(key+"/first-player","player:first");
+  await new Promise((resolve,reject)=>{
+    const request=indexedDB.open(app+"-line-history",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("chats",{keyPath:"id"});
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction("chats","readwrite");
+      const row=(roleOwner,content,age)=>({role:"user",roleOwner,content,time:Date.now()-age});
+      tx.objectStore("chats").put({id:character,messages:[
+        row("player:first","other player",120000),
+        row("guest:unrelated","other guest",90000),
+        row("guest:"+guest,"local conversation",60000)
+      ]});
+      tx.oncomplete=()=>{db.close();resolve()};
+      tx.onabort=()=>reject(tx.error);
+    };
+  });
+}
+
+async function run(browser,{secondary=false,twice=false,expired=false,quota=false}){
+  const context=await browser.newContext({serviceWorkers:"block",reducedMotion:"reduce",viewport:{width:390,height:844}});
+  try{
+    const page=await context.newPage(),dialogs=[];
+    page.setDefaultTimeout(30000);
+    page.on("dialog",async d=>{dialogs.push(d.message()+" "+d.defaultValue());await d.accept()});
+    let registrations=0,loads=0,unauthorized=0;
+    const profile=id=>({id,displayName:id,friendCode:game+"-12345678",avatar:""});
+    await context.route("**/*",route=>{
+      const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
+      if(url.hostname==="phone.test"){
+        if(file==="seed")return route.fulfill({body:"seed",contentType:"text/html"});
+        if(!file){
+          loads++;
+          return route.fulfill({path:path.join(root,"index.html"),contentType:"text/html; charset=utf-8"});
+        }
+        if(/^assets\/[\w./-]+\.(?:css|js|mjs|json)$/.test(file)&&fs.existsSync(path.join(root,file)))
+          return route.fulfill({path:path.join(root,file)});
+        return route.fulfill({status:404,body:""});
+      }
+      const json={};
+      if(file==="health")json.socialStorageConfigured=true;
+      if(file==="social/register"&&req.method()==="POST"){
+        const id="new"+(++registrations);
+        Object.assign(json,{profile:profile(id),token:id,recoveryCode:"test-code-"+id});
+      }
+      const reject=expired&&file==="social/me"&&req.method()==="GET";
+      if(reject){unauthorized++;json.error="Expired login"}
+      else if(file==="social/me")json.profile=profile(req.headers().authorization?.slice(7));
+      if(file==="social/friends")Object.assign(json,{friends:[],incoming:[],outgoing:[]});
+      if(file==="social/conversations")json.conversations=[];
+      return route.fulfill({json,status:reject?401:200,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"POST,GET,OPTIONS"}});
+    });
+    const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
+    async function openLine(){
+      await page.locator('#homeScreen [data-app="line"]').first().waitFor({state:"attached"});
+      await click("#lockScreen");
+      for(const digit of game)await click('[data-key="'+digit+'"]');
+      await page.waitForSelector("#homeScreen.visible");
+      await click('[data-app="line"]');
+    }
+    async function checkRoom(content){
+      const room=page.locator('[data-line-action="open-chat"][data-character-id="'+character+'"]');
+      await room.filter({hasText:content}).first().click();
+      const messages=page.locator(".line-message-row");
+      await messages.filter({hasText:content}).first().waitFor();
+      assert.equal(await messages.count(),1,"the guest and unrelated owners must stay isolated");
+      await click('[data-line-action="back"]');
+    }
+
+    await page.goto("https://phone.test/seed");
+    await page.evaluate(seed,{app,character,secondary});
+    await page.goto("https://phone.test/");
+    await openLine();
+    await checkRoom("local conversation");
+    await page.evaluate(()=>StoryPhone.localStorage.setItem("test-preference","guest-value"));
+    await click('[data-social-action="open-social-profile"]');
+    const guest=await page.evaluate(()=>StoryPhone.accountAtLaunch());
+    if(quota)await page.evaluate(app=>{
+      const set=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(key===app+"_player_social_v1")throw new DOMException("Full","QuotaExceededError");
+        return set.call(this,key,value);
+      };
+    },app);
+    const prompt=quota?page.waitForEvent("dialog"):null;
+    await page.locator("#lineSocialCreateForm button").evaluate((button,twice)=>{
+      button.click();
+      if(twice)button.click();
+    },twice);
+    if(quota){
+      await prompt;
+      assert.match(dialogs.join(" "),/test-code-new1/,"the one-time code must remain available");
+      assert.equal(loads,1);
+      assert.equal(await page.evaluate(()=>StoryPhone.accountAtLaunch()),guest);
+      assert.equal(await page.evaluate(app=>window.localStorage.getItem(app+"_player_social_v1"),app),null);
+      await page.reload();
+      await openLine();
+      assert.equal(await page.evaluate(()=>StoryPhone.accountAtLaunch()),guest);
+      await checkRoom("local conversation");
+      return;
+    }
+    await page.waitForFunction(()=>document.querySelector(".line-social-recovery-code")||
+      performance.getEntriesByType("navigation")[0].type==="reload");
+    assert.equal(registrations,1,"a second tap must not issue a second registration");
+    assert.equal(loads,1,"registering must stay in LINE and never reboot the phone");
+    assert.deepEqual(dialogs,[]);
+    assert.equal(await page.locator(".line-social-recovery-code").innerText(),"test-code-new1");
+    assert.equal(unauthorized,0,"no social requests before the player sees the recovery code");
+    assert.ok((await page.locator(".line-social-card").innerText()).includes(game+"-12345678"));
+    await click('[data-social-action="finish-recovery"]');
+    await checkRoom("local conversation");
+    if(expired){
+      assert.ok(unauthorized>0);
+      assert.equal(loads,1,"a 401 must not reboot or abandon the local phone");
+      await click('[data-social-action="open-social-profile"]');
+      await page.locator("#lineSocialRecoverForm").waitFor();
+      assert.equal(await page.locator("#lineSocialCreateForm").count(),0);
+      return;
+    }
+    await page.reload();
+    await openLine();
+    assert.equal(await page.evaluate(()=>StoryPhone.accountAtLaunch()),"player:new1");
+    await checkRoom("local conversation");
+    assert.equal(await page.evaluate(()=>StoryPhone.localStorage.getItem("test-preference")),"guest-value");
+    // End the current page before seeding another session, so the running
+    // app never observes a simulated sign-in behind its back.
+    await page.goto("https://phone.test/seed");
+    await page.evaluate(({app,profile})=>window.localStorage.setItem(app+"_player_social_v1",
+      JSON.stringify({token:profile.id,profile})),{app,profile:profile("first")});
+    await page.goto("https://phone.test/");
+    await openLine();
+    assert.equal(await page.evaluate(()=>StoryPhone.accountAtLaunch()),"player:first");
+    await checkRoom("other player");
+    assert.equal(await page.evaluate(()=>StoryPhone.localStorage.getItem("test-preference")),null);
+  }finally{await context.close()}
+}
+
+test("LINE registration preserves the active guest's conversations",{
+  skip:!chromium||!fs.existsSync(executablePath)
+},async t=>{
+  const browser=await chromium.launch({headless:true,executablePath,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
+  try{
+    await t.test("first guest",()=>run(browser,{}));
+    await t.test("guest after an earlier player",()=>run(browser,{secondary:true}));
+    await t.test("double tap",()=>run(browser,{twice:true}));
+    await t.test("a 401 keeps local chat and offers recovery only",()=>run(browser,{expired:true}));
+    await t.test("storage full after registration",()=>run(browser,{quota:true}));
+  }finally{await browser.close()}
+});

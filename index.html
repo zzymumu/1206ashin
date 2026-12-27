@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/line-archive.js?v=20261226rebuild1"></script>
-<script src="assets/story-phone.js?v=20261226rebuild1"></script>
-<script src="assets/phone-backup.js?v=20261221shelves1"></script>
+<script src="assets/story-phone.js?v=20261227guest1"></script>
+<script src="assets/phone-backup.js?v=20261227guest1"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
 <script src="assets/line-memory.js?v=20261221recall2"></script>
 <script src="assets/line-memory-view.js?v=20261220safe1"></script>
@@ -3835,11 +3835,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }catch(_){return null}
   }
   function saveLineSocialSession(){
-    const previous=loadLineSocialSession()?.profile?.id;
+    // Profile and avatar callbacks must never reinstate a stale login.
+    if(!lineSocialSession?.token||loadLineSocialSession()?.token!==lineSocialSession.token)return;
     try{
-      if(lineSocialSession)localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(lineSocialSession));
-      else localStorage.removeItem(LINE_SOCIAL_STORAGE_KEY);
-      if(previous!==lineSocialSession?.profile?.id){queueMicrotask(scheduleLineProactiveMessages);queueMicrotask(()=>window.lineEventWake?.())}
+      localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(lineSocialSession));
     }catch(_){showToast("玩家帳號無法儲存在這台裝置，請檢查瀏覽器儲存空間")}
   }
 
@@ -4122,7 +4121,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     const value=localStorage.getItem(key);
     const source=value??StoryPhone.legacyGet(key);
     const rows=JSON.parse(source||"{}")?.[field];
-    return Array.isArray(rows)?rows.filter(r=>r&&(value!==null||r.roleOwner===StoryPhone.accountAtLaunch())):[];
+    return Array.isArray(rows)?rows.filter(r=>r&&(value!==null||r.roleOwner===StoryPhone.localScope(StoryPhone.accountAtLaunch()))):[];
   }
   function loadLineCollection(base,field){
     try{
@@ -7133,6 +7132,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       .map(member=>lineFriendRow(lineMaydayCharacterId(member.id),"傳送訊息，開始聊天吧")).join("");
   }
 
+  let lineSocialExpired=false,lineAccountBusy=false,pendingRegistration=null;
   async function lineSocialCheckStorage(){
     try{
       const response=await fetch("https://1206ashin-line-ai.332128272.workers.dev/health",{cache:"no-store"});
@@ -7147,6 +7147,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   async function lineSocialApi(path,options){
     if(!lineSocialSession?.token)throw new Error("請先建立或登入玩家 LINE 帳號");
+    if(lineSocialExpired)throw Error("請在好友管理使用恢復碼重新登入");
     const config=options||{};
     const headers={"Content-Type":"application/json"};
     const sessionToken=lineSocialSession.token;
@@ -7163,8 +7164,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       throw Error("帳號已切換，請重新開啟 LINE");
     if(!response.ok){
       if(response.status===401){
-        localStorage.removeItem(LINE_SOCIAL_STORAGE_KEY);
-        StoryPhone.changeAccount();
+        // An expired social session must not evict the local phone owner.
+        lineSocialExpired=true;
+        lineSocialStopPolling();
+        clearInterval(lineSocialInboxTimer);lineSocialInboxTimer=null;
+        throw Error("玩家登入已失效，本機資料已保留。請在好友管理使用恢復碼登入");
       }
       throw new Error(data.error||"玩家 LINE 服務暫時無法使用");
     }
@@ -7176,30 +7180,31 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     for(let i=0;i<input.length;i++){hash^=input.charCodeAt(i);hash=Math.imul(hash,16777619)}
     return (hash>>>0).toString(36)+":"+input.length;
   }
-  function lineSocialSaveProfile(profile,token,recoveryCode=""){
+  function lineSocialSaveProfile(profile,token,registration=false){
     StoryPhone.assertCurrent();
     if(token&&!String(profile?.id||"").trim())throw Error("帳號資料不完整，請重新登入");
     const changed=token&&profile.id!==lineSocialSession?.profile?.id;
-    // Only the first login can adopt this phone's original guest session.
-    // Keep the old JS context bound to its owner right through page unload.
-    if(changed&&(lineFirstPlayer||StoryPhone.secondary||lineSocialSession?.token)){
-      if(recoveryCode)window.prompt("請複製並保存這組一次性帳號恢復碼，再進入新帳號",recoveryCode);
-      localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify({token,profile,avatarSyncedFingerprint:""}));
-      window.localStorage.removeItem(roleGuestKey);
-      StoryPhone.changeAccount();
-      return false;
-    }
-    if(!token&&(!profile?.id||profile.id!==lineSocialSession?.profile?.id||lineSocialSession?.token!==loadLineSocialSession()?.token))
+    if(lineSocialSession?.token!==loadLineSocialSession()?.token||
+       registration&&lineSocialSession?.token||
+       !token&&(!profile?.id||profile.id!==lineSocialSession?.profile?.id))
       throw Error("帳號已切換，請重新開啟 LINE");
     if(token){
       const next={token,profile,avatarSyncedFingerprint:changed?"":lineSocialSession?.avatarSyncedFingerprint||""};
-      localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(next));
-      lineSocialSession=next;
-      if(changed){
-        lineFirstPlayer=lineArchivePlayer();
-        if(!lineFirstPlayer){StoryPhone.changeAccount();return false}
-        StoryPhone.bindFirstPlayer();
+      // Recovery of an existing account is a real switch. Only registration
+      // may keep a secondary guest's phone in place.
+      if(changed&&!registration&&(lineFirstPlayer||StoryPhone.secondary||lineSocialSession?.token||
+         StoryPhone.linkedGuestFor("player:"+encodeURIComponent(profile.id)))){
+        localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(next));
         window.localStorage.removeItem(roleGuestKey);
+        StoryPhone.changeAccount();
+        return false;
+      }
+      if(changed)StoryPhone.bindGuest(next,registration);
+      else localStorage.setItem(LINE_SOCIAL_STORAGE_KEY,JSON.stringify(next));
+      lineSocialSession=next;
+      lineSocialExpired=false;
+      if(changed){
+        if(!StoryPhone.secondary)lineFirstPlayer=rolePlayerScope();
         lineFixedOwner=rolePlayerScope();
         resetLineVoomRuntimeState(true);
         queueMicrotask(scheduleLineProactiveMessages);
@@ -7253,18 +7258,65 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }
     return profile;
   }
-  async function lineSocialCreateAccount(){
-    if(!await lineSocialCheckStorage()){showToast("玩家社交資料庫正在初始化，請稍後再試");return}
-    const displayName=linePlayerDisplayName();
+  // Serialize both forms before even the health check. Another tab can
+  // change the active story or account while either network request is out.
+  async function lineAccountAction(action){
+    if(lineAccountBusy)return;
+    lineAccountBusy=true;
+    const buttons=appWindow.querySelectorAll("#lineSocialCreateForm button,#lineSocialRecoverForm button");
+    for(const button of buttons)button.disabled=true;
     try{
-      const data=await fetch(LINE_SOCIAL_API_URL+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({displayName})});
-      const result=await data.json().catch(()=>({}));
-      if(!data.ok)throw new Error(result.error||"暫時無法建立玩家帳號");
-      if(lineSocialSaveProfile(result.profile,result.token,result.recoveryCode)===false)return;
-      lineSocialRecoveryCode=result.recoveryCode||"";
-      await lineSocialRefresh();
-      lineView="social-recovery";renderLine();
-    }catch(error){showToast(error.message||"玩家帳號建立失敗")}
+      const owner=StoryPhone.accountAtLaunch(),token=lineSocialSession?.token;
+      function check(){
+        StoryPhone.assertCurrent();
+        if(!owner||owner!==StoryPhone.accountAtLaunch()||token!==loadLineSocialSession()?.token)
+          throw Error("帳號已切換，請重新開啟 LINE");
+      }
+      const run=async()=>{
+        await StoryPhone.flush();
+        check();
+        await action(check);
+      };
+      if(navigator.locks)await navigator.locks.request(LINE_SOCIAL_STORAGE_KEY,{ifAvailable:true},lock=>{
+        if(!lock)throw Error("另一個分頁正在處理玩家帳號");
+        return run();
+      });
+      else await run();
+    }catch(error){showToast(error.message||"暫時無法處理玩家帳號")}
+    finally{
+      lineAccountBusy=false;
+      for(const button of buttons)button.disabled=false;
+    }
+  }
+  function lineSocialCreateAccount(){
+    if(lineSocialSession?.token)return;
+    return lineAccountAction(async check=>{
+      if(!pendingRegistration){
+        if(!await lineSocialCheckStorage())throw Error("玩家社交資料庫正在初始化，請稍後再試");
+        check();
+        const displayName=linePlayerDisplayName();
+        const data=await fetch(LINE_SOCIAL_API_URL+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({displayName})});
+        const result=await data.json().catch(()=>({}));
+        if(!data.ok||!result.profile?.id||!result.token||!result.recoveryCode)
+          throw Error(result.error||"暫時無法建立玩家帳號");
+        pendingRegistration=result;
+      }
+      const result=pendingRegistration;
+      try{
+        check();
+        lineSocialSaveProfile(result.profile,result.token,true);
+      }catch(error){
+        // The server already issued the only copy. Retry the same binding
+        // in memory, without persisting the code or creating another ID.
+        if(!StoryPhone.leaving)window.prompt("帳號已建立，請先複製 LINE ID 和恢復碼。本機未完成連結，請保留網站資料並重試。",
+          result.profile.friendCode+"  "+result.recoveryCode);
+        throw error;
+      }
+      pendingRegistration=null;
+      lineSocialRecoveryCode=result.recoveryCode;
+      lineView="social-recovery";
+      if(activeApp==="line")renderLine();
+    });
   }
   async function lineSocialVerifyRecovery(friendCode,recoveryCode,signal){
     const response=await fetch(LINE_SOCIAL_API_URL+"/recover",{method:"POST",cache:"no-store",redirect:"error",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({friendCode,recoveryCode})});
@@ -7272,15 +7324,17 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(!response.ok)throw new Error(data.error||"帳號恢復失敗");
     return data;
   }
-  async function lineSocialRecoverAccount(){
+  function lineSocialRecoverAccount(){
     const friendCode=$("#lineSocialRecoverId")?.value||"";
     const recoveryCode=$("#lineSocialRecoverCode")?.value||"";
-    try{
+    return lineAccountAction(async check=>{
       const data=await lineSocialVerifyRecovery(friendCode,recoveryCode);
+      check();
       if(lineSocialSaveProfile(data.profile,data.token)===false)return;
+      pendingRegistration=null;
       await lineSocialRefresh();
       lineView="tabs";activeLineTab="home";renderLine();showToast("已登入原本的玩家 LINE 帳號");
-    }catch(error){showToast(error.message||"帳號恢復失敗")}
+    });
   }
 
   let lineMessageNotificationTimer=null;
@@ -7917,7 +7971,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     return before!==after;
   }
   function lineSocialStartInboxPolling(){
-    if(!lineSocialSession?.token||lineSocialInboxTimer)return;
+    if(!lineSocialSession?.token||lineSocialExpired||lineSocialInboxTimer)return;
     lineSocialInboxTimer=setInterval(lineSocialPollInbox,10000);
   }
   function lineSocialUpdateLiveBadges(){
@@ -7954,7 +8008,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     finally{lineSocialInboxPollingBusy=false}
   }
   async function lineSocialRefresh(options){
-    if(!lineSocialSession?.token)return false;
+    if(!lineSocialSession?.token||lineSocialExpired)return false;
     const config=options||{};
     try{
       const [me,friends,conversations]=await Promise.all([
@@ -7974,7 +8028,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   async function lineSocialOpenFriends(){
     lineSocialCurrentViewReturn="tabs";
     if(!await lineSocialCheckStorage()){showToast("玩家社交資料庫正在初始化，完成後就能使用好友功能");return}
-    if(!lineSocialSession?.token){lineView="social-account";renderLine();return}
+    if(!lineSocialSession?.token||lineSocialExpired){lineView="social-account";renderLine();return}
     lineView="social-friends";renderLine();
     await lineSocialRefresh();if(lineView==="social-friends")renderLine();
   }
@@ -7986,14 +8040,14 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     lineSocialCurrentViewReturn=lineView==="social-friends"?"social-friends":"tabs";
     lineSocialAddMenuOpen=false;
     if(!await lineSocialCheckStorage()){showToast("玩家社交資料庫正在初始化，完成後就能使用好友功能");return}
-    if(!lineSocialSession?.token){lineView="social-account";renderLine();return}
+    if(!lineSocialSession?.token||lineSocialExpired){lineView="social-account";renderLine();return}
     lineSocialSearchResult=null;lineSocialSearchQuery="";lineSocialSearchStatus="idle";
     lineView="social-add-friend";renderLine();
   }
   async function lineSocialOpenRequests(){
     lineSocialAddMenuOpen=false;
     if(!await lineSocialCheckStorage()){showToast("玩家社交資料庫正在初始化，完成後就能使用好友功能");return}
-    if(!lineSocialSession?.token){lineView="social-account";renderLine();return}
+    if(!lineSocialSession?.token||lineSocialExpired){lineView="social-account";renderLine();return}
     await lineSocialRefresh({silent:true});
     lineView="social-requests";renderLine();
   }
@@ -8006,7 +8060,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(session?.token){
       const id=String(session.profile?.id??"").trim();
       if(!id)throw Error("請重新登入玩家帳號");
-      return "player:"+encodeURIComponent(id);
+      const player="player:"+encodeURIComponent(id);
+      return StoryPhone.localScope(player);
     }
     let guest=window.localStorage.getItem(roleGuestKey);
     if(!guest){
@@ -8287,7 +8342,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   const lineOriginalGuest=(()=>{
     try{
       const key=roleGuestKey+"/original",store=window.localStorage;
-      if(store.getItem(key)===null)store.setItem(key,lineSocialSession?.token?"none":rolePlayerScope());
+      if(store.getItem(key)===null)store.setItem(key,lineSocialSession?.token||window.StoryPhone?.secondary?"none":rolePlayerScope());
       const value=store.getItem(key);
       return value?.startsWith("guest:")?value:null;
     }catch{return null}
@@ -8295,7 +8350,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineArchivePlayer(){
     try{
       const store=window.localStorage,key=roleGuestKey+"/first-player";
-      if(!store.getItem(key)&&lineSocialSession?.token)store.setItem(key,rolePlayerScope());
+      if(!store.getItem(key)&&lineSocialSession?.token&&!window.StoryPhone?.secondary)store.setItem(key,rolePlayerScope());
       return store.getItem(key);
     }catch{return null}
   }
@@ -10085,13 +10140,14 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   function lineSocialAccountPage(){
     return '<div class="line-chat-header"><button data-line-action="back" aria-label="返回">'+lineIcons.back+'</button><span class="line-chat-title">玩家 LINE 帳號</span></div>'+
       '<div class="line-social-page"><div class="line-social-intro"><div class="line-social-mark">LINE</div><strong>和其他玩家成為好友</strong><p>建立專屬玩家 ID，就能互相加好友、私訊和建立群組。不需要手機號碼或電子郵件。</p></div>'+
-      '<form class="line-social-card" id="lineSocialCreateForm"><strong>建立新帳號</strong><p>好友看到的暱稱和頭像，會直接使用 LINE「我的個人資料」裡設定的內容</p><button class="line-social-primary" type="submit">自動建立我的 LINE 帳號</button><small>系統會自動產生唯一 ID 和一次性恢復碼</small></form>'+
+      (lineSocialSession?.token?'<div class="line-social-card"><strong>請重新登入</strong><p>本機聊天仍會保留。請使用原本的 LINE ID 和恢復碼登入。</p></div>':
+      '<form class="line-social-card" id="lineSocialCreateForm"><strong>建立新帳號</strong><p>好友看到的暱稱和頭像，會直接使用 LINE「我的個人資料」裡設定的內容</p><button class="line-social-primary" type="submit">自動建立我的 LINE 帳號</button><small>目前的訪客進度會保留在這台裝置。換機前，請另行備份。</small></form>')+
       '<div class="line-social-separator">已經有帳號了</div><form class="line-social-card" id="lineSocialRecoverForm"><strong>使用恢復碼登入</strong><label>LINE ID</label><input id="lineSocialRecoverId" maxlength="20" placeholder="1206-XXXXXXXX" autocomplete="off"><label>帳號恢復碼</label><input id="lineSocialRecoverCode" maxlength="40" placeholder="輸入建立帳號時保存的恢復碼" autocomplete="off"><button class="line-social-secondary" type="submit">恢復我的帳號</button></form>'+
       '<div class="line-social-footnote">恢復碼只會在建立帳號時顯示一次，請妥善保存。沒有恢復碼時，客服也無法替你找回帳號。</div></div>';
   }
   function lineSocialRecoveryPage(){
     return '<div class="line-chat-header"><span class="line-chat-title">保存帳號恢復碼</span></div><div class="line-social-page"><div class="line-social-intro"><div class="line-social-success">✓</div><strong>你的玩家 LINE 帳號建立好了</strong><p>這組恢復碼只顯示這一次。換手機或清除瀏覽器資料時，需要用它找回帳號。</p></div>'+
-      '<div class="line-social-card"><label>一次性帳號恢復碼</label><div class="line-social-recovery-code">'+lineEscape(lineSocialRecoveryCode)+'</div><button type="button" class="line-social-secondary" data-social-action="copy-recovery">複製恢復碼</button><small>LINE ID 可隨時在「我的個人資料」查看及複製。請妥善保存恢復碼，不要傳給其他人</small></div>'+
+      '<div class="line-social-card"><label>LINE ID</label><strong>'+lineEscape(lineSocialProfile?.friendCode||"")+'</strong><label>一次性帳號恢復碼</label><div class="line-social-recovery-code">'+lineEscape(lineSocialRecoveryCode)+'</div><button type="button" class="line-social-secondary" data-social-action="copy-recovery">複製恢復碼</button><small>請一併保存 LINE ID 和恢復碼，勿傳給他人。角色聊天保存在本機，請至「設定 → 備份與移轉」另外備份。</small></div>'+
       '<button type="button" class="line-social-primary" data-social-action="finish-recovery">我已保存，開始使用 LINE</button></div>';
   }
   function lineSocialAvatarHtml(person,className){
@@ -10340,6 +10396,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   function lineSocialStartPolling(){
     lineSocialStopPolling();
+    if(lineSocialExpired)return;
     lineSocialPollingTimer=setInterval(lineSocialPoll,3000);
   }
   async function lineSocialSendMessage(share=null){
@@ -10533,8 +10590,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     try{await navigator.clipboard.writeText(value);showToast(message||"已複製")}
     catch(_){showToast("複製失敗，請長按文字自行複製")}
   }
-  async function lineSocialFinishRecovery(){
-    lineSocialRecoveryCode="";await lineSocialRefresh();lineView="tabs";activeLineTab="home";renderLine();
+  function lineSocialFinishRecovery(){
+    lineSocialRecoveryCode="";lineView="tabs";activeLineTab="home";renderLine();
   }
 
   function lineHomePage(){
@@ -12409,7 +12466,7 @@ function linePageHtml(){
     if(activeApp==="story-book"||activeApp==="simulator"||lineView==="story-settings")return;
     if(appWindow.querySelector(".sb-settings"))window.StoryBook?.close();
     if(lineView==="shop-pay"&&lineShopPayment){renderShopPayment();return}
-    if(lineSocialSession?.token&&!lineSocialAutoLoadAttempted){lineSocialAutoLoadAttempted=true;const viewAtLoad=lineView;lineSocialRefresh().then(()=>{if(activeApp==="line"&&lineView===viewAtLoad)renderLine()})}
+    if(lineSocialSession?.token&&!lineSocialRecoveryCode&&!lineSocialAutoLoadAttempted){lineSocialAutoLoadAttempted=true;const viewAtLoad=lineView;lineSocialRefresh().then(()=>{if(activeApp==="line"&&lineView===viewAtLoad)renderLine()})}
     revokeLineVoomObjectUrls();
     if(!lineChenAvatarLoaded&&!lineChenAvatarLoading)hydrateLineChenAvatar();
     if(!lineGroupAvatarLoaded&&!lineGroupAvatarLoading)hydrateLineGroupAvatar();
@@ -20126,7 +20183,7 @@ function bshopProductCard(id,item){
     if(id==="commerce"){renderCommerceApp();return;}
     if(id==="line"){
       if(payment){lineView="shop-pay";renderShopPayment();return}
-      activeLineTab="home";lineView="tabs";
+      activeLineTab="home";lineView=lineSocialRecoveryCode?"social-recovery":"tabs";
       appWindow.innerHTML='<div class="app-status-spacer"></div><div class="line-root" style="align-items:center;justify-content:center;color:#8b9099;font-size:13px">正在載入完整聊天記錄⋯</div><div class="app-homebar"></div>';
       hydrateLineHistories().then(async()=>{await migrate1206LegacyChat();if(activeApp==="line")renderLine();scheduleLineProactiveMessages()});
       return;
@@ -20672,7 +20729,7 @@ function bshopProductCard(id,item){
     return short?date:date+"（"+"日一二三四五六"[d.getDay()]+"）";
   }
   function lineRoomPreferenceKey(){
-    return "1206ashin:line-pins:"+lineCallHistoryStorageId()+":"+(lineSocialProfile?.id||"local");
+    return "1206ashin:line-pins:"+lineCallHistoryStorageId()+":"+(StoryPhone.secondary&&rolePlayerScope().startsWith("guest:")?"local":lineSocialProfile?.id||"local");
   }
   function lineInboxPins(){
     try{const keys=JSON.parse(localStorage.getItem(lineRoomPreferenceKey())||"[]");return new Set(Array.isArray(keys)?keys:[])}catch(_){return new Set()}

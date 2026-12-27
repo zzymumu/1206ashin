@@ -338,6 +338,95 @@ test('a new offline partition cannot write credentials or steal the first accoun
   assert.throws(()=>f.validate(fromAccount({local:[[app+':role-guest-v2/first-player','player:writer']]})));
 });
 
+test('a registered guest exports the linked phone, while restore only trusts the receiving device for routing',async()=>{
+  const guest='guest:source',player='player:writer',linkKey=key+'/linked-players';
+  const part=id=>'phone-v1/'+app+'/@account/'+encodeURIComponent(id)+'/';
+  const room=id=>app+':role-friends:v2:'+id+':monster::call-history/room';
+  const draft=app+':story-line-drafts-v1';
+  const profile={id:'writer',friendCode:phone+'-ABCD1234'};
+  const src=fixture(phone,player,true);
+  src.story.linkedGuestFor=id=>id===player?guest:null;
+  src.store.set(linkKey,JSON.stringify({[player]:guest,'player:other':'guest:private'}));
+  src.store.set(app+'_player_social_v1',JSON.stringify({profile,token:'never-transfer'}));
+  src.store.set(part(guest)+meta,JSON.stringify({displayName:'原玩家',memories:[
+    {roleOwner:guest,text:'保留'},{roleOwner:player,text:'unrelated'}
+  ]}));
+  src.store.set(part(player)+meta,'unrelated');
+  src.store.set(room(guest),'[{"content":"週末見"}]');
+  src.store.set(room('guest:private'),'unrelated');
+  src.win.sessionStorage.setItem(part(guest)+draft,JSON.stringify({account:'writer',social:{a:'social draft'}}));
+  src.mockDatabases();
+  src.phoneBackup.bind(run=>run());
+  const {blob:file,summary}=await src.phoneBackup.create({phone,password:pw});
+  assert.equal(summary.counts.自訂聊天室訊息,1);
+  const source=await src.crypt(file,pw,()=>{});
+  assert.deepEqual(source.user,{owner:guest,secondary:true,guest:null,lineOwner:player});
+  assert.equal(source.friendCode,profile.friendCode);
+  assert.doesNotMatch(JSON.stringify(source),/never-transfer|linked-players|unrelated|guest:private/);
+  assert.throws(()=>src.validate({...source,local:[[part(guest)+linkKey,'{}']]}));
+  assert.throws(()=>src.validate({...source,user:{...source.user,lineOwner:'guest:other'}}));
+  const inspect=target=>target.phoneBackup.inspect({phone,password:pw,file});
+  const same=await inspect(src);
+  assert.equal(same.lineOptional,false);
+  assert.equal(same.currentPlayer,true);
+  assert.deepEqual(src.relocate(structuredClone(source),src.identity()),source);
+
+  for(const mode of ['fresh','linked','skip']){
+    const signIn=mode!=='skip',target=mode==='fresh'?fixture():fixture(phone,'player:other',true);
+    const owner=mode==='fresh'?player:signIn?'guest:destination':'guest:local';
+    const links={[player]:'guest:destination','player:other':'guest:local'};
+    if(mode!=='fresh'){
+      target.story.linkedGuestFor=id=>links[id];
+      target.store.set(key+'/first-player','player:first');
+      target.store.set(linkKey,JSON.stringify(links));
+    }
+    let journal,accepted=false;
+    target.mockDatabases((action,item)=>{assert.equal(action,'put');journal=item});
+    target.phoneBackup.bind(run=>run(),{
+      verify:async(id,code)=>({profile:code==='correct'?profile:{id:'wrong'},token:'verified'}),
+      accept:(who,token)=>{assert.equal(who.id,'writer');assert.equal(token,'verified');accepted=true}
+    });
+    const backup=await inspect(target);
+    assert.equal(backup.lineOptional,true);
+    assert.equal(backup.currentPlayer,mode!=='fresh');
+    if(signIn){
+      const verify=recoveryCode=>target.phoneBackup.authenticate({backup,friendCode:backup.friendCode,recoveryCode});
+      await assert.rejects(verify('wrong'),/不同/);
+      await verify('correct');
+    }
+    await target.phoneBackup.restore({phone,backup,signIn});
+    assert.equal(accepted,signIn);
+    const data=journal.data,prefix=mode==='fresh'?'':part(owner),local=new Map(data.local);
+    assert.equal(data.user.owner,owner);
+    assert.equal(local.get(room(owner)),'[{"content":"週末見"}]');
+    const state=JSON.parse(local.get(prefix+meta));
+    assert.equal(state.memories[0].roleOwner,owner);
+    assert.equal(state.displayName,signIn?'原玩家':'');
+    assert.deepEqual(JSON.parse(new Map(data.session).get(prefix+draft)).social,signIn?{a:'social draft'}:{});
+    assert.equal(target.store.get(linkKey),mode==='fresh'?undefined:JSON.stringify(links));
+  }
+});
+
+test('older signed backups map chats, IG, dates and story saves to the existing linked guest',()=>{
+  const f=fixture(phone,'player:writer',true),guest='guest:destination';
+  f.story.linkedGuestFor=id=>id==='player:writer'?guest:null;
+  const prefix='phone-v1/'+app+'/@account/'+encodeURIComponent(guest)+'/';
+  const ig=app+':ig:v1:'+(phone==='1206'?'default:':'')+'0';
+  const date=app+'-date-v1'+(phone==='1206'?'::story::default':'');
+  const who='player:writer',base=app+'-story-saves-v1';
+  const data=fromAccount({local:[[ig+':'+who,'{}'],[date+':'+who,'{}']],dbs:[
+    {name:app+'-line-history',version:1,stores:[{name:'chats',entries:[['chen',{id:'chen',messages:[{roleOwner:who}]}]]}]},
+    {name:base,version:1,stores:[{name:'saves',entries:[['x',{id:'x',roleOwner:who}]]}]}
+  ]});
+  f.validate(data);
+  const result=f.relocate(data,f.identity());
+  assert.deepEqual(result.local,[[ig+':'+guest,'{}'],[date+':'+guest,'{}']]);
+  assert.equal(result.dbs[0].stores[0].entries[0][1].messages[0].roleOwner,guest);
+  assert.equal(result.dbs[1].name,prefix+base);
+  assert.equal(result.dbs[1].stores[0].entries[0][1].roleOwner,guest);
+  assert.equal(f.visibleValue('chats',{messages:[{roleOwner:who}]},result.user).messages.length,0);
+});
+
 
 test('back up the most recent draft without touching storage, including on a secondary phone',async()=>{
   const f=fixture(phone,'player:next',true),user=f.identity();

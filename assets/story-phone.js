@@ -33,27 +33,63 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     const guest=raw.getItem(guestKey);
     return guest?"guest:"+guest:"";
   }
-  const first=raw.getItem(guestKey+"/first-player"), original=raw.getItem(guestKey+"/original");
+  const firstKey=guestKey+"/first-player",linksKey=guestKey+"/linked-players";
+  const first=raw.getItem(firstKey), original=raw.getItem(guestKey+"/original");
+  // A new social account can keep the *current* secondary guest's phone.
+  // Local owner IDs stay stable, including in shared history rows, story
+  // catalogs and media DB names. Never infer a link from a name or a date.
+  function guestLinks(){
+    const links=JSON.parse(raw.getItem(linksKey)||"{}");
+    if(!links||typeof links!=="object"||Array.isArray(links))throw Error("無法讀取本機帳號設定");
+    return links;
+  }
+  function linkedGuestFor(player){
+    if(!player?.startsWith("player:")||player===raw.getItem(firstKey))return null;
+    const links=guestLinks(),guest=links[player];
+    if(typeof guest!=="string"||!/^guest:[\w-]{1,120}$/.test(guest)||guest===raw.getItem(guestKey+"/original"))return null;
+    return Object.values(links).filter(x=>x===guest).length===1?guest:null;
+  }
   const identity=account();
-  const secondary=first?first!==identity:!identity.startsWith("player:")&&!!original&&original!==identity;
+  let linked=linkedGuestFor(identity);
+  const secondary=!!linked||(first?first!==identity:!identity.startsWith("player:")&&!!original&&original!==identity);
   // Expired logins start a fresh guest phone, never the previous player's.
   if(secondary&&!identity){
     try{raw.setItem(guestKey,window.crypto.randomUUID())}catch{}
   }
   let bound=account();
-  const partition=secondary?marker+"@account/"+encodeURIComponent(bound||"anonymous")+"/":"";
+  const localScope=player=>player===bound&&linked?linked:player;
+  const partition=secondary?marker+"@account/"+encodeURIComponent(localScope(bound)||"anonymous")+"/":"";
   const physicalSelection=partition+selection;
   const current = () => raw.getItem(physicalSelection) || root;
   const currentAccount=()=>bound===account()||!bound&&!first&&account().startsWith("guest:");
-  function bindFirstPlayer(){
-    const next=account();
-    if(secondary||first||bound.startsWith("player:")||!next.startsWith("player:")||
-       next!==raw.getItem(guestKey+"/first-player"))throw Error("帳號已切換，請重新開啟 LINE");
-    bound=next;
+  function bindGuest(session,registration){
+    assertCurrent();
+    const guest=accountAtLaunch(),id=String(session?.profile?.id??"").trim();
+    const player="player:"+encodeURIComponent(id);
+    const isOriginal=raw.getItem(guestKey+"/original")===guest;
+    if(!id||!session.token||!/^guest:[\w-]{1,120}$/.test(guest)||guest!==account()||
+       raw.getItem(firstKey)!==first||(secondary?isOriginal:!isOriginal))
+      throw Error("帳號已切換，請重新開啟 LINE");
+    const links=guestLinks();
+    if(links[player]||Object.values(links).includes(guest)||player===first||secondary&&!registration)
+      throw Error("無法連結目前的訪客，原有資料已保留");
+    const key=secondary?linksKey:firstKey,old=raw.getItem(key);
+    // Commit routing before the session. If storage is full, leave both the
+    // original guest handle and all earlier account bindings untouched.
+    raw.setItem(key,secondary?JSON.stringify({...links,[player]:guest}):player);
+    try{raw.setItem(loginKey,JSON.stringify(session))}
+    catch(error){
+      if(old===null)raw.removeItem(key);else raw.setItem(key,old);
+      throw error;
+    }
+    bound=player;
+    if(secondary)linked=guest;
+    raw.removeItem(guestKey);
     publishRoute();
   }
   function owns(owner){
-    return owner===undefined||owner===accountAtLaunch()||(!secondary&&owner===raw.getItem(guestKey+"/original")&&owner?.startsWith("guest:"));
+    return owner===undefined||owner===accountAtLaunch()||!!linked&&owner===linked||
+      (!secondary&&owner===raw.getItem(guestKey+"/original")&&owner?.startsWith("guest:"));
   }
   function accountAtLaunch(){
     if(!bound&&account().startsWith("guest:"))bound=account();
@@ -104,7 +140,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     // Keep their historical addresses so verified old records remain reachable.
     function keyed(name){
       return name.startsWith(app+":role-friends:v2:")||name.startsWith(app+":ig:v1:")||
-        name.startsWith(app+"-date-v1")&&bound&&name.includes(":"+bound)||
+        name.startsWith(app+"-date-v1")&&bound&&name.includes(":"+localScope(bound))||
         name.startsWith(app+"-shared-journal-v1::story::")||
         name.startsWith("local-date-claims-v1/")||name.startsWith("local-fixed-claims-v1/")||name.startsWith(app+"-novel-");
     }
@@ -174,7 +210,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
           if(!leaving&&current()===initial&&currentAccount()){
             const store=db.transaction("routing","readwrite").objectStore("routing");
             store.put(profiles?active:here.device,"active");
-            const scope=accountAtLaunch();
+            const scope=localScope(accountAtLaunch());
             if(scope)store.put(scope,"player");
             if(follow===undefined){
               // A reminder already scheduled on the device must not follow
@@ -274,6 +310,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, physicalStorage, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindFirstPlayer, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, physicalStorage, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindGuest, linkedGuestFor, localScope, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

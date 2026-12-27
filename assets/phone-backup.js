@@ -151,24 +151,36 @@ const apps=[phone+":phone-desktop:v1","phone-settings-"+phone+"-v1","phone-appea
   "voice-memos:"+phone+":library-v1","little-companion-v1-"+phone,"seabreeze-town-v1:"+phone,
   "seaside-kitchen-v1:"+phone,"seaside-kitchen-v1:/"+app+"/seaside-kitchen.html"];
 const accountPrefix=s=>s.secondary?marker+"@account/"+encodeURIComponent(s.owner)+"/":"";
+// A guest who registered in place keeps the guest's local addresses. The
+// optional LINE identity is only for login and social data, never row access.
+const lineOwner=s=>s.lineOwner??(s.owner.startsWith("player:")?s.owner:null);
+const samePhone=(a,b)=>a.owner===b.owner&&a.secondary===b.secondary&&lineOwner(a)===lineOwner(b);
+function deviceUser(owner,secondary){
+  const linked=owner.startsWith("player:")&&StoryPhone.linkedGuestFor?.(owner);
+  if(linked)return {owner:linked,secondary:true,guest:null,lineOwner:owner};
+  const original=window.localStorage.getItem(guestKey+"/original");
+  return {owner,secondary,guest:!secondary&&original?.startsWith("guest:")?original:null};
+}
 function identity(){
   const here=StoryPhone.accountAtLaunch();
   check(here&&/^(guest|player):/.test(here),"找不到目前的玩家資料，請重新開啟遊戲。");
-  const original=window.localStorage.getItem(guestKey+"/original");
-  return {owner:here,secondary:StoryPhone.secondary,guest:!StoryPhone.secondary&&original?.startsWith("guest:")?original:null};
+  const user=deviceUser(here,StoryPhone.secondary);
+  check(!StoryPhone.localScope||StoryPhone.localScope(here)===user.owner,"玩家已變更，請重新開啟備份。");
+  return user;
 }
 function validateSource(source){
   check(source&&typeof source.secondary==="boolean"&&typeof source.owner==="string"&&/^(guest|player):[^\s/]{1,320}$/.test(source.owner));
   check(source.guest===null||!source.secondary&&typeof source.guest==="string"&&/^guest:[\w-]{1,120}$/.test(source.guest));
   if(source.owner.startsWith("guest:"))check(!source.guest||source.guest===source.owner);
+  if(source.lineOwner!==undefined)check(source.secondary&&source.owner.startsWith("guest:")&&
+    typeof source.lineOwner==="string"&&/^player:[^\s/]{1,320}$/.test(source.lineOwner));
 }
 // Only a profile verified by the normal in-game LINE service reaches here.
 // Match the partition StoryPhone will select on the next cold launch.
-function accountAfterLogin(owner){
+function accountAfterLogin(profile){
+  const owner="player:"+encodeURIComponent(String(profile.id).trim());
   const first=window.localStorage.getItem(guestKey+"/first-player");
-  const secondary=!!first&&first!==owner;
-  const original=window.localStorage.getItem(guestKey+"/original");
-  return {owner,secondary,guest:!secondary&&original?.startsWith("guest:")?original:null};
+  return deviceUser(owner,!!first&&first!==owner);
 }
 const own=(who,s)=>who==null?!s.secondary:who===s.owner||who===s.guest;
 const accountIn=k=>k.match(/(?:^|:)((?:guest|player):[^:/]+)/)?.[1];
@@ -484,7 +496,7 @@ async function collect(includeSecrets,progress,exporting=false){
     const db=await readDatabase(name,user);
     if(db)dbs.push(db);
   }
-  check(user.owner===identity().owner,"玩家已變更，請重新建立備份。");
+  check(samePhone(user,identity()),"玩家已變更，請重新建立備份。");
   return {version:1,phone,createdAt:Date.now(),includeSecrets,user,local,session,dbs};
 }
 function validate(data){
@@ -637,8 +649,8 @@ function relocate(data,target){
   const ownerToken=/(?:guest|player)(?::|%3A)[\w.%!~*'()-]+/g;
   const replaceIds=str=>str.replace(ownerToken,t=>refs.get(t)??t);
   const isGuest=s=>s.owner.startsWith("guest:")&&!s.secondary;
-  const different=source.owner!==target.owner;
-  const signed=target.owner.startsWith("player:");
+  const different=(lineOwner(source)||source.owner)!==(lineOwner(target)||target.owner);
+  const signed=!!lineOwner(target);
   const dateBase=new RegExp("^"+app+"-date-v1(?:::story::[\\w-]+)?");
   const igBase=app+":ig:v1:";
   const roleBase=app+":role-friends:v2:";
@@ -894,7 +906,7 @@ function writeKeys(storage,next,previous,s){
   for(const [name,v] of changes)if(v!==null)storage.setItem(name,v);
 }
 async function apply(next,previous,progress){
-  check(next.user.owner===identity().owner);
+  check(samePhone(next.user,identity())&&samePhone(previous.user,next.user));
   const source=new Map(next.dbs.map(db=>[db.name,db]));
   const before=new Map(previous.dbs.map(db=>[db.name,db]));
   const names=[...new Set([...source.keys(),...before.keys()])];
@@ -902,7 +914,7 @@ async function apply(next,previous,progress){
     progress((i+1)+" / "+names.length);
     await writeDatabase(name,source.get(name),before.get(name),next.user);
   }
-  check(next.user.owner===identity().owner);
+  check(samePhone(next.user,identity()));
   // A synchronous quota error can follow already queued writes. Wait even
   // then, before rollback, and never discard the journal on a failed flush.
   try{writeKeys(physicalStore(),next.local,previous.local,next.user)}
@@ -988,14 +1000,15 @@ async function create({phone:id,password,includeSecrets=false,onProgress=quiet})
     const data=await collect(includeSecrets===true,onProgress,true);
     validate(data);
     // Optional public ID for the login form. Never serialize a LINE session.
-    if(data.user.owner.startsWith("player:")){
+    const player=lineOwner(data.user);
+    if(player){
       const profile=readJSON(window.localStorage.getItem(login))?.profile;
-      if(profile?.friendCode&&"player:"+encodeURIComponent(profile.id)===data.user.owner)
+      if(profile?.friendCode&&"player:"+encodeURIComponent(profile.id)===player)
         data.friendCode=String(profile.friendCode);
     }
     const {plain,metadata}=serialize(data);
     const blob=await crypt(plain,password,onProgress,metadata);
-    check(identity().owner===data.user.owner);
+    check(samePhone(identity(),data.user));
     const date=new Date(data.createdAt).toISOString().replace(/\D/g,"").slice(0,14);
     return {blob,filename:phone+"-"+date+".phonebackup",summary:summary(data)};
   }));
@@ -1006,9 +1019,10 @@ async function inspect({phone:id,file,password,onProgress=quiet}){
     const data=await crypt(file,password,onProgress);
     validate(data);
     const here=identity();
-    const lineOptional=data.user.owner.startsWith("player:")&&data.user.owner!==here.owner;
+    const player=lineOwner(data.user);
+    const lineOptional=!!player&&player!==lineOwner(here);
     const friendCode=typeof data.friendCode==="string"&&new RegExp("^"+phone+"-[A-Z0-9]{8}$").test(data.friendCode)?data.friendCode:"";
-    const ticket=Object.freeze({summary:summary(data),lineOptional,friendCode,currentPlayer:here.owner.startsWith("player:")});
+    const ticket=Object.freeze({summary:summary(data),lineOptional,friendCode,currentPlayer:!!lineOwner(here)});
     tickets.set(ticket,{data,here,session:null});
     return ticket;
   });
@@ -1016,7 +1030,7 @@ async function inspect({phone:id,file,password,onProgress=quiet}){
 function pending(ticket){
   const state=tickets.get(ticket);
   check(state,"請先重新檢查備份檔。");
-  check(identity().owner===state.here.owner,"玩家已變更，請重新開啟備份。");
+  check(samePhone(identity(),state.here),"玩家已變更，請重新開啟備份。");
   return state;
 }
 // The backup password unlocks local files only. A separate, explicit request
@@ -1037,7 +1051,7 @@ async function authenticate({backup,friendCode,recoveryCode}){
     throw new Notice(error?.name==="Error"&&error.message?error.message:"無法連線至 LINE，請稍後再試或跳過。");
   }finally{clearTimeout(timer)}
   const id=String(result?.profile?.id??"").trim();
-  check(id&&typeof result?.token==="string"&&result.token&&"player:"+encodeURIComponent(id)===state.data.user.owner,
+  check(id&&typeof result?.token==="string"&&result.token&&"player:"+encodeURIComponent(id)===lineOwner(state.data.user),
     "這個 LINE 帳號與備份不同。請改用原帳號或跳過登入。");
   pending(backup).session={profile:result.profile,token:result.token};
 }
@@ -1051,7 +1065,7 @@ async function restore({phone:id,backup,signIn=false,onProgress=quiet}){
     await StoryPhone.flush?.();
     check(!window.localStorage.getItem(flag),"請重新開啟遊戲，完成先前的還原。");
     pending(backup);
-    const target=signIn?accountAfterLogin(state.data.user.owner):state.here;
+    const target=signIn?accountAfterLogin(state.session.profile):state.here;
     const data=relocate(state.data,target);
     const token=crypto.randomUUID();
     onProgress("正在準備還原，請保持頁面開啟。");
@@ -1097,7 +1111,7 @@ async function resume(){
       }
       const {data}=item;
       try{
-        check(data.user.owner===identity().owner,"目前玩家已變更，請回到原本的玩家帳號。");
+        check(samePhone(data.user,identity()),"目前玩家已變更，請回到原本的玩家帳號。");
         validate(data);
       }catch(e){
         if(item.stage!=="ready")throw e;
