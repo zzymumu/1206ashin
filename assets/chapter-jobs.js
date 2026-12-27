@@ -8,7 +8,10 @@ window.createChapterJobs=function(env,db,accept){
   // A tab may outlive an account change. Do not poll, notify or write until
   // the page's bound phone is current again. Guest adoption follows the phone.
   const phone=window.StoryPhone;
-  const owner=()=>phone?.accountAtLaunch?.();
+  const owner=()=>{
+    const id=phone?.accountAtLaunch?.();
+    return phone?.localScope?.(id)??id;
+  };
   function current(){
     try{phone?.assertCurrent?.();return !phone?.leaving}catch{return false}
   }

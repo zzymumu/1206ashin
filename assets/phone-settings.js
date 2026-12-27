@@ -155,14 +155,56 @@
       signIn=false;
       ticket=output=shareFiles=file=null;
     }
+    let previous;
+    async function checkPrevious(){
+      busy=true;
+      show("previous","找回原來的小手機",note("正在檢查這個遊戲入口的本機存檔…"));
+      try{
+        previous=await window.inspectPreviousPhone();
+        if(disposed)return;
+        const {reason,active,summary,primary}=previous;
+        const messages={
+          login:"目前是訪客。請先確認原本的 LINE 帳號，別再次註冊。",
+          linked:"已自動沿用註冊時的訪客手機，無需另行還原。可到「時光機」查看原本的故事線。",
+          first:"目前已使用這台裝置最初的手機。請到「時光機」查看故事線和存檔。",
+          other:"本機另有已綁定的資料。請使用當時的 LINE ID 和恢復碼登入原帳號。",
+          multiple:"有多份可能的訪客存檔，無法確認是哪一份。已保留原狀。",
+          missing:"請保留這個桌面圖示和網站資料。若曾用其他帳號，請使用原帳號登入。"
+        };
+        const title=reason?"沒有找到可直接切換的訪客手機":!active?"正在使用原來的訪客手機":"找到註冊前的訪客手機";
+        const info=summary?group(detail("最近一筆記錄",new Date(summary.last).toLocaleString("zh-TW"))+
+          detail("角色聊天與群組訊息",summary.messages+" 則")+detail("LINE 記憶",summary.memories+" 則"))+
+          note("這裡只統計原故事中可辨認的 LINE 記錄。切換會開啟整份存檔。"):"";
+        show("previous","找回原來的小手機",'<h3 data-previous-status>'+title+'</h3>'+info+
+          (reason?note(messages[reason]):(primary?
+            note("這個帳號和訪客共用同一台手機。切換會改用原本的角色記憶、人設與關係記錄。桌面與相簿維持原狀。"):
+            note("兩份進度會分開保留，LINE 帳號不變。切換後可以在這裡切回來。")+
+            note("原存檔裡的桌面、故事線、角色記憶、關係、相簿和其他 App 資料會一起開啟。模型 API 設定沿用目前帳號。"))+
+            action("switch-phone",active?"切回原來的小手機":"返回註冊後的小手機","pb-primary"))+
+          action("cancel","返回"));
+      }catch{if(!disposed)warn("暫時無法確認原存檔，請保留資料，關閉其他遊戲分頁再試。")}
+      finally{busy=false}
+    }
+    async function switchPhone(){
+      if(!previous?.switchPhone)return;
+      const text=previous.active?"確定這是你的訪客存檔，要切回原來的小手機嗎？":"要返回註冊後的小手機嗎？";
+      if(!window.confirm(text+"\n\n兩邊的進度都會保留。遊戲會重新開啟一次。"))return;
+      busy=true;
+      try{await previous.switchPhone()}
+      catch(e){if(!disposed)warn(e?.name==="Error"&&e.message||"切換未完成，兩份存檔都已保留。請確認裝置空間。")}
+      finally{busy=false}
+    }
     function main(){
       clear();
+      previous=null;
       const graphic='<svg width="94" height="70" viewBox="0 0 94 70" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">'+
         '<rect x="4" y="9" width="31" height="56" rx="7" opacity=".5"/><path d="M16 15h7m-9 44h11" opacity=".5"/>'+
         '<rect x="56" y="4" width="34" height="62" rx="8" fill="currentColor" fill-opacity=".07"/><path d="M69 10h8m-6 50h5"/>'+
         '<rect x="25" y="22" width="43" height="26" rx="13" fill="var(--ps-card)" stroke="none"/><path d="M24 35h36m-9-9 9 9-9 9" stroke-width="4"/></svg>';
       show("main",labels.backup,group('<div class="pb-intro">'+graphic+'<strong>移轉 '+phone+' 的遊戲資料</strong>'+
         '<p>將這位玩家在本機的聊天紀錄、個人與共享備忘錄、照片、本機共享相簿、劇情、遊戲進度和設定存成一個加密檔案。</p></div>')+
+        group(choice("previous","找回原來的小手機","M12 3a9 9 0 1 1-8 5M3 3v6h6M12 7v5l3 2"))+
+        note("如果你之前建立 LINE 帳號後遺失進度，可以在這裡找回本機存檔，不需要備份檔。")+
         group(choice("export","建立備份","M12 3v12m-5-5 5 5 5-5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")+
           choice("import","從檔案還原","M3 17V6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v2M3 18l2-8h17l-2 8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"))+
         note("換機時，在新裝置開啟 "+phone+"，點選「從檔案還原」，再選取備份檔並輸入密碼。")+
@@ -171,7 +213,8 @@
     function create(){
       show("create","建立備份",'<h3>設定備份密碼</h3>'+group(field("password","密碼","至少 4 位，可用純數字",true)+field("repeat","確認","再輸入一次",true))+
         note("還原時需要這組密碼，忘記後無法找回。")+
-        group('<button type="button" class="ps-row ps-switch" data-pb="secrets" role="switch" aria-checked="false"><span>包含模型 API 設定與金鑰</span><i class="ps-toggle"></i></button>')+
+        (window.StoryPhone?.previousActive?note("訪客手機備份不包含模型 API 設定與金鑰。"):
+          group('<button type="button" class="ps-row ps-switch" data-pb="secrets" role="switch" aria-checked="false"><span>包含模型 API 設定與金鑰</span><i class="ps-toggle"></i></button>'))+
         note("預設不包含金鑰。若要一起備份，建議使用較長的密碼，並妥善保管檔案。")+action("create","建立加密備份","pb-primary"));
     }
     function select(){
@@ -268,7 +311,7 @@
           return;
         }
         if(exporting){
-          const includeSecrets=find('[data-pb="secrets"]').getAttribute("aria-checked")==="true";
+          const includeSecrets=find('[data-pb="secrets"]')?.getAttribute("aria-checked")==="true";
           output=await engine.create({phone,password,includeSecrets,onProgress});
           if(!disposed)ready();
         }else{
@@ -296,6 +339,8 @@
     function clicked(e){
       const button=e.target.closest("[data-pb]");if(!button||busy)return;
       switch(button.dataset.pb){
+        case "previous":return checkPrevious();
+        case "switch-phone":return switchPhone();
         case "export":return create();
         case "import":return select();
         case "choose":return find("#pb-file").click();

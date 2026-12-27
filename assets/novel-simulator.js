@@ -159,7 +159,8 @@
     },"originals");
     // Non-playable shelf metadata. Keep one independent default per phone
     // and owner without changing the DB version or rewriting existing saves.
-    const settingsId="worldbooks:"+JSON.stringify([window.StoryPhone?.id,window.StoryPhone?.accountAtLaunch?.()]);
+    const login=window.StoryPhone?.accountAtLaunch?.();
+    const settingsId="worldbooks:"+JSON.stringify([window.StoryPhone?.id,window.StoryPhone?.localScope?.(login)??login]);
     const defaults=(files,revision)=>transact(files?"readwrite":"readonly",(runs,shelf,done,fail)=>{
       const req=shelf.get(settingsId);
       req.onsuccess=()=>{
@@ -600,7 +601,8 @@
     const current=()=>run.history.at(-1);
     const choicesFor=t=>run.book==="priest"?window.NovelBooks.priestChoices(t):t.choices;
     const storyPhone=window.StoryPhone;
-    const scope=JSON.stringify([env.dbName,storyPhone?.id,storyPhone?.accountAtLaunch?.()]);
+    const login=storyPhone?.accountAtLaunch?.();
+    const scope=JSON.stringify([env.dbName,storyPhone?.id,storyPhone?.localScope?.(login)??login]);
     const placeKey=id=>scope+"/"+id;
     function rememberPlace(background=false){
       if(view!=="reader"||!run?.rev||storyPhone?.leaving)return;

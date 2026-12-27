@@ -43,7 +43,25 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     if(!links||typeof links!=="object"||Array.isArray(links))throw Error("無法讀取本機帳號設定");
     return links;
   }
+  // The optional, reversible selector is local to this installation. Keep
+  // both phones, including their live story selectors and databases, in place.
+  const priorKey=guestKey+"/previous-phone-v1",primaryKey=guestKey+"/primary-signup-v1";
+  function previousPhone(player){
+    const value=raw.getItem(priorKey);
+    if(!value)return null;
+    let p;
+    try{p=JSON.parse(value)}catch{return null}
+    if(!p||p.player!==player||!player?.startsWith("player:")||typeof p.active!=="boolean"||
+       typeof p.guest!=="string"||!/^guest:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(p.guest)||
+       p.guest==="guest:"+raw.getItem(guestKey))return null;
+    if(p.primary?player!==raw.getItem(firstKey)||p.guest!==raw.getItem(guestKey+"/original"):
+       p.guest===raw.getItem(guestKey+"/original"))return null;
+    const links=guestLinks();
+    return !links[player]&&!Object.values(links).includes(p.guest)?p:null;
+  }
   function linkedGuestFor(player){
+    const prior=previousPhone(player);
+    if(prior?.active&&!prior.primary)return prior.guest;
     if(!player?.startsWith("player:")||player===raw.getItem(firstKey))return null;
     const links=guestLinks(),guest=links[player];
     if(typeof guest!=="string"||!/^guest:[\w-]{1,120}$/.test(guest)||guest===raw.getItem(guestKey+"/original"))return null;
@@ -57,11 +75,26 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     try{raw.setItem(guestKey,window.crypto.randomUUID())}catch{}
   }
   let bound=account();
-  const localScope=player=>player===bound&&linked?linked:player;
+  // The first guest already lives at the root. Keep their owner-qualified
+  // memory, persona, relationship, IG and story keys there on registration.
+  // Existing accounts retain their current keys unless explicitly resumed.
+  function primaryGuest(player){
+    if(!player?.startsWith("player:")||player!==raw.getItem(firstKey))return null;
+    const prior=previousPhone(player),guest=raw.getItem(guestKey+"/original");
+    if(!guest?.startsWith("guest:"))return null;
+    return (prior?.primary?prior.active:raw.getItem(primaryKey)===player)?guest:null;
+  }
+  let primary=primaryGuest(bound);
+  const localScope=player=>player===bound?(linked||primary||player):player;
   const partition=secondary?marker+"@account/"+encodeURIComponent(localScope(bound)||"anonymous")+"/":"";
   const physicalSelection=partition+selection;
   const current = () => raw.getItem(physicalSelection) || root;
-  const currentAccount=()=>bound===account()||!bound&&!first&&account().startsWith("guest:");
+  const previous=previousPhone(identity);
+  function currentAccount(){
+    if(bound!==account())return !bound&&!first&&account().startsWith("guest:");
+    // A second tab can change phones without changing the social login.
+    return !bound.startsWith("player:")||linkedGuestFor(bound)===linked&&primaryGuest(bound)===primary;
+  }
   function bindGuest(session,registration){
     assertCurrent();
     const guest=accountAtLaunch(),id=String(session?.profile?.id??"").trim();
@@ -77,13 +110,21 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     // Commit routing before the session. If storage is full, leave both the
     // original guest handle and all earlier account bindings untouched.
     raw.setItem(key,secondary?JSON.stringify({...links,[player]:guest}):player);
-    try{raw.setItem(loginKey,JSON.stringify(session))}
-    catch(error){
+    const keepPrimary=!secondary&&registration,oldPrimary=raw.getItem(primaryKey);
+    let wrotePrimary=false;
+    try{
+      if(keepPrimary){raw.setItem(primaryKey,player);wrotePrimary=true}
+      raw.setItem(loginKey,JSON.stringify(session));
+    }catch(error){
+      if(wrotePrimary){
+        if(oldPrimary===null)raw.removeItem(primaryKey);else raw.setItem(primaryKey,oldPrimary);
+      }
       if(old===null)raw.removeItem(key);else raw.setItem(key,old);
       throw error;
     }
     bound=player;
     if(secondary)linked=guest;
+    else if(keepPrimary)primary=guest;
     raw.removeItem(guestKey);
     publishRoute();
   }
@@ -145,6 +186,12 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
         name.startsWith("local-date-claims-v1/")||name.startsWith("local-fixed-claims-v1/")||name.startsWith(app+"-novel-");
     }
     function key(name){
+      // A manually resumed phone never lends an old API key to a new
+      // account. Continue to use the signed-in player's own API settings.
+      if(previous?.active&&name===app+"_player_api_v1"){
+        const path=first===identity?"":marker+"@account/"+encodeURIComponent(identity)+"/";
+        return path+name;
+      }
       if(shared.has(name))return name===selection||name===profileKey||name===app+"_player_api_v1"?partition+name:name;
       return (keyed(name)?"":partition)+legacyKey(name);
     }
@@ -310,6 +357,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, physicalStorage, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindGuest, linkedGuestFor, localScope, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, physicalStorage, previousActive:!!previous?.active, get primaryActive(){return !!primary}, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindGuest, linkedGuestFor, localScope, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

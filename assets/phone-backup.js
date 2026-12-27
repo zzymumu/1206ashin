@@ -165,7 +165,8 @@ function identity(){
   const here=StoryPhone.accountAtLaunch();
   check(here&&/^(guest|player):/.test(here),"找不到目前的玩家資料，請重新開啟遊戲。");
   const user=deviceUser(here,StoryPhone.secondary);
-  check(!StoryPhone.localScope||StoryPhone.localScope(here)===user.owner,"玩家已變更，請重新開啟備份。");
+  check(!StoryPhone.localScope||StoryPhone.localScope(here)===user.owner||
+    StoryPhone.primaryActive&&!user.secondary&&user.guest&&StoryPhone.localScope(here)===user.guest,"玩家已變更，請重新開啟備份。");
   return user;
 }
 function validateSource(source){
@@ -997,6 +998,7 @@ async function create({phone:id,password,includeSecrets=false,onProgress=quiet})
   requirePhone(id);
   check(bindGame,"遊戲尚未準備好，請稍後再試。");
   return bindGame(()=>guarded(async()=>{
+    check(!StoryPhone.previousActive||!includeSecrets,"已切回訪客手機，請關閉「包含模型 API 設定」再備份。");
     const data=await collect(includeSecrets===true,onProgress,true);
     validate(data);
     // Optional public ID for the login form. Never serialize a LINE session.
@@ -1066,6 +1068,7 @@ async function restore({phone:id,backup,signIn=false,onProgress=quiet}){
     check(!window.localStorage.getItem(flag),"請重新開啟遊戲，完成先前的還原。");
     pending(backup);
     const target=signIn?accountAfterLogin(state.session.profile):state.here;
+    check(!StoryPhone.previousActive||!state.data.includeSecrets,"請先切回註冊後的手機，再還原含 API 設定的備份。");
     const data=relocate(state.data,target);
     const token=crypto.randomUUID();
     onProgress("正在準備還原，請保持頁面開啟。");

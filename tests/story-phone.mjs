@@ -207,7 +207,7 @@ for(const prior of ["primary","secondary","missing-first"]){
   const photo=app+"-phone-wallpapers",db=phone.indexedDB.open(photo).name;
   const before=[...raw.data];
   if(!primary)assert.throws(()=>phone.bindGuest(next,false));
-  for(const fail of [primary?key+"/first-player":links,login]){
+  for(const fail of [primary?key+"/first-player":links,...(primary?[key+"/primary-signup-v1"]:[]),login]){
     raw.fail=fail;
     assert.throws(()=>phone.bindGuest(next,true),/quota/);
     assert.deepEqual([...raw.data],before);
@@ -222,7 +222,8 @@ for(const prior of ["primary","secondary","missing-first"]){
   assert.throws(()=>stale.bindGuest({token:"other",profile:{id:"other"}},true),/帳號/);
   for(const active of [phone,open()]){
     assert.equal(active.accountAtLaunch(),player);
-    assert.equal(active.localScope(player),primary?player:guest);
+    assert.equal(active.localScope(player),guest);
+    assert.equal(active.primaryActive,primary);
     assert.equal(active.linkedGuestFor("player:unrelated"),"guest:other");
     assert.equal(active.secondary,!primary);
     assert.ok(active.owns(guest)&&!active.owns("guest:original")&&!active.owns("guest:other"));

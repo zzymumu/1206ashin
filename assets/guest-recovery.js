@@ -1,5 +1,6 @@
 // Old builds sometimes switched away from an unpaired guest after registration.
-// Never change a phone's routing or hand an entire guest profile to a login.
+// Automatic chat repair never changes routing. Only a player-confirmed
+// switch in Settings may reopen the original local phone.
 window.GuestRecovery=(()=>{
   "use strict";
   const changed="帳號或記錄已變更，原有資料已保留。";
@@ -32,7 +33,7 @@ window.GuestRecovery=(()=>{
     });
   }
 
-  async function recover({app,phone,session,open,fallback,contacts}){
+  async function recover({app,phone,session,open,fallback,contacts},manual=false){
     const multi=app==="1206ashin",root=multi?"default":"main";
     const raw=window.localStorage,store=phone.physicalStorage;
     const guestKey=app+":role-guest-v2",prefix="phone-v1/"+app+"/@account/";
@@ -40,12 +41,12 @@ window.GuestRecovery=(()=>{
     const marker=guestKey+"/continued-v1";
     const rooms=[multi?"chen":"ashin","monster","masa","stone","guanyou",group];
     function login(){
-      if(phone.id!==root||raw.getItem(guestKey)||Number(phone.localStorage.getItem(resetKey))!==0)fail();
+      if(raw.getItem(guestKey)||!manual&&(phone.id!==root||Number(phone.localStorage.getItem(resetKey))!==0))fail();
       phone.assertCurrent();
       const s=session(),p=s?.profile,me=phone.accountAtLaunch();
       const current=decode(raw.getItem(app+"_player_social_v1"));
       if(!s?.token||current?.token!==s.token||current.profile?.id!==p?.id||!p?.id||
-         me!=="player:"+encodeURIComponent(p.id)||phone.localScope(me)!==me||
+         me!=="player:"+encodeURIComponent(p.id)||!manual&&phone.localScope(me)!==me||
          !Number.isFinite(p.createdAt)||p.createdAt<=0||current.profile.createdAt!==p.createdAt||
          raw.getItem("phone-restore/"+(multi?"1206":"1128")))fail();
       return {me,token:s.token,at:p.createdAt,name:nickname(p.displayName)};
@@ -55,8 +56,10 @@ window.GuestRecovery=(()=>{
     function sources(user){
       const links=decode(raw.getItem(guestKey+"/linked-players")??"{}");
       const original=raw.getItem(guestKey+"/original"),first=raw.getItem(guestKey+"/first-player");
-      if(!original||!first||first===user.me||!links||Array.isArray(links)||typeof links!=="object"||links[user.me])return [];
+      if(!original||!first||!manual&&first===user.me||!links||Array.isArray(links)||typeof links!=="object"||links[user.me])return [];
       const reserved=new Set([original,first,...Object.values(links)]);
+      const prior=decode(raw.getItem(guestKey+"/previous-phone-v1"));
+      if(prior)reserved.add(prior.guest);
       const found=[],visited=new Set();
       for(const key of store.keys()){
         if(!key.startsWith(prefix+"guest%3A")||!key.includes(app+"_line_meta_v2"))continue;
@@ -74,7 +77,7 @@ window.GuestRecovery=(()=>{
         const device=phone.forStory(story).prefix,local=base+(multi?"":device);
         const metaKey=local+app+"_line_meta_v2"+(multi?"::story::"+story:"");
         const meta=decode(store.getItem(metaKey)??(multi&&story===root?store.getItem(local+app+"_line_meta_v2"):null));
-        if(!meta?.chats||nickname(meta.displayName)!==user.name)continue;
+        if(!(meta?.chats||manual&&Array.isArray(meta?.memories))||nickname(meta.displayName)!==user.name)continue;
         const reset=Number(raw.getItem(local+app+(multi?"-story-memory-reset-at-v1::story::"+story:"_story_memory_reset_at_v1")));
         if(!Number.isFinite(reset)||reset<0||reset>=user.at)continue;
         found.push({owner,story,device,local,meta,reset});
@@ -92,7 +95,7 @@ window.GuestRecovery=(()=>{
       });
     }
     function previousChat(src,room){
-      if(room!==group)return src.meta.chats[room]?.messages;
+      if(room!==group)return src.meta.chats?.[room]?.messages;
       const item=decode(store.getItem(src.local+app+(multi?"_mayday_group_history::"+src.story:"_line_group_v1")));
       return multi?item:item?.messages;
     }
@@ -103,6 +106,98 @@ window.GuestRecovery=(()=>{
         !row.purchaseNotice&&!row.purchaseContext&&!row.visibleTo&&
         !["failed","reply-failed","sending","pending"].includes(row.deliveryStatus);
     }
+    // Explicit recovery opens the guest's *whole* physical phone. Never
+    // guess at primary data, change a login or copy individual app records.
+    // Only look for a device when the player opens Settings and asks.
+    async function inspectPhone(){
+      const key=guestKey+"/previous-phone-v1",old=raw.getItem(key);
+      const prior=decode(old),me=phone.accountAtLaunch();
+      const none=reason=>({reason});
+      if(!session()?.token)return none("login");
+      if(old!==null&&(!prior||prior.player!==me))return none("other");
+      if(!prior&&phone.localScope(me)!==me)return none("linked");
+      const user=login();
+      if(prior){
+        if(typeof prior.active!=="boolean"||!uuid.test(encodeURIComponent(prior.guest))||
+           phone.localScope(me)!==(prior.active?prior.guest:me))fail();
+        return offer(prior.guest,!prior.active,undefined,prior.primary===true);
+      }
+      const list=sources(user);
+      // On the first phone the physical desktop is already shared, but
+      // previous builds changed the owner key for recall, personas and IG.
+      if(!list.length&&raw.getItem(guestKey+"/first-player")===me&&!phone.secondary){
+        const guest=raw.getItem(guestKey+"/original");
+        if(uuid.test(encodeURIComponent(guest))&&
+           store.keys().some(k=>!k.includes("/@account/")&&
+              (k.startsWith(app+":")||k.startsWith("phone-v1/"+app+"/"))&&
+              (k.includes(app+":role-friends:v2:"+guest+":")||k.includes(app+":ig:v1:"+phone.id+":"+guest+":"))))
+          return offer(guest,true,undefined,true);
+      }
+      if(list.length!==1)return none(list.length?"multiple":raw.getItem(guestKey+"/first-player")===me?"first":"missing");
+      const src=list[0];
+      if(!rooms.every(room=>unclaimed(src,room)))return none("other");
+      // Evidence must come from this exact guest, before this registration.
+      // Memories survive even if the user had cleared the chat window.
+      let last=0,messages=0,memories=0;
+      function evidence(row,stamp){
+        if(row?.roleOwner!==src.owner||!Number.isFinite(stamp)||stamp<=src.reset||stamp>user.at||
+           row.deleted||row.unsent||row.withdrawn||row.recalled)return false;
+        last=Math.max(last,stamp);
+        return true;
+      }
+      if(Array.isArray(src.meta.memories))for(const m of src.meta.memories)
+        if(evidence(m,m?.createdAt??m?.updatedAt))memories++;
+      const db=await readHistory((multi?"":src.device)+app+"-line-history");
+      try{
+        for(const room of rooms){
+          const key=room+(multi&&src.story!==root?"::story::"+src.story:"");
+          const record=await readRoom(db,key);
+          const rows=record===undefined?previousChat(src,room):record?.messages;
+          if(Array.isArray(rows))for(const m of rows)if(evidence(m,m?.time))messages++;
+        }
+      }finally{db?.close()}
+      // Custom role chats live under the guest's own catalog. Older
+      // versions identified the owner in the key, not on every row.
+      if(!last){
+        const suffix=multi&&src.story!==root?"::story::"+src.story:"";
+        const key=(multi?"":src.device)+app+":role-friends:v2:"+src.owner+":"+
+          (multi?"chen":"monster")+suffix+"::call-history";
+        const catalog=decode(store.getItem(key));
+        for(const entries of [catalog?.friends,catalog?.groups]){
+          for(const [id,room] of Object.entries(entries||{})){
+            if(room?.id!==id||!/^[\w-]{1,64}$/.test(id)||store.getItem(key+"/claimed/"+id))continue;
+            const rows=decode(store.getItem(key+"/"+id));
+            if(!Array.isArray(rows))continue;
+            for(const m of rows){
+              if(!m||m.speaker!=="user"||m.roleOwner!==undefined&&m.roleOwner!==src.owner)continue;
+              if(evidence({...m,roleOwner:src.owner},m.time))messages++;
+            }
+          }
+        }
+      }
+      if(!last)return none("missing");
+      return offer(src.owner,true,{last,messages,memories});
+      function offer(guest,active,summary,primary=false){
+        function select(){
+          const now=login(),links=decode(raw.getItem(guestKey+"/linked-players")??"{}");
+          if(raw.getItem(key)!==old||now.me!==me||now.token!==user.token||now.at!==user.at||
+             now.name!==user.name||!links||links[me]||Object.values(links).includes(guest)||
+             (primary?me!==raw.getItem(guestKey+"/first-player")||guest!==raw.getItem(guestKey+"/original"):
+             guest===raw.getItem(guestKey+"/original")))fail();
+          if(!prior&&!primary){
+            const found=sources(now);
+            if(found.length!==1||found[0].owner!==guest||found[0].story!==src.story||found[0].reset!==src.reset||
+               !rooms.every(room=>unclaimed(found[0],room)))fail();
+          }
+          // A single atomic pointer write. On quota failure neither phone
+          // changes. No data is deleted when switching back.
+          raw.setItem(key,JSON.stringify({player:me,guest,active,primary}));
+          phone.changeAccount();
+        }
+        return {active,primary,summary,select};
+      }
+    }
+    if(manual)return inspectPhone();
     // This upgrade applies to the login present when the fixed build first
     // opens. Never repeat the search on later sign-ins or after a chat reset.
     async function run(){
@@ -199,5 +294,5 @@ window.GuestRecovery=(()=>{
     }
     return navigator.locks?navigator.locks.request(app+"_player_social_v1",run):run();
   }
-  return {recover};
+  return {recover,inspectPhone:options=>recover(options,true)};
 })();
