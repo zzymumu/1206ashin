@@ -44,10 +44,11 @@ async function run(browser,{secondary=false,twice=false,expired=false,quota=fals
     const page=await context.newPage(),dialogs=[];
     page.setDefaultTimeout(30000);
     page.on("dialog",async d=>{dialogs.push(d.message()+" "+d.defaultValue());await d.accept()});
-    let registrations=0,loads=0,unauthorized=0;
+    let registrations=0,loads=0,unauthorized=0,legacyScans=0;
     const profile=id=>({id,displayName:id,friendCode:game+"-12345678",avatar:""});
     await context.route("**/*",route=>{
       const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
+      if(file==="assets/guest-recovery.js")legacyScans++;
       if(url.hostname==="phone.test"){
         if(file==="seed")return route.fulfill({body:"seed",contentType:"text/html"});
         if(!file){
@@ -79,12 +80,31 @@ async function run(browser,{secondary=false,twice=false,expired=false,quota=fals
       await page.waitForSelector("#homeScreen.visible");
       await click('[data-app="line"]');
     }
-    async function checkRoom(content){
+    const nextText="接著聊聊剛才的旅行";
+    async function checkRoom(content,{send=false,continued=false}={}){
       const room=page.locator('[data-line-action="open-chat"][data-character-id="'+character+'"]');
       await room.filter({hasText:content}).first().click();
-      const messages=page.locator(".line-message-row");
+      const messages=page.locator(".line-message-row:not(.line-typing)");
       await messages.filter({hasText:content}).first().waitFor();
-      assert.equal(await messages.count(),1,"the guest and unrelated owners must stay isolated");
+      assert.equal(await messages.count(),continued?2:1,"the guest and unrelated owners must stay isolated");
+      if(send){
+        const input=page.locator("#lineMessageInput");
+        await input.fill(nextText);
+        await input.press("Enter");
+        await messages.filter({hasText:nextText}).first().waitFor();
+        await page.waitForFunction(({app,character,nextText})=>new Promise(resolve=>{
+          const request=StoryPhone.indexedDB.open(app+"-line-history");
+          request.onsuccess=()=>{
+            const db=request.result,read=db.transaction("chats","readonly").objectStore("chats").get(character);
+            read.onsuccess=()=>{db.close();resolve(read.result?.messages?.some(m=>m.content===nextText))};
+          };
+        }),{app,character,nextText});
+      }
+      if(send||continued){
+        const text=await messages.allTextContents();
+        assert.equal(text.length,2);
+        assert.ok(text[0].includes("local conversation")&&text[1].includes(nextText));
+      }
       await click('[data-line-action="back"]');
     }
 
@@ -93,7 +113,10 @@ async function run(browser,{secondary=false,twice=false,expired=false,quota=fals
     await page.goto("https://phone.test/");
     await openLine();
     await checkRoom("local conversation");
-    await page.evaluate(()=>StoryPhone.localStorage.setItem("test-preference","guest-value"));
+    await page.evaluate(app=>{
+      StoryPhone.localStorage.setItem("test-preference","guest-value");
+      StoryPhone.localStorage.setItem(app+"_player_api_v1",JSON.stringify({apiKey:"mock-only"}));
+    },app);
     await click('[data-social-action="open-social-profile"]');
     const guest=await page.evaluate(()=>StoryPhone.accountAtLaunch());
     if(quota)await page.evaluate(app=>{
@@ -129,7 +152,7 @@ async function run(browser,{secondary=false,twice=false,expired=false,quota=fals
     assert.equal(unauthorized,0,"no social requests before the player sees the recovery code");
     assert.ok((await page.locator(".line-social-card").innerText()).includes(game+"-12345678"));
     await click('[data-social-action="finish-recovery"]');
-    await checkRoom("local conversation");
+    await checkRoom("local conversation",{send:!expired});
     if(expired){
       assert.ok(unauthorized>0);
       assert.equal(loads,1,"a 401 must not reboot or abandon the local phone");
@@ -141,8 +164,9 @@ async function run(browser,{secondary=false,twice=false,expired=false,quota=fals
     await page.reload();
     await openLine();
     assert.equal(await page.evaluate(()=>StoryPhone.accountAtLaunch()),"player:new1");
-    await checkRoom("local conversation");
+    await checkRoom(nextText,{continued:true});
     assert.equal(await page.evaluate(()=>StoryPhone.localStorage.getItem("test-preference")),"guest-value");
+    assert.equal(legacyScans,0,"signup keeps the current guest without looking for old guests");
     // End the current page before seeding another session, so the running
     // app never observes a simulated sign-in behind its back.
     await page.goto("https://phone.test/seed");

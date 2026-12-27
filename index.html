@@ -6174,6 +6174,34 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(lineHistoryLoaded)return;
     if(lineHistoryLoading)return lineHistoryLoading;
     lineHistoryLoading=(async()=>{
+      // Run this one-time repair before the first read of any chat. No
+      // backup, account switch or additional registration is involved.
+      try{
+        const marker=roleGuestKey+"/continued-v1",raw=window.localStorage;
+        if(raw.getItem(marker)!=="done"){
+          const player=StoryPhone.accountAtLaunch();
+          if(!lineSocialSession?.token||!Number.isFinite(lineSocialSession.profile?.createdAt)||
+              !StoryPhone.secondary||StoryPhone.localScope(player)!==player){
+            try{raw.setItem(marker,"done")}catch{}
+          }else{
+            await import("./assets/guest-recovery.js?v=20261227continue1");
+            await window.GuestRecovery.recover({
+              app:LINE_STORY_SAVE_APP,phone:StoryPhone,open:openLineHistoryDB,
+              session:()=>lineSocialExpired?null:lineSocialSession,
+              fallback:id=>id==="mayday-group"?lineFixedGroupBackup():lineFixedLegacy.get(id)??lineStore.chats[id]?.messages,
+              contacts:async ids=>{
+                const missing=ids.filter(id=>id!=="chen"&&!lineMaydayIsContact(id));
+                if(!missing.length)return;
+                lineMaydayContacts.push(...missing);
+                if(!saveLineMaydayContacts())throw Error();
+              }
+            });
+          }
+        }
+      }catch{
+        // Never let a failed upgrade trigger the normal history fallback.
+        showToast("訪客記錄銜接未完成，請保留網站資料並確認裝置空間。");
+      }
       try{
         const resetAt=lineStoryMemoryResetAt();
         for(const character of LINE_CHARACTERS){
