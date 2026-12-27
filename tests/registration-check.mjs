@@ -37,11 +37,28 @@ function fixture(t, { offset = -100, sessionDelay = 50 } = {}) {
     });
     const response = await worker.fetch(request, {DB});
     assert.equal(response.status, expected === null ? 401 : 200);
+    // A successful POST without this header looks like a network error
+    // to the game, even when the preflight and the database check succeed.
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"),request.headers.get("Origin"));
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     if (expected !== null) assert.deepEqual(await response.json(), {ok:true,duplicate:expected});
   }
   return {check, firstId, me, now, firstAt, sql, login};
 }
+
+test("the deployed game can preflight a signed check on its separate Worker origin", async () => {
+  const site="https://zzymumu.github.io";
+  const request=new Request("https://worker.test/social/check-registration", {
+    method:"OPTIONS",headers:{Origin:site,"Access-Control-Request-Method":"POST",
+      "Access-Control-Request-Headers":"authorization,content-type"}
+  });
+  const response=await worker.fetch(request,{});
+  assert.ok(response.ok);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"),site);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"),/\bPOST\b/i);
+  const allowed=response.headers.get("Access-Control-Allow-Headers").toLowerCase().split(/,\s*/);
+  for(const name of ["authorization","content-type"])assert.ok(allowed.includes(name));
+});
 
 test("an authenticated registration can check only the one local first-player ID", async t => {
   const {check, me, firstId} = fixture(t);

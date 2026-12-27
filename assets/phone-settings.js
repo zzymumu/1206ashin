@@ -182,7 +182,14 @@
             note("原存檔裡的桌面、故事線、角色記憶、關係、相簿和其他 App 資料會一起開啟。模型 API 設定沿用目前帳號。"))+
             action("switch-phone",active?"切回原來的小手機":"返回註冊後的小手機","pb-primary"))+
           action("cancel","返回"));
-      }catch{if(!disposed)warn("暫時無法確認原存檔，請保留資料，關閉其他遊戲分頁再試。")}
+      }catch(error){
+        previous=null;
+        if(disposed)return;
+        const message=error?.phoneCheck?error.message:"暫時無法檢查本機存檔。請保留桌面圖示和網站資料，稍後再試。";
+        show("previous","找回原來的小手機",'<h3 data-previous-status>檢查未完成</h3>'+
+          note(esc(message))+note("這次檢查沒有切換或覆寫存檔。")+
+          action("previous","重新檢查","pb-primary")+action("cancel","返回"));
+      }
       finally{busy=false}
     }
     async function switchPhone(){

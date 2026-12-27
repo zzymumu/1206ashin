@@ -2900,7 +2900,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261220face2">
   <link rel="stylesheet" href="assets/phone-security.css?v=20261220secure1">
   <script src="assets/phone-security.js?v=20261220face2" data-game="1206"></script>
-  <script defer src="assets/phone-settings.js?v=20261227return3"></script>
+  <script defer src="assets/phone-settings.js?v=20261227origin4"></script>
   <script src="assets/app-appearance.js?v=20261216c1"></script>
 </head>
 <body>
@@ -3070,14 +3070,15 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(!me?.startsWith("player:")||StoryPhone.localScope(me)!==me||raw.getItem(key)){
         raw.setItem(flag,"done");
       }else{
-        await import("./assets/guest-recovery.js?v=20261227return3");
+        await import("./assets/guest-recovery.js?v=20261227origin4");
         const session=()=>JSON.parse(raw.getItem(app+"_player_social_v1")||"null");
         if(await window.GuestRecovery.resumeOnUpgrade({app,phone:StoryPhone,session}))return;
       }
     }
-  }catch{
+  }catch(error){
     // Leave a network or storage failure retryable. Never reset a phone.
-    setTimeout(()=>showToast("暫時無法確認註冊前的進度，請保留資料，連網後重新開啟。"),3000);
+    const message=error?.phoneCheck?error.message:"暫時無法確認註冊前的進度，請保留資料，連網後重新開啟。";
+    setTimeout(()=>showToast(message),3000);
   }
   parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
   window.addEventListener("linearchiveerror",event=>showToast(event.detail));
@@ -6202,7 +6203,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
               !StoryPhone.secondary||StoryPhone.localScope(player)!==player){
             try{raw.setItem(marker,"done")}catch{}
           }else{
-            await import("./assets/guest-recovery.js?v=20261227return3");
+            await import("./assets/guest-recovery.js?v=20261227origin4");
             await window.GuestRecovery.recover({
               app:LINE_STORY_SAVE_APP,phone:StoryPhone,open:openLineHistoryDB,
               session:()=>lineSocialExpired?null:lineSocialSession,
@@ -22477,7 +22478,7 @@ function bshopProductCard(id,item){
     await window.StoryPhone?.flush?.();
   }
   window.inspectPreviousPhone=async()=>{
-    await import("./assets/guest-recovery.js?v=20261227return3");
+    await import("./assets/guest-recovery.js?v=20261227origin4");
     const option=await window.GuestRecovery.inspectPhone({
       app:LINE_STORY_SAVE_APP,phone:StoryPhone,session:()=>lineSocialSession
     });

@@ -18,7 +18,7 @@ const avatar="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC
 async function seed({app,character,game,profile,avatar,mode}){
   const marker="phone-v1/"+app+"/@account/",key=app+":role-guest-v2",at=profile.createdAt;
   const guest="guest:"+crypto.randomUUID(),player="player:"+profile.id;
-  const pair=["duplicate","different","first-active"].includes(mode);
+  const pair=["duplicate","different","first-active","retry"].includes(mode);
   const first=pair?"player:p_"+"a".repeat(32):"player:first";
   const rootOwner=["first","original"].includes(mode);
   const partition=owner=>rootOwner&&owner===player||pair&&owner===guest?"":marker+encodeURIComponent(owner)+"/";
@@ -125,13 +125,14 @@ async function run(browser,mode){
   const context=await browser.newContext({serviceWorkers:"block",reducedMotion:"reduce",viewport:{width:390,height:844}});
   try{
     await context.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true,configurable:true}));
+    if(mode==="retry")await context.addInitScript(()=>Object.defineProperty(AbortSignal,"timeout",{value:undefined}));
     const page=await context.newPage(),errors=[],uploads=[],prompts=[];
     let accept=false;
     page.setDefaultTimeout(20000);
     page.on("pageerror",e=>errors.push(e.message));
     page.on("dialog",d=>{prompts.push(d.type());return accept?d.accept():d.dismiss()});
     const checks=[];
-    const profile={id:["duplicate","different","first-active"].includes(mode)?"p_"+"b".repeat(32):"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-120000};
+    const profile={id:["duplicate","different","first-active","retry"].includes(mode)?"p_"+"b".repeat(32):"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-120000};
     await context.route("**/*",route=>{
       const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
       if(url.hostname==="phone.test"){
@@ -145,6 +146,11 @@ async function run(browser,mode){
       const json={};
       if(file==="social/check-registration"&&req.method()==="POST"){
         checks.push([req.headers().authorization,req.postDataJSON()]);
+        if(mode==="retry"){
+          if(checks.length<=2)return route.abort("internetdisconnected");
+          if(checks.length===3)return route.fulfill({status:401,json:{error:"private failure"},
+            headers:{"access-control-allow-origin":"https://phone.test"}});
+        }
         Object.assign(json,{ok:true,duplicate:mode!=="different"});
       }
       if(file==="health")json.socialStorageConfigured=true;
@@ -227,6 +233,23 @@ async function run(browser,mode){
       await assertPhone(expected);
     }
     await page.goto("https://phone.test/",{waitUntil:"commit"});
+    if(mode==="retry"){
+      await unlock();
+      await assertPhone(data.current);
+      const before=await protectedValues();
+      await click('[data-app="settings"]');
+      await page.locator('[data-ps="backup"]').click();
+      for(const text of ["無法連線核對註冊記錄","LINE 登入已過期"]){
+        await page.locator('[data-pb="previous"]').click();
+        await page.locator(".ps-backup").getByText(text,{exact:false}).first().waitFor();
+        const screen=await page.locator(".ps-backup").innerText();
+        assert.doesNotMatch(screen,/正在檢查|關閉其他遊戲分頁|private failure/);
+        assert.deepEqual(await protectedValues(),before);
+        assert.equal(await page.evaluate(key=>window.localStorage.getItem(key+"/auto-phone-v1"),data.key),null);
+      }
+      assert.equal(checks.length,3);
+      await page.reload({waitUntil:"commit"});
+    }
     if(data.pair||mode==="automatic"){
       const expected=["different","first-active"].includes(mode)?data.current:data.prior;
       for(let attempt=0;attempt<2;attempt++){
@@ -236,7 +259,8 @@ async function run(browser,mode){
         await unlock();
         await assertPhone(expected);
         await chat(expected);
-        assert.deepEqual(checks,data.pair?[["Bearer fixture",{firstId:data.first.slice(7)}]]:[]);
+        const requests=mode==="retry"?4:data.pair?1:0;
+        assert.deepEqual(checks,Array(requests).fill(["Bearer fixture",{firstId:data.first.slice(7)}]));
         assert.deepEqual(prompts,[]);
       }
       return;
@@ -289,6 +313,6 @@ test("Switching to a previous Home Screen phone preserves both local profiles",{
 },async t=>{
   const browser=await chromium.launch({headless:true,executablePath,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
   try{
-    for(const mode of ["automatic","duplicate","different","first-active","first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
+    for(const mode of ["retry","automatic","duplicate","different","first-active","first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
   }finally{await browser.close()}
 });

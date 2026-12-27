@@ -129,15 +129,30 @@ window.GuestRecovery=(()=>{
       if(Array.isArray(meta.memories)&&meta.memories.some(m=>m?.roleOwner===first))return;
       if(store.keys().some(k=>k.includes(app+":role-friends:v2:"+first+":")&&
          (/::call-history$|\/persona-v1\/|\/recall-v1\//.test(k))))return;
-      const response=await fetch("https://"+app+"-line-ai.332128272.workers.dev/social/check-registration",{
-        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+user.token},
-        body:JSON.stringify({firstId:first.slice(7)}),credentials:"omit",cache:"no-store",redirect:"error",
-        signal:AbortSignal.timeout(6500)
-      });
-      if(!response.ok)fail();
-      const result=await response.json();
-      if(result?.ok!==true||typeof result.duplicate!=="boolean")fail();
-      if(!result.duplicate)return;
+      // Older iOS releases support AbortController but not AbortSignal.timeout.
+      // An interrupted check must not look like a negative result or complete
+      // the one-time repair. Do not expose response bodies or login details.
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),6500);
+      let response;
+      try{
+        response=await fetch("https://"+app+"-line-ai.332128272.workers.dev/social/check-registration",{
+          method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+user.token},
+          body:JSON.stringify({firstId:first.slice(7)}),credentials:"omit",cache:"no-store",redirect:"error",
+          signal:controller.signal
+        });
+        if(!response.ok)fail();
+        const result=await response.json();
+        if(result?.ok!==true||typeof result.duplicate!=="boolean")fail();
+        if(!result.duplicate)return;
+      }catch{
+        const status=response?.status;
+        const message=status===401?"LINE 登入已過期，暫時無法核對註冊記錄。請保留資料，不要重新註冊。":
+          controller.signal.aborted?"核對註冊記錄逾時。請保留資料，網路穩定後重新開啟遊戲。":
+          response?"註冊記錄服務暫時無法使用。請保留資料，稍後重新開啟遊戲。":
+          "無法連線核對註冊記錄。請保留資料，連網後重新開啟遊戲。";
+        throw Object.assign(new Error(message),{phoneCheck:true});
+      }finally{clearTimeout(timer)}
       return {owner,story,local,device,meta,reset,duplicateOf:first,resetKey:key};
     }
     async function inspectPhone(){
