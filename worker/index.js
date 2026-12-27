@@ -2872,7 +2872,7 @@ async function socialAuthenticate(request, db) {
   if (!token || token.length > 160) return null;
   const tokenHash = await socialHash(token);
   return db.prepare(
-    "SELECT p.id, p.friend_code, p.display_name, p.avatar, p.created_at " +
+    "SELECT p.id, p.friend_code, p.display_name, p.avatar, p.created_at, s.created_at AS session_start " +
     "FROM player_sessions s JOIN players p ON p.id = s.player_id " +
     "WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1"
   ).bind(tokenHash, Date.now()).first();
@@ -3142,6 +3142,49 @@ async function instagramSocial(db,request,reply,me,b) {
   return fail('未知操作');
 }
 
+// Historical registrations did not record a device or guest ID. This hint
+// never grants access to the other player, their credentials or their data.
+// An installation has one first-player pointer. Bound distinct probes per
+// authenticated caller in this isolate without writing any D1 records.
+const registrationChecks = new Map();
+async function looksLikeDuplicateRegistration(db, player, firstId) {
+  const valid = id => typeof id === "string" && /^p_[0-9a-f]{32}$/.test(id);
+  if (!valid(firstId) || !valid(player.id) || firstId === player.id ||
+      !Number.isSafeInteger(player.created_at) || player.created_at <= 0 ||
+      !Number.isSafeInteger(player.session_start) || player.session_start < player.created_at ||
+      player.session_start > player.created_at + 60000) return false;
+  const now = Date.now();
+  let check = registrationChecks.get(player.id);
+  if (!check || now >= check.until) {
+    if (registrationChecks.size >= 2048) registrationChecks.delete(registrationChecks.keys().next().value);
+    check = { firstId, until: now + 3600000, count: 0 };
+    registrationChecks.set(player.id, check);
+  }
+  if (check.firstId !== firstId || ++check.count > 12) return false;
+
+  // Two concurrent requests can finish in either order. Avatar upload was
+  // automatic immediately after signup. A later profile edit, recovery or
+  // social interaction (including a left conversation) disqualifies a match.
+  const result = await db.prepare(`
+    SELECT 1 AS matched FROM players p
+    WHERE p.id = ? AND p.created_at BETWEEN ? AND ?
+      AND (p.updated_at = p.created_at OR
+        (p.avatar <> '' AND p.updated_at BETWEEN p.created_at AND p.created_at + 60000))
+      AND (SELECT COUNT(*) FROM player_sessions WHERE player_id = p.id) = 1
+      AND EXISTS (SELECT 1 FROM player_sessions WHERE player_id = p.id
+                  AND created_at BETWEEN p.created_at AND p.created_at + 60000)
+      AND NOT EXISTS (SELECT 1 FROM player_sessions WHERE player_id = ? AND created_at < ?)
+      AND NOT EXISTS (SELECT 1 FROM friend_requests WHERE from_player_id = p.id OR to_player_id = p.id)
+      AND NOT EXISTS (SELECT 1 FROM friendships WHERE player_low = p.id OR player_high = p.id)
+      AND NOT EXISTS (SELECT 1 FROM conversation_members WHERE player_id = p.id)
+      AND NOT EXISTS (SELECT 1 FROM ig_profiles WHERE uid = p.id)
+      AND NOT EXISTS (SELECT 1 FROM photo_albums WHERE owner = p.id)
+      AND NOT EXISTS (SELECT 1 FROM photo_subscribers WHERE player = p.id)
+    LIMIT 1
+  `).bind(firstId, player.created_at - 60000, player.created_at + 60000, player.id, player.session_start).first();
+  return result?.matched === 1;
+}
+
 async function handleSocialRequest(request, env, url, origin) {
   const reply = (data, status = 200) => jsonResponse(request, data, status);
   const db = env && env.DB;
@@ -3227,6 +3270,10 @@ async function handleSocialRequest(request, env, url, origin) {
     if (!player) return reply({ error: "請先登入 LINE 玩家帳號。" }, 401, origin);
     const playerId = player.id;
 
+    if (method === "POST" && path === "/social/check-registration") {
+      const duplicate = Object.keys(body).length === 1 && await looksLikeDuplicateRegistration(db, player, body.firstId);
+      return reply({ ok: true, duplicate });
+    }
     if (method === "POST" && path === "/social/albums") {
       if (body.op === "post" && !await socialRateAllowed(db, request, "photo-post:" + playerId, 120, 3600000)) {
         return reply({error:"加入的照片太多，請稍後再試"},429);
