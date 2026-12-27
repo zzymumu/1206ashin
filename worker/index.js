@@ -3149,11 +3149,16 @@ async function instagramSocial(db,request,reply,me,b) {
 const registrationChecks = new Map();
 async function looksLikeDuplicateRegistration(db, player, firstId) {
   const valid = id => typeof id === "string" && /^p_[0-9a-f]{32}$/.test(id);
+  const now = Date.now();
   if (!valid(firstId) || !valid(player.id) || firstId === player.id ||
       !Number.isSafeInteger(player.created_at) || player.created_at <= 0 ||
       !Number.isSafeInteger(player.session_start) || player.session_start < player.created_at ||
-      player.session_start > player.created_at + 60000) return false;
-  const now = Date.now();
+      player.session_start > now) return false;
+  // Within the original signup window keep requiring the earliest session.
+  // A later login needs the original signup session still on file and a
+  // substantially closer pair of registrations. Neither login is changed.
+  const laterLogin = player.session_start > player.created_at + 60000;
+  const windowMs = laterLogin ? 10000 : 60000;
   let check = registrationChecks.get(player.id);
   if (!check || now >= check.until) {
     if (registrationChecks.size >= 2048) registrationChecks.delete(registrationChecks.keys().next().value);
@@ -3173,7 +3178,7 @@ async function looksLikeDuplicateRegistration(db, player, firstId) {
       AND (SELECT COUNT(*) FROM player_sessions WHERE player_id = p.id) = 1
       AND EXISTS (SELECT 1 FROM player_sessions WHERE player_id = p.id
                   AND created_at BETWEEN p.created_at AND p.created_at + 60000)
-      AND NOT EXISTS (SELECT 1 FROM player_sessions WHERE player_id = ? AND created_at < ?)
+      AND (SELECT MIN(created_at) FROM player_sessions WHERE player_id = ?) BETWEEN ? AND ?
       AND NOT EXISTS (SELECT 1 FROM friend_requests WHERE from_player_id = p.id OR to_player_id = p.id)
       AND NOT EXISTS (SELECT 1 FROM friendships WHERE player_low = p.id OR player_high = p.id)
       AND NOT EXISTS (SELECT 1 FROM conversation_members WHERE player_id = p.id)
@@ -3181,7 +3186,9 @@ async function looksLikeDuplicateRegistration(db, player, firstId) {
       AND NOT EXISTS (SELECT 1 FROM photo_albums WHERE owner = p.id)
       AND NOT EXISTS (SELECT 1 FROM photo_subscribers WHERE player = p.id)
     LIMIT 1
-  `).bind(firstId, player.created_at - 60000, player.created_at + 60000, player.id, player.session_start).first();
+  `).bind(firstId, player.created_at - windowMs, player.created_at + windowMs, player.id,
+    laterLogin ? player.created_at : player.session_start,
+    laterLogin ? player.created_at + 60000 : player.session_start).first();
   return result?.matched === 1;
 }
 

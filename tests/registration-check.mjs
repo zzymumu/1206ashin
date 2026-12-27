@@ -88,6 +88,37 @@ test("missing players, unrelated registrations and subsequent logins yield the s
   await c.check(false);
 });
 
+test("a later authenticated login requires the original session and a pair within ten seconds", async t => {
+  for (const offset of [-10001,-10000,0,10000,10001]) {
+    const {me,now,login,check} = fixture(t,{offset,sessionDelay:300000});
+    login(me,"original",now);
+    await check(Math.abs(offset)<=10000);
+  }
+  const {me,now,login,check,sql} = fixture(t,{sessionDelay:300000});
+  login(me,"original",now+60000);
+  await check(true);
+  sql("DELETE FROM player_sessions WHERE token_hash=?",tokenHash("original"));
+  await check(false);
+  login(me,"more-recent",now+60001);
+  await check(false);
+  login(me,"invalid",now-1);
+  login(me,"plausible",now+50);
+  await check(false);
+  await fixture(t,{sessionDelay:-1}).check(false);
+  await fixture(t,{sessionDelay:3600000}).check(false);
+});
+
+test("another login or activity on the interrupted account still rules out a match after recovery", async t => {
+  const {me,firstId,now,login,check,sql} = fixture(t,{sessionDelay:300000});
+  login(me,"original",now+50);
+  await check(true);
+  sql("INSERT INTO ig_profiles VALUES (?,'test','','','')",firstId);
+  await check(false);
+  sql("DELETE FROM ig_profiles WHERE uid=?",firstId);
+  login(firstId,"another-login",now+100000);
+  await check(false);
+});
+
 test("a signup avatar sync is allowed but a later profile edit is excluded", async t => {
   const {sql,check,firstAt,firstId} = fixture(t);
   const update = (avatar, offset) => sql("UPDATE players SET avatar=?,updated_at=? WHERE id=?",avatar,firstAt+offset,firstId);
