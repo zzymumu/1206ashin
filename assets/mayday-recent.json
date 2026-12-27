@@ -3,6 +3,31 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261226-film-coupon-reminder",
+      "member": "ashin",
+      "date": "2026-12-26",
+      "published": "2026-12-26",
+      "text": "阿信回顧大巨蛋、上海體育場兩地首輪盛典，透露電影還有驚喜，提醒歌迷收藏大禮包、記得兌換電影券，12月31日帶螢光棒到戲院跨年。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5380445575316209.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "monster-20261226-gboyswag-signature-guitar",
+      "member": "monster",
+      "date": "2026-12-26",
+      "published": "2026-12-26",
+      "text": "怪獸的全球限量簽名款木吉他編號5555，12月26日由鼓鼓帶上北流十週年演唱會舞台，自彈自唱〈我的心裡呀〉、〈知足〉和〈說一聲晚安〉。官方未提怪獸本人到場。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2609"
+      ]
+    },
+    {
       "id": "ashin-20261225-blue-whale-vlog",
       "member": "ashin",
       "date": "2026-12-25",
@@ -1618,6 +1643,21 @@
       }
     },
     {
+      "id": "ashin-20260928-transparent-balloons",
+      "member": "ashin",
+      "date": "2026-09-28",
+      "published": "2026-09-28",
+      "text": "阿信杭州恆星之城散場後發文，想珍藏站在透明氣球與藍色光影間的回憶，感謝歌迷特地空出一晚相聚，也祝大家平安回家、睡個好覺。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5347917298140160.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "ashin-20260927-hangzhou-flagship-live",
       "member": "ashin",
       "date": "2026-09-27",
@@ -1655,6 +1695,56 @@
       "text": "阿信與言承旭、吳建豪、周渝民邀庾澄慶到杭州助陣，一起合唱〈第一時間〉和〈情非得已〉。阿信親自送他下台時，哈林笑稱自己一來雨就停了。",
       "sources": [
         "https://www.bin-music.com.tw/news/2530"
+      ]
+    },
+    {
+      "id": "ashin-20260925-moon-boat",
+      "member": "ashin",
+      "date": "2026-09-25",
+      "published": "2026-09-25",
+      "text": "阿信在中秋節分享東方明珠與STAYREAL合作打造的望月號影片，邀大家一起逛逛這艘船，把月光比作寄給歌迷的信，祝福大家的願望能成真。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5347177685582964.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260924-forever-fall-schedule",
+      "member": "ashin",
+      "date": "2026-09-24",
+      "published": "2026-09-24",
+      "text": "阿信與言承旭、吳建豪、周渝民的《恆星之城》公告9月26、27日杭州、10月6、7日北京、17、18日廣州、11月28、29日台北開唱，廣州9月28日預售，台北10月4日13時卡友、14時全面售票。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5346720285721015.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-09-26",
+          "2026-09-27",
+          "2026-10-06",
+          "2026-10-07",
+          "2026-10-17",
+          "2026-10-18",
+          "2026-11-28",
+          "2026-11-29"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "masa-20260829-cosmos-listening-party",
+      "member": "masa",
+      "date": "2026-08-29",
+      "published": "2026-09-01",
+      "text": "瑪莎在JAM JAM ASIA宇宙人新專輯搶聽會被方Q邀上台，說小玉先前傳來音檔時就覺得編曲更成熟，也替他們能用喜歡的錄音方式做唱片感到開心。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2504"
       ]
     },
     {
@@ -1993,6 +2083,52 @@
       ]
     },
     {
+      "id": "guanyou-20260324-rehearsal-love-cheat-sheet",
+      "member": "guanyou",
+      "date": "2026-03-24",
+      "published": "2026-03-25",
+      "text": "冠佑在香港公開彩排的LOVE節奏遊戲先準備好提詞機小抄，還被團員發現往眼鏡貼了膠帶來完成遊戲，逗得歌迷大笑。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2378"
+      ]
+    },
+    {
+      "id": "stone-20260324-rehearsal-full-energy",
+      "member": "stone",
+      "date": "2026-03-24",
+      "published": "2026-03-25",
+      "text": "石頭在香港公開彩排時笑問歌迷是不是想省點力氣，隨即邀大家用正式演唱會的音量來唱，彩排也要有全場熱情。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2378"
+      ]
+    },
+    {
+      "id": "monster-20260324-rehearsal-guitar-teasing",
+      "member": "monster",
+      "date": "2026-03-24",
+      "published": "2026-03-25",
+      "text": "怪獸在香港公開彩排不停彈吉他，被阿信問琴是不是出了問題，他笑說曲子太好聽了才忍不住一直彈，還反問阿信會不會一直唱。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2378"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
+      "id": "masa-20260324-rehearsal-detail-joke",
+      "member": "masa",
+      "date": "2026-03-24",
+      "published": "2026-03-25",
+      "text": "瑪莎在香港公開彩排笑說台上的失誤與各種細節都被歌迷看光了，怪獸馬上接話說可以看到瑪莎的細節也挺好玩的。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2378"
+      ],
+      "to": [
+        "monster"
+      ]
+    },
+    {
       "id": "monster-20260216-new-year-wishes",
       "member": "monster",
       "date": "2026-02-16",
@@ -2140,6 +2276,19 @@
       "text": "阿信在台中場跟丁噹一起跳起經典舞曲組曲，跳得太認真，還被丁噹當場點名稱讚",
       "sources": [
         "https://www.bin-music.com.tw/news/2327"
+      ]
+    },
+    {
+      "id": "guanyou-20251227-taichung-bass-monitor",
+      "member": "guanyou",
+      "date": "2025-12-27",
+      "published": "2025-12-28",
+      "text": "冠佑在台中首場聽瑪莎聊第一場演出容易出現意外，便笑著拜託全場歌迷幫忙監督瑪莎接下來的貝斯有沒有彈錯。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2326"
+      ],
+      "to": [
+        "masa"
       ]
     },
     {
@@ -2348,6 +2497,21 @@
       "sources": [
         "https://www.sina.cn/news/detail/5197463852161403.html"
       ]
+    },
+    {
+      "id": "monster-20250804-hot-show-hydration",
+      "member": "monster",
+      "date": "2025-08-04",
+      "published": "2025-08-04",
+      "text": "怪獸在演出後發文感謝歌迷陪大家在炎熱的天氣裡留下回憶，也特別向辛苦的夥伴道謝，提醒大家記得多喝水。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5195711660426546.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
     },
     {
       "id": "masa-20250803-talking",
@@ -2768,6 +2932,21 @@
       "social": {
         "platform": "weibo",
         "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230709-shenzhen-curtain-video",
+      "member": "masa",
+      "date": "2023-07-09",
+      "published": "2023-07-09",
+      "text": "瑪莎在深圳三天演出結束後公開影片，想讓歌迷知道演出小船準備出發、黑幕終於拉開的那一刻，團員們有多興奮。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4921738272704890.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
         "action": "post"
       }
     },
