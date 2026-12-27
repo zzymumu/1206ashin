@@ -17,13 +17,17 @@ const avatar="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC
 
 async function seed({app,character,game,profile,avatar,mode}){
   const marker="phone-v1/"+app+"/@account/",key=app+":role-guest-v2",at=profile.createdAt;
-  const guest="guest:"+crypto.randomUUID(),player="player:new";
+  const guest="guest:"+crypto.randomUUID(),player="player:"+profile.id;
+  const pair=["duplicate","different","first-active"].includes(mode);
+  const first=pair?"player:p_"+"a".repeat(32):"player:first";
   const rootOwner=["first","original"].includes(mode);
-  const partition=owner=>rootOwner&&owner===player?"":marker+encodeURIComponent(owner)+"/";
+  const partition=owner=>rootOwner&&owner===player||pair&&owner===guest?"":marker+encodeURIComponent(owner)+"/";
   const meta=app+"_line_meta_v2"+(game==="1206"?"::story::default":"");
   const desktop=game+":phone-desktop:v1",note=app+":phone-note:reminder";
-  localStorage.setItem(key+"/first-player",rootOwner?player:"player:first");
-  localStorage.setItem(key+"/original",mode==="original"?guest:"guest:old");
+  localStorage.setItem(key+"/first-player",rootOwner?player:first);
+  // Exercise the earlier chat-only upgrade and manual fallback independently.
+  if(!pair&&mode!=="automatic")localStorage.setItem(key+"/auto-phone-v1","done");
+  localStorage.setItem(key+"/original",mode==="original"||pair?guest:"guest:old");
   localStorage.setItem(key+"/continued-v1","done");
   localStorage.setItem(app+"_player_social_v1",JSON.stringify({token:"fixture",profile}));
   if(mode==="claimed")localStorage.setItem(key+"/linked-players",JSON.stringify({"player:else":guest}));
@@ -81,11 +85,11 @@ async function seed({app,character,game,profile,avatar,mode}){
   }
   const row=(roleOwner,content,delta,role="user")=>({id:crypto.randomUUID(),roleOwner,role,content,
     time:at+delta,type:"text",replyTo:null,reactions:[]});
-  const messages=[row("player:first","其他玩家的聊天內容",-900000)];
+  const messages=[row(mode==="first-active"?first:"player:first","其他玩家的聊天內容",-900000)];
   if(prior&&mode!=="empty"&&mode!=="custom")messages.push(row(guest,"原訪客在車站旁買了兩張車票",-300000),row(guest,"記得帶著相機一起去旅行",-240000,"assistant"));
   messages.push(row(player,"新帳號的對話也要留下來",60000));
   await put(app+"-line-history","chats",{id:character,messages,updatedAt:at+60000});
-  return {app,character,desktop,note,meta,key,current,prior,messages};
+  return {app,character,desktop,note,meta,key,current,prior,messages,first,pair};
 }
 
 // Read through the phone's normal storage routing. Do not create missing DBs.
@@ -107,7 +111,7 @@ async function inspect({data,expected}){
   const photo=await get(app+"-phone-wallpapers","photos","photo-fixture");
   const history=await get(app+"-line-history","chats",character);
   return {standalone:navigator.standalone,token:session.token,id:session.profile.id,owner:StoryPhone.accountAtLaunch(),
-    scope:StoryPhone.localScope("player:new"),line:read(desktop)?.items.find(x=>x.id==="line")?.at,
+    scope:StoryPhone.localScope(data.current.owner),line:read(desktop)?.items.find(x=>x.id==="line")?.at,
     column:document.querySelector('#homeScreen .hd-cell[data-key="line"]')?.style.gridColumnStart,
     note:read(note)?.text,memory:read(meta)?.memories.map(m=>m.text),avatar:read(meta)?.avatar,
     api:read(app+"_player_api_v1")?.fixture,
@@ -126,7 +130,8 @@ async function run(browser,mode){
     page.setDefaultTimeout(20000);
     page.on("pageerror",e=>errors.push(e.message));
     page.on("dialog",d=>{prompts.push(d.type());return accept?d.accept():d.dismiss()});
-    const profile={id:"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-120000};
+    const checks=[];
+    const profile={id:["duplicate","different","first-active"].includes(mode)?"p_"+"b".repeat(32):"new",friendCode:game+"-12345678",displayName:"小雨",avatar:"",createdAt:Date.now()-120000};
     await context.route("**/*",route=>{
       const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
       if(url.hostname==="phone.test"){
@@ -138,6 +143,10 @@ async function run(browser,mode){
       }
       if((req.postData()||"").includes(avatar)||file==="social/profile"&&req.method()==="POST")uploads.push(file);
       const json={};
+      if(file==="social/check-registration"&&req.method()==="POST"){
+        checks.push([req.headers().authorization,req.postDataJSON()]);
+        Object.assign(json,{ok:true,duplicate:mode!=="different"});
+      }
       if(file==="health")json.socialStorageConfigured=true;
       if(file==="social/me"||file==="social/profile")json.profile=profile;
       if(file==="social/friends")Object.assign(json,{friends:[],incoming:[],outgoing:[]});
@@ -159,7 +168,7 @@ async function run(browser,mode){
       const state=await page.evaluate(inspect,{data,expected});
       const label=mode==="original"?data.current.label:expected.label;
       assert.equal(state.standalone,true);
-      assert.deepEqual([state.id,state.token,state.owner,state.scope],["new","fixture","player:new",expected.owner]);
+      assert.deepEqual([state.id,state.token,state.owner,state.scope],[profile.id,"fixture",data.current.owner,expected.owner]);
       assert.equal(state.line,mode==="original"?data.current.slot:expected.slot);
       assert.equal(state.column,String((mode==="original"?data.current.slot:expected.slot)+1));
       assert.equal(state.note,label+"的備忘錄");
@@ -217,7 +226,21 @@ async function run(browser,mode){
       await unlock();
       await assertPhone(expected);
     }
-    await page.goto("https://phone.test/");
+    await page.goto("https://phone.test/",{waitUntil:"commit"});
+    if(data.pair||mode==="automatic"){
+      const expected=["different","first-active"].includes(mode)?data.current:data.prior;
+      for(let attempt=0;attempt<2;attempt++){
+        if(attempt)await page.reload({waitUntil:"commit"});
+        await page.waitForFunction(owner=>window.StoryPhone?.localScope(StoryPhone.accountAtLaunch())===owner&&
+          document.querySelector("#homeScreen [data-app=settings]"),expected.owner);
+        await unlock();
+        await assertPhone(expected);
+        await chat(expected);
+        assert.deepEqual(checks,data.pair?[["Bearer fixture",{firstId:data.first.slice(7)}]]:[]);
+        assert.deepEqual(prompts,[]);
+      }
+      return;
+    }
     await unlock();
     await assertPhone(data.current);
     const before=await protectedValues();
@@ -266,6 +289,6 @@ test("Switching to a previous Home Screen phone preserves both local profiles",{
 },async t=>{
   const browser=await chromium.launch({headless:true,executablePath,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
   try{
-    for(const mode of ["first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
+    for(const mode of ["automatic","duplicate","different","first-active","first","original","available","empty","custom","claimed","missing","ambiguous"])await t.test(mode,()=>run(browser,mode));
   }finally{await browser.close()}
 });

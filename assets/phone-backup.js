@@ -159,6 +159,10 @@ function deviceUser(owner,secondary){
   const linked=owner.startsWith("player:")&&StoryPhone.linkedGuestFor?.(owner);
   if(linked)return {owner:linked,secondary:true,guest:null,lineOwner:owner};
   const original=window.localStorage.getItem(guestKey+"/original");
+  // The duplicate signup's signed-in phone and original guest have
+  // separate saves. A guest export must not include the newer player rows.
+  if(StoryPhone.duplicateGuest&&owner===StoryPhone.accountAtLaunch()&&original&&StoryPhone.localScope(owner)===original)
+    return {owner:original,secondary:false,guest:original};
   return {owner,secondary,guest:!secondary&&original?.startsWith("guest:")?original:null};
 }
 function identity(){

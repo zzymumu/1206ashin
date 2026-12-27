@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" sizes="180x180" type="image/jpeg" href="./assets/1206-home-icon-dec13-v2.jpg">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="assets/line-archive.js?v=20261226rebuild1"></script>
-<script src="assets/story-phone.js?v=20261227phone2"></script>
-<script src="assets/phone-backup.js?v=20261227phone2"></script>
+<script src="assets/story-phone.js?v=20261227return3"></script>
+<script src="assets/phone-backup.js?v=20261227return3"></script>
 <script src="assets/line-reply.js?v=20261217c"></script>
 <script src="assets/line-memory.js?v=20261221recall2"></script>
 <script src="assets/line-memory-view.js?v=20261220safe1"></script>
@@ -2841,8 +2841,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <script src="assets/novel-books.js?v=20261218overview1"></script>
   <script src="assets/novel-roles.js?v=20261217brief"></script>
   <script src="assets/novel-memory.js?v=20261221storyline2"></script>
-  <script src="assets/chapter-jobs.js?v=20261227phone2"></script>
-  <script src="assets/novel-simulator.js?v=20261227phone2"></script>
+  <script src="assets/chapter-jobs.js?v=20261227return3"></script>
+  <script src="assets/novel-simulator.js?v=20261227return3"></script>
   <link rel="stylesheet" href="assets/story-book.css?v=20261215lineStory1">
   <link rel="stylesheet" href="assets/x-app.css?v=20261216x4">
   <script src="assets/x-world.js?v=20261217fan1"></script>
@@ -2900,7 +2900,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   <link rel="stylesheet" href="assets/phone-settings.css?v=20261220face2">
   <link rel="stylesheet" href="assets/phone-security.css?v=20261220secure1">
   <script src="assets/phone-security.js?v=20261220face2" data-game="1206"></script>
-  <script defer src="assets/phone-settings.js?v=20261227phone2"></script>
+  <script defer src="assets/phone-settings.js?v=20261227return3"></script>
   <script src="assets/app-appearance.js?v=20261216c1"></script>
 </head>
 <body>
@@ -3060,6 +3060,24 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       document.body.append(panel);
     }else document.body.replaceChildren(title,note,hint,retry);
     return;
+  }
+  // Resolve old registrations after the archive opens, before any app
+  // reads defaults or writes to the phone. New signups already have a link.
+  try{
+    const raw=window.localStorage,app="1206ashin",key=app+":role-guest-v2",flag=key+"/auto-phone-v1";
+    const me=StoryPhone.accountAtLaunch();
+    if(me&&!raw.getItem(flag)&&!raw.getItem(key+"/previous-phone-v1")){
+      if(!me?.startsWith("player:")||StoryPhone.localScope(me)!==me||raw.getItem(key)){
+        raw.setItem(flag,"done");
+      }else{
+        await import("./assets/guest-recovery.js?v=20261227return3");
+        const session=()=>JSON.parse(raw.getItem(app+"_player_social_v1")||"null");
+        if(await window.GuestRecovery.resumeOnUpgrade({app,phone:StoryPhone,session}))return;
+      }
+    }
+  }catch{
+    // Leave a network or storage failure retryable. Never reset a phone.
+    setTimeout(()=>showToast("暫時無法確認註冊前的進度，請保留資料，連網後重新開啟。"),3000);
   }
   parsed.then(()=>phoneDOM.dispatchEvent(new Event("DOMContentLoaded")));
   window.addEventListener("linearchiveerror",event=>showToast(event.detail));
@@ -6184,7 +6202,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
               !StoryPhone.secondary||StoryPhone.localScope(player)!==player){
             try{raw.setItem(marker,"done")}catch{}
           }else{
-            await import("./assets/guest-recovery.js?v=20261227phone2");
+            await import("./assets/guest-recovery.js?v=20261227return3");
             await window.GuestRecovery.recover({
               app:LINE_STORY_SAVE_APP,phone:StoryPhone,open:openLineHistoryDB,
               session:()=>lineSocialExpired?null:lineSocialSession,
@@ -8385,11 +8403,14 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   let lineFirstPlayer=lineArchivePlayer();
   function lineOwnedScopes(scope=rolePlayerScope()){
+    if(typeof StoryPhone!=="undefined"&&StoryPhone.duplicateGuest&&scope===lineOriginalGuest)return [scope];
     if(scope===lineOriginalGuest&&lineFirstPlayer&&typeof StoryPhone!=="undefined"&&StoryPhone.primaryActive)
       return [scope,lineFirstPlayer];
     return scope===lineFirstPlayer&&lineOriginalGuest?[scope,lineOriginalGuest]:[scope];
   }
   function lineOwnsExperience(owner,scope=rolePlayerScope()){
+    if(typeof StoryPhone!=="undefined"&&StoryPhone.duplicateGuest&&scope===lineOriginalGuest)
+      return owner===undefined||owner===scope;
     if(scope===lineOriginalGuest&&lineFirstPlayer&&typeof StoryPhone!=="undefined"&&StoryPhone.primaryActive)
       return owner===undefined||owner===scope||owner===lineFirstPlayer;
     if(owner===undefined)return scope===(lineFirstPlayer||lineOriginalGuest);
@@ -22456,7 +22477,7 @@ function bshopProductCard(id,item){
     await window.StoryPhone?.flush?.();
   }
   window.inspectPreviousPhone=async()=>{
-    await import("./assets/guest-recovery.js?v=20261227phone2");
+    await import("./assets/guest-recovery.js?v=20261227return3");
     const option=await window.GuestRecovery.inspectPhone({
       app:LINE_STORY_SAVE_APP,phone:StoryPhone,session:()=>lineSocialSession
     });

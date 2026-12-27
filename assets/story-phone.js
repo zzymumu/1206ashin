@@ -54,7 +54,9 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     if(!p||p.player!==player||!player?.startsWith("player:")||typeof p.active!=="boolean"||
        typeof p.guest!=="string"||!/^guest:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(p.guest)||
        p.guest==="guest:"+raw.getItem(guestKey))return null;
-    if(p.primary?player!==raw.getItem(firstKey)||p.guest!==raw.getItem(guestKey+"/original"):
+    if(p.duplicateOf&&(!p.primary||p.duplicateOf!==raw.getItem(firstKey)||p.duplicateOf===player||
+       !/^player:p_[0-9a-f]{32}$/.test(p.duplicateOf)))return null;
+    if(p.primary?(p.duplicateOf||player)!==raw.getItem(firstKey)||p.guest!==raw.getItem(guestKey+"/original"):
        p.guest===raw.getItem(guestKey+"/original"))return null;
     const links=guestLinks();
     return !links[player]&&!Object.values(links).includes(p.guest)?p:null;
@@ -69,7 +71,9 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   }
   const identity=account();
   let linked=linkedGuestFor(identity);
-  const secondary=!!linked||(first?first!==identity:!identity.startsWith("player:")&&!!original&&original!==identity);
+  const previous=previousPhone(identity);
+  const duplicateGuest=!!(previous?.active&&previous.duplicateOf);
+  const secondary=!duplicateGuest&&(!!linked||(first?first!==identity:!identity.startsWith("player:")&&!!original&&original!==identity));
   // Expired logins start a fresh guest phone, never the previous player's.
   if(secondary&&!identity){
     try{raw.setItem(guestKey,window.crypto.randomUUID())}catch{}
@@ -79,8 +83,9 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   // memory, persona, relationship, IG and story keys there on registration.
   // Existing accounts retain their current keys unless explicitly resumed.
   function primaryGuest(player){
-    if(!player?.startsWith("player:")||player!==raw.getItem(firstKey))return null;
+    if(!player?.startsWith("player:"))return null;
     const prior=previousPhone(player),guest=raw.getItem(guestKey+"/original");
+    if(player!==raw.getItem(firstKey))return prior?.duplicateOf&&prior.active?guest:null;
     if(!guest?.startsWith("guest:"))return null;
     return (prior?.primary?prior.active:raw.getItem(primaryKey)===player)?guest:null;
   }
@@ -89,7 +94,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
   const partition=secondary?marker+"@account/"+encodeURIComponent(localScope(bound)||"anonymous")+"/":"";
   const physicalSelection=partition+selection;
   const current = () => raw.getItem(physicalSelection) || root;
-  const previous=previousPhone(identity);
   function currentAccount(){
     if(bound!==account())return !bound&&!first&&account().startsWith("guest:");
     // A second tab can change phones without changing the social login.
@@ -129,7 +133,7 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     publishRoute();
   }
   function owns(owner){
-    return owner===undefined||owner===accountAtLaunch()||!!linked&&owner===linked||
+    return owner===undefined||!duplicateGuest&&owner===accountAtLaunch()||!!linked&&owner===linked||
       (!secondary&&owner===raw.getItem(guestKey+"/original")&&owner?.startsWith("guest:"));
   }
   function accountAtLaunch(){
@@ -357,6 +361,6 @@ const {localStorage, sessionStorage, indexedDB} = window.StoryPhone = (() => {
     });
     try {return await task(db)} finally {db.close()}
   }
-  return {...here, physicalStorage, previousActive:!!previous?.active, get primaryActive(){return !!primary}, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindGuest, linkedGuestFor, localScope, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
+  return {...here, physicalStorage, duplicateGuest, previousActive:!!previous?.active, get primaryActive(){return !!primary}, rebuildMissingArchive, ready:archive?.ready, flush, get archiveWarning(){return archive?.warning}, owner, secondary, owns, accountAtLaunch, bindGuest, linkedGuestFor, localScope, changeAccount, forStory, assertCurrent, publishRoute, enter, resume, alias, withStore, shared:key=>shared.has(key),
     get leaving(){return leaving}};
 })();

@@ -31,6 +31,8 @@ async function seed({app,character,profile,branch,words,others}){
   const prefix=branch&&!multi?marker+story+"/":"";
   const meta=partition+prefix+app+"_line_meta_v2"+(multi?"::story::"+story:"");
   const key=app+":role-guest-v2",stamp=profile.createdAt;
+  // Exercise the earlier chat-only upgrade and manual fallback independently.
+  localStorage.setItem(key+"/auto-phone-v1","done");
   localStorage.setItem(key+"/original","guest:old");
   localStorage.setItem(key+"/first-player","player:first");
   localStorage.setItem(app+"_player_social_v1",JSON.stringify({token:"fixture",profile}));
