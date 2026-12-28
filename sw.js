@@ -95,7 +95,7 @@ async function linePushPersistMessage(data) {
           const content = String(parts[index] || "").trim().slice(0, 280);
           if (!content) continue;
           const id = "push-" + String(data.id || sentAt) + "-" + index;
-          if (messages.some(message => message && message.id === id)) continue;
+          if (messages.some(message => message?.id === id && message.roleOwner === data.roleOwner)) continue;
           messages.push({id,role:"assistant",content,time:sentAt+index,proactiveMessage:true,pushMessage:true,
             ...(data.roleOwner ? {roleOwner:data.roleOwner} : {}),
             ...(data.dailyFollow ? {dailyFollow:data.dailyFollow,receivedAt:now} : {}),
@@ -121,17 +121,17 @@ async function linePushPersistMessage(data) {
       wait=await insert();
     }
     if (wait!==0) return null;
-    const all = await new Promise((resolve, reject) => {
-      const tx = db.transaction("chats", "readonly");
-      const request = tx.objectStore("chats").getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error || new Error("Unable to count unread LINE messages"));
-    });
-    const totalUnread = all.reduce((sum, item) => {
-      if (!item || !LINE_PUSH_CHARACTER_IDS.some(id => item.id === linePushHistoryId(id, data.storyId))) return sum;
-      return sum + Math.max(0, Number(item.unreadCount) || 0);
-    }, 0);
-    return totalUnread;
+    // The message is committed. Badge calculation is optional and shouldn't
+    // load the photos and conversations of every other story into memory.
+    try {
+      const store=db.transaction("chats","readonly").objectStore("chats");
+      const counts=await Promise.all(LINE_PUSH_CHARACTER_IDS.map(id=>new Promise((resolve,reject)=>{
+        const req=store.get(linePushHistoryId(id,data.storyId));
+        req.onsuccess=()=>resolve(Math.max(0,Number(req.result?.unreadCount)||0));
+        req.onerror=()=>reject(req.error);
+      })));
+      return counts.reduce((total,n)=>total+n,0);
+    } catch { return undefined; }
   } finally {
     db.close();
   }
@@ -204,29 +204,38 @@ self.addEventListener("push", event => {
     // The push payload is not an authority on local identity. An obsolete
     // follow-up or a queued daily for a different account must not be reassigned.
     const player=await linePushRoute("player").catch(()=>null);
-    delete data.roleOwner;
-    if(player)data.roleOwner=player;
+    if(!player)return;
+    data.roleOwner=player;
+    if(data.id)options.data.pushId=String(data.id);
     const follow=String(data.id||"").startsWith("daily-follow-");
     if (follow || data.dailyFollow) {
       const route=await linePushFollowRoute(data).catch(()=>null);
       if (follow && (!route || !data.followOf || characterId!=="chen" ||
           !await linePushIsActive(data.storyId).catch(()=>false))) return;
-      if(player&&(!route||route.owner!==player))return;
-      if (route) data.roleOwner=route.owner;
-      else delete data.dailyFollow;
+      if(!route||route.owner!==player)return;
     }
     let totalUnread;
-    try {
-      totalUnread = await linePushPersistMessage(data);
-      if (totalUnread===null) return;
-    } catch (error) {
-      if (follow) return;
-      console.warn(LINE_PUSH_APP_PREFIX + " push message could not be persisted:", error);
+    for(let attempt=0;attempt<2;attempt++){
+      try {
+        totalUnread = await linePushPersistMessage(data);
+        if (totalUnread===null) return;
+        break;
+      } catch (error) {
+        // A suspended database can abort its first transaction on wake.
+        // Reopen once, retaining the same delivery ID and owner.
+        if(attempt||!data.id||error?.name==="QuotaExceededError"){
+          console.warn(LINE_PUSH_APP_PREFIX + " push message could not be persisted:", error);
+          return;
+        }
+        if(player!==await linePushRoute("player").catch(()=>null))return;
+        if((follow||data.dailyFollow)&&!await linePushFollowRoute(data).catch(()=>null))return;
+        if(data.expires&&Date.now()>=data.expires)return;
+      }
     }
     // A queued delivery may arrive after a switch. Keep it in its own chat
     // without showing the old message or badge over the newly active phone.
-    if (!await linePushIsActive(data.storyId).catch(() => true)) return;
-    if(player&&player!==await linePushRoute("player").catch(()=>null))return;
+    if (!await linePushIsActive(data.storyId).catch(() => false)) return;
+    if(player!==await linePushRoute("player").catch(()=>null))return;
     if (follow && !await linePushFollowRoute(data).catch(()=>null)) return;
     // This scheduled Web Push owns its preview. Tell the page to update
     // history and badges without announcing the same message a second time.
@@ -265,6 +274,8 @@ self.addEventListener("notificationclick",event=>{
       let clientUrl;
       try{clientUrl=new URL(client.url)}catch(_){continue}
       if(clientUrl.origin!==scopeUrl.origin||!clientUrl.pathname.startsWith(scopeUrl.pathname))continue;
+      if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&(client.frameType==="nested"||
+         ![scopeUrl.pathname,scopeUrl.pathname+"index.html"].includes(clientUrl.pathname)))continue;
       if("focus" in client)await client.focus();
       if(data.type==="NOVEL_OPEN"){
         client.postMessage({type:"NOVEL_OPEN",novelJob:data.novelJob});
@@ -275,7 +286,7 @@ self.addEventListener("notificationclick",event=>{
         return;
       }
       if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&typeof client.postMessage==="function"){
-        client.postMessage({type:"LINE_OPEN_CHARACTER_CHAT",characterId:String(data.characterId||""),storyId:String(data.storyId||"")});
+        client.postMessage({type:"LINE_OPEN_CHARACTER_CHAT",characterId:String(data.characterId||""),storyId:String(data.storyId||""),pushId:String(data.pushId||"")});
       }
       return;
     }
@@ -286,6 +297,7 @@ self.addEventListener("notificationclick",event=>{
       if(data.type==="LINE_OPEN_CHARACTER_CHAT"&&data.characterId){
         target.searchParams.set("lineNotification",String(data.characterId));
         if(data.storyId)target.searchParams.set("lineStory",String(data.storyId));
+        if(data.pushId)target.searchParams.set("linePushId",String(data.pushId));
       }
       return self.clients.openWindow(target.toString());
     }

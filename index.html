@@ -3628,6 +3628,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     getPhoneJournals()?.wake();
     updateStatusForWallpaper("home");
     queueMicrotask(()=>window.NovelAlerts?.resume());
+    queueMicrotask(lineResumeNotificationOpen);
     if(viaLock)return;
     passcodeScreen.classList.remove("closing");
     passcodeScreen.classList.add("unlocking");
@@ -4091,7 +4092,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         }:null;
         return {...message,reactions,replyTo};
       })
-      .flatMap(message=>message.role==="assistant"&&!message.momentKey&&!message.calendarContext&&!message.affectionConfession&&!message.storyMode&&message.type!=="sticker"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}])
+      .flatMap(message=>message.role==="assistant"&&!message.pushMessage&&!message.momentKey&&!message.calendarContext&&!message.affectionConfession&&!message.storyMode&&message.type!=="sticker"&&message.type!=="voice"&&message.type!=="music"&&message.type!=="transfer"&&message.type!=="commerce_payment"&&message.type!=="commerce_search"?splitAssistantReply(message.content).map(content=>({...message,content})): [{...message}])
       .filter((message,index,all)=>{
         const previous=all[index-1];
         return !(message.role==="user"&&message.deliveryStatus==="failed"&&previous&&previous.role==="user"&&previous.deliveryStatus==="failed"&&String(previous.content||"")===String(message.content||"")&&String(previous.type||"text")===String(message.type||"text")&&Math.abs((Number(message.time)||0)-(Number(previous.time)||0))<=5000);
@@ -5852,8 +5853,20 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       const chat=LINE_CHARACTERS.some(character=>character.id===characterId)?lineStore.chats[characterId]:null;
       const override=Number(unreadCountOverride),hasOverride=unreadCountOverride!==undefined&&Number.isFinite(override);
       const unreadCount=hasOverride?Math.max(0,Math.floor(override)):Math.max(0,Math.floor(Number(chat?.unreadCount)||0),Math.floor(Number(previous?.unreadCount)||0));
-      const record={id:id,messages:lineMergeFixedRows(backup,messages,room),updatedAt:Date.now(),unreadCount,lastPushSentAt:Math.max(Number(previous?.lastPushSentAt)||0,Number(chat?.lastPushSentAt)||0),lastPushActivityAt:Math.max(Number(previous?.lastPushActivityAt)||0,Number(chat?.lastPushActivityAt)||0),lastPushId:String(chat?.lastPushId||previous?.lastPushId||"")};
-      return record;
+      // The service worker may have committed new bubbles while this page
+      // was asleep. Never overwrite them with the old in-memory transcript.
+      const missing=chat?lineMissingPushRows(previous?.messages,messages):[];
+      if(hasOverride&&chat&&Array.isArray(raw?.messages)){
+        // Reading a room changes only its counter. An unseen push stays unread.
+        if(!lineFixedOwner||lineFixedOwner!==rolePlayerScope())throw Error("帳號已切換");
+        return {...raw,unreadCount:Math.max(unreadCount,missing.length)};
+      }
+      const combined=missing.length?lineInsertPushRows(messages.slice(),missing):messages;
+      return {id,messages:lineMergeFixedRows(backup,combined,room),updatedAt:Date.now(),
+        unreadCount:Math.max(unreadCount,missing.length),
+        lastPushSentAt:Math.max(Number(previous?.lastPushSentAt)||0,Number(chat?.lastPushSentAt)||0),
+        lastPushActivityAt:Math.max(Number(previous?.lastPushActivityAt)||0,Number(chat?.lastPushActivityAt)||0),
+        lastPushId:String(previous?.lastPushId||chat?.lastPushId||"")};
     });
   }
   function saveLineMetadata(){
@@ -5966,6 +5979,10 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(index<0)index=messages.findIndex(matches);
     if(index<0||!lineMessageCanBeDeleted(messages[index])){showToast("找不到這則訊息，可能已經被移除");return}
     const removed=messages.splice(index,1)[0];
+    // Exclude an explicit deletion from both the transactional merge and
+    // any visibility refresh in flight while this save is pending.
+    const deleting=target.scope==="direct"&&removed.pushMessage&&removed.id;
+    if(deleting){lineDeletingPushes.add(deleting);linePushEdit++}
     try{
       if(target.scope==="group"){
         const saved=await saveLineGroupHistory();
@@ -5981,6 +5998,8 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
       if(activeApp==="line")renderLine();
       showToast(error.message||"刪除失敗，請稍後再試");
       return;
+    }finally{
+      if(deleting){lineDeletingPushes.delete(deleting);linePushEdit++}
     }
     if(removed?.share?.kind==="event")window.lineEventWake?.();
     if(activeApp==="line")renderLine();
@@ -7488,42 +7507,60 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
   }
   async function linePushHandleIncoming(data){
     const id=String(data.characterId||"");
-    if(!LINE_CHARACTERS.some(character=>character.id===id))return;
-    if(String(data.storyId||"default")!==lineActiveStoryId)return;
-    const store=lineStore,stored=await readLineHistory(linePushHistoryStorageId(id,data.storyId));
-    if(!stored||lineStore!==store||lineFixedOwner!==rolePlayerScope()||!data.pushId||stored.lastPushId!==data.pushId)return;
-    if(!stored.messages?.some(m=>m?.pushMessage&&m.id==="push-"+data.pushId+"-0"))return;
-    const chat=lineStore.chats[id]||(lineStore.chats[id]={remark:"",messages:[]});
-    const fresh=chat.lastPushId!==data.pushId;
-    if(Array.isArray(stored.messages)){
-      // A timed greeting can arrive while an outgoing bubble is waiting for a reply.
-      // Preserve its object so the normal read/sent transition still reaches the displayed chat.
-      if(lineSending||lineCallSending){
-        for(const index of [0,1]){
-          const messageId="push-"+data.pushId+"-"+index;
-          const incoming=stored.messages.find(m=>m&&m.id===messageId&&m.pushMessage);
-          if(incoming&&!chat.messages.some(m=>m.id===messageId))chat.messages.push(incoming);
-        }
-      }else chat.messages=normalizeLineMessages(stored.messages);
-    }
+    if(StoryPhone.leaving||!LINE_CHARACTERS.some(character=>character.id===id)||
+       String(data.storyId||"default")!==lineActiveStoryId)return;
+    if(!lineHistoryLoaded)await hydrateLineHistories();
+    const store=lineStore,owner=rolePlayerScope(),reset=lineStoryMemoryResetAt(),edit=linePushEdit;
+    const chat=store.chats[id];
+    if(!chat||lineFixedOwner!==owner)return;
+    const stored=await readLineHistory(linePushHistoryStorageId(id,data.storyId));
+    if(!stored||StoryPhone.leaving||store!==lineStore||chat!==store.chats[id]||
+       owner!==rolePlayerScope()||owner!==lineFixedOwner||reset!==lineStoryMemoryResetAt()||edit!==linePushEdit)return;
+    // The OS can wake the window with only a click. Recover every missed
+    // push from the owner-filtered record, even if a newer one arrived.
+    // Keep existing object references for queued sends, edits and replies.
+    const missing=lineMissingPushRows(stored.messages,chat.messages);
+    if(!missing.length)return;
+    lineInsertPushRows(chat.messages,missing);
     linePushApplyStoredRecord(id,stored,true);
+    if(data.opening)return;
     if(activeApp==="line"&&lineView==="chat"&&lineActiveCharacterId===id){
       if(!document.hidden)lineMarkCharacterChatRead(id);
-      if(fresh&&!lineSending){
-        const list=$("#lineChatMessages");
-        lineForceScrollBottom=!!list&&list.scrollHeight-list.scrollTop-list.clientHeight<60;
-        renderLine();
-      }
+      lineRefreshDirect(id,!!data.resume);
       return;
     }
     if(activeApp==="line"&&lineView==="tabs"&&(activeLineTab==="home"||activeLineTab==="chat"))renderLine();
-    if(fresh&&!document.hidden&&!data.systemShown){
-      // The service worker has already counted all bubbles in this push.
-      const parts=lineOwnedRows(chat.messages,id).filter(m=>m.pushMessage&&
-        (m.id==="push-"+data.pushId+"-0"||m.id==="push-"+data.pushId+"-1"));
+    if(data.pushId&&!document.hidden&&!data.systemShown){
+      const parts=missing.filter(m=>m.id==="push-"+data.pushId+"-0"||m.id==="push-"+data.pushId+"-1");
       if(parts.length)lineQueueBanners("dm:"+id,parts.map(m=>lineMessagePreview(m)));
     }
   }
+  const lineDeletingPushes=new Set();
+  let linePushEdit=0;
+  function lineMissingPushRows(saved,current){
+    if(!Array.isArray(saved))return [];
+    const known=new Set();
+    for(const m of current)if(m?.id)known.add(m.id);
+    // Older builds could split one stored bubble into several rows with
+    // the same ID. Keep all parts of an unseen ID together.
+    return saved.filter(m=>m?.pushMessage&&m.id&&!known.has(m.id)&&!lineDeletingPushes.has(m.id));
+  }
+  function lineInsertPushRows(rows,missing){
+    for(const row of missing){
+      let index=rows.length;
+      while(index>0&&rows[index-1]?.time>row.time)index--;
+      rows.splice(index,0,row);
+    }
+    return rows;
+  }
+  function lineResumePushes(){
+    if(document.hidden||!lineHistoryLoaded||StoryPhone.leaving)return;
+    // Only Chen has scheduled Web Push in 1206. No scan of other stories.
+    linePushHandleIncoming({characterId:"chen",storyId:lineActiveStoryId,systemShown:true,resume:true})
+      .catch(error=>console.warn("LINE push refresh postponed:",error));
+  }
+  window.addEventListener("pageshow",lineResumePushes);
+  document.addEventListener("visibilitychange",lineResumePushes);
   function linePushHasDevice(){return !linePushSubscriptionMissing&&!!linePushLoadDevice()&&typeof window.Notification==="function"&&window.Notification.permission==="granted"}
   lineSocialRegisterServiceWorker().then(()=>linePushRestoreSubscription()).then(()=>scheduleLineProactiveMessages()).catch(()=>{});
   window.addEventListener("online",()=>{
@@ -7545,7 +7582,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
             const notice=new window.Notification(title,options);
             notice.onclick=()=>{
               try{window.focus();notice.close()}catch(_){}
-              if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId);
+              if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId,data.pushId);
             };
           }catch(error){console.warn("LINE browser notification unavailable:",error)}
         }).catch(error=>console.warn("LINE system notification failed:",error));
@@ -7555,7 +7592,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
         const notice=new window.Notification(title,options);
         notice.onclick=()=>{
           try{window.focus();notice.close()}catch(_){}
-          if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId);
+          if(data&&data.type==="LINE_OPEN_CHARACTER_CHAT")lineOpenCharacterChatFromNotification(data.characterId,data.storyId,data.pushId);
         };
         return;
       }catch(error){console.warn("LINE browser notification unavailable:",error)}
@@ -7696,17 +7733,45 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     lineMessageNotificationTimer=null;
     phoneScreen?.querySelector(".line-message-notification")?.remove();
   }
-  async function lineOpenCharacterChatFromNotification(characterId,storyId){
+  let linePendingPushOpen=null;
+  function lineCanOpenPush(){
+    return !document.hidden&&!lockedCamera&&(activeApp||homeScreen.classList.contains("visible"));
+  }
+  function lineResumeNotificationOpen(){
+    const pending=linePendingPushOpen;
+    if(!pending||!lineCanOpenPush())return;
+    linePendingPushOpen=null;
+    if(StoryPhone.leaving||pending.scope!==roleKey()||pending.reset!==lineStoryMemoryResetAt())return;
+    lineOpenCharacterChatFromNotification(pending.id,pending.storyId,pending.pushId)
+      .catch(error=>showToast(error.message||"無法開啟聊天"));
+  }
+  document.addEventListener("visibilitychange",lineResumeNotificationOpen);
+  window.addEventListener("pageshow",lineResumeNotificationOpen);
+  async function lineOpenCharacterChatFromNotification(characterId,storyId,pushId){
     if(characterId==="band"||/^(?:role|dm):/.test(characterId))return lineOpenReplyRoom(characterId,storyId);
     const id=String(characterId||"");
     if((storyId||"default")!==lineActiveStoryId){showToast("這則訊息屬於另一個故事，請先切換到對應故事");return}
     const custom=Object.hasOwn(roleCatalog().friends,id);
     if(!custom&&!LINE_CHARACTERS.some(character=>character.id===id))return;
-    lineDropRoomBanners((custom?"role:":"dm:")+id);
+    const scope=roleKey(),reset=lineStoryMemoryResetAt();
+    // Keep the route in memory until the player unlocks the simulated phone.
+    const pending={id,storyId,pushId,scope,reset};
+    if(!lineCanOpenPush()){linePendingPushOpen=pending;return}
+    linePendingPushOpen=null;
     if(!lineHistoryLoaded)await hydrateLineHistories();
+    if(!custom)await linePushHandleIncoming({characterId:id,storyId:lineActiveStoryId,pushId,opening:true,systemShown:true});
+    roleCheckScope(scope);
+    if(reset!==lineStoryMemoryResetAt())return;
+    if(!lineCanOpenPush()){linePendingPushOpen=pending;return}
+    lineDropRoomBanners((custom?"role:":"dm:")+id);
     if(activeApp!=="line")launchApp("line");
-    if(custom){roleCheckScope(roleKey());roleRoomId=id;lineView="role-chat";renderLine()}
-    else openLineChat(id);
+    if(custom){roleRoomId=id;lineView="role-chat";renderLine();return}
+    lineForceScrollBottom=true;
+    openLineChat(id,true);
+    if(pushId&&lineView==="chat"&&lineActiveCharacterId===id){
+      const index=lineState.messages.findIndex(m=>m.pushMessage&&m.id==="push-"+pushId+"-0");
+      if(index>=0&&index<lineState.messages.length-1)lineSeekMessage(index);
+    }
   }
   let linePendingMessageNotifications=[];
   function lineShowCharacterMessageNotification(characterId,messageText,force,messageCount){
@@ -7832,7 +7897,7 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     if(data.type==="LINE_CALENDAR_RECEIVED"){if(data.storyId===linePushStoryId())window.lineEventWake?.();return}
     if(data.type==="LINE_PUSH_RECEIVED"){linePushHandleIncoming(data).finally(scheduleLineProactiveMessages).catch(error=>console.warn("LINE pushed message sync skipped:",error));return}
     if(data.type!=="LINE_OPEN_CHARACTER_CHAT")return;
-    lineOpenCharacterChatFromNotification(data.characterId,data.storyId).catch(error=>showToast(error.message||"無法開啟聊天"));
+    lineOpenCharacterChatFromNotification(data.characterId,data.storyId,data.pushId).catch(error=>showToast(error.message||"無法開啟聊天"));
   }
   // Only the opaque route lives outside the current story. The notification
   // never contains manuscript text, a title, a result token or an API key.
@@ -7956,11 +8021,11 @@ html[data-appearance="dark"] .role-profile-form .role-field :is(input,textarea){
     }
     const id=params.get("lineNotification");
     if(!id)return;
-    const storyId=params.get("lineStory")||"";
-    params.delete("lineNotification");params.delete("lineStory");
+    const storyId=params.get("lineStory")||"",pushId=params.get("linePushId")||"";
+    params.delete("lineNotification");params.delete("lineStory");params.delete("linePushId");
     const rest=params.toString();
     try{window.history.replaceState({}, "", window.location.pathname+(rest?"?"+rest:"")+window.location.hash)}catch(_){}
-    setTimeout(()=>lineOpenCharacterChatFromNotification(id,storyId).catch(error=>showToast(error.message||"無法開啟聊天")),1100);
+    setTimeout(()=>lineOpenCharacterChatFromNotification(id,storyId,pushId).catch(error=>showToast(error.message||"無法開啟聊天")),1100);
   }
   setTimeout(lineSocialHandleNotificationQuery,1100);
   window.addEventListener("pageshow",()=>{if(!document.hidden)lineFlushPendingMessageNotifications()});
@@ -23380,13 +23445,15 @@ function linePageHtml(){
     if(activeLineTab==="chat")return lineChatListPage();
     return lineOtherTabPage();
   }
-  function openLineChat(characterId){
+  function openLineChat(characterId,fromNotification=false){
     if(!lineHistoryLoaded){showToast("正在載入聊天記錄，等一下喔");return}
-    if(lineSending){showToast("先等這則訊息儲存完成，再切換聊天室喔");return}
+    if(lineSending&&!(fromNotification&&characterId===lineActiveCharacterId)){showToast("先等這則訊息儲存完成，再切換聊天室喔");return}
     const nextId=LINE_CHARACTERS.some(character=>character.id===characterId)?characterId:"chen";
     globalThis.LineMomentUI?.warm?.(nextId);
+    if(lineCharacterUnreadCount(nextId))lineForceScrollBottom=true;
     lineCaptureUnread(nextId);
     lineMarkCharacterChatRead(nextId);
+    if(nextId==="chen"&&!fromNotification)lineResumePushes();
     if(!lineStore.chats[nextId])lineStore.chats[nextId]={remark:"",messages:[]};
     lineActiveCharacterId=nextId;
     lineState=lineStore.chats[nextId];

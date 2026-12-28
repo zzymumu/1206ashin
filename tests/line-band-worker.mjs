@@ -131,7 +131,7 @@ test("stale or out-of-zone daily alerts are discarded before writing a chat or s
   const src=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
   const self={addEventListener:(k,fn)=>listeners[k]=fn,clients:{matchAll:async()=>[]},
               registration:{showNotification:async t=>calls.push(t)}};
-  runInNewContext(src+'\nlinePushRoute=async()=>null;linePushIsActive=async()=>true;linePushPersistMessage=async()=>{self.writes++;return 1}',{self,Date:{now:()=>now},Intl,console});
+  runInNewContext(src+'\nlinePushRoute=async key=>key==="player"?"guest:phone":null;linePushIsActive=async()=>true;linePushPersistMessage=async()=>{self.writes++;return 1}',{self,Date:{now:()=>now},Intl,console});
   self.writes=0;
   const send=async patch=>{
     let task;
