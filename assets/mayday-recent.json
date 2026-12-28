@@ -3,6 +3,31 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261227-holiday-film-session-details",
+      "member": "ashin",
+      "date": "2026-12-27",
+      "published": "2026-12-27",
+      "text": "阿信、怪獸、瑪莎、石頭、冠佑演出的《昨日重現》公布儀式場細節，12月31日22時16分跨年場、2027年1月1日19時元旦場，各有限定紀念品，未公告團員現場出席。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5380841745940887.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-12-31",
+          "2027-01-01"
+        ],
+        "absent": []
+      },
+      "to": [
+        "monster",
+        "masa",
+        "stone",
+        "guanyou"
+      ]
+    },
+    {
       "id": "ashin-20261226-film-coupon-reminder",
       "member": "ashin",
       "date": "2026-12-26",
@@ -1738,6 +1763,106 @@
       }
     },
     {
+      "id": "ashin-20260922-flagship-rehearsal-teaser",
+      "member": "ashin",
+      "date": "2026-09-22",
+      "published": "2026-09-22",
+      "text": "阿信公開恆星之城旗艦版排練消息，透露必應打造新巨幕舞台、合唱將加入新曲目、四位演出者的個人段落全面改版，還預告重量級嘉賓。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5346070001617314.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260921-apple-phone-dilemma",
+      "member": "ashin",
+      "date": "2026-09-21",
+      "published": "2026-09-21",
+      "text": "阿信分享科技活動帶給他寫歌和記錄靈感的新想法，笑說還沒換手機，正在猶豫適合看五月天影片的折疊機和適合拍歌迷的櫻桃紅18 Pro。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5345555806946278.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260920-cybertruck-test",
+      "member": "ashin",
+      "date": "2026-09-20",
+      "published": "2026-09-20",
+      "text": "阿信分享和阿木導演體驗Cybertruck的試駕影片，看到方向盤自動轉動時表情十分豐富，打趣車子比人還有主見，彷彿坐進科幻電影。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5345205458045564.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260919-hangzhou-third-ticket-release",
+      "member": "ashin",
+      "date": "2026-09-19",
+      "published": "2026-09-19",
+      "text": "阿信與言承旭、吳建豪、周渝民的恆星之城9月26、27日杭州場公告9月20日17時58分第三次售票，10月17、18日廣州場確認9月28日13時58分預售。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5344966173788578.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-09-26",
+          "2026-09-27",
+          "2026-10-17",
+          "2026-10-18"
+        ],
+        "absent": []
+      }
+    },
+    {
+      "id": "ashin-20260917-miku-art-exhibition",
+      "member": "ashin",
+      "date": "2026-09-17",
+      "published": "2026-09-17",
+      "text": "阿信分享初音未來藝術展的觀賞感想，形容在畫作前停下時彷彿讓匆忙生活暫停，並推薦怪星的《望向暖陽》作為搭配音樂。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5344247755837773.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260917-beijing-ticket-opening",
+      "member": "ashin",
+      "date": "2026-09-17",
+      "published": "2026-09-17",
+      "text": "阿信與言承旭、吳建豪、周渝民預定10月6、7日在北京鳥巢舉行恆星之城限定場，官方確認9月24日13時58分售票，並公布近距離延伸舞台等設計。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5344196224876621.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-10-06",
+          "2026-10-07"
+        ],
+        "absent": []
+      }
+    },
+    {
       "id": "masa-20260829-cosmos-listening-party",
       "member": "masa",
       "date": "2026-08-29",
@@ -2439,6 +2564,21 @@
       ]
     },
     {
+      "id": "monster-20250916-drone-sky-video",
+      "member": "monster",
+      "date": "2025-09-16",
+      "published": "2025-09-16",
+      "text": "怪獸在微博故事提到屋頂的天空與無人機的光影，配上〈戀愛ING〉的歌曲名稱，和歌迷分享雀躍的心情。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5211642368364089.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "story"
+      }
+    },
+    {
       "id": "masa-20250913-wave",
       "member": "masa",
       "date": "2025-09-13",
@@ -2853,6 +2993,86 @@
       ]
     },
     {
+      "id": "ashin-20240707-stone-jacket-joke",
+      "member": "ashin",
+      "date": "2024-07-07",
+      "published": "2024-07-08",
+      "text": "阿信在深圳巡演尾場看怪獸開場後脫下外套，也在舞台上扮起霸道總裁替石頭脫外套，引起全場尖叫。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1886"
+      ],
+      "to": [
+        "monster",
+        "stone"
+      ]
+    },
+    {
+      "id": "guanyou-20240707-shenzhen-voices",
+      "member": "guanyou",
+      "date": "2024-07-07",
+      "published": "2024-07-08",
+      "text": "冠佑在深圳巡演尾場邀歌迷盡情唱出聲，把這晚的歌聲留在五月天心裡，當成下次重逢之前的陪伴。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1886"
+      ]
+    },
+    {
+      "id": "stone-20240329-anniversary-early-tears",
+      "member": "stone",
+      "date": "2024-03-29",
+      "published": "2024-03-29",
+      "text": "石頭在高雄成軍紀念日演唱會開場看見歌迷已經激動落淚，笑請大家別太早感傷，希望大夥能帶著滿滿回憶回家。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1822"
+      ]
+    },
+    {
+      "id": "guanyou-20240329-practice-room-fee-memory",
+      "member": "guanyou",
+      "date": "2024-03-29",
+      "published": "2024-03-29",
+      "text": "冠佑在成軍紀念演唱會重現組團往事，怪獸、石頭、瑪莎、阿信當年到練團室櫃檯邀他加入，他答應當鼓手卻沒忘記提醒大家付練團室費用。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1822"
+      ],
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "ashin"
+      ]
+    },
+    {
+      "id": "masa-20240329-anniversary-band-gratitude",
+      "member": "masa",
+      "date": "2024-03-29",
+      "published": "2024-03-29",
+      "text": "瑪莎在高雄成軍紀念日感謝怪獸、石頭、冠佑、阿信，感嘆年輕時哪會想到有一天能躺在大型舞台上聊天，和四人相處竟已占了人生大半。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1822"
+      ],
+      "to": [
+        "monster",
+        "stone",
+        "guanyou",
+        "ashin"
+      ]
+    },
+    {
+      "id": "guanyou-20240101-new-year-post-show-meeting",
+      "member": "guanyou",
+      "date": "2024-01-01",
+      "published": "2024-01-01",
+      "text": "冠佑在台中新年第一場演唱會透露，跨年演出後全團仍留下開會，他和怪獸、瑪莎隔天碰面時聊的都是彼此有多累。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1775"
+      ],
+      "to": [
+        "monster",
+        "masa"
+      ]
+    },
+    {
       "id": "masa-20231121-introvert-joke",
       "member": "masa",
       "date": "2023-11-21",
@@ -2903,6 +3123,51 @@
         "platform": "weibo",
         "account": "1691327452",
         "action": "repost"
+      }
+    },
+    {
+      "id": "masa-20231017-one-hand-stage-camera",
+      "member": "masa",
+      "date": "2023-10-17",
+      "published": "2023-10-17",
+      "text": "瑪莎分享廣州諾亞方舟演出的單手拍攝片段，還在發文時俏皮把觀眾的注意力引向鼓手在演出時做些什麼。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4957650207900153.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20231010-rain-free-forecast",
+      "member": "masa",
+      "date": "2023-10-10",
+      "published": "2023-10-10",
+      "text": "瑪莎看到廣州演唱會期間的天氣預報說不會下雨，用流行的俏皮語氣表示難以置信，笑自己運氣也太好了。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4955387263718078.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230827-quanzhou-rainbow-moon",
+      "member": "masa",
+      "date": "2023-08-27",
+      "published": "2023-08-27",
+      "text": "瑪莎在泉州演出後發文感謝歌迷，也記下當晚看到的星光、彩虹和月亮，忍不住感嘆演出真的很熱。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4939475479693924.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
       }
     },
     {
