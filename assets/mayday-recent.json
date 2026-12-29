@@ -3,6 +3,21 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20261228-nick-ten-year-collab",
+      "member": "ashin",
+      "date": "2026-12-28",
+      "published": "2026-12-28",
+      "text": "阿信分享與周湯豪合作的〈帥到分手〉十週年影片，問大家喜不喜歡這個組合，也提醒五月天大電影《昨日重現》12月31日上映。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5381218585812172.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "ashin-20261227-holiday-film-session-details",
       "member": "ashin",
       "date": "2026-12-27",
@@ -1863,6 +1878,96 @@
       }
     },
     {
+      "id": "ashin-20260914-mediastorm-interview-teaser",
+      "member": "ashin",
+      "date": "2026-09-14",
+      "published": "2026-09-14",
+      "text": "阿信分享蘋果發表會後與影視颶風一同進行訪談的預告，先賣關子不公開受訪者身分和談話內容，邀大家等正片。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5343097794073060.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260912-pepsi-replay-thanks",
+      "member": "ashin",
+      "date": "2026-09-12",
+      "published": "2026-09-12",
+      "text": "阿信轉發魏嘉瑩與鼓鼓分享的百事音樂盛典完整回放，感謝這場活動讓許多優秀音樂人齊聚。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5342304845693984.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "repost"
+      }
+    },
+    {
+      "id": "ashin-20260911-apple-audio-lab-and-first-imac",
+      "member": "ashin",
+      "date": "2026-09-11",
+      "published": "2026-09-11",
+      "text": "阿信分享參訪蘋果聲學實驗室的經歷，透露五月天大電影與蘋果設備合作，回憶首張專輯版稅讓他買下第一台iMac，至今仍保留許多創作紀錄。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5341777288495705.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260910-apple-foldable-first-look",
+      "member": "ashin",
+      "date": "2026-09-10",
+      "published": "2026-09-10",
+      "text": "阿信在蘋果園區發文分享折疊手機iPhone Duo的初次亮相，俏皮地表示期待已久的折疊手機終於打開了。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5341479603536754.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260910-apple-john-ternus-meeting",
+      "member": "ashin",
+      "date": "2026-09-10",
+      "published": "2026-09-10",
+      "text": "阿信在蘋果發表會見到John Ternus，分享自己二十五年前難以想像人人會用手機的感想，也談到科技讓人與世界更接近。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5341436997534504.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260909-wang-sulong-duet-release",
+      "member": "ashin",
+      "date": "2026-09-09",
+      "published": "2026-09-09",
+      "text": "阿信分享與汪蘇瀧合作的新單曲〈笨蛋〉，把這首作品送給即使知道可能失敗仍願意勇敢嘗試的人。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5341207238803766.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20260829-cosmos-listening-party",
       "member": "masa",
       "date": "2026-08-29",
@@ -1870,6 +1975,17 @@
       "text": "瑪莎在JAM JAM ASIA宇宙人新專輯搶聽會被方Q邀上台，說小玉先前傳來音檔時就覺得編曲更成熟，也替他們能用喜歡的錄音方式做唱片感到開心。",
       "sources": [
         "https://www.bin-music.com.tw/news/2504"
+      ]
+    },
+    {
+      "id": "masa-20260829-accusefive-guest-vocals",
+      "member": "masa",
+      "date": "2026-08-29",
+      "published": "2026-08-30",
+      "text": "瑪莎與告五人在JAM JAM ASIA組成限定團靠五人首演，將〈星空〉與〈披星戴月的想你〉融合成組曲，並與雲安、犬青合唱〈擁抱〉，為合作磨了三週歌單和編曲。",
+      "sources": [
+        "https://stars.udn.com/star/story/10092/9722260",
+        "https://www.cna.com.tw/news/amov/202608300182.aspx"
       ]
     },
     {
@@ -2993,6 +3109,35 @@
       ]
     },
     {
+      "id": "guanyou-20240824-studio-songwriter-set",
+      "member": "guanyou",
+      "date": "2024-08-24",
+      "published": "2024-08-25",
+      "text": "冠佑、瑪莎、怪獸、石頭、阿信在超犀利趴13重現大雞腿錄音室場景，分別演唱各自創作的〈夜訪吸血鬼〉、〈生存以上生活以下〉、〈命運〉、〈真實故事改編〉、〈什麼歌〉。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1913"
+      ],
+      "to": [
+        "masa",
+        "monster",
+        "stone",
+        "ashin"
+      ]
+    },
+    {
+      "id": "monster-20240824-glay-temptation",
+      "member": "monster",
+      "date": "2024-08-24",
+      "published": "2024-08-25",
+      "text": "怪獸與阿信在超犀利趴13受GLAY邀請上台演出〈誘惑〉，重現2018年五月天擔任GLAY小巨蛋演唱會嘉賓時合作的歌曲。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1913"
+      ],
+      "to": [
+        "ashin"
+      ]
+    },
+    {
       "id": "ashin-20240707-stone-jacket-joke",
       "member": "ashin",
       "date": "2024-07-07",
@@ -3014,6 +3159,26 @@
       "text": "冠佑在深圳巡演尾場邀歌迷盡情唱出聲，把這晚的歌聲留在五月天心裡，當成下次重逢之前的陪伴。",
       "sources": [
         "https://www.bin-music.com.tw/news/1886"
+      ]
+    },
+    {
+      "id": "stone-20240701-shenzhen-downpour",
+      "member": "stone",
+      "date": "2024-07-01",
+      "published": "2024-07-02",
+      "text": "石頭在深圳首場演唱會想起下午下過大雨，原本以為歌迷不會來，看到滿場熱情的觀眾很開心，邀大家一起唱到全身濕透。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1880"
+      ]
+    },
+    {
+      "id": "monster-20240701-energy-e16-squat",
+      "member": "monster",
+      "date": "2024-07-01",
+      "published": "2024-07-02",
+      "text": "怪獸在深圳首場演唱會和Energy合作新版〈星期五晚上〉，讓阿弟想起怪獸曾答應由五月天替Energy伴奏的約定，怪獸還背著吉他跳E16蹲。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1880"
       ]
     },
     {
