@@ -3,6 +3,36 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "monster-20261230-film-recording-reflections",
+      "member": "monster",
+      "date": "2026-12-30",
+      "published": "2026-12-30",
+      "text": "怪獸在12月30日官方報導中談到三年巡演每場都認真拍攝，瑪莎邀沒去過現場的歌迷進戲院體驗，阿信解釋電影兩部曲各有不同視角與故事。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2610"
+      ],
+      "to": [
+        "masa",
+        "ashin"
+      ]
+    },
+    {
+      "id": "ashin-20261230-film-presales-retail-collaboration",
+      "member": "ashin",
+      "date": "2026-12-30",
+      "published": "2026-12-30",
+      "text": "阿信、怪獸、石頭、瑪莎、冠佑共同主演的《昨日重現》全球預售達1.5億，戲院加開場次。官方公布12月31日起與全聯、大全聯合作近四個月，門市將播放超過20首五月天歌曲。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2610"
+      ],
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ]
+    },
+    {
       "id": "ashin-20261228-nick-ten-year-collab",
       "member": "ashin",
       "date": "2026-12-28",
@@ -1698,16 +1728,6 @@
       }
     },
     {
-      "id": "ashin-20260927-hangzhou-flagship-live",
-      "member": "ashin",
-      "date": "2026-09-27",
-      "published": "2026-10-01",
-      "text": "阿信與言承旭、吳建豪、周渝民於9月26日、27日在杭州首演恆星之城旗艦版，四人換上黑色勁裝，帶來新舞台、全新個人演出與環場的逐星號。",
-      "sources": [
-        "https://www.bin-music.com.tw/news/2530"
-      ]
-    },
-    {
       "id": "ashin-20260927-hangzhou-solo-first",
       "member": "ashin",
       "date": "2026-09-27",
@@ -1715,6 +1735,16 @@
       "text": "阿信在杭州恆星之城的個人舞台換上全新視訊，首次獨自在台上演唱〈那些女孩教我的事〉，鼓勵台下歌迷不必當任何人的配角。",
       "sources": [
         "https://www.bin-music.com.tw/news/2532"
+      ]
+    },
+    {
+      "id": "ashin-20260927-hangzhou-flagship-live",
+      "member": "ashin",
+      "date": "2026-09-27",
+      "published": "2026-10-01",
+      "text": "阿信與言承旭、吳建豪、周渝民於9月26日、27日在杭州首演恆星之城旗艦版，四人換上黑色勁裝，帶來新舞台、全新個人演出與環場的逐星號。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2530"
       ]
     },
     {
@@ -1965,6 +1995,87 @@
         "platform": "weibo",
         "account": "1265020392",
         "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260908-new-camera-first-selfie",
+      "member": "ashin",
+      "date": "2026-09-08",
+      "published": "2026-09-08",
+      "text": "阿信用新機器拍了第一支自拍影片，標註汪蘇瀧問拍得成不成功，並預告兩人的新單曲〈笨蛋〉隔天中午上線。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5340980536676216.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260907-alive-stage-video",
+      "member": "ashin",
+      "date": "2026-09-07",
+      "published": "2026-09-07",
+      "text": "阿信分享百事音樂盛典〈Alive〉現場版，回顧這首歌從耳機一路唱到舞台，談到仍想追逐目標、不願放棄的心情。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5340573787489788.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260907-top-backstage-singing",
+      "member": "ashin",
+      "date": "2026-09-07",
+      "published": "2026-09-07",
+      "text": "阿信分享與TOP登陸少年組合合唱〈Alive〉，稱讚在後台發現這群弟弟很會唱，還問大家想不想看後台彩蛋。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5340557666156784.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260907-wu-lei-duet",
+      "member": "ashin",
+      "date": "2026-09-07",
+      "published": "2026-09-07",
+      "text": "阿信分享與吳磊的〈Alive〉合唱版，笑稱自己是親眼見到小飛流的劇迷，感慨昔日螢幕上的少年已長大。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5340514402698422.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260905-hangzhou-presale-sold-out",
+      "member": "ashin",
+      "date": "2026-09-05",
+      "published": "2026-09-05",
+      "text": "阿信與言承旭、吳建豪、周渝民的恆星之城9月26、27日杭州限定場，9月5日官方宣布預售售罄，當時10月6、7日北京鳥巢場仍待公布售票細節。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5339830796946188.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-09-26",
+          "2026-09-27",
+          "2026-10-06",
+          "2026-10-07"
+        ],
+        "absent": []
       }
     },
     {
@@ -3062,6 +3173,79 @@
         "account": "2661627953",
         "action": "post"
       }
+    },
+    {
+      "id": "stone-20240928-chengdu-autumn-heat",
+      "member": "stone",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "石頭在9月27、28日成都巡演期間，感嘆明明入秋卻還很熱，原以為頻繁來成都演出可能沒那麼多人，看到滿場歌迷便邀大家一起把氣氛炒熱。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "guanyou-20240928-chengdu-spicy-chorus",
+      "member": "guanyou",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "冠佑在9月27、28日成都巡演期間，請歌迷放開嗓子合唱和尖叫，要讓現場的熱情像成都美食一樣夠嗆辣。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "masa-20240928-chengdu-spicy-food",
+      "member": "masa",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "瑪莎在9月27、28日成都巡演連唱兩天後，官方報導提到他喜歡吃辣，準備趁休息日好好品嚐成都美食。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "ashin-20240928-chengdu-fans-life-priority",
+      "member": "ashin",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "阿信在9月27、28日成都巡演期間，感謝追了許多場的歌迷，提醒大家先照顧友誼、親情、工作與自己的生活，再來聽五月天。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "monster-20240928-chengdu-return",
+      "member": "monster",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "怪獸在9月27、28日成都巡演期間，提到相隔一年就帶著不同的巡演回到成都，希望歌迷盡情享受這一晚。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "ashin-20240928-chengdu-hotpot-metaphor",
+      "member": "ashin",
+      "date": "2024-09-28",
+      "published": "2024-09-30",
+      "text": "阿信在9月27、28日成都巡演期間，笑說初到成都時五個團員還很年輕，如今像是老伙子，又把圓形體育場比喻成大家一起圍爐的麻辣火鍋。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ]
+    },
+    {
+      "id": "monster-20240927-chengdu-song-request-joke",
+      "member": "monster",
+      "date": "2024-09-27",
+      "published": "2024-09-30",
+      "text": "怪獸在成都巡演點歌時聽到歌迷想唱〈勇敢〉，故意問是不是〈勇氣〉來逗瑪莎，全場被他的玩笑逗笑。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/1942"
+      ],
+      "to": [
+        "masa"
+      ]
     },
     {
       "id": "masa-20240916-holiday-bass-cover",
