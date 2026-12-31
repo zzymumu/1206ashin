@@ -33,6 +33,51 @@
       ]
     },
     {
+      "id": "ashin-20261230-cinema-microphone-chair-joke",
+      "member": "ashin",
+      "date": "2026-12-30",
+      "published": "2026-12-30",
+      "text": "阿信繼蘿蔔糕比喻後，又拿八層樓高的麥克風和請爸爸們抬椅子的玩笑介紹電影觀影方式，最後還建議每種影廳都試一次。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5381973098891207.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "story"
+      }
+    },
+    {
+      "id": "ashin-20261230-cinema-choice-question",
+      "member": "ashin",
+      "date": "2026-12-30",
+      "published": "2026-12-30",
+      "text": "阿信在大電影上映前一天，好奇歌迷們已經研究好要選哪間電影院了沒，還附上蘿蔔的表情符號呼應之前的影廳比喻。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5381908726028954.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261230-screenx-best-seat-joke",
+      "member": "ashin",
+      "date": "2026-12-30",
+      "published": "2026-12-30",
+      "text": "阿信笑說自己占了五月天演唱會25年最好的觀賞位置，這次換歌迷體驗SCREENX，轉頭就彷彿看見瑪莎和怪獸，還拿上課罰面壁與三面銀幕開玩笑。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5381804485248000.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "ashin-20261228-nick-ten-year-collab",
       "member": "ashin",
       "date": "2026-12-28",
@@ -2100,6 +2145,50 @@
       ]
     },
     {
+      "id": "ashin-20260826-forever-cinderella-metaphor",
+      "member": "ashin",
+      "date": "2026-08-26",
+      "published": "2026-08-26",
+      "text": "阿信用灰姑娘舞會結束的南瓜馬車比喻演唱會散場回到日常，和歌迷相約下一次在更大的舞台見面，並宣傳10月6、7日的北京鳥巢場。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5336267991812002.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260826-forever-stadium-planning",
+      "member": "ashin",
+      "date": "2026-08-26",
+      "published": "2026-08-26",
+      "text": "阿信在恆星之城巡演累積10座城市30場後，為體育場版本多次和工作人員開會。8月26日官方介紹與言承旭、吳建豪、周渝民的新節目以8個月籌備。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2499"
+      ]
+    },
+    {
+      "id": "ashin-20260824-beijing-stadium-first-announcement",
+      "member": "ashin",
+      "date": "2026-08-24",
+      "published": "2026-08-24",
+      "text": "阿信與言承旭、吳建豪、周渝民的恆星之城旗艦版於8月24日首次官宣10月6、7日北京鳥巢演出，公布金字塔升降台和逐星號環場裝置等升級，當時預售細節尚未公布。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5335415038673191.html"
+      ],
+      "announcement": {
+        "publisher": "bin-music",
+        "type": "schedule",
+        "dates": [
+          "2026-10-06",
+          "2026-10-07"
+        ],
+        "absent": []
+      }
+    },
+    {
       "id": "monster-20260809-tolaku",
       "member": "monster",
       "date": "2026-08-09",
@@ -2896,6 +2985,21 @@
       ]
     },
     {
+      "id": "monster-20250803-rainy-concert-magic",
+      "member": "monster",
+      "date": "2025-08-03",
+      "published": "2025-08-03",
+      "text": "怪獸在微博故事分享巡演中宛如魔法般的片刻，希望不只自己記得，也把這份感動分享給歌迷，並附上太陽表情。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5195354616104541.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "story"
+      }
+    },
+    {
       "id": "masa-20250716-two-answers",
       "member": "masa",
       "date": "2025-07-16",
@@ -2909,6 +3013,36 @@
       "sources": [
         "https://www.sina.cn/news/detail/5188824078750205.html"
       ]
+    },
+    {
+      "id": "monster-20250713-f4-taipei-film-memory",
+      "member": "monster",
+      "date": "2025-07-13",
+      "published": "2025-07-13",
+      "text": "怪獸分享五月天與F4合作的微博故事，以〈流星雨〉和台北大巨蛋的舞台回憶為主題。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5187765484388509.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "story"
+      }
+    },
+    {
+      "id": "monster-20250712-taipei-final-night-solo",
+      "member": "monster",
+      "date": "2025-07-12",
+      "published": "2025-07-12",
+      "text": "怪獸在台北大巨蛋巡演尾場前分享吉他獨奏前的開心時刻，還特地問歌迷這次玩得開不開心、最喜歡哪個部分。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5187405676020728.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
     },
     {
       "id": "stone-20250629-monday",
@@ -3145,6 +3279,21 @@
       ]
     },
     {
+      "id": "masa-20241113-hashtag-abundance",
+      "member": "masa",
+      "date": "2024-11-13",
+      "published": "2024-11-13",
+      "text": "瑪莎更新微博時拿自己可以加很多話題標籤開玩笑，笑稱都已經幫大家貼齊了，順便強調是本人發文。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5100327363942461.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20241024-account-joke",
       "member": "masa",
       "date": "2024-10-24",
@@ -3152,6 +3301,21 @@
       "text": "瑪莎突然在微博問大家，貼文到底要怎麼發，才不會看起來像被盜帳號或仿冒帳號。",
       "sources": [
         "https://www.sina.cn/news/detail/5093034117828945.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20241005-autumn-stage-stars",
+      "member": "masa",
+      "date": "2024-10-05",
+      "published": "2024-10-05",
+      "text": "瑪莎分享慢慢走上舞台的畫面，向每一顆星星道謝，還提醒大家注意音量，感嘆巡演一路唱到了秋天。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5086229274823883.html"
       ],
       "social": {
         "platform": "weibo",
@@ -3606,6 +3770,51 @@
       "social": {
         "platform": "weibo",
         "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230601-childrens-day-ark-rest",
+      "member": "masa",
+      "date": "2023-06-01",
+      "published": "2023-06-01",
+      "text": "瑪莎在兒童節提醒大人別忘記自己的童心，還拿諾亞方舟巡演很累開玩笑，勸大家早點睡、隔天才有精神一起上船。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4907627026581032.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230516-hush-award-red-carpet",
+      "member": "masa",
+      "date": "2023-05-16",
+      "published": "2023-05-16",
+      "text": "瑪莎恭喜HUSH並感謝參與專輯的夥伴，說已開始期待紅毯造型，也邀歌迷到HUSH接下來的專場親自向他道賀。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4902035705563868.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230423-hong-kong-hashtag-joke",
+      "member": "masa",
+      "date": "2023-04-23",
+      "published": "2023-04-23",
+      "text": "瑪莎向香港歌迷道謝並相約不久再見，俏皮抱怨不加標籤會被懷疑不是本人，亂加標籤又讓自己很傷神。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4893837405981891.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
         "action": "post"
       }
     },
