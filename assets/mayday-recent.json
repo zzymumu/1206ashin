@@ -3,6 +3,57 @@
   "project": "1206ashin",
   "entries": [
     {
+      "id": "ashin-20270101-new-year-wishes",
+      "member": "ashin",
+      "date": "2027-01-01",
+      "published": "2027-01-01",
+      "text": "阿信在元旦凌晨發文向歌迷拜年，說很想念大家，送上新年祝福。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5382339167006605.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261231-new-year-eve-message",
+      "member": "ashin",
+      "date": "2026-12-31",
+      "published": "2026-12-31",
+      "text": "阿信在跨年前發文，想到有人進戲院重溫五月天、有人在螢幕前迎新年，邀大家在留言區分享自己的跨年安排。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5382327648922505.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "story"
+      }
+    },
+    {
+      "id": "ashin-20261231-film-opening-day",
+      "member": "ashin",
+      "date": "2026-12-31",
+      "published": "2026-12-31",
+      "text": "阿信在《昨日重現》正式上映當天發文，提起和怪獸、石頭、瑪莎、冠佑共同演出的電影收錄歌迷合唱與起鬨的畫面，邀大家到戲院跨年。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5382159850539377.html"
+      ],
+      "to": [
+        "monster",
+        "stone",
+        "masa",
+        "guanyou"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "story"
+      }
+    },
+    {
       "id": "monster-20261230-film-recording-reflections",
       "member": "monster",
       "date": "2026-12-30",
@@ -2170,6 +2221,21 @@
       ]
     },
     {
+      "id": "ashin-20260824-clear-dream-campaign",
+      "member": "ashin",
+      "date": "2026-08-24",
+      "published": "2026-08-24",
+      "text": "阿信與清揚合作發起夢想募集，分享籌備期間被各種追夢故事打動，邀大家分享願望，計畫將收集的夢想送往太空。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5335410247212355.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "ashin-20260824-beijing-stadium-first-announcement",
       "member": "ashin",
       "date": "2026-08-24",
@@ -2186,6 +2252,36 @@
           "2026-10-07"
         ],
         "absent": []
+      }
+    },
+    {
+      "id": "ashin-20260823-wang-sulong-stadium-duet",
+      "member": "ashin",
+      "date": "2026-08-23",
+      "published": "2026-08-23",
+      "text": "阿信發文感謝汪蘇瀧《明日世界》鳥巢演唱會，分享帶來三首歌的組曲，以及汪蘇瀧作曲、自己作詞的新歌〈笨蛋〉，邀大家期待發行。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5334878272358498.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260820-late-joke",
+      "member": "ashin",
+      "date": "2026-08-20",
+      "published": "2026-08-20",
+      "text": "阿信公開一組照片，還拿自己總是遲到、但一定會出現開玩笑。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5333782026525705.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
       }
     },
     {
@@ -3045,6 +3141,36 @@
       }
     },
     {
+      "id": "monster-20250630-after-dome-lunch",
+      "member": "monster",
+      "date": "2025-06-30",
+      "published": "2025-06-30",
+      "text": "怪獸在星期一午後問歌迷午餐吃什麼，說前一晚演出的亢奮消退後渾身輕飄飄的，仍沉浸在與歌迷同樂的回憶裡。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5183238274550869.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
+      "id": "monster-20250630-dome-supper-chat",
+      "member": "monster",
+      "date": "2025-06-30",
+      "published": "2025-06-30",
+      "text": "怪獸在台北大巨蛋首週連唱三場後發文，說有冷氣卻還是玩得全身濕透，邀大家邊吃宵夜邊聊最喜歡哪段演出。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5183032556257751.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1691327452",
+        "action": "post"
+      }
+    },
+    {
       "id": "stone-20250629-monday",
       "member": "stone",
       "date": "2025-06-29",
@@ -3572,6 +3698,21 @@
       ]
     },
     {
+      "id": "masa-20240209-lunar-new-year-joke",
+      "member": "masa",
+      "date": "2024-02-09",
+      "published": "2024-02-09",
+      "text": "瑪莎在除夕祝大家健康平安，還幽默祝福返鄉的歌迷能應付長輩催婚、催生、催找工作等各種關心。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4999654534027705.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "guanyou-20240101-new-year-post-show-meeting",
       "member": "guanyou",
       "date": "2024-01-01",
@@ -3684,6 +3825,21 @@
       }
     },
     {
+      "id": "masa-20230824-back-to-work-joke",
+      "member": "masa",
+      "date": "2023-08-24",
+      "published": "2023-08-24",
+      "text": "瑪莎在微博開玩笑問，這個時間才開始做收心操還來不來得及。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4938336202133747.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20230720-shenyang-cable-joke",
       "member": "masa",
       "date": "2023-07-20",
@@ -3774,6 +3930,36 @@
       }
     },
     {
+      "id": "masa-20230619-hangzhou-thanks",
+      "member": "masa",
+      "date": "2023-06-19",
+      "published": "2023-06-19",
+      "text": "瑪莎在杭州演出後感謝場內外的歌迷，希望大家帶著各自的故事和五月天的歌繼續新旅程，也期待武漢場再見。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4914491722831150.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230603-beijing-bird-nest-thanks",
+      "member": "masa",
+      "date": "2023-06-03",
+      "published": "2023-06-03",
+      "text": "瑪莎在北京鳥巢演出告一段落後，發文感謝協助演唱會的工作團隊及場內外歌迷，也慶幸這十幾天有好天氣。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4908677066922046.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
       "id": "masa-20230601-childrens-day-ark-rest",
       "member": "masa",
       "date": "2023-06-01",
@@ -3781,6 +3967,21 @@
       "text": "瑪莎在兒童節提醒大人別忘記自己的童心，還拿諾亞方舟巡演很累開玩笑，勸大家早點睡、隔天才有精神一起上船。",
       "sources": [
         "https://www.sina.cn/news/detail/4907627026581032.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "2661627953",
+        "action": "post"
+      }
+    },
+    {
+      "id": "masa-20230519-friday-photo-memory",
+      "member": "masa",
+      "date": "2023-05-19",
+      "published": "2023-05-19",
+      "text": "瑪莎在星期五分享一張2016年8月26日的舊照片，想起那天也是星期五，並期待下一個星期五。",
+      "sources": [
+        "https://www.sina.cn/news/detail/4903249335816477.html"
       ],
       "social": {
         "platform": "weibo",
