@@ -18,6 +18,32 @@
       }
     },
     {
+      "id": "ashin-20270101-year-end-work-thanks",
+      "member": "ashin",
+      "date": "2027-01-01",
+      "published": "2027-01-01",
+      "text": "阿信在元旦晚間分享已完成2026年最後的工作行程，看到歌迷在戲院跨年很開心，也感謝每次總比他早到晚走的舞台工作夥伴。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5382625293238407.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20261231-new-year-recorded-performances",
+      "member": "ashin",
+      "date": "2026-12-31",
+      "published": "2027-01-01",
+      "text": "阿信12月31日以預錄演出登上湖南衛視及B站跨年晚會，為湖南衛視唱開場，並另外錄製〈突然好想你〉等五首五月天歌曲。",
+      "sources": [
+        "https://www.nownews.com/news/6905328",
+        "https://news.nextapple.com/entertainment/20261231/9284B098D99EA5D0F2486B683801B17E"
+      ]
+    },
+    {
       "id": "ashin-20261231-new-year-eve-message",
       "member": "ashin",
       "date": "2026-12-31",
@@ -2285,6 +2311,91 @@
       }
     },
     {
+      "id": "ashin-20260817-singapore-creative-inspiration",
+      "member": "ashin",
+      "date": "2026-08-17",
+      "published": "2026-08-17",
+      "text": "阿信在新加坡三場演出結束後發文，笑問自己照片是不是笑得太開，感謝言承旭、吳建豪和周渝民，也說巡演空檔一直記下新歌靈感。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5332699701053385.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260816-singapore-dance-arrangements",
+      "member": "ashin",
+      "date": "2026-08-16",
+      "published": "2026-08-17",
+      "text": "阿信8月14至16日與言承旭、吳建豪、周渝民在新加坡完成三場演出，還演唱舞曲版〈流星雨〉，替周渝民改編獨唱曲為歡樂版本。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2490"
+      ]
+    },
+    {
+      "id": "ashin-20260816-singapore-flowers-coffee",
+      "member": "ashin",
+      "date": "2026-08-16",
+      "published": "2026-08-16",
+      "text": "阿信在新加坡第二場演出後發文，感謝孫燕姿與林俊傑送來鮮花和咖啡，也感謝歌迷一路陪伴。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5332355067413327.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260815-puppet-show-music-video",
+      "member": "ashin",
+      "date": "2026-08-15",
+      "published": "2026-08-15",
+      "text": "阿信分享自己執導的〈傀儡戲〉特別版MV，這首《黑盒子》影集片頭曲由怪星小V、郁采真創作，並公開介紹演唱與製作陣容。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5332149378221417.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260815-singapore-old-concert-posters",
+      "member": "ashin",
+      "date": "2026-08-15",
+      "published": "2026-08-15",
+      "text": "阿信在新加坡首場演出結束後發文，說看到體育館走道上多年前五月天的演唱會海報，回憶起昔日與歌迷一起度過的時光。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5331976358987029.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
+      "id": "ashin-20260814-singapore-show-message",
+      "member": "ashin",
+      "date": "2026-08-14",
+      "published": "2026-08-14",
+      "text": "阿信在8月14日新加坡恆星之城演出前分享照片與短文，向歌迷預告當晚舞台見。",
+      "sources": [
+        "https://www.sina.cn/news/detail/5331828535722664.html"
+      ],
+      "social": {
+        "platform": "weibo",
+        "account": "1265020392",
+        "action": "post"
+      }
+    },
+    {
       "id": "monster-20260809-tolaku",
       "member": "monster",
       "date": "2026-08-09",
@@ -2297,6 +2408,16 @@
       },
       "sources": [
         "https://www.sina.cn/news/detail/5330102083655477.html"
+      ]
+    },
+    {
+      "id": "masa-20260808-album-listening-session",
+      "member": "masa",
+      "date": "2026-08-08",
+      "published": "2026-08-08",
+      "text": "瑪莎陪蕭秉治逐首試聽新專輯，仔細討論歌詞、旋律、編曲與製作，讓蕭秉治很感動，此事由相信音樂8月8日公開。",
+      "sources": [
+        "https://www.bin-music.com.tw/news/2482"
       ]
     },
     {
